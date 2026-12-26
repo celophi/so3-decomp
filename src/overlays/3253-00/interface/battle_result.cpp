@@ -46,10 +46,6 @@ extern Battle22BA60Object4 D_3E09A0[];
 
 void func_00414D20(void* object0, u16 value1, u16 value2);
 
-void func_0043AB90(s32 value0, s32 value1, s32 value2, s32 value3, s32 value4, float value5);
-
-void func_00461070(void* object0, void* object1);
-
 s32 func_004619F0(void* object0, s32 value1, u32 value2);
 
 s32 func_00462060(s32 value0, s32 value1, s32 value2, s32 value3, float value4, float value5, float value6, float value7);
@@ -119,7 +115,7 @@ void update_result_window(Battle22CAD0Object3* self)
 
     if (sound >= 0)
     {
-        func_00112FE0(D_1B6624, sound, 0, 0, 0x7F, 0x40, 0);
+        resident_sound_play(g_sound, sound, 0, 0, 0x7F, 0x40, 0);
         self->unk180 = -1;
     }
 }
@@ -273,20 +269,20 @@ extern Battle22CC10Object11 D_3E0900[];
  */
 static inline bool create_arrows(Battle22CC10Object3* arrows, s32 layer)
 {
-    lib_container_init((LibContainer*)arrows, 0, 0.0f, 0.0f, 9, 0.0f, layer);
+    lib_container_init((LibContainer*)arrows, 0.0f, 0.0f, 0, 9, 0.0f, layer);
     arrows->unk8e = 0x7FFC;
 
     Battle22CC10Object13* arrow = arrows->unkf0;
 
     for (s32 i = 0; i < 2; i++, arrow++)
     {
-        if (func_00462DA0(arrow, i + 0x4E, 0, 0, 0, 0, 112.0f, 94.0f + 212.0f * i) == 0)
+        if (lib_image_widget_init((LibImageWidget*)arrow, i + 0x4E, 0, 0, 0, 0, 112.0f, 94.0f + 212.0f * i) == 0)
         {
             return false;
         }
 
         arrow->unk43 = 0;
-        func_00496760(arrows, arrow);
+        lib_container_attach_widget((LibContainer*)arrows, (LibWidget*)arrow);
     }
 
     return true;
@@ -388,7 +384,7 @@ void update_trophy_page(Battle22CC10Object12* self)
             func_115C20(695, D_3E0D10, 0x74BAE6, 0, 0, 0, 0);
         }
 
-        func_00461070(g_field_runtime, (Battle22CC10ObjectBase20*)header);
+        lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22CC10ObjectBase20*)header);
         header->unk26c = 1;
         self->unk10c = header;
         self->unk148 = 15.0f;
@@ -424,7 +420,7 @@ void update_trophy_page(Battle22CC10Object12* self)
                 func_115C20(721, D_3E0D10, 0x74BAE9, 0, 0, 0, 0);
             }
 
-            func_00461070(g_field_runtime, (Battle22CC10Object3Base20*)self->unk138);
+            lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22CC10Object3Base20*)self->unk138);
         }
 
         self->unk158++;
@@ -928,7 +924,7 @@ void update_level_up_page(Battle22DBE0Object7* self)
             func_115C20(520, D_3E0D10, 0x74BAE0, 0, 0, 0, 0);
         }
 
-        func_00461070(g_field_runtime, (Battle22DBE0ObjectBase20*)title);
+        lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22DBE0ObjectBase20*)title);
         title->unk26c = 1;
         self->unk10c = title;
         self->unk148 = 15.0f;
@@ -965,7 +961,7 @@ void update_level_up_page(Battle22DBE0Object7* self)
                     func_115C20(547, D_3E0D10, 0x74BAE2, 0, 0, 0, 0);
                 }
 
-                func_00461070(g_field_runtime, (Battle22DBE0Object3Base20*)total);
+                lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22DBE0Object3Base20*)total);
                 total->unk278 = 1;
                 self->unk130[self->unk168] = total;
                 self->unk168++;
@@ -990,7 +986,7 @@ void update_level_up_page(Battle22DBE0Object7* self)
                     func_115C20(579, D_3E0D10, 0x74BAE4, 0, 0, 0, 0);
                 }
 
-                func_00461070(g_field_runtime, (Battle22DBE0Object5Base20*)skill_row);
+                lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22DBE0Object5Base20*)skill_row);
                 skill_row->unk325 = 1;
                 self->unk110[self->unk160] = skill_row;
                 self->unk160++;
@@ -1200,7 +1196,7 @@ void update_win_page(Battle22E040Object16* self)
             func_115C20(379, D_3E0D10, 0x74BAD4, 0, 0, 0, 0);
         }
 
-        func_00461070(g_field_runtime, (Battle22E040ObjectBase20*)header);
+        lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22E040ObjectBase20*)header);
         header->unk26c = 1;
         self->unk10c = header;
         self->unk148 = 15.0f;
@@ -1233,7 +1229,7 @@ void update_win_page(Battle22E040Object16* self)
                     func_115C20(405, D_3E0D10, 0x74BAD6, 0, 0, 0, 0);
                 }
 
-                func_00461070(g_field_runtime, (Battle22E040Object3Base20*)bar);
+                lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22E040Object3Base20*)bar);
                 bar->unk278 = 1;
                 self->unk130[self->unk168] = bar;
                 self->unk168++;
@@ -1270,7 +1266,7 @@ void update_win_page(Battle22E040Object16* self)
                     func_115C20(428, D_3E0D10, 0x74BAD8, 0, 0, 0, 0);
                 }
 
-                func_00461070(g_field_runtime, (Battle22E040Object5Base20*)line);
+                lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22E040Object5Base20*)line);
                 line->unk325 = 1;
                 self->unk110[self->unk160] = line;
                 self->unk160++;
@@ -1290,7 +1286,7 @@ void update_win_page(Battle22E040Object16* self)
         {
             if (self->unk24 > 0)
             {
-                Battle22E040Object12* amount = (Battle22E040Object12*)new (446, D_3E0D10) BattleClass15E260;
+                Battle22E040Object12* amount = (Battle22E040Object12*)new (446, D_3E0D10) BattleResultBonus;
 
                 if (amount == 0)
                 {
@@ -1302,12 +1298,12 @@ void update_win_page(Battle22E040Object16* self)
                     func_115C20(451, D_3E0D10, 0x74BADA, 0, 0, 0, 0);
                 }
 
-                func_00461070(g_field_runtime, (Battle22E040Object12Base20*)amount);
+                lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22E040Object12Base20*)amount);
             }
 
             if (self->unk2c > 0)
             {
-                Battle22E040Object12* amount = (Battle22E040Object12*)new (456, D_3E0D10) BattleClass15E260;
+                Battle22E040Object12* amount = (Battle22E040Object12*)new (456, D_3E0D10) BattleResultBonus;
 
                 if (amount == 0)
                 {
@@ -1319,12 +1315,12 @@ void update_win_page(Battle22E040Object16* self)
                     func_115C20(461, D_3E0D10, 0x74BADC, 0, 0, 0, 0);
                 }
 
-                func_00461070(g_field_runtime, (Battle22E040Object12Base20*)amount);
+                lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22E040Object12Base20*)amount);
             }
 
             if (self->unk34 != 0)
             {
-                Battle22E040Object12* amount = (Battle22E040Object12*)new (466, D_3E0D10) BattleClass15E260;
+                Battle22E040Object12* amount = (Battle22E040Object12*)new (466, D_3E0D10) BattleResultBonus;
 
                 if (amount == 0)
                 {
@@ -1336,7 +1332,7 @@ void update_win_page(Battle22E040Object16* self)
                     func_115C20(471, D_3E0D10, 0x74BADE, 0, 0, 0, 0);
                 }
 
-                func_00461070(g_field_runtime, (Battle22E040Object12Base20*)amount);
+                lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22E040Object12Base20*)amount);
             }
 
             self->unk158++;
@@ -1486,57 +1482,57 @@ void update_result_dialogs(Battle22E810Object7* self)
             self->unk144 = 0;
         }
 
-        if (self->unk13c == 0 && self->unk140 == 0 && self->unk144 == 0)
+        if (self->unk13c != 0 || self->unk140 != 0 || self->unk144 != 0)
         {
-            self->unk174++;
-        case_0:
-            s32 message = self->unk16c;
-
-            if (message != 0)
-            {
-                Battle22E810Object* new_message = (Battle22E810Object*)open_result_message((Battle22ECB0Object*)self, message);
-
-                if (new_message == 0)
-                {
-                    func_115C20(271, D_3E0D10, 0x74BAD0, 0, 0, 0, 0);
-                }
-
-                self->unk13c = new_message;
-                self->unk16c = 0;
-            }
-
-            if (self->unk170 == 1)
-            {
-                Battle22E810Object2* new_choice = (Battle22E810Object2*)create_yes_no_window((Battle22EB00Object3*)self);
-
-                if (new_choice == 0)
-                {
-                    func_115C20(279, D_3E0D10, 0x74BAD1, 0, 0, 0, 0);
-                }
-
-                self->unk140 = new_choice;
-                self->unk170 = 0;
-            }
-
-            if (self->unk170 == 2)
-            {
-                Battle22E810Object3* new_slots = (Battle22E810Object3*)create_card_slot_window((Battle22E9E0Object2*)self);
-
-                if (new_slots == 0)
-                {
-                    func_115C20(287, D_3E0D10, 0x74BAD2, 0, 0, 0, 0);
-                }
-
-                self->unk144 = new_slots;
-                self->unk170 = 0;
-            }
-
-            self->unk174 = 0;
+            break;
         }
 
-        break;
+        self->unk174++;
     case 3:
-        goto case_0;
+        s32 message = self->unk16c;
+
+        if (message != 0)
+        {
+            Battle22E810Object* new_message = (Battle22E810Object*)open_result_message((Battle22ECB0Object*)self, message);
+
+            if (new_message == 0)
+            {
+                func_115C20(271, D_3E0D10, 0x74BAD0, 0, 0, 0, 0);
+            }
+
+            self->unk13c = new_message;
+            self->unk16c = 0;
+        }
+
+        if (self->unk170 == 1)
+        {
+            Battle22E810Object2* new_choice = (Battle22E810Object2*)create_yes_no_window((Battle22EB00Object3*)self);
+
+            if (new_choice == 0)
+            {
+                func_115C20(279, D_3E0D10, 0x74BAD1, 0, 0, 0, 0);
+            }
+
+            self->unk140 = new_choice;
+            self->unk170 = 0;
+        }
+
+        if (self->unk170 == 2)
+        {
+            Battle22E810Object3* new_slots = (Battle22E810Object3*)create_card_slot_window((Battle22E9E0Object2*)self);
+
+            if (new_slots == 0)
+            {
+                func_115C20(287, D_3E0D10, 0x74BAD2, 0, 0, 0, 0);
+            }
+
+            self->unk144 = new_slots;
+            self->unk170 = 0;
+        }
+
+        self->unk174 = 0;
+
+        break;
     }
 }
 
@@ -1590,7 +1586,7 @@ s32 create_card_slot_window(Battle22E9E0Object2* self)
         return 0;
     }
 
-    func_0043AB90((s32)&window->unk20, 0, 9, self->unk18 + 0x10, 0, 0.0f);
+    ((LibCallbackTransform*)&window->unk20)->set_codes_and_z(0, 9, 0.0f, self->unk18 + 0x10, 0);
     lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22E9E0ObjectBase20*)window);
     return (s32)window;
 }
@@ -1659,7 +1655,7 @@ s32 create_yes_no_window(Battle22EB00Object3* self)
         text->unk3c = 1;
     } while (line < 2);
 
-    func_0043AB90((s32)&window->unk20, 0, 9, self->unk18 + 0x10, 0, 0.0f);
+    ((LibCallbackTransform*)&window->unk20)->set_codes_and_z(0, 9, 0.0f, self->unk18 + 0x10, 0);
     func_00420B60(window->unk250, 0x288080);
     lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22EB00ObjectBase20*)window);
     return (s32)window;
@@ -1722,7 +1718,7 @@ LibMessageWindow* open_result_message(Battle22ECB0Object* self, s32 message)
     {
         LibTextWidget label;
 
-        if (lib_text_init_resource_rectangle(&label, self->unk14, key, 0, 0.0f, 0.0f, 0.0f, 0.0f) == 0)
+        if (lib_text_init_resource_rectangle(&label, 0.0f, 0.0f, 0.0f, 0.0f, self->unk14, key, 0) == 0)
         {
             return 0;
         }

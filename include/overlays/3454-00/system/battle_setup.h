@@ -4,7 +4,7 @@
 #include "types.h"
 #include "overlays/3454-00/battle_records.h"
 
-struct Battle1DF7C0Object;
+class BattleApp;
 struct Battle1E9510Object5;
 struct Battle1E96B0Object8;
 struct Battle1E9F30Object5;
@@ -14,10 +14,10 @@ struct Battle1EB870Object2;
 struct Battle1EBBB0Object19;
 struct Battle1EC700Object4;
 struct Battle1ECB40Object8;
-struct Battle1ED0E0Object2;
+class BattleSetup;
 struct Battle1ED230Object3;
 struct Battle1EE070Object8;
-struct Battle1EE5A0Actor;
+class BattleActor;
 struct BattleIndexedData;
 struct CachedDescriptorF2520;
 struct BattleIndexedDataBlock;
@@ -90,7 +90,7 @@ void update_battle_transition(Battle1ECB40Object8* self);
  * @brief Upload the battle's own sound file, if it has one, and free its buffer when the upload is done.
  * @param self Battle setup.
  */
-void load_battle_sound_bank(Battle1ED0E0Object2* self);
+void load_battle_sound_bank(BattleSetup* self);
 
 /**
  * @brief Stop the current music, play the battle's own and free its file buffer once it has started.
@@ -98,7 +98,7 @@ void load_battle_sound_bank(Battle1ED0E0Object2* self);
  */
 void start_battle_music(Battle1ED230Object3* self);
 
-void* construct_battle_setup(Battle1EE070Object8* self, Battle1DF7C0Object* app);
+void* construct_battle_setup(Battle1EE070Object8* self, BattleApp* app);
 
 /**
  * @brief Change an enemy's battle values for the difficulty of the game. Difficulty 1 leaves them as they are. HP,
@@ -106,7 +106,7 @@ void* construct_battle_setup(Battle1EE070Object8* self, Battle1DF7C0Object* app)
  * @param self Battle setup; unused.
  * @param enemy Enemy.
  */
-void scale_enemy_for_difficulty(void* self, Battle1EE5A0Actor* enemy);
+void scale_enemy_for_difficulty(void* self, BattleActor* enemy);
 
 /**
  * @brief Get the first word that belongs to an entry in the table of a file of indexed data.

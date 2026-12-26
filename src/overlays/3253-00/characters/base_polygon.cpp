@@ -8,42 +8,6 @@
 #include "overlays/3253-00/characters/debug_label.h"
 #include "sdk/main/libc_guess_0013C948.h"
 
-class Battle2703A0Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* object0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34(void* object0);
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44(void* object0);
-};
-
 /** @brief Draw the label while the debug option for it is on. */
 void BattleDebugLabel::update()
 {
@@ -64,25 +28,24 @@ void BattleModelObject::update()
 {
     if (model != 0)
     {
-        Battle2703A0Object* root = (Battle2703A0Object*)sound_emitter;
+        LibTransform* root = (LibTransform*)sound_emitter;
 
         if (root != 0)
         {
-            root->func_slot34(&rotation);
-            ((Battle2703A0Object*)sound_emitter)->func_slot44(&model_scale);
-            ((Battle2703A0Object*)sound_emitter)->func_slot20(&position);
+            root->set_orientation((const LibVector4*)&rotation);
+            ((LibTransform*)sound_emitter)->set_scale_vector((const LibVector4*)&model_scale);
+            ((LibTransform*)sound_emitter)->set_translation_vector((const LibVector4*)&position);
         }
     }
 }
 
 /**
  * @brief Turn the fog on a model on or off.
- * @param self Body to change.
  * @param is_enabled Nonzero to turn it on.
  */
-void set_model_fog(BattleEffectBody* self, s32 is_enabled)
+void BattleEffectBody::set_model_fog(s32 is_enabled)
 {
-    void* model = self->model;
+    void* model = this->model;
 
     if (model != 0)
     {
@@ -92,65 +55,35 @@ void set_model_fog(BattleEffectBody* self, s32 is_enabled)
 
 /**
  * @brief Show or hide the model of a body.
- * @param self Body.
  * @param is_visible 1 to show it, anything else to hide it.
  */
-void battle_effect_body_set_visible(BattleEffectBody* self, u32 is_visible)
+void BattleEffectBody::set_visible(u32 is_visible)
 {
-    if (self->model != 0)
+    if (model != 0)
     {
-        self->pause_mask = is_visible;
-        lib_scene_set_hidden(self->model, (is_visible & 0xFF) != 1 != 0);
+        pause_mask = is_visible;
+        lib_scene_set_hidden(model, (is_visible & 0xFF) != 1 != 0);
     }
 }
 
-class BattleActor;
-
-struct Battle265660Object2;
 class Battle270480Object;
 class Battle270480Object3;
-struct Battle270480Object5;
 struct Battle270480Object6;
-struct Battle2705C0Object10;
 class Battle2705C0Object4;
 class Battle2705C0Object5;
 struct Battle270810Object2;
 struct Battle270810Object7;
 struct Battle270810Object8;
-class Battle270B40Object;
-struct Battle270B40Object10;
 class Battle270B40Object6;
 struct Battle270B40Object7;
 struct Battle270B40Object8;
-struct Battle270B40Object9;
 struct Battle270F90Object;
-class Battle271050Object;
-struct Battle271160Object;
-struct Battle271330Object10;
-struct Battle271330Object2;
-struct Battle271330Object3;
-struct Battle2716B0Object;
-class Battle2716B0Object6;
-class Battle272160Object3;
-
 extern u8 D_15E450[];
 extern u8 D_3E15F0[];
 extern u8 D_51DE70[];
 extern Battle26BD50Contact D_51DEB0;
 
-void* func_00100E10(u32 size, s32 line, const char* file);
-
-bool func_0046F370(void* object0, void* object1, void* object2);
-
 s32 func_004F04E0(void* object0, void* object1);
-
-struct Battle270480Object4
-{
-    u8 unk00[0x50];
-    Battle270480Object* unk50;
-    u8 unk54[0x2];
-    u8 unk56;
-};
 
 class Battle270480Object
 {
@@ -224,13 +157,7 @@ public:
     u8 unk04[0x14];
     s32 unk18;
     u8 unk1c[0x4];
-    Battle270480Object5* unk20;
-};
-
-struct Battle270480Object5
-{
-    u8 unk00[0x4];
-    s32 unk04;
+    LibEntryTableHeader* unk20;
 };
 
 struct Battle270480Object2
@@ -327,16 +254,15 @@ public:
  *
  * The game uses 2 while a model is see-through and 0 when it is solid.
  *
- * @param self Model object to change.
  * @param mode Draw mode.
  */
-void set_model_render_mode(Battle270480Object4* self, u8 mode)
+void BattleModelObject::set_model_render_mode(u8 mode)
 {
-    if (self->unk56 != (mode & 0xFF) && self->unk50 != 0)
+    if (render_mode != (mode & 0xFF) && (Battle270480Object*)this->model != 0)
     {
-        self->unk56 = mode;
-        Battle270480Object* model = self->unk50;
-        s32 entry_count = model->unk20->unk04;
+        render_mode = mode;
+        Battle270480Object* model = (Battle270480Object*)this->model;
+        s32 entry_count = model->unk20->count;
 
         for (s32 i = 0; i < entry_count; i++)
         {
@@ -387,20 +313,6 @@ struct Battle2705C0Object6
     BattleScene* unk50;
     u8 unk54[0x2];
     u8 unk56;
-};
-
-struct Battle2705C0Object3
-{
-    u8 unk00;
-    u8 unk01[0x7];
-    Battle2705C0Object4* unk08;
-    Battle2705C0Object10* unk0c;
-};
-
-struct Battle2705C0Object10
-{
-    u8 unk00[0xF];
-    u8 unk0f;
 };
 
 class Battle2705C0Object4
@@ -569,7 +481,7 @@ public:
  */
 static inline Battle2705C0Object4* get_entry_part(const BattleScene* model, s32 index)
 {
-    return ((Battle2705C0Object3*)((index << 4) + (s32)model->entries))->unk08;
+    return (Battle2705C0Object4*)((LibManagedEntry*)((index << 4) + (s32)model->entries))->handle;
 }
 
 /**
@@ -605,11 +517,11 @@ void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, 
 
         for (s32 i = 0; i < count; i++)
         {
-            Battle2705C0Object3* entry = &((Battle2705C0Object3*)model->entries)[i];
+            LibManagedEntry* entry = &((LibManagedEntry*)model->entries)[i];
 
             if (entry->unk00 == 0)
             {
-                u8 kind = entry->unk0c->unk0f;
+                u8 kind = entry->metadata->kind;
 
                 if (kind == 1 || kind == 8)
                 {
@@ -628,7 +540,7 @@ void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, 
                 }
                 else if (kind == 10)
                 {
-                    Battle2705C0Object4* emitter = entry->unk08;
+                    Battle2705C0Object4* emitter = (Battle2705C0Object4*)entry->handle;
 
                     if (emitter != 0)
                     {
@@ -771,20 +683,19 @@ s32 func_004A1120(void* object0, const char* name);
 
 /**
  * @brief Set one drawing flag on every part of a model, and count the models that have it.
- * @param self Body to change.
  * @param is_enabled Whether to set the flag.
  * @param force Nonzero to apply it without a change and without counting.
  *
  * TODO: My guess is that the flag highlights an actor that uses a strong attack.
  */
-void func_00278300(BattleEffectBody* self, bool is_enabled, s32 force)
+void BattleEffectBody::func_00278300(bool is_enabled, s32 force)
 {
-    if ((self->has_part_flag == is_enabled && force == 0) || self->model == 0)
+    if ((has_part_flag == is_enabled && force == 0) || model == 0)
     {
         return;
     }
 
-    Battle2709E0Object* part = (Battle2709E0Object*)func_004A1120(self->model, 0);
+    Battle2709E0Object* part = (Battle2709E0Object*)func_004A1120(model, 0);
 
     while (part != 0)
     {
@@ -801,7 +712,7 @@ void func_00278300(BattleEffectBody* self, bool is_enabled, s32 force)
             part->unk59d_bits.bit0 = 1;
         }
 
-        part = (Battle2709E0Object*)lib_find_next_renderable_entry((LibEntryManager*)self->model, part);
+        part = (Battle2709E0Object*)lib_find_next_renderable_entry((LibEntryManager*)model, part);
     }
 
     if (force == 0)
@@ -816,84 +727,14 @@ void func_00278300(BattleEffectBody* self, bool is_enabled, s32 force)
         }
     }
 
-    self->has_part_flag = is_enabled;
+    has_part_flag = is_enabled;
 }
-
-class Battle270B40Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    u8 unk04[0x4C];
-    Battle270B40Object10* unk50;
-    u8 unk54[0x4];
-    BattleDebugLabel* unk58;
-    Battle270B40Object* unk5c;
-    u8 unk60[16];
-    u8 unk70[32];
-    u8 unk90[48];
-    u8 unkc0;
-};
-
-struct Battle270B40Object10
-{
-    u8 unk00[0x24];
-    Battle270B40Object6* unk24;
-    u8 unk28[0x89];
-    s8 unkb1;
-};
-
-class Battle270B40Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34(s32 value0);
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44(s32 value0);
-};
 
 class Battle270B40Object6
 {
 public:
     u8 unk00[0x4];
-    Battle270B40Object9* unk04;
+    LibListSentinel* unk04;
     u8 unk08[0x8];
 
     virtual void func_slot08();
@@ -915,12 +756,6 @@ public:
     virtual void func_slot28();
 
     virtual void func_slot2C(s32 value0, s32 value1, s32 value2);
-};
-
-struct Battle270B40Object9
-{
-    u8 unk00[0x8];
-    Battle270B40Object7* unk08;
 };
 
 struct Battle270B40Object7
@@ -947,8 +782,6 @@ struct Battle270B40Object8
     Battle270B40Object8* unk04;
 };
 
-void* func_00100E70(s32 size, s32 line, const char* file);
-
 /**
  * @brief Create the model of an object from its loaded data and add it to the scene.
  * @param self Model object with loaded data.
@@ -964,10 +797,10 @@ void* func_00100E70(s32 size, s32 line, const char* file);
  *
  * TODO: My guess is that textures, resources and shadow hold what their names say.
  */
-u8 create_battle_model(Battle270B40Object4* self, void* textures, void* resources, LibLightList* lights, void* shadow, Battle270B40Object6* render_list,
+u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLightList* lights, void* shadow, Battle270B40Object6* render_list,
                        u8 keeps_ambient, s32 list_mode, u8 flag)
 {
-    if (self->unk50 == 0)
+    if (self->model == 0)
     {
         return 0;
     }
@@ -986,24 +819,24 @@ u8 create_battle_model(Battle270B40Object4* self, void* textures, void* resource
 
     if (self->unkc0 != 0)
     {
-        self->unk50->unkb1 = 1;
+        self->model->unkb1 = 1;
     }
 
     if (list_mode == 0)
     {
-        loaded = func_004A17F0(self->unk50, textures, resources, lights, shadow, render_list, flag != 0);
-        func_0049FF00(self->unk50, 1);
-        func_0049FD50(self->unk50, 1);
+        loaded = func_004A17F0(self->model, textures, resources, lights, shadow, render_list, flag != 0);
+        func_0049FF00(self->model, 1);
+        func_0049FD50(self->model, 1);
     }
     else if (list_mode == 2 || list_mode == 3)
     {
-        Battle270B40Object9* list_head = render_list->unk04;
-        loaded = func_004A17F0(self->unk50, textures, resources, lights, shadow, render_list, flag != 0);
+        LibListSentinel* list_head = render_list->unk04;
+        loaded = func_004A17F0(self->model, textures, resources, lights, shadow, render_list, flag != 0);
 
-        func_0049FF00(self->unk50, 1);
-        func_0049FD50(self->unk50, 1);
+        func_0049FF00(self->model, 1);
+        func_0049FD50(self->model, 1);
         bool done;
-        Battle270B40Object7* node = list_head->unk08;
+        Battle270B40Object7* node = (Battle270B40Object7*)list_head->next;
         done = false;
         void* last = render_list->unk04;
 
@@ -1018,7 +851,7 @@ u8 create_battle_model(Battle270B40Object4* self, void* textures, void* resource
 
             if (list_mode == 3 || node->unk6e == 0x110)
             {
-                func_004D7EB0(node);
+                resident_thread_wakeup(node);
                 render_list->func_slot2C(g_battle->app->unk100, (s32)node, -1);
             }
 
@@ -1027,7 +860,7 @@ u8 create_battle_model(Battle270B40Object4* self, void* textures, void* resource
     }
     else if (list_mode == 1)
     {
-        Battle270B40Object3* list = (Battle270B40Object3*)func_00100E70(0xF980, 245, D_3E15E0);
+        Battle270B40Object3* list = (Battle270B40Object3*)operator new(0xF980, 245, D_3E15E0);
 
         if (list != 0)
         {
@@ -1039,10 +872,10 @@ u8 create_battle_model(Battle270B40Object4* self, void* textures, void* resource
             return 0;
         }
 
-        loaded = func_004A17F0(self->unk50, textures, resources, lights, shadow, list, flag != 0);
+        loaded = func_004A17F0(self->model, textures, resources, lights, shadow, list, flag != 0);
 
-        func_0049FF00(self->unk50, 1);
-        func_0049FD50(self->unk50, 1);
+        func_0049FF00(self->model, 1);
+        func_0049FD50(self->model, 1);
         Battle270B40Object8* node;
         Battle270B40Object8* next = list->unk04;
 
@@ -1056,11 +889,11 @@ u8 create_battle_model(Battle270B40Object4* self, void* textures, void* resource
             }
 
             next = next->unk04;
-            func_004D7EB0(node);
+            resident_thread_wakeup(node);
             render_list->func_slot2C((s32)render_list, (s32)node, -1);
         }
 
-        self->unk50->unk24 = render_list;
+        self->model->renderer = (LibRenderer*)render_list;
 
         if (list != 0)
         {
@@ -1095,19 +928,19 @@ u8 create_battle_model(Battle270B40Object4* self, void* textures, void* resource
         lights->ambient.z = blue;
     }
 
-    self->unk5c = (Battle270B40Object*)func_004A0D10(self->unk50, D_3E15F0);
-    self->func_slot1C();
-    self->unk5c->func_slot34((s32)self->unk90);
-    self->unk5c->func_slot44((s32)self->unk70);
-    self->unk5c->func_slot20((s32)self->unk60);
-    self->unk58 = new (303, D_3E15E0) BattleDebugLabel;
-    self->unk58->followed = (void*)func_004A1120(self->unk50, 0);
-    g_update_list->append_node(self->unk58, LibUpdateList::DEFAULT_NODE_KIND);
-    func_00278300((BattleEffectBody*)self, 0, 1);
+    self->sound_emitter = (LibTransform*)func_004A0D10(self->model, D_3E15F0);
+    self->on_model_created();
+    self->sound_emitter->set_orientation((const LibVector4*)((s32)&self->rotation));
+    self->sound_emitter->set_scale_vector((const LibVector4*)((s32)&self->model_scale));
+    self->sound_emitter->set_translation_vector((const LibVector4*)((s32)&self->position));
+    self->debug_label = new (303, D_3E15E0) BattleDebugLabel;
+    self->debug_label->followed = (void*)func_004A1120(self->model, 0);
+    g_update_list->append_node(self->debug_label, LibUpdateList::DEFAULT_NODE_KIND);
+    ((BattleEffectBody*)self)->func_00278300(0, 1);
     return 1;
 }
 
-u8 create_battle_model(Battle270B40Object4* self, void* textures, void* resources, LibLightList* lights, void* shadow, Battle270B40Object6* render_list,
+u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLightList* lights, void* shadow, Battle270B40Object6* render_list,
                        u8 keeps_ambient, s32 list_mode, u8 flag);
 
 /** @brief Nothing to do here. */
@@ -1130,27 +963,6 @@ struct Battle270F90Object
     s8 unkb0;
     s8 unkb1;
     s8 unkb2;
-};
-
-struct Battle270F90ObjectInit : Battle270F90Object
-{
-    Battle270F90ObjectInit()
-    {
-        func_004A72F0(this);
-    }
-
-    ~Battle270F90ObjectInit();
-};
-
-struct Battle270F90ObjectMade : Battle270F90ObjectInit
-{
-    Battle270F90ObjectMade()
-    {
-        unk00 = (s32)D_15E450;
-        unkb0 = 0;
-        unkb1 = 0;
-        unkb2 = 0;
-    }
 };
 
 /**
@@ -1180,54 +992,35 @@ void load_model_data(Battle270F90Object2* self, void* data, s32 uses_in_place)
     self->unk18 = (s32)data;
 }
 
-class Battle271050Object
-{
-public:
-    virtual void func_slot08(s32 value0);
-};
-
 /**
  * @brief Delete the model of an object.
- * @param self Object that owns the model.
  */
-void release_battle_model(BattleModelObject* self)
+void BattleModelObject::release_battle_model()
 {
-    if (self->debug_label != 0)
+    if (debug_label != 0)
     {
-        self->debug_label->followed = 0;
+        debug_label->followed = 0;
 
-        if (self->debug_label != 0)
+        if (debug_label != 0)
         {
-            lib_object_detach_owner(self->debug_label);
-            self->debug_label->destroy();
-            self->debug_label = 0;
+            lib_object_detach_owner(debug_label);
+            debug_label->destroy();
+            debug_label = 0;
         }
     }
 
-    if (self->model_registered != 0)
+    if (model_registered != 0)
     {
-        self->model_registered = 0;
-        ((LibScene*)self->model)->lib_update_renderable_entries();
+        model_registered = 0;
+        ((LibScene*)this->model)->lib_update_renderable_entries();
     }
 
-    Battle271050Object* model = (Battle271050Object*)self->model;
+    BattleScene* model = this->model;
 
-    if (model != 0)
-    {
-        model->func_slot08(1);
-    }
+    delete model;
 
-    self->model = 0;
+    this->model = 0;
 }
-
-struct Battle271160Object
-{
-    s32 unk00;
-    u8 unk04[0xAC];
-    s8 unkb0;
-    s8 unkb1;
-    s8 unkb2;
-};
 
 /** @brief Construct a model object without a model. */
 BattleModelObject::BattleModelObject()

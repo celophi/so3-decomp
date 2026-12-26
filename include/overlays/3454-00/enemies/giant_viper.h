@@ -6,6 +6,8 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
 
+class LibTransform;
+
 class BattleBreathObject;
 class BattleGeneralAttack;
 
@@ -29,10 +31,10 @@ public:
 
     s32 variant;
     BattleBreathObject* breath;
-    void* attack_node;
+    LibTransform* attack_node;
     s32 breath_node;
     BattleObjectRef<BattleGeneralAttack> attack;
-    s32 unk2fb0;
+    BattleSequencer* skill_sequencer;
     s32 sound_handle;
     u8 unk2fb8[0x8];
 };

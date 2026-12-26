@@ -541,7 +541,7 @@ s32 LibModelBase::borrow_mesh(void* data)
  * @param mesh Mesh resource.
  * @return Always one.
  */
-s32 LibModelBase::set_resource(LibResourceBuffer* mesh)
+bool LibModelBase::set_resource(LibResourceBuffer* mesh)
 {
     owns_resource = 0;
     resource = mesh;

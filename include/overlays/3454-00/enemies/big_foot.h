@@ -37,6 +37,15 @@ public:
 
     virtual void update_skill_5();
 
+    /**
+     * @brief Play a motion. Below 30 percent HP the standing motion is replaced by a tired one.
+     * @param motion Motion number.
+     * @param blend_frames Frames to blend from the old motion.
+     * @param is_looping Nonzero to repeat the motion.
+     * @param keeps_time Nonzero to go on at the same point of the motion.
+     */
+    void set_big_foot_motion(s32 motion, float blend_frames, bool is_looping, s32 keeps_time);
+
     BattleObjectRef<BattleEffect> effect;
     BattleObjectRef<BattleGeneralAttack> attack;
     BattleBreathObject* breath;

@@ -10,7 +10,6 @@
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_element.h"
 #include "overlays/3253-00/characters/character_movement.h"
-#include "overlays/3253-00/characters/character_voice.h"
 #include "overlays/3253-00/characters/enemy_character.h"
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
@@ -18,26 +17,12 @@
 #include "overlays/3253-00/interface/camera_motion.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
-class BattleActor;
-class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct Obj27E060;
-
-struct Battle270480Object4;
-class Battle27C5C0Object;
-class Battle27C5C0Object2;
-class Battle291410Object2;
-class Battle31DF90Object5;
-struct Battle31F440Object2;
-struct Battle31F6D0Object3;
-struct Battle31FA20Object5;
-struct Battle3203E0Object;
-struct Battle320710Object;
 
 extern u8 D_3DE030[];
 extern s8 D_3DE038[];
@@ -48,8 +33,6 @@ extern u8 D_3E6938[];
 extern u8 D_3E6950[];
 extern u8 D_3E6960[];
 extern u8 D_3E7370[];
-
-u32 func_0010DA50();
 
 /** One column of the table of breaths. */
 struct CrocellBreathColumn
@@ -76,10 +59,9 @@ struct Battle31DD20Object7
 
 /**
  * @brief Breathe with one of the crocell's breaths during a skill.
- * @param self Enemy.
  * @param breath_index Row of the breath tables: files, voice and sequencer.
  */
-void update_crocell_breath(BattleCrocellActor* self, s32 breath_index)
+void BattleCrocellActor::update_crocell_breath(s32 breath_index)
 {
     BattleIndexedData* records;
     s32 joint;
@@ -90,76 +72,75 @@ void update_crocell_breath(BattleCrocellActor* self, s32 breath_index)
 
     if (g_battle->status->phase >= 5)
     {
-        BattleBreathObject* target = self->breath;
+        BattleBreathObject* target = this->breath;
 
         if (target != 0)
         {
             target->stop();
-            self->breath = 0;
+            this->breath = 0;
         }
 
-        self->action_step = 100;
+        action_step = 100;
     }
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        if (get_motion_marker((BattlePartSet*)((void*)((s32)self + 0x1F0)), (float*)&marker))
+        if (get_motion_marker((BattlePartSet*)((void*)((s32)this + 0x1F0)), (float*)&marker))
         {
             row = breath_index * 16;
-            self->action_step++;
-            battle_enemy_play_voice(self, *(s32*)((s32)D_3E697C + row));
-            joint = (s32)self->control_joint3;
+            action_step++;
+            enemy_play_voice(*(s32*)((s32)D_3E697C + row));
+            joint = (s32)control_joint3;
 
             if (joint == 0)
             {
                 func_115C20(585, D_3E7310, 0x18A89, 0, 0, 0, 0);
             }
 
-            records = &self->effect_records;
+            records = &effect_records;
             memcpy(&settings, (void*)battle_get_indexed_entry(records, *(s32*)((s32)D_3E6970 + row)), 0x160);
             settings.unkb8 = battle_get_indexed_entry(records, *(s32*)((s32)D_3E6974 + row));
-            settings.unk124 = self;
+            settings.unk124 = this;
             settings.unk128 = 1;
-            settings.unk12c = self->action;
-            self->breath = battle_create_breath(self, &settings, joint, 2, 1, 600.0f);
+            settings.unk12c = action;
+            this->breath = battle_create_breath(this, &settings, joint, 2, 1, 600.0f);
 
-            if (self->breath != 0)
+            if (this->breath != 0)
             {
-                start_breath_sequencer((Battle3B6630Object*)self->breath,
-                                       (void*)battle_get_indexed_entry(records, *(s32*)((s32)D_3E6978 + row)));
+                this->breath->start_breath_sequencer((void*)battle_get_indexed_entry(records, *(s32*)((s32)D_3E6978 + row)));
             }
 
-            if (self->breath == 0)
+            if (this->breath == 0)
             {
                 battle_show_debug_text(new (604, D_3E7310) BattleDebugText, D_3E7320);
             }
 
-            self->unk2f9c = 0;
+            unk2f9c = 0;
         }
 
         break;
     case 1:
-        get_motion_marker((BattlePartSet*)((void*)((s32)self + 0x1F0)), &marker2);
+        get_motion_marker((BattlePartSet*)((void*)((s32)this + 0x1F0)), &marker2);
 
         if (!(marker2 < 2.0f))
         {
-            self->action_step++;
-            BattleBreathObject* breath = self->breath;
+            action_step++;
+            BattleBreathObject* breath = this->breath;
 
             if (breath != 0)
             {
                 breath->stop();
-                self->breath = 0;
+                this->breath = 0;
                 return;
             }
         }
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)((void*)((s32)self + 0x1F0))))
+        if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
         {
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
         }
 
         break;
@@ -169,19 +150,19 @@ void update_crocell_breath(BattleCrocellActor* self, s32 breath_index)
 /** @brief Run skill 4: the third breath. */
 void BattleCrocellActor::update_skill_4()
 {
-    update_crocell_breath(this, 2);
+    update_crocell_breath(2);
 }
 
 /** @brief Run skill 3: the second breath. */
 void BattleCrocellActor::update_skill_3()
 {
-    update_crocell_breath(this, 1);
+    update_crocell_breath(1);
 }
 
 /** @brief Run skill 2: the first breath. */
 void BattleCrocellActor::update_skill_2()
 {
-    update_crocell_breath(this, 0);
+    update_crocell_breath(0);
 }
 
 struct Battle31DF90Object7
@@ -190,65 +171,6 @@ struct Battle31DF90Object7
     float unk04;
     float unk08;
     float unk0c;
-};
-
-class Battle31DF90Object5
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
 };
 
 /** @brief Run skill 1: a chain of strikes on the ground that shake the camera, with a last effect at a joint. */
@@ -274,8 +196,8 @@ void BattleCrocellActor::update_skill_1()
             set_motion(0xEF, 8.0f, 0, 0);
         }
 
-        unk542_bits.has_experience_bonus = 1;
-        battle_enemy_play_voice(this, 0x1118);
+        suppresses_hits = 1;
+        enemy_play_voice(0x1118);
         action_step++;
         break;
     case 1:
@@ -290,13 +212,13 @@ void BattleCrocellActor::update_skill_1()
     case 2:
         if (action_counter2 == 0 && !(battle_get_part_frame((BattlePartSet*)part_set.parts) < 125.0f))
         {
-            BattleGeneralAttack* target = (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E6950, 4,
+            BattleGeneralAttack* target = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6950, 4,
                                                                                            (Battle27BF90Object7*)&this->position, 0, 0, 0, 60.0f);
 
             if (target != 0)
             {
                 resident_sound_play_at(g_sound, 0x215, sound_emitter, 0, 0, 0x7F, 0);
-                resident_sound_play_at(g_sound, 0x1D2, (ResidentSoundEmitter*)(s32)target->sound_emitter, 0, 0, 0x7F, 0);
+                resident_sound_play_at(g_sound, 0x1D2, (LibTransform*)(s32)target->sound_emitter, 0, 0, 0x7F, 0);
             }
 
             action_counter2++;
@@ -313,13 +235,13 @@ void BattleCrocellActor::update_skill_1()
     case 3:
         if (action_counter2 == 0 && !(battle_get_part_frame((BattlePartSet*)part_set.parts) < 40.0f))
         {
-            BattleGeneralAttack* target2 = (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E6950, 4,
+            BattleGeneralAttack* target2 = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6950, 4,
                                                                                             (Battle27BF90Object7*)&this->position, 0, 0, 0, 60.0f);
 
             if (target2 != 0)
             {
                 resident_sound_play_at(g_sound, 0x215, sound_emitter, 0, 0, 0x7F, 0);
-                resident_sound_play_at(g_sound, 0x1D2, (ResidentSoundEmitter*)(s32)target2->sound_emitter, 0, 0, 0x7F, 0);
+                resident_sound_play_at(g_sound, 0x1D2, (LibTransform*)(s32)target2->sound_emitter, 0, 0, 0x7F, 0);
             }
 
             action_counter2++;
@@ -339,13 +261,13 @@ void BattleCrocellActor::update_skill_1()
         case 0:
             if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 40.0f))
             {
-                BattleGeneralAttack* target3 = (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E6950, 4,
+                BattleGeneralAttack* target3 = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6950, 4,
                                                                                                 (Battle27BF90Object7*)&this->position, 0, 0, 0, 0.0f);
 
                 if (target3 != 0)
                 {
                     resident_sound_play_at(g_sound, 0x215, sound_emitter, 0, 0, 0x7F, 0);
-                    resident_sound_play_at(g_sound, 0x1D2, (ResidentSoundEmitter*)(s32)target3->sound_emitter, 0, 0, 0x7F, 0);
+                    resident_sound_play_at(g_sound, 0x1D2, (LibTransform*)(s32)target3->sound_emitter, 0, 0, 0x7F, 0);
                 }
 
                 action_counter2++;
@@ -355,12 +277,12 @@ void BattleCrocellActor::update_skill_1()
         case 1:
             if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 106.0f))
             {
-                BattleGeneralAttack* attack = (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E6950, 4,
+                BattleGeneralAttack* attack = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6950, 4,
                                                                                                (Battle27BF90Object7*)&this->position, 0, 0, 0, 0.0f);
 
                 if (attack != 0)
                 {
-                    resident_sound_play_at(g_sound, 0x1D2, (ResidentSoundEmitter*)(s32)attack->sound_emitter, 0, 0, 0x7F, 0);
+                    resident_sound_play_at(g_sound, 0x1D2, (LibTransform*)(s32)attack->sound_emitter, 0, 0, 0x7F, 0);
                 }
 
                 shake_range.unk00 = 25.0f;
@@ -386,23 +308,23 @@ void BattleCrocellActor::update_skill_1()
     case 5:
         if (action_counter2 == 0)
         {
-            Battle31DF90Object5* joint = (Battle31DF90Object5*)control_joint3;
+            LibTransform* joint = (LibTransform*)control_joint3;
 
             if (joint == 0)
             {
                 func_115C20(490, D_3E7310, 0x18A89, 0, 0, 0, 0);
             }
 
-            if (joint->unk61 == 0)
+            if (joint->matrix_ready == 0)
             {
-                joint->func_slot60();
+                joint->update_transform_matrix();
             }
 
-            position.x = joint->unk9c;
-            position.y = joint->unkac;
-            position.z = joint->unkbc;
+            position.x = joint->transform.m[0][3];
+            position.y = joint->transform.m[1][3];
+            position.z = joint->transform.m[2][3];
             position.w = 1.0f;
-            create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E6960, (Battle27BD10Object4*)&position, 0, 0, 0, 0.4f);
+            create_enemy_model_effect((Battle27BD10Object3*)D_3E6960, (FieldVec4A*)&position, 0, 0, 0, 0.4f);
             action_counter2++;
         }
 
@@ -475,7 +397,7 @@ void BattleCrocellActor::update_attack()
             break;
         }
 
-        battle_enemy_update_action(this);
+        enemy_update_action();
         return;
     }
 
@@ -491,11 +413,11 @@ void BattleCrocellActor::update_attack()
 
             if (motion_kind == 1)
             {
-                unk542_bits.has_experience_bonus = 0;
+                suppresses_hits = 0;
             }
             else
             {
-                unk542_bits.has_experience_bonus = 1;
+                suppresses_hits = 1;
             }
 
             action_step++;
@@ -518,9 +440,9 @@ void BattleCrocellActor::update_attack()
         }
         else
         {
-            get_direction_between_nodes(this, (Battle27C5C0Object*)sound_emitter, (Battle27C5C0Object2*)target->sound_emitter, &direction);
+            get_direction_between_nodes(this, (LibTransform*)sound_emitter, (LibTransform*)target->sound_emitter, &direction);
             direction.y = 0.0f;
-            battle_actor_turn_to(this, &direction, 0.25f);
+            turn_to(&direction, 0.25f);
         }
 
         test_attack_hits((Battle2916B0Object4*)this);
@@ -545,7 +467,7 @@ void BattleCrocellActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number and find the two step nodes of the model. */
@@ -577,13 +499,12 @@ void BattleCrocellActor::on_model_created()
  *
  * Walking switches the stance with each step.
  *
- * @param self Enemy.
  * @param motion Motion number.
  * @param blend_frames Frames to blend from the last motion.
  * @param is_looping Nonzero to repeat the motion.
  * @param keeps_time Nonzero to keep the time of the last motion.
  */
-void set_crocell_motion(BattleCrocellActor* self, s32 motion, float blend_frames, bool is_looping, s32 keeps_time)
+void BattleCrocellActor::set_crocell_motion(s32 motion, float blend_frames, bool is_looping, s32 keeps_time)
 {
     s32 played_motion = motion;
     float blend = blend_frames;
@@ -592,76 +513,76 @@ void set_crocell_motion(BattleCrocellActor* self, s32 motion, float blend_frames
     switch (played_motion)
     {
     case 0:
-        if (self->stance != 0)
+        if (stance != 0)
         {
             played_motion = 0xE8;
         }
 
         break;
     case 2:
-        if (self->stance != 0)
+        if (stance != 0)
         {
             played_motion = 0xE9;
         }
 
         break;
     case 3:
-        if (self->last_motion == 0xE9)
+        if (last_motion == 0xE9)
         {
             played_motion++;
-            self->step_motion++;
-            self->stance = 0;
+            step_motion++;
+            stance = 0;
         }
         else
         {
-            self->stance = 1;
+            stance = 1;
         }
 
         break;
     case 4:
-        if (self->last_motion == 2)
+        if (last_motion == 2)
         {
             played_motion--;
-            self->step_motion--;
-            self->stance = 1;
+            step_motion--;
+            stance = 1;
         }
         else
         {
-            self->stance = 0;
+            stance = 0;
         }
 
         break;
     case 5:
-        self->stance = 1;
+        stance = 1;
         blend = 8.0f;
         break;
     case 6:
         blend = 8.0f;
-        self->stance = 0;
+        stance = 0;
         break;
     case 7:
-        if (self->stance != 0)
+        if (stance != 0)
         {
             played_motion = 0xEA;
         }
 
         break;
     case 8:
-        if (self->stance != 0)
+        if (stance != 0)
         {
             played_motion = 0xEB;
         }
 
         break;
     case 9:
-        if (self->stance != 0)
+        if (stance != 0)
         {
             played_motion = 0xEC;
         }
 
         break;
     case 10:
-        if (self->stance != 0)
+        if (stance != 0)
         {
             played_motion = 0xED;
         }
@@ -672,7 +593,7 @@ void set_crocell_motion(BattleCrocellActor* self, s32 motion, float blend_frames
     case 0xCA:
         is_walk_step = 1;
 
-        if (self->stance != 0)
+        if (stance != 0)
         {
             played_motion = 0xEE;
         }
@@ -684,11 +605,11 @@ void set_crocell_motion(BattleCrocellActor* self, s32 motion, float blend_frames
         break;
     }
 
-    self->last_motion = played_motion;
-    set_actor_motion(self, played_motion, blend, is_looping, keeps_time);
+    last_motion = played_motion;
+    set_actor_motion(played_motion, blend, is_looping, keeps_time);
 
     if (is_walk_step)
     {
-        loop_motion_section(self, 2, 1, 1, 0);
+        loop_motion_section(2, 1, 1, 0);
     }
 }

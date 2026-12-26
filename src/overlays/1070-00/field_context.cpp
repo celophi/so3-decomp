@@ -89,7 +89,7 @@
 #include "overlays/lib/camera.h"
 #include "overlays/lib/quaternion_inlines.h"
 #include "overlays/lib/light_list.h"
-#include "overlays/1067-00/field_light.h"
+#include "overlays/lib/light.h"
 #include "overlays/lib/transitions.h"
 #include "overlays/lib/color_fade.h"
 #include "overlays/1067-00/field_frame.h"
@@ -1919,7 +1919,7 @@ void field_initialize_context(ResidentContext* context)
             for (s32 i = 0; i < command_count; i++)
             {
                 FieldLoaderCommand* command = &state->commands[i];
-                loader->append_loaded_resource(command->buffer_address, command->kind, command->option & 1);
+                loader->append_loaded_resource(command->buffer_address, command->kind, command->option);
 
                 switch (command->kind)
                 {

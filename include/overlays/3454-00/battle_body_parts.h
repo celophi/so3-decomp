@@ -4,10 +4,11 @@
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
 
+class BattleDiscModel;
+
 class Battle29FD90Object2;
 class Battle343750Object3;
 class LibTransform;
-struct ResidentSoundEmitter;
 
 /** One 0x220-byte part of a battle effect's body. */
 class BattleBodyPart
@@ -15,6 +16,22 @@ class BattleBodyPart
 public:
     /** @brief Release the part. */
     ~BattleBodyPart();
+
+    /**
+     * @brief Return a section of a motion.
+     * @param index Section number.
+     * @return Section, or 0 if there is none.
+     */
+    s32 get_motion_section(s32 index);
+
+    /** @brief Read the start and end times of a motion's sections from its section track. */
+    void load_motion_sections();
+
+    /**
+     * @brief Put a motion back to its start.
+     * @param is_blending Nonzero to leave the pose to the blend.
+     */
+    void reset_battle_motion(s32 is_blending);
 
     u8 unk00[0x4];
     s32 root_node;
@@ -29,7 +46,9 @@ public:
     u8 unka0[0x4];
     s32 section_count;
     u8 unka8[0x8];
-    u8 unkb0[0x70];
+    u8 unkb0[0x6A];
+    s8 unk11a;
+    u8 unk11b[0x5];
     u8 unk120[0xD0];
     FieldVec4A movement;
     u8 play_mode;
@@ -133,6 +152,62 @@ public:
 
     virtual void set_motion(s32 value0, float value1, s32 value2, s32 value3);
 
+    /**
+     * @brief Allocate the motion slots of a body.
+     * @param count Number of slots, at most 48.
+     * @return 1 if they were allocated, otherwise 0.
+     */
+    u8 allocate_motions(s32 count);
+
+    /**
+     * @brief Show or hide the model of a body.
+     * @param is_visible 1 to show it, anything else to hide it.
+     */
+    void set_visible(u32 is_visible);
+
+    /**
+     * @brief Set one drawing flag on every part of a model, and count the models that have it.
+     * @param is_enabled Whether to set the flag.
+     * @param force Nonzero to apply it without a change and without counting.
+     *
+     * TODO: My guess is that the flag highlights an actor that uses a strong attack.
+     */
+    void func_002709E0(bool is_enabled, s32 force);
+
+    /**
+     * @brief Load the bunny at 1.15 times its size.
+     * @param model_data Model file.
+     * @param animation_data Animation file.
+     * @param shape_data Hit shape file, or zero.
+     * @param owns_shape_data Nonzero if the effect frees the hit shape.
+     * @return One if the effect was loaded, zero otherwise.
+     */
+    s32 load_press_bunny(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
+
+    /**
+     * @brief Start a motion of a body, if another one runs and the motion is loaded.
+     * @param motion Motion number.
+     * @param blend_frames Frames to blend over.
+     * @param loop True to repeat the motion.
+     * @param keeps_time Nonzero to go on at the time of the old motion.
+     */
+    void set_body_motion(s32 motion, float blend_frames, bool loop, s32 keeps_time);
+
+    /**
+     * @brief Turn the fog on a model on or off.
+     * @param is_enabled Nonzero to turn it on.
+     */
+    void set_model_fog(s32 is_enabled);
+
+    /**
+     * @brief Set one drawing flag on every part of a model, and count the models that have it.
+     * @param is_enabled Whether to set the flag.
+     * @param force Nonzero to apply it without a change and without counting.
+     *
+     * TODO: My guess is that the flag highlights an actor that uses a strong attack.
+     */
+    void func_00278300(bool is_enabled, s32 force);
+
     BattleBodyPart* parts;
     s32 part_index;
     s32 part_count;
@@ -147,23 +222,44 @@ public:
     s8 motion_slots[10];
     s8 unkf7;
     u8 unkf8[0xA8];
-    s32 unk1a0;
+    float unk1a0;
 #ifdef SO3_BATTLE_3253
-    u8 unk1a4[0x2D];
+    u8 unk1a4[0x29];
+    u8 unk1cd;
+    u8 unk1ce[0x3];
 #else
-    u8 unk1a4[0x39];
+    u8 unk1a4[0x8];
+    s8 unk1ac;
+    u8 unk1ad[0x27];
+    float unk1d4;
+    u8 unk1d8[0x1];
+    u8 unk1d9;
+    s8 unk1da;
+    u8 unk1db[0x2];
 #endif
     s8 unk1dd;
 #ifdef SO3_BATTLE_3253
-    u8 unk1de[0xA];
+    u8 unk1de[0x1];
+    s8 unk1df;
+    u8 unk1e0;
+    u8 unk1e1[0x1];
+    u8 unk1e2;
+    u8 unk1e3;
+    s8 unk1e4;
+    u8 unk1e5[0x3];
 #else
-    u8 unk1de[0xB];
+    u8 unk1de[0x1];
+    s8 unk1df;
+    void* unk1e0;
+    s8 unk1e4;
+    u8 unk1e5[0x4];
 #endif
     s8 unk1e9;
 #ifdef SO3_BATTLE_3253
     u8 unk1ea[0x13];
 #else
-    u8 unk1ea[0x6];
+    u8 unk1ea[0x2];
+    float unk1ec;
 #endif
     BattlePartSet part_set;
     void* look_joint;
@@ -177,17 +273,22 @@ public:
     s32 divide_joint;
     u8 unk23c[0x4];
     Battle343750Object3* weapon_joint;
-    u8 unk244[0x4];
+    BattleDiscModel* unk244;
     s32 weapon_joint3;
-    u8 unk24c[0x18];
+    s32 unk24c;
+    s32 unk250;
+    s32 unk254;
+    float unk258;
+    float unk25c;
+    float unk260;
     void* control_joint2;
-    ResidentSoundEmitter* control_joint3;
+    LibTransform* control_joint3;
     LibTransform* control_joint4;
     void* control_joint5;
     void* head_joint;
     Battle29FD90Object2* neck_joint;
     u8 unk27c[0x10];
-    ResidentSoundEmitter* body_joint;
+    LibTransform* body_joint;
 };
 
 #endif

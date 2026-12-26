@@ -61,7 +61,7 @@ static inline void battle_destroy_shape_lines(BattleShapeLines*& lines)
 {
     if (lines != 0)
     {
-        func_004D7EB0(lines);
+        resident_thread_wakeup(lines);
         lines->release();
         lines = 0;
     }

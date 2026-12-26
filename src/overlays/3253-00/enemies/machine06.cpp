@@ -2,6 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
@@ -18,25 +19,17 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_flight_object.h"
 #include "overlays/3253-00/effects/ring_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
 class BattleActor;
 class BattleEffect;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
-struct Obj27E060;
 
 struct Battle330370Object5;
-struct Battle330370Object6;
-struct Battle330370Object7;
-struct Battle330370Object8;
-struct Battle330370Object9;
-struct Battle330610Object2;
-
 extern float D_1B6120;
 extern float D_1B6124;
 extern u8 D_3E60B0[];
@@ -129,26 +122,6 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle330370Object6
-{
-    FieldVec4A unk00;
-};
-
-struct Battle330370Object7
-{
-    FieldVec4A unk00;
-};
-
-struct Battle330370Object8
-{
-    FieldVec4A unk00;
-};
-
-struct Battle330370Object9
-{
-    FieldVec4A unk00;
-};
-
 struct Battle330370Object5
 {
     s32 unk00;
@@ -210,8 +183,8 @@ public:
  * TODO: My guess is that the dropped object is a bomb.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void drop_machine06_bomb(BattleMachine06Actor* self, Battle330370Object5* files, Battle330370Object6* position, Battle330370Object7* rotation,
-                         Battle330370Object8* direction, Battle330370Object9* velocity)
+void BattleMachine06Actor::drop_machine06_bomb(Battle330370Object5* files, FieldVec4A* position, FieldVec4A* rotation,
+                         FieldVec4A* direction, FieldVec4A* velocity)
 {
     Battle330370Object* bomb;
     Battle330370ObjectBase20* flight;
@@ -252,21 +225,21 @@ void drop_machine06_bomb(BattleMachine06Actor* self, Battle330370Object5* files,
         bomb->unk08 = 382;
         bomb->unk0c = 0x7F;
         bomb->unk10 = -0x3E8;
-        bomb->unk354 = (s32)self->target;
-        bomb->unk358 = self;
+        bomb->unk354 = (s32)target;
+        bomb->unk358 = this;
         ((Battle330370Object3*)&bomb->unk2b0)->func_slot2C();
-        action = self->action;
+        action = this->action;
         bomb->unk378 = 1;
         bomb->unk37c = action;
         bomb->unk515 = 1;
         bomb->unk3ba = 1;
-        set_flight_homing((Battle3C9A30Object*)&bomb->unk480, 0, 0, 0.0f);
-        records = (void*)((s32)self + 0xCD0);
-        bomb->unk80 = position->unk00;
-        bomb->unkb0 = rotation->unk00;
-        bomb->unk2d0 = direction->unk00;
+        ((BattleFlightState*)&bomb->unk480)->set_homing(0, 0, 0.0f);
+        records = (void*)((s32)this + 0xCD0);
+        bomb->unk80 = (*position);
+        bomb->unkb0 = (*rotation);
+        bomb->unk2d0 = (*direction);
         bomb->unk3c2 = 0;
-        bomb->unk480 = velocity->unk00;
+        bomb->unk480 = (*velocity);
         bomb->unk2b8 = 2;
         bomb->unk2bc = 3600.0f;
         shape_entry = battle_get_indexed_entry((BattleIndexedData*)records, files->unk04);
@@ -276,8 +249,8 @@ void drop_machine06_bomb(BattleMachine06Actor* self, Battle330370Object5* files,
 
         if (((Battle330370Object4*)&bomb->unk20)->func_slot54(battle_get_indexed_entry((BattleIndexedData*)records, files->unk00), 0, shape_data, 1) != 0)
         {
-            void* effects = g_battle->app->effects;
-            slot = battle_add_effect((Battle243E90Object3*)effects, (Battle330370ObjectBase20*)bomb, 1, 2);
+            BattleEffectManager* effects = g_battle->app->effects;
+            slot = effects->add((Battle330370ObjectBase20*)bomb, 1, 2);
 
             if (slot >= 0)
             {
@@ -295,12 +268,6 @@ void drop_machine06_bomb(BattleMachine06Actor* self, Battle330370Object5* files,
     }
 }
 
-struct Battle330610Object2
-{
-    u8 unk00[0x78];
-    BattleActor* unk78[11];
-};
-
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
 /**
@@ -308,63 +275,53 @@ float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 v
  *
  * Each one can be hit again only after a delay.
  *
- * @param self Enemy.
  * @param center Center of the area.
  * @param radius Radius of the area.
  */
-void hit_actors_near_machine06_point(BattleMachine06Actor* self, const FieldVec4A* center, float radius)
+void BattleMachine06Actor::hit_actors_near_machine06_point(const FieldVec4A* center, float radius)
 {
     FieldVec4A center_position = *center;
-    float hit_delay = (float)(s32)self->action_data[self->action]->hit_interval;
+    float hit_delay = (float)(s32)action_data[action]->hit_interval;
 
     if (hit_delay == 0.0f)
     {
         hit_delay = 3.4028235e38f;
     }
 
-    Battle330610Object2* characters = (Battle330610Object2*)g_battle->app->characters;
+    BattleCharacterManager* characters = (BattleCharacterManager*)g_battle->app->characters;
 
     for (s32 i = 0; i < 11; i++)
     {
-        BattleActor* member = characters->unk78[i];
+        BattleActor* member = characters->actors[i];
 
-        if (member != 0 && member->is_enemy == 0 && !battle_actor_is_down(member) && !is_out_of_battle((const BattleObjectB84*)member))
+        if (member != 0 && member->is_enemy == 0 && !member->is_down() && !is_out_of_battle((const BattleObjectB84*)member))
         {
-            if (self->hit_delays[i] <= 0.0f)
+            if (hit_delays[i] <= 0.0f)
             {
-                if (battle_point_near_actor((Battle3ACC50Object*)&center_position, (Battle3ACC50Object2*)member, radius))
+                if (battle_point_near_actor((Battle3ACC50Object*)&center_position, (BattleActor*)member, radius))
                 {
                     FieldVec4A direction;
                     FieldVec4A other_position = member->position;
                     other_position.y -= 0.5f * member->height;
                     direction = other_position;
                     subtract_xyz(&direction, &center_position, &direction);
-                    func_004EA000(&direction);
+                    lib_normalize_vector3((float*)&direction);
                     scale_vector(direction, member->radius);
                     direction.x += other_position.x;
                     direction.y += other_position.y;
                     direction.z += other_position.z;
                     direction.w = other_position.w;
-                    battle_apply_attack_hit(self, member, &direction, 1, self->action, 0, 0x100, 0, 0);
-                    self->hit_delays[i] = hit_delay;
+                    battle_apply_attack_hit(this, member, &direction, 1, action, 0, 0x100, 0, 0);
+                    hit_delays[i] = hit_delay;
                 }
             }
             else
             {
-                self->hit_delays[i] -= D_1B66B4;
+                hit_delays[i] -= g_frame_ticks;
             }
         }
     }
 }
-
-struct Battle330830Object2
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-};
 
 class Battle330830Object
 {
@@ -513,13 +470,8 @@ public:
     u32 color;
     float unk968;
     s8 unk96c;
-    Battle330830Object2 unk970;
-    Battle330830Object2 unk9b0;
-};
-
-struct Battle330830Object5
-{
-    FieldVec4A unk00;
+    BattleWaveMotion unk970;
+    BattleWaveMotion unk9b0;
 };
 
 /**
@@ -529,7 +481,7 @@ struct Battle330830Object5
  * @param rotation Rotation of the ring.
  * @return The ring, or null if it could not be made.
  */
-void* create_machine06_heat_ring(void* self, void* position, Battle330830Object5* rotation)
+void* create_machine06_heat_ring(void* self, void* position, FieldVec4A* rotation)
 {
     FieldVec4A angles;
     FieldVec4A angles2;
@@ -544,7 +496,7 @@ void* create_machine06_heat_ring(void* self, void* position, Battle330830Object5
 
     if (heat_ring2 != 0)
     {
-        heat_ring2->unk910 = rotation->unk00;
+        heat_ring2->unk910 = (*rotation);
         heat_ring2->func_slot20((s32)position);
         heat_ring2->unk950 = 0.0f;
         heat_ring2->unk958 = 0.0f;
@@ -560,26 +512,18 @@ void* create_machine06_heat_ring(void* self, void* position, Battle330830Object5
         clear_vector((LibVector4*)&angles);
         angles.y = 1000.0f;
         angles.x = 1000.0f;
-        Battle330830Object2* ring_settings = &heat_ring2->unk970;
+        BattleWaveMotion* ring_settings = &heat_ring2->unk970;
         clear_vector((LibVector4*)&angles2);
         angles2.y = 500.0f;
         angles2.x = 500.0f;
-        ring_settings->unk00 = angles;
-        vu0_scale_xyz(&ring_settings->unk10, &angles2, 0.5f);
-        ring_settings->unk30 = -600.0f;
-        ring_settings->unk34 = -250.0f;
-        ring_settings->unk34 *= 0.5f;
-        Battle330830Object2* ring_settings2 = &heat_ring2->unk9b0;
-        ring_settings2->unk00 = angles;
-        vu0_scale_xyz(&ring_settings2->unk10, &angles2, 0.5f);
-        ring_settings2->unk30 = -600.0f;
-        ring_settings2->unk34 = -250.0f;
-        ring_settings2->unk34 *= 0.5f;
+        ring_settings->set(angles, angles2, -600.0f, -250.0f);
+        BattleWaveMotion* ring_settings2 = &heat_ring2->unk9b0;
+        ring_settings2->set(angles, angles2, -600.0f, -250.0f);
         bool has_loaded = 0;
 
         if (heat_ring2->func_slot108((s32)ring_settings2, (s32)ring_settings) != 0)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, heat_ring2, 0, 2);
+            s32 slot = g_battle->app->effects->add(heat_ring2, 0, 2);
 
             if (slot >= 0)
             {
@@ -619,7 +563,7 @@ void BattleMachine06Actor::update_skill_2()
         if (!(marker < 2.0f))
         {
             action_step++;
-            loop_motion_section(this, 6, 2, 2, 0);
+            loop_motion_section(6, 2, 2, 0);
             bomb_count = 10;
             bomb_delay = 0;
         }
@@ -642,7 +586,7 @@ void BattleMachine06Actor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run skill 1: move while dropping ten bombs. */
@@ -664,7 +608,7 @@ void BattleMachine06Actor::update_skill_1()
         if (!(marker < 2.0f))
         {
             action_step++;
-            loop_motion_section(this, 6, 2, 2, 0);
+            loop_motion_section(6, 2, 2, 0);
             bomb_count = 10;
             bomb_delay = 0;
         }
@@ -687,7 +631,7 @@ void BattleMachine06Actor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the special attack: drop three bombs. */
@@ -708,7 +652,7 @@ void BattleMachine06Actor::update_special_attack_1()
         if (!(marker < 2.0f))
         {
             action_step++;
-            loop_motion_section(this, 3, 2, 2, 0);
+            loop_motion_section(3, 2, 2, 0);
             bomb_count = 3;
             bomb_delay = 0;
         }
@@ -716,7 +660,7 @@ void BattleMachine06Actor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the attacks: a flame thrower that hits in front of the machine. The long attack adds rings. */
@@ -745,7 +689,7 @@ void BattleMachine06Actor::update_attack()
             }
 
             action_step++;
-            flame_effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E60B0, 0, 0, (s32)model,
+            flame_effect.object = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E60B0, 0, 0, (s32)model,
                                                                            (Battle27BD10Object6*)&flame_effect.slot, -1.0f);
 
             if (is_other_object(flame_effect.get(), 0) != 0)
@@ -758,7 +702,7 @@ void BattleMachine06Actor::update_attack()
                 }
 
                 ((LibTransform*)flame_effect.object->sound_emitter)->parent_transform = joint;
-                sound_handle = resident_sound_play_at(g_sound, 0x170, (ResidentSoundEmitter*)joint, 0, 0, 100, 0);
+                sound_handle = resident_sound_play_at(g_sound, 0x170, (LibTransform*)joint, 0, 0, 100, 0);
             }
 
             memset(hit_delays, 0, 0x2C);
@@ -785,7 +729,7 @@ void BattleMachine06Actor::update_attack()
                 {
                     time -= D_1B6120;
                     func_004E7600(&rotation, &ring_forward);
-                    create_machine06_heat_ring(this, &joint_position, (Battle330830Object5*)&ring_forward);
+                    create_machine06_heat_ring(this, &joint_position, (FieldVec4A*)&ring_forward);
                 }
 
                 action_timer = time;
@@ -797,7 +741,7 @@ void BattleMachine06Actor::update_attack()
             joint_position.y += forward.y;
             joint_position.z += forward.z;
             joint_position.w = forward.w;
-            hit_actors_near_machine06_point(this, &joint_position, 500.0f);
+            hit_actors_near_machine06_point(&joint_position, 500.0f);
             BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
             if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame))
@@ -824,7 +768,7 @@ void BattleMachine06Actor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -854,10 +798,8 @@ void BattleMachine06Actor::on_state_change(u8 new_state, u8 previous_state)
     }
 
     bomb_count = 0;
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
-
-float func_004E8EE0(void* object0, const void* object1);
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
@@ -865,7 +807,7 @@ float func_004E8EE0(void* object0, const void* object1);
 /** @brief Drop the next bomb when its time comes and turn the two spinning parts. */
 void BattleMachine06Actor::update()
 {
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         if (g_battle->status->pause_flags == 0 && g_battle->status->phase <= 8 && g_battle->status->phase == 4 && bomb_count != 0)
         {
@@ -897,8 +839,8 @@ void BattleMachine06Actor::update()
                 roll.x = 6.0f + battle_random_unit();
                 roll.y = 0.4f;
                 roll.z = 50.0f;
-                drop_machine06_bomb(this, (Battle330370Object5*)D_3E60C0, (Battle330370Object6*)&joint_position, (Battle330370Object7*)&rotation,
-                                    (Battle330370Object8*)&direction, (Battle330370Object9*)&roll);
+                drop_machine06_bomb((Battle330370Object5*)D_3E60C0, (FieldVec4A*)&joint_position, (FieldVec4A*)&rotation,
+                                    (FieldVec4A*)&direction, (FieldVec4A*)&roll);
                 bomb_delay = 12.0f;
                 bomb_count--;
             }
@@ -923,7 +865,7 @@ void BattleMachine06Actor::update()
                     angles.y = angle;
                     angles.z = 0.0f;
                     angles.w = 1.0f;
-                    func_004E8EE0(&orientation, &angles);
+                    lib_quaternion_from_euler((FieldVec4B*)&orientation, (const float*)&angles);
                     spinning_nodes[i]->set_orientation((LibVector4*)&orientation);
                     angle += D_1B6124 * g_frame_ticks;
 

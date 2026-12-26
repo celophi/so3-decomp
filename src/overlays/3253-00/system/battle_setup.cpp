@@ -10,34 +10,41 @@
 #include "overlays/3253-00/characters/character_element.h"
 #include "overlays/3253-00/characters/character_element2.h"
 #include "overlays/3253-00/characters/character_element3.h"
-#include "overlays/3253-00/characters/magic_manager.h"
+#include "overlays/3454-00/battle_magic_manager.h"
 #include "overlays/3253-00/effects/change_clut_object.h"
-#include "overlays/3253-00/effects/hit_mark_effect.h"
 #include "overlays/3253-00/effects/status_effect.h"
-#include "overlays/3253-00/effects/tail_line_object.h"
-#include "overlays/3253-00/interface/background_decompress.h"
+#include "overlays/3454-00/battle_decompressor.h"
 #include "overlays/3253-00/interface/camera_motion.h"
 #include "overlays/3253-00/interface/camp.h"
-#include "overlays/3253-00/interface/data_read_manager.h"
+#include "overlays/3454-00/battle_data_read_manager.h"
 #include "overlays/3253-00/interface/encounter_banner.h"
-#include "overlays/3253-00/magic/item_effects.h"
-#include "overlays/3253-00/system/battle_app.h"
+#include "overlays/3454-00/battle_resident_entries.h"
 #include "overlays/3253-00/system/battle_init.h"
 #include "overlays/3253-00/system/character_records.h"
 #include "overlays/3253-00/system/data_utility.h"
 #include "overlays/3253-00/system/field_classes_create.h"
 #include "overlays/3253-00/system/inline_methods.h"
 #include "overlays/3253-00/system/packet_helpers.h"
+#include "overlays/3454-00/battle_tail_line_grid.h"
 
 class BattleActor;
-struct Battle249640Object;
+struct BattleIndexedData;
+
+struct BattleIndexedDataBlock;
+
+struct D_1574A0;
+struct Battle1E7F00Object7;
+struct Battle1E7F00Object7;
+struct Battle1F2470Object;
+struct Battle2439A0Object2;
+struct Battle265BD0Object5;
+class Battle265BD0Object6;
 struct ObjAAAA0;
 
 extern u8 D_1574A0[];
 extern s16 D_1B604C[2];
 extern u8 D_1B6050[2];
 extern s32 D_1B6538;
-extern s32 D_1B6650;
 extern BootTrackPool<BootPooledFloatCurveTrack>* g_float_curve_track_pool;
 extern BootTrackPool<BootPooledFloatQuaternionTrack>* g_float_quaternion_track_pool;
 extern BootTrackPool<BootPooledFloatTrack>* g_float_track_pool;
@@ -58,42 +65,11 @@ extern const char D_3DFA90[];
 extern const char D_3DFAB0[];
 extern const char D_3DFAB8[];
 
-s32 func_00123390(s32 value0);
-
-void func_00123A50(ResidentSoundBankSet* set);
-
-void func_003F1160(void* object0, u8 value1, float value2, float value3);
-
 s32 func_0041E9A0(s32 value0, s32 value1, s32 value2, s32 value3, s32 value4);
 
 s32 func_004609B0(void* object0, void* object1);
 
 void upload_battle_texture(s32 texture, s32 allocation, s16 palette_format, s32 palette_address, s32 image_address);
-
-/** Screen effect that plays while the field changes into the battle. */
-struct BattleScreenWarp
-{
-    u8 unk00[0xA4];
-    struct BattleScreenWarpVoice* voice;
-    u8 unka8[0x40];
-    float volume;
-    u8 unkec[0xD];
-    u8 unkf9;
-};
-
-struct BattleScreenWarpVoice
-{
-    u8 unk00[0x2B8];
-    float volume;
-};
-
-/** Resident entry that carries the battle's files over from the field. */
-struct BattleFieldFiles
-{
-    s32 unk00;
-    LibBattleSetup setup;
-    BattleScreenWarp* screen_warp;
-};
 
 /** Resident entry that carries the field's other settings over. */
 struct BattleFieldSettings
@@ -317,7 +293,7 @@ void set_up_next_enemy(BattleSetup* self)
                 {
                     self->party_level += lib_character_level(actor->record);
 
-                    if (!battle_actor_is_down(actor))
+                    if (!actor->is_down())
                     {
                         speakers[speaker_count++] = index;
                     }
@@ -423,25 +399,18 @@ void set_up_stage(BattleSetup* self)
 
     if (self->file_states[1] == 4)
     {
-        void* clut_changer = operator new(0x14, 1828, D_3DFA28);
-
-        if (clut_changer != 0)
-        {
-            clut_changer = func_003A9B10((Battle3AF3F0Object2*)clut_changer);
-        }
-
-        self->app->clut_changer = (BattleData_18_e4*)clut_changer;
-        BattleData_18* app = self->app;
+        self->app->effect_textures = new (1828, D_3DFA28) BattleEffectTextures;
+        BattleApp* app = self->app;
         Battle1E7F00Object7* stage_file = (Battle1E7F00Object7*)self->unpacked_files[1];
         BattleStage* stage = app->stage_holder->stage;
-        func_0026D350((Battle265BD0Object5*)stage, (s32)stage_file, (s32)app->display, (s32)g_update_list, D_1B6650, D_1B6654,
+        func_0026D350((Battle265BD0Object5*)stage, (s32)stage_file, (s32)app->display, (s32)g_update_list, (s32)g_light_list, (s32)g_display_manager,
                       (Battle265BD0Object6*)g_renderer);
         stage->on_set_up();
         stage->is_ready = 1;
-        self->field_left = stage->unk1b4;
-        self->field_front = stage->unk1c0;
-        self->field_width = stage->unk1b8 - stage->unk1b4;
-        self->field_depth = stage->unk1c0 - stage->unk1bc;
+        self->field_left = stage->min_x;
+        self->field_front = stage->max_z;
+        self->field_width = stage->max_x - stage->min_x;
+        self->field_depth = stage->max_z - stage->min_z;
         announce_battle_bonus(self);
         u32 packed_color = entry_type(stage_file, count_entries(stage_file), 1);
         dust_color.x = (float)(packed_color & 0xFF);
@@ -450,8 +419,8 @@ void set_up_stage(BattleSetup* self)
         dust_color.w = (float)((packed_color >> 24) & 0xFF);
         BattleGroundDust* ground_dust = new (1857, D_3DFA28) BattleGroundDust;
 
-        self->app->unkf0 = ground_dust;
-        start_ground_dust((Battle3BD070Object2*)self->app->unkf0, (Battle3BD070Object3*)&dust_color);
+        self->app->dust_bursts = ground_dust;
+        start_ground_dust((Battle3BD070Object2*)self->app->dust_bursts, (FieldVec4A*)&dust_color);
         self->step++;
     }
 }
@@ -531,7 +500,7 @@ struct BattleModelTable : public BattlePackReader
  * @param image Image file.
  * @return The pixels.
  */
-static inline u8* texture_pixels(BattleData_68_84* image)
+static inline u8* texture_pixels(BattleDataFile* image)
 {
     u8* base = image->unk10;
     return base + ((BattleImageHeader*)(base + image->unk1c))->pixels;
@@ -561,7 +530,7 @@ static inline s32 allocate_block(ResidentHeap* heap, BattleSetup* self, u32 size
         return (s32)heap->allocate_top(size, 0);
     }
 
-    return allocate_high_block((Battle1DF2F0Object*)self->app, size, 0x80);
+    return self->app->allocate_high_block(size, 0x80);
 }
 
 /**
@@ -574,7 +543,7 @@ void load_common_file(BattleSetup* self)
     if (self->file_states[0] == 4)
     {
         LibBattleSetup* files = self->files;
-        void* decompressor = self->app->decompressor;
+        BattleDecompressor* decompressor = self->app->decompressor;
         BattlePackReader common_file;
         common_file.set((Battle1E7F00Object7*)files->get_file_buffer(0));
 
@@ -619,7 +588,7 @@ void load_common_file(BattleSetup* self)
             {
                 if ((common_file.type(index) & 0xFF00) == 0x6800)
                 {
-                    BattleData_68_84* packed_file = (BattleData_68_84*)common_file.find(index);
+                    BattleDataFile* packed_file = (BattleDataFile*)common_file.find(index);
                     s32 allocation = (s32)operator new[](packed_file->unk08 + 0x80, 1557, D_3DFA28);
                     FlushCache(0);
 
@@ -631,7 +600,7 @@ void load_common_file(BattleSetup* self)
 
                     self->common_allocations[index] = allocation;
                     unpacked_files[index] = align_block(allocation);
-                    self->common_requests[index] = queue_decompression((Battle257BE0Object3*)decompressor, (s32)common_file.find(index),
+                    self->common_requests[index] = decompressor->queue_request((s32)common_file.find(index),
                                                                        unpacked_files[index], 0, 0);
                 }
             }
@@ -645,7 +614,7 @@ void load_common_file(BattleSetup* self)
             for (s32 index = 0; index < 8; index++)
             {
                 if ((common_file.type(index) & 0xFF00) != 0x6800 ||
-                    get_decompression_state((s32)decompressor, self->common_requests[index]) == 0)
+                    decompressor->get_request_state(self->common_requests[index]) == 0)
                 {
                     finished_count++;
                 }
@@ -657,7 +626,7 @@ void load_common_file(BattleSetup* self)
                 {
                     if ((common_file.type(index) & 0xFF00) == 0x6800)
                     {
-                        unpacked_files[index] = take_decompressed_data((s32)decompressor, self->common_requests[index]);
+                        unpacked_files[index] = decompressor->take_data(self->common_requests[index]);
                     }
                 }
 
@@ -672,7 +641,7 @@ void load_common_file(BattleSetup* self)
         {
             for (s32 index = 0; index < 2; index++)
             {
-                if (!!files->file_buffer_owned(D_1B6050[index]) && self->file_allocations[D_1B6050[index]] != 0 && (index != 1 || self->has_sound_bank))
+                if (files->file_buffer_owned(D_1B6050[index]) && self->file_allocations[D_1B6050[index]] != 0 && (index != 1 || self->has_sound_bank))
                 {
                     operator delete((void*)self->file_allocations[D_1B6050[index]]);
                     self->file_allocations[D_1B6050[index]] = 0;
@@ -680,7 +649,7 @@ void load_common_file(BattleSetup* self)
                 }
             }
 
-            ResidentHeap* packet_heap = (ResidentHeap*)g_battle->app->packet_heap;
+            ResidentHeap* packet_heap = g_battle->app->packet_heap;
 
             for (s32 index = 0; index < 8; index++)
             {
@@ -690,7 +659,7 @@ void load_common_file(BattleSetup* self)
                 {
                     BattleStatus* status = g_battle->status;
                     status->common_file_allocation = (void*)self->common_allocations[index];
-                    status->common_file = (BattleData_68_84*)unpacked_files[index];
+                    status->common_file = (BattleDataFile*)unpacked_files[index];
                     BattlePackReader archive;
                     archive.set((Battle1E7F00Object7*)unpacked_files[index]);
                     func_00456D60(status->image_table, archive.find(6));
@@ -701,17 +670,17 @@ void load_common_file(BattleSetup* self)
 
                     for (s32 kind = 0; kind < 29; kind++)
                     {
-                        set_magic_file_table((Battle264D20Object*)magic, kind, (Battle264D20Object2*)archive.find(kind + 15));
+                        magic->set_file_table(kind, (BattleDataFile*)archive.find(kind + 15));
                     }
 
-                    set_item_effect_data((Battle3779E0Object*)self->app->item_effects, archive.find(63));
+                    self->app->item_effects->set_item_effect_data(archive.find(63));
                     break;
                 }
                 case 1:
                 {
                     s32 resource = func_00460B50(g_field_runtime, (void*)unpacked_files[index]);
                     g_battle->status->item_names = resource;
-                    create_menu_windows((Battle221250Object2*)self->app->menu, resource);
+                    create_menu_windows(self->app->menu, resource);
                     break;
                 }
                 case 2:
@@ -743,7 +712,7 @@ void load_common_file(BattleSetup* self)
                 {
                     BattlePackReader archive;
                     archive.set((Battle1E7F00Object7*)unpacked_files[index]);
-                    BattleData_68_84* image_file = (BattleData_68_84*)archive.find(0);
+                    BattleDataFile* image_file = (BattleDataFile*)archive.find(0);
                     BattleImageHeader* header;
                     BattleImageHeader* picture_header;
                     s32 image_size = (s32)texture_pixels(image_file) - (s32)image_file + 0x80;
@@ -755,10 +724,10 @@ void load_common_file(BattleSetup* self)
                     }
                     else
                     {
-                        allocation = allocate_high_block((Battle1DF2F0Object*)self->app, image_size + 0x4880, 0x80);
+                        allocation = self->app->allocate_high_block(image_size + 0x4880, 0x80);
                     }
 
-                    BattleData_68_84* image_copy = (BattleData_68_84*)align_block(allocation);
+                    BattleDataFile* image_copy = (BattleDataFile*)align_block(allocation);
                     FlushCache(0);
                     memcpy(image_copy, image_file, image_size);
                     u8* image_base = image_copy->unk10;
@@ -771,7 +740,7 @@ void load_common_file(BattleSetup* self)
 
                         if (character_id != 0)
                         {
-                            BattleData_68_84* face_file = (BattleData_68_84*)archive.find(character_id - 1);
+                            BattleDataFile* face_file = (BattleDataFile*)archive.find(character_id - 1);
                             u8* face_pixels = texture_pixels(face_file);
                             s32 face_allocation = allocate_block(packet_heap, self, image_size + 0x80);
                             s32 face_copy = align_block(face_allocation);
@@ -801,7 +770,7 @@ void load_common_file(BattleSetup* self)
                     upload_battle_texture((s32)image_copy, allocation, 0x1B, g_battle->status->face_image_address, 0);
                     s32 extra_allocation;
                     s32 extra_copy;
-                    BattleData_68_84* extra_file = (BattleData_68_84*)archive.find(10);
+                    BattleDataFile* extra_file = (BattleDataFile*)archive.find(10);
                     s32 extra_size = (s32)texture_pixels(extra_file) - (s32)extra_file + 0x80;
 
                     if (packet_heap != 0)
@@ -810,7 +779,7 @@ void load_common_file(BattleSetup* self)
                     }
                     else
                     {
-                        extra_allocation = allocate_high_block((Battle1DF2F0Object*)self->app, extra_size + 0x80, 0x80);
+                        extra_allocation = self->app->allocate_high_block(extra_size + 0x80, 0x80);
                     }
 
                     extra_copy = (extra_allocation + 0x7F) & ~0x7F;
@@ -842,7 +811,7 @@ void load_common_file(BattleSetup* self)
  */
 static inline void release_file(BattleSetup* self, LibBattleSetup* files, s32 slot, s32 entry)
 {
-    if (!!files->file_buffer_owned(slot))
+    if (files->file_buffer_owned(slot))
     {
         ResidentHeapBlock* block = (ResidentHeapBlock*)(self->file_allocations[slot] - 0x20);
 
@@ -875,20 +844,20 @@ void update_file_loading(BattleSetup* self)
 
     for (s32 file_index = 0; file_index < 30; file_index++)
     {
-        BattleData_18* app = self->app;
+        BattleApp* app = self->app;
         u8& file_state = self->file_states[file_index];
         LibBattleSetup* files = self->files;
-        void* file_reader = app->file_reader;
-        void* decompressor = app->decompressor;
+        BattleDataReadManager* file_reader = app->file_reader;
+        BattleDecompressor* decompressor = app->decompressor;
 
         switch (file_state)
         {
         case 0:
             break;
         case 1:
-            if (get_file_read_state((Battle258B00Object2*)file_reader, self->read_requests[file_index]) == 0)
+            if (file_reader->get_request_state(self->read_requests[file_index]) == 0)
             {
-                files->set_file_buffer(file_index, take_file_read_data((Battle258A30Object3*)file_reader, self->read_requests[file_index]), 1);
+                files->set_file_buffer(file_index, file_reader->take_data(self->read_requests[file_index]), 1);
                 self->unread_file_size -= resident_get_resource_size(g_resource_archive, files->get_file_key(file_index));
                 self->unread_file_count--;
                 file_state++;
@@ -951,7 +920,7 @@ void update_file_loading(BattleSetup* self)
                 }
                 else
                 {
-                    create_enemies((Battle1E1870Object9*)self);
+                    create_enemies(self);
                     file_state = 4;
                 }
             }
@@ -963,27 +932,27 @@ void update_file_loading(BattleSetup* self)
                 }
 
                 started_count++;
-                BattleData_68_84* packed_file;
+                BattleDataFile* packed_file;
 
                 if (file_index >= 26)
                 {
                     Battle1E7F00Object7* encounter_file = (Battle1E7F00Object7*)files->get_file_buffer(2);
                     s32 entry_count = count_entries(encounter_file);
-                    packed_file = (BattleData_68_84*)find_entry(encounter_file, entry_count, file_index - 25);
+                    packed_file = (BattleDataFile*)find_entry(encounter_file, entry_count, file_index - 25);
                 }
                 else
                 {
-                    packed_file = (BattleData_68_84*)files->get_file_buffer(file_index);
+                    packed_file = (BattleDataFile*)files->get_file_buffer(file_index);
                 }
 
-                s32 unpacked_block = allocate_low_block((Battle1DF530Object*)g_battle->app, packed_file->unk08, 0x80);
+                s32 unpacked_block = g_battle->app->allocate_low_block(packed_file->unk08, 0x80);
 
                 if (unpacked_block == 0)
                 {
                     if ((self->allocation_tries[file_index] >= 30 && file_index >= 26) ||
                         (self->allocation_tries[file_index] >= 75 && (file_index == 3 || file_index == 10 || file_index == 17)))
                     {
-                        ResidentHeap* packet_heap = (ResidentHeap*)g_battle->app->packet_heap;
+                        ResidentHeap* packet_heap = g_battle->app->packet_heap;
 
                         if (packet_heap != 0)
                         {
@@ -996,7 +965,7 @@ void update_file_loading(BattleSetup* self)
                 {
                     FlushCache(0);
                     self->decompression_requests[file_index] =
-                        queue_decompression((Battle257BE0Object3*)decompressor, (s32)packed_file, (unpacked_block + 0x7F) & ~0x7F, 0, 1);
+                        decompressor->queue_request((s32)packed_file, (unpacked_block + 0x7F) & ~0x7F, 0, 1);
                     file_state++;
 
                     if (file_index >= 26)
@@ -1023,9 +992,9 @@ void update_file_loading(BattleSetup* self)
 
             break;
         case 3:
-            if (get_decompression_state((s32)decompressor, self->decompression_requests[file_index]) == 0)
+            if (decompressor->get_request_state(self->decompression_requests[file_index]) == 0)
             {
-                self->unpacked_files[file_index] = take_decompressed_data((s32)decompressor, self->decompression_requests[file_index]);
+                self->unpacked_files[file_index] = decompressor->take_data(self->decompression_requests[file_index]);
                 s32 released_slot = -1;
 
                 if (file_index >= 26)
@@ -1096,7 +1065,7 @@ void update_file_loading(BattleSetup* self)
 void queue_battle_files(BattleSetup* self)
 {
     LibBattleSetup* files = self->files;
-    void* file_reader = self->app->file_reader;
+    BattleDataReadManager* file_reader = self->app->file_reader;
     s32 handled_count = 0;
     s32 queued_count = 0;
 
@@ -1119,7 +1088,7 @@ void queue_battle_files(BattleSetup* self)
                     if (queued_count <= 4)
                     {
                         queued_count++;
-                        ResidentHeap* packet_heap = (ResidentHeap*)g_battle->app->packet_heap;
+                        ResidentHeap* packet_heap = g_battle->app->packet_heap;
                         s32 buffer = 0;
 
                         if (packet_heap != 0)
@@ -1143,14 +1112,14 @@ void queue_battle_files(BattleSetup* self)
                         if (buffer == 0)
                         {
                             probe_largest_free_block();
-                            buffer = allocate_high_block((Battle1DF2F0Object*)self->app, resident_get_resource_size(g_resource_archive, file_key), 0x80);
+                            buffer = self->app->allocate_high_block(resident_get_resource_size(g_resource_archive, file_key), 0x80);
                             self->file_allocations[file_index] = buffer;
                         }
 
                         if (buffer != 0)
                         {
                             self->read_requests[file_index] =
-                                queue_file_read((Battle2584D0Object3*)file_reader, file_key, buffer, 0, 0, 0, 0, 1, 1);
+                                file_reader->queue_request(file_key, buffer, 0, 0, 0, 0, 1, 1);
                             file_state = 1;
                             handled_count++;
                         }
@@ -1256,10 +1225,10 @@ void read_battle_settings(BattleSetup* self)
     status->battle_id = files->buffer->unk0D0;
     status->unk12 = files->buffer->unk0D4;
     status->music_id = files->buffer->music;
-    status->unk09_bits.bit2 = files->buffer->unk673_3;
+    status->unk09_bits.has_alternate_fayt_weapon = files->buffer->unk673_3;
     status->unk09_bits.has_shown_final_hit = files->buffer->unk673_2;
-    status->unk09_bits.bit3 = files->buffer->unk673_4;
-    status->unk09_bits.bit4 = files->buffer->unk673_0;
+    status->unk09_bits.locks_cliff_weapon = files->buffer->unk673_4;
+    status->unk09_bits.has_alternate_fayt_steps = files->buffer->unk673_0;
     lib_update_party_auras();
     status->unk08_bits.has_bonus_gauge = 1;
 
@@ -1267,11 +1236,11 @@ void read_battle_settings(BattleSetup* self)
     {
         status->tutorial_id = files->buffer->unk66A;
         g_battle->unk2c_bits.is_tutorial = 1;
-        self->app->tutorial = (BattleData_18_108*)new (1032, D_3DFA28) BattleTutorial;
+        self->app->tutorial = (BattleTutorial*)new (1032, D_3DFA28) BattleTutorial;
         self->tutorial_step = 1;
         void* saved_values = operator new[](0x18, 1035, D_3DFA28);
-        memcpy(saved_values, (void*)(g_battle->bonus_values->unk00 + (g_battle->bonus_values->unk04 ^ 0x67E3)), 0x18);
-        *(void**)self->app->saved_bonus_values = saved_values;
+        memcpy(saved_values, g_battle->bonus_values->record(), 0x18);
+        self->app->saved_bonus_values = saved_values;
         func_00410B20(g_battle->bonus_values);
         status->unk08_bits.has_bonus_gauge = 1;
     }
@@ -1295,8 +1264,8 @@ void read_battle_settings(BattleSetup* self)
         status->unk08_bits.is_escape_disabled = 1;
     }
 
-    copy_party_records((Battle1E5920Object5*)self);
-    create_enemy_records((Battle1E2330Object4*)self);
+    copy_party_records((BattleSetup*)self);
+    create_enemy_records((BattleSetup*)self);
 
     for (s32 member = 0; member < 3; member++)
     {
@@ -1316,7 +1285,7 @@ void read_battle_settings(BattleSetup* self)
     }
 
     status->controlled_member = 0;
-    func_00123A50(self->sound_banks);
+    resident_sound_bank_set_clear_lists(self->sound_banks);
     set_experience(g_battle, 0);
     set_money(g_battle, 0);
     self->app->stops_enemies = 0;
@@ -1383,7 +1352,7 @@ static inline bool has_special_start(BattleSetup* self)
 void load_start_voices(BattleSetup* self)
 {
     u8 is_requested[2];
-    void* file_reader = self->app->file_reader;
+    BattleDataReadManager* file_reader = self->app->file_reader;
 
     switch (self->voice_step)
     {
@@ -1410,7 +1379,7 @@ void load_start_voices(BattleSetup* self)
                 if (buffer != 0)
                 {
                     is_requested[index] = 1;
-                    self->voice_requests[index] = queue_file_read((Battle2584D0Object3*)file_reader, file_id, buffer, 0, 0, 0, 0, 1, 1);
+                    self->voice_requests[index] = file_reader->queue_request(file_id, buffer, 0, 0, 0, 0, 1, 1);
                     self->voice_buffers[index] = buffer;
                     requested_count++;
                     self->are_voices_requested = 1;
@@ -1451,10 +1420,10 @@ void load_start_voices(BattleSetup* self)
             {
                 s32 request = self->voice_requests[index];
 
-                if (get_file_read_state((Battle258B00Object2*)file_reader, request) == 0)
+                if (file_reader->get_request_state(request) == 0)
                 {
                     s32 buffer = self->voice_buffers[index];
-                    s32 file = take_file_read_data((Battle258A30Object3*)file_reader, request);
+                    s32 file = file_reader->take_data(request);
                     add_line(self->voice_queue, file, buffer, self->speakers[index]);
                     self->loaded_voice_count++;
                     self->voice_buffers[index] = 0;
@@ -1493,13 +1462,13 @@ void update_battle_transition(BattleSetup* self)
         s32 warp_mode;
         s32 extra_members;
         s32 random_choice;
-        BattleScreenWarp* screen_warp = self->field_files->screen_warp;
+        LibScreenWarp* screen_warp = self->field_files->transition;
         extra_members = self->member_count - 1;
         random_choice = 0;
         float duration;
         float rate;
 
-        if (screen_warp->unkf9 == 0)
+        if (screen_warp->style == 0)
         {
             if ((u16)resident_next_random_word() > 0x8000)
             {
@@ -1574,7 +1543,7 @@ void update_battle_transition(BattleSetup* self)
         }
 
         camera->opening_kind = opening_kind;
-        func_003F1160(screen_warp, warp_mode, duration, rate);
+        screen_warp->func_003F1160(warp_mode, duration, rate);
 
         if (duration > rate)
         {
@@ -1616,13 +1585,11 @@ void load_battle_sound_bank(BattleSetup* self)
             if (self->file_states[24] == 4 && resident_sound_upload_file(g_sound, (void*)(self->files->get_file_buffer(24)), 7, 0) != 0)
             {
                 self->sound_bank_step++;
-                goto block_15;
             }
         }
         else
         {
             self->sound_bank_step = 2;
-        block_15:;
         }
 
         break;
@@ -1632,7 +1599,7 @@ void load_battle_sound_bank(BattleSetup* self)
 
         if (sound->state == 0)
         {
-            if (!!self->files->file_buffer_owned(24))
+            if (self->files->file_buffer_owned(24))
             {
                 void* file_allocation = (void*)self->file_allocations[24];
 
@@ -1646,7 +1613,6 @@ void load_battle_sound_bank(BattleSetup* self)
 
             g_battle->unk2f = self->files->buffer->unk66F;
             self->sound_bank_step++;
-            goto block_15;
         }
 
         break;
@@ -1746,23 +1712,6 @@ void start_battle_music(BattleSetup* self)
 }
 
 /**
- * @brief Set the volume of the screen effect and that of its voice.
- * @param warp Screen effect.
- * @param volume New volume.
- */
-static inline void set_warp_volume(BattleScreenWarp* warp, float volume)
-{
-    warp->volume = volume;
-
-    BattleScreenWarpVoice* voice = warp->voice;
-
-    if (voice != 0)
-    {
-        voice->volume = volume;
-    }
-}
-
-/**
  * @brief Keep a distance within two limits.
  * @param value Distance.
  * @param low Smallest result.
@@ -1830,7 +1779,7 @@ void update_battle_setup(BattleSetup* self)
     case 0:
         probe_block(0x6000);
         read_battle_settings(self);
-        create_stage_and_party((Battle1E8DE0Object8*)self);
+        create_stage_and_party(self);
         self->step++;
         break;
     case 1:
@@ -1913,7 +1862,7 @@ void update_battle_setup(BattleSetup* self)
         {
             BattleActor* actor = characters->actors[index];
 
-            if (actor != 0 && actor->unk540_bits.has_experience_bonus)
+            if (actor != 0 && actor->has_appeared)
             {
                 ready_count++;
             }
@@ -1931,36 +1880,23 @@ void update_battle_setup(BattleSetup* self)
         BattleOpeningCamera* opening_camera = (BattleOpeningCamera*)self->app->camera;
 
         if (self->music_step >= 4 && self->voice_step >= 2 && self->is_transition_finished && opening_camera->is_opening_finished != 0 &&
-            func_00123390((s32)self->sound_banks) == 0 && self->sound_bank_step >= 2 && self->is_tutorial_ready)
+            !resident_sound_bank_set_get_pending(self->sound_banks) && self->sound_bank_step >= 2 && self->is_tutorial_ready)
         {
             g_battle->status->phase = 3;
             BattleOpeningCamera* camera = (BattleOpeningCamera*)self->app->camera;
-            follow_actor_with_camera((Battle249640Object*)camera, self->app->characters->actors[g_battle->status->controlled_member]);
+            ((BattleCamera*)camera)->follow_actor_with_camera(self->app->characters->actors[g_battle->status->controlled_member]);
             camera->distance = clamp_distance(500.0f + 1.8f * self->tallest_enemy_height, 1000.0f, 2200.0f);
             probe_block(0x6000);
-            self->app->radar = (BattleData_18_80*)new (522, D_3DFA28) BattleClass15C5A0;
+            self->app->radar = (BattleRadar*)new (522, D_3DFA28) BattleRadar;
             ((LibRenderer*)g_renderer)->append_node(self->app->radar, -1);
-            *(BattleClass15C630**)self->app->distance_panels = new (525, D_3DFA28) BattleClass15C630;
-            ((LibRenderer*)g_renderer)->append_node(*(BattleClass15C630**)self->app->distance_panels, -1);
+            self->app->distance_panel = new (525, D_3DFA28) BattleDistancePanel;
+            ((LibRenderer*)g_renderer)->append_node(self->app->distance_panel, -1);
             self->app->cooldown_icons = new (528, D_3DFA28) BattleCooldownIcons;
             ((LibRenderer*)g_renderer)->append_node(self->app->cooldown_icons, -1);
             g_update_list->append_node(self->app->menu, -1);
-            void* hit_marks = operator new(0x10, 533, D_3DFA28);
-
-            if (hit_marks != 0)
-            {
-                hit_marks = func_003A0290((Battle3A6210Object10*)hit_marks);
-            }
-
-            self->app->hit_marks = (BattleData_18_e8*)hit_marks;
-            void* tail_lines = operator new(0x10, 535, D_3DFA28);
-
-            if (tail_lines != 0)
-            {
-                tail_lines = func_003B8CD0((Battle3BD940Object*)tail_lines);
-            }
-
-            self->app->tail_lines = (BattleData_18_c0*)tail_lines;
+            self->app->hit_marks = new (533, D_3DFA28) BattleHitMarks;
+            BattleTailLineEmitter* tail_lines = new (535, D_3DFA28) BattleTailLineEmitter;
+            self->app->tail_lines = tail_lines;
 
             if (self->is_halted)
             {
@@ -1994,7 +1930,7 @@ void update_battle_setup(BattleSetup* self)
 
                 if (actor != 0 && actor->is_enemy == 1)
                 {
-                    actor->flag548 = 0;
+                    actor->ignores_gravity = 0;
                 }
             }
         }
@@ -2038,7 +1974,7 @@ void update_battle_setup(BattleSetup* self)
         BattleTrophies* trophies = status->trophies;
         start_battle_trophies(trophies, status->battle_id, status->unk12, ((LibProtectedValues*)g_battle->bonus_values)->get_small_value());
         operator delete(self->party_observer);
-        func_004D7EB0(self);
+        resident_thread_wakeup(self);
         self->destroy();
         return;
     }
@@ -2057,7 +1993,7 @@ void update_battle_setup(BattleSetup* self)
         load_start_voices(self);
     }
 
-    void* file_reader = self->app->file_reader;
+    BattleDataReadManager* file_reader = self->app->file_reader;
 
     switch (self->tutorial_step)
     {
@@ -2066,20 +2002,20 @@ void update_battle_setup(BattleSetup* self)
     case 1:
         if (self->are_voices_requested)
         {
-            s32 buffer = allocate_high_block((Battle1DF2F0Object*)self->app, resident_get_resource_size(g_resource_archive, 0xEE4), 0x80);
+            s32 buffer = self->app->allocate_high_block(resident_get_resource_size(g_resource_archive, 0xEE4), 0x80);
 
             if (buffer != 0)
             {
-                self->tutorial_request = queue_file_read((Battle2584D0Object3*)file_reader, 0xEE4, buffer, 0, 0, 0, 0, 1, 1);
+                self->tutorial_request = file_reader->queue_request(0xEE4, buffer, 0, 0, 0, 0, 1, 1);
                 self->tutorial_step++;
             }
         }
 
         break;
     case 2:
-        if (get_file_read_state((Battle258B00Object2*)file_reader, self->tutorial_request) == 0)
+        if (file_reader->get_request_state(self->tutorial_request) == 0)
         {
-            g_battle->tutorial_resource = take_file_read_data((Battle258A30Object3*)file_reader, self->tutorial_request);
+            g_battle->tutorial_resource = file_reader->take_data(self->tutorial_request);
             self->tutorial_step++;
             self->is_tutorial_ready = 1;
         }
@@ -2091,12 +2027,12 @@ void update_battle_setup(BattleSetup* self)
     {
         if (self->step >= 2 && g_battle->status->pause_flags & 8)
         {
-            set_warp_volume(self->field_files->screen_warp, 0.0f);
+            self->field_files->transition->set_frame_step(0.0f);
             return;
         }
         else
         {
-            set_warp_volume(self->field_files->screen_warp, g_battle->frame_ticks);
+            self->field_files->transition->set_frame_step(g_battle->frame_ticks);
         }
     }
 }
@@ -2106,7 +2042,7 @@ void update_battle_setup(BattleSetup* self)
  *        count what is left to read.
  * @param app Battle app.
  */
-BattleSetup::BattleSetup(BattleData_18* app)
+BattleSetup::BattleSetup(BattleApp* app)
 {
     this->app = app;
     unread_file_count = 0;
@@ -2187,8 +2123,8 @@ BattleSetup::BattleSetup(BattleData_18* app)
     finished_member_count = 0;
     finished_enemy_count = 0;
     tallest_enemy_height = 0.0f;
-    field_files = (BattleFieldFiles*)resident_find_entry(resident_get_entry_table(resident_get_system()), 6);
-    LibBattleSetup* battle_files = &field_files->setup;
+    field_files = get_loader_storage();
+    LibBattleSetup* battle_files = &field_files->battle_setup;
     files = battle_files;
     BattleFieldSettings* settings = (BattleFieldSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 5);
     unk636 = 0;
@@ -2295,12 +2231,6 @@ struct Battle1EE5A0Save
     u16 unka2;
 };
 
-struct Battle1EE5A0Actor
-{
-    u8 unk00[0xB84];
-    LibCharacterRecord* unkb84;
-};
-
 /**
  * @brief Store the base HP; a failed checksum sets the down flag.
  * @param record Record to change.
@@ -2401,7 +2331,7 @@ static inline void set_base_mp(LibCharacterRecord* record, s32 value)
         return;
     }
 
-    value = func_001EC010(record, value);
+    value = lib_character_limit_mp(record, value);
     record->encoded_base_mp = value ^ LIB_CHARACTER_XOR_WORD;
     record->mp_checksum = record->checksum_salt ^ (record->encoded_mp ^ (record->encoded_base_mp + record->encoded_max_mp));
 }
@@ -2419,7 +2349,7 @@ static inline void set_max_mp(LibCharacterRecord* record, s32 value)
         return;
     }
 
-    value = func_001EC010(record, value);
+    value = lib_character_limit_mp(record, value);
     record->encoded_max_mp = value ^ LIB_CHARACTER_XOR_WORD;
     record->mp_checksum = record->checksum_salt ^ (record->encoded_mp ^ (record->encoded_base_mp + record->encoded_max_mp));
 
@@ -2442,7 +2372,7 @@ static inline void set_mp(LibCharacterRecord* record, s32 value)
         return;
     }
 
-    value = func_001EC010(record, value);
+    value = lib_character_limit_mp(record, value);
 
     if (value > decoded_max_mp(record))
     {
@@ -2655,7 +2585,7 @@ static inline void set_effective_agility(LibCharacterRecord* record, s32 value)
 {
     if (record->agility_checksum == (record->checksum_salt ^ (record->encoded_agility ^ (record->encoded_base_agility + record->encoded_effective_agility))))
     {
-        value = func_001EAF30(record, value);
+        value = lib_character_limit_agility(record, value);
         record->encoded_effective_agility = value ^ LIB_CHARACTER_XOR_WORD;
         record->agility_checksum = agility_checksum(record);
 
@@ -2750,7 +2680,7 @@ static inline void set_intelligence(LibCharacterRecord* record, s32 value)
  */
 static inline u8 read_difficulty(const Battle1EE5A0Save* options)
 {
-    if (options->unka0 != (func_0046BB80(options->unka2, options->unk25, (const u8*)&options->unka0 - options->unk25) & 0xFFFF))
+    if (options->unka0 != (lib_compute_checksum(options->unka2, options->unk25, (const u8*)&options->unka0 - options->unk25) & 0xFFFF))
     {
         return 0;
     }
@@ -2764,9 +2694,9 @@ static inline u8 read_difficulty(const Battle1EE5A0Save* options)
  * @param self Battle setup; unused.
  * @param enemy Enemy.
  */
-void scale_enemy_for_difficulty(void* self, Battle1EE5A0Actor* enemy)
+void scale_enemy_for_difficulty(void* self, BattleActor* enemy)
 {
-    LibCharacterRecord* record = enemy->unkb84;
+    LibCharacterRecord* record = enemy->record;
     s32 stat;
 
     switch (read_difficulty((Battle1EE5A0Save*)g_battle->settings))
@@ -2998,4 +2928,3 @@ void set_indexed_data(CachedDescriptorF2520* data, BattleIndexedDataBlock* block
     data->descriptor = block;
     data->unk04 = block->unk6;
 }
-

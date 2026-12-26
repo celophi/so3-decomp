@@ -15,87 +15,59 @@
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/skills/beyond_lure.h"
-#include "overlays/3253-00/skills/doqun_blast.h"
-#include "overlays/3253-00/skills/dream_combo.h"
 #include "overlays/3253-00/skills/dream_combo_object.h"
-#include "overlays/3253-00/skills/fairy_arts.h"
 #include "overlays/3253-00/skills/fairy_arts_object.h"
-#include "overlays/3253-00/skills/frozen_dagger.h"
-#include "overlays/3253-00/skills/souffle_dance.h"
 
-class Battle2B2050Object;
-struct Battle2BCB50Object;
 class BattleActor;
-class BattleGeneralAttack;
-struct BattleIndexedData;
-class LibTransform;
 
 struct BattlePartSet;
 class BattlePlayerActor;
 
-struct Battle265660Object3;
-struct Battle272A10Object;
-struct Battle272C90Object;
-struct Battle2AAA10Object;
 struct Battle2BA870Object2;
-class Battle2BABD0Object;
-class Battle2BABD0Object7;
-class Battle2BADB0Object;
-struct Battle2BADB0Object6;
 class Battle2BADB0Object7;
-class Battle2BDAC0Object4;
-class Battle2BE9F0Object4;
-struct Battle3AD460Object;
-struct Battle3AD460Object2;
-struct Battle3ADD30Object;
-struct Battle3C8350Object;
-struct Battle3C8640Object;
-
 extern u8 D_15B410[];
 extern const u8 D_3E26F8[];
 extern u8 D_3E2700[];
 extern u8 D_3E2710[];
-
-u32 func_0010DA50();
 
 float func_004E7600(void* object0, void* object1);
 
 /** @brief Update the ability Peppita is using, unless the player cancels it into another one. */
 void BattlePeppitaActor::update_ability()
 {
-    if (can_cancel == 0 || !check_ability_cancel((Battle278710Object4*)this, 0))
+    if (can_cancel == 0 || !check_ability_cancel((BattlePlayerActor*)this, 0))
     {
         switch (ability)
         {
         case 0x60:
-            update_frozen_dagger_skill(this);
+            update_frozen_dagger_skill();
             return;
         case 100:
         case 0x63:
         case 0x62:
         case 0x61:
-            update_souffle_dance_skill(this);
+            update_souffle_dance_skill();
             return;
         case 0x65:
-            update_fairy_arts_skill(this);
+            update_fairy_arts_skill();
             return;
         case 0x66:
-            update_beyond_lure_skill(this);
+            update_beyond_lure_skill();
             return;
         case 0x67:
-            update_doqun_blast(this);
+            update_doqun_blast();
             return;
         case 0x68:
-            func_002C6FC0(this);
+            func_002C6FC0();
             return;
         case 0x69:
-            update_dream_combo_skill(this);
+            update_dream_combo_skill();
             break;
         }
     }
 }
 
-void turn_direction_toward(void* self, void* object, Battle3ADD30Object* object2, s32 value, float amount);
+void turn_direction_toward(const void* self, const void* object, FieldVec4A* object2, s32 value, float amount);
 
 /**
  * @brief Update the light attack from a distance: turn to the target and rush at it.
@@ -116,7 +88,7 @@ void update_peppita_long_light_attack(void* actor)
     case 0:
         if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)self + 0x1F0))) < 41.0f))
         {
-            battle_actor_turn_to_actor(self, self->target, 0.1f);
+            self->turn_to_actor(self->target, 0.1f);
             self->action_step++;
         }
 
@@ -136,7 +108,7 @@ void update_peppita_long_light_attack(void* actor)
         target_position.y = 0.0f;
         position.y = 0.0f;
         func_004E7600(&self->rotation, &forward);
-        turn_direction_toward(&position, &target_position, (Battle3ADD30Object*)&forward, 0, 0.08726646f);
+        turn_direction_toward(&position, &target_position, &forward, 0, 0.08726646f);
         clear_vector((LibVector4*)&angles);
         angles.w = 1.0f;
         func_004E9850(&angles, &forward, 0.0f);
@@ -146,7 +118,7 @@ void update_peppita_long_light_attack(void* actor)
         speed /= self->step_timer;
         speed = ee_min(speed, 60.0f);
         vu0_scale_xyz(&velocity, &forward, speed);
-        knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&velocity, 0, 1);
+        knock_back_actor((BattleActor*)self, &velocity, 0, 1);
         float timer = self->step_timer - g_frame_ticks;
         self->step_timer = timer;
 
@@ -159,7 +131,7 @@ void update_peppita_long_light_attack(void* actor)
         break;
     case 3:
         clear_vector((LibVector4*)&zero);
-        knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&zero, 0, 1);
+        knock_back_actor((BattleActor*)self, &zero, 0, 1);
         self->action_step++;
         break;
     }
@@ -167,41 +139,40 @@ void update_peppita_long_light_attack(void* actor)
 
 /**
  * @brief Turn a close attack into its counter version when the target faces Peppita and is attacking. She cannot be hit for a while then.
- * @param self Peppita.
  */
-void start_peppita_counter(BattlePeppitaActor* self)
+void BattlePeppitaActor::start_peppita_counter()
 {
-    if (self->action_step == 0)
+    if (action_step == 0)
     {
-        BattleActor* target = self->target;
+        BattleActor* target = this->target;
 
-        if ((target->state == 5 || target->state == 0xC) && battle_get_angle_to((Battle3AD460Object*)target, (Battle3AD460Object2*)self) <= 0.43633232f)
+        if ((target->state == 5 || target->state == 0xC) && battle_get_angle_to((BattleEffectBody*)target, (BattleActor*)this) <= 0.43633232f)
         {
-            if (self->action == 0)
+            if (action == 0)
             {
-                self->action = 3;
-                func_0027F830((Battle277C90Object4*)self, (Battle277C90Object5*)self->target, 3);
+                action = 3;
+                func_0027F830((Battle277C90Object4*)this, (BattleActor*)this->target, 3);
 
-                if (self->brief_invincibility_timer < 60.0f)
+                if (brief_invincibility_timer < 60.0f)
                 {
-                    self->brief_invincibility_timer = 60.0f;
+                    brief_invincibility_timer = 60.0f;
                 }
             }
             else
             {
-                self->action = 9;
-                func_0027F830((Battle277C90Object4*)self, (Battle277C90Object5*)self->target, 9);
+                action = 9;
+                func_0027F830((Battle277C90Object4*)this, (BattleActor*)this->target, 9);
 
-                if (self->brief_invincibility_timer < 120.0f)
+                if (brief_invincibility_timer < 120.0f)
                 {
-                    self->brief_invincibility_timer = 120.0f;
+                    brief_invincibility_timer = 120.0f;
                 }
             }
 
             return;
         }
 
-        self->action_step++;
+        action_step++;
     }
 }
 
@@ -210,7 +181,7 @@ void BattlePeppitaActor::update_attack()
 {
     u8 action = this->action;
 
-    if (0 <= action && action <= 5 && check_ability_cancel((Battle278710Object4*)this, 4) != 0)
+    if (0 <= action && action <= 5 && check_ability_cancel((BattlePlayerActor*)this, 4) != 0)
     {
         can_cancel = 1;
         return;
@@ -221,10 +192,10 @@ void BattlePeppitaActor::update_attack()
     switch (current_action)
     {
     case 0xC:
-        update_dash_attack_loop(this, 24.0f, 26.0f);
+        update_dash_attack_loop(24.0f, 26.0f);
         break;
     case 0xD:
-        if (can_cancel != 0 && check_ability_cancel((Battle278710Object4*)this, 0))
+        if (can_cancel != 0 && check_ability_cancel((BattlePlayerActor*)this, 0))
         {
             return;
         }
@@ -232,7 +203,7 @@ void BattlePeppitaActor::update_attack()
         break;
     case 0:
     case 6:
-        start_peppita_counter(this);
+        start_peppita_counter();
         break;
     case 3:
         switch (action_step)
@@ -292,44 +263,30 @@ struct Battle2BA870Object2
 
 /**
  * @brief Stop the running ability when Peppita changes her state.
- * @param self Peppita.
  * @param new_state State to enter.
  * @param previous_state State to leave.
  */
-void change_peppita_state(BattlePeppitaActor* self, u8 new_state, s32 previous_state)
+void BattlePeppitaActor::change_peppita_state(u8 new_state, s32 previous_state)
 {
-    if (self->ability_active != 0)
+    if (ability_active != 0)
     {
         s32 state = new_state & 0xFF;
 
-        if ((u32)(state - 6) > 1 && state != 0x10)
+        if ((state == 6 || state == 7 || state == 0x10) || (cancel_buttons != 0 && state == 0xFF))
         {
-            if (self->cancel_buttons != 0 && state == 0xFF)
-            {
-                goto block_6;
-            }
-        }
-        else
-        {
-        block_6:
-
-            switch (self->ability)
+            switch (ability)
             {
             case 0x60:
-                self->ability_active = 0;
-                void* sequencer = self->sequencer;
+                ability_active = 0;
+                BattleSequencer* sequencer = this->sequencer;
 
-                if (sequencer != 0)
-                {
-                    schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                    self->sequencer = 0;
-                }
+                release_sequencer(3);
 
-                Battle2BA870Object* daggers = (Battle2BA870Object*)self->ability_effect.object;
+                Battle2BA870Object* daggers = (Battle2BA870Object*)ability_effect.object;
 
                 if (daggers != 0)
                 {
-                    bool is_loaded = self->ability_effect.is_registered();
+                    bool is_loaded = ability_effect.is_registered();
 
                     if (is_loaded)
                     {
@@ -346,10 +303,10 @@ void change_peppita_state(BattlePeppitaActor* self, u8 new_state, s32 previous_s
                         }
                     }
 
-                    self->ability_effect.object = 0;
-                    self->ability_effect.pool = -1;
-                    self->ability_effect.slot = -1;
-                    self->ability_effect.serial = -1;
+                    ability_effect.object = 0;
+                    ability_effect.pool = -1;
+                    ability_effect.slot = -1;
+                    ability_effect.serial = -1;
                 }
 
                 break;
@@ -357,25 +314,25 @@ void change_peppita_state(BattlePeppitaActor* self, u8 new_state, s32 previous_s
             case 0x63:
             case 0x62:
             case 0x61:
-                stop_souffle_dance(self);
+                stop_souffle_dance();
                 break;
             case 0x65:
-                stop_fairy_arts(self);
+                stop_fairy_arts();
                 break;
             case 0x66:
-                stop_beyond_lure((Battle2BADB0Object7*)self);
+                stop_beyond_lure((Battle2BADB0Object7*)this);
                 break;
             case 0x69:
-                stop_dream_combo(self);
+                stop_dream_combo();
                 break;
             case 0x68:
                 if (g_battle->status->phase <= 5)
                 {
-                    Battle2BA870Object* effect = (Battle2BA870Object*)self->ability_effect.object;
+                    Battle2BA870Object* effect = (Battle2BA870Object*)ability_effect.object;
 
                     if (effect != 0)
                     {
-                        bool is_loaded2 = self->ability_effect.is_registered();
+                        bool is_loaded2 = ability_effect.is_registered();
 
                         if (is_loaded2)
                         {
@@ -385,36 +342,30 @@ void change_peppita_state(BattlePeppitaActor* self, u8 new_state, s32 previous_s
                     }
                 }
 
-                self->ability_effect.object = 0;
+                ability_effect.object = 0;
             default:
-                self->ability_active = 0;
-                void* last_sequencer = self->sequencer;
-
-                if (last_sequencer != 0)
-                {
-                    schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                    self->sequencer = 0;
-                }
+                ability_active = 0;
+                release_sequencer(3);
 
                 break;
             }
         }
     }
 
-    update_player_on_state_change((Battle276C80Actor*)self, new_state, previous_state);
+    update_player_on_state_change((Battle276C80Actor*)this, new_state, previous_state);
 }
 
 /** @brief Update Peppita, and pull the lure back when the battle ends. */
 void BattlePeppitaActor::update()
 {
-    if (flag546 == 0)
+    if (is_ready == 0)
     {
         return;
     }
 
     if (is_lure_out != 0 && g_battle->status->phase >= 7)
     {
-        reset_beyond_lure((Battle2BABD0Object7*)this);
+        reset_beyond_lure((BattlePeppitaActor*)this);
     }
 
     this->BattlePlayerActor::update();
@@ -431,7 +382,7 @@ void BattlePeppitaActor::on_model_created()
 {
     N57Owner2F24* self = (N57Owner2F24*)this;
     find_model_joints((Battle2A1390Object4*)this);
-    self->unk2f24 = func_4A0B70(self->unk50, D_3E26F8);
+    self->unk2f24 = (u32)lib_find_named_entry((const LibEntryManager*)self->unk50, (const char*)D_3E26F8);
 }
 
 struct Battle2BAB50Object

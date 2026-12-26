@@ -6,19 +6,14 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3454-00/effects/effect_global.h"
-#include "overlays/3454-00/interface/effect_manager.h"
-#include "overlays/3454-00/magic/magic_start_effect.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-class BattleActor;
 class BattleEffect;
 class BattleGeneralAttack;
-class LibTransform;
 
 extern u8 D_16C720[];
 extern u8 D_16C744[];
-
-float func_004CCBE0(void* object0, void* object1);
 
 struct Battle3907D0Object
 {
@@ -68,9 +63,8 @@ void* construct_explosion(Battle3907D0Object* self)
 
 /**
  * @brief Start the explosion on the ground below the first target, with its own copy of the hit shape and with its sequence.
- * @param self Spell script.
  */
-void create_explosion(BattleMagicScript* self)
+void BattleMagicScript::create_explosion()
 {
     BattleGeneralAttack* effect = (BattleGeneralAttack*)operator new(0x4B0, 0);
 
@@ -81,35 +75,34 @@ void create_explosion(BattleMagicScript* self)
 
     if (effect != 0)
     {
-        BattleModelObject* target_actor = self->targets[0];
+        BattleModelObject* target_actor = targets[0];
         effect->target = target_actor;
-        effect->unk338 = self->caster;
+        effect->attacker = caster;
         static_cast<BattleEffectOwner&>(*effect).link_owner();
-        effect->attack_kind = 0;
-        effect->attack_index = 0xC;
+        effect->set_attack(0, 0xC);
         effect->unk458[0] = 0;
         FieldVec4A position = target_actor->position;
         position.y = get_ground_height(&position);
         effect->position = position;
-        s32 shape_entry = battle_get_indexed_entry(&self->data, 0);
-        s32 shape_data = battle_copy_aligned(shape_entry, battle_get_indexed_entry(&self->data, 1) - shape_entry);
+        s32 shape_entry = battle_get_indexed_entry(&data, 0);
+        s32 shape_data = battle_copy_aligned(shape_entry, battle_get_indexed_entry(&data, 1) - shape_entry);
         bool has_failed = 1;
 
-        if (effect->load((void*)battle_get_indexed_entry(&self->data, 1), battle_get_indexed_entry(&self->data, 2), shape_data, 1) & 0xFF)
+        if (effect->load((void*)battle_get_indexed_entry(&data, 1), battle_get_indexed_entry(&data, 2), shape_data, 1) & 0xFF)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, effect, 1, 2);
+            s32 slot = g_battle->app->effects->add(effect, 1, 2);
 
             if (slot >= 0)
             {
-                if (self->unkd6_bits.touches_ground != 0)
+                if (state.is_chained != 0)
                 {
-                    effect->power_rate = from_sixteenths(self->caster->get_chain_bonus());
+                    effect->power_rate = from_sixteenths(caster->get_chain_bonus());
                 }
 
                 effect->hit_mode = 2;
                 has_failed = 0;
-                self->effects[0].slot = slot;
-                self->effects[0].pool = 2;
+                effects[0].slot = slot;
+                effects[0].pool = 2;
             }
         }
 
@@ -121,93 +114,85 @@ void create_explosion(BattleMagicScript* self)
         }
     }
 
-    self->effects[0].effect = effect;
-    self->sequencer = battle_start_sequencer(self->caster, (void*)battle_get_indexed_entry(&self->data, 3));
-    BattleSequencer* sequencer = self->sequencer;
+    effects[0].effect = effect;
+    this->sequencer = battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, 3));
+    BattleSequencer* sequencer = this->sequencer;
 
     if (sequencer != 0 && effect != 0)
     {
-        sequencer->transform = (LibTransform*)effect->sound_emitter;
+        sequencer->transform = effect->sound_emitter;
         sequencer->owns_transform = 0;
     }
 }
 
-struct Battle390AC0Object2
-{
-    s32 unk00;
-    s16 unk04;
-    s16 unk06;
-};
-
 /**
  * @brief Run the spell Explosion. It ends when the effect is over; the caster is free after 120 ticks, or at once when the script has no start rings.
- * @param self Spell script.
  */
-void update_explosion_spell(BattleMagicScript* self)
+void BattleMagicScript::update_explosion_spell()
 {
     if (g_battle->status->pause_flags == 0)
     {
-        switch (self->step)
+        switch (step)
         {
         case 0:
-            if (self->unkd6_bits.has_experience_bonus == 0)
+            if (state.is_file_borrowed == 0)
             {
-                create_magic_start_rings(self, 0, 2.0f);
+                create_magic_start_rings(0, 2.0f);
             }
             else
             {
-                self->unkd6_bits.overrides_silent_hit = 1;
+                state.is_caster_free = 1;
             }
 
-            create_explosion(self);
-            self->step = 1;
+            create_explosion();
+            step = 1;
             break;
         case 1:
-            BattleEffect* effect = self->effects[0].effect;
-            Battle390AC0Object2* first_entry = (Battle390AC0Object2*)&self->effects[0].effect;
-            Battle390AC0Object2* entry = first_entry;
+            BattleEffect* effect = effects[0].effect;
+            BattleMagicScriptEffect* first_entry = (BattleMagicScriptEffect*)&effects[0].effect;
+            BattleMagicScriptEffect* entry = first_entry;
 
             if (effect != 0)
             {
-                if (self->effects[0].effect->is_finished != 0)
+                if (effects[0].effect->is_finished != 0)
                 {
-                    battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, entry->unk06, entry->unk04);
-                    first_entry->unk00 = 0;
-                    self->step = 2;
+                    g_battle->app->effects->remove(entry->pool, entry->slot);
+                    first_entry->effect = 0;
+                    step = 2;
                 }
             }
             else
             {
-                self->step = 2;
+                step = 2;
             }
 
             break;
         case 2:
-            if (self->unkd6_bits.overrides_silent_hit != 0)
+            if (state.is_caster_free != 0)
             {
-                self->unkd6_bits.slows_in_air = 1;
-                self->file_index = 0;
-                self->unkd6_bits.ignores_invincibility = 0;
+                state.is_finished = 1;
+                file_data = 0;
+                state.is_running = 0;
             }
 
             break;
         default:
-            self->step = 2;
+            step = 2;
             break;
         }
 
-        if (self->unkd6_bits.overrides_silent_hit == 0)
+        if (state.is_caster_free == 0)
         {
-            float time = self->timer;
+            float time = timer;
             time += g_frame_ticks;
             float new_time = time;
 
             if (!(new_time < 120.0f))
             {
-                self->unkd6_bits.overrides_silent_hit = 1;
+                state.is_caster_free = 1;
             }
 
-            self->timer = new_time;
+            timer = new_time;
         }
     }
 }

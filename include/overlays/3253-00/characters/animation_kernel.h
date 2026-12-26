@@ -3,12 +3,10 @@
 
 #include "types.h"
 
-struct Battle2AF950Object3;
+class BattleBodyPart;
 struct Battle2AFB00Object10;
-struct Battle2AFB00Object11;
-struct Battle2AFB00Object12;
+class FieldVec4A;
 struct Battle2B0020Object2;
-struct Battle2B0140Object3;
 class BattleBodyPart;
 
 /**
@@ -20,19 +18,6 @@ class BattleBodyPart;
 u8 bind_motion_model(Battle2B0020Object2* self, void* model);
 
 /**
- * @brief Read the start and end times of a motion's sections from its section track.
- * @param self Motion to set up.
- */
-void load_motion_sections(Battle2AF950Object3* self);
-
-/**
- * @brief Put a motion back to its start.
- * @param self Motion to reset.
- * @param is_blending Nonzero to leave the pose to the blend.
- */
-void reset_battle_motion(BattleBodyPart* self, s32 is_blending);
-
-/**
  * @brief Advance a motion by one frame and read how it moves the actor.
  *
  * Sections can stop or repeat. A looping motion wraps to its start, any other one is marked as finished at its end.
@@ -42,10 +27,10 @@ void reset_battle_motion(BattleBodyPart* self, s32 is_blending);
  * @param turn_out Receives the rotation, or null.
  * @param speed Speed factor.
  */
-void update_battle_motion(Battle2AFB00Object10* self, Battle2AFB00Object11* movement_out, Battle2AFB00Object12* turn_out, float speed);
+void update_battle_motion(Battle2AFB00Object10* self, FieldVec4A* movement_out, FieldVec4A* turn_out, float speed);
 
 void* destroy_motion(Battle2B0020Object2* self, s16 flags);
 
-void* construct_motion(Battle2B0140Object3* self);
+void* construct_motion(BattleBodyPart* self);
 
 #endif

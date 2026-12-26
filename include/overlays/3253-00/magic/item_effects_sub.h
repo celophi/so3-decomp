@@ -9,7 +9,7 @@ struct Battle375600Object;
 struct Battle375980Object;
 struct Battle376050Object7;
 class BattleActor;
-class BattleMagicScript;
+class BattleItemEffectPlayer;
 
 void* func_00367F50(Battle374BB0Object* self, s16 flags);
 
@@ -31,24 +31,9 @@ void hit_actors_in_item_range(Battle374C70Object4* area);
  */
 void apply_item_change(s32 origin, BattleActor* target, s32 hp_change, s32 mp_change, void* push, s32 reaction, void* source);
 
-void start_item_blast_on_all(BattleMagicScript* self, s32 kind, s32 hp_damage, s32 mp_damage);
-
 void* func_00368930(Battle375600Object* self, s16 flags);
 
-void start_item_blast_on_enemies(BattleMagicScript* self, s32 kind, s32 hp_damage, s32 mp_damage);
-
 void* func_00368CB0(Battle375980Object* self, s16 flags);
-
-void start_item_status_blast(BattleMagicScript* self, s32 kind);
-
-/**
- * @brief Throw a battle sphere from above the actor in the direction it faces. The right stick gives the ball its spin.
- * @param player Item effect player.
- * @param thrower Actor that throws.
- * @param unused Not used.
- * TODO: My guess is that the value from the right stick is a spin; it is only passed on to the ball.
- */
-void throw_item_ball(BattleMagicScript* player, BattleActor* thrower, s32 unused);
 
 /**
  * @brief Put the state of the item on an actor. The kind of the effect picks one of two states.

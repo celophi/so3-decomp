@@ -11,16 +11,12 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 
-/**
- * @brief Put the needle in the state that shrinks it away.
- * @param self Needle to work on.
- */
-void fade_out_ice_needle(ConstantByteSetterOwnertext_003806E0* self)
+/** @brief Put the needle in the state that shrinks it away. */
+void BattleIceNeedleEffect::fade_out()
 {
-    self->unk1ac = 0x2;
+    state = 2;
 }
 
-struct Battle270480Object4;
 class Battle387660Object3;
 struct Battle3B5210Object;
 
@@ -97,13 +93,13 @@ void BattleIceNeedleEffect::update()
     Battle387660Object4 query;
     s32 hit_kind;
 
-    if (has_missing_bits(g_battle->status->pause_flags, unk2a4) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
     BattleModelEffect::update();
-    update_effect_shape_lines((BattleEffectOwner*)&unk290);
+    ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
     float time = timer;
 
     switch (state)
@@ -139,7 +135,7 @@ void BattleIceNeedleEffect::update()
             query.unk08 = (s32)&hit_actor;
             query.unk0d = 0;
             query.unk0e = 0;
-            hit_kind = find_effect_hit((Battle3B5210Object*)&unk290, &query);
+            hit_kind = find_effect_hit((Battle3B5210Object*)&pool, &query);
         }
         else
         {
@@ -148,7 +144,7 @@ void BattleIceNeedleEffect::update()
 
         if (hit_kind == 0)
         {
-            if (unk338 == 0)
+            if (attacker == 0)
             {
                 func_115C20(183, D_3E89E0, 0x18A97, 0, 0, 0, 0);
             }
@@ -163,7 +159,7 @@ void BattleIceNeedleEffect::update()
                 func_115C20(185, D_3E89E0, 0x18A98, 0, 0, 0, 0);
             }
 
-            battle_apply_attack_hit((BattleActor*)unk338, hit_actor, &hit_position, attack_kind, attack_index, &next_position, 0x100, 0, 0);
+            battle_apply_attack_hit((BattleActor*)attacker, hit_actor, &hit_position, attack_kind, attack_index, &next_position, 0x100, 0, 0);
             next_position.y = 10000.0f;
             has_broken = 1;
             is_finished = 1;
@@ -174,7 +170,7 @@ void BattleIceNeedleEffect::update()
         }
         else if (!(time < unk2a0))
         {
-            if (unk298 == 0)
+            if (end_mode == 0)
             {
                 next_position.y = 10000.0f;
                 has_broken = 1;
@@ -184,7 +180,7 @@ void BattleIceNeedleEffect::update()
             {
                 state = 1;
                 time = 0.0f;
-                set_model_render_mode((Battle270480Object4*)this, 2);
+                set_model_render_mode(2);
             }
         }
         else
@@ -212,7 +208,7 @@ void BattleIceNeedleEffect::update()
         }
 
         position = next_position;
-        Battle387660Object3* tail = (Battle387660Object3*)tail_line;
+        Battle387660Object3* tail = tail_line;
 
         if (tail != 0 && state == 0)
         {
@@ -231,32 +227,31 @@ void BattleIceNeedleEffect::update()
 
 /**
  * @brief Load the needle and work out how long it flies until it meets the stage.
- * @param self Needle to work on.
  * @param model_data Model file.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero if the needle frees the hit shape.
  * @return One if the needle was loaded, zero otherwise.
  */
-s32 load_ice_needle(BattleIceNeedleEffect* self, void* model_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleIceNeedleEffect::load_ice_needle(void* model_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(load_model_effect((Battle3B3C00Object2*)self, model_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(load_model_effect((Battle3B3C00Object2*)this, model_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
 
     g_ground_test_radius = 5.0f;
-    float distance = cast_battle_ray(&self->position, &self->direction, &self->hit_position, 0, 0, 1, 2000.0f, 100.0f);
+    float distance = cast_battle_ray(&position, &direction, &hit_position, 0, 0, 1, 2000.0f, 100.0f);
     *(s32*)&g_ground_test_radius = 0;
 
     if (!(distance < 0.0f))
     {
-        self->unk2a0 = 0.028571429f * distance;
-        self->unk298 = 0;
+        unk2a0 = 0.028571429f * distance;
+        end_mode = 0;
     }
     else
     {
-        self->unk2a0 = 57.142857f;
-        self->unk298 = 1;
+        unk2a0 = 57.142857f;
+        end_mode = 1;
     }
 
     return 1;

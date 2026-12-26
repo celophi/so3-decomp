@@ -5,7 +5,6 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
-class Battle2B7820Object12;
 class LibTransform;
 
 /** Battle object with vtable D_160B90 in main data. */
@@ -20,7 +19,7 @@ public:
 
     virtual u8 load(void* value0, s32 value1, s32 value2, s32 value3);
 
-    Battle2B7820Object12* beam_model;
+    LibTransform* beam_model;
     LibTransform* beam_start_node;
     LibTransform* beam_end_node;
     float max_length;

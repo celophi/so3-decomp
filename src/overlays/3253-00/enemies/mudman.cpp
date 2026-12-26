@@ -2,6 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_effect.h"
@@ -121,7 +122,7 @@ void BattleMudmanActor::update_skill_3()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run Mudman Blast: create the attack and start its sequence. */
@@ -141,14 +142,14 @@ void BattleMudmanActor::update_skill_2()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E6D10, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6D10, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 60.0f);
 
         void* attack = (void*)(s32)this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
-            start_effect_sequencer((BattleGeneralAttack*)(Battle3B3060Object3*)attack, (void*)battle_get_indexed_entry(&effect_records, 0x21), 0);
+            ((BattleGeneralAttack*)attack)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x21), 0);
         }
 
         next_step = action_step + 1;
@@ -171,50 +172,24 @@ void BattleMudmanActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
-class BattleActor;
-class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
-struct BattleIndexedDataBlock;
 struct BattlePartSet;
-struct IndexedRecordTableOwnertext_003C1A40;
-struct Obj27E060;
 
-struct Battle27B490Object9;
-struct Battle27B870Object5;
 struct Battle27B870Object6;
-struct Battle27B870Object7;
-struct Battle27B870Object8;
 struct Battle27B870Object9;
 class Battle3146E0Object2;
 class Battle314CB0Object2;
-struct Battle3150A0Object;
 class Battle3150A0Object5;
 class Battle3150A0Object6;
 class Battle315370Object;
 class Battle315370Object3;
-class Battle315670Object10;
-struct Battle315670Object3;
-struct Battle315670Object4;
-struct Battle315670Object5;
-struct Battle315670Object6;
-class Battle315DD0Object2;
-struct Battle315DD0Object5;
-struct Battle316140Object4;
-class Battle316560Object4;
-struct Battle316B20Object7;
-struct Battle317090Object2;
-struct Battle317090Object3;
-struct Battle3A4380Object;
-struct Battle3B5CC0Object7;
-struct Battle3B6630Object;
-
 extern u8 D_15DAA0[];
 extern s32 D_1B6690;
 extern s32 D_3E6BF0[];
@@ -244,7 +219,7 @@ struct Battle3146E0Object5
     u8 unk90[352];
     u8 unk1f0[36];
     Battle3146E0Object2* unk214[30];
-    ResidentSoundEmitter* unk28c;
+    LibTransform* unk28c;
     u8 unk290[0x2DA];
     u8 unk561;
     u8 unk562[0xE];
@@ -338,14 +313,6 @@ struct Battle3146E0Object4
     s8 unk2a6;
 };
 
-struct Battle3146E0Object6
-{
-    s32 unk00;
-    float unk04;
-    s32 unk08;
-    float unk0c;
-};
-
 /** @brief Run Mudman Punch: shoot two homing pieces of mud, one after the other. */
 void BattleMudmanActor::update_skill_1()
 {
@@ -382,18 +349,19 @@ void BattleMudmanActor::update_skill_1()
             node_position.z = joint->unkbc;
             node_position.w = 1.0f;
             Battle3146E0Object4* flight = (Battle3146E0Object4*)battle_enemy_create_flight_model(
-                (Battle27B870Object5*)self, (Battle27B870Object6*)((void*)((s32)((Battle3146E0Object3*)D_3E6CB0) + self->unk570 * 0x10)), 9000.0f,
-                (Battle27B870Object7*)&node_position, (Battle27B870Object8*)self->unk90, (Battle27B870Object9*)D_3E6CE0, 0);
+                (BattleEnemyActor*)self, (Battle27B870Object6*)((void*)((s32)((Battle3146E0Object3*)D_3E6CB0) + self->unk570 * 0x10)), 9000.0f,
+                (FieldVec4A*)&node_position, (FieldVec4A*)self->unk90, (Battle27B870Object9*)D_3E6CE0, 0);
 
             if (flight != 0)
             {
                 flight->unk2a6 = 0;
-                Battle3146E0Object6 homing;
-                homing.unk00 = 0x3C8EFA35;
-                homing.unk04 = 0.25f;
-                homing.unk08 = 0x3DD67750;
-                homing.unk0c = 1.0f;
-                set_flight_homing_speeds((Battle3C9A30Object*)flight->unk210, 2, (const FieldVec4A*)&homing, 20.0f);
+                FieldVec4A homing;
+                homing.x = 0.017453292f;
+                homing.y = 0.25f;
+                homing.z = 0.10471976f;
+                homing.w = 1.0f;
+                const FieldVec4A* turn_settings = &homing;
+                ((BattleFlightState*)flight->unk210)->set_homing(BattleFlightState::HOMING_DIRECT, turn_settings, 20.0f);
                 resident_sound_play_at(g_sound, 0x168, self->unk28c, 0, 0, 0x7F, -0x1B58);
             }
 
@@ -403,7 +371,7 @@ void BattleMudmanActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 /** @brief Run the special attack: create the attack and play its sound when it starts to hit. */
@@ -419,7 +387,7 @@ void BattleMudmanActor::update_special_attack_1()
     switch (step)
     {
     case 0:
-        attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E6D00, 4, (Battle27BF90Object7*)&position,
+        attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6D00, 4, (Battle27BF90Object7*)&position,
                                                                          (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 0.0f);
         action_step++;
         break;
@@ -438,7 +406,7 @@ void BattleMudmanActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
@@ -532,30 +500,6 @@ public:
     virtual float func_slot38(s32 value0, s32 value1);
 };
 
-struct Battle314CB0Layer
-{
-    FieldVec4A size;
-    FieldVec4A end_size;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    s32 unk3c;
-    u8 unk40[0x4];
-    u32 color;
-    u8 unk48[0x8];
-};
-
-struct Battle314CB0Particles
-{
-    Battle314CB0Layer layers[2];
-    FieldVec4A position;
-    s32 unkb0;
-    s16 unkb4;
-    s32 unkb8;
-    s32 unkbc;
-};
-
 /**
  * @brief Run the current attack. Most of them pound the ground, which sends waves out and shakes the camera. The close
  *        heavy one is a plain attack.
@@ -599,32 +543,32 @@ void BattleMudmanActor::update_attack()
                     FieldVec4A end_size;
                     clear_vector((LibVector4*)&size);
                     clear_vector((LibVector4*)&end_size);
-                    Battle314CB0Particles particles;
-                    Battle314CB0Layer* layers = particles.layers;
-                    layers[0].unk30 = -200.0f;
-                    layers[0].unk34 = -120.0f;
-                    layers[0].unk3c = 0;
+                    BattleMultiWaveSettings particles;
+                    BattleWaveRing* layers = particles.rings;
+                    layers[0].alpha_speed = -200.0f;
+                    layers[0].alpha_acceleration = -120.0f;
+                    layers[0].height = 0;
                     layers[0].color = 0xA0FFFFFF;
 
                     if (this->action == 0)
                     {
-                        layers[0].unk38 = 30.0f;
+                        layers[0].radius = 30.0f;
                         size.x = size.y = 800.0f;
                         end_size.x = end_size.y = 800.0f;
                     }
                     else
                     {
-                        layers[0].unk38 = 20.0f;
+                        layers[0].radius = 20.0f;
                         size.x = size.y = 500.0f;
                         end_size.x = end_size.y = 500.0f;
                     }
 
-                    layers[0].size = size;
-                    layers[0].end_size = end_size;
-                    layers[1].unk30 = -200.0f;
-                    layers[1].unk34 = -120.0f;
-                    layers[1].unk38 = 0.0f;
-                    layers[1].unk3c = 0;
+                    layers[0].velocity = size;
+                    layers[0].acceleration = end_size;
+                    layers[1].alpha_speed = -200.0f;
+                    layers[1].alpha_acceleration = -120.0f;
+                    layers[1].radius = 0.0f;
+                    layers[1].height = 0;
                     layers[1].color = 0x10FFFFFF;
 
                     if (this->action == 0)
@@ -638,31 +582,31 @@ void BattleMudmanActor::update_attack()
                         end_size.x = end_size.y = 300.0f;
                     }
 
-                    layers[1].size = size;
-                    layers[1].end_size = end_size;
+                    layers[1].velocity = size;
+                    layers[1].acceleration = end_size;
                     particles.position = node_position;
-                    particles.unkb0 = 0x24;
-                    particles.unkb4 = -1;
-                    particles.unkb8 = 0;
-                    particles.unkbc = 0;
-                    LibTransform* wave = (LibTransform*)battle_create_multi_wave((Battle39FAD0Object6*)&particles, 1, 0);
+                    particles.segment_count = 0x24;
+                    particles.texture_region = -1;
+                    particles.end_mode = 0;
+                    particles.end_limit = 0;
+                    BattleMultiWaveModel* wave = battle_create_multi_wave(&particles, 1, 0);
 
                     if (this->action == 1)
                     {
                         FieldVec4A turn;
-                        func_004E8EE0(&turn, &FieldVec4A(0.0f, 1.5707964f, 0.0f, 0.0f));
+                        lib_quaternion_from_euler((FieldVec4B*)&turn, (const float*)&FieldVec4A(0.0f, 1.5707964f, 0.0f, 0.0f));
                         wave->set_orientation((const LibVector4*)&turn);
                     }
                 }
 
                 if (this->action == 0)
                 {
-                    resident_sound_play_at(g_sound, 0x21D, (ResidentSoundEmitter*)joint, 0, 0, 90, 0xBB8);
+                    resident_sound_play_at(g_sound, 0x21D, (LibTransform*)joint, 0, 0, 90, 0xBB8);
                     shake_size = 15;
                 }
                 else
                 {
-                    resident_sound_play_at(g_sound, 0x21D, (ResidentSoundEmitter*)joint, 0, 0, 90, 0xFA0);
+                    resident_sound_play_at(g_sound, 0x21D, (LibTransform*)joint, 0, 0, 90, 0xFA0);
                     shake_size = 10;
                 }
 
@@ -678,7 +622,7 @@ void BattleMudmanActor::update_attack()
         {
         case 0:
             attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E6CF0, 4, (Battle27BF90Object7*)&position,
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6CF0, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 0.0f);
             action_step++;
             break;
@@ -701,19 +645,8 @@ void BattleMudmanActor::update_attack()
         start_battle_camera_shake_at(g_battle->app->camera, &shake, 0, 15.0f, 0.0f);
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
-
-struct Battle3150A0Object
-{
-    u8 unk00[0x8];
-    s32 unk08;
-    s32 unk0c;
-    u8 unk10[0x78];
-    s32 unk88;
-    u8 unk8c[0x1C];
-    s32 unka8;
-};
 
 struct Battle3150A0Object2
 {
@@ -829,17 +762,17 @@ void BattleMudmanActor::update()
     FieldVec4A color;
     s32 hp;
 
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 
         if (status->pause_flags == 0 && status->phase <= 8)
         {
-            Battle3150A0Object* character = (Battle3150A0Object*)record;
-            u32 key = character->unka8;
-            s32 stored_hp = character->unk08;
+            LibCharacterRecord* character = (LibCharacterRecord*)record;
+            u32 key = character->checksum_salt;
+            s32 stored_hp = character->encoded_flags;
 
-            if (character->unk88 != (key ^ (character->unk0c ^ (stored_hp + key))))
+            if (character->flags_experience_checksum != (key ^ (character->encoded_experience ^ (stored_hp + key))))
             {
                 hp = 5;
             }
@@ -929,7 +862,7 @@ void BattleMudmanActor::on_state_change(u8 new_state, u8 previous_state)
         this->breath = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 class Battle315370Object

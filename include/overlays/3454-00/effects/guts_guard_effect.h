@@ -2,19 +2,49 @@
 #define SO3_OVERLAYS_3454_00_EFFECTS_GUTS_GUARD_EFFECT_H
 
 #include "types.h"
+#include "overlays/3454-00/battle_emitters.h"
 
 struct Battle3A7540Object3;
 struct Battle3A7E70Object6;
 struct Battle3A8370Object6;
-struct Battle3A8370Object7;
-struct Battle3A8370Object8;
+class FieldVec4A;
 struct Battle3A8610Object8;
 struct Battle3A89C0Object;
 struct Battle3A8F80Object10;
-class Battle3A9850Object;
 class BattleCounterAuraMaker;
 
 void* func_003A7540(Battle3A7540Object3* self);
+
+class Battle3A94F0Object;
+struct Battle3A94F0Object4;
+class Battle3A96A0Object;
+
+/** Glow around an actor who survives by guts, with vtable D_16EDC0 in main data. */
+class BattleGutsGuard : public BattlePooledEffect
+{
+public:
+    BattleGutsGuard(void* owner);
+
+    virtual ~BattleGutsGuard();
+
+    /** Update the guard effect of an actor: count down the attacker timers, spread the glows and start a waiting counter aura. */
+    virtual void update();
+
+    /** Create the guard sphere of the actor. */
+    virtual s32 create();
+
+    float unk28[11];
+    Battle3A96A0Object* unk54;
+    Battle3A94F0Object4* unk58;
+    Battle3A94F0Object* unk5c;
+    s32 unk60;
+    u8 unk64[0x2C];
+    float unk90;
+    float unk94;
+    float unk98;
+    s8 unk9c;
+    u8 unk9d[0x3];
+};
 
 /**
  * @brief Spread the glow over the guard sphere. Every few frames the cells at the edge light their neighbors, and in the later steps some are left out at random.
@@ -29,7 +59,7 @@ s32 spread_guard_glow(Battle3A7E70Object6* self);
  * @param position Where the breath starts.
  * @param direction Direction of the breath.
  */
-void shoot_counter_breath(Battle3A8370Object6* self, Battle3A8370Object7* position, Battle3A8370Object8* direction);
+void shoot_counter_breath(Battle3A8370Object6* self, FieldVec4A* position, FieldVec4A* direction);
 
 /**
  * @brief Answer a guarded attack with an aura around the owner and a breath that rises from it.
@@ -53,8 +83,6 @@ void start_counter_aura(Battle3A89C0Object* self);
  * @param mp_damage MP damage that the counter aura deals.
  */
 void show_guts_guard(Battle3A8F80Object10* self, void* hit_point, void* attacker, u8 guard_kind, s32 hp_damage, s32 mp_damage);
-
-s32 func_003A9850(Battle3A9850Object* self, void* owner);
 
 /**
  * @brief Start the next wave of a guard mark.

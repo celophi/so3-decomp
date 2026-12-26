@@ -2415,7 +2415,7 @@ s32 lib_animation_bind_channels(LibAnimation* object, void* scene, void* slots)
  * @param target Scene whose named entries the tracks drive; also registered as the animation's binding owner.
  * @return 1 when bound (or already bound), 0 when the resource has no usable track chunk.
  */
-s32 lib_animation_bind_targets(void* object, void* target)
+bool lib_animation_bind_targets(void* object, void* target)
 {
     LibAnimation* animation = static_cast<LibAnimation*>(object);
     LibAnimationBindingOwner* owner = static_cast<LibAnimationBindingOwner*>(target);

@@ -13,13 +13,11 @@
 #include "overlays/3253-00/characters/character_element.h"
 #include "overlays/3253-00/characters/character_movement.h"
 #include "overlays/3253-00/characters/character_status.h"
-#include "overlays/3253-00/characters/character_voice.h"
-#include "overlays/3253-00/interface/background_decompress.h"
+#include "overlays/3454-00/battle_decompressor.h"
 #include "overlays/3253-00/interface/battle_win_calc.h"
 #include "overlays/3253-00/interface/bonus_announcement.h"
 #include "overlays/3253-00/interface/camera_motion.h"
-#include "overlays/3253-00/interface/data_read_manager.h"
-#include "overlays/3253-00/system/battle_app.h"
+#include "overlays/3454-00/battle_data_read_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/system/game_over.h"
 #include "overlays/3253-00/system/versus_result.h"
@@ -29,47 +27,23 @@ struct BattleIndexedData;
 
 struct BattleIndexedDataBlock;
 
-struct Battle209260Object6;
 struct Battle252280Object;
-class Battle252280Object3;
 struct Battle252280Object4;
 struct Battle252280Object5;
-struct Battle252F50Object8;
-class Battle252F50Unit;
 struct Battle2532D0Object3;
 struct Battle2532D0Object4;
-struct Battle253560Object5;
-struct Battle253560Object8;
-struct Battle253560Object9;
 class Battle2537D0Object2;
 struct Battle2537D0Object9;
 struct Battle2539C0Object11;
 class Battle2539C0Object4;
-struct Battle2539C0Object5;
 struct Battle2539C0Object6;
-struct Battle253C80Object10;
 struct Battle253C80Object2;
 struct Battle253C80Object5;
 struct Battle254050Object12;
-struct Battle2550F0Object10;
-struct Battle2550F0Object12;
-struct Battle2550F0Object4;
-struct Battle2550F0Object9;
 struct Battle256CC0Object3;
-struct Battle256CC0Object5;
-struct Battle256CC0Object7;
-struct Battle258DB0Object;
-struct Battle270480Object4;
 struct Battle270810Object6;
-struct Battle293880Object3;
 struct CachedDescriptorF2520;
-extern ItemCreationAllocationRecord* D_1B6578;
-extern void* D_1B667C;
 extern u16 D_3DCCE0[];
-
-s32 func_0010D570(s32 value0);
-
-s32 func_0010DA50();
 
 s32 func_00402F90(void* object0, s32 value1, void* object2, void* object3);
 
@@ -100,103 +74,6 @@ struct Battle252280Object
     s32 unk08;
 };
 
-class Battle252280Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual s32 func_slotA0();
-
-    u8 unk04[0xB80];
-    LibCharacterRecord* unkb84;
-};
-
-struct Battle252280Object2
-{
-    u8 unk00[0x6];
-    s16 unk06;
-    s16 unk08;
-    s16 unk0a;
-    u8 unk0c[0xE0];
-    s32 unkec;
-    u8 unkf0[0x1C];
-    s32 unk10c;
-};
-
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
@@ -209,9 +86,9 @@ struct Battle252280Object2
  * @param mp_gain Receives the MP to give back, at most 500.
  * @return 1, or 0 for a member that is down or out of the battle.
  */
-s32 compute_victory_recovery(Battle252280Object* self, Battle252280Object3* actor, Battle252280Object4* hp_gain, Battle252280Object5* mp_gain)
+s32 compute_victory_recovery(Battle252280Object* self, BattleActor* actor, Battle252280Object4* hp_gain, Battle252280Object5* mp_gain)
 {
-    if (actor == 0 || battle_actor_is_down((BattleActor*)actor) || is_out_of_battle((const BattleObjectB84*)actor))
+    if (actor == 0 || actor->is_down() || is_out_of_battle((const BattleObjectB84*)actor))
     {
         hp_gain->unk00 = 0;
         mp_gain->unk00 = 0;
@@ -219,17 +96,17 @@ s32 compute_victory_recovery(Battle252280Object* self, Battle252280Object3* acto
         return 0;
     }
 
-    Battle252280Object2* equipment = (Battle252280Object2*)actor->func_slotA0();
+    LibCharacterEquipment* equipment = (LibCharacterEquipment*)actor->get_equipment();
     s32 stamina;
-    LibCharacterRecord* record = actor->unkb84;
+    LibCharacterRecord* record = actor->record;
 
-    if (equipment->unkec != (equipment->unk10c ^ (equipment->unk0a ^ (equipment->unk06 + equipment->unk08))))
+    if (equipment->stamina_checksum != (equipment->checksum_salt ^ (equipment->encoded_stamina ^ (equipment->encoded_base_stamina + equipment->encoded_effective_stamina))))
     {
         stamina = 0;
     }
     else
     {
-        stamina = equipment->unk0a ^ 0x7E93;
+        stamina = equipment->encoded_stamina ^ 0x7E93;
     }
 
     void* bonus_values = g_battle->bonus_values;
@@ -416,18 +293,12 @@ public:
     u8 unkf10;
 };
 
-struct Battle252870Group
-{
-    u8 unk00[0x78];
-    Battle252870Actor* unk78[11];
-};
-
 struct Battle252870Game
 {
     u8 unk00[0x10];
     void* unk10;
     u8 unk14[0x4];
-    BattleData_18* unk18;
+    BattleApp* unk18;
     u8 unk1c[0x15];
     s8 unk32;
     u16 unk34[8];
@@ -506,69 +377,15 @@ static inline void sort_items(s32* items, s32 count)
 }
 
 /**
- * @brief Decide which items the defeated enemies leave behind and give them to the party, at most eight.
- * The party's average luck and the bonus gauge raise the chances.
- * @param self Rewards of the battle.
- * @param items Receives the item numbers in ascending order.
- * @return Number of items.
+ * @brief Choose what the defeated enemies leave behind: certain drops first, then the battle's own rewards, then drops by chance. Stops at eight.
+ * @param defeated Defeated enemies.
+ * @param defeated_count Number of them.
+ * @param bonus Added to every chance.
+ * @param items Receives the item numbers.
+ * @param item_count Number of items so far; counts up.
  */
-s32 choose_dropped_items(Battle252870Object* self, s32* items)
+static inline void roll_dropped_items(Battle252870Actor** defeated, s32 defeated_count, s32 bonus, s32* items, s32& item_count)
 {
-    Battle252870Actor* defeated[11];
-    s32 count = 0;
-    s32 total = 0;
-    Battle252870Group* group = (Battle252870Group*)((Battle252870Game*)g_battle)->unk18->characters;
-
-    for (s32 i = 0; i < 11; i++)
-    {
-        Battle252870Actor* actor = group->unk78[i];
-
-        if (actor != 0 && !battle_actor_is_down((BattleActor*)actor) && !is_out_of_battle((const BattleObjectB84*)actor) && actor->unkb84->unk02 == 0)
-        {
-            count++;
-            total += get_health(actor->func_slotA0());
-        }
-    }
-
-    if (count > 0)
-    {
-        total /= count;
-    }
-    else
-    {
-        total = 0;
-    }
-
-    s32 bonus = total / 16 - 7;
-    bool rare;
-    void* party = ((Battle252870Game*)g_battle)->unk10;
-
-    if (func_00410A60(party) >= 0x1900 && (func_00410960(party) & 4))
-    {
-        rare = true;
-        s32 extra = ((func_0010DA50() & 1) + 4) * 48 / 16;
-        bonus += extra + (func_0010DA50() & 3);
-    }
-    else
-    {
-        rare = false;
-    }
-
-    s32 defeated_count = 0;
-
-    for (s32 i = 0; i < 11; i++)
-    {
-        defeated[i] = 0;
-        Battle252870Actor* actor = group->unk78[i];
-
-        if (actor != 0 && battle_actor_is_down((BattleActor*)actor) && actor->unkb84->unk02 != 0)
-        {
-            defeated[defeated_count++] = actor;
-        }
-    }
-
-    s32 item_count = 0;
-
     for (s32 i = 0; i < defeated_count; i++)
     {
         Battle252870Actor* actor = defeated[i];
@@ -577,7 +394,7 @@ s32 choose_dropped_items(Battle252870Object* self, s32* items)
         {
             s32 id = actor->func_slot90(k);
 
-            if (actor->func_slot94(k) >= 0xFF && id > 0 && is_droppable(id) && (s16)func_0042F230(D_1B6578, id, 0, 0, 0, 1))
+            if (actor->func_slot94(k) >= 0xFF && id > 0 && is_droppable(id) && g_game_state->create_item(id, 0, 0, 0, true) != 0)
             {
                 actor->unkf00[k] = actor->unkf10 & 0x93;
                 actor->unkef8[k] = actor->unkf04 ^ 0x5F42C3F5;
@@ -585,7 +402,7 @@ s32 choose_dropped_items(Battle252870Object* self, s32* items)
 
                 if (item_count >= 8)
                 {
-                    goto done;
+                    return;
                 }
             }
         }
@@ -595,7 +412,7 @@ s32 choose_dropped_items(Battle252870Object* self, s32* items)
     {
         s32 id = ((Battle252870Game*)g_battle)->unk34[i];
 
-        if (is_droppable(id) && (s16)func_0042F230(D_1B6578, id, 0, 0, 0, 1))
+        if (is_droppable(id) && g_game_state->create_item(id, 0, 0, 0, true) != 0)
         {
             items[item_count++] = id;
         }
@@ -615,17 +432,17 @@ s32 choose_dropped_items(Battle252870Object* self, s32* items)
                 {
                     chance += bonus;
 
-                    if ((u32)func_0010D570(0xFF) < chance)
+                    if ((u32)resident_random_below(0xFF) < chance)
                     {
                         s32 id = actor->func_slot90(k);
 
-                        if (id > 0 && is_droppable(id) && (s16)func_0042F230(D_1B6578, id, 0, 0, 0, 1))
+                        if (id > 0 && is_droppable(id) && g_game_state->create_item(id, 0, 0, 0, true) != 0)
                         {
                             items[item_count++] = id;
 
                             if (item_count >= 8)
                             {
-                                goto done;
+                                return;
                             }
                         }
                     }
@@ -633,8 +450,72 @@ s32 choose_dropped_items(Battle252870Object* self, s32* items)
             }
         }
     }
+}
 
-done:
+/**
+ * @brief Decide which items the defeated enemies leave behind and give them to the party, at most eight.
+ * The party's average luck and the bonus gauge raise the chances.
+ * @param self Rewards of the battle.
+ * @param items Receives the item numbers in ascending order.
+ * @return Number of items.
+ */
+s32 choose_dropped_items(Battle252870Object* self, s32* items)
+{
+    Battle252870Actor* defeated[11];
+    s32 count = 0;
+    s32 total = 0;
+    BattleCharacterManager* group = ((Battle252870Game*)g_battle)->unk18->characters;
+
+    for (s32 i = 0; i < 11; i++)
+    {
+        Battle252870Actor* actor = (Battle252870Actor*)group->actors[i];
+
+        if (actor != 0 && !((BattleActor*)actor)->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) && actor->unkb84->unk02 == 0)
+        {
+            count++;
+            total += get_health(actor->func_slotA0());
+        }
+    }
+
+    if (count > 0)
+    {
+        total /= count;
+    }
+    else
+    {
+        total = 0;
+    }
+
+    s32 bonus = total / 16 - 7;
+    bool rare;
+    void* party = ((Battle252870Game*)g_battle)->unk10;
+
+    if (((LibProtectedValues*)party)->get_large_value() >= 0x1900 && ((s32)((LibProtectedValues*)party)->get_checked_word() & 4))
+    {
+        rare = true;
+        s32 extra = (((s32)resident_next_random_word() & 1) + 4) * 48 / 16;
+        bonus += extra + ((s32)resident_next_random_word() & 3);
+    }
+    else
+    {
+        rare = false;
+    }
+
+    s32 defeated_count = 0;
+
+    for (s32 i = 0; i < 11; i++)
+    {
+        defeated[i] = 0;
+        Battle252870Actor* actor = (Battle252870Actor*)group->actors[i];
+
+        if (actor != 0 && ((BattleActor*)actor)->is_down() && actor->unkb84->unk02 != 0)
+        {
+            defeated[defeated_count++] = actor;
+        }
+    }
+
+    s32 item_count = 0;
+    roll_dropped_items(defeated, defeated_count, bonus, items, item_count);
 
     if (item_count >= 2)
     {
@@ -649,12 +530,6 @@ done:
     self->unk0c = rare;
     return item_count;
 }
-
-struct Battle252F50Object8
-{
-    u8 unk00[0x78];
-    Battle252F50Unit* unk78[1];
-};
 
 struct Battle252F50Object5
 {
@@ -679,91 +554,6 @@ struct Battle252F50Object4
     s32 unk88;
     u8 unk8c[0x1C];
     s32 unka8;
-};
-
-class Battle252F50Unit
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual Battle252F50Object3* func_slotA0();
-
-    u8 unk04[0xB80];
-    Battle252F50Object4* unkb84;
 };
 
 /**
@@ -869,15 +659,15 @@ static inline void set_experience(Battle252F50Object4* record, s32 value)
  */
 s32 give_battle_experience(Battle252F50Object5* self)
 {
-    Battle252F50Unit* units[11];
-    Battle252F50Object8* team = (Battle252F50Object8*)g_battle->app->characters;
+    BattleActor* units[11];
+    BattleCharacterManager* team = g_battle->app->characters;
     s32 total = 0;
 
     for (s32 i = 0; i < 11; i++)
     {
-        Battle252F50Unit* unit = team->unk78[i];
+        BattleActor* unit = team->actors[i];
 
-        if (unit != 0 && !battle_actor_is_down((BattleActor*)unit) && !is_out_of_battle((const BattleObjectB84*)unit) && unit->unkb84->unk02 == 0)
+        if (unit != 0 && !unit->is_down() && !is_out_of_battle((const BattleObjectB84*)unit) && ((Battle252F50Object4*)unit->record)->unk02 == 0)
         {
             units[total++] = unit;
         }
@@ -886,7 +676,7 @@ s32 give_battle_experience(Battle252F50Object5* self)
     s32 experience;
     void* party = g_battle->bonus_values;
 
-    if (func_00410A60(party) >= 0x1900 && (func_00410960(party) & 1))
+    if (((LibProtectedValues*)party)->get_large_value() >= 0x1900 && ((s32)((LibProtectedValues*)party)->get_checked_word() & 1))
     {
         experience = get_earned_experience(g_battle) / 16 * 48;
         experience += get_earned_experience(g_battle) % 16 * 48 / 16;
@@ -909,9 +699,9 @@ s32 give_battle_experience(Battle252F50Object5* self)
 
     for (s32 i = 0; i < total; i++)
     {
-        Battle252F50Unit* unit = units[i];
-        Battle252F50Object3* stats = unit->func_slotA0();
-        Battle252F50Object4* record = unit->unkb84;
+        BattleActor* unit = units[i];
+        Battle252F50Object3* stats = (Battle252F50Object3*)unit->get_equipment();
+        Battle252F50Object4* record = (Battle252F50Object4*)unit->record;
         s32 amount = experience / 128 * get_bonus(stats);
         amount += experience % 128 * get_bonus(stats) / 128;
         amount += experience;
@@ -938,8 +728,6 @@ struct Battle2532D0Object3
     u16 unka2;
 };
 
-u16 func_0046BB80(u16 value0, const void* object1, s32 value2);
-
 /**
  * @brief Decode the money earned in the battle.
  * @param battle Battle state.
@@ -954,7 +742,7 @@ static inline s32 get_earned_money(const BattleStatus* battle)
         return (encoded ^ 0x101241) - 0x15F;
     }
 
-    return func_0010DA50() & 0x3F;
+    return (s32)resident_next_random_word() & 0x3F;
 }
 
 /**
@@ -967,7 +755,7 @@ static inline s32 get_money(const Battle2532D0Object3* record)
     s32 checksum = record->unka0;
     const u8* end = (const u8*)&record->unka0;
 
-    if (checksum != (func_0046BB80(record->unka2, record->unk25, end - record->unk25) & 0xFFFF))
+    if (checksum != (lib_compute_checksum(record->unka2, record->unk25, end - record->unk25) & 0xFFFF))
     {
         return 0;
     }
@@ -985,13 +773,13 @@ static inline void set_money(Battle2532D0Object3* record, s32 money)
     s32 checksum = record->unka0;
     const u8* end = (const u8*)&record->unka0;
 
-    if (checksum == (func_0046BB80(record->unka2, record->unk25, end - record->unk25) & 0xFFFF))
+    if (checksum == (lib_compute_checksum(record->unka2, record->unk25, end - record->unk25) & 0xFFFF))
     {
         money = clamp_biased(money, 99999999);
         record->unk30 = money ^ 0x7DE3F7E3;
-        record->unka2 = func_0010DA50();
+        record->unka2 = (s32)resident_next_random_word();
         end = (const u8*)&record->unka0;
-        record->unka0 = func_0046BB80(record->unka2, record->unk25, end - record->unk25);
+        record->unka0 = lib_compute_checksum(record->unka2, record->unk25, end - record->unk25);
     }
 }
 
@@ -1024,7 +812,7 @@ s32 give_battle_money(Battle2532D0Object4* self)
     s32 money;
     void* party = g_battle->bonus_values;
 
-    if (func_00410A60(party) >= 0x1900 && (func_00410960(party) & 2))
+    if (((LibProtectedValues*)party)->get_large_value() >= 0x1900 && ((s32)((LibProtectedValues*)party)->get_checked_word() & 2))
     {
         money = get_earned_money(g_battle->status) / 16 * 32;
         money += get_earned_money(g_battle->status) % 16 * 32 / 16;
@@ -1052,78 +840,9 @@ struct Battle253560Object6
     s32 unk9c;
 };
 
-struct Battle253560Object
-{
-    u8 unk00[0x18];
-    Battle253560Object8* unk18;
-    u8 unk1c[0x4C];
-    Battle253560Object9* unk68;
-};
-
-struct Battle253560Object8
-{
-    u8 unk00[0x60];
-    Battle253560Object5* unk60;
-};
-
-struct Battle253560Object10
-{
-    u8 unk00[0x2C];
-};
-
-struct Battle253560Object5
-{
-    u8 unk00[0x14];
-    Battle253560Object10 unk14[0x30];
-    u8 unk854[0xC];
-    u8 unk860;
-};
-
-struct Battle253560Object9
-{
-    u8 unk00[0x7C];
-    void* unk84;
-};
-
 struct Battle253560Object2
 {
     u8 unk00[0x8];
-    s32 unk08;
-};
-
-struct Battle253560Object3Bits0
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 5;
-};
-
-struct Battle253560Object3
-{
-    union
-    {
-    u8 unk00;
-    Battle253560Object3Bits0 unk00_bits;
-    };
-    u8 unk01[0x7];
-    s32 unk08;
-};
-
-struct Battle253560Object4Bits0
-{
-    u8 bit0 : 1;
-    u8 bit1 : 7;
-};
-
-struct Battle253560Object4
-{
-    union
-    {
-    u8 unk00;
-    Battle253560Object4Bits0 unk00_bits;
-    };
-    u8 unk01[0x7];
     s32 unk08;
 };
 
@@ -1131,39 +850,6 @@ struct Battle253560Object7
 {
     u8 unk00[0x8];
 };
-
-/**
- * @brief Return the state of a list entry.
- * @param list List to read.
- * @param index Entry number.
- * @return 0 if ready, 1 for a bad number, 2 if unused, 3 if not finished, 4 if its data is missing.
- */
-static inline s32 get_entry_state(Battle253560Object5* list, s32 index)
-{
-    if (index >= 0x30 || index < 0)
-    {
-        return 1;
-    }
-
-    Battle253560Object3* entry = (Battle253560Object3*)&list->unk14[index];
-
-    if (!(entry->unk00 & 1))
-    {
-        return 2;
-    }
-
-    if (entry->unk00_bits.bit1 == 0)
-    {
-        return 3;
-    }
-
-    if (entry->unk00_bits.bit2 != 0 && entry->unk08 == 0)
-    {
-        return 4;
-    }
-
-    return 0;
-}
 
 /**
  * @brief Unpack the data that the save task needs to store new trophies. Gives up after eight tries to find memory.
@@ -1175,7 +861,7 @@ void unpack_save_icon(Battle253560Object6* self)
     Battle253560Object7 common_entries;
     s32 entry_state = 2;
     s32 step = self->unk88;
-    Battle253560Object5* decompressor = ((Battle253560Object*)g_battle)->unk18->unk60;
+    BattleDecompressor* decompressor = g_battle->app->decompressor;
 
     switch (step)
     {
@@ -1188,7 +874,7 @@ void unpack_save_icon(Battle253560Object6* self)
         if (self->unk8c <= 7)
         {
             s32 allocation = 0;
-            set_indexed_data((CachedDescriptorF2520*)&common_entries, (BattleIndexedDataBlock*)(((Battle253560Object*)g_battle)->unk68->unk84));
+            set_indexed_data((CachedDescriptorF2520*)&common_entries, (BattleIndexedDataBlock*)g_battle->status->common_file);
             Battle253560Object2* source = (Battle253560Object2*)battle_get_indexed_entry((BattleIndexedData*)&common_entries, 0x40);
             s32 size = source->unk08 + 0x80;
 
@@ -1201,14 +887,14 @@ void unpack_save_icon(Battle253560Object6* self)
 
             if (allocation == 0)
             {
-                allocation = allocate_low_block((Battle1DF530Object*)(((Battle253560Object*)g_battle)->unk18), size, 0x80);
+                allocation = g_battle->app->allocate_low_block(size, 0x80);
             }
 
             if (allocation != 0)
             {
                 self->unk98 = allocation;
                 self->unk9c = (allocation + 0x7F) & ~0x7F;
-                self->unk90 = queue_decompression((Battle257BE0Object3*)decompressor, (s32)source, self->unk9c, 0, 1);
+                self->unk90 = decompressor->queue_request((s32)source, self->unk9c, 0, 1);
                 self->unk88++;
                 return;
             }
@@ -1221,17 +907,11 @@ void unpack_save_icon(Battle253560Object6* self)
         break;
     case 2:
 
-        entry_state = get_entry_state(((Battle253560Object*)g_battle)->unk18->unk60, self->unk90);
+        entry_state = g_battle->app->decompressor->find_request_state(self->unk90);
 
         if (entry_state == 0)
         {
-            if (self->unk90 <= 0x2F && self->unk90 >= 0)
-            {
-                Battle253560Object4* request = (Battle253560Object4*)&decompressor->unk14[self->unk90];
-                request->unk00_bits.bit0 = 0;
-                decompressor->unk860--;
-                request->unk08 = 0;
-            }
+            decompressor->remove_data(self->unk90);
 
             self->unk88++;
         }
@@ -1250,11 +930,6 @@ struct Battle2537D0Object8
     Battle2537D0Object2* unka4;
 };
 
-struct Battle2537D0Object12
-{
-    u8 unk00[0xF10];
-};
-
 struct Battle2537D0Object10
 {
     s32 unk00;
@@ -1265,7 +940,7 @@ struct Battle2537D0Object9
 {
     u8 unk00[0x1C];
     Battle2537D0Object2* unk1c;
-    Battle2537D0Object12* unk20;
+    BattleTrophyNotice* unk20;
     s32 unk24;
     s32 unk28[24];
     Battle2537D0Object10 unk88;
@@ -1282,10 +957,6 @@ public:
     u8 unk04[0x78];
     s32 unk7c;
 };
-
-s32 func_00100E70(u32 size, s32 line, const char* file);
-
-s32 memset_guess(void* value0, s32 value1, s32 value2);
 
 /**
  * @brief Give a window its data and its motion and start it.
@@ -1308,7 +979,7 @@ static inline void start(Battle2537D0Object9* target, const Battle2537D0Object10
  */
 s32 start_trophy_save(Battle2537D0Object8* self)
 {
-    Battle2537D0Object12* entries;
+    BattleTrophyNotice* entries;
     s32* ids;
     s32 i;
     Battle2537D0Object9* source = (Battle2537D0Object9*)g_battle->status->trophies;
@@ -1316,7 +987,7 @@ s32 start_trophy_save(Battle2537D0Object8* self)
 
     if (self->unk94 > 0)
     {
-        void* motion = (void*)func_00100E70(0x954, 1586, D_3E1138);
+        void* motion = operator new(0x954, 1586, D_3E1138);
 
         if (motion != 0)
         {
@@ -1349,7 +1020,7 @@ s32 start_trophy_save(Battle2537D0Object8* self)
     }
 
     Battle2537D0Object10 trophy_list;
-    memset_guess(&trophy_list, 0, sizeof(trophy_list));
+    memset(&trophy_list, 0, sizeof(trophy_list));
 
     s32* numbers = source->unk28;
 
@@ -1460,19 +1131,7 @@ public:
     virtual s32 func_slotA0(s32 value0);
 
     u8 unk04[0xB80];
-    Battle2539C0Object5* unkb84;
-};
-
-struct Battle2539C0Object5
-{
-    u8 unk00[0x2];
-    s16 unk02;
-    s16 unk04;
-    s16 unk06;
-    u8 unk08[0x7C];
-    s32 unk84;
-    u8 unk88[0x20];
-    s32 unka8;
+    LibCharacterRecord* unkb84;
 };
 
 struct Battle2539C0Kinds
@@ -1501,8 +1160,6 @@ struct Battle2539C0Object6
     s32 unk154;
     s32 unk158;
 };
-
-s32 memset_guess(void* value0, s32 value1, s32 value2);
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
@@ -1543,23 +1200,23 @@ s32 show_next_level_up(Battle2539C0Object3* self)
         return 0;
     }
 
-    memset_guess(&report, 0, sizeof(report));
+    memset(&report, 0, sizeof(report));
 
     for (s32 i = 0; i < 11; i++)
     {
         s32 old_level;
         Battle2539C0Object4* member = ((Battle2539C0Object11*)g_battle->app->characters)->unk78[i];
 
-        if (member != 0 && !battle_actor_is_down((BattleActor*)member) && !is_out_of_battle((const BattleObjectB84*)member))
+        if (member != 0 && !((BattleActor*)member)->is_down() && !is_out_of_battle((const BattleObjectB84*)member))
         {
-            Battle2539C0Object5* record = member->unkb84;
+            LibCharacterRecord* record = member->unkb84;
 
-            if (record->unk02 == 0)
+            if (record->stat_limit_type == 0)
             {
-                old_level = record->unk04 ^ 0x7E93;
-                old_level = record->unk84 != (record->unka8 ^ (record->unk04 ^ (record->unk06 + record->unka8))) ? 1 : old_level;
+                old_level = record->encoded_level ^ 0x7E93;
+                old_level = record->level_checksum != (record->checksum_salt ^ (record->encoded_level ^ (record->encoded_base_level + record->checksum_salt))) ? 1 : old_level;
 
-                if (level_up_character(rewards, record, (void*)member->func_slotA0(record->unka8), (Battle252100Object2*)&level_gain,
+                if (level_up_character(rewards, record, (void*)member->func_slotA0(record->checksum_salt), (Battle252100Object2*)&level_gain,
                                        (Battle252100Object3*)&sp_gain, (Battle252100Object4*)&cp_gain, (Battle252100Object5*)learned_abilities,
                                        (Battle252100Object6*)&learned_count) != 0 &&
                     level_gain > 0)
@@ -1647,12 +1304,6 @@ struct Battle253C80Object5
     u8 unk0c;
 };
 
-struct Battle253C80Object10
-{
-    u8 unk00[0x78];
-    Battle252280Object3* unk78[1];
-};
-
 struct Battle253C80Object7
 {
     float unk00[8];
@@ -1693,10 +1344,6 @@ struct Battle253C80Object2
     s8 unk190;
 };
 
-s32 memset_guess(void* value0, s32 value1, s32 value2);
-
-s32 func_00100E70(u32 size, s32 line, const char* file);
-
 struct Battle253C80Object2Init : Battle253C80Object2
 {
     Battle253C80Object2Init()
@@ -1731,16 +1378,16 @@ void give_battle_rewards(Battle253C80Object4* self)
     s32 hp_gain;
     s32 mp_gain;
     Battle253C80Report report;
-    memset_guess(&report, 0, sizeof(report));
+    memset(&report, 0, sizeof(report));
     bool rewarded = false;
 
-    if (self->unk101_bits.overrides_silent_hit == 0)
+    if (self->unk101_bits.bit1 == 0)
     {
         Battle253C80Object5* rewards = self->unkf8;
 
         if (rewards != 0)
         {
-            memset_guess(&report.unk18, 0, sizeof(report.unk18));
+            memset(&report.unk18, 0, sizeof(report.unk18));
             report.unk08 = give_battle_money((Battle2532D0Object4*)rewards);
             report.unk0c = rewards->unk00;
             report.unk00 = self->unk80;
@@ -1758,26 +1405,26 @@ void give_battle_rewards(Battle253C80Object4* self)
 
             for (s32 i = 0; i < 11; i++)
             {
-                Battle252280Object3* member = ((Battle253C80Object10*)g_battle->app->characters)->unk78[i];
+                BattleActor* member = g_battle->app->characters->actors[i];
 
-                if (member != 0 && !battle_actor_is_down((BattleActor*)member) && !is_out_of_battle((const BattleObjectB84*)member) &&
-                    member->unkb84->stat_limit_type == 0)
+                if (member != 0 && !member->is_down() && !is_out_of_battle((const BattleObjectB84*)member) &&
+                    member->record->stat_limit_type == 0)
                 {
                     compute_victory_recovery((Battle252280Object*)rewards, member, (Battle252280Object4*)&hp_gain, (Battle252280Object5*)&mp_gain);
 
                     if (hp_gain > 0)
                     {
-                        lose_hp((BattleActor*)member, -hp_gain, 1);
+                        lose_hp(member, -hp_gain, 1);
                     }
 
                     if (mp_gain > 0)
                     {
-                        lose_mp((BattleActor*)member, -mp_gain, 1);
+                        lose_mp(member, -mp_gain, 1);
                     }
 
                     if (hp_gain > 0 && mp_gain > 0 && rewards->unk08 > 0)
                     {
-                        add_word_popup((s32)g_battle->app->word_popups, (BattleActor*)member, 2);
+                        add_word_popup((s32)g_battle->app->word_popups, member, 2);
                     }
                 }
             }
@@ -1797,9 +1444,9 @@ void give_battle_rewards(Battle253C80Object4* self)
     {
         void* bonus_values = (void*)(s32)g_battle->bonus_values;
 
-        if (func_00410A60(bonus_values) >= 0x1900)
+        if (((LibProtectedValues*)bonus_values)->get_large_value() >= 0x1900)
         {
-            func_00410A10(bonus_values, func_004109E0(bonus_values) + 1);
+            ((LibProtectedValues*)bonus_values)->set_small_value(((LibProtectedValues*)bonus_values)->get_small_value() + 1);
         }
     }
 
@@ -1819,7 +1466,7 @@ void give_battle_rewards(Battle253C80Object4* self)
 
     window = self->unka0;
 
-    if (window != 0 && outcome == 0 && self->unk101_bits.overrides_silent_hit == 0)
+    if (window != 0 && outcome == 0 && self->unk101_bits.bit1 == 0)
     {
         window->unk20.unk00 = report.unk00;
         window->unk20.unk04 = report.unk04;
@@ -1836,7 +1483,7 @@ void give_battle_rewards(Battle253C80Object4* self)
 struct Battle254050Object2
 {
     u8 unk00[0x18];
-    BattleData_18* unk18;
+    BattleApp* unk18;
     u8 unk1c[0x4C];
     Battle254050Object12* unk68;
 
@@ -1909,7 +1556,7 @@ void start_defeat_camera(Battle254050Object7* self)
     {
         BattleActor* target = ((Battle254050Object2*)g_battle)->unk18->characters->actors[i];
 
-        if (target != 0 && battle_actor_is_down(target) && target->record->stat_limit_type == 0)
+        if (target != 0 && target->is_down() && target->record->stat_limit_type == 0)
         {
             candidates[count++] = target;
         }
@@ -1920,14 +1567,14 @@ void start_defeat_camera(Battle254050Object7* self)
         candidates[0] = ((Battle254050Object2*)g_battle)->unk18->characters->actors[0];
     }
 
-    BattleActor* target = candidates[func_0010D570(count)];
+    BattleActor* target = candidates[(s32)resident_random_below(count)];
     bool visible = false;
 
     if (((Battle254050Object2*)g_battle)->unk68->unk00 == target->battle_slot)
     {
         visible = true;
     }
-    else if (((Battle254050Object2*)g_battle)->get_unk68()->unk07_bits.bit6 != 0 && !battle_actor_is_down(target) &&
+    else if (((Battle254050Object2*)g_battle)->get_unk68()->unk07_bits.bit6 != 0 && !target->is_down() &&
              !is_out_of_battle((const BattleObjectB84*)target))
     {
         visible = true;
@@ -1938,7 +1585,7 @@ void start_defeat_camera(Battle254050Object7* self)
         camera->followed_actor = target;
     }
 
-    set_camera_mode((Battle2492C0Object6*)camera, 9, 1);
+    camera->set_camera_mode(9, 1);
 
     if (self->unk101_bits.bit2 == 0)
     {
@@ -1952,30 +1599,11 @@ void start_defeat_camera(Battle254050Object7* self)
         amplitude.unk0c = 0.0f;
         origin.unk0c = 999.9f;
 
-        start_battle_camera_shake(view, (Battle249480Object2*)&amplitude, (Battle249480Object3*)&origin, 0.0f, 0.0f);
-        func_004DD4E0(g_display_manager, D_1B667C, 1, 1, 0, 4, 0xFFEA83);
+        view->start_battle_camera_shake((FieldVec4A*)&amplitude, (FieldVec4A*)&origin, 0.0f, 0.0f);
+        g_display_manager->set_display_effect(g_display, 1, 1, 0, 4, 0xFFEA83);
         self->unk101_bits.bit2 = 1;
     }
 }
-
-struct Battle254260Object3Bits101
-{
-    u8 bit0 : 2;
-    u8 bit2 : 1;
-    u8 bit3 : 5;
-};
-
-struct Battle254260Object3
-{
-    u8 unk00[0xB4];
-    BattleActor* unkb8;
-    u8 unkbc[0x45];
-    union
-    {
-    u8 unk101;
-    Battle254260Object3Bits101 unk101_bits;
-    };
-};
 
 struct Battle254260Matrix
 {
@@ -1997,9 +1625,8 @@ static inline void set_owner(BattleCamera* camera, BattleActor* owner)
 
 /**
  * @brief Pick a random close view of the winner and point the camera at it, avoiding walls near the winner.
- * @param self Battle end object.
  */
-void start_victory_camera(Battle254260Object3* self)
+void BattleEnd::start_victory_camera()
 {
     s32 shot = 0;
     s32 total = 0;
@@ -2013,7 +1640,7 @@ void start_victory_camera(Battle254260Object3* self)
         weight++;
     } while (i < 8);
 
-    s32 limit = func_0010D570(total);
+    s32 limit = resident_random_below(total);
     total = 0;
     const u16* weights = D_3DCCE0;
 
@@ -2032,28 +1659,28 @@ void start_victory_camera(Battle254260Object3* self)
 
     BattleCamera* camera = g_battle->app->camera;
 
-    if (self->unkb8 != 0)
+    if (unkb4[0] != 0)
     {
         Battle254260Matrix projection;
         Battle254260Matrix view;
         FieldVec4A sphere;
-        set_owner(camera, self->unkb8);
-        float depth = func_004711A0(self->unkb8->sound_emitter, &projection, &view);
+        set_owner(camera, unkb4[0]);
+        float depth = func_004711A0(unkb4[0]->sound_emitter, &projection, &view);
         g_shape_test_mask = 0x12;
         g_second_shape_test_mask = 0xFF;
         clear_vector((LibVector4*)&sphere);
         sphere.w = 350.0f;
 
-        if (func_00470C70(g_battle->app->stage_holder->stage->ground, &sphere, &projection, depth) != 0)
+        if (collision_hits_sphere(g_battle->app->stage_holder->stage->ground, (const LibVector4*)&sphere, &projection, depth) != 0)
         {
             shot = 3;
         }
 
-        set_camera_mode((Battle2492C0Object6*)camera, 8, 1);
+        camera->set_camera_mode(8, 1);
         camera->closeup_kind = shot;
     }
 
-    if (self->unk101_bits.bit2 == 0)
+    if (unkfd_bits.bit2 == 0)
     {
         FieldVec4A start;
         FieldVec4A end;
@@ -2063,40 +1690,16 @@ void start_victory_camera(Battle254260Object3* self)
         start.z = 0.0f;
         start.w = 0.0f;
         end.w = 999.9f;
-        start_battle_camera_shake(view, (Battle249480Object2*)&start, (Battle249480Object3*)&end, 0.0f, 0.0f);
-        func_004DD4E0(g_display_manager, D_1B667C, 1, 1, 0, 4, 0xFFEA83);
-        self->unk101_bits.bit2 = 1;
+        view->start_battle_camera_shake((FieldVec4A*)&start, (FieldVec4A*)&end, 0.0f, 0.0f);
+        g_display_manager->set_display_effect(g_display, 1, 1, 0, 4, 0xFFEA83);
+        unkfd_bits.bit2 = 1;
     }
 }
 
-struct Battle254420Object2Bits101
-{
-    u8 bit0 : 4;
-    u8 bit4 : 1;
-    u8 bit5 : 3;
-};
-
-struct Battle254420Object2
-{
-    u8 unk00[0xB4];
-    s32 unkb8;
-    u8 unkbc[0x45];
-    union
-    {
-    u8 unk101;
-    Battle254420Object2Bits101 unk101_bits;
-    };
-};
-
-void find_free_place(BattleActor* self, void* object, s8 value, s32 value2, s32 value3, s32 value4, float amount);
-
-void set_model_render_mode(Battle270480Object4* self, u8 value);
-
 /**
  * @brief Put the standing party members on free ground, let them celebrate and hide those who are out of the battle.
- * @param self Battle end object.
  */
-void place_winning_party(Battle254420Object2* self)
+void BattleEnd::place_winning_party()
 {
     float ground_y;
     FieldVec4A position;
@@ -2112,65 +1715,58 @@ void place_winning_party(Battle254420Object2* self)
         {
             s32 stat_limit_type = actor->record->stat_limit_type;
 
-            if (stat_limit_type == 0 && !battle_actor_is_down(actor))
+            if (stat_limit_type == 0 && !actor->is_down())
             {
                 if (!is_out_of_battle((const BattleObjectB84*)actor))
                 {
                     position = actor->position;
 
-                    if (self->unk101_bits.bit4 != 0 && g_battle->status->battle_id == 0xF6 && self->unkb8 == (s32)actor)
+                    if (unkfd_bits.bit4 != 0 && g_battle->status->battle_id == 0xF6 && (s32)unkb4[0] == (s32)actor)
                     {
                         position.x = 0.0f;
                         position.z = 0.0f;
                     }
 
-                    if (battle_sample_ground_height((BattleStage*)stage, &position, (Battle265660Object3*)&ground_y))
+                    if (((BattleStage*)stage)->sample_ground_height(&position, (Battle265660Object3*)&ground_y))
                     {
                         position.y = ground_y;
                         actor->position = position;
                     }
 
-                    find_free_place(actor, &free_position, 1, 2, 0, 1, 50.0f);
+                    actor->find_free_place(&free_position, 1, 2, 0, 1, 50.0f);
                     actor->position = free_position;
-                    end_stun(actor, 1);
+                    actor->end_stun(1);
                     battle_actor_set_state((Battle2A0720Object4*)actor, 0xE);
-                    set_model_render_mode((Battle270480Object4*)actor, 0);
+                    actor->set_model_render_mode(0);
                     color.x = 1.0f;
                     color.y = 1.0f;
                     color.z = 1.0f;
                     color.w = 1.0f;
                     battle_effect_body_set_color((Battle270810Object6*)actor, &color);
-                    battle_effect_body_set_visible(actor, 1);
+                    actor->set_visible(1);
                 }
                 else
                 {
-                    battle_effect_body_set_visible(actor, 0);
+                    actor->set_visible(0);
                 }
             }
             else if (stat_limit_type == 1)
             {
-                end_stun(actor, 0);
+                actor->end_stun(0);
             }
         }
     }
 }
 
-struct Battle254640Object2
-{
-    u8 unk00[0xFD];
-    u8 unk101;
-};
-
 /**
  * @brief Let all standing actors stop what they are doing at the end of the battle.
- * @param self Battle end object.
  * @param is_final 1 to stop every action and end stun, freeze and temporary conditions too, 0 for the first pass.
  */
-void stop_battle_actors(Battle254640Object2* self, s32 is_final)
+void BattleEnd::stop_battle_actors(s32 is_final)
 {
     bool keeps_conditions;
 
-    if ((g_battle->status->unk07 & 7) == 1 && !(self->unk101 & 1))
+    if ((g_battle->status->unk07 & 7) == 1 && !(unkfd & 1))
     {
         keeps_conditions = true;
     }
@@ -2185,7 +1781,7 @@ void stop_battle_actors(Battle254640Object2* self, s32 is_final)
 
         if (actor != 0)
         {
-            if (!battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor))
+            if (!actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
             {
                 if (g_battle->status->battle_id != 0xF6)
                 {
@@ -2200,8 +1796,8 @@ void stop_battle_actors(Battle254640Object2* self, s32 is_final)
 
                 if (is_final == 1 && !keeps_conditions)
                 {
-                    end_stun(actor, 1);
-                    end_freeze((Battle293880Object3*)actor, 0, 1);
+                    actor->end_stun(1);
+                    actor->end_freeze(0, 1);
                 }
             }
 
@@ -2218,24 +1814,6 @@ void stop_battle_actors(Battle254640Object2* self, s32 is_final)
     }
 }
 
-struct Battle254820ObjectBits100
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 bit6 : 2;
-};
-
-struct Battle254820ObjectBits101
-{
-    u8 bit0 : 4;
-    u8 bit4 : 1;
-    u8 bit5 : 3;
-};
-
 struct Battle254820Object
 {
     u8 unk00[0x14];
@@ -2251,12 +1829,12 @@ struct Battle254820Object
     union
     {
     u8 unk100;
-    Battle254820ObjectBits100 unk100_bits;
+    BattleEndBits unk100_bits;
     };
     union
     {
     u8 unk101;
-    Battle254820ObjectBits101 unk101_bits;
+    BattleEndBits unk101_bits;
     };
 };
 
@@ -2393,52 +1971,6 @@ void update_end_music(Battle254820Object* self)
     }
 }
 
-struct Battle254AC0Actor
-{
-    u8 unk00[0x543];
-    u8 unk543;
-    u8 unk544[0x640];
-    Battle252870Record* unkb84;
-};
-
-struct Battle254AC0Request
-{
-    u8 unk00_0 : 1;
-    u8 unk00_1 : 1;
-    u8 unk00_2 : 3;
-    u8 unk00_5 : 1;
-    u8 unk01[0x1];
-    s16 unk02;
-    u8 unk04[0x8];
-    s32 unk0c;
-    u8 unk10[0xC];
-};
-
-struct Battle254AC0Buffer
-{
-    u8 unk00_0 : 1;
-    u8 unk01[0x7];
-    s32 unk08;
-    u8 unk0c[0x20];
-};
-
-struct Battle254AC0Buffers
-{
-    u8 unk00[0x14];
-    Battle254AC0Buffer unk14[48];
-    u8 unk854[0xC];
-    u8 unk860;
-};
-
-struct Battle254AC0Queue
-{
-    u8 unk00[0x18];
-    Battle254AC0Request unk18[56];
-    Battle254AC0Buffers* unk638;
-    u8 unk63c[0xF];
-    u8 unk64b;
-};
-
 struct Battle254AC0Object
 {
     u8 unk00[0x3C];
@@ -2448,9 +1980,9 @@ struct Battle254AC0Object
     u8 unk4c[0x4];
     s32 unk50;
     u8 unk54[0x54];
-    Battle254AC0Queue* unka8;
+    BattleDataReadManager* unka8;
     u8 unkac[0x20];
-    Battle254AC0Actor* unkcc[3];
+    BattleActor* unkcc[3];
     void* unkd8[3];
     s32 unke4[3];
 };
@@ -2494,95 +2026,6 @@ static inline s32 get_health(Battle252870Record* status)
 }
 
 /**
- * @brief Return the state of a queued request.
- * @param queue Request queue.
- * @param index Request number.
- * @return 0 if ready, 1 for a bad number, 2 if unused, 3 if not finished, 4 if its flag bit 5 is set.
- */
-static inline s32 get_request_state(Battle254AC0Queue* queue, s32 index)
-{
-    if (index > 0x37 || index < 0)
-    {
-        return 1;
-    }
-
-    Battle254AC0Request* request = &queue->unk18[index];
-    s32 used = request->unk00_0;
-
-    if (!used)
-    {
-        return 2;
-    }
-
-    if (!used || !request->unk00_1)
-    {
-        return 3;
-    }
-
-    if (request->unk00_5)
-    {
-        return 4;
-    }
-
-    return 0;
-}
-
-/**
- * @brief Take the data out of a buffer and mark the buffer as unused.
- * @param buffers Buffer list.
- * @param index Buffer number.
- * @return Data, or 0 for a bad number.
- */
-static inline s32 take_buffer(Battle254AC0Buffers* buffers, s32 index)
-{
-    if (index > 0x2F || index < 0)
-    {
-        return 0;
-    }
-
-    Battle254AC0Buffer* buffer = &buffers->unk14[index];
-    buffer->unk00_0 = 0;
-    buffers->unk860--;
-    s32 result = buffer->unk08;
-    buffer->unk08 = 0;
-    return result;
-}
-
-/**
- * @brief Take the data out of a request and mark the request as unused.
- * @param queue Request queue.
- * @param index Request number.
- * @return Data of the request or of its buffer, or 0 for a bad number.
- */
-static inline s32 take_request(Battle254AC0Queue* queue, s32 index)
-{
-    s32 result;
-
-    if (index > 0x37 || index < 0)
-    {
-        return 0;
-    }
-
-    Battle254AC0Request* request = &queue->unk18[index];
-    request->unk00_0 = 0;
-    queue->unk64b--;
-    s32 buffer = request->unk02;
-
-    if (buffer == -1)
-    {
-        result = request->unk0c;
-        request->unk0c = 0;
-    }
-    else
-    {
-        result = take_buffer(queue->unk638, buffer);
-        request->unk02 = -1;
-    }
-
-    return result;
-}
-
-/**
  * @brief Read a voice line for each member that leveled up and play it when the member is shown.
  * The line depends on the character and its level.
  * @param self Battle end object.
@@ -2611,7 +2054,7 @@ void update_level_up_voices(Battle254AC0Object* self)
 
         for (s32 i = 0; i < self->unk50; i++)
         {
-            Battle252870Record* status = self->unkcc[i]->unkb84;
+            Battle252870Record* status = (Battle252870Record*)self->unkcc[i]->record;
             s32 kind = status->unk00;
             s32 health = get_health(status);
             s32 count;
@@ -2639,14 +2082,14 @@ void update_level_up_voices(Battle254AC0Object* self)
             }
 
             u16* choices = lines[kind - 1];
-            s32 line = choices[first + func_0010D570(count)];
-            void* heap = g_battle->app;
-            void* data = (void*)allocate_low_block((Battle1DF530Object*)heap, func_0011F340(D_1B6610, line), 0x80);
-            func_0013DAA0(0);
+            s32 line = choices[first + (s32)resident_random_below(count)];
+            BattleApp* app = g_battle->app;
+            void* data = (void*)app->allocate_low_block(resident_get_resource_size((const ResidentArchive*)(s32)g_resource_archive, line), 0x80);
+            FlushCache(0);
 
             if (data != 0)
             {
-                s32 request = queue_file_read((Battle2584D0Object3*)self->unka8, line, (s32)data, 0, 0, 0, 0, 0x34BC0, 1);
+                s32 request = ((BattleDataReadManager*)self->unka8)->queue_request(line, (s32)data, 0, 0, 0, 0, 0x34BC0, 1);
 
                 if (request >= 0)
                 {
@@ -2656,7 +2099,7 @@ void update_level_up_voices(Battle254AC0Object* self)
                 }
                 else
                 {
-                    func_00100D60(data);
+                    operator delete(data);
                     data = 0;
                 }
             }
@@ -2685,9 +2128,9 @@ void update_level_up_voices(Battle254AC0Object* self)
 
             if (self->unkd8[i] != 0 && request != -1)
             {
-                if (get_request_state(self->unka8, request) == 0)
+                if (self->unka8->find_request_state(request) == 0)
                 {
-                    take_request(self->unka8, request);
+                    self->unka8->remove_data(request);
                     self->unke4[i] = -1;
                     self->unk48++;
                 }
@@ -2709,11 +2152,11 @@ void update_level_up_voices(Battle254AC0Object* self)
         {
             if (self->unkd8[i] != 0)
             {
-                if (self->unkcc[i]->unk543 & 1)
+                if (self->unkcc[i]->unk543_0)
                 {
-                    if (play_battle_end_voice((BattleActor*)self->unkcc[i], (s32)self->unkd8[i]) <= -1)
+                    if (self->unkcc[i]->play_battle_end_voice((s32)self->unkd8[i]) <= -1)
                     {
-                        func_00100D60(self->unkd8[i]);
+                        operator delete(self->unkd8[i]);
                     }
 
                     self->unkd8[i] = 0;
@@ -2747,10 +2190,10 @@ struct Battle2550F0Object7
     u8 unk48[0x4];
     s32 unk4c;
     u8 unk50[0x58];
-    Battle2550F0Object4* unka8;
+    BattleDataReadManager* unka8;
     BattleEndVoiceQueue* unkac;
     u8 unkb0[0x4];
-    Battle2550F0Object9* unkb4[3];
+    BattleActor* unkb4[3];
     s32 unkc0[15];
     union
     {
@@ -2759,141 +2202,16 @@ struct Battle2550F0Object7
     };
 };
 
-struct Battle2550F0Object2Bits2c
-{
-    u8 bit0 : 7;
-    u8 bit7 : 1;
-};
-
-struct Battle2550F0Object2
-{
-    u8 unk00[0x18];
-    s32 unk18;
-    u8 unk1c[0x10];
-    union
-    {
-    u8 unk2c;
-    Battle2550F0Object2Bits2c unk2c_bits;
-    };
-    u8 unk2d[0x3B];
-    BattleStatus* unk68;
-};
-
-struct Battle2550F0Object9
-{
-    u8 unk00[0xB84];
-    Battle2550F0Object10* unkb84;
-};
-
-struct Battle2550F0Object10
-{
-    s16 unk00;
-};
-
-struct Battle2550F0Object11Bits0
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 3;
-    u8 bit5 : 1;
-    u8 bit6 : 2;
-};
-
-struct Battle2550F0Object11
-{
-    union
-    {
-    u8 unk00;
-    Battle2550F0Object11Bits0 unk00_bits;
-    };
-    u8 unk01[0x1B];
-};
-
-struct Battle2550F0Object4
-{
-    u8 unk00[0x18];
-    Battle2550F0Object11 unk18[56];
-    Battle2550F0Object12* unk638;
-    u8 unk63c[0xF];
-    u8 unk64b;
-};
-
-struct Battle2550F0Object5Bits0
-{
-    u8 bit0 : 1;
-    u8 bit1 : 7;
-};
-
-struct Battle2550F0Object5
-{
-    union
-    {
-    u8 unk00;
-    Battle2550F0Object5Bits0 unk00_bits;
-    };
-    u8 unk01[0x1];
-    s16 unk02;
-    u8 unk04[0x8];
-    s32 unk0c;
-};
-
-struct Battle2550F0Object6Bits0
-{
-    u8 bit0 : 1;
-    u8 bit1 : 7;
-};
-
-struct Battle2550F0Object6
-{
-    union
-    {
-    u8 unk00;
-    Battle2550F0Object6Bits0 unk00_bits;
-    };
-    u8 unk01[0x7];
-    s32 unk08;
-    u8 unk0c[0x20];
-};
-
-struct Battle2550F0Object12
-{
-    u8 unk00[0x14];
-    Battle2550F0Object6 unk14[48];
-    u8 unk854[0xC];
-    u8 unk860;
-};
-
 void add_voice_line(void* object0, void* value1, s32 value2, s32 value3, float value4);
-
-/**
- * @brief Take the data out of a list entry and mark the entry as unused.
- * @param list List to change.
- * @param index Entry number.
- * @return Data, or 0 for a bad number.
- */
-static inline s32 take_data(Battle2550F0Object12* list, s32 index)
-{
-    if (index > 0x2F || index < 0)
-    {
-        return 0;
-    }
-
-    Battle2550F0Object6* target = &list->unk14[index];
-    target->unk00_bits.bit0 = 0;
-    list->unk860--;
-    s32 result = target->unk08;
-    target->unk08 = 0;
-    return result;
-}
 
 /**
  * @brief Return how long the battle took.
  * @param battle Battle to read.
  * @return Length in frames.
  */
-static inline s32 get_battle_frames(const Battle2550F0Object2* battle)
+static inline s32 get_battle_frames(const BattleState* battle)
 {
-    return battle->unk68->battle_frames;
+    return battle->status->battle_frames;
 }
 
 /**
@@ -2916,17 +2234,17 @@ void update_victory_voices(Battle2550F0Object7* self)
 
         for (s32 j = 0; j < self->unk40; j++)
         {
-            Battle2550F0Object2* battle = (Battle2550F0Object2*)g_battle;
-            BattleStatus* status = battle->unk68;
-            s32 file_id = func_0041E7D0(self->unkb4[j]->unkb84->unk00, get_battle_frames(battle), status->party_damage_taken, self->unk4c, status->down_count);
+            BattleState* battle = g_battle;
+            BattleStatus* status = battle->status;
+            s32 file_id = func_0041E7D0(self->unkb4[j]->record->character_id, get_battle_frames(battle), status->party_damage_taken, self->unk4c, status->down_count);
 
-            void* app = (void*)((Battle2550F0Object2*)g_battle)->unk18;
-            void* buffer = (void*)allocate_low_block((Battle1DF530Object*)app, (func_0011F340(D_1B6610, file_id)), (s32)0x80);
-            func_0013DAA0(0);
+            BattleApp* app = g_battle->app;
+            void* buffer = (void*)app->allocate_low_block(resident_get_resource_size((const ResidentArchive*)(s32)g_resource_archive, file_id), 0x80);
+            FlushCache(0);
 
             if (buffer != 0)
             {
-                s32 new_request = queue_file_read((Battle2584D0Object3*)self->unka8, file_id, (s32)buffer, 0, 0, 0, 0, 0x34BC0, 1);
+                s32 new_request = ((BattleDataReadManager*)self->unka8)->queue_request(file_id, (s32)buffer, 0, 0, 0, 0, 0x34BC0, 1);
 
                 if (new_request >= 0)
                 {
@@ -2936,7 +2254,7 @@ void update_victory_voices(Battle2550F0Object7* self)
                 }
                 else
                 {
-                    func_00100D60(buffer);
+                    operator delete(buffer);
                     buffer = 0;
                 }
             }
@@ -2963,61 +2281,13 @@ void update_victory_voices(Battle2550F0Object7* self)
 
             if (self->unkc0[i] != 0 && request != -1)
             {
-                Battle2550F0Object4* reader = self->unka8;
+                BattleDataReadManager* reader = self->unka8;
 
-                if (request > 0x37 || request < 0)
+                request_state = reader->find_request_state(request);
+
+                if (request_state == BattleDataReadManager::REQUEST_READY)
                 {
-                    request_state = 1;
-                }
-                else
-                {
-                    s32 flags = reader->unk18[request].unk00;
-                    s32 is_used = flags & 1;
-
-                    if (is_used == 0)
-                    {
-                        request_state = 2;
-                    }
-                    else if (is_used == 0 || reader->unk18[request].unk00_bits.bit1 == 0)
-                    {
-                        request_state = 3;
-                    }
-                    else if (reader->unk18[request].unk00_bits.bit5 != 0)
-                    {
-                        request_state = 4;
-                    }
-                    else
-                    {
-                        request_state = 0;
-                    }
-                }
-
-                if (request_state == 0)
-                {
-                    if (request > 0x37 || request < 0)
-                    {
-                        data = 0;
-                    }
-                    else
-                    {
-                        Battle2550F0Object5* read_entry = (Battle2550F0Object5*)&reader->unk18[request];
-                        read_entry->unk00_bits.bit0 = 0;
-                        reader->unk64b--;
-                        s32 decompression = read_entry->unk02;
-                        Battle2550F0Object5* used_entry = read_entry;
-
-                        if (decompression == -1)
-                        {
-                            data = used_entry->unk0c;
-                            used_entry->unk0c = 0;
-                        }
-                        else
-                        {
-                            data = take_data(reader->unk638, decompression);
-                            used_entry->unk02 = -1;
-                        }
-                    }
-
+                    data = reader->remove_data(request);
                     add_voice_line(self->unkac, self->unkb4[i], data, self->unkc0[i], 10.0f);
                     self->unk2c[i] = -1;
                     self->unk44++;
@@ -3032,7 +2302,7 @@ void update_victory_voices(Battle2550F0Object7* self)
 
         break;
     case 3:
-        if (self->unkfc_bits.ignores_gravity != 0)
+        if (self->unkfc_bits.bit7 != 0)
         {
             self->unkac->is_started = 1;
             self->unk38++;
@@ -3041,32 +2311,6 @@ void update_victory_voices(Battle2550F0Object7* self)
         break;
     }
 }
-
-struct Battle255530Leader
-{
-    u8 unk00[0x50];
-    float unk50;
-    u8 unk54[0xF4];
-    s32 unk148;
-    u8 unk14c[0xC];
-    float unk158;
-    u8 unk15c[0x4];
-    float unk160;
-    u8 unk164[0xA3];
-    u8 unk207;
-    u8 unk208[0x4];
-    u8 unk20c;
-};
-
-struct Battle255530Text
-{
-    u8 unk00[0x4];
-    s32 unk04;
-    u8* unk08;
-    u8 unk0c[0xC];
-    s32 unk18;
-    s32 unk1c;
-};
 
 class Battle255530Panel
 {
@@ -3078,9 +2322,9 @@ public:
     virtual void func_slot10();
 
     u8 unk04[0x18];
-    Battle255530Text* unk1c;
+    LibTrophyFlags* unk1c;
     u8 unk20[0x9C];
-    Battle255530Text* unkbc;
+    LibTrophyFlags* unkbc;
     u8 unkc0[0x14];
 };
 
@@ -3098,18 +2342,6 @@ struct Battle255530Slots
     s32 unk18f0;
 };
 
-struct Battle255530Heap
-{
-    u8 unk00[0x78];
-    Battle255530Leader* unk78;
-    u8 unk7c[0x20];
-    Battle255530Slots* unk9c;
-    u8 unka0[0x8];
-    BattleData_18_ac* unka8;
-    u8 unkac[0x48];
-    BattleEndFileLoader* unkf4;
-};
-
 struct Battle255530Scene
 {
     u8 unk00[0x1];
@@ -3123,15 +2355,6 @@ struct Battle255530Scene
     float unk9c;
     u8 unka0[0x40];
     Battle255530Panel* unke0;
-};
-
-struct Battle255530Queue
-{
-    u8 unk00[0x644];
-    s32 unk644;
-    u8 unk648;
-    u8 unk649;
-    u8 unk64a;
 };
 
 struct Battle255530Resources
@@ -3207,7 +2430,7 @@ public:
     Battle255530Window* unk9c;
     Battle255530Window* unka0;
     BattleGameOver* unka4;
-    Battle255530Queue* unka8;
+    BattleDataReadManager* unka8;
     u8 unkac[0x44];
     Battle255530Actor* unkf0;
     u8 unkf4[0x4];
@@ -3238,7 +2461,7 @@ public:
  */
 static inline bool is_resource_queue_idle()
 {
-    return is_equal((u8)func_00102D90(D_1B6614), 0);
+    return is_equal((u8)resident_update_resource_queue(g_resource_queue), 0);
 }
 
 /**
@@ -3248,8 +2471,8 @@ static inline void clear_marks()
 {
     Battle255530Slot* slot;
     s32 i;
-    memset_guess(((Battle255530Heap*)g_battle->app)->unka8->unkf0, 0, 0x800);
-    Battle255530Slots* slots = ((Battle255530Heap*)g_battle->app)->unk9c;
+    memset(((BattleApp*)g_battle->app)->word_popups->popups, 0, 0x800);
+    Battle255530Slots* slots = (Battle255530Slots*)((BattleApp*)g_battle->app)->damage_numbers;
     slot = slots->unke0;
 
     for (i = 0; i < 48; i++)
@@ -3268,14 +2491,14 @@ static inline void close_windows(Battle255530Object* self)
 {
     if (self->unk9c != 0)
     {
-        func_004D7EB0(self->unk9c);
+        resident_thread_wakeup(self->unk9c);
         self->unk9c->func_slot10();
         self->unk9c = 0;
     }
 
     if (self->unka0 != 0)
     {
-        func_004D7EB0(self->unka0);
+        resident_thread_wakeup(self->unka0);
         self->unka0->func_slot10();
         self->unka0 = 0;
     }
@@ -3302,7 +2525,7 @@ static inline void close_windows_once(Battle255530Object* self)
  */
 static inline void play_sound(s32 id)
 {
-    func_00112FE0(D_1B6624, id, 0, 0, 0x7F, 0x40, 0);
+    resident_sound_play(g_sound, id, 0, 0, 0x7F, 0x40, 0);
 }
 
 /**
@@ -3310,13 +2533,13 @@ static inline void play_sound(s32 id)
  * @param output Text to change; its length is used.
  * @param input Text to copy.
  */
-static inline void copy_text(Battle255530Text* output, const Battle255530Text* input)
+static inline void copy_text(LibTrophyFlags* output, const LibTrophyFlags* input)
 {
-    s32 length = output->unk04;
+    s32 length = output->flags.size;
 
     for (s32 i = 0; i < length; i++)
     {
-        output->unk08[i] = input->unk08[i];
+        output->flags.bytes[i] = input->flags.bytes[i];
     }
 }
 
@@ -3339,7 +2562,7 @@ void BattleEnd::update()
 
     if (game->status->phase >= 9)
     {
-        func_004D7EB0(self);
+        resident_thread_wakeup(self);
         self->func_slot10();
         return;
     }
@@ -3354,16 +2577,16 @@ void BattleEnd::update()
     switch (self->unk14)
     {
     case 0:
-        if (func_00102FF0(D_1B6614) && g_battle->pending_boss_file_count <= 0)
+        if (resident_poll_resource_queue(g_resource_queue) && g_battle->pending_boss_file_count <= 0)
         {
-            Battle255530Queue* queue = self->unka8;
-            queue->unk644 = -1;
-            queue->unk64a = 0;
-            queue->unk649 = 1;
+            BattleDataReadManager* queue = self->unka8;
+            queue->current_request = -1;
+            queue->is_reading = 0;
+            queue->is_paused = 1;
 
             for (s32 i = 0; i < 0x38; i++)
             {
-                func_00103FD0(D_1B6614, 0, 0, i + 0x80000100, -1, 0);
+                resident_cancel_resource_requests(g_resource_queue, 0, 0, i + 0x80000100, -1, 0);
             }
 
             self->unk14++;
@@ -3374,7 +2597,7 @@ void BattleEnd::update()
     case 1:
         if (is_resource_queue_idle())
         {
-            reset_file_reader((Battle258DB0Object*)self->unka8);
+            ((BattleDataReadManager*)self->unka8)->reset();
 
             if (self->unkfc_6)
             {
@@ -3398,19 +2621,19 @@ void BattleEnd::update()
         if (loader != 0)
         {
             g_update_list->append_node(loader, -1);
-            ((Battle255530Heap*)g_battle->app)->unkf4 = loader;
-            func_004D7EB0(((Battle255530Scene*)g_battle->status)->unke0);
+            ((BattleApp*)g_battle->app)->field_file_reader = (BattleEndFileLoader*)loader;
+            resident_thread_wakeup(((Battle255530Scene*)g_battle->status)->unke0);
 
             if (g_battle->dying_boss_count > 0 && ((Battle255530Scene*)g_battle->status)->unk0a != 0xF6 && !self->unkfd_4)
             {
-                Battle255530Leader* leader = ((Battle255530Heap*)g_battle->app)->unk78;
+                BattleCamera* leader = (BattleCamera*)((BattleApp*)g_battle->app)->camera;
 
                 if ((s32)g_battle->dying_boss != 0)
                 {
-                    leader->unk148 = (s32)g_battle->dying_boss;
+                    leader->followed_actor = (BattleActor*)((s32)g_battle->dying_boss);
                 }
 
-                set_camera_mode((Battle2492C0Object6*)leader, 0xF, 1);
+                ((BattleCamera*)leader)->set_camera_mode(0xF, 1);
             }
 
             self->unk14++;
@@ -3433,7 +2656,7 @@ void BattleEnd::update()
                 self->unkfc_2 = 1;
             }
 
-            stop_battle_actors((Battle254640Object2*)self, 0);
+            ((BattleEnd*)self)->stop_battle_actors(0);
 
             if (self->unkfc_3)
             {
@@ -3472,13 +2695,13 @@ void BattleEnd::update()
                 self->unkfc_2 = 1;
             }
 
-            stop_battle_actors((Battle254640Object2*)self, 1);
+            ((BattleEnd*)self)->stop_battle_actors(1);
             ((Battle255530Scene*)g_battle->status)->unk01 = 7;
             self->unk58 = 0.0f;
             self->unkfc_7 = 1;
 
-            start_pad_motor_fade(g_battle->pads, 0, 1, 0, 0, 0);
-            start_pad_motor_fade(g_battle->pads, 0, 0, 0, 0, 0);
+            g_battle->pads->start_pad_motor_fade(0, 1, 0, 0, 0);
+            g_battle->pads->start_pad_motor_fade(0, 0, 0, 0, 0);
             self->unk5c = 0.0f;
             s32 kind = ((Battle255530Scene*)g_battle->status)->unk07_0;
             u8 split = 0;
@@ -3486,8 +2709,8 @@ void BattleEnd::update()
             if (kind == 0)
             {
                 clear_marks();
-                place_winning_party((Battle254420Object2*)self);
-                start_victory_camera((Battle254260Object3*)self);
+                ((BattleEnd*)self)->place_winning_party();
+                ((BattleEnd*)self)->start_victory_camera();
 
                 if (self->unkfd_1)
                 {
@@ -3516,7 +2739,7 @@ void BattleEnd::update()
 
                     if (self->unka4 != 0)
                     {
-                        if (set_up_game_over_screen((Battle209260Object6*)self->unka4))
+                        if (set_up_game_over_screen((BattleGameOver*)self->unka4))
                         {
                             ((LibUpdateList*)g_renderer)->append_node(self->unka4, -1);
                         }
@@ -3569,12 +2792,12 @@ void BattleEnd::update()
             case 1:
                 if (!show_next_level_up((Battle2539C0Object3*)self))
                 {
-                    ((Battle255530Heap*)g_battle->app)->unk78->unk50 = 1.0f;
+                    ((BattleCamera*)((BattleApp*)g_battle->app)->camera)->display_scale = 1.0f;
                     self->unk18 = 4;
                 }
                 else
                 {
-                    self->unk68 = ((Battle255530Heap*)g_battle->app)->unk78->unk50 = 0.05f;
+                    self->unk68 = ((BattleCamera*)((BattleApp*)g_battle->app)->camera)->display_scale = 0.05f;
                     self->unk18++;
                 }
 
@@ -3582,15 +2805,15 @@ void BattleEnd::update()
 
             case 2:
             {
-                Battle255530Leader* leader = ((Battle255530Heap*)g_battle->app)->unk78;
+                BattleCamera* leader = (BattleCamera*)((BattleApp*)g_battle->app)->camera;
 
                 if (self->unkf0 != 0)
                 {
-                    leader->unk148 = (s32)self->unkf0;
+                    leader->followed_actor = (BattleActor*)((s32)self->unkf0);
                 }
 
-                set_camera_mode((Battle2492C0Object6*)leader, 8, 1);
-                leader->unk207 = 7;
+                ((BattleCamera*)leader)->set_camera_mode(8, 1);
+                leader->closeup_kind = 7;
                 play_sound(0x12);
                 self->unk18++;
                 break;
@@ -3606,7 +2829,7 @@ void BattleEnd::update()
                         self->unk68 = 1.0f;
                     }
 
-                    ((Battle255530Heap*)g_battle->app)->unk78->unk50 = self->unk68;
+                    ((BattleCamera*)((BattleApp*)g_battle->app)->camera)->display_scale = self->unk68;
                 }
 
                 if (self->unk1c >= 10)
@@ -3656,7 +2879,7 @@ void BattleEnd::update()
             case 5:
                 if (self->unk9c->unk18f)
                 {
-                    Battle255530Leader* leader = ((Battle255530Heap*)g_battle->app)->unk78;
+                    BattleCamera* leader = (BattleCamera*)((BattleApp*)g_battle->app)->camera;
 
                     if (!self->unkfd_2)
                     {
@@ -3673,14 +2896,14 @@ void BattleEnd::update()
                         void* start = &position;
                         start = (u8*)start + 0;
                         limits.w = 999.9f;
-                        start_battle_camera_shake((BattleCamera*)view, (Battle249480Object2*)start, (Battle249480Object3*)&limits, 0.0f, 0.0f);
-                        func_004DD4E0(g_display_manager, D_1B667C, 1, 1, 0, 4, 0xFFEA83);
+                        ((BattleCamera*)view)->start_battle_camera_shake((FieldVec4A*)start, (FieldVec4A*)&limits, 0.0f, 0.0f);
+                        g_display_manager->set_display_effect(g_display, 1, 1, 0, 4, 0xFFEA83);
                         self->unkfd_2 = 1;
                     }
 
-                    self->unk6c = self->unk70 = leader->unk160;
-                    self->unk74 = self->unk78 = leader->unk158;
-                    leader->unk20c = 0;
+                    self->unk6c = self->unk70 = leader->target_distance;
+                    self->unk74 = self->unk78 = leader->aperture;
+                    leader->measures_target_distance = 0;
                     self->unkfd_5 = 1;
                     self->unk18++;
                 }
@@ -3717,9 +2940,9 @@ void BattleEnd::update()
                     }
                 }
 
-                Battle255530Leader* leader = ((Battle255530Heap*)g_battle->app)->unk78;
-                leader->unk160 = self->unk6c;
-                leader->unk158 = self->unk74;
+                BattleCamera* leader = (BattleCamera*)((BattleApp*)g_battle->app)->camera;
+                leader->target_distance = self->unk6c;
+                leader->aperture = self->unk74;
             }
         }
         else if (self->unka4 != 0)
@@ -3757,7 +2980,7 @@ void BattleEnd::update()
     case 8:
     {
         bool ready;
-        BattleEndFileLoader* loader = ((Battle255530Heap*)g_battle->app)->unkf4;
+        BattleEndFileLoader* loader = (BattleEndFileLoader*)((BattleApp*)g_battle->app)->field_file_reader;
         self->unk5c += g_battle->frame_ticks;
         ready = false;
 
@@ -3775,7 +2998,7 @@ void BattleEnd::update()
 
         if (ready)
         {
-            func_00100D60(self->unk94);
+            operator delete(self->unk94);
             self->unk94 = 0;
             self->unk5c = 0.0f;
             self->unk14++;
@@ -3787,7 +3010,7 @@ void BattleEnd::update()
     case 9:
         if (self->unk24 >= 2 && (!self->unkfc_6 || self->unk38 >= 4) && (self->unk50 <= 0 || self->unk3c >= 4))
         {
-            BattleEndFileLoader* loader = ((Battle255530Heap*)g_battle->app)->unkf4;
+            BattleEndFileLoader* loader = (BattleEndFileLoader*)((BattleApp*)g_battle->app)->field_file_reader;
             float time;
 
             if (loader->is_finished || !loader->has_all_memory)
@@ -3830,7 +3053,7 @@ void BattleEnd::update()
                 }
             }
 
-            if (((Battle255530Resources*)D_1B6610)->unkf17d != 0)
+            if (((Battle255530Resources*)g_resource_archive)->unkf17d != 0)
             {
                 time -= 60.0f;
 
@@ -3844,12 +3067,12 @@ void BattleEnd::update()
             {
                 if (((Battle255530Scene*)g_battle->status)->unk0a == 0xF6)
                 {
-                    Battle255530Leader* leader = ((Battle255530Heap*)g_battle->app)->unk78;
-                    set_camera_mode((Battle2492C0Object6*)leader, 0x10, 1);
+                    BattleCamera* leader = (BattleCamera*)((BattleApp*)g_battle->app)->camera;
+                    ((BattleCamera*)leader)->set_camera_mode(0x10, 1);
 
                     if (self->unkfd_5)
                     {
-                        leader->unk20c = 1;
+                        leader->measures_target_distance = 1;
                     }
 
                     time = 320.0f;
@@ -3869,15 +3092,15 @@ void BattleEnd::update()
             {
                 if (!self->unkfd_3 && self->unk90 > 0)
                 {
-                    Battle255530Text* text = panel->unkbc;
-                    s32 input = text->unk18;
+                    LibTrophyFlags* text = panel->unkbc;
+                    s32 input = text->checksum_seed;
                     s32 checksum;
-                    func_0046BD80(text, &input, &checksum);
+                    lib_trophy_flags_checksum(text, (const u32*)&input, (u32*)&checksum);
 
-                    if (text->unk1c == checksum)
+                    if (text->checksum == checksum)
                     {
                         copy_text(panel->unk1c, panel->unkbc);
-                        func_0046BCB0(panel->unk1c);
+                        lib_trophy_flags_update_checksum(panel->unk1c);
                     }
                 }
 
@@ -3894,7 +3117,7 @@ void BattleEnd::update()
     default:
         if (self->unkfc_5)
         {
-            func_004D7EB0(self);
+            resident_thread_wakeup(self);
             self->func_slot10();
             return;
         }
@@ -3912,56 +3135,30 @@ void BattleEnd::update()
 /** @brief Release the battle end object and its rewards. */
 BattleEnd::~BattleEnd()
 {
-    if (unkb0 != 0)
+    if (voice_queue != 0)
     {
-        lib_object_detach_owner(unkb0);
-        unkb0->destroy();
-        unkb0 = 0;
+        lib_object_detach_owner(voice_queue);
+        voice_queue->destroy();
+        voice_queue = 0;
     }
 
     operator delete(unkf4);
     unkf4 = 0;
 }
 
-struct Battle256CC0Object
-{
-    BattlePads* unk00;
-    BattleData_4* unk04;
-    u8 unk08[0x10];
-    Battle256CC0Object3* unk18;
-    u8 unk1c[0x13];
-    s8 unk2f;
-    u8 unk30[0x38];
-    BattleStatus* unk68;
-};
-
 struct Battle256CC0Object3
 {
     u8 unk00[0x64];
     s32 unk64;
     u8 unk68[0x8];
-    Battle256CC0Object5* unk70;
+    BattleCharacterManager* unk70;
     u8 unk74[0x18];
-    BattleData_18_90* unk8c;
+    BattleMemberPanels* unk8c;
     u8 unk90[0x80];
-    Battle256CC0Object7* unk110;
+    BattleActor* unk110;
     u8 unk114[0xC8];
     BattleEndBits unk1dc;
 };
-
-struct Battle256CC0Object5
-{
-    u8 unk00[0x78];
-    Battle256CC0Object7* unk78[1];
-};
-
-struct Battle256CC0Object7
-{
-    u8 unk00[0xB84];
-    LibCharacterRecord* unkb84;
-};
-
-s32 func_00100E70(u32 size, s32 line, const char* file);
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
@@ -3972,26 +3169,26 @@ s32 func_00100E70(u32 size, s32 line, const char* file);
  */
 BattleEnd::BattleEnd()
 {
-    unk14 = 0;
-    unk18 = 0;
-    unk1c = 0;
+    step = 0;
+    report_step = 0;
+    step_frames = 0;
     unk20 = 0;
-    unk24 = 0;
-    unk28 = 0;
-    unk38 = 0;
-    unk3c = 0;
+    music_step = 0;
+    music_frames = 0;
+    victory_voice_step = 0;
+    level_voice_step = 0;
     unk90 = 0;
-    unk84 = 0;
-    unka4 = 0;
-    unk9c = 0;
-    unka0 = 0;
-    unkb0 = 0;
+    experience_percent = 0;
+    save_task = 0;
+    icon_data = 0;
+    result_window = 0;
+    this->voice_queue = 0;
     unkf4 = 0;
-    unk94 = 0;
-    unk5c = 0.0f;
-    unk60 = 75.0f;
+    trophy_count = 0;
+    delay = 0.0f;
+    wait_time = 75.0f;
     s32 result_actor_index;
-    BattleStatus* status = ((Battle256CC0Object*)g_battle)->unk68;
+    BattleStatus* status = g_battle->status;
 
     if (!(status->setup_flags & 4))
     {
@@ -4011,7 +3208,7 @@ BattleEnd::BattleEnd()
         unkfd_bits.bit0 = 0;
     }
 
-    s32 outcome = ((Battle256CC0Object*)g_battle)->unk68->unk07 & 7;
+    s32 outcome = g_battle->status->unk07 & 7;
     unkfd_bits.bit1 = 1;
 
     if (!(status->setup_flags & 0x10) && outcome == 0)
@@ -4019,7 +3216,7 @@ BattleEnd::BattleEnd()
         unkfd_bits.bit1 = 0;
     }
 
-    if (!(unkfc & 1) && !(status->setup_flags & 8) && outcome != 2 && outcome != 3)
+    if (!(confirm_buttons & 1) && !(status->setup_flags & 8) && outcome != 2 && outcome != 3)
     {
         unkfc_bits.bit1 = 1;
     }
@@ -4028,7 +3225,7 @@ BattleEnd::BattleEnd()
         unkfc_bits.bit1 = 0;
     }
 
-    s32 battle_id = ((Battle256CC0Object*)g_battle)->unk68->battle_id;
+    s32 battle_id = g_battle->status->battle_id;
 
     if ((battle_id == 0xF6 || battle_id == 0xF5) && outcome == 0)
     {
@@ -4041,31 +3238,31 @@ BattleEnd::BattleEnd()
 
     if (outcome == 2 || outcome == 3)
     {
-        unk34 = 0x23;
+        added_exit_frames = 0x23;
     }
     else
     {
-        unk34 = 0;
+        added_exit_frames = 0;
     }
 
     if (outcome == 1)
     {
         if (unkfd & 1)
         {
-            unk34 = 20;
+            added_exit_frames = 20;
             unkfc_bits.bit1 = 0;
         }
         else
         {
             u8 enabled = 1;
-            ((Battle256CC0Object*)g_battle)->unk18->unk1dc.bit1 = enabled;
+            ((Battle256CC0Object3*)g_battle->app)->unk1dc.bit1 = enabled;
             unkfc_bits.bit1 = enabled;
         }
     }
 
     if (outcome != 0)
     {
-        ((Battle256CC0Object*)g_battle)->unk18->unk8c->is_closing = 1;
+        ((Battle256CC0Object3*)g_battle->app)->unk8c->is_closing = 1;
     }
 
     unkfc_bits.bit2 = 0;
@@ -4076,10 +3273,10 @@ BattleEnd::BattleEnd()
     unkfd_bits.bit2 = 0;
     unkfd_bits.bit3 = 0;
     unkfd_bits.bit5 = 0;
-    BattleData_4* settings = ((Battle256CC0Object*)g_battle)->unk04;
-    unkf8 = settings->unk00;
-    unkfa = settings->unk02;
-    unka8 = ((Battle256CC0Object*)g_battle)->unk18->unk64;
+    LibSystemSettings* settings = g_battle->settings;
+    this->rewards = settings->confirm_buttons;
+    unkfa = settings->cancel_buttons;
+    defeat_menu = ((Battle256CC0Object3*)g_battle->app)->unk64;
 
     for (s32 i = 0; i < 3; i++)
     {
@@ -4087,10 +3284,10 @@ BattleEnd::BattleEnd()
         unkc0[i] = 0;
     }
 
-    unk40 = 0;
-    unk44 = 0;
-    unk48 = 0;
-    unk4c = 0;
+    speaker_count = 0;
+    standing_count = 0;
+    ready_victory_voices = 0;
+    ready_level_voices = 0;
 
     for (s32 i = 0; i < 3; i++)
     {
@@ -4098,25 +3295,25 @@ BattleEnd::BattleEnd()
         unkcc[i] = 0;
     }
 
-    unk50 = 0;
+    party_hp = 0;
 
     if (outcome == 0)
     {
-        Battle256CC0Object5* characters = ((Battle256CC0Object*)g_battle)->unk18->unk70;
+        BattleCharacterManager* characters = ((Battle256CC0Object3*)g_battle->app)->unk70;
 
         if (unkfd_bits.bit1 == 0)
         {
-            unkf4 = (Battle252F50Object5*)func_00100E70(0x10, 240, D_3E1138);
+            unkf4 = (Battle252F50Object5*)operator new(0x10, 240, D_3E1138);
             Battle252F50Object5* rewards = unkf4;
 
             if (rewards != 0)
             {
                 unk7c = give_battle_experience(rewards);
-                unk80 = unkf4->unk04;
+                experience = unkf4->unk04;
             }
         }
 
-        void* experience_table = (void*)func_00100E70(0x508, 247, D_3E1138);
+        void* experience_table = operator new(0x508, 247, D_3E1138);
 
         if (experience_table != 0)
         {
@@ -4127,12 +3324,12 @@ BattleEnd::BattleEnd()
 
         for (s32 i = 0; i < 0xB; i++)
         {
-            Battle256CC0Object7* actor = characters->unk78[i];
+            BattleActor* actor = characters->actors[i];
 
-            if (actor != 0 && actor->unkb84->stat_limit_type == 0 && !battle_actor_is_down((BattleActor*)actor) &&
+            if (actor != 0 && actor->record->stat_limit_type == 0 && !actor->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)actor))
             {
-                LibCharacterRecord* record = actor->unkb84;
+                LibCharacterRecord* record = actor->record;
 
                 if (unkf4 != 0 && experience_table != 0)
                 {
@@ -4140,34 +3337,34 @@ BattleEnd::BattleEnd()
 
                     if (func_00402F90(experience_table, level + 1, record, 0) <= 0)
                     {
-                        unkcc[unk50] = actor;
-                        unk50++;
+                        unkcc[party_hp] = actor;
+                        party_hp++;
                     }
                 }
 
-                if (((Battle256CC0Object*)g_battle)->unk18->unk110 == actor)
+                if (((Battle256CC0Object3*)g_battle->app)->unk110 == actor)
                 {
-                    result_actor_index = unk40;
+                    result_actor_index = speaker_count;
                 }
 
-                unkb4[unk40] = actor;
-                unk4c += character_hp(record);
-                unk40++;
+                unkb4[speaker_count] = actor;
+                ready_level_voices += character_hp(record);
+                speaker_count++;
             }
         }
 
-        func_00100D60(experience_table);
+        operator delete(experience_table);
 
-        if (unk40 != 0)
+        if (speaker_count != 0)
         {
             if (result_actor_index == -1 || (g_battle->pads->pads[0].held & g_battle->pads->pads[0].button_mask & 0x9000))
             {
-                if (unk40 >= 2)
+                if (speaker_count >= 2)
                 {
                     for (s32 i = 0; i < 8; i++)
                     {
-                        s32 index = func_0010D570(unk40);
-                        Battle256CC0Object7* first = unkb4[0];
+                        s32 index = resident_random_below(speaker_count);
+                        BattleActor* first = unkb4[0];
                         unkb4[0] = unkb4[index];
                         unkb4[index] = first;
                     }
@@ -4178,11 +3375,11 @@ BattleEnd::BattleEnd()
                 unkb4[0] = unkb4[result_actor_index];
             }
 
-            unk40 = 1;
+            speaker_count = 1;
             BattleEndVoiceQueue* new_queue = new (296, D_3E1138) BattleEndVoiceQueue;
 
-            unkac = new_queue;
-            BattleEndVoiceQueue* voice_queue = unkac;
+            file_reader = new_queue;
+            BattleEndVoiceQueue* voice_queue = file_reader;
 
             if (voice_queue != 0)
             {
@@ -4191,11 +3388,11 @@ BattleEnd::BattleEnd()
         }
         else
         {
-            unkac = 0;
+            file_reader = 0;
         }
     }
 
-    if (unk40 > 0 && unkac != 0 && !(status->setup_flags & 0x20))
+    if (speaker_count > 0 && file_reader != 0 && !(status->setup_flags & 0x20))
     {
         unkfc_bits.bit6 = 1;
     }
@@ -4204,44 +3401,44 @@ BattleEnd::BattleEnd()
         unkfc_bits.bit6 = 0;
     }
 
-    if (unk50 > 0 && status->setup_flags & 0x20)
+    if (party_hp > 0 && status->setup_flags & 0x20)
     {
-        unk50 = 0;
+        party_hp = 0;
     }
 
-    unk5c = 12.0f;
+    delay = 12.0f;
 
     if (outcome == 2 || outcome == 3)
     {
-        unk64 = 35.0f;
+        report_time = 35.0f;
         unkfc_bits.bit3 = 1;
-        unk58 = unk64;
+        pressed_buttons = report_time;
     }
     else
     {
-        ((Battle256CC0Object*)g_battle)->unk68->time_scale = 0.3f;
-        unk64 = 34.0f;
+        g_battle->status->time_scale = 0.3f;
+        report_time = 34.0f;
 
         if (outcome == 1)
         {
-            unk64 += 20.0f;
-            unk5c += 6.0f;
+            report_time += 20.0f;
+            delay += 6.0f;
         }
 
-        unk58 = unk64;
+        pressed_buttons = report_time;
 
-        if (((Battle256CC0Object*)g_battle)->unk2f > 0)
+        if (g_battle->dying_boss_count > 0)
         {
-            unk64 += 210.0f;
+            report_time += 210.0f;
         }
 
-        if (unkfd_bits.bit4 != 0 && ((Battle256CC0Object*)g_battle)->unk68->battle_id == 0xF6)
+        if (unkfd_bits.bit4 != 0 && g_battle->status->battle_id == 0xF6)
         {
-            unk64 += 260.0f;
+            report_time += 260.0f;
         }
     }
 
-    BattleTrophies* trophies = (BattleTrophies*)(s32)((Battle256CC0Object*)g_battle)->unk68->trophies;
+    BattleTrophies* trophies = (BattleTrophies*)(s32)g_battle->status->trophies;
 
     if (unkb4[0] != 0)
     {

@@ -1,6 +1,7 @@
 #include "overlays/3253-00/effects/sphere_object.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
+#include "overlays/3253-00/effects/change_clut_object.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -63,16 +64,8 @@ void BattleSphereModelEntry::func_slot10(LibEntryOutput* output, s32 index)
     Battle39A370Object* position = (Battle39A370Object*)batch->vectors;
     Battle39A370Object2* color = (Battle39A370Object2*)batch->colors;
 
-    if (position == 0)
+    if (position != 0 || color != 0)
     {
-        if (color != 0)
-        {
-            goto block_3;
-        }
-    }
-    else
-    {
-    block_3:
         s32 count = batch->count;
         float radius = self->radius;
         s32 vertex_color = self->color;
@@ -231,12 +224,10 @@ void BattleSphereModel::update()
         }
     }
 
-    func_003949F0((Battle39B180Object2*)self);
+    BattleBufferedModel::update();
 }
 
 extern u8 D_16E340[];
-
-s32 func_00100E10(u32 size, s32 line, const char* file);
 
 struct Battle39A550Object11
 {
@@ -321,7 +312,7 @@ u8 build_sphere_strips(Battle39A550Object11* self)
 
     lib_draw_buffer_apply_settings(buffer, &settings);
     s32 circle_count = side_count & 0xFF;
-    equator = (FieldVec4A*)func_00147180(func_00100E10(circle_count * 0x10 + 0x10, 147, D_3E9D90), D_1FCD80, 0, 0x10, circle_count);
+    equator = (FieldVec4A*)func_00147180((s32)operator new[](circle_count * 0x10 + 0x10, 147, D_3E9D90), D_1FCD80, 0, 0x10, circle_count);
 
     if (equator == 0)
     {
@@ -336,7 +327,7 @@ u8 build_sphere_strips(Battle39A550Object11* self)
     for (s32 i = 0; i < side_count; i++)
     {
         FieldVec4A direction;
-        func_004E6CF0(angle, &direction);
+        lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&direction);
         FieldVec4A position;
         clear_vector((LibVector4*)&position);
         position.w = 1.0f;
@@ -347,7 +338,7 @@ u8 build_sphere_strips(Battle39A550Object11* self)
     }
 
     s32 strip_count = (side_count * 2) & 0xFF;
-    ring_points = (FieldVec4A*)func_00147180(func_00100E10(strip_count * 0x10 + 0x10, 173, D_3E9D90), D_1FCD80, 0, 0x10, strip_count);
+    ring_points = (FieldVec4A*)func_00147180((s32)operator new[](strip_count * 0x10 + 0x10, 173, D_3E9D90), D_1FCD80, 0, 0x10, strip_count);
 
     if (ring_points == 0)
     {
@@ -373,7 +364,7 @@ u8 build_sphere_strips(Battle39A550Object11* self)
         vertex_index = 0;
         column = 0;
         FieldVec4A direction;
-        func_004E6CF0(ring_angle, &direction);
+        lib_compute_sine_cosine_pair_degree9(ring_angle, (LibVector4*)&direction);
         float width = direction.w;
         ring_angle += ring_step;
         float height = bottom * direction.z;
@@ -488,12 +479,12 @@ u8 build_sphere_strips(Battle39A550Object11* self)
 
     if (equator != 0)
     {
-        func_00100CB0((void*)((s32)equator - 0x10));
+        operator delete[]((void*)((s32)equator - 0x10));
     }
 
     if (ring_points != 0)
     {
-        func_00100CB0((void*)((s32)ring_points - 0x10));
+        operator delete[]((void*)((s32)ring_points - 0x10));
     }
 
     lib_draw_buffer_end(buffer, 1, 100.0f + radius, 0);
@@ -562,7 +553,7 @@ struct Battle39ADB0ObjectMade : Battle39ADB0ObjectInit
  * @brief Set the draw flags and the default draw mode, and give the model its buffer.
  * @return Whether the model could be set up.
  */
-s32 BattleSphereModel::owner_slot08()
+bool BattleSphereModel::owner_slot08()
 {
     Battle39ADB0Object2* self = (Battle39ADB0Object2*)this;
     self->unk59d_bits.bit1 = 1;
@@ -613,17 +604,6 @@ BattleSphereModel::BattleSphereModel()
     is_bursting = 0;
 }
 
-struct Battle39B040Object2
-{
-    u8 unk00[0x924];
-    s32 unk924;
-    u8 unk928[0x14];
-    s32 unk93c;
-    s32 unk940;
-    u8 unk944[0x2];
-    u8 unk946;
-};
-
 struct Battle39B040Object4
 {
     u8 unk00[0x4];
@@ -649,16 +629,16 @@ struct Battle39B040Object3
  * @param region Part of the texture.
  * @param texture_setting Setting drawn with the texture, or minus one for the one stored with the part.
  */
-void set_shared_texture(Battle39B040Object2* self, s16 region, s32 texture_setting)
+void set_shared_texture(BattleBufferedModel* self, s16 region, s32 texture_setting)
 {
     Battle39B040Object3 file;
     Battle39B040Object4 regions;
-    self->unk924 = *(s32*)&((BattleData_18_e4_0*)*(s32*)&(g_battle->app->clut_changer)->unk00)->unk220;
+    self->texture = (void*)(g_battle->app->effect_textures->model->texture);
     set_indexed_data((CachedDescriptorF2520*)&file, (BattleIndexedDataBlock*)g_battle->status->common_file);
     ((LibChunkData*)&regions)->func_00456D60((LibResourceChunkHeader*)battle_get_indexed_entry((BattleIndexedData*)&file, 3));
     Battle39B040Object* entry = (Battle39B040Object*)(regions.unk04 + region * 0x10);
-    self->unk93c = entry->unk00;
-    self->unk940 = entry->unk04;
+    self->uv_start = entry->unk00;
+    self->uv_end = entry->unk04;
 
     if ((s16)texture_setting >= 0)
     {
@@ -669,70 +649,37 @@ void set_shared_texture(Battle39B040Object2* self, s16 region, s32 texture_setti
     self->unk946 = entry->unk0c;
 }
 
-struct Battle39B100Object
-{
-    u8 unk00[0x924];
-    s32 unk924;
-    u8 unk928[0x14];
-    s32 unk93c;
-    s32 unk940;
-    u8 unk944[0x2];
-    s8 unk946;
-};
-
 /**
  * @brief Set the texture of a ring or sphere effect.
- * @param self Effect that draws the texture.
  * @param texture Texture to draw.
  * @param first_texcoord Texture coordinate of the first corner.
  * @param last_texcoord Texture coordinate of the last corner.
  * @param texture_setting Setting drawn with the texture.
  */
-void set_effect_texture(Battle39B100Object* self, s32 texture, s32 first_texcoord, s32 last_texcoord, s8 texture_setting)
+void BattleBufferedModel::set_effect_texture(s32 texture, s32 first_texcoord, s32 last_texcoord, s8 texture_setting)
 {
-    self->unk924 = texture;
-    self->unk93c = first_texcoord;
-    self->unk940 = last_texcoord;
-    self->unk946 = texture_setting;
+    this->texture = (void*)texture;
+    uv_start = first_texcoord;
+    uv_end = last_texcoord;
+    unk946 = texture_setting;
 }
-
-struct Battle39B120ObjectBits59d
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 6;
-};
-
-struct Battle39B120Object
-{
-    u8 unk00[0x590];
-    s32 unk590;
-    u8 unk594[0x9];
-    union
-    {
-        u8 unk59d;
-        Battle39B120ObjectBits59d unk59d_bits;
-    };
-    u8 unk59e[0x29E];
-    u8 unk83c[1];
-};
 
 /**
  * @brief Set the draw flags and the default draw mode, and give the model its buffer.
  * @return Whether the model could be set up.
  */
-s32 BattleBufferedModel::owner_slot08()
+bool BattleBufferedModel::owner_slot08()
 {
-    Battle39B120Object* self = (Battle39B120Object*)this;
-    self->unk59d_bits.bit1 = 1;
-    self->unk59d_bits.bit0 = 1;
+    BattleBufferedModel* self = this;
+    self->sets_alpha_bit = 1;
+    self->header_dirty = 1;
 
-    if (self->unk590 == 0)
+    if (self->light_mask == 0)
     {
-        self->unk590 = 4;
+        self->light_mask = 4;
     }
 
-    return ((LibModelBase*)self)->set_resource((LibResourceBuffer*)self->unk83c);
+    return ((LibModelBase*)self)->set_resource(&self->draw_buffer);
 }
 
 class Battle39B180Object2
@@ -891,7 +838,7 @@ BattleBufferedModel::BattleBufferedModel()
     bounds_radius = 500.0f;
     elapsed_time = 0;
     time_offset = 0;
-    unk938 = 2;
+    blend_mode = 2;
     unk944 = 0;
     unk945 = 0;
     unk947 = 0;

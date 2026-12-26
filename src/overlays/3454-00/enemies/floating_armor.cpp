@@ -1,4 +1,5 @@
 #include "overlays/3454-00/enemies/floating_armor.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_body_parts.h"
@@ -12,13 +13,9 @@
 #include "overlays/3454-00/effects/status_effect.h"
 #include "overlays/3454-00/interface/camera_motion.h"
 
-class BattleGeneralAttack;
 class LibTransform;
-struct ResidentSoundEmitter;
 
 class BattleEnemyActor;
-struct BattlePartSet;
-struct Obj27E060;
 
 extern u8 D_3E21A0[];
 extern u8 D_3E21B0[];
@@ -77,30 +74,6 @@ struct Battle33CFB0Object3
     float unk0c;
 };
 
-struct Battle33CFB0Layer
-{
-    FieldVec4A size;
-    FieldVec4A end_size;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    s32 unk3c;
-    u8 unk40[0x4];
-    u32 color;
-    u8 unk48[0x8];
-};
-
-struct Battle33CFB0Particles
-{
-    Battle33CFB0Layer layers[2];
-    FieldVec4A position;
-    s32 unkb0;
-    s16 unkb4;
-    s32 unkb8;
-    s32 unkbc;
-};
-
 /**
  * @brief Raise dust and shake the camera where something hits the ground.
  * @param self Enemy.
@@ -113,44 +86,44 @@ void create_ground_slam(Battle33CFB0Object* self, Battle33CFB0Object2* position,
     FieldVec4A ground_position;
     FieldVec4A size;
     FieldVec4A end_size;
-    Battle33CFB0Particles particles;
+    BattleMultiWaveSettings particles;
     Battle33CFB0Object3 shake_range;
     ground_position = position->unk00;
     ground_position.y = ((Battle33CFB0Object4*)g_battle->app->stage_holder->stage)->func_slot38((s32)&ground_position, 0);
-    func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->unkf0, (Battle3BCBE0Object3*)&ground_position, 0, dust_size);
+    func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&ground_position, 0, dust_size);
 
     if (makes_waves != 0)
     {
         clear_vector((LibVector4*)&size);
         clear_vector((LibVector4*)&end_size);
-        particles.layers[0].color = 0xA0FFFFFF;
-        particles.layers[0].unk30 = -200.0f;
-        particles.layers[0].unk34 = -120.0f;
-        particles.layers[0].unk38 = 20.0f;
-        particles.layers[0].unk3c = 0;
+        particles.rings[0].color = 0xA0FFFFFF;
+        particles.rings[0].alpha_speed = -200.0f;
+        particles.rings[0].alpha_acceleration = -120.0f;
+        particles.rings[0].radius = 20.0f;
+        particles.rings[0].height = 0;
         size.x = size.y = 400.0f;
         end_size.x = end_size.y = 800.0f;
-        particles.layers[1].unk30 = -200.0f;
-        particles.layers[1].unk34 = -120.0f;
-        particles.layers[1].unk38 = 0.0f;
-        particles.layers[1].unk3c = 0;
-        particles.layers[1].color = 0x10FFFFFF;
-        particles.layers[0].size = size;
-        particles.layers[0].end_size = end_size;
+        particles.rings[1].alpha_speed = -200.0f;
+        particles.rings[1].alpha_acceleration = -120.0f;
+        particles.rings[1].radius = 0.0f;
+        particles.rings[1].height = 0;
+        particles.rings[1].color = 0x10FFFFFF;
+        particles.rings[0].velocity = size;
+        particles.rings[0].acceleration = end_size;
         size.x = size.y = 400.0f;
         end_size.x = end_size.y = 400.0f;
-        particles.layers[1].size = size;
-        particles.layers[1].end_size = end_size;
+        particles.rings[1].velocity = size;
+        particles.rings[1].acceleration = end_size;
         particles.position = ground_position;
-        particles.unkb0 = 0x24;
-        particles.unkb4 = -1;
-        particles.unkb8 = 0;
-        particles.unkbc = 0;
-        (s32) battle_create_multi_wave((Battle39FAD0Object6*)&particles, 1, 0);
+        particles.segment_count = 0x24;
+        particles.texture_region = -1;
+        particles.end_mode = 0;
+        particles.end_limit = 0;
+        (s32) battle_create_multi_wave(&particles, 1, 0);
     }
     else
     {
-        (s32) battle_enemy_create_attack((BattleEnemyActor*)self, (Battle27BF90Object6*)D_3E21F0, 4, (Battle27BF90Object7*)&ground_position,
+        (s32) ((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E21F0, 4, (Battle27BF90Object7*)&ground_position,
                                          (Battle27BF90Object8*)self->unk90, self->unk50, 0, 60.0f);
     }
 
@@ -205,7 +178,7 @@ void BattleFloatingArmorActor::update_skill_1()
         if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame))
         {
             action_step++;
-            LibTransform* joint = (LibTransform*)control_joint3;
+            LibTransform* joint = control_joint3;
 
             if (!joint->matrix_ready)
             {
@@ -224,16 +197,16 @@ void BattleFloatingArmorActor::update_skill_1()
             wave_settings.unk08 = 15.0f;
             wave_settings.unk00 = 0;
             wave_settings.unk0c = 0;
-            battle_enemy_create_flight((Battle27B490Object5*)this, (Battle27B490Object6*)D_3E21D0, 8.0f, (Battle27B490Object7*)&joint_position,
-                                       (Battle27B490Object8*)&rotation, (const FieldVec4A*)&wave_settings, 0);
+            battle_enemy_create_flight((Battle27B490Object5*)this, (Battle27B490Object6*)D_3E21D0, 8.0f, &joint_position,
+                                       (FieldVec4A*)&rotation, (const FieldVec4A*)&wave_settings, 0);
             create_ground_slam((Battle33CFB0Object*)this, (Battle33CFB0Object2*)&joint_position, 0, 80.0f);
-            resident_sound_play_at(g_sound, 0x20C, (ResidentSoundEmitter*)joint, 0, 0, 0x7F, 0);
+            resident_sound_play_at(g_sound, 0x20C, joint, 0, 0, 0x7F, 0);
         }
 
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the special attack and repeat its sound while it can hit. */
@@ -247,12 +220,12 @@ void BattleFloatingArmorActor::update_special_attack_1()
     switch (action_step)
     {
     case 0:
-        store_model_direction(this);
+        store_model_direction();
         action_step++;
     case 1:
-        BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 0x20);
+        BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
         {
             action_step++;
             action_counter2 = 0;
@@ -260,9 +233,9 @@ void BattleFloatingArmorActor::update_special_attack_1()
 
         break;
     case 2:
-        BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[action] + 0x20);
+        BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
-        if (battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->end_frame)
+        if (battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame)
         {
             if (action_counter2 == 0)
             {
@@ -279,16 +252,16 @@ void BattleFloatingArmorActor::update_special_attack_1()
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (battle_part_is_finished(&part_set))
         {
-            unk545_bits.silent_hit = 1;
-            unk545_bits.has_experience_bonus = 1;
+            unk545_2 = 1;
+            aligns_to_model = 1;
         }
 
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the attacks: hit the ground. */
@@ -326,7 +299,7 @@ void BattleFloatingArmorActor::update_attack()
 
         if (!(frame2 < last_hit_frame))
         {
-            LibTransform* joint = (LibTransform*)control_joint3;
+            LibTransform* joint = control_joint3;
 
             if (!joint->matrix_ready)
             {
@@ -344,7 +317,7 @@ void BattleFloatingArmorActor::update_attack()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Pick the variant from the character number. */

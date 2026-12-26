@@ -1,11 +1,9 @@
-#include "overlays/3454-00/magic/healing.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
-#include "overlays/3454-00/interface/effect_manager.h"
-#include "overlays/3454-00/magic/magic_start_effect.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
 struct Battle388630Object
@@ -110,20 +108,19 @@ public:
 
 /**
  * @brief Apply Healing to the first target and show the particles around it, scaled to its size.
- * @param self Spell script.
  */
-void create_healing_effect(BattleMagicScript* self)
+void BattleMagicScript::create_healing_effect()
 {
     FieldVec4A position;
     FieldVec4A particle_size;
     FieldVec4A spread;
     FieldVec4A color;
-    Battle388630Object* target_actor = (Battle388630Object*)self->targets[0];
+    Battle388630Object* target_actor = (Battle388630Object*)targets[0];
     bool has_failed;
     Battle3773A0Object* emitter;
     Battle388630Object2* effect;
     position = target_actor->unk60;
-    battle_apply_attack_hit((void*)self->caster, target_actor, &position, 0, 0x12, 0, 0x100, 0, 0);
+    battle_apply_attack_hit((void*)caster, target_actor, &position, 0, 0x12, 0, 0x100, 0, 0);
     effect = (Battle388630Object2*)new (0) BattleModelEffect;
 
     if (effect != 0)
@@ -139,9 +136,9 @@ void create_healing_effect(BattleMagicScript* self)
         effect->unk1e6 = 0;
         effect->unk1e7 = 0;
 
-        if (effect->func_slot50(battle_get_indexed_entry(&self->data, (s32)0), 0, 0) & 0xFF)
+        if (effect->func_slot50(battle_get_indexed_entry(&data, (s32)0), 0, 0) & 0xFF)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), effect, 1, 2);
+            s32 slot = g_battle->app->effects->add(effect, 1, 2);
 
             if (slot >= 0)
             {
@@ -182,60 +179,51 @@ void create_healing_effect(BattleMagicScript* self)
                 effect->func_slot08(1);
             }
 
-            func_00121FE0(0);
+            FlushCache(0);
         }
     }
 
-    self->sequencer = (BattleSequencer*)(int)battle_start_sequencer(self->caster, (void*)battle_get_indexed_entry(&self->data, (s32)1));
+    sequencer = (BattleSequencer*)(int)battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, (s32)1));
 }
 
 /**
  * @brief Run the spell Healing. The caster is free after 60 ticks and the spell ends after 240.
- * @param self Spell script.
  */
-void update_healing_spell(BattleMagicScript* self)
+void BattleMagicScript::update_healing_spell()
 {
     BattleStatus* status = g_battle->status;
 
     if (status->pause_flags == 0)
     {
-        switch (self->step)
+        switch (step)
         {
         case 0:
-            create_magic_start_rings(self, 0, 1.0f);
-            create_healing_effect(self);
-            self->step = 1;
+            create_magic_start_rings(0, 1.0f);
+            create_healing_effect();
+            step = 1;
             break;
         case 1:
-            if (self->timer < 60.0f)
+            if (!(timer < 60.0f) || status->phase >= 6)
             {
-                if (status->phase >= 6)
-                {
-                    goto block_10;
-                }
-            }
-            else
-            {
-            block_10:
-                self->unkd6_bits.overrides_silent_hit = 1;
-                self->step = 2;
+                state.is_caster_free = 1;
+                step = 2;
             }
 
             break;
         case 2:
-            if (!(self->timer < 240.0f))
+            if (!(timer < 240.0f))
             {
-                self->unkd6_bits.slows_in_air = 1;
-                self->file_index = 0;
-                self->unkd6_bits.ignores_invincibility = 0;
+                state.is_finished = 1;
+                file_data = 0;
+                state.is_running = 0;
             }
 
             break;
         default:
-            self->step = 2;
+            step = 2;
             break;
         }
 
-        self->timer += g_frame_ticks;
+        timer += g_frame_ticks;
     }
 }

@@ -25,39 +25,17 @@ public:
 };
 
 /**
- * @brief Turn the attack like its owner and put it on the ground at one of the listed distances.
- * @param self Attack to place.
- * @param index Distance to use.
- */
-void place_uraouka_sakkou(BattleGeneralAttack* self, s32 index);
-
-/**
  * @brief Start the strikes of Uraouka Sakkou: start its sounds and go to the part of the motion after the run.
  * @param self Attack effect.
  */
 static inline void start_uraouka_sakkou_strikes(Battle2D0C20Object* self)
 {
     BattleUraoukaSakkouEffect* effect = (BattleUraoukaSakkouEffect*)self;
-    start_effect_sequencer(effect, effect->strike_sequence, 0);
+    effect->start_effect_sequencer(effect->strike_sequence, 0);
     set_motion_repeat(&effect->part_set, 0);
     battle_set_part_frame(&effect->part_set, 61.0f);
     effect->hit_interval = 15.0f;
-    effect->unk36f = 2;
+    effect->third_step = 2;
 }
-
-/**
- * @brief Stop Uraouka Sakkou: end its sounds and fade the attack out.
- * @param self Nel.
- */
-void stop_uraouka_sakkou(BattleNelActor* self);
-
-/**
- * @brief Update Uraouka Sakkou.
- *
- * Nel runs at the target and gets faster. When an opponent is near she starts a row of strikes and turns to it before each of them, else the skill ends.
- *
- * @param self Nel.
- */
-void update_uraouka_sakkou_skill(BattleNelActor* self);
 
 #endif

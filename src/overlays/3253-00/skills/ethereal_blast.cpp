@@ -15,11 +15,15 @@
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/fate_enchant_weapon.h"
 #include "overlays/3253-00/skills/fayt.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
 #include "overlays/3253-00/system/battle_setup.h"
+
+class Battle2B60B0Object2;
+struct Battle2B60B0Object6;
+struct Battle3B5870Object;
 
 struct Battle2B5C60Object2
 {
@@ -75,13 +79,13 @@ void BattleEtherealBlastEffect::update()
 {
     FieldVec4A position;
 
-    if (has_missing_bits(g_battle->status->pause_flags, unk2a4) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
-    func_003AD2A0((Battle3B2750Object11*)this);
-    update_effect_shape_lines((BattleEffectOwner*)&unk290);
+    BattleEffect::update();
+    ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
 
     if (is_ending == 0)
     {
@@ -98,22 +102,22 @@ void BattleEtherealBlastEffect::update()
                     this->state = state + 1;
                 }
 
-                if (get_emitter_position((Battle3B5BE0Object3*)&unk290, &position, 1) == 0)
+                if (get_emitter_position((Battle3B5BE0Object3*)&pool, &position, 1) == 0)
                 {
                     position = ((BattleActor*)target)->position;
                     float height = ((BattleActor*)target)->height;
                     position.y -= 0.55f * height;
                 }
 
-                test_effect_hit((Battle3B5870Object*)&unk290, &position, 0xF, 4);
+                test_effect_hit((Battle3B5870Object*)&pool, &position, 0xF, 4);
             }
         }
-        else if (has_live_particles((Battle3B5CC0Object7*)&unk290) == 0)
+        else if (((BattleEffectOwner*)(&pool))->has_live_particles() == 0)
         {
             static_cast<BattleEffectOwner&>(*this).release();
         }
     }
-    else if (light != 0 && unk36d == 0)
+    else if (light != 0 && second_step == 0)
     {
         float brightness = light_brightness * (1.0f - 0.05f * timer);
         brightness = ee_max(brightness, 0.0f);
@@ -121,10 +125,10 @@ void BattleEtherealBlastEffect::update()
 
         if (brightness == 0.0f)
         {
-            unk36d++;
+            second_step++;
         }
     }
-    else if (has_live_particles((Battle3B5CC0Object7*)&unk290) == 0)
+    else if (((BattleEffectOwner*)(&pool))->has_live_particles() == 0)
     {
         static_cast<BattleEffectOwner&>(*this).release();
     }
@@ -154,26 +158,19 @@ struct Battle2B5FB0Object
 
 /**
  * @brief Stop the ability and let its beam fade.
- * @param self Fayt.
  */
-void stop_ethereal_blast(BattleFaytActor* self)
+void BattleFaytActor::stop_ethereal_blast()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
-    }
+    ability_active = 0;
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
-        Battle2B5FB0Object* effect = (Battle2B5FB0Object*)self->ability_effect.object;
+        Battle2B5FB0Object* effect = (Battle2B5FB0Object*)ability_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->ability_effect.is_registered();
+            bool is_loaded = ability_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -191,15 +188,15 @@ void stop_ethereal_blast(BattleFaytActor* self)
                 effect->unk368 = 0;
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            ability_effect.object = 0;
+            ability_effect.pool = -1;
+            ability_effect.slot = -1;
+            ability_effect.serial = -1;
         }
     }
     else
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 }
 
@@ -418,64 +415,56 @@ class Battle2B60B0Object2
 
 /**
  * @brief Update the ability that shoots a beam. It creates a flash and the beam, then waits for the motion to end.
- * @param self Fayt.
  */
-void update_ethereal_blast_skill(BattleFaytActor* self)
+void BattleFaytActor::update_ethereal_blast_skill()
 {
     FieldVec4A position;
     FieldVec4A rotation;
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        end_enchant_weapon(self);
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        BattleIndexedData* record = &self->ability_data[find_ability_slot(self, self->ability)];
+        end_enchant_weapon();
+        ability_active = 1;
+        set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        BattleIndexedData* record = &ability_data[find_ability_slot(this->ability)];
 
-        if (self->sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-            self->sequencer = 0;
-        }
+        release_sequencer(3);
 
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(record, 7));
+        this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(record, 7));
 
-        if (self->sequencer == 0)
+        if (this->sequencer == 0)
         {
             battle_show_debug_text(new (57, D_3E2320) BattleDebugText, D_3E2330);
         }
 
-        position = self->position;
-        rotation = *(FieldVec4A*)&((LibTransform*)self->sound_emitter)->orientation;
+        position = this->position;
+        rotation = *(FieldVec4A*)&((LibTransform*)sound_emitter)->orientation;
         BattleEffect* emitter = new (66, D_3E2320) BattleEffect;
 
         if (emitter != 0)
         {
-            emitter->target = self->target;
-            emitter->unk338 = self;
-            static_cast<BattleEffectOwner&>(*emitter).link_owner();
-            s32 ability = self->ability;
-            emitter->attack_kind = 2;
-            emitter->attack_index = ability;
+            emitter->set_actors(target, this);
+            s32 ability = this->ability;
+            emitter->set_attack(2, ability);
             emitter->position = position;
             emitter->rotation = rotation;
-            emitter->model->linked = (LibEntryManager*)self->model;
+            emitter->model->linked = (LibEntryManager*)model;
             bool has_failed = 1;
 
             if (emitter->load((void*)battle_get_indexed_entry(record, 0), battle_get_indexed_entry(record, 1), 0, 0) & 0xFF)
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, emitter, 1, 4);
+                s32 slot = g_battle->app->effects->add(emitter, 1, 4);
 
                 if (slot >= 0)
                 {
                     emitter->ends_itself = 1;
                     emitter->waits_for_particles = 1;
-                    emitter->unk298 = 3;
-                    emitter->unk29c = 0;
-                    emitter->unk290 = 4;
+                    emitter->end_mode = 3;
+                    emitter->end_limit = 0;
+                    emitter->pool = 4;
                     has_failed = 0;
-                    emitter->unk294 = slot;
+                    emitter->slot = slot;
                 }
             }
 
@@ -496,12 +485,9 @@ void update_ethereal_blast_skill(BattleFaytActor* self)
 
         if (effect != 0)
         {
-            effect->target = self->target;
-            effect->unk338 = self;
-            static_cast<BattleEffectOwner&>(*effect).link_owner();
-            s32 index = self->ability;
-            effect->attack_kind = 2;
-            effect->attack_index = index;
+            effect->set_actors(target, this);
+            s32 index = this->ability;
+            effect->set_attack(2, index);
             effect->position = position;
             effect->rotation = rotation;
             effect->unk458[0] = 0;
@@ -514,17 +500,17 @@ void update_ethereal_blast_skill(BattleFaytActor* self)
                 if (effect->load((void*)battle_get_indexed_entry(record, 2), battle_get_indexed_entry(record, 3), copy, 1) & 0xFF)
                 {
                     s32 slot;
-                    void* manager = g_battle->app->effects;
-                    slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 2);
+                    BattleEffectManager* manager = g_battle->app->effects;
+                    slot = manager->add(effect, 1, 2);
 
                     if (slot >= 0)
                     {
-                        effect->unk290 = 2;
-                        effect->unk294 = slot;
-                        self->ability_effect.pool = 2;
+                        effect->pool = 2;
+                        effect->slot = slot;
+                        ability_effect.pool = 2;
                         has_failed = 0;
-                        self->ability_effect.slot = slot;
-                        self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
+                        ability_effect.slot = slot;
+                        ability_effect.serial = manager->get_serial(2, slot);
                     }
                 }
             }
@@ -542,22 +528,18 @@ void update_ethereal_blast_skill(BattleFaytActor* self)
             battle_show_debug_text(new (133, D_3E2320) BattleDebugText, D_3E2370);
         }
 
-        self->ability_effect.object = (BattleGeneralAttack*)effect;
-        self->action_step++;
+        ability_effect.object = (BattleGeneralAttack*)effect;
+        action_step++;
         break;
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            self->ability_effect.object = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* sequencer = self->sequencer;
+            ability_active = 0;
+            ability_effect.object = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
+            BattleSequencer* sequencer = this->sequencer;
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                self->sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

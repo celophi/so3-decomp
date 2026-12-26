@@ -8,12 +8,11 @@
 class BattleEffect;
 class BattleMachine06Actor;
 struct Battle330370Object5;
-struct Battle330370Object6;
+class FieldVec4A;
 struct Battle330370Object7;
-struct Battle330370Object8;
-struct Battle330370Object9;
-struct Battle330610Object4;
-struct Battle330610Object5;
+class FieldVec4A;
+class BattleMachine06Actor;
+class FieldVec4A;
 struct Battle330830Object5;
 
 /** Battle object with vtable D_165730 in main data. */
@@ -38,9 +37,22 @@ public:
 
     virtual void update_special_attack_1();
 
+    void drop_machine06_bomb(Battle330370Object5* files, FieldVec4A* position, Battle330370Object7* rotation, FieldVec4A* direction, FieldVec4A* velocity);
+
+    /**
+     * @brief Hit every opponent near a point.
+     *
+     * Each one can be hit again only after a delay.
+     *
+     * @param center Center of the area.
+     * @param radius Radius of the area.
+     */
+    void hit_actors_near_machine06_point(FieldVec4A* center, float radius);
+
     s32 variant;
     BattleObjectRef<BattleEffect> flame_effect;
-    u8 hit_delays[0x2C];
+    float hit_delays[1];
+    u8 unk2fa8[0x28];
     s32 bomb_count;
     float bomb_delay;
     void* spinning_node;
@@ -50,19 +62,6 @@ public:
     s32 sound_handle;
     u8 unk2fec[0x4];
 };
-
-void drop_machine06_bomb(BattleMachine06Actor* self, Battle330370Object5* files, Battle330370Object6* position, Battle330370Object7* rotation, Battle330370Object8* direction, Battle330370Object9* velocity);
-
-/**
- * @brief Hit every opponent near a point.
- *
- * Each one can be hit again only after a delay.
- *
- * @param self Enemy.
- * @param center Center of the area.
- * @param radius Radius of the area.
- */
-void hit_actors_near_machine06_point(Battle330610Object4* self, Battle330610Object5* center, float radius);
 
 /**
  * @brief Create a ring for the flame of the machine.

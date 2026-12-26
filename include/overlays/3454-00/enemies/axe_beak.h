@@ -19,10 +19,13 @@ public:
 
     virtual void update_skill_1();
 
+    /** @brief Let the axe beak hit the ground: remember the place and make two sounds, a camera shake, rings and dust. */
+    void start_axe_beak_impact();
+
     s32 variant;
     u8 unk2f94[0xC];
     FieldVec4A impact_position;
-    u8 hit_actors[0xC];
+    void* hit_actors[3];
     s32 hit_count;
 };
 
@@ -31,11 +34,5 @@ public:
  * @param self Axe beak that attacks.
  */
 void hit_actors_near_axe_beak_impact(Battle35F5E0Object4* self);
-
-/**
- * @brief Let the axe beak hit the ground: remember the place and make two sounds, a camera shake, rings and dust.
- * @param self Enemy that acts.
- */
-void start_axe_beak_impact(BattleAxeBeakActor* self);
 
 #endif

@@ -10,8 +10,6 @@
 class BattleActor;
 
 struct Battle25B420Object;
-struct Battle290E00Object;
-
 extern u8 D_1B6068[8];
 extern u32 D_3DCC30[][2];
 extern u32 D_3DCC48[];
@@ -109,14 +107,14 @@ void draw_direction_arrow(Battle25A830* self, s32 index)
     scale_x = self->unka8;
     scale_y = self->unkac;
     alpha = self->unkb8 * marker->unk10;
-    func_004E6CF0(marker->unk08, &direction);
+    lib_compute_sine_cosine_pair_degree9(marker->unk08, (LibVector4*)&direction);
     cosine = direction.w;
     sine = direction.z;
     center_x = 120.0f * cosine + marker->unk00;
     center_y = 120.0f * sine + marker->unk04;
     highest = -3.4028235e38f;
     lowest = 3.4028235e38f;
-    func_004E6CF0(-marker->unk08, &turn);
+    lib_compute_sine_cosine_pair_degree9(-marker->unk08, (LibVector4*)&turn);
     width = 24.0f * marker->unk0c;
     row_height = 14.0f * marker->unk0c;
 
@@ -167,7 +165,7 @@ void draw_direction_arrow(Battle25A830* self, s32 index)
         }
     }
 
-    u64* cursor = (unsigned long long*)func_001231C0((void*)packet, 15);
+    u64* cursor = (unsigned long long*)resident_packet_reserve((ResidentPacket*)packet, 15);
 
     for (s32 row = 0; row < 3; row++)
     {
@@ -185,8 +183,8 @@ void draw_direction_arrow(Battle25A830* self, s32 index)
         *cursor++ = 0;
     }
 
-    func_00123130((void*)packet, cursor);
-    cursor = (unsigned long long*)func_001231C0((void*)packet, 3);
+    resident_packet_align_cursor((ResidentPacket*)packet, (u8*)cursor);
+    cursor = (unsigned long long*)resident_packet_reserve((ResidentPacket*)packet, 3);
     center_x = 120.0f * cosine + marker->unk00;
     center_y = 120.0f * sine + marker->unk04;
     u32 color = 0x6C000000;
@@ -223,7 +221,7 @@ void draw_direction_arrow(Battle25A830* self, s32 index)
     set_uv((float*)cursor++, image->uv_end);
     *cursor++ = (s64)depth << 32 | ((s64)(s32)(16.0f * ((float)left + (float)(u32)image->width * scale_x)) |
                                     (s64)(s32)(16.0f * ((float)top + 0.5f * (float)(u32)image->height * scale_y)) << 16);
-    func_00123130((void*)packet, cursor);
+    resident_packet_align_cursor((ResidentPacket*)packet, (u8*)cursor);
     self->unkbc[self->unkbf] = 1;
 }
 
@@ -320,27 +318,12 @@ void update_arrow_colors(Battle25B420Object* self)
     }
 }
 
-struct Battle25B640Status
-{
-    u8 unk00;
-    u8 unk01;
-    u8 unk02[0x52];
-    u16 unk56;
-    u16 unk58;
-};
-
 struct Battle25B640Actor
 {
     u8 unk00[0x60];
     FieldVec4B unk60;
     u8 unk70[0x630];
     float unk698;
-};
-
-struct Battle25B640Group
-{
-    u8 unk00[0x78];
-    Battle25B640Actor* unk78[11];
 };
 
 struct Battle25B640Packet
@@ -406,7 +389,7 @@ static inline void project_center(FieldVec4B& screen, FieldVec4B& center, const 
 {
     center.set(position);
     center.y -= 0.5f * get_height(actor);
-    vu0_load_matrix(g_battle->app->screen_matrix);
+    vu0_load_matrix(&g_battle->app->screen_matrix);
     vu0_start_microprogram_vf5(&center);
     vu0_wait_microprogram();
     vu0_read_vf6(&screen);
@@ -444,7 +427,7 @@ static inline bool is_actor_visible(const Battle25B640Actor* actor)
     BattleState* game = g_battle;
     center.set(actor->unk60);
     center.y -= 0.5f * get_height(actor);
-    vu0_load_matrix(game->app->screen_matrix);
+    vu0_load_matrix(&game->app->screen_matrix);
     vu0_start_microprogram_vf5(&center);
     vu0_wait_microprogram();
     vu0_read_vf6(&screen);
@@ -475,16 +458,16 @@ void BattleDirectionArrows::update()
     // TODO: nothing uses this value, but the original does read and convert it; find out what it was for.
     u32 ticks = (u32)g_battle->frame_ticks;
     bool hidden = false;
-    Battle25B640Group* group = (Battle25B640Group*)g_battle->app->characters;
+    BattleCharacterManager* group = (BattleCharacterManager*)g_battle->app->characters;
 
     if (self->unk118 != 0)
     {
         hidden = true;
     }
 
-    Battle25B640Actor* leader = group->unk78[((Battle25B640Status*)g_battle->status)->unk00];
+    Battle25B640Actor* leader = (Battle25B640Actor*)group->actors[((BattleStatus*)g_battle->status)->controlled_member];
 
-    if (((Battle25B640Status*)g_battle->status)->unk01 != 4 || leader == 0)
+    if (((BattleStatus*)g_battle->status)->phase != 4 || leader == 0)
     {
         self->unkbe = 0;
         return;
@@ -494,12 +477,12 @@ void BattleDirectionArrows::update()
     packet->unk08 = packet->unk00 + 0x40;
     packet->unk0c = packet->unk08;
     packet->unk15 = 1;
-    func_001225D0(packet, g_normal_blend_alpha[0]);
-    Battle25B640Status* status = (Battle25B640Status*)g_battle->status;
-    u16 texture = status->unk56;
-    u16 palette = status->unk58;
+    resident_packet_set_alpha_2((ResidentPacket*)packet, g_normal_blend_alpha[0]);
+    BattleStatus* status = (BattleStatus*)g_battle->status;
+    u16 texture = status->image_address;
+    u16 palette = status->palette_address;
     load_battle_palette(reinterpret_cast<ResidentPacket*>(packet), palette);
-    func_001222F0(packet, (s64)texture | 0x626C20000LL | (s64)palette << 37);
+    resident_packet_set_tex0_2((ResidentPacket*)packet, (s64)texture | 0x626C20000LL | (s64)palette << 37);
     update_arrow_colors((Battle25B420Object*)self);
     s32 first = 0;
     s32 shown = 0;
@@ -515,9 +498,9 @@ void BattleDirectionArrows::update()
             {
                 for (s32 j = 0; j < 11; j++)
                 {
-                    Battle25B640Actor* actor = group->unk78[j];
+                    Battle25B640Actor* actor = (Battle25B640Actor*)group->actors[j];
 
-                    if (actor != 0 && ((BattleActor*)actor)->is_enemy == 1 && !battle_actor_is_down((BattleActor*)actor))
+                    if (actor != 0 && ((BattleActor*)actor)->is_enemy == 1 && !((BattleActor*)actor)->is_down())
                     {
                         count++;
 
@@ -533,10 +516,10 @@ void BattleDirectionArrows::update()
             {
                 for (s32 j = first; j < 3; j++)
                 {
-                    Battle25B640Actor* actor = group->unk78[j];
+                    Battle25B640Actor* actor = (Battle25B640Actor*)group->actors[j];
 
-                    if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0 && leader != actor && !battle_actor_is_down((BattleActor*)actor) &&
-                        is_hp_low((Battle290E00Object*)actor))
+                    if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0 && leader != actor && !((BattleActor*)actor)->is_down() &&
+                        ((BattleActor*)actor)->is_hp_low())
                     {
                         first = j + 1;
 
@@ -580,7 +563,7 @@ void BattleDirectionArrows::update()
 
         if (i == 0)
         {
-            find_nearest_actor((BattleCharacterManager*)group, (Battle273110Object4*)leader, (Battle273110Object5*)&pointed_actor, 2);
+            find_nearest_actor((BattleCharacterManager*)group, (BattleActor*)leader, (BattleActor**)&pointed_actor, 2);
         }
 
         if (pointed_actor != 0)
@@ -590,11 +573,11 @@ void BattleDirectionArrows::update()
             BattleState* game = g_battle;
             center.set(get_position(pointed_actor));
             center.y -= 0.5f * get_height(actor);
-            vu0_load_matrix(game->app->screen_matrix);
+            vu0_load_matrix(&game->app->screen_matrix);
             vu0_start_microprogram_vf5(&center);
             vu0_wait_microprogram();
             vu0_read_vf6(&screen);
-            self->unk11c[i].unk08 = func_00133158(screen.x - leader_screen.x, screen.y - leader_screen.y);
+            self->unk11c[i].unk08 = atan2f(screen.x - leader_screen.x, screen.y - leader_screen.y);
 
             if (screen.w < 0.0f)
             {
@@ -656,7 +639,7 @@ void BattleDirectionArrows::update()
 BattleDirectionArrows::BattleDirectionArrows()
 {
     type_id = 0x4009;
-    create_screen_packets(this, 0x90);
+    create_screen_packets(0x90);
     color_time1 = 0;
     is_color_falling1 = 0;
     color_time2 = 5;
@@ -670,7 +653,7 @@ BattleDirectionArrows::BattleDirectionArrows()
     blink_time = 0;
     label_brightness = 0x80;
     memset(arrows, 0, sizeof(arrows));
-    unkbe = 1;
+    is_packet_ready = 1;
     is_hidden = 0;
     init_shaded_quad_tag(&arrow_tag);
     init_sprite_tag(&label_tag);

@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_object_ref.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
 /** Battle object with vtable D_15E180 in main data. */
@@ -36,10 +37,7 @@ public:
     virtual void start_skill(s32 value0, s32 value1);
 
     s32 variant;
-    s32 replacement_slot;
-    s32 replacement_serial;
-    s32 replacement_pool;
-    void* replacement;
+    BattleObjectRef<void> replacement;
     void* victim;
     float replacement_time;
     float follow_up_delay;

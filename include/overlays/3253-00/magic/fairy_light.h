@@ -5,8 +5,8 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
-class Battle38E0A0Object2;
-class Battle38E0A0Object4;
+class BattleModelEffect;
+class LibLight;
 class BattleMagicScript;
 struct Battle38EF70Object3;
 
@@ -24,13 +24,16 @@ public:
 
     virtual u8 load(void* value0, s32 value1, s32 value2, s32 value3);
 
+    /** @brief Start the particles that surround the target once the light has reached it. */
+    void create_fairy_light_particles();
+
     FieldVec4A middle_point;
     FieldVec4A goal;
     FieldVec4A next_position;
-    void* unk490;
+    BattleSequencer* light_sequencer;
     void* curve;
     void* glow;
-    Battle38E0A0Object4* light;
+    LibLight* light;
     Battle38EF70Object3* unk4a0;
     BattleModelEffect* hit_effect;
     s32 hit_effect_data;
@@ -38,11 +41,5 @@ public:
     u8 is_fading_in;
     u8 unk4b1[0xF];
 };
-
-/**
- * @brief Start one light for every target, about 800 units away in a random direction above it.
- * @param self Spell script.
- */
-void create_fairy_lights(BattleMagicScript* self);
 
 #endif

@@ -6,10 +6,9 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
 
-struct Battle32F6D0Object5;
+class BattleCockatriceActor;
 struct Battle32F6D0Object6;
-struct Battle32F6D0Object7;
-struct Battle32F6D0Object8;
+class FieldVec4A;
 struct Battle32F6D0Object9;
 class BattleBreathObject;
 
@@ -27,6 +26,9 @@ public:
     virtual void update();
 
     virtual void on_hit_ground();
+
+    /** @brief Note that the rock has reached the ground. */
+    void land_rockfall();
 
     u8 has_landed;
     u8 unk2d1[0xF];
@@ -65,6 +67,6 @@ public:
  * @param direction Direction of the fall.
  * @param velocity Velocity.
  */
-void drop_cockatrice_rock(Battle32F6D0Object5* self, Battle32F6D0Object6* files, Battle32F6D0Object7* position, Battle32F6D0Object8* direction, Battle32F6D0Object9* velocity);
+void drop_cockatrice_rock(BattleCockatriceActor* self, Battle32F6D0Object6* files, FieldVec4A* position, FieldVec4A* direction, Battle32F6D0Object9* velocity);
 
 #endif

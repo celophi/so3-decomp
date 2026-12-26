@@ -3,7 +3,7 @@
 /** @brief Update the actor. It has no attacks or battle skills yet. */
 void BattleAdrayActor::update()
 {
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         BattlePlayerActor::update();
     }

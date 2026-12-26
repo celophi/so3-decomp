@@ -33,6 +33,23 @@ public:
 
     virtual void update_skill_4();
 
+    /**
+     * @brief End the charge of Chaos Tide: slide on in the charge direction, let the motion run on and take the charge
+     *        effect off his body.
+     * @param distance Distance he still moves per tick.
+     */
+    void end_enemy_adray_charge(float distance);
+
+    /**
+     * @brief Hit every opponent within 120 of a point and remember the place of the impact.
+     * @param point Center of the area.
+     * @return Whether anybody was hit. It is also set once the battle is over.
+     */
+    u8 hit_enemies_near_enemy_adray(FieldVec4A* point);
+
+    /** @brief Stop Titan Fist or Sea Gate: release the sequence and let the attack and the gate fade. */
+    void stop_enemy_adray_placed_skill();
+
     BattleEffectHandle<BattleGeneralAttack> skill_effect;
     BattleEffectHandle<BattleEffect> charge_effect;
     BattleEffectHandle<BattleEffect> unk2fa8;
@@ -46,28 +63,6 @@ public:
     float charge_time;
     u8 unk3014[0xC];
 };
-
-/**
- * @brief End the charge of Chaos Tide: slide on in the charge direction, let the motion run on and take the charge
- *        effect off his body.
- * @param self Enemy that acts.
- * @param distance Distance he still moves per tick.
- */
-void end_enemy_adray_charge(BattleEnemyAdrayActor* self, float distance);
-
-/**
- * @brief Hit every opponent within 120 of a point and remember the place of the impact.
- * @param self Enemy that acts.
- * @param point Center of the area.
- * @return Whether anybody was hit. It is also set once the battle is over.
- */
-u8 hit_enemies_near_enemy_adray(BattleEnemyAdrayActor* self, FieldVec4A* point);
-
-/**
- * @brief Stop Titan Fist or Sea Gate: release the sequence and let the attack and the gate fade.
- * @param self Enemy that acts.
- */
-void stop_enemy_adray_placed_skill(BattleEnemyAdrayActor* self);
 
 /**
  * @brief Run the heavy attack for the far distance: charge up, hold a homing flight and let it go at frame 77.

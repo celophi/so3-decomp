@@ -4102,7 +4102,7 @@ u8 skill_initialize_tactical_detail_labels(SkillTacticalDetailWindow* object)
         }
 
         s32 slot = static_cast<s32>(object->get_resource_slot());
-        lib_text_init_resource_rectangle(item, slot, index + SKILL_MSG_AURA_NAME_BASE, 0, object->aura_x, object->aura_y + object->aura_row_spacing * (float)index, 0.0f, 0.0f);
+        lib_text_init_resource_rectangle(item, object->aura_x, object->aura_y + object->aura_row_spacing * (float)index, 0.0f, 0.0f, slot, index + SKILL_MSG_AURA_NAME_BASE, 0);
         item->unk88 = -1.0f;
         item->needs_redraw = 1;
         lib_container_attach_widget(object->window_container, item);
@@ -4127,7 +4127,7 @@ u8 skill_initialize_tactical_detail_labels(SkillTacticalDetailWindow* object)
         }
 
         s32 slot = static_cast<s32>(object->get_resource_slot());
-        lib_text_init_resource_rectangle(item, slot, index + SKILL_MSG_DAMAGE_CONVERSION_NAME_BASE, 0, object->conversion_x, object->conversion_y + object->conversion_row_spacing * (float)index, 0.0f, 0.0f);
+        lib_text_init_resource_rectangle(item, object->conversion_x, object->conversion_y + object->conversion_row_spacing * (float)index, 0.0f, 0.0f, slot, index + SKILL_MSG_DAMAGE_CONVERSION_NAME_BASE, 0);
         item->unk88 = -1.0f;
         item->needs_redraw = 1;
         lib_container_attach_widget(object->window_container, item);
@@ -10272,9 +10272,9 @@ s32 SkillGridChoice::create_container(u32 associated, float x, float y, s32 code
         return 0;
     }
 
-    lib_text_init_resource_rectangle(first, static_cast<s32>(associated), 0x7E8, 0, 92.0f, 84.0f, 0.0f, 0.0f);
-    lib_text_init_resource_rectangle(second, static_cast<s32>(associated), 0x7E9, 0, 92.0f, 120.0f, 0.0f, 0.0f);
-    lib_text_init_resource_rectangle(title, static_cast<s32>(associated), SKILL_MSG_CONFIRM_END_SETUP, 0, 16.0f, 16.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(first, 92.0f, 84.0f, 0.0f, 0.0f, static_cast<s32>(associated), 0x7E8, 0);
+    lib_text_init_resource_rectangle(second, 92.0f, 120.0f, 0.0f, 0.0f, static_cast<s32>(associated), 0x7E9, 0);
+    lib_text_init_resource_rectangle(title, 16.0f, 16.0f, 0.0f, 0.0f, static_cast<s32>(associated), SKILL_MSG_CONFIRM_END_SETUP, 0);
     lib_container_attach_widget(window_container, first);
     lib_container_attach_widget(window_container, second);
     lib_container_attach_widget(window_container, title);

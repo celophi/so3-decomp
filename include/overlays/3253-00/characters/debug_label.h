@@ -94,7 +94,9 @@ public:
         this->unk50 = unk50;
     }
 
-    u8 unk14[0x1C];
+    s32 unk14;
+    s32 unk18;
+    u8 pad1c[0x14];
     FieldVec4A start;
     FieldVec4A end;
     s32 unk50;

@@ -205,7 +205,7 @@ public:
     u8 unk20e_1 : 1;
     u8 inverse_current : 1;
     u8 max_scale_current : 1;
-    u8 unk20e_4 : 1;
+    u8 has_sound : 1;
     u8 unk20e_5_7 : 3;
     u8 unk20f;
 };

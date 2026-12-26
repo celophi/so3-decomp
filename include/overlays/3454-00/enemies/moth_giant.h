@@ -31,7 +31,7 @@ public:
     s32 emitter_node2;
     s32 skill_emitter_node;
     BattleObjectRef<BattleEffect> skill_effect;
-    u8 hit_delays[0x2C];
+    float hit_delays[0xB];
     u8 unk2fdc[0x4];
 };
 

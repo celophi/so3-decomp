@@ -31,6 +31,9 @@ public:
     /** @brief Draw in bucket 9. */
     virtual void set_default_draw_bucket();
 
+    /** @brief Build the six triangles of the marker at its current height, with a pulsing brightness. */
+    void build_tutorial_marker();
+
     LibDrawBuffer buffer;
     float angle;
     float height;
@@ -87,6 +90,41 @@ public:
     {
         return *script++;
     }
+
+    /** @brief Free the tutorial's texts and destroy its widgets and marker. */
+    void release_tutorial();
+
+    /** @brief Run the lesson's script until a command has to wait for something. */
+    void run_tutorial_script();
+
+    /**
+     * @brief Change what the tutorial waits for and show the matching help text.
+     * @param new_state New state, or -1 to only fade the help out.
+     */
+    void set_tutorial_state(s32 new_state);
+
+    /**
+     * @brief Show the marker that points at something on the screen.
+     * @param x X on the screen.
+     * @param y Y on the screen.
+     * @param angle Angle in radians.
+     */
+    void show_tutorial_marker(float x, float y, float angle);
+
+    /**
+     * @brief Show an instruction at the top of the screen, fading over from the one before.
+     * @param text_id Text to show.
+     */
+    void show_tutorial_title(s32 text_id);
+
+    /** @brief Move the title below the open menu and fade the titles, the help, the message and the marker in or out. */
+    void update_tutorial_fades();
+
+    /**
+     * @brief Wait for what the current state needs: a button, an action, a warp, some time or the end of the battle.
+     * Also handles the question whether to leave the tutorial.
+     */
+    void update_tutorial_state();
 
     u8 lesson;
     u8 title_index;

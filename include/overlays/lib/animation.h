@@ -172,7 +172,7 @@ void lib_animation_release_channels(LibAnimation* object);
  * @param target Object to bind; FieldAnimatedActor passes its object at offset 0x7C.
  * @return Binding status.
  */
-s32 lib_animation_bind_targets(void* object, void* target);
+bool lib_animation_bind_targets(void* object, void* target);
 
 /** Return the receiver address at byte offset 0x10. */
 const void* func_004BD370(const void* object);

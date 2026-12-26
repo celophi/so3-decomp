@@ -7,32 +7,14 @@
 
 struct BattlePartSet;
 
-struct Battle2AEFA0Object;
-struct Battle2AEFA0Object2;
 struct Battle2AF0F0Object;
 class Battle2AF0F0Object4;
 struct Battle2AF0F0Object9;
 struct Battle2AF540Object;
 class Battle2AF540Object2;
 struct Battle2AFB00Object10;
-struct Battle2AFB00Object11;
-struct Battle2AFB00Object12;
 
 void free_channel_keys(LibTrackRoot* channel);
-
-void func_004BDB50(void* value0, void* value1, void* object2);
-
-void func_004BDCB0(void* value0, void* value1);
-
-struct Battle2AEFA0Object
-{
-    FieldVec4A unk00;
-};
-
-struct Battle2AEFA0Object2
-{
-    FieldVec4A unk00;
-};
 
 /**
  * @brief Advance the current motion with the outputs and the speed stored for it.
@@ -41,27 +23,27 @@ struct Battle2AEFA0Object2
 void advance_motion_now(BattlePartSet* self)
 {
     void* part = (void*)(s32)self->parts[self->index];
-    Battle2AEFA0Object* movement = (Battle2AEFA0Object*)self->movement;
-    Battle2AEFA0Object2* turn = (Battle2AEFA0Object2*)self->turn;
+    FieldVec4A* movement = self->movement;
+    FieldVec4A* turn = self->turn;
 
     if (part == 0)
     {
         if (movement != 0)
         {
-            clear_vector((LibVector4*)&movement->unk00);
-            movement->unk00.w = 1.0f;
+            clear_vector((LibVector4*)movement);
+            (*movement).w = 1.0f;
         }
 
         if (turn != 0)
         {
-            clear_vector((LibVector4*)&turn->unk00);
-            turn->unk00.w = 1.0f;
+            clear_vector((LibVector4*)turn);
+            (*turn).w = 1.0f;
         }
 
         return;
     }
 
-    update_battle_motion((Battle2AFB00Object10*)part, (Battle2AFB00Object11*)movement, (Battle2AFB00Object12*)turn, self->speed);
+    update_battle_motion((Battle2AFB00Object10*)part, movement, turn, self->speed);
 }
 
 /**
@@ -90,11 +72,11 @@ void advance_motion(BattlePartSet* self, FieldVec4A* movement, FieldVec4A* turn,
 
     if (self->uses_scratchpad != 0)
     {
-        if (g_battle->unk2c_bits.bit3 == 0)
+        if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
         {
-            g_battle->unk2c_bits.bit3 = 1;
+            g_battle->unk2c_bits.is_scratchpad_in_use = 1;
             advance_motion_on_scratchpad(self);
-            g_battle->unk2c_bits.bit3 = 0;
+            g_battle->unk2c_bits.is_scratchpad_in_use = 0;
             return;
         }
     }
@@ -179,7 +161,7 @@ void start_blended_motion_now(Battle2AF0F0Object9* self)
         self->unk00[self->unk23] = motion;
         motion->unk11a = 0;
         lib_animation_bind_channels((LibAnimation*)first_animation, first_data, self->unk08);
-        func_004BDB50(first_animation, motion->unk120, D_3DFE60);
+        lib_animation_bind_state((LibAnimation*)first_animation, (LibAnimationTarget*)motion->unk120, (const char*)D_3DFE60);
         lib_animation_read_channel_pose((LibAnimation*)first_animation, (LibAnimationTarget*)motion->unk120);
         Battle2AF0F0Object2* first_node = (Battle2AF0F0Object2*)motion->unk10;
         Battle2AF0F0Object3* first_channel = (Battle2AF0F0Object3*)motion->unk50;
@@ -203,7 +185,7 @@ void start_blended_motion_now(Battle2AF0F0Object9* self)
             first_node++;
         } while (first_index < 0x10);
 
-        reset_battle_motion((BattleBodyPart*)motion, 0);
+        ((BattleBodyPart*)motion)->reset_battle_motion(0);
         motion->unk205 = 0;
         motion->unk202 = loop;
         return;
@@ -220,7 +202,7 @@ void start_blended_motion_now(Battle2AF0F0Object9* self)
         void* blend_data = motion->unk00;
         void* blend_animation = motion->unkb0;
         lib_animation_bind_channels((LibAnimation*)blend_animation, blend_data, self->unk08);
-        func_004BDB50(blend_animation, motion->unk120, D_3DFE60);
+        lib_animation_bind_state((LibAnimation*)blend_animation, (LibAnimationTarget*)motion->unk120, (const char*)D_3DFE60);
         lib_animation_read_channel_pose((LibAnimation*)blend_animation, (LibAnimationTarget*)motion->unk120);
         Battle2AF0F0Object4* blend = (Battle2AF0F0Object4*)operator new(0x10, 0);
 
@@ -242,8 +224,8 @@ void start_blended_motion_now(Battle2AF0F0Object9* self)
             old_motion->unk08 = 0;
         }
 
-        func_004BDD10(old_animation);
-        func_004BDCB0(old_animation, old_motion->unk120);
+        lib_animation_release_channels((LibAnimation*)old_animation);
+        ((LibAnimation*)old_animation)->lib_animation_clear_matching_target(old_motion->unk120);
         Battle2AF0F0Object2* blend_node = (Battle2AF0F0Object2*)motion->unk10;
         Battle2AF0F0Object3* blend_channel = (Battle2AF0F0Object3*)motion->unk50;
         s32 blend_index = 0;
@@ -266,7 +248,7 @@ void start_blended_motion_now(Battle2AF0F0Object9* self)
             blend_node++;
         } while (blend_index < 0x10);
 
-        reset_battle_motion((BattleBodyPart*)motion, 1);
+        ((BattleBodyPart*)motion)->reset_battle_motion(1);
         motion->unk205 = 1;
         motion->unk202 = loop;
         motion->unk90 = start_frame;
@@ -287,10 +269,10 @@ void start_blended_motion_now(Battle2AF0F0Object9* self)
         old_motion->unk08 = 0;
     }
 
-    func_004BDD10(old_animation);
-    func_004BDCB0(old_animation, old_motion->unk120);
+    lib_animation_release_channels((LibAnimation*)old_animation);
+    ((LibAnimation*)old_animation)->lib_animation_clear_matching_target(old_motion->unk120);
     lib_animation_bind_channels((LibAnimation*)animation, data, self->unk08);
-    func_004BDB50(animation, motion->unk120, D_3DFE60);
+    lib_animation_bind_state((LibAnimation*)animation, (LibAnimationTarget*)motion->unk120, (const char*)D_3DFE60);
     lib_animation_read_channel_pose((LibAnimation*)animation, (LibAnimationTarget*)motion->unk120);
     Battle2AF0F0Object2* node = (Battle2AF0F0Object2*)motion->unk10;
     Battle2AF0F0Object3* channel = (Battle2AF0F0Object3*)motion->unk50;
@@ -314,7 +296,7 @@ void start_blended_motion_now(Battle2AF0F0Object9* self)
         node++;
     } while (index < 0x10);
 
-    reset_battle_motion((BattleBodyPart*)motion, 0);
+    ((BattleBodyPart*)motion)->reset_battle_motion(0);
     motion->unk205 = 0;
     motion->unk202 = loop;
 
@@ -422,26 +404,17 @@ void start_blended_motion(BattlePartSet* self, void* motion, bool is_looping, s3
 
     if (self->uses_scratchpad != 0)
     {
-        if (g_battle->unk2c_bits.bit3 == 0)
+        if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
         {
-            g_battle->unk2c_bits.bit3 = 1;
+            g_battle->unk2c_bits.is_scratchpad_in_use = 1;
             start_blended_motion_on_scratchpad(self);
-            g_battle->unk2c_bits.bit3 = 0;
+            g_battle->unk2c_bits.is_scratchpad_in_use = 0;
             return;
         }
     }
 
     start_blended_motion_now((Battle2AF0F0Object9*)self);
 }
-
-struct Battle2AF540Object3
-{
-    Battle2AF540Object* unk00[1];
-    s32 unk04;
-    s32 unk08;
-    u8 unk0c[0x17];
-    u8 unk23;
-};
 
 struct Battle2AF540Object
 {
@@ -467,9 +440,9 @@ public:
  * @brief Release the current motion and clear both slots.
  * @param self Motions to clear.
  */
-void release_motion_set(Battle2AF540Object3* self)
+void release_motion_set(BattlePartSet* self)
 {
-    Battle2AF540Object* target2 = (Battle2AF540Object*)*(s32*)((u8*)self + self->unk23 * 4);
+    Battle2AF540Object* target2 = (Battle2AF540Object*)*(s32*)((u8*)self + self->index * 4);
 
     if (target2 != 0)
     {
@@ -486,14 +459,14 @@ void release_motion_set(Battle2AF540Object3* self)
         }
 
         void* state = target2->unkb0;
-        func_004BDD10(state);
-        func_004BDCB0(state, target2->unk120);
+        lib_animation_release_channels((LibAnimation*)state);
+        ((LibAnimation*)state)->lib_animation_clear_matching_target(target2->unk120);
     }
 
     *(s32*)((u8*)self) = 0;
-    self->unk04 = 0;
-    self->unk08 = 0;
-    self->unk23 = 0;
+    self->parts[1] = 0;
+    self->parts[2] = 0;
+    self->index = 0;
 }
 
 /** @brief Release the replacement channels, restore the saved animation entries, then delete the saved entry array. */

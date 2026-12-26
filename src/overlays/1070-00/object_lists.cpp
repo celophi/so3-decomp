@@ -484,7 +484,7 @@ void FieldObjectManager::on_notify(void* arg)
  * @param arg1 Second argument passed to collision_hits_segment.
  * @return 1 when a test succeeds, otherwise 0.
  */
-s32 FieldListLinks::test_listed_shapes(FieldActor* self, void* arg0, void* arg1)
+bool FieldListLinks::test_listed_shapes(FieldActor* self, void* arg0, void* arg1)
 {
     if (self->has_actor_flags(ACTOR_FLAG_INVINCIBLE))
     {

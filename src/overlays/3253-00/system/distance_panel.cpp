@@ -8,8 +8,6 @@
 
 class BattleActor;
 
-struct Battle2ABD90Object2;
-
 extern u8 D_1B6018[8];
 extern u32 D_1B6020[2];
 
@@ -157,7 +155,7 @@ struct BattleDistanceCharacters
  * one of them is missing or down.
  * @param self Distance panel.
  */
-void update_distance_state(BattleClass15C630* self)
+void update_distance_state(BattleDistancePanel* self)
 {
     s32 member = g_battle->status->controlled_member;
     BattleDistanceCharacters* list = (BattleDistanceCharacters*)self->characters;
@@ -171,13 +169,13 @@ void update_distance_state(BattleClass15C630* self)
 
     BattleActor* target = ((BattleDistanceKernel*)self->kernel)->target;
 
-    if (battle_actor_is_down(actor) || target == 0 || battle_actor_is_down(target))
+    if (actor->is_down() || target == 0 || target->is_down())
     {
         self->distance_state = 2;
         return;
     }
 
-    if (!(get_gap_between_actors(actor, (Battle2ABD90Object2*)target) < 500.0f))
+    if (!(actor->get_gap_between_actors(target) < 500.0f))
     {
         self->distance_state = 1;
         return;
@@ -187,7 +185,7 @@ void update_distance_state(BattleClass15C630* self)
 }
 
 /** @brief Slide the distance panel in, update and draw it, and slide it out when it is closed. */
-void BattleClass15C630::update()
+void BattleDistancePanel::update()
 {
     s32 ticks = (u32)g_battle->frame_ticks & 0xFF;
 
@@ -260,8 +258,8 @@ void BattleClass15C630::update()
 
             break;
         default:
-            unkbe = 0;
-            func_004D7EB0(this);
+            is_packet_ready = 0;
+            resident_thread_wakeup(this);
             destroy();
             return;
         }
@@ -304,20 +302,20 @@ void BattleClass15C630::update()
     if (opacity > 0.0f)
     {
         draw_distance_panel((Battle207100Owner*)this);
-        unkbe = 1;
+        is_packet_ready = 1;
     }
     else
     {
-        unkbe = 0;
+        is_packet_ready = 0;
     }
 }
 
 /**
  * @brief Create the packets and place the panel outside of the screen.
  */
-BattleClass15C630::BattleClass15C630() : BattleScreenCallbackPass(1)
+BattleDistancePanel::BattleDistancePanel() : BattleScreenCallbackPass(1)
 {
-    BattleClass15C630* self = this;
+    BattleDistancePanel* self = this;
     type_id = 0x4008;
     self->step = 0;
     self->unke1 = 0;

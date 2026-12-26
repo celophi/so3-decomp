@@ -81,7 +81,6 @@ extern "C" s32 resident_decode_lz_words(ResidentDecodeObject* decoder, const u16
 
             if (distance > 17)
             {
-
                 switch (length)
                 {
                     case 0:
@@ -207,7 +206,6 @@ extern "C" s32 resident_decode_lz_runs(ResidentDecodeObject* decoder, const u8* 
             {
                 if (distance > 17)
                 {
-
                     switch (length)
                     {
                         case 0:
@@ -392,7 +390,6 @@ extern "C" s32 resident_decode_lz_bytes(ResidentDecodeObject* decoder, const u8*
 
             if (distance > 18)
             {
-
                 switch (length)
                 {
                     case 0:

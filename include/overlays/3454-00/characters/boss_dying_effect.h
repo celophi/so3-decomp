@@ -5,10 +5,12 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_item_effects.h"
 
+class Battle26E960Object;
+
 struct Battle26E1D0Object2;
-struct Battle26E1D0Object3;
+class FieldVec4A;
 struct Battle26E380Object2;
-struct Battle26E450Object5;
+class BattleActor;
 struct Battle26E450Object6;
 struct Battle26FA20Object;
 class BattleActor;
@@ -20,17 +22,17 @@ public:
     BattleBossDyingEffect()
     {
         model_owner = 0;
-        unk488 = 0;
+        emitters = 0;
         eyes = 0;
         is_start_requested = 0;
         is_started = 0;
         shrinks_boss = 1;
-        unk4b0 = 0;
+        sequencer = 0;
         sequencer_data = 0;
         noise = 0;
         boss = 0;
         file = 0;
-        unk4a3 = 0;
+        is_finished = 0;
         is_release_allowed = 0;
     }
 
@@ -42,23 +44,25 @@ public:
 
     virtual void release();
 
-    void* boss;
+    s32 set_up_boss_dying_effect(BattleActor* boss, void* file);
+
+    BattleActor* boss;
     void* model_owner;
-    s32 unk488;
-    s32 unk48c;
+    s32 emitters;
+    s32 emitter_count;
     s32 eyes;
     s32 eye_count;
     s32 file;
-    void* noise;
+    Battle26E960Object* noise;
     u8 is_start_requested;
     u8 is_started;
     u8 shrinks_boss;
-    u8 unk4a3;
+    u8 is_finished;
     u8 is_release_allowed;
     u8 unk4a5[0x3];
     float shrink_time;
     s32 sequencer_data;
-    Battle26FA20Object* unk4b0;
+    Battle26FA20Object* sequencer;
     u8 unk4b4[0xC];
 };
 
@@ -67,7 +71,7 @@ public:
  * @param self Lists of the model's emitters and eyes.
  * @param model_scale New scale.
  */
-void scale_dying_model(Battle26E1D0Object2* self, Battle26E1D0Object3* model_scale);
+void scale_dying_model(Battle26E1D0Object2* self, FieldVec4A* model_scale);
 
 /**
  * @brief List the particle emitters of a dying boss.
@@ -82,13 +86,6 @@ s32 collect_model_emitters(Battle26E380Object2* self);
  * @param actor Dying boss.
  * @return 1 on success, 0 without memory.
  */
-s32 prepare_dying_model(Battle26E450Object6* self, Battle26E450Object5* actor);
-
-/**
- * @brief Choose the dying effect for a boss by its enemy kind, or by its radius.
- * @param self Dying boss.
- * @return Number of the effect file, 0 for the largest boss to 3 for the smallest, or 4 for the effect with noise.
- */
-s32 get_dying_effect_kind(BattleActor* self);
+s32 prepare_dying_model(Battle26E450Object6* self, BattleActor* actor);
 
 #endif

@@ -33,7 +33,12 @@ public:
     virtual void start_on_actor();
 
     virtual void set_colors();
+
+    /** @brief Update the item effect and let its light follow the first emitter until the effect fades. */
+    void update_item_effect();
 };
+
+struct Battle26CCE0Object2;
 
 /** Battle object with vtable D_15F370 in main data. */
 class BattleCommonModelEffect : public BattleItemEffect
@@ -46,6 +51,14 @@ public:
 #else
     virtual void start_at();
 #endif
+
+    /**
+     * @brief Show one of the common effect models at a position.
+     * @param position Where to show it.
+     * @param index Entry of the common models; the next entry is its motion.
+     * @return 1 on success, otherwise 0.
+     */
+    s32 set_up_common_model_effect(Battle26CCE0Object2* position, s32 index);
 };
 
 /** Battle object with vtable D_16BEF0 in main data. */

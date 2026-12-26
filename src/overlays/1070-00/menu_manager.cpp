@@ -796,27 +796,13 @@ static inline const FieldInputState* menu_pad()
 }
 
 /**
- * @brief Pass the pad's buttons to the active window and play the sound for its result.
- *
- * Pressed configured buttons come first, then the auto-repeat of buttons 4 to 7 (every fourth frame), then Start,
- * Select and the d-pad, then held buttons, and with nothing held the d-pad's auto-repeat. A button handler returns
- * the sound to play: 1 to 3 play that sound slot, 4 plays MENU_SOUND_CURSOR.
+ * @brief Pass the pressed, repeated and held buttons to the active window's handlers.
  * @param window Active window.
- * @return One once the menu is running; zero for a null window or while loading.
+ * @return The sound the handler asked for, zero for none.
  */
-u8 FieldMenuManager::handle_input(FieldMenuWindow* window)
+inline void FieldMenuManager::dispatch_buttons(FieldMenuWindow* window, u8& result)
 {
-    if (window == 0)
-    {
-        return 0;
-    }
-
-    if (phase != MENU_PHASE_RUN)
-    {
-        return 0;
-    }
-
-    u8 result = 0;
+    result = 0;
     u32 pressed = menu_pad()->pressed[0];
     u32 repeat = menu_pad()->repeated[0];
 
@@ -865,7 +851,7 @@ u8 FieldMenuManager::handle_input(FieldMenuWindow* window)
 
             if (result != 0)
             {
-                goto play;
+                return;
             }
         }
 
@@ -876,7 +862,7 @@ u8 FieldMenuManager::handle_input(FieldMenuWindow* window)
 
             if (result != 0)
             {
-                goto play;
+                return;
             }
         }
 
@@ -887,7 +873,7 @@ u8 FieldMenuManager::handle_input(FieldMenuWindow* window)
 
             if (result != 0)
             {
-                goto play;
+                return;
             }
         }
 
@@ -898,7 +884,7 @@ u8 FieldMenuManager::handle_input(FieldMenuWindow* window)
 
             if (result != 0)
             {
-                goto play;
+                return;
             }
         }
 
@@ -933,25 +919,25 @@ u8 FieldMenuManager::handle_input(FieldMenuWindow* window)
                 if (pressed & PAD_UP)
                 {
                     window->on_up();
-                    goto play;
+                    return;
                 }
 
                 if (pressed & PAD_DOWN)
                 {
                     window->on_down();
-                    goto play;
+                    return;
                 }
 
                 if (pressed & PAD_LEFT)
                 {
                     window->on_left();
-                    goto play;
+                    return;
                 }
 
                 if (pressed & PAD_RIGHT)
                 {
                     window->on_right();
-                    goto play;
+                    return;
                 }
             }
 
@@ -1022,8 +1008,32 @@ u8 FieldMenuManager::handle_input(FieldMenuWindow* window)
             }
         }
     }
+}
 
-play:
+/**
+ * @brief Pass the pad's buttons to the active window and play the sound for its result.
+ *
+ * Pressed configured buttons come first, then the auto-repeat of buttons 4 to 7 (every fourth frame), then Start,
+ * Select and the d-pad, then held buttons, and with nothing held the d-pad's auto-repeat. A button handler returns
+ * the sound to play: 1 to 3 play that sound slot, 4 plays MENU_SOUND_CURSOR.
+ * @param window Active window.
+ * @return One once the menu is running; zero for a null window or while loading.
+ */
+u8 FieldMenuManager::handle_input(FieldMenuWindow* window)
+{
+    if (window == 0)
+    {
+        return 0;
+    }
+
+    if (phase != MENU_PHASE_RUN)
+    {
+        return 0;
+    }
+
+    u8 result;
+    dispatch_buttons(window, result);
+
     switch (result)
     {
         case 1:

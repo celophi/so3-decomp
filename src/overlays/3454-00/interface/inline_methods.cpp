@@ -1,12 +1,10 @@
 #include "overlays/3454-00/interface/inline_methods.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_packets.h"
 
 class LibImageModel;
 class LibTransform;
-
-struct Battle261CA0Object;
-class Battle261CA0Object2;
 
 // TODO: Lib's destructor is out of line elsewhere but inlined here, so it is only inline in this unit.
 /** @brief Destroy the array and release both buffers. */
@@ -249,15 +247,15 @@ float func_00261100(void* object)
 }
 
 /** @brief Destroy the glow burst. */
-FieldGlowBurst::~FieldGlowBurst()
+BattleKernel::~BattleKernel()
 {
 }
 
 /**
- * @brief Report the list kind of the glow bursts.
+ * @brief Report the list kind of the kernel.
  * @return Two.
  */
-s32 FieldGlowBurst::get_default_list_kind()
+s32 BattleKernel::get_default_list_kind()
 {
     return 2;
 }
@@ -297,47 +295,9 @@ BattleResultNumber::~BattleResultNumber()
 {
 }
 
-struct Battle261730Object
+/** @brief Destroy the result window. */
+BattleResultWindow::~BattleResultWindow()
 {
-    s32 unk00;
-};
-
-/**
- * @brief Destroy the result window.
- * @param self Result window, may be null.
- * @param delete_flag Above zero to free the memory as well.
- * @return The result window.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* destroy_result_window(Battle261730Object* self, s16 delete_flag)
-{
-    if (self != 0)
-    {
-        self->unk00 = (s32)D_15E1B0;
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_15BE60;
-            lib_object_detach_owner(self);
-
-            if (self != 0)
-            {
-                self->unk00 = (s32)D_15BE50;
-
-                if (self != 0)
-                {
-                    self->unk00 = (s32)D_15BE40;
-                }
-            }
-        }
-
-        if (delete_flag > 0)
-        {
-            operator delete(self);
-        }
-    }
-
-    return self;
 }
 
 /**
@@ -351,7 +311,7 @@ s32 get_result_window_list_kind(void* self)
 }
 
 /** @brief Destroy the bonus label with its text and number. */
-BattleClass15E260::~BattleClass15E260()
+BattleResultBonus::~BattleResultBonus()
 {
 }
 
@@ -376,7 +336,7 @@ void* LibScene::create_emitter(u8 shape, void* data)
 }
 
 /** @brief Destroy the model. */
-BattleClass15E490::~BattleClass15E490()
+BattleSteppedModel::~BattleSteppedModel()
 {
 }
 
@@ -385,20 +345,13 @@ BattleTexturedModel::~BattleTexturedModel()
 {
 }
 
-struct Battle261B20Object
-{
-    s32 unk00;
-    u8 unk04[0xCC];
-    s32 unkd0;
-};
-
 /** @brief Destroy the word popups. */
-BattleClass15E690::~BattleClass15E690()
+BattleWordPopups::~BattleWordPopups()
 {
 }
 
 /** @brief Draw in bucket 6. */
-void BattleClass15E690::set_default_draw_bucket()
+void BattleWordPopups::set_default_draw_bucket()
 {
     draw_bucket = 6;
 }
@@ -408,13 +361,6 @@ void BattleBonusAnnouncement::set_default_draw_bucket()
 {
     draw_bucket = 10;
 }
-
-struct Battle261BD0Object
-{
-    s32 unk00;
-    u8 unk04[0xCC];
-    s32 unkd0;
-};
 
 /** @brief Destroy the banner. */
 BattleEncounterBanner::~BattleEncounterBanner()
@@ -427,112 +373,30 @@ void BattleEncounterBanner::set_default_draw_bucket()
     draw_bucket = 9;
 }
 
-struct Battle261C70Object
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    float unk0c;
-};
-
 /**
  * @brief Get the point at the origin. It lives on the stack, so the caller has to copy it at once.
+ * @param direction Direction to turn; unused.
  * @return The point.
  */
-void* get_origin_point()
+FieldVec4A* BattleCameraElement::turn_by_yaw(FieldVec4A* direction)
 {
-    Battle261C70Object point;
-    point.unk0c = 1.0f;
-    point.unk00 = 0;
-    point.unk04 = 0;
-    point.unk08 = 0;
+    FieldVec4A point;
+    point.w = 1.0f;
+    point.x = 0;
+    point.y = 0;
+    point.z = 0;
     return &point;
 }
 
-struct Battle261CA0Object3
+// TODO: only matches with these inline settings; I haven't worked out what the original did.
+#pragma push
+#pragma inline_depth(7)
+#pragma auto_inline on
+/** @brief Destroy the object. */
+BattleCamera::~BattleCamera()
 {
-    s32 unk00;
-    u8 unk04[0x3C];
-    Battle261CA0Object2* unk40;
-    Battle261CA0Object* unk44;
-};
-
-struct Battle261CA0Object
-{
-    u8 unk00[0x96];
-    s8 unk96;
-    u8 unk97[0x91];
-    s32 unk128;
-};
-
-class Battle261CA0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-};
-
-/**
- * @brief Destroy the battle camera: switch the screen filter off and delete the camera object it owns.
- * @param self Battle camera, may be null.
- * @param delete_flag Above zero to free the memory as well.
- * @return The battle camera.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* destroy_battle_camera(Battle261CA0Object3* self, s16 delete_flag)
-{
-    if (self != 0)
-    {
-        self->unk00 = (s32)D_15E860;
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_15E840;
-            Battle261CA0Object* filter = self->unk44;
-
-            if (filter != 0)
-            {
-                filter->unk96 = 0;
-                filter->unk128 = 0;
-                g_renderer_extra_enabled = 0;
-            }
-
-            Battle261CA0Object2* camera = self->unk40;
-
-            if (camera != 0)
-            {
-                camera->func_slot10();
-                self->unk40 = 0;
-            }
-
-            if (self != 0)
-            {
-                self->unk00 = (s32)D_15BE60;
-                lib_object_detach_owner(self);
-
-                if (self != 0)
-                {
-                    self->unk00 = (s32)D_15BE50;
-
-                    if (self != 0)
-                    {
-                        self->unk00 = (s32)D_15BE40;
-                    }
-                }
-            }
-        }
-
-        if (delete_flag > 0)
-        {
-            operator delete(self);
-        }
-    }
-
-    return self;
 }
+#pragma pop
 
 /** @brief Draw in the bucket chosen when the fade was started. */
 void BattleScreenFade::set_default_draw_bucket()
@@ -548,13 +412,6 @@ s32 BattleScreenFade::get_default_list_kind()
 {
     return 4;
 }
-
-struct Battle261DA0Object
-{
-    s32 unk00;
-    u8 unk04[0xCC];
-    s32 unkd0;
-};
 
 /** @brief Destroy the damage numbers. */
 BattleDamageNumbers::~BattleDamageNumbers()
@@ -574,24 +431,23 @@ BattleEndFileLoader::~BattleEndFileLoader()
 
 /**
  * @brief Report the list kind of the background decompressor.
- * @param self Unused.
  * @return Twelve.
  */
-s32 get_decompressor_list_kind(void* self)
+s32 BattleDecompressor::get_default_list_kind()
 {
     return 12;
 }
 
-/** @brief Destroy the request. */
-FieldLinkFastForwardRequest::~FieldLinkFastForwardRequest()
+/** @brief Destroy the occlusion fader. */
+BattleOcclusionFader::~BattleOcclusionFader()
 {
 }
 
 /**
- * @brief Report the list kind of the fast forward request.
+ * @brief Report the default list kind.
  * @return Five.
  */
-s32 FieldLinkFastForwardRequest::get_default_list_kind()
+s32 BattleOcclusionFader::get_default_list_kind()
 {
     return 5;
 }
@@ -634,13 +490,6 @@ s32 get_ghost_trail_list_kind(void* self)
     return 5;
 }
 
-struct Battle261FC0Object
-{
-    s32 unk00;
-    u8 unk04[0xCC];
-    s32 unkd0;
-};
-
 /** @brief Destroy the direction arrows. */
 BattleDirectionArrows::~BattleDirectionArrows()
 {
@@ -652,13 +501,6 @@ void BattleDirectionArrows::set_default_draw_bucket()
     draw_bucket = 9;
 }
 
-struct Battle262060Object
-{
-    s32 unk00;
-    u8 unk04[0xCC];
-    s32 unkd0;
-};
-
 /** @brief Destroy the target cursor. */
 BattleTargetCursor::~BattleTargetCursor()
 {
@@ -669,13 +511,6 @@ void BattleTargetCursor::set_default_draw_bucket()
 {
     draw_bucket = 6;
 }
-
-struct Battle262100Object
-{
-    s32 unk00;
-    u8 unk04[0xCC];
-    s32 unkd0;
-};
 
 /** @brief Destroy the actor marker. */
 BattleActorMarker::~BattleActorMarker()

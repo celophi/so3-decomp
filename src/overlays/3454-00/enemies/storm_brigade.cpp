@@ -26,7 +26,7 @@ void BattleStormBrigadeActor::update_special_attack_1()
     {
     case 0:
         this->attack.object =
-            ((BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E34E0, 4, (Battle27BF90Object7*)&position,
+            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E34E0, 4, (Battle27BF90Object7*)&position,
                                                               (Battle27BF90Object8*)&rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 0.0f));
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -41,16 +41,15 @@ void BattleStormBrigadeActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
  * @brief Run the current attack: create it with the files of the light or the heavy attack and play its sound at the
  *        start of the hit window.
- * @param self Enemy that acts.
  * @param unused Not used.
  */
-void update_storm_brigade_attack(BattleStormBrigadeActor* self, s32 unused)
+void BattleStormBrigadeActor::update_storm_brigade_attack(s32 unused)
 {
     s32 sound;
     s32 pitch;
@@ -59,14 +58,14 @@ void update_storm_brigade_attack(BattleStormBrigadeActor* self, s32 unused)
 
     if (g_battle->status->phase >= 5)
     {
-        self->attack.object = 0;
-        self->action_step = 100;
+        this->attack.object = 0;
+        action_step = 100;
     }
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        u8 action = self->action;
+        u8 action = this->action;
 
         if (action == 0)
         {
@@ -77,11 +76,11 @@ void update_storm_brigade_attack(BattleStormBrigadeActor* self, s32 unused)
             settings = D_3E34D0;
         }
 
-        self->attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(self, (Battle27BF90Object6*)settings, 4, (Battle27BF90Object7*)&self->position,
-                                                                               (Battle27BF90Object8*)&self->rotation, (s32)self->model,
-                                                                               (Battle27BF90Object9*)&self->attack.slot, 0.0f);
+        this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)settings, 4, (Battle27BF90Object7*)&position,
+                                                                               (Battle27BF90Object8*)&rotation, (s32)model,
+                                                                               (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
-        BattleGeneralAttack* attack = self->attack.get();
+        BattleGeneralAttack* attack = this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
@@ -89,14 +88,14 @@ void update_storm_brigade_attack(BattleStormBrigadeActor* self, s32 unused)
             attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E3860);
         }
 
-        self->action_step++;
+        action_step++;
         break;
     case 1:
-        BattleActionTiming* timing = &self->action_data[self->action]->timings[0];
+        BattleActionTiming* timing = &action_data[this->action]->timings[0];
 
-        if (!(battle_get_part_frame(&self->part_set) < (float)(u32)timing->start_frame))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
         {
-            u8 action2 = self->action;
+            u8 action2 = this->action;
 
             if (action2 == 0)
             {
@@ -111,14 +110,14 @@ void update_storm_brigade_attack(BattleStormBrigadeActor* self, s32 unused)
                 volume = 0x7F;
             }
 
-            resident_sound_play_at(g_sound, sound, self->sound_emitter, 0, 0, volume, pitch);
-            self->action_step++;
+            resident_sound_play_at(g_sound, sound, sound_emitter, 0, 0, volume, pitch);
+            action_step++;
         }
 
         break;
     }
 
-    battle_enemy_update_action(self);
+    enemy_update_action();
 }
 
 /**
@@ -137,7 +136,7 @@ void BattleStormBrigadeActor::on_state_change(u8 new_state, u8 previous_state)
         this->attack.object = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Store which kind of this enemy it is and find the joints in the new model. */

@@ -39,13 +39,13 @@ void BattleScreenPass::build_packet(const void*, void*)
             {
                 return;
             }
-
-            goto block_6;
+        }
+        else
+        {
+            self->unkc0 = self->unkbf;
+            self->unkbf ^= 1;
         }
 
-        self->unkc0 = self->unkbf;
-        self->unkbf ^= 1;
-    block_6:
         self->unk63 = 1;
     }
 }
@@ -76,9 +76,9 @@ struct Battle1FECC0Object3
 #pragma optimization_level 4
 #pragma opt_loop_invariants off
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-u8 create_screen_packets(BattleScreenCallbackPass* self, s32 size)
+u8 BattleScreenCallbackPass::create_screen_packets(s32 size)
 {
-    Battle1FECC0Object2* slot = (Battle1FECC0Object2*)self->packets;
+    Battle1FECC0Object2* slot = (Battle1FECC0Object2*)packets;
     s32 index = 0;
 
     do
@@ -270,9 +270,9 @@ BattleScreenPass::BattleScreenPass()
     viewport_width = data->viewport_width;
     viewport_height = data->viewport_height;
     opacity = 0.0f;
-    is_first_packet_ready = 0;
-    is_second_packet_ready = 0;
-    unkbe = 0;
+    is_buffer_ready[0] = 0;
+    is_buffer_ready[1] = 0;
+    is_packet_ready = 0;
     fill_index = 0;
     packet_index = 0;
 }
@@ -296,7 +296,7 @@ void BattleScreenDmaPass::submit_dma(u32 channel)
  */
 void BattleScreenDmaPass::complete_dma(u32 channel)
 {
-    func_4D00B0(this);
+    lib_finish_packet(this);
 }
 
 /** @brief Queue the pass on the VIF1 DMA queue. */
@@ -374,7 +374,7 @@ void BattleScreenDmaPass::begin_packet(ResidentPacket* packet)
  */
 void complete_screen_packet(void* self)
 {
-    func_4D00B0(self);
+    lib_finish_packet((LibTransformOwner*)self);
 }
 
 struct Battle1FF1E0Object

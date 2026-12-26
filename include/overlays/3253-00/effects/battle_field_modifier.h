@@ -4,9 +4,9 @@
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
 
-class Battle3B1590Object;
-class BattleClass16F470;
-struct Battle3B0060Object;
+class BattleFieldModifier;
+class BattleRisingGround;
+class BattleFieldModifier;
 struct Battle3B02D0Object;
 struct Battle3B1590Object2;
 struct Battle3B19C0Object;
@@ -25,6 +25,12 @@ public:
     virtual void func_slot0C(void* mesh);
 
     virtual void func_slot10() = 0;
+
+    /**
+     * @brief Add to the heights of the ground model and of the ground grid. Each vertex moves by its own weight.
+     * @param rate Change per tick at full weight.
+     */
+    void add_to_field_heights(float rate);
 
     s32* unk0c;
     FieldVec4A unk10;
@@ -46,10 +52,10 @@ public:
 };
 
 /** Field modifier with vtable D_169230 in main data. */
-class BattleClass16F490 : public BattleFieldModifier
+class BattleSinkingGround : public BattleFieldModifier
 {
 public:
-    virtual ~BattleClass16F490();
+    virtual ~BattleSinkingGround();
 
     virtual void func_slot0C(void* mesh);
 
@@ -59,31 +65,23 @@ public:
 };
 
 /** Field modifier with vtable D_169210 in main data. */
-class BattleClass16F470 : public BattleFieldModifier
+class BattleRisingGround : public BattleFieldModifier
 {
 public:
-    virtual ~BattleClass16F470();
+    virtual ~BattleRisingGround();
 
     virtual void func_slot0C(void* mesh);
 
     virtual void func_slot10();
 
+    /**
+     * @brief Subtract from the heights of the ground model and of the ground grid. Each vertex moves by its own weight.
+     * @param rate Change per tick at full weight.
+     */
+    void subtract_from_field_heights(float rate);
+
     FieldVec4A unk60;
 };
-
-/**
- * @brief Subtract from the heights of the ground model and of the ground grid. Each vertex moves by its own weight.
- * @param self Modifier with the weights.
- * @param rate Change per tick at full weight.
- */
-void subtract_from_field_heights(BattleClass16F470* self, float rate);
-
-/**
- * @brief Add to the heights of the ground model and of the ground grid. Each vertex moves by its own weight.
- * @param self Modifier with the weights.
- * @param rate Change per tick at full weight.
- */
-void add_to_field_heights(Battle3B0060Object* self, float rate);
 
 /**
  * @brief Let the ground swing up and down. The swing grows at the start and dies down at the end.
@@ -99,7 +97,7 @@ void swing_field_heights(Battle3B02D0Object* self, float angular_speed, float fa
  * @param self Object that keeps the list.
  * @param modifier Modifier to add.
  */
-void add_field_modifier(Battle3B1590Object2* self, Battle3B1590Object* modifier);
+void add_field_modifier(Battle3B1590Object2* self, BattleFieldModifier* modifier);
 
 /**
  * @brief Allocate the vertex tables of every ground part that has counted its vertices.

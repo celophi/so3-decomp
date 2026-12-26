@@ -1,5 +1,6 @@
 #include "overlays/3454-00/enemies/axe_beak.h"
 #include "overlays/3454-00/outside_functions.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
@@ -17,13 +18,6 @@
 #include "overlays/3454-00/interface/camera_motion.h"
 
 class BattleActor;
-class BattleGeneralAttack;
-
-class BattleEnemyActor;
-struct BattlePartSet;
-class BattleTutorialEnemyActor;
-struct IndexedRecordTableOwnertext_003C1A40;
-struct Obj27E060;
 
 struct Battle35F5E0Object2;
 struct Battle35F5E0Object3;
@@ -99,8 +93,8 @@ void hit_actors_near_axe_beak_impact(Battle35F5E0Object4* self)
                 j++;
             }
 
-            if (is_new && !battle_actor_is_down((BattleActor*)actor) && !is_out_of_battle((const BattleObjectB84*)actor) &&
-                battle_point_near_actor((Battle3ACC50Object*)&center, (Battle3ACC50Object2*)actor, 350.0f))
+            if (is_new && !((BattleActor*)actor)->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
+                battle_point_near_actor((Battle3ACC50Object*)&center, (BattleActor*)actor, 350.0f))
             {
                 actor_center = actor->unk60;
                 actor_center.y -= 0.5f * actor->get_unk698();
@@ -109,7 +103,7 @@ void hit_actors_near_axe_beak_impact(Battle35F5E0Object4* self)
                 contact.y = center.y - contact.y;
                 contact.z = center.z - contact.z;
                 contact.w = center.w;
-                func_004CF5E0(&contact);
+                lib_normalize_vector3((float*)&contact);
                 vu0_scale_and_add_xyz(&contact, &contact, &actor_center, actor->unk520);
                 battle_apply_attack_hit(self, actor, &actor_center, 1, 0x12, 0, 0x100, 0, 0);
                 self->unk2fb0[self->unk2fbc] = actor;
@@ -188,86 +182,61 @@ public:
     float unkbc;
 };
 
-struct Battle35F7E0Layer
-{
-    FieldVec4A size;
-    FieldVec4A end_size;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    s32 unk3c;
-    u8 unk40[0x4];
-    u32 color;
-    u8 unk48[0x8];
-};
-
-struct Battle35F7E0Particles
-{
-    Battle35F7E0Layer layers[2];
-    FieldVec4A position;
-    s32 unkb0;
-    s16 unkb4;
-    s32 unkb8;
-    s32 unkbc;
-};
-
 /**
  * @brief Let the axe beak hit the ground: remember the place and make two sounds, a camera shake, rings and dust.
- * @param self Enemy that acts.
  */
-void start_axe_beak_impact(BattleAxeBeakActor* self)
+void BattleAxeBeakActor::start_axe_beak_impact()
 {
     Battle35F7E0Object4 amplitude;
     FieldVec4A size;
     FieldVec4A end_size;
-    Battle35F7E0Particles particles;
-    resident_sound_play_at(g_sound, 0x23E, self->sound_emitter, 0, 0, 0x7F, 0x5DC);
-    resident_sound_play_at(g_sound, 0x20C, self->sound_emitter, 0, 0, 0x7F, 0);
+    BattleMultiWaveSettings particles;
+    resident_sound_play_at(g_sound, 0x23E, sound_emitter, 0, 0, 0x7F, 0x5DC);
+    resident_sound_play_at(g_sound, 0x20C, sound_emitter, 0, 0, 0x7F, 0);
     amplitude.unk00 = 20.0f;
     amplitude.unk04 = 20.0f;
     amplitude.unk08 = 0.0f;
     amplitude.unk0c = 1.0f;
-    start_battle_camera_shake_at(g_battle->app->camera, &amplitude, (Battle249560Object*)self->sound_emitter, 30.0f, 0.0f);
-    Battle35F7E0Object2* node = (Battle35F7E0Object2*)func_00473390(self->model, D_3E3F00);
+    start_battle_camera_shake_at(g_battle->app->camera, &amplitude, sound_emitter, 30.0f, 0.0f);
+    Battle35F7E0Object2* node = (Battle35F7E0Object2*)lib_find_named_entry(model, (const char*)D_3E3F00);
 
     if (node->unk61 == 0)
     {
         node->func_slot60();
     }
 
-    self->impact_position.x = node->unk9c;
-    self->impact_position.y = node->unkac;
-    self->impact_position.z = node->unkbc;
-    self->impact_position.w = 1.0f;
+    impact_position.x = node->unk9c;
+    impact_position.y = node->unkac;
+    impact_position.z = node->unkbc;
+    impact_position.w = 1.0f;
     clear_vector((LibVector4*)&size);
     clear_vector((LibVector4*)&end_size);
     size.x = size.y = 500.0f;
     end_size.x = end_size.y = 1000.0f;
-    particles.layers[0].unk30 = -400.0f;
-    particles.layers[0].unk34 = -250.0f;
-    particles.layers[0].unk38 = 200.0f;
-    particles.layers[0].unk3c = 0;
-    particles.layers[0].color = 0x70FFFFFF;
-    particles.layers[1].unk30 = -400.0f;
-    particles.layers[1].unk34 = -250.0f;
-    particles.layers[1].unk38 = 0.0f;
-    particles.layers[1].unk3c = 0;
-    particles.layers[1].color = 0;
-    particles.layers[0].size = size;
-    particles.layers[0].end_size = end_size;
+    particles.rings[0].alpha_speed = -400.0f;
+    particles.rings[0].alpha_acceleration = -250.0f;
+    particles.rings[0].radius = 200.0f;
+    particles.rings[0].height = 0;
+    particles.rings[0].color = 0x70FFFFFF;
+    particles.rings[1].alpha_speed = -400.0f;
+    particles.rings[1].alpha_acceleration = -250.0f;
+    particles.rings[1].radius = 0.0f;
+    particles.rings[1].height = 0;
+    particles.rings[1].color = 0;
+    particles.rings[0].velocity = size;
+    particles.rings[0].acceleration = end_size;
     size.x = size.y = 100.0f;
     end_size.x = end_size.y = 300.0f;
-    particles.layers[1].size = size;
-    particles.layers[1].end_size = end_size;
-    particles.position = self->impact_position;
+    particles.rings[1].velocity = size;
+    particles.rings[1].acceleration = end_size;
+    particles.position = impact_position;
     particles.position.y = -15.0f;
-    particles.unkb0 = 0x24;
-    particles.unkb4 = -1;
-    particles.unkb8 = 0;
-    particles.unkbc = 0;
-    (s32) battle_create_multi_wave((Battle39FAD0Object6*)&particles, 1, 0);
-    func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->unkf0), (Battle3BCBE0Object3*)&self->impact_position, 0, 15.0f);
+    particles.segment_count = 0x24;
+    particles.texture_region = -1;
+    particles.end_mode = 0;
+    particles.end_limit = 0;
+    (s32) battle_create_multi_wave(&particles, 1, 0);
+    func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)&impact_position, 0, 15.0f);
 }
 
 /** @brief Run skill 1: hit the ground and everyone near it while the hit window is open. */
@@ -290,7 +259,7 @@ void BattleAxeBeakActor::update_skill_1()
 
         if (!(frame < start_time))
         {
-            start_axe_beak_impact(this);
+            start_axe_beak_impact();
             hit_count = 0;
             action_step++;
         }
@@ -314,7 +283,7 @@ void BattleAxeBeakActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

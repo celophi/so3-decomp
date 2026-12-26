@@ -8,8 +8,7 @@
 class BattleGeneralAttack;
 struct Battle32CC80Object4;
 struct Battle32CC80Object;
-struct Battle32D070Object8;
-
+class BattleBelialActor;
 /** Battle object with vtable D_1652B0 in main data. */
 class BattleBelialActor : public BattleEnemyActor
 {
@@ -63,6 +62,6 @@ void func_0032CC80(Battle32CC80Object* self, Battle32CC80Object4* position);
  * @param duration Life time in ticks.
  * @param turns_faster Nonzero for a shot that turns faster.
  */
-void shoot_belial_flight(Battle32D070Object8* self, s32 muzzle_index, s32 duration, s32 turns_faster);
+void shoot_belial_flight(BattleBelialActor* self, s32 muzzle_index, s32 duration, s32 turns_faster);
 
 #endif

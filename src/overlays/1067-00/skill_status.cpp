@@ -136,7 +136,7 @@ static inline bool skill_status_text_init(LibTextWidget* text)
  */
 u8 SkillStatusAttachment::initialize()
 {
-    lib_container_init(this, 5, 0.0f, 0.0f, 0, 0.0f, 0);
+    lib_container_init(this, 0.0f, 0.0f, 5, 0, 0.0f, 0);
     type_id = 0x6005;
 
     if (!skill_status_panel_init(&panel))

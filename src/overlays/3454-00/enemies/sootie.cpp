@@ -30,7 +30,7 @@ void BattleSootieActor::start_skill(s32 action, s32 opponent)
         }
     }
 
-    start_enemy_skill((Battle27E740Object2*)this, action, (BattleActor*)opponent);
+    start_enemy_skill((BattleEnemyActor*)this, action, (BattleActor*)opponent);
 }
 
 struct Battle33A430Object5
@@ -49,18 +49,17 @@ void BattleSootieActor::update_skill_3()
     if (g_battle->status->phase <= 4)
     {
         battle_actor_set_state((Battle2A0720Object4*)this, 0);
-        self_destruct_attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(
-            this, (Battle27BF90Object6*)((void*)((s32)((Battle33A430Object*)D_3E2360) + variant * 0x10)), 4, (Battle27BF90Object7*)&position, 0, (s32)model,
+        self_destruct_attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)((void*)((s32)((Battle33A430Object*)D_3E2360) + variant * 0x10)), 4, (Battle27BF90Object7*)&position, 0, (s32)model,
             (Battle27BF90Object9*)&self_destruct_attack.slot, 15.0f);
 
-        void* effect = self_destruct_attack.get();
+        BattleGeneralAttack* effect = self_destruct_attack.get();
 
         if (is_other_object(effect, 0) != 0)
         {
             BattleActionData* timing = action_data[20];
             BattleActionTiming* timing2 = &timing->timings[1];
-            add_attack_window((Battle3C8390Object2*)effect, 8, (float)(u32)timing2->start_frame, (float)(u32)timing2->end_frame);
-            set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)self_destruct_attack.object, 1, timing->unk54);
+            effect->add_window(8, (float)(u32)timing2->start_frame, (float)(u32)timing2->end_frame);
+            self_destruct_attack.object->set_window_sound(1, timing->unk54);
         }
     }
 }
@@ -90,8 +89,7 @@ void BattleSootieActor::update_skill_2()
     switch (step)
     {
     case 0:
-        attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(
-            this, (Battle27BF90Object6*)((void*)((s32)((Battle33A590Object*)D_3E2310) + variant * 0x10)), 4, (Battle27BF90Object7*)&position,
+        attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)((void*)((s32)((Battle33A590Object*)D_3E2310) + variant * 0x10)), 4, (Battle27BF90Object7*)&position,
             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 15.0f);
         next_step = action_step + 1;
         action_step = next_step;
@@ -115,7 +113,7 @@ void BattleSootieActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle33A700Object5
@@ -141,8 +139,7 @@ void BattleSootieActor::update_skill_1()
     switch (step)
     {
     case 0:
-        attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(
-            this, (Battle27BF90Object6*)((void*)((s32)((Battle33A700Object*)D_3E22C0) + variant * 0x10)), 4, (Battle27BF90Object7*)&position,
+        attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)((void*)((s32)((Battle33A700Object*)D_3E22C0) + variant * 0x10)), 4, (Battle27BF90Object7*)&position,
             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 15.0f);
         action_step++;
         break;
@@ -181,38 +178,19 @@ void BattleSootieActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
-
-struct Battle33A8E0Object2
-{
-    u8 unk00[0x9C];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
 
 /** @brief Keep the explosion at the enemy and defeat the enemy when it goes off. The party gets no reward. */
 void BattleSootieActor::update()
 {
     FieldVec4A joint_position;
 
-    if (unk544_bits.is_countered != 0)
+    if (is_ready != 0)
     {
         if (g_battle->status->pause_flags == 0 && g_battle->status->phase <= 8)
         {
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self_destruct_attack.pool, self_destruct_attack.slot,
-                                        self_destruct_attack.serial) == 0)
-            {
-                self_destruct_attack.slot = -1;
-                self_destruct_attack.serial = -1;
-                self_destruct_attack.pool = -1;
-                self_destruct_attack.object = 0;
-            }
-
-            if (is_other_object(self_destruct_attack.object, 0) != 0)
+            if (is_other_object(self_destruct_attack.get(), 0) != 0)
             {
                 if (g_battle->status->phase > 4 || character_flags(record) & 0x2D)
                 {
@@ -223,10 +201,10 @@ void BattleSootieActor::update()
                 }
                 else
                 {
-                    Battle33A8E0Object2* emitter = (Battle33A8E0Object2*)sound_emitter;
-                    joint_position.x = emitter->unk9c;
-                    joint_position.y = emitter->unkac;
-                    joint_position.z = emitter->unkbc;
+                    LibTransform* emitter = (LibTransform*)sound_emitter;
+                    joint_position.x = emitter->transform.m[0][3];
+                    joint_position.y = emitter->transform.m[1][3];
+                    joint_position.z = emitter->transform.m[2][3];
                     joint_position.w = 1.0f;
                     self_destruct_attack.object->position = joint_position;
                     BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[20] + 40);
@@ -235,7 +213,7 @@ void BattleSootieActor::update()
                     {
                         resident_sound_play_at(g_sound, 0x1B7, sound_emitter, 0, 0, 0x7F, -0x3E8);
                         withholds_reward = 1;
-                        try_instant_defeat(this, 1, 0.0f);
+                        try_instant_defeat(1, 0.0f);
                         self_destruct_attack.object = 0;
                     }
                 }

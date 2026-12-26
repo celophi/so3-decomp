@@ -39,11 +39,10 @@ class BattleEffect;
 struct BattlePartSet;
 struct ConstantByteSetterOwnertext_002EF9F0;
 
-struct Battle3B3DF0Object;
 struct Battle3C9360Object6;
 
 /** @brief Destroy the object. */
-BattleClass15FA70::~BattleClass15FA70()
+BattleParticleBurst::~BattleParticleBurst()
 {
 }
 
@@ -122,14 +121,13 @@ BattleCannonShieldMissile::~BattleCannonShieldMissile()
 
 /**
  * @brief Show the hit flash at a position, end the flight and count it if it missed.
- * @param self Effect to work on.
  * @param position Position of the hit.
  */
-void finish_flight_at(BattleGeneralFlight* self, void* position)
+void BattleGeneralFlight::finish_flight_at(void* position)
 {
-    show_hit_flash((Battle3B3DF0Object*)&self->unk290, (const FieldVec4A*)position);
-    finish_flight((Battle3C8A10Object6*)self);
-    count_flight_miss(self);
+    ((BattleEffectOwner*)(&pool))->show_hit_flash((const FieldVec4A*)position);
+    finish_flight();
+    count_flight_miss();
 }
 
 /**
@@ -139,7 +137,7 @@ void finish_flight_at(BattleGeneralFlight* self, void* position)
 void finish_flight_outside_field(void* self)
 {
     finish_flight((Battle3C8A10Object6*)self);
-    count_flight_miss((BattleGeneralFlight*)self);
+    ((BattleGeneralFlight*)self)->count_flight_miss();
 }
 
 class Battle2F44E0Object
@@ -315,14 +313,13 @@ BattleStreamAttackShell::~BattleStreamAttackShell()
 
 /**
  * @brief Show the hit flash at a position, end the flight and count it if it missed.
- * @param self Effect to work on.
  * @param position Position of the hit.
  */
-void finish_model_flight_at(BattleGeneralFlightModel* self, void* position)
+void BattleGeneralFlightModel::finish_model_flight_at(void* position)
 {
-    show_hit_flash((Battle3B3DF0Object*)&self->unk290, (const FieldVec4A*)position);
-    finish_model_flight((Battle3C9360Object6*)self);
-    count_model_flight_miss(self);
+    ((BattleEffectOwner*)(&pool))->show_hit_flash((const FieldVec4A*)position);
+    finish_model_flight();
+    count_model_flight_miss();
 }
 
 /**
@@ -332,7 +329,7 @@ void finish_model_flight_at(BattleGeneralFlightModel* self, void* position)
 void finish_model_flight_outside_field(void* self)
 {
     finish_model_flight((Battle3C9360Object6*)self);
-    count_model_flight_miss((BattleGeneralFlightModel*)self);
+    ((BattleGeneralFlightModel*)self)->count_model_flight_miss();
 }
 
 class Battle2F46B0Object
@@ -453,14 +450,13 @@ BattleMariaActor::~BattleMariaActor()
 
 /**
  * @brief Hit an actor with the power of the bullet.
- * @param self Effect to work on.
  * @param origin Position the hit comes from.
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_gravity_bullet(BattleEffect* self, void* origin, void* point, void* hit_actor)
+void BattleEffect::hit_actor_with_gravity_bullet(void* origin, void* point, void* hit_actor)
 {
-    battle_apply_attack_hit(self->unk338, hit_actor, point, self->attack_kind, self->attack_index, origin, self->power_rate * self->power, 0, 0);
+    battle_apply_attack_hit(attacker, hit_actor, point, attack_kind, attack_index, origin, power_rate * power, 0, 0);
 }
 
 /** @brief Destroy the object. */
@@ -566,8 +562,8 @@ BattleAdrayShot::~BattleAdrayShot()
  */
 void finish_adray_shot_at(void* self, void* position)
 {
-    show_hit_flash((Battle3B3DF0Object*)((u8*)self + 0x290), (const FieldVec4A*)position);
-    count_flight_miss((BattleGeneralFlight*)self);
+    ((BattleEffectOwner*)((u8*)self + 0x290))->show_hit_flash((const FieldVec4A*)position);
+    ((BattleGeneralFlight*)self)->count_flight_miss();
 }
 
 class Battle2F54B0Object

@@ -12,43 +12,42 @@
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3253-00/effects/general_flight_object.h"
 #include "overlays/3253-00/effects/inline_methods.h"
-#include "overlays/3253-00/effects/root_particle_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/roger.h"
 #include "overlays/3253-00/skills/souffle_dance_object.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
 #include "overlays/3454-00/battle_random.h"
+#include "overlays/3454-00/battle_root_particle.h"
 
 /**
  * @brief Turn a missile toward a waypoint that is chosen again at a fixed interval. Far from the target the waypoint lies up to 300 units ahead with a random
  * offset, close to it the waypoint is the target.
- * @param self Missile.
  * @param position Position of the missile.
  * @param target_position Position of the target.
  * @param direction Direction of the flight, which is turned.
  */
-void update_cannon_missile_homing(BattleCannonShieldMissile* self, const FieldVec4A* position, const FieldVec4A* target_position, FieldVec4A* direction)
+void BattleCannonShieldMissile::update_homing(const FieldVec4A* position, const FieldVec4A* target_position, FieldVec4A* direction)
 {
     FieldVec4A turning;
     FieldVec4A to_target;
     FieldVec4A next_waypoint;
     FieldVec4A goal;
-    turning = get_skill_flight(self)->turning;
-    float time_left = self->waypoint_timer - g_frame_ticks;
-    self->waypoint_timer = time_left;
+    turning = homing_settings;
+    float time_left = waypoint_timer - g_frame_ticks;
+    waypoint_timer = time_left;
 
     if (time_left <= 0.0f)
     {
-        self->waypoint_timer = turning.w;
+        waypoint_timer = turning.w;
 
-        if (vector_distance((void*)position, target_position) <= 450.0f)
+        if (vector_distance(position, target_position) <= 450.0f)
         {
-            self->waypoint = *target_position;
+            waypoint = *target_position;
         }
         else
         {
             vu0_subtract_xyz(&to_target, target_position, (void*)position);
-            func_004EA000(&to_target);
+            lib_normalize_vector3((float*)&to_target);
             vu0_scale_and_add_vf2_xyz(&next_waypoint, &to_target, 300.0f);
             next_waypoint.x += 120.0f - 240.0f * battle_random_fraction();
 
@@ -62,12 +61,12 @@ void update_cannon_missile_homing(BattleCannonShieldMissile* self, const FieldVe
             }
 
             next_waypoint.z += 120.0f - 240.0f * battle_random_fraction();
-            self->waypoint = next_waypoint;
+            waypoint = next_waypoint;
         }
     }
 
-    goal = self->waypoint;
-    turn_direction_toward((void*)position, &goal, (Battle3ADD30Object*)direction, turning.x * g_frame_ticks, 0);
+    goal = waypoint;
+    turn_direction_toward(position, &goal, direction, turning.x * g_frame_ticks, 0);
     turning.x += turning.y * g_frame_ticks;
 
     if (!(turning.y < 0.0f))
@@ -81,23 +80,19 @@ void update_cannon_missile_homing(BattleCannonShieldMissile* self, const FieldVe
         turning.x = ee_max(turn_rate, turning.z);
     }
 
-    get_skill_flight(self)->turning = turning;
+    homing_settings = turning;
 }
 
 /**
  * @brief Fade out the cannon and stop firing.
- * @param self Cannon effect.
  */
-void fade_out_cannon_shield(BattleCannonShieldEffect* self)
+void BattleCannonShieldEffect::fade_out_cannon_shield()
 {
-    fade_out_effect((Battle3B24E0Object6*)self);
-    self->state = 5;
+    fade_out_effect((Battle3B24E0Object6*)this);
+    state = 5;
 }
 
 struct Battle3C8A10Object6;
-struct Battle3CA3C0Object;
-struct Battle3CA3C0Object3;
-
 extern u8 D_3E2EC0[];
 extern u8 D_3E2EC8[];
 extern u8 D_3E2ED0[];
@@ -107,12 +102,11 @@ extern u8 D_3E2EE8[];
 
 /**
  * @brief Fire one missile from a node of the cannon. A lobbed missile goes up and comes down at a random place near the cannon, the others look for the target.
- * @param self Cannon effect.
  * @param node_name Name of the node the missile starts at.
  * @param is_lobbed 1 for a lobbed missile.
  * @return The missile, or null if it could not be made.
  */
-BattleCannonShieldMissile* create_cannon_missile(BattleCannonShieldEffect* self, void* node_name, u8 is_lobbed)
+BattleCannonShieldMissile* BattleCannonShieldEffect::create_cannon_missile(void* node_name, u8 is_lobbed)
 {
     FieldVec4A position;
     FieldVec4A direction;
@@ -132,11 +126,11 @@ BattleCannonShieldMissile* create_cannon_missile(BattleCannonShieldEffect* self,
 
     if (missile != 0)
     {
-        missile->target = self->target;
-        missile->unk338 = self->unk338;
+        missile->target = target;
+        missile->attacker = attacker;
         static_cast<BattleEffectOwner&>(*missile).link_owner();
-        set_effect_origin(missile, self->attack_kind, self->attack_index);
-        LibTransform* node = (LibTransform*)func_4A0B70((u32)self->model, (const char*)node_name);
+        set_effect_origin(missile, attack_kind, attack_index);
+        LibTransform* node = (LibTransform*)lib_find_named_entry(model, (const char*)node_name);
 
         if (!node->matrix_ready)
         {
@@ -162,18 +156,17 @@ BattleCannonShieldMissile* create_cannon_missile(BattleCannonShieldEffect* self,
             landing_point.x += 350.0f - 700.0f * battle_random_fraction();
             landing_point.z += 350.0f - 700.0f * battle_random_fraction();
             landing_point.y = get_ground_height(&landing_point);
-            SkillFlight* flight = get_skill_flight(missile);
-            flight->has_landing_point = 1;
-            flight->landing_point = landing_point;
+            missile->has_fixed_goal = 1;
+            missile->fixed_goal = landing_point;
             missile->hit_target_flags = 8;
         }
 
-        func_004EA000(&direction);
+        lib_normalize_vector3((float*)&direction);
         missile->direction = direction;
         missile->takes_rotation_direction = 0;
         clear_vector((LibVector4*)&angles);
         func_004E9850(&angles, &direction, 0.0f);
-        func_004E8EE0(&missile->rotation, &angles);
+        lib_quaternion_from_euler((FieldVec4B*)&missile->rotation, (const float*)&angles);
 
         if (is_lobbed == 0)
         {
@@ -181,7 +174,7 @@ BattleCannonShieldMissile* create_cannon_missile(BattleCannonShieldEffect* self,
             homing.y = 0.01134464f;
             homing.z = 0.43633232f;
             homing.w = 10.0f + 5.0f * battle_random_fraction();
-            set_skill_flight_homing(missile, 100, &homing, 100.0f);
+            missile->set_homing(100, &homing, 100.0f);
         }
         else
         {
@@ -189,31 +182,30 @@ BattleCannonShieldMissile* create_cannon_missile(BattleCannonShieldEffect* self,
             lobbed_homing.y = 0.008726646f;
             lobbed_homing.z = 0.45378560f;
             lobbed_homing.w = 0.0f;
-            set_skill_flight_homing(missile, 2, &lobbed_homing, 100.0f);
+            missile->set_homing(2, &lobbed_homing, 100.0f);
         }
 
         speed.x = 20.0f;
         speed.y = 0.1f;
         speed.z = 35.0f;
-        get_skill_flight(missile)->speed = speed;
-        s32 shape_data = battle_copy_aligned(self->missile_shape_data, self->missile_shape_size);
+        missile->speed = speed;
+        s32 shape_data = battle_copy_aligned(missile_shape_data, missile_shape_size);
         bool has_failed = 1;
 
-        if (shape_data != 0 && missile->load((void*)self->missile_model_data, self->missile_animation_data, shape_data, 1) & 0xFF)
+        if (shape_data != 0 && missile->load((void*)missile_model_data, missile_animation_data, shape_data, 1) & 0xFF)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, missile, 1, 2);
+            s32 slot = g_battle->app->effects->add(missile, 1, 2);
 
             if (slot >= 0)
             {
                 missile->hit_mode = 1;
                 has_failed = 0;
-                missile->unk290 = 2;
-                missile->unk294 = slot;
-                BattleRootParticle* trail = self->trail_particles;
-                SkillFlight* flight = get_skill_flight(missile);
-                flight->trail = trail;
-                flight->trail_kind = 1;
-                flight->trail_scale = 1.0f;
+                missile->pool = 2;
+                missile->slot = slot;
+                BattleRootParticle* trail = trail_particles;
+                    missile->trail = trail;
+                missile->trail_kind = 1;
+                missile->trail_interval = 1.0f;
 
                 if (trail != 0)
                 {
@@ -249,20 +241,20 @@ void BattleCannonShieldEffect::update()
     FieldVec4A explosion_position;
     FieldVec4A last_position;
 
-    if (has_missing_bits(g_battle->status->pause_flags, unk2a4) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
     BattleEffect::update();
-    update_effect_shape_lines((BattleEffectOwner*)&unk290);
+    ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
     position = caster->position;
     rotation = caster->rotation;
 
     switch (state)
     {
     case 0:
-        s32 level = ((BattleRogerActor*)unk338)->get_ability_level(0x5D);
+        s32 level = ((BattleRogerActor*)attacker)->get_ability_level(0x5D);
 
         if (level < 0)
         {
@@ -292,14 +284,14 @@ void BattleCannonShieldEffect::update()
             break;
         }
 
-        unk36f = missile_level;
+        third_step = missile_level;
         state = 1;
         break;
     case 1:
         if (!(battle_get_part_frame(&part_set) < 71.0f))
         {
             state = 1;
-            BattleClass170350* bursts = new (160, D_3E2E40) BattleClass170350;
+            BattleBurstEffect* bursts = new (160, D_3E2E40) BattleBurstEffect;
 
             if (bursts != 0)
             {
@@ -310,13 +302,13 @@ void BattleCannonShieldEffect::update()
 
                 if (bursts->load((void*)burst_data, 0, 0) & 0xFF)
                 {
-                    s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, bursts, 1, 2);
+                    s32 slot = g_battle->app->effects->add(bursts, 1, 2);
 
                     if (slot >= 0)
                     {
-                        bursts->unk290 = 2;
-                        bursts->unk294 = slot;
-                        set_burst_particle_sizes(bursts, 3.0f, 1.7f);
+                        bursts->pool = 2;
+                        bursts->slot = slot;
+                        bursts->set_burst_particle_sizes(3.0f, 1.7f);
                         has_failed = 0;
                     }
                 }
@@ -344,13 +336,13 @@ void BattleCannonShieldEffect::update()
 
                 if (trail->load((void*)trail_data, 0, 0) & 0xFF)
                 {
-                    s32 trail_slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, trail, 1, 2);
+                    s32 trail_slot = g_battle->app->effects->add(trail, 1, 2);
 
                     if (trail_slot >= 0)
                     {
                         has_trail_failed = 0;
-                        trail->unk290 = 2;
-                        trail->unk294 = trail_slot;
+                        trail->pool = 2;
+                        trail->slot = trail_slot;
                     }
                 }
 
@@ -369,15 +361,15 @@ void BattleCannonShieldEffect::update()
                 battle_show_debug_text(new (207, D_3E2E40) BattleDebugText, D_3E2EA0);
             }
 
-            missiles[0] = create_cannon_missile(this, (void*)D_3E2B38, 0);
+            missiles[0] = create_cannon_missile((void*)D_3E2B38, 0);
 
-            if (unk36f > 0)
+            if (third_step > 0)
             {
-                missiles[1] = create_cannon_missile(this, D_3E2EC0, 1);
+                missiles[1] = create_cannon_missile(D_3E2EC0, 1);
 
-                if (unk36f >= 2)
+                if (third_step >= 2)
                 {
-                    missiles[2] = create_cannon_missile(this, D_3E2EC8, 0);
+                    missiles[2] = create_cannon_missile(D_3E2EC8, 0);
                 }
             }
 
@@ -388,15 +380,15 @@ void BattleCannonShieldEffect::update()
     case 2:
         if (!(battle_get_part_frame(&part_set) < 94.0f))
         {
-            missiles[3] = create_cannon_missile(this, D_3E2EC0, 0);
+            missiles[3] = create_cannon_missile(D_3E2EC0, 0);
 
-            if (unk36f > 0)
+            if (third_step > 0)
             {
-                missiles[4] = create_cannon_missile(this, D_3E2ED0, 1);
+                missiles[4] = create_cannon_missile(D_3E2ED0, 1);
 
-                if (unk36f >= 2)
+                if (third_step >= 2)
                 {
-                    missiles[5] = create_cannon_missile(this, D_3E2ED8, 0);
+                    missiles[5] = create_cannon_missile(D_3E2ED8, 0);
                 }
             }
 
@@ -407,15 +399,15 @@ void BattleCannonShieldEffect::update()
     case 3:
         if (!(battle_get_part_frame(&part_set) < 112.0f))
         {
-            missiles[6] = create_cannon_missile(this, D_3E2ED0, 0);
+            missiles[6] = create_cannon_missile(D_3E2ED0, 0);
 
-            if (unk36f > 0)
+            if (third_step > 0)
             {
-                missiles[7] = create_cannon_missile(this, D_3E2EC8, 1);
+                missiles[7] = create_cannon_missile(D_3E2EC8, 1);
 
-                if (unk36f >= 2)
+                if (third_step >= 2)
                 {
-                    missiles[8] = create_cannon_missile(this, D_3E2EE0, 0);
+                    missiles[8] = create_cannon_missile(D_3E2EE0, 0);
                 }
             }
 
@@ -430,16 +422,16 @@ void BattleCannonShieldEffect::update()
 
         break;
     default:
-        if (unk36d == 0 && battle_part_is_finished(&part_set))
+        if (second_step == 0 && battle_part_is_finished(&part_set))
         {
-            LibTransform* shield_node = (LibTransform*)func_4A0B70((u32)model, (const char*)D_3E2EE8);
+            LibTransform* shield_node = (LibTransform*)lib_find_named_entry(model, (const char*)D_3E2EE8);
             shield_node->parent_transform = (LibTransform*)sound_emitter;
             advances_motion = 0;
-            stop_effect_emitters(&unk290);
-            unk36d = 1;
+            stop_effect_emitters(&pool);
+            second_step = 1;
         }
 
-        if (unk36d != 0 && unk36e != 0 && !has_live_particles((Battle3B5CC0Object7*)&unk290))
+        if (second_step != 0 && unk36e != 0 && !((BattleEffectOwner*)(&pool))->has_live_particles())
         {
             static_cast<BattleEffectOwner&>(*this).release();
         }
@@ -468,11 +460,11 @@ void BattleCannonShieldEffect::update()
                     {
                         if (burst_effect != 0 && state <= 4)
                         {
-                            BattleClass15FA70* burst = new (294, D_3E2E40) BattleClass15FA70;
+                            BattleParticleBurst* burst = new (294, D_3E2E40) BattleParticleBurst;
 
                             if (burst != 0)
                             {
-                                burst_position = get_skill_flight(missile)->end_position;
+                                burst_position = missile->end_position;
                                 burst->unk10 = burst_position;
                                 burst->unk20 = 8.0f;
                                 burst->unk2c = 1.0f;
@@ -480,10 +472,10 @@ void BattleCannonShieldEffect::update()
                                 burst->unk34 = 1;
                                 burst->unk38 = 30.0f;
                                 burst->unk3c = 25.0f;
-                                add_burst((Battle3CA3C0Object3*)burst_effect, (Battle3CA3C0Object*)burst);
+                                burst_effect->add_burst((BattleParticleBurst*)burst);
                             }
 
-                            s32 sound_slot = find_free_sound_slot((Battle3B5A00Object*)&unk290);
+                            s32 sound_slot = ((BattleEffectOwner*)(&pool))->find_free_sound_slot();
 
                             if (sound_slot >= 0)
                             {
@@ -501,29 +493,29 @@ void BattleCannonShieldEffect::update()
                         if (explosion != 0)
                         {
                             explosion->target = target;
-                            explosion->unk338 = unk338;
+                            explosion->attacker = attacker;
                             static_cast<BattleEffectOwner&>(*explosion).link_owner();
                             set_effect_origin(explosion, attack_kind, attack_index);
-                            explosion_position = get_skill_flight(missile)->end_position;
+                            explosion_position = missile->end_position;
                             explosion->position = explosion_position;
                             s32 shape_data = battle_copy_aligned(explosion_shape_data, explosion_shape_size);
                             bool has_explosion_failed = 1;
 
                             if (shape_data != 0 && explosion->load((void*)explosion_model_data, explosion_animation_data, shape_data, 1) & 0xFF)
                             {
-                                s32 explosion_slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, explosion, 1, 2);
+                                s32 explosion_slot = g_battle->app->effects->add(explosion, 1, 2);
 
                                 if (explosion_slot >= 0)
                                 {
                                     explosion->hit_mode = 2;
-                                    explosion->unk290 = 2;
-                                    explosion->unk294 = explosion_slot;
+                                    explosion->pool = 2;
+                                    explosion->slot = explosion_slot;
                                     has_explosion_failed = 0;
                                     explosion->power = 0x40;
                                     explosion->hit_interval = 16.0f;
-                                    add_attack_window((Battle3C8390Object2*)explosion, 4, 1.0f, 32.0f);
+                                    explosion->add_window(4, 1.0f, 32.0f);
 
-                                    if (allocate_sound_slots((Battle3B5AC0Object2*)&explosion->unk290, 1) != 0)
+                                    if (((BattleEffectOwner*)(&explosion->pool))->allocate_sound_slots(1) != 0)
                                     {
                                         s32 sound = play_sound_at_emitter(explosion->sound_emitter, 382, 0x7F);
                                         set_effect_sound(*explosion, 0, sound);
@@ -573,7 +565,7 @@ void BattleCannonShieldEffect::update()
                 {
                     if (burst_effect != 0)
                     {
-                        BattleClass15FA70* last_burst = new (411, D_3E2E40) BattleClass15FA70;
+                        BattleParticleBurst* last_burst = new (411, D_3E2E40) BattleParticleBurst;
 
                         if (last_burst != 0)
                         {
@@ -585,7 +577,7 @@ void BattleCannonShieldEffect::update()
                             last_burst->unk34 = 1;
                             last_burst->unk38 = 30.0f;
                             last_burst->unk3c = 25.0f;
-                            add_burst((Battle3CA3C0Object3*)burst_effect, (Battle3CA3C0Object*)last_burst);
+                            burst_effect->add_burst((BattleParticleBurst*)last_burst);
                         }
                     }
 
@@ -619,26 +611,21 @@ BattleCannonShieldEffect::~BattleCannonShieldEffect()
 
 /**
  * @brief Stop Cannon Shield: release the sounds and skip the shots that are left.
- * @param self Roger.
  */
-void stop_cannon_shield(BattleRogerActor* self)
+void BattleRogerActor::stop_cannon_shield()
 {
-    self->ability_active = 0;
-    void* sequencer = self->sequencer;
+    ability_active = 0;
+    BattleSequencer* sequencer = this->sequencer;
 
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
-        BattleCannonShieldEffect* effect = (BattleCannonShieldEffect*)self->ability_effect.object;
+        BattleCannonShieldEffect* effect = (BattleCannonShieldEffect*)ability_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->ability_effect.is_registered();
+            bool is_loaded = ability_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -652,7 +639,7 @@ void stop_cannon_shield(BattleRogerActor* self)
                     effect->trail_particles = 0;
                 }
 
-                BattleClass170350* bursts = effect->burst_effect;
+                BattleBurstEffect* bursts = effect->burst_effect;
 
                 if (bursts != 0)
                 {
@@ -661,14 +648,14 @@ void stop_cannon_shield(BattleRogerActor* self)
                 }
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            ability_effect.object = 0;
+            ability_effect.pool = -1;
+            ability_effect.slot = -1;
+            ability_effect.serial = -1;
         }
     }
     else
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 }

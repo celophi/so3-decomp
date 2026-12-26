@@ -12,7 +12,7 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_flight_object.h"
 #include "overlays/3253-00/enemies/giant_bat.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/enemies/flight_inlines.h"
 
@@ -20,17 +20,12 @@ class BattleActor;
 class BattleGeneralAttack;
 struct BattleIndexedData;
 class LibTransform;
-struct ResidentSoundEmitter;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct Obj27E060;
 
-struct Battle34FBC0Object5;
 struct Battle350230Object;
 struct Battle350230Object5;
-class Battle350230Object9;
-
 extern u8 D_3E54C0[];
 extern FieldVec4A D_3E54D0[];
 extern float D_3E54E0[];
@@ -86,7 +81,7 @@ public:
     virtual s32 func_slot50(s32 value0, s32 value1, s32 value2);
 
     u8 unk04[0x58];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     FieldVec4A unk60;
     FieldVec4A unk70;
     u8 unk80[0x50];
@@ -100,7 +95,7 @@ public:
     FieldVec4A unkf0;
     u8 unk100[0x74];
     s32 unk174;
-    Battle34FBC0Object5* unk178;
+    BattleBatActor* unk178;
     u8 unk17c[0x1C];
     s32 unk198;
     s32 unk19c;
@@ -120,16 +115,6 @@ public:
     u8 unk2d8[0x8];
     FieldVec4A unk2e0;
     FieldVec4A unk2f0;
-};
-
-struct Battle34FBC0Object5
-{
-    u8 unk00[0x56A];
-    u8 unk561;
-    u8 unk562[0x61D];
-    s32 unkb88;
-    u8 unkb8c[0x144];
-    u8 unkcc0[0x4];
 };
 
 class Battle34FBC0Object2
@@ -158,11 +143,6 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle34FBC0Object7
-{
-    FieldVec4A unk00;
-};
-
 struct Battle34FBC0Object8
 {
     FieldVec4A unk00;
@@ -182,9 +162,8 @@ struct Battle34FBC0Object6
  * @param direction Direction to fly in.
  * @param range Distance it flies.
  */
-void shoot_bat_sound_wave(Battle34FBC0Object5* self, Battle34FBC0Object6* record, Battle34FBC0Object7* position, Battle34FBC0Object8* direction, float range)
+void shoot_bat_sound_wave(BattleBatActor* self, Battle34FBC0Object6* record, FieldVec4A* position, Battle34FBC0Object8* direction, float range)
 {
-
     FieldVec4A start_scale;
     FieldVec4A scale_step;
     Battle34FBC0Object* new_wave = (Battle34FBC0Object*)new (347, D_3E7A78) BattleSoundWave;
@@ -192,10 +171,10 @@ void shoot_bat_sound_wave(Battle34FBC0Object5* self, Battle34FBC0Object6* record
 
     if (wave != 0)
     {
-        wave->unk174 = self->unkb88;
+        wave->unk174 = (s32)self->target;
         wave->unk178 = self;
         ((Battle34FBC0Object2*)&wave->unkd0)->func_slot2C();
-        s32 action = self->unk561;
+        s32 action = self->action;
         wave->unk198 = 1;
         wave->unk19c = action;
         wave->unk2b5 = 1;
@@ -204,8 +183,8 @@ void shoot_bat_sound_wave(Battle34FBC0Object5* self, Battle34FBC0Object6* record
         wave->unkd8 = 1;
         wave->unkdc = range;
         init_flight_homing((FlightHoming*)&wave->unk220, 0, 0, 0.0f);
-        wave->unk60 = position->unk00;
-        void* records = self->unkcc0;
+        wave->unk60 = (*position);
+        void* records = (u8*)&self->effect_records;
         wave->unkf0 = direction->unk00;
         wave->unk1e2 = 0;
         wave->unk220 = D_3E54D0[0];
@@ -227,7 +206,7 @@ void shoot_bat_sound_wave(Battle34FBC0Object5* self, Battle34FBC0Object6* record
 
         if (copied_shape_data != 0 && wave->func_slot50(battle_get_indexed_entry((BattleIndexedData*)records, record->unk00), copied_shape_data, 1) != 0)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), wave, 1, 2);
+            s32 slot = g_battle->app->effects->add(wave, 1, 2);
 
             if (slot >= 0)
             {
@@ -241,7 +220,7 @@ void shoot_bat_sound_wave(Battle34FBC0Object5* self, Battle34FBC0Object6* record
         {
             wave->func_slot10();
             wave = 0;
-            func_0013DAA0(0);
+            FlushCache(0);
         }
 
         if (wave == 0)
@@ -279,7 +258,7 @@ void BattleBatActor::update_skill_2()
     {
     case 0:
         this->attack.object =
-            ((BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E5520, 4, (Battle27BF90Object7*)&position,
+            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5520, 4, (Battle27BF90Object7*)&position,
                                                               (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f));
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -301,7 +280,7 @@ void BattleBatActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle350030Object6
@@ -361,13 +340,13 @@ void BattleBatActor::update_skill_1()
             start.w = 1.0f;
             lib_matrix_to_quaternion((FieldVec4B*)&rotation, (LibMatrix44Value*)((s32)sound_emitter + 0x90));
             func_004E7600(&rotation, &direction);
-            shoot_bat_sound_wave((Battle34FBC0Object5*)this, (Battle34FBC0Object6*)D_3E54C0, (Battle34FBC0Object7*)&start, &direction, 500.0f);
+            shoot_bat_sound_wave((BattleBatActor*)this, (Battle34FBC0Object6*)D_3E54C0, (FieldVec4A*)&start, &direction, 500.0f);
         }
 
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle350230Object5
@@ -381,7 +360,7 @@ struct Battle350230Object5
     s32 unka8;
     u8 unkac[0x144];
     u8 unk1f0[156];
-    ResidentSoundEmitter* unk28c;
+    LibTransform* unk28c;
     u8 unk290[0x2DA];
     u8 unk561;
     u8 unk562[0xE];
@@ -408,36 +387,6 @@ struct Battle350230Object2
     u8 unk00[0x2];
     u16 unk02;
     u16 unk04;
-};
-
-class Battle350230Object9
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual float func_slot38(s32 value0, s32 value1);
 };
 
 /**
@@ -491,7 +440,7 @@ void update_bat_dive(Battle350230Object5* self, s32 sound, s32 volume, s32 is_hi
                 }
             }
 
-            battle_actor_turn_to_actor((BattleActor*)self, self->unkb88, 0.05f);
+            ((BattleActor*)self)->turn_to_actor(self->unkb88, 0.05f);
             break;
         case 2:
             if (!(frame < dive_end))
@@ -504,7 +453,7 @@ void update_bat_dive(Battle350230Object5* self, s32 sound, s32 volume, s32 is_hi
             if (!(frame < rise_start))
             {
                 self->unk570 = step + 1;
-                self->unk2fa8 = (((Battle350230Object9*)g_battle->app->stage_holder->stage)->func_slot38((s32)self->unk60, 0) - self->unk6a4 - self->unk64) /
+                self->unk2fa8 = (((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)self->unk60), 0) - self->unk6a4 - self->unk64) /
                                 (rise_end - frame);
             }
 
@@ -541,20 +490,12 @@ void BattleBatActor::update_attack()
 {
     u8 action = this->action;
 
-    if (action != 0)
+    if (action == 0 || action == 6)
     {
-        if (action == 6)
-        {
-            goto block_3;
-        }
-    }
-    else
-    {
-    block_3:
         update_bat_dive((Battle350230Object5*)this, 0x20D, 0x7F, 1);
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -576,7 +517,7 @@ void BattleBatActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

@@ -7,62 +7,56 @@
 #include "overlays/3253-00/characters/battle_field.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/peppita.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
 
-class Battle2B2050Object;
 class BattleEffect;
 class LibTransform;
 
-struct BattlePartSet;
-
-struct Battle39EEB0Object;
 struct Battle3B5870Object;
 
 extern float D_3E1ED4[];
 extern u8 D_3E2790[];
-extern u8 D_3E2798[];
 extern u8 D_3E27A8[];
 
 /**
  * @brief Hit an actor. The step of the attack decides how far the actor is thrown.
- * @param self Fairy effect.
  * @param origin Position the hit comes from.
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_fairy_arts(BattleFairyArtsEffect* self, void* origin, void* point, void* hit_actor)
+void BattleFairyArtsEffect::hit_actor_with_fairy_arts(void* origin, void* point, void* hit_actor)
 {
-    BattleActor* owner = (BattleActor*)self->unk338;
-    owner->unk542_bits.overrides_silent_hit = 1;
+    BattleActor* owner = (BattleActor*)attacker;
+    owner->overrides_knockback_resistance = 1;
     owner->knockback_resistance = (void*)0x20;
-    s32 state = self->state;
+    s32 state = this->state;
 
     if (state == 9)
     {
-        owner->unk541_bits.touches_ground = 1;
-        owner->unk542_bits.silent_hit = 1;
+        owner->overrides_knockback = 1;
+        owner->overrides_down_chance = 1;
         owner->knockback_forward = 15.0f;
         owner->knockback_up = 25.0f;
-        owner->unk5c8 = 0xFF;
+        owner->down_chance = 0xFF;
     }
     else if (state == 3)
     {
-        owner->unk541_bits.touches_ground = 1;
-        owner->unk542_bits.silent_hit = 1;
+        owner->overrides_knockback = 1;
+        owner->overrides_down_chance = 1;
         owner->knockback_forward = 0.0f;
         owner->knockback_up = 45.0f;
-        owner->unk5c8 = 0xFF;
+        owner->down_chance = 0xFF;
     }
 
     check_attacker(owner, 504, (const char*)D_3E2790);
-    check_attack_number(self->attack_kind, 505, (const char*)D_3E2790);
-    check_attack_number(self->attack_index, 506, (const char*)D_3E2790);
-    battle_apply_attack_hit(owner, hit_actor, point, self->attack_kind, self->attack_index, origin, 0x100, 0, 0);
-    owner->unk541_bits.touches_ground = 0;
-    owner->unk542_bits.overrides_silent_hit = 0;
-    owner->unk542_bits.silent_hit = 0;
+    check_attack_number(attack_kind, 505, (const char*)D_3E2790);
+    check_attack_number(attack_index, 506, (const char*)D_3E2790);
+    battle_apply_attack_hit(owner, hit_actor, point, attack_kind, attack_index, origin, 0x100, 0, 0);
+    owner->overrides_knockback = 0;
+    owner->overrides_knockback_resistance = 0;
+    owner->overrides_down_chance = 0;
 }
 
 /** @brief Find the fairy in the model. */
@@ -73,9 +67,8 @@ void BattleFairyArtsEffect::on_model_created()
 
 /**
  * @brief Create the effect on the ground below the fairy.
- * @param self Fairy effect.
  */
-void create_fairy_arts_ring(BattleFairyArtsEffect* self)
+void BattleFairyArtsEffect::create_fairy_arts_ring()
 {
     FieldVec4A position;
 
@@ -85,14 +78,14 @@ void create_fairy_arts_ring(BattleFairyArtsEffect* self)
 
         if (ring != 0)
         {
-            LibTransform* transform = self->fairy_node;
+            LibTransform* transform = this->fairy_node;
 
             if (!transform->matrix_ready)
             {
                 transform->update_transform_matrix();
             }
 
-            LibTransform* fairy_node = self->fairy_node;
+            LibTransform* fairy_node = this->fairy_node;
             position.x = fairy_node->transform.m[0][3];
             position.y = fairy_node->transform.m[1][3];
             position.z = fairy_node->transform.m[2][3];
@@ -100,7 +93,7 @@ void create_fairy_arts_ring(BattleFairyArtsEffect* self)
             position.y = 0.0f;
             ring->set_translation_vector((LibVector4*)&position);
             ring->needs_placing = 1;
-            *(float*)&ring->radius = 5.0f;
+            ring->radius = 5.0f;
             ring->needs_placing = 1;
             ring->height = 7.0f;
             ring->color = 0x80000000;
@@ -109,17 +102,17 @@ void create_fairy_arts_ring(BattleFairyArtsEffect* self)
             ring->pulse_position = (u8)ring->ring_count - 1;
             bool is_registered = 0;
             ring->is_pulsing = 0;
-            ring->unk938 = 0;
+            ring->blend_mode = 0;
 
-            if (ring->owner_slot08() != 0)
+            if (ring->owner_slot08())
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, ring, 0, 2);
+                s32 slot = g_battle->app->effects->add(ring, 0, 2);
 
                 if (slot >= 0)
                 {
                     is_registered = 1;
-                    ring->unk290 = 2;
-                    ring->unk294 = slot;
+                    ring->pool = 2;
+                    ring->slot = slot;
                 }
             }
 
@@ -131,7 +124,7 @@ void create_fairy_arts_ring(BattleFairyArtsEffect* self)
             }
         }
 
-        self->ground_ring = ring;
+        ground_ring = ring;
 
         if (ring == 0)
         {
@@ -155,7 +148,7 @@ void BattleFairyArtsEffect::update()
     FieldVec4A hit_position3;
     FieldVec4A hit_position4;
 
-    if (has_missing_bits(g_battle->status->pause_flags, unk2a4) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
@@ -173,12 +166,12 @@ void BattleFairyArtsEffect::update()
     position.y = node2->transform.m[1][3];
     position.z = node2->transform.m[2][3];
     position.w = 1.0f;
-    battle_sample_ground_height(battle->app->stage_holder->stage, &position, (Battle265660Object3*)&ground);
+    battle->app->stage_holder->stage->sample_ground_height(&position, (Battle265660Object3*)&ground);
     position = this->position;
     position.y = ground;
     this->position = position;
-    func_003AD2A0((Battle3B2750Object11*)this);
-    update_effect_shape_lines((BattleEffectOwner*)&unk290);
+    BattleEffect::update();
+    ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
     u8 step = state;
     float time = timer;
 
@@ -192,7 +185,7 @@ void BattleFairyArtsEffect::update()
         else if (!(time < 70.0f))
         {
             state = 1;
-            create_fairy_arts_ring(this);
+            create_fairy_arts_ring();
         }
 
         break;
@@ -202,7 +195,7 @@ void BattleFairyArtsEffect::update()
             float level = 100.0f * (0.1f * (time - 70.0f));
             level = ee_min(level, 100.0f);
             BattleRangeCircleModel* effect = ground_ring;
-            *(float*)&effect->radius = level;
+            effect->radius = level;
             effect->needs_placing = 1;
         }
 
@@ -222,7 +215,7 @@ void BattleFairyArtsEffect::update()
         break;
     case 3:
         hit_position = this->position;
-        test_effect_hit((Battle3B5870Object*)&unk290, &hit_position, 0xF, 0x20);
+        test_effect_hit((Battle3B5870Object*)&pool, &hit_position, 0xF, 0x20);
 
         if (!(time < 110.0f))
         {
@@ -243,7 +236,7 @@ void BattleFairyArtsEffect::update()
             float level = 100.0f * (1.0f - 0.1f * (time - 112.0f));
             level = ee_max(level, 0.0f);
             BattleRangeCircleModel* effect = ground_ring;
-            *(float*)&effect->radius = level;
+            effect->radius = level;
             effect->needs_placing = 1;
         }
 
@@ -284,7 +277,7 @@ void BattleFairyArtsEffect::update()
                 hit_position2.y -= 120.0f;
             }
 
-            test_effect_hit((Battle3B5870Object*)&unk290, &hit_position2, 0xF, 4);
+            test_effect_hit((Battle3B5870Object*)&pool, &hit_position2, 0xF, 4);
         }
 
         break;
@@ -312,7 +305,7 @@ void BattleFairyArtsEffect::update()
                 hit_position3.y -= 50.0f;
             }
 
-            test_effect_hit((Battle3B5870Object*)&unk290, &hit_position3, 0xF, 8);
+            test_effect_hit((Battle3B5870Object*)&pool, &hit_position3, 0xF, 8);
         }
 
         break;
@@ -327,7 +320,7 @@ void BattleFairyArtsEffect::update()
     case 9:
         hit_position4 = this->position;
         hit_position4.y -= 150.0f;
-        test_effect_hit((Battle3B5870Object*)&unk290, &hit_position4, 0xF, 0x10);
+        test_effect_hit((Battle3B5870Object*)&pool, &hit_position4, 0xF, 0x10);
 
         if (!(time < 420.0f))
         {
@@ -339,7 +332,7 @@ void BattleFairyArtsEffect::update()
         if (!(time < 555.0f))
         {
             state = 11;
-            create_fairy_arts_ring(this);
+            create_fairy_arts_ring();
         }
 
         break;
@@ -349,7 +342,7 @@ void BattleFairyArtsEffect::update()
             float level = 150.0f * (0.1f * (time - 555.0f));
             level = ee_min(level, 150.0f);
             BattleRangeCircleModel* effect = ground_ring;
-            *(float*)&effect->radius = level;
+            effect->radius = level;
             effect->needs_placing = 1;
         }
 
@@ -372,7 +365,7 @@ void BattleFairyArtsEffect::update()
             float level = 150.0f * (1.0f - 0.1f * (time - 590.0f));
             level = ee_max(level, 0.0f);
             BattleRangeCircleModel* effect = ground_ring;
-            *(float*)&effect->radius = level;
+            effect->radius = level;
             effect->needs_placing = 1;
         }
 
@@ -400,7 +393,7 @@ void BattleFairyArtsEffect::update()
 
     if (is_canceled != 0)
     {
-        s32 kind = unk36d;
+        s32 kind = second_step;
 
         switch (kind)
         {
@@ -411,24 +404,24 @@ void BattleFairyArtsEffect::update()
 
             if (time >= D_3E1ED0[kind])
             {
-                if (unk36d == 0)
+                if (second_step == 0)
                 {
                     vu0_move_against_xyzw(&this->position, &this->position, &direction, 71.0f);
                 }
 
                 state = 10;
-                unk36d = 100;
+                second_step = 100;
                 skip_motion_movement(&part_set);
                 time = D_3E1ED4[(u8)kind];
                 battle_set_part_frame(&part_set, time);
-                time -= D_1B66B4;
+                time -= g_frame_ticks;
             }
 
             break;
         }
     }
 
-    time += D_1B66B4;
+    time += g_frame_ticks;
     timer = time;
 }
 
@@ -443,62 +436,35 @@ BattleFairyArtsEffect::~BattleFairyArtsEffect()
 
 /**
  * @brief Stop the ability and let the fairy leave at its next exit time.
- * @param self Peppita.
  */
-void stop_fairy_arts(BattlePeppitaActor* self)
+void BattlePeppitaActor::stop_fairy_arts()
 {
-    self->ability_active = 0;
-    void* sequencer = self->sequencer;
+    ability_active = 0;
+    BattleSequencer* sequencer = this->sequencer;
 
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
-        BattleFairyArtsEffect* effect = (BattleFairyArtsEffect*)self->ability_effect.object;
+        BattleFairyArtsEffect* effect = (BattleFairyArtsEffect*)ability_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->ability_effect.is_registered();
+            bool is_loaded = ability_effect.is_registered();
 
             if (is_loaded)
             {
-                s32 i = 0;
-                effect->is_canceled = 1;
-                sequencer = 0;
-            loop_6:
-
-                if (!!(effect->timer <= ((float*)D_3E1ED0)[(s32)sequencer]))
-                {
-                    effect->unk36d = i;
-                }
-                else
-                {
-                    i++;
-                    sequencer = (u8*)sequencer + 2;
-
-                    if (i >= 3)
-                    {
-                        effect->unk36d = 100;
-                    }
-                    else
-                    {
-                        goto loop_6;
-                    }
-                }
+                effect->cancel();
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            ability_effect.object = 0;
+            ability_effect.pool = -1;
+            ability_effect.slot = -1;
+            ability_effect.serial = -1;
         }
     }
     else
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 }

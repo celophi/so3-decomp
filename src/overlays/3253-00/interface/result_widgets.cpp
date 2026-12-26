@@ -19,11 +19,16 @@ void BattleImageLabel::update_widget()
     {
         Battle22F1F0Object* glyph = (Battle22F1F0Object*)D_3DD030[content];
         LibImageAnimation* image = animations;
-    loop_2:
-        u16 chunk = glyph->unk02;
 
-        if (chunk != 0)
+        while (true)
         {
+            u16 chunk = glyph->unk02;
+
+            if (chunk == 0)
+            {
+                break;
+            }
+
             image->set_display_chunk(chunk);
             float label_scale = this->scale;
             image_y = glyph->unk01;
@@ -34,7 +39,6 @@ void BattleImageLabel::update_widget()
             glyph++;
             image->in_front = 1;
             image++;
-            goto loop_2;
         }
 
         needs_redraw = 1;
@@ -260,7 +264,7 @@ void update_bonus_label(Battle22F720Object3* self)
         break;
     case 1:
         float drop = self->unk1d4 * static_cast<float>(g_field_runtime->rate);
-        func_0043AC10(self->unk20, self->unk40, self->unk44 - drop);
+        ((LibCallbackTransform*)self->unk20)->set_position(self->unk40, self->unk44 - drop);
         float speed = self->unk1d4 - 2.25f;
         self->unk1d4 = speed;
 
@@ -362,7 +366,7 @@ struct Battle22F9C0Object
  */
 bool init_bonus_label(Battle22F9C0Object* self, float x, float y, s32 depth, s32 number)
 {
-    lib_container_init((LibContainer*)self, 0, x, y, 9, 0.0f, depth);
+    lib_container_init((LibContainer*)self, x, y, 0, 9, 0.0f, depth);
     self->unk8e = 0x7FFB;
 
     if (!create_label(&self->unkf0, number == 0 ? 12 : 13, 0.0f, 0.0f))
@@ -372,7 +376,7 @@ bool init_bonus_label(Battle22F9C0Object* self, float x, float y, s32 depth, s32
 
     self->unkf0.blend_index = 12;
     self->unkf0.needs_redraw = 1;
-    func_00496760(self, &self->unkf0);
+    lib_container_attach_widget((LibContainer*)self, &self->unkf0);
 
     if (number > 0)
     {
@@ -385,7 +389,7 @@ bool init_bonus_label(Battle22F9C0Object* self, float x, float y, s32 depth, s32
         self->unk164.needs_redraw = 1;
         self->unk164.blend_index = 12;
         self->unk164.needs_redraw = 1;
-        func_00496760(self, &self->unk164);
+        lib_container_attach_widget((LibContainer*)self, &self->unk164);
     }
 
     self->unk1e8 = 0;

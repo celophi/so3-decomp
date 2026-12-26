@@ -211,7 +211,6 @@ static inline bool is_not(bool value)
 /** @brief Count the cooldowns down, free a command when its time is over, and slide the icons in and out. */
 void BattleCooldownIcons::update()
 {
-
     if (!(((Battle1FE6F0Object2*)g_battle)->unk68->unk02 & 0x29))
     {
         float frame_ticks = ((Battle1FE6F0Object2*)g_battle)->unk58;
@@ -272,8 +271,8 @@ void BattleCooldownIcons::update()
 
         if (is_closing != 0 && slide_x <= -450.0f)
         {
-            unkbe = 0;
-            func_004D7EB0(this);
+            is_packet_ready = 0;
+            resident_thread_wakeup(this);
             destroy();
             return;
         }
@@ -340,11 +339,11 @@ void BattleCooldownIcons::update()
     if (!(opacity <= 0.0f))
     {
         draw_cooldown_icons((Battle1FE120Object2*)this);
-        unkbe = 1;
+        is_packet_ready = 1;
         return;
     }
 
-    unkbe = 0;
+    is_packet_ready = 0;
 }
 
 struct Battle1FEB00Object2

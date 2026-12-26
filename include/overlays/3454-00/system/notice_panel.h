@@ -3,22 +3,22 @@
 
 #include "types.h"
 
-struct Battle1F8F80Owner;
-struct Battle1F9740Object5;
-struct Battle1F9DE0Object5;
+class BattleNoticePanel;
+class BattleNoticePanel;
+class BattleNoticePanel;
 
 /**
  * @brief Draw the background of the notice and the images of its header. Colors and images depend on the kind of the
  * notice.
  * @param self Notice panel.
  */
-void draw_notice_panel(Battle1F8F80Owner* self);
+void draw_notice_panel(BattleNoticePanel* self);
 
 /**
  * @brief Set the text, colors and size for the current line of a notice, and measure it.
  * @param self Notice panel.
  */
-void set_notice_line(Battle1F9740Object5* self);
+void set_notice_line(BattleNoticePanel* self);
 
 /**
  * @brief Take the next notice from the ring and list the lines it shows: a battle trophy, or name, HP, MP, elements
@@ -26,6 +26,6 @@ void set_notice_line(Battle1F9740Object5* self);
  * @param self Notice panel.
  * @return One when a notice was started, zero when there is none or the battle blocks it.
  */
-s32 start_next_notice(Battle1F9DE0Object5* self);
+s32 start_next_notice(BattleNoticePanel* self);
 
 #endif

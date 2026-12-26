@@ -1,14 +1,16 @@
 #include "overlays/3454-00/effects/guard_mark_effect.h"
 #include "overlays/3454-00/system/battle_setup.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/effects/multi_wave_object.h"
 #include "overlays/3454-00/skills/might_discharge_object.h"
 #include "overlays/3454-00/system/character_classes_create.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
+#include "overlays/3454-00/effects/change_clut_object.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_spark_settings.h"
 
 class BattleActor;
 struct BattleIndexedData;
@@ -17,177 +19,13 @@ struct BattleIndexedDataBlock;
 
 struct Battle3A9DD0Object13;
 class Battle3A9DD0Object3;
-class Battle3A9DD0Object4;
 class Battle3AA370Object;
 class Battle3AA370Object2;
-struct Battle3AA370Object4;
 union BattleQuaternionView;
 struct BattleVector4View;
 struct RecordF5C;
 
 extern u8 D_16EDF0[];
-
-class Battle3A9DD0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(FieldVec4A* value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual void func_slotC8();
-
-    virtual void func_slotCC();
-
-    virtual void func_slotD0();
-
-    virtual void func_slotD4();
-
-    virtual void func_slotD8();
-
-    virtual void func_slotDC();
-
-    virtual void func_slotE0();
-
-    virtual void func_slotE4();
-
-    virtual void func_slotE8();
-
-    virtual void func_slotEC();
-
-    virtual void func_slotF0();
-
-    virtual void func_slotF4();
-
-    virtual void func_slotF8();
-
-    virtual void func_slotFC();
-
-    virtual void func_slot100();
-
-    virtual void func_slot104();
-
-    virtual s32 func_slot108();
-
-    u8 unk04[0x81C];
-    s32 unk820;
-    s32 unk824;
-    s32 unk828;
-    s32 unk82c;
-    u8 unk830[0xE0];
-    FieldVec4A unk910;
-    u8 unk920[0x4];
-    s32 unk924;
-    u8 unk928[0x10];
-    s32 unk938;
-    s32 unk93c;
-    s32 unk940;
-    u8 unk944[0x2];
-    u8 unk946;
-    u8 unk947[0x10D];
-    s8 unka54;
-};
-
-struct Battle3A9DD0Object6
-{
-    u8 unk00[0x30];
-    FieldVec4A unk30;
-    FieldVec4A unk40;
-    Battle3A9DD0Object2* unk50;
-    Battle3A9DD0Object3* unk54;
-    Battle3A9DD0Object4* unk58;
-};
 
 struct Battle3A9DD0Object8
 {
@@ -204,44 +42,6 @@ struct Battle3A9DD0Object13
     u8 unk1bc;
 };
 
-struct Battle3A9DD0Object14
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    float unk20;
-    float unk24;
-    float unk28;
-    float unk2c;
-    float unk30;
-    float unk34;
-    float unk38;
-    u8 unk3c[0x44];
-    s32 unk80;
-    u8 unk84[0x4];
-    s32 unk88;
-    float unk8c;
-    float unk90;
-    s32 unk94;
-    u8 unk98[0x4];
-    float unk9c;
-    s32 unka0;
-    u8 unka4[0x4];
-    float unka8;
-    u8 unkac[0x8];
-    float unkb4;
-    float unkb8;
-    float unkbc;
-    float unkc0;
-    u8 unkc4[0xC];
-    s32 unkd0;
-    float unkd4;
-    u8 unkd8[0x4];
-    s32 unkdc;
-    s32 unke0;
-    float unke4;
-    u8 unke8[0x48];
-};
-
 class Battle3A9DD0Object3
 {
 public:
@@ -252,58 +52,9 @@ public:
 
     virtual void func_slot08(s32 value0);
 
-    virtual s32 func_slot0C(Battle3A9DD0Object14* params);
+    virtual s32 func_slot0C(BattleSparkSettings* params);
 
-    virtual void func_slot10(Battle3A9DD0Object14* params);
-};
-
-class Battle3A9DD0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0);
-
-    u8 unk04[0x21C];
-    float unk220;
-    float unk224;
-    float unk228;
-    float unk22c;
-    u8 unk230[16];
-    u8 unk240[16];
-    u8 unk250[16];
-    float unk260;
-    s32 unk264;
-    float unk268;
-    u8 unk26c[0x8];
-    s32 unk274;
-    float unk278;
-    float unk27c;
-    float unk280;
-    u8 unk284[0x4];
-    s8 unk288;
-    s8 unk289;
-    s8 unk28a;
-    u8 unk28b;
-    s8 unk28c;
-    s8 unk28d;
-    s8 unk28e;
-    s8 unk28f;
-    s8 unk290;
-    s8 unk291;
-    u8 unk292[0x2];
-    s32 unk294;
-    s32 unk298;
+    virtual void func_slot10(BattleSparkSettings* params);
 };
 
 struct Battle3A9DD0Object7
@@ -393,7 +144,7 @@ struct Battle3A9DD0Object4LayoutMade2 : Battle3A9DD0Object4LayoutInit2
     unk291 = 0;
     unk294 = 0;
     unk298 = 7;
-    func_0022ECA0(this, 3);
+    ((LibTransformOwner*)this)->set_type_id(3);
     set_identity_quaternion((BattleQuaternionView*)unk250);
     }
 };
@@ -416,61 +167,61 @@ static inline void construct_parts(Battle3A9DD0Object3Layout* parts)
  * @param self Guard mark that keeps the parts.
  * @return One, or zero when the waves could not be made.
  */
-s32 create_guard_mark_parts(Battle3A9DD0Object6* self)
+s32 create_guard_mark_parts(BattleCounterAuraMaker* self)
 {
-    Battle3A9DD0Object2* waves;
+    BattleMultiWaveModel* waves;
     bool is_added;
     Battle3A9DD0Object3* spark_emitter;
     s32 texture;
     Battle3A9DD0Object7 file_list;
     Battle3A9DD0Object8 layout;
-    texture = (int)g_battle->app->clut_changer->unk00->unk220;
-    waves = (Battle3A9DD0Object2*)func_00100AC0(0xA60, 0);
+    texture = g_battle->app->effect_textures->model->texture;
+    waves = (BattleMultiWaveModel*)operator new(0xA60, 0);
 
     if (waves != 0)
     {
-        waves = (Battle3A9DD0Object2*)(s32)func_003A1AD0((BattleEffectBody*)waves);
+        waves = (BattleMultiWaveModel*)(s32)func_003A1AD0((BattleEffectBody*)waves);
     }
 
     if (waves != 0)
     {
-        waves->unka54 = 0x20;
+        waves->segment_count = 0x20;
         is_added = false;
 
-        if (allocate_waves((Battle3A16D0Object3*)waves, 3) != 0)
+        if (waves->allocate_waves(3) != 0)
         {
-            waves->func_slot20(&self->unk30);
-            waves->unk910 = self->unk40;
-            waves->unk938 = 2;
-            waves->unk828 = 1;
-            waves->unk82c = 0x3E4CCCCD;
-            waves->unk924 = (int)g_battle->app->clut_changer->unk00->unk220;
+            waves->set_translation_vector((const LibVector4*)&self->position);
+            waves->facing = self->direction;
+            waves->blend_mode = 2;
+            waves->end_mode = 1;
+            waves->end_limit = 0.2f;
+            waves->texture = (void*)(g_battle->app->effect_textures->model->texture);
             set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
             func_00456D60(&layout, (void*)battle_get_indexed_entry((BattleIndexedData*)&file_list, 3));
             Battle3A9DD0Object13* layout_view = layout.unk04;
-            waves->unk93c = layout_view->unk1b0;
-            waves->unk940 = layout_view->unk1b4;
+            waves->uv_start = layout_view->unk1b0;
+            waves->uv_end = layout_view->unk1b4;
             waves->unk946 = layout_view->unk1bc;
 
-            if (waves->func_slot108() != 0)
+            if (waves->owner_slot08())
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, waves, 0, 2);
+                s32 slot = g_battle->app->effects->add(waves, 0, 2);
 
                 if (slot >= 0)
                 {
                     is_added = true;
-                    waves->unk820 = 2;
-                    waves->unk824 = slot;
-                    self->unk50 = waves;
+                    waves->pool = 2;
+                    waves->slot = slot;
+                    self->owner = (Battle3A89C0Actor*)waves;
                 }
             }
         }
 
         if (!is_added)
         {
-            waves->func_slot10();
+            waves->destroy();
             waves = 0;
-            func_00121FE0(0);
+            FlushCache(0);
         }
     }
 
@@ -479,48 +230,48 @@ s32 create_guard_mark_parts(Battle3A9DD0Object6* self)
         return 0;
     }
 
-    if ((spark_emitter = (Battle3A9DD0Object3*)func_00100AC0(0x10, 0)) != 0)
+    if ((spark_emitter = (Battle3A9DD0Object3*)operator new(0x10, 0)) != 0)
     {
         construct_parts((Battle3A9DD0Object3Layout*)spark_emitter);
     }
 
     if (spark_emitter != 0)
     {
-        Battle3A9DD0Object14 params;
+        BattleSparkSettings params;
         spark_emitter->func_slot10(&params);
-        params.unk00 = self->unk30;
-        params.unk8c = 30.0f;
-        params.unk90 = 15.0f;
-        params.unk9c = 20.0f;
-        params.unk94 = 3;
-        params.unk88 = 3;
-        params.unk80 = texture;
-        params.unka0 = 1;
-        params.unka8 = 0.5f;
+        params.position = self->position;
+        params.emission_rate = 30.0f;
+        params.offscreen_emission_rate = 15.0f;
+        params.start_radius = 20.0f;
+        params.primitive = 3;
+        params.emission_flags = 3;
+        params.image_file = texture;
+        params.image_index = 1;
+        params.velocity_spread = 0.5f;
         FieldVec4A speed;
         clear_vector((LibVector4*)&speed);
         speed.y = -0.5f;
-        params.unk30 = 250.0f;
-        params.unk34 = 250.0f;
-        params.unk38 = 250.0f;
-        params.unkb4 = -80.0f;
-        params.unkb8 = -120.0f;
-        params.unke4 = 0.7f;
-        params.unk20 = 192.0f;
-        params.unk24 = 128.0f;
-        params.unk28 = 48.0f;
-        params.unk2c = 128.0f;
-        params.unkd0 = 3;
-        params.unkd4 = 1.0f;
-        params.unke0 = 3;
-        params.unkbc = 0.6f;
-        params.unkc0 = 0.6f;
-        params.unkdc = 40;
-        params.unk10 = speed;
+        params.velocity.x = 250.0f;
+        params.velocity.y = 250.0f;
+        params.velocity.z = 250.0f;
+        params.alpha_speed = -80.0f;
+        params.alpha_acceleration = -120.0f;
+        params.gravity = 0.7f;
+        params.color.x = 192.0f;
+        params.color.y = 128.0f;
+        params.color.z = 48.0f;
+        params.color.w = 128.0f;
+        params.trail_kind = 3;
+        params.trail_step = 1.0f;
+        params.trail_length = 3;
+        params.width = 0.6f;
+        params.height = 0.6f;
+        params.spark_count = 40;
+        params.position_range = speed;
 
         if (spark_emitter->func_slot0C(&params) != 0)
         {
-            self->unk54 = spark_emitter;
+            self->target = (Battle3A89C0Actor*)spark_emitter;
         }
         else
         {
@@ -529,87 +280,37 @@ s32 create_guard_mark_parts(Battle3A9DD0Object6* self)
                 spark_emitter->func_slot08(1);
             }
 
-            func_00121FE0(0);
+            FlushCache(0);
         }
     }
 
-    Battle3A9DD0Object4* light = (Battle3A9DD0Object4*)new (0) Battle3A9DD0Object4LayoutMade2;
+    LibLight* light = (LibLight*)new (0) Battle3A9DD0Object4LayoutMade2;
 
     if (light != 0)
     {
-        self->unk58 = light;
-        light->func_slot20((s32)&self->unk30);
-        light->unk294 = 5;
-        light->unk28b = 2;
+        self->shot_count = (s32)light;
+        light->set_translation_vector((const LibVector4*)((s32)&self->position));
+        light->kind = 5;
+        light->set_falloff(2);
 
-        switch (light->unk28b)
-        {
-        case 0:
-        case 1:
-            light->unk280 = light->unk268 / light->unk27c;
-            break;
-        case 2:
-            float cutoff = light->unk27c;
-            float range = light->unk268;
-            light->unk280 = range * range / (cutoff * cutoff);
-            break;
-        }
+        light->color.x = 1.0f;
+        light->color.y = 1.0f;
+        light->color.z = 1.0f;
+        light->color.w = 1.0f;
+        light->set_range(250.0f);
 
-        light->unk220 = 1.0f;
-        light->unk224 = 1.0f;
-        light->unk228 = 1.0f;
-        light->unk22c = 1.0f;
-        light->unk268 = 250.0f;
-
-        switch (light->unk28b)
-        {
-        case 0:
-        case 1:
-            light->unk280 = light->unk268 / light->unk27c;
-            break;
-        case 2:
-            float cutoff2 = light->unk27c;
-            float range2 = light->unk268;
-            light->unk280 = range2 * range2 / (cutoff2 * cutoff2);
-            break;
-        }
-
-        light->unk298 = 3;
+        light->mask = 3;
         light->unk289 = 1;
         light->unk288 = 1;
         light->unk28e = 1;
-        light->unk28d = 1;
-        light->unk27c = 600.0f;
-
-        switch (light->unk28b)
-        {
-        case 0:
-        case 1:
-            light->unk280 = light->unk268 / light->unk27c;
-            break;
-        case 2:
-            float cutoff3 = light->unk27c;
-            float range3 = light->unk268;
-            light->unk280 = range3 * range3 / (cutoff3 * cutoff3);
-            break;
-        }
+        light->has_cutoff = 1;
+        light->set_cutoff_distance(600.0f);
 
         g_light_list->append_node(light, -1);
     }
 
     return 1;
 }
-
-struct Battle3AA370Object3
-{
-    s32 unk00;
-    u8 unk04[0x18];
-    Battle3AA370Object4* unk1c;
-    s32 unk20;
-    u8 unk24[0x30];
-    Battle3AA370Object* unk54;
-    Battle3AA370Object2* unk58;
-};
 
 struct Battle3AA370ObjectBase
 {
@@ -632,89 +333,29 @@ public:
     virtual void func_slot10();
 };
 
-struct Battle3AA370Object4
+/** @brief Destroy a guard mark with its sparks, light and sounds. */
+BattleGuardMark::~BattleGuardMark()
 {
-    s32 unk00[1];
-};
+    Battle3AA370Object* spark_emitter = unk54;
 
-/**
- * @brief Destroy a guard mark with its sparks, light and sounds.
- * @param self Guard mark to destroy.
- * @param flags Positive to also free the memory.
- * @return The guard mark.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_003AA370(Battle3AA370Object3* self, s16 flags)
-{
-    if (self != 0)
+    if (spark_emitter != 0)
     {
-        self->unk00 = (s32)D_16EDF0;
-        Battle3AA370Object* spark_emitter = self->unk54;
-
         if (spark_emitter != 0)
         {
-            if (spark_emitter != 0)
-            {
-                spark_emitter->func_slot08(1);
-            }
-
-            self->unk54 = 0;
-            FlushCache(0);
+            spark_emitter->func_slot08(1);
         }
 
-        Battle3AA370Object2* light = self->unk58;
-
-        if (light != 0)
-        {
-            light->func_slot10();
-            self->unk58 = 0;
-        }
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_15ED70;
-
-            if (self->unk1c != 0)
-            {
-                for (s32 i = 0; i < self->unk20; i++)
-                {
-                    s32 sound = self->unk1c->unk00[i];
-
-                    if (sound >= 0 && resident_sound_is_active(g_sound, sound) != 0)
-                    {
-                        resident_sound_stop(g_sound, sound, 0);
-                        self->unk1c->unk00[i] = -1;
-                    }
-                }
-
-                operator delete[](self->unk1c);
-                self->unk1c = 0;
-            }
-
-            if (self != 0)
-            {
-                self->unk00 = (s32)D_15BE60;
-                lib_object_detach_owner(self);
-
-                if (self != 0)
-                {
-                    self->unk00 = (s32)D_15BE50;
-
-                    if (self != 0)
-                    {
-                        self->unk00 = (s32)D_15BE40;
-                    }
-                }
-            }
-        }
-
-        if (flags > 0)
-        {
-            operator delete(self);
-        }
+        unk54 = 0;
+        FlushCache(0);
     }
 
-    return self;
+    Battle3AA370Object2* light = unk58;
+
+    if (light != 0)
+    {
+        light->func_slot10();
+        unk58 = 0;
+    }
 }
 
 struct Battle3AA510Object2
@@ -742,48 +383,26 @@ struct Battle3AA510Object2
     s8 unk60;
 };
 
-struct Battle3AA510Object
-{
-    FieldVec4A unk00;
-};
-
 /**
  * @brief Construct a guard mark in front of an actor, on the side where the hit came from.
- * @param self Guard mark to construct.
  * @param target Actor that was attacked.
  * @param hit_point Where the hit landed.
- * @return The guard mark.
  */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-s32 func_003AA510(Battle3AA510Object2* self, BattleActor* target, s32 hit_point)
+BattleGuardMark::BattleGuardMark(BattleActor* target, s32 hit_point)
 {
+    Battle3AA510Object2* self = (Battle3AA510Object2*)this;
     FieldVec4A direction;
     FieldVec4A center;
-    self->unk00 = (s32)D_15BE40;
-    self->unk00 = (s32)D_15BE50;
-    self->unk04 = 0;
-    self->unk08 = 0;
-    self->unk00 = (s32)D_15BE60;
-    self->unk0e = 0;
-    self->unk0f = 0;
-    self->unk10 = 0;
-    self->unk00 = (s32)D_15ED70;
-    self->unk14 = -1;
-    self->unk18 = -1;
-    self->unk1c = 0;
-    self->unk20 = 0;
-    self->unk25 = 0;
-    self->unk00 = (s32)D_16EDF0;
     float height = target->height;
     float radius = target->radius;
     float half_height = 0.5f * height;
     float distance = ee_max(half_height, radius);
     vu0_load_vf1((void*)hit_point);
-    Battle3AA510Object* target_position = (Battle3AA510Object*)&target->position;
-    center = target_position->unk00;
+    FieldVec4A* target_position = &target->position;
+    center = (*target_position);
     center.y -= half_height;
     vu0_subtract_from_vf1_xyz(&direction, &center);
-    func_004CF5E0(&direction);
+    lib_normalize_vector3((float*)&direction);
     vu0_load_vf1_direction_and_scale(&direction, 30.0f + distance);
     vu0_store_vf2_moved_along_vf1(self->unk30);
     vu0_store_opposite_vf1(self->unk40);
@@ -792,5 +411,4 @@ s32 func_003AA510(Battle3AA510Object2* self, BattleActor* target, s32 hit_point)
     self->unk50 = 0;
     self->unk54 = 0;
     self->unk58 = 0;
-    return (s32)self;
 }

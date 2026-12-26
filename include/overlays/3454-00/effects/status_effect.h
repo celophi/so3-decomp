@@ -5,20 +5,40 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_root_particle.h"
 #include "overlays/3454-00/effects/breath_object.h"
+#include "overlays/3454-00/battle_emitters.h"
 
 class Battle3BBBB0Object;
 class Battle3BCE80Object5;
 class BattleActor;
 struct Battle3BADF0Object3;
-struct Battle3BBDC0Object6;
-struct Battle3BBF90Object4;
-struct Battle3BBF90Object5;
+class BattleActor;
+class BattlePoisonEffect;
+class BattleActor;
 struct Battle3BC1D0Object7;
 struct Battle3BC5C0Object4;
 struct Battle3BCBE0Object2;
 struct Battle3BCBE0Object3;
-struct Battle3BD070Object2;
-struct Battle3BD070Object3;
+class BattleGroundDust;
+class FieldVec4A;
+struct Battle3BC680Object3;
+class Battle3BCA60Object;
+
+/** Stars that circle the head of a stunned actor, with vtable D_16FAD0 in main data. */
+class BattleStunEffect : public BattlePooledEffect
+{
+public:
+    virtual ~BattleStunEffect();
+
+    /** Keep the stars over the head of the stunned actor, and release the effect after they are gone. */
+    virtual void update();
+
+    /** Start the stars that circle over the head of a stunned actor. */
+    virtual s32 create();
+
+    Battle3BC680Object3* unk28;
+    Battle3BCA60Object* unk2c;
+    u8 unk30;
+};
 
 /** BattleBreathObject with vtable D_16F9C0 in main data. */
 class BattleFreezeEffect : public BattleBreathObject
@@ -45,7 +65,14 @@ public:
 
     virtual void update();
 
-    Battle3BBDC0Object6* actor;
+    /**
+     * @brief Start the bubbles on a poisoned actor, scaled to the size of the actor.
+     * @param actor Poisoned actor.
+     * @return One if the effect was started.
+     */
+    s32 start_poison_effect(BattleActor* actor);
+
+    BattleActor* actor;
     float emission_interval;
     float emission_time;
     float particle_scale;
@@ -86,6 +113,13 @@ public:
 
     virtual void update();
 
+    /**
+     * @brief Load the dust that is raised from the ground and set its color.
+     * @param color Color of the dust.
+     * @return Always one.
+     */
+    s32 start_ground_dust(FieldVec4A* color);
+
     Battle3BCE80Object5* bursts;
     u8 unk244[0xC];
 };
@@ -104,14 +138,6 @@ void shatter_freeze_effect(Battle3BADF0Object3* self);
 bool start_freeze_effect(Battle3BBBB0Object* self, BattleActor* actor);
 
 /**
- * @brief Start the bubbles on a poisoned actor, scaled to the size of the actor.
- * @param self Poison effect.
- * @param actor Poisoned actor.
- * @return One if the effect was started.
- */
-s32 start_poison_effect(Battle3BBF90Object4* self, Battle3BBF90Object5* actor);
-
-/**
  * @brief Start the sparks on a paralyzed actor, scaled to the size of the actor.
  * @param effect Paralysis effect.
  * @param actor Paralyzed actor.
@@ -126,13 +152,5 @@ s32 start_paralysis_effect(void* effect, void* actor);
 void end_stun_effect(Battle3BC5C0Object4* self);
 
 void func_003BCBE0(Battle3BCBE0Object2* self, Battle3BCBE0Object3* position, u8 size, float radius);
-
-/**
- * @brief Load the dust that is raised from the ground and set its color.
- * @param self Ground dust.
- * @param color Color of the dust.
- * @return Always one.
- */
-s32 start_ground_dust(Battle3BD070Object2* self, Battle3BD070Object3* color);
 
 #endif

@@ -4,7 +4,7 @@
 #include "types.h"
 
 struct Battle207100Owner;
-class BattleClass15C630;
+class BattleDistancePanel;
 
 /**
  * @brief Draw the distance panel: its background, its title and the word for the distance.
@@ -18,6 +18,6 @@ void draw_distance_panel(Battle207100Owner* self);
  * one of them is missing or down.
  * @param self Distance panel.
  */
-void update_distance_state(BattleClass15C630* self);
+void update_distance_state(BattleDistancePanel* self);
 
 #endif

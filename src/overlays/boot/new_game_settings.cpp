@@ -197,7 +197,7 @@ void BootNewGameSettings::place_girl()
     LibVector4 axis;
     LibVector4 offset;
     float angle = girl_angle;
-    lib_compute_sine_cosine_pair_degree9(&angles, angle);
+    lib_compute_sine_cosine_pair_degree9(angle, &angles);
     position.x = 300.0f * angles.z;
     position.z = 300.0f * angles.w;
     position.y = 0.0f;
@@ -463,7 +463,7 @@ void BootNewGameSettings::place_speakers()
         LibMatrix44Value matrix;
         FieldVec4B target;
         LibVector4 rotation;
-        lib_compute_sine_cosine_pair_degree9(&angles, i < 4 ? g_sound->speaker_angles[i] : HALF_PI);
+        lib_compute_sine_cosine_pair_degree9(i < 4 ? g_sound->speaker_angles[i] : HALF_PI, &angles);
         position.x = 250.0f * angles.z;
         position.z = 250.0f * angles.w;
         position.y = 0.0f;
@@ -1721,7 +1721,7 @@ void BootNewGameSettings::update()
             }
 
             voice_line = resident_sound_play_voice(g_sound, g_voice_lines[line],
-                                                   (ResidentSoundEmitter*)lib_find_transform_entry(girl_scene, g_root_node_name), 0, 0x7F, 0);
+                                                   (LibTransform*)lib_find_transform_entry(girl_scene, g_root_node_name), 0, 0x7F, 0);
         }
 
         if (button_pressed(input, settings->confirm_buttons))

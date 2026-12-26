@@ -203,15 +203,15 @@ segments:
         name: sound_effects
         linker_section: .rodata.00505750
         rodata_anchors:
-          - {function: func_0042F550__FP20ResidentSoundEmitteriii, table: 8, offset: 0x0, size: 0x2C}
-          - {function: func_0042F550__FP20ResidentSoundEmitteriii, table: 7, offset: 0x30, size: 0x2C}
-          - {function: func_0042F550__FP20ResidentSoundEmitteriii, table: 6, offset: 0x60, size: 0x2C}
-          - {function: func_0042F550__FP20ResidentSoundEmitteriii, table: 5, offset: 0x90, size: 0x2C}
-          - {function: func_0042F550__FP20ResidentSoundEmitteriii, table: 4, offset: 0xC0, size: 0x34}
-          - {function: func_0042F550__FP20ResidentSoundEmitteriii, table: 3, offset: 0x100, size: 0x2C}
-          - {function: func_0042F550__FP20ResidentSoundEmitteriii, table: 2, offset: 0x130, size: 0x2C}
-          - {function: func_0042F550__FP20ResidentSoundEmitteriii, table: 1, offset: 0x160, size: 0x50}
-          - {function: func_0042F550__FP20ResidentSoundEmitteriii, table: 0, offset: 0x1B0, size: 0x2C}
+          - {function: func_0042F550__FP12LibTransformiii, table: 8, offset: 0x0, size: 0x2C}
+          - {function: func_0042F550__FP12LibTransformiii, table: 7, offset: 0x30, size: 0x2C}
+          - {function: func_0042F550__FP12LibTransformiii, table: 6, offset: 0x60, size: 0x2C}
+          - {function: func_0042F550__FP12LibTransformiii, table: 5, offset: 0x90, size: 0x2C}
+          - {function: func_0042F550__FP12LibTransformiii, table: 4, offset: 0xC0, size: 0x34}
+          - {function: func_0042F550__FP12LibTransformiii, table: 3, offset: 0x100, size: 0x2C}
+          - {function: func_0042F550__FP12LibTransformiii, table: 2, offset: 0x130, size: 0x2C}
+          - {function: func_0042F550__FP12LibTransformiii, table: 1, offset: 0x160, size: 0x50}
+          - {function: func_0042F550__FP12LibTransformiii, table: 0, offset: 0x1B0, size: 0x2C}
         linker_section_order: .rodata
       - [0x11F0AC, rodatabin, rodata_0050592C]
       - start: 0x11F0C0

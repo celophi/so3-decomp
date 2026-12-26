@@ -6,7 +6,7 @@
 struct Battle1FBD50Owner;
 struct Battle1FD660Object2;
 struct Battle1FDF60Object;
-struct BattleData_18_98;
+struct BattleHitCounter;
 
 /**
  * @brief Draw the panel, the word behind the number, the digits and their enlarged, fading copies.
@@ -33,6 +33,6 @@ void add_combo_hits(Battle1FDF60Object* self, s32 count);
  * @param self Hit counter.
  * @param count Hits to add.
  */
-void add_hits(BattleData_18_98* self, s32 count);
+void add_hits(BattleHitCounter* self, s32 count);
 
 #endif

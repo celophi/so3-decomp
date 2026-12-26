@@ -20,10 +20,12 @@ public:
 
     u8 unk220[0x4];
     void* palettes;
-    u8 unk228[0x318];
+    void* unk228[3];
+    void* unk234[3];
+    u8 unk240[0x300];
     BattleGutsGuardScene unk540;
     Battle3A6800Effect* fragments;
-    u8 unk5f4[0x4];
+    float unk5f4;
     s8 is_shown;
     u8 unk5f9[0x7];
 };

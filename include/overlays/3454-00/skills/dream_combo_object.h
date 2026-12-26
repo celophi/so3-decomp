@@ -7,9 +7,9 @@
 
 class BattleObject;
 class BattlePeppitaActor;
-struct Battle2BDF60Object4;
-struct Battle2BE170Object;
-struct Battle2BE290Object3;
+class BattleDreamComboEffect;
+class BattleDreamComboEffect;
+class BattleDreamComboEffect;
 struct Battle2BE8D0Object;
 
 /** Battle object with vtable D_15FFD0 in main data. */
@@ -18,11 +18,11 @@ class BattleDreamComboEffect : public BattleEffect
 public:
     BattleDreamComboEffect()
     {
-        unk36d = 0;
+        second_step = 0;
         has_tested_hit = 0;
-        unk470[0] = 0;
-        unk470[1] = 0;
-        unk470[2] = 0;
+        lights[0] = 0;
+        lights[1] = 0;
+        lights[2] = 0;
         hit_interval = 20.0f;
     }
 
@@ -38,11 +38,24 @@ public:
 
     virtual void on_no_hit();
 
+    /**
+     * @brief Create the impact of a strike. It can hit others too, but not the actor that was hit already.
+     * @param position Position of the impact.
+     * @param hit_actor Actor that was hit already, or null.
+     */
+    void create_dream_combo_impact(void* position, void* hit_actor);
+
+    /**
+     * @brief Show the impact on the ground for the steps that strike it, when the hit test found nothing.
+     * @param position Position of the strike.
+     */
+    void miss_with_dream_combo(void* position);
+
     s32 holder;
     s32 impact_model_data;
     s32 impact_animation_data;
     void* hit_node;
-    BattleObject* unk470[3];
+    BattleObject* lights[3];
     u8 unk47c[0x4];
     FieldVec4A throw_angles;
     FieldVec4A throw_position;
@@ -58,7 +71,7 @@ public:
  *
  * @param self Combo effect.
  */
-void attach_dream_combo(Battle2BDF60Object4* self);
+void attach_dream_combo(BattleDreamComboEffect* self);
 
 /**
  * @brief Start one strike of the combo: set its frame and turn the effect to the target.
@@ -66,22 +79,8 @@ void attach_dream_combo(Battle2BDF60Object4* self);
  * @param step Number of the strike.
  * @param frame Frame of the motion to go on at.
  */
-void start_dream_combo_step(Battle2BE170Object* self, u8 step, float frame);
-
-/**
- * @brief Create the impact of a strike. It can hit others too, but not the actor that was hit already.
- * @param self Combo effect.
- * @param position Position of the impact.
- * @param hit_actor Actor that was hit already, or null.
- */
-void create_dream_combo_impact(Battle2BE290Object3* self, void* position, void* hit_actor);
+void start_dream_combo_step(BattleDreamComboEffect* self, u8 step, float frame);
 
 void* func_002BE8D0(Battle2BE8D0Object* self);
-
-/**
- * @brief Stop the ability and throw its weapon away.
- * @param self Peppita.
- */
-void stop_dream_combo(BattlePeppitaActor* self);
 
 #endif

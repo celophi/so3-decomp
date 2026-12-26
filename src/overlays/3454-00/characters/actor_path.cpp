@@ -8,6 +8,10 @@
 #include "overlays/3454-00/characters/battle_field.h"
 #include "overlays/3454-00/characters/character_element.h"
 
+struct Battle271330Object10;
+struct Battle2716B0Object;
+class Battle2716B0Object6;
+
 struct Battle271330Object7
 {
     float x;
@@ -40,18 +44,6 @@ struct Battle271330Object6
     FieldVec4A unk00;
 };
 
-struct Battle271330Object2
-{
-    u8 unk00[0x78];
-    Battle271330Object3* unk78[1];
-};
-
-struct Battle271330Object3
-{
-    u8 unk00[0x294];
-    u8 unk294[1];
-};
-
 struct Battle271330Object4
 {
     u8 unk00[0x4];
@@ -79,9 +71,9 @@ struct Battle271330Object10
  * @param battle Battle.
  * @return Actor list.
  */
-static inline Battle271330Object2* get_manager(BattleState* battle)
+static inline BattleCharacterManager* get_manager(BattleState* battle)
 {
-    return (Battle271330Object2*)battle->app->characters;
+    return (BattleCharacterManager*)battle->app->characters;
 }
 
 /**
@@ -97,8 +89,8 @@ s32 test_path_segment(Battle271330Object5* self, Battle271330Object6* start, Bat
 {
     bool hit;
     s32 i;
-    Battle271330Object3* actor;
-    Battle271330Object2* characters;
+    BattleActor* actor;
+    BattleCharacterManager* characters;
     float radius = end->radius;
     float x = end->x;
 
@@ -132,22 +124,22 @@ s32 test_path_segment(Battle271330Object5* self, Battle271330Object6* start, Bat
         return 2;
     }
 
-    D_1B6288 = 0x12;
+    g_shape_test_mask = 0x12;
     g_ground_test_radius = radius;
-    D_1B628C = 0xFF;
-    hit = func_0045BD20(self->unk18, start, end);
+    g_second_shape_test_mask = 0xFF;
+    hit = collision_hits_segment(self->unk18, start, end);
 
     if (!hit)
     {
-        D_1B6288 = 0xFF;
-        D_1B628C = 0xFF;
+        g_shape_test_mask = 0xFF;
+        g_second_shape_test_mask = 0xFF;
         characters = get_manager(g_battle);
 
         for (i = 0; i < 0xB; i++)
         {
-            actor = characters->unk78[i];
+            actor = (BattleActor*)characters->actors[i];
 
-            if (actor != 0 && !battle_actor_is_down((BattleActor*)actor) && (s32)actor != self->unk20 && func_0045BD20(actor->unk294, start, end))
+            if (actor != 0 && !((BattleActor*)actor)->is_down() && (s32)actor != self->unk20 && collision_hits_segment(&actor->ground_shape, start, end))
             {
                 hit = true;
                 break;
@@ -166,7 +158,7 @@ s32 test_path_segment(Battle271330Object5* self, Battle271330Object6* start, Bat
     if (hit)
     {
         self->unk04 = 0;
-        Battle271330Object4* entry = (Battle271330Object4*)&D_50CB30;
+        Battle271330Object4* entry = (Battle271330Object4*)&g_last_shape_test;
         self->unk1c = entry->unk0c;
         void* matrix = (void*)(entry->unk14 + 0x150);
         void* position = (void*)(self->unk1c + 0x10);
@@ -214,7 +206,7 @@ s32 test_path_point(Battle2715C0Object2* self, void* sphere)
     {
         void* actor = slots->actors[0];
 
-        if (actor != 0 && !battle_actor_is_down((BattleActor*)actor) && (s32)actor != self->unk20 &&
+        if (actor != 0 && !((BattleActor*)actor)->is_down() && (s32)actor != self->unk20 &&
             collision_hits_sphere(((Battle2715C0Object*)actor)->unk294, (LibVector4*)sphere, D_50CAF0, 1.0f) != 0)
         {
             return 1;
@@ -312,7 +304,7 @@ void step_path(Battle2716B0Object2* self)
 
     if (self->unk00->func_slot08(&position) != 0)
     {
-        func_0045DCC0(&wall);
+        shape_hit_contact_points((LibVector4*)&wall);
 
         float depth = vector_distance(&position, &wall.unk00) - self->unk04;
 
@@ -323,7 +315,7 @@ void step_path(Battle2716B0Object2* self)
             away.x = wall.unk00.x - position.x;
             away.y = 0.0f;
             away.z = wall.unk00.z - position.z;
-            func_004CF5E0(&away);
+            lib_normalize_vector3((float*)&away);
             push.x = 5.0f * (away.x * depth);
             push.y = 0.0f;
             push.z = 5.0f * (away.z * depth);
@@ -430,7 +422,7 @@ void step_path(Battle2716B0Object2* self)
             FieldVec4A direction;
             FieldVec4A contact;
 
-            func_004CC1A0(&direction, self->unk08 + turn);
+            lib_compute_sine_cosine_pair(self->unk08 + turn, (LibVector4*)&direction);
 
             float length = self->unk14 * step;
 
@@ -476,7 +468,7 @@ void step_path(Battle2716B0Object2* self)
         FieldVec4A direction;
         FieldVec4A contact;
 
-        func_004CC1A0(&direction, self->unk08 + self->unk0c);
+        lib_compute_sine_cosine_pair(self->unk08 + self->unk0c, (LibVector4*)&direction);
 
         float length = self->unk14 * step;
 
@@ -574,7 +566,7 @@ void step_path(Battle2716B0Object2* self)
 
     FieldVec4A direction;
 
-    func_004CC1A0(&direction, self->unk08 + self->unk0c);
+    lib_compute_sine_cosine_pair(self->unk08 + self->unk0c, (LibVector4*)&direction);
 
     float rate = 1.0f / g_frame_seconds;
 
@@ -618,11 +610,11 @@ s32 follow_path_points(Battle271FE0Object* self, void* velocity, float speed, fl
     self->unk2c = climb_speed;
     self->unk30 = (s32)velocity;
 
-    if (g_battle->unk2c_bits.bit3 == 0)
+    if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
     {
-        g_battle->unk2c_bits.bit3 = 1;
+        g_battle->unk2c_bits.is_scratchpad_in_use = 1;
         step_path_on_scratchpad(self);
-        g_battle->unk2c_bits.bit3 = 0;
+        g_battle->unk2c_bits.is_scratchpad_in_use = 0;
     }
     else
     {
@@ -662,79 +654,26 @@ void* destroy_actor_path(Battle272070Object* self, s16 should_free)
 
 /**
  * @brief Keep the actors on the stage while the battle runs.
- * @param self Object that watches over the actors.
  */
-void update_actor_limits(BattleModelObject* self)
+void BattleActorLimits::update()
 {
     if (g_battle->status->phase == 4)
     {
-        keep_actors_on_stage(self->unk14);
+        keep_actors_on_stage(characters);
     }
 }
 
-struct Battle272100Object
+/** @brief Construct the object that keeps the actors on the stage. */
+BattleActorLimits::BattleActorLimits()
 {
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    u8 unk0c[0x2];
-    s8 unk0e;
-    s8 unk0f;
-    s32 unk10;
-    u8 unk14[0x4];
-    s32 unk18;
-};
-
-/**
- * @brief Construct the object that keeps the actors on the stage.
- * @param self Object to construct.
- * @return The object.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* construct_actor_limits(Battle272100Object* self)
-{
-    self->unk00 = (s32)D_15BE40;
-    self->unk00 = (s32)D_15BE50;
-    self->unk04 = 0;
-    self->unk08 = 0;
-    self->unk00 = (s32)D_15BE60;
-    self->unk0e = 0;
-    self->unk0f = 0;
-    self->unk10 = 0;
-    self->unk00 = (s32)D_15F640;
-    self->unk18 = 5;
-    return self;
+    list_kind = 5;
 }
-
-struct Battle272160Object
-{
-    u8 unk00[0x78];
-    BattleActor* unk78[1];
-};
-
-class Battle272160Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* object0);
-};
 
 /**
  * @brief Move actors back that have left the stage or fallen through the ground.
  * @param self Character manager.
  */
-void keep_actors_on_stage(Battle272160Object* self)
+void keep_actors_on_stage(BattleCharacterManager* self)
 {
     float ground_height;
     FieldVec4A position;
@@ -744,18 +683,18 @@ void keep_actors_on_stage(Battle272160Object* self)
     if (holder != 0 && !(g_battle->status->pause_flags & 0x3B))
     {
         BattleStage* stage = holder->stage;
-        Battle272160Object* manager = self;
+        BattleCharacterManager* manager = self;
 
         if (stage != 0)
         {
             for (s32 i = 0; i < 0xB; i++)
             {
-                BattleActor* actor = manager->unk78[i];
+                BattleActor* actor = manager->actors[i];
 
                 if (actor != 0 && !is_out_of_battle((const BattleObjectB84*)actor))
                 {
                     position = actor->position;
-                    float min_x = stage->unk1b4;
+                    float min_x = stage->min_x;
 
                     if (position.x <= min_x)
                     {
@@ -763,7 +702,7 @@ void keep_actors_on_stage(Battle272160Object* self)
                     }
                     else
                     {
-                        float max_x = stage->unk1b8;
+                        float max_x = stage->max_x;
 
                         if (!(position.x < max_x))
                         {
@@ -771,7 +710,7 @@ void keep_actors_on_stage(Battle272160Object* self)
                         }
                     }
 
-                    float min_z = stage->unk1bc;
+                    float min_z = stage->min_z;
                     float z = position.z;
 
                     if (z <= min_z)
@@ -780,7 +719,7 @@ void keep_actors_on_stage(Battle272160Object* self)
                     }
                     else
                     {
-                        float max_z = stage->unk1c0;
+                        float max_z = stage->max_z;
 
                         if (!(z < max_z))
                         {
@@ -795,7 +734,7 @@ void keep_actors_on_stage(Battle272160Object* self)
                     if (!(y < 200.0f + g_battle->ground_max_y) || y <= -4200.0f)
                     {
                         ground_height = 0.0f;
-                        battle_sample_ground_height((BattleStage*)(Battle265660Object2*)stage, &position, (Battle265660Object3*)&ground_height);
+                        ((BattleStage*)stage)->sample_ground_height(&position, (Battle265660Object3*)&ground_height);
                         position.y = ground_height;
                         actor->position = position;
                         clear_vector((LibVector4*)&no_velocity);
@@ -803,7 +742,7 @@ void keep_actors_on_stage(Battle272160Object* self)
                         actor->velocity = no_velocity;
                     }
 
-                    ((Battle272160Object3*)actor->sound_emitter)->func_slot20(&actor->position);
+                    actor->sound_emitter->set_translation_vector((const LibVector4*)&actor->position);
                 }
             }
         }

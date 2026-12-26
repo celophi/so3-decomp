@@ -7,12 +7,11 @@
 
 class BattleBlairActor;
 class BattleGeneralAttack;
-struct Battle360570Object;
+class FieldVec4A;
 struct Battle360650Object3;
-struct Battle360650Object4;
+class FieldVec4A;
 struct Battle360650Object5;
-struct Battle360650Object6;
-
+class FieldVec4A;
 /** Battle object with vtable D_164C80 in main data. */
 class BattleBlairActor : public BattleEnemyActor
 {
@@ -35,6 +34,17 @@ public:
 
     virtual void update_special_attack_1();
 
+    /**
+     * @brief Shoot the wave of attack 6.
+     * @param records Records of the shot.
+     * @param position Place to start from.
+     * @param direction Direction to fly in.
+     * @param handle Receives the effect slot and the shot, or null.
+     * @param range Distance it flies.
+     * @return Shot, or null if it could not be created.
+     */
+    void* shoot_blair_wave(Battle360650Object3* records, FieldVec4A* position, Battle360650Object5* direction, FieldVec4A* handle, float range);
+
     s32 variant;
     BattleObjectRef<BattleGeneralAttack> attack;
     u8 unk2fa4[0xC];
@@ -49,18 +59,6 @@ public:
  * @param start_size Size at the start.
  * @param end_radius Size at the end.
  */
-void create_blair_ripple(void* unused, Battle360570Object* position, float inner_height, float outer_height, float start_size, float end_radius);
-
-/**
- * @brief Shoot the wave of attack 6.
- * @param self Enemy that acts.
- * @param records Records of the shot.
- * @param position Place to start from.
- * @param direction Direction to fly in.
- * @param handle Receives the effect slot and the shot, or null.
- * @param range Distance it flies.
- * @return Shot, or null if it could not be created.
- */
-void* shoot_blair_wave(BattleBlairActor* self, Battle360650Object3* records, Battle360650Object4* position, Battle360650Object5* direction, Battle360650Object6* handle, float range);
+void create_blair_ripple(void* unused, FieldVec4A* position, float inner_height, float outer_height, float start_size, float end_radius);
 
 #endif

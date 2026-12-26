@@ -1391,7 +1391,6 @@ void LibLinkNodeArray::update()
                             }
                             else
                             {
-
                                 if (shape->test_scaled_contact(&capsule, &link->unk10, &direction, &first, &second))
                                 {
                                     moved = 1;
@@ -1458,7 +1457,6 @@ void LibLinkNodeArray::update()
                             }
                             else
                             {
-
                                 if (shape->test_contact(&capsule, &direction, &first, &second))
                                 {
                                     moved = 1;

@@ -56,6 +56,7 @@ struct Battle252100Object6
 s32 level_up_character(s32 unused, void* record, void* equipment, Battle252100Object2* level_gain, Battle252100Object3* sp_gain, Battle252100Object4* cp_gain,
                        Battle252100Object5* learned_abilities, Battle252100Object6* learned_count)
 {
+    // TODO: My guess is something was done to the pointer here; without it the registers come out differently.
     learned_abilities = learned_abilities;
     Battle252100Object* report = (Battle252100Object*)operator new(0x508, 0);
 
@@ -74,37 +75,47 @@ s32 level_up_character(s32 unused, void* record, void* equipment, Battle252100Ob
     s32 count = 0;
     sp_gain->unk00 = report->unk500;
     cp_gain->unk00 = report->unk504;
-loop_6:
-    s32 battle_skill = func_004005C0(report, record, equipment);
 
-    if (battle_skill != 0 && count < 90)
+    while (true)
     {
+        s32 battle_skill = func_004005C0(report, record, equipment);
+
+        if (battle_skill == 0 || count >= 90)
+        {
+            break;
+        }
+
         learned_abilities->unk00 = battle_skill;
         count++;
         learned_abilities++;
-        goto loop_6;
     }
 
-loop_9:
-    s32 symbology = func_00400350(report, record, equipment);
-
-    if (symbology != 0 && count < 90)
+    while (true)
     {
+        s32 symbology = func_00400350(report, record, equipment);
+
+        if (symbology == 0 || count >= 90)
+        {
+            break;
+        }
+
         learned_abilities->unk00 = symbology;
         count++;
         learned_abilities++;
-        goto loop_9;
     }
 
-loop_12:
-    s32 tactical_skill = func_003FFF10(report, record, equipment);
-
-    if (tactical_skill != 0 && count < 90)
+    while (true)
     {
+        s32 tactical_skill = func_003FFF10(report, record, equipment);
+
+        if (tactical_skill == 0 || count >= 90)
+        {
+            break;
+        }
+
         count++;
         learned_abilities->unk00 = -tactical_skill;
         learned_abilities++;
-        goto loop_12;
     }
 
     learned_count->unk00 = count;

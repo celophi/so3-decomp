@@ -5,9 +5,10 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
+extern float D_3E0540[];
+
 class BattleFairyArtsEffect;
 class BattlePeppitaActor;
-struct Battle2BCCD0Object;
 struct Battle2BD950Object;
 
 /** Battle object with vtable D_15FF60 in main data. */
@@ -21,6 +22,25 @@ public:
         is_canceled = 0;
     }
 
+    /** @brief Cancel the attack. It leaves at the next of three exit times, or runs on to its end if all have passed. */
+    void cancel()
+    {
+        is_canceled = 1;
+
+        for (s32 i = 0; i < 3; i++)
+        {
+            s32 row = i * 2;
+
+            if (!!(timer <= D_3E0540[row]))
+            {
+                second_step = i;
+                return;
+            }
+        }
+
+        second_step = 100;
+    }
+
     virtual ~BattleFairyArtsEffect();
 
     virtual void update();
@@ -28,6 +48,20 @@ public:
     virtual void on_model_created();
 
     virtual void on_hit_actor();
+
+    /** @brief Cancel the attack. It leaves at the next of three exit times, or runs on to its end if all have passed. */
+    void cancel_fairy_arts();
+
+    /** @brief Create the effect on the ground below the fairy. */
+    void create_fairy_arts_ring();
+
+    /**
+     * @brief Hit an actor. The step of the attack decides how far the actor is thrown.
+     * @param origin Position the hit comes from.
+     * @param point Position of the contact.
+     * @param hit_actor Actor that was hit.
+     */
+    void hit_actor_with_fairy_arts(void* origin, void* point, void* hit_actor);
 
     void* fairy_node;
     BattleEffect* ground_ring;
@@ -37,24 +71,6 @@ public:
     u8 unk471[0xF];
 };
 
-/**
- * @brief Cancel the attack. It leaves at the next of three exit times, or runs on to its end if all have passed.
- * @param self Fairy effect.
- */
-void cancel_fairy_arts(Battle2BCCD0Object* self);
-
-/**
- * @brief Create the effect on the ground below the fairy.
- * @param self Fairy effect.
- */
-void create_fairy_arts_ring(BattleFairyArtsEffect* self);
-
 void* func_002BD950(Battle2BD950Object* self);
-
-/**
- * @brief Stop the ability and let the fairy leave at its next exit time.
- * @param self Peppita.
- */
-void stop_fairy_arts(BattlePeppitaActor* self);
 
 #endif

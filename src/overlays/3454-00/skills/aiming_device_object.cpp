@@ -11,7 +11,7 @@
 void BattleAimingDeviceEffect::on_model_created()
 {
     void* model_scene = model;
-    beam_model = (Battle2B7820Object12*)func_00473940(model_scene, (const char*)D_3E0BB0);
+    beam_model = (LibTransform*)lib_find_renderable_entry((LibEntryManager*)model_scene, (const char*)D_3E0BB0);
     beam_start_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model_scene, (char*)D_3E0BC0);
     beam_end_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model_scene, (char*)D_3E0BD0);
 }
@@ -30,7 +30,7 @@ void BattleAimingDeviceEffect::update()
     Battle2D5020Object3 hit;
     FieldVec4A beam_scale;
 
-    if (has_missing_bits(g_battle->status->pause_flags, unk2a4) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
@@ -61,9 +61,9 @@ void BattleAimingDeviceEffect::update()
     vu0_load_bounds_vf1_vf2(&beam_end, &beam_start);
     vu0_link_subtract_start();
     vu0_store_grid_frame_vector(out);
-    func_004CF5E0(&direction);
+    lib_normalize_vector3((float*)&direction);
     float max_length = this->max_length;
-    float length = cast_battle_ray(&beam_start, &direction, &hit, 1, unk338, 1, max_length, 150.0f);
+    float length = cast_battle_ray(&beam_start, &direction, &hit, 1, attacker, 1, max_length, 150.0f);
 
     if (length < 0.0f)
     {
@@ -74,8 +74,8 @@ void BattleAimingDeviceEffect::update()
     beam_scale.y = 1.0f;
     beam_scale.z = 1.0f;
     beam_scale.w = 1.0f;
-    (beam_model)->func_slot44((s32)&beam_scale);
-    func_003B2750((Battle3B2750Object11*)this);
+    (beam_model)->set_scale_vector((const LibVector4*)((s32)&beam_scale));
+    BattleEffect::update();
 }
 
 /**

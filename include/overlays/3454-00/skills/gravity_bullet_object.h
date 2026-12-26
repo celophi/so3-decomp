@@ -3,12 +3,12 @@
 
 #include "types.h"
 
-struct Battle2D8E80Object4;
+class BattleGravityBulletEffect;
 
 /**
  * @brief Show two spreading rings where the gravity bullet starts, turned in the direction of its flight.
  * @param bullet Gravity bullet.
  */
-void create_gravity_bullet_rings(Battle2D8E80Object4* bullet);
+void create_gravity_bullet_rings(BattleGravityBulletEffect* bullet);
 
 #endif

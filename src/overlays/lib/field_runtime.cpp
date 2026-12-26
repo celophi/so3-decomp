@@ -412,20 +412,20 @@ static inline LibManagedResourceSlot* find_free_resource_slot(void* manager)
 
 /**
  * @brief Put resource data that's already in memory into a free resource slot.
- * @param manager Owner of the sixteen resource slots.
+ * @param runtime Owner of the sixteen resource slots.
  * @param data Resource data.
  * @return The slot's identifier, or zero when no slot is free.
  */
-u16 func_004654A0(void* manager, void* data)
+s32 lib_bind_resource_slot(FieldRuntime* runtime, void* data)
 {
-    LibManagedResourceSlot* slot = find_free_resource_slot(manager);
+    LibManagedResourceSlot* slot = find_free_resource_slot(runtime);
 
     if (!slot)
     {
         return 0;
     }
 
-    func_00465610(manager, slot, data, 0);
+    func_00465610(runtime, slot, data, 0);
     FlushCache(0);
     return slot->identifier;
 }
@@ -1329,7 +1329,7 @@ s32 LibTextLinesContainer::init(float x, float y, float width, float height, s32
 
     show_marker = marker;
     show_markers = markers;
-    lib_container_init(this, 3, x, y, 0, 0.0f, 0);
+    lib_container_init(this, x, y, 3, 0, 0.0f, 0);
 
     if (!frame.init_frame(width, height))
     {
@@ -1365,7 +1365,7 @@ s32 LibTextLinesContainer::init(float x, float y, float width, float height, s32
 
     for (s32 i = 0; i < item_capacity; i++, item++)
     {
-        if (!lib_text_init_resource_rectangle(item, 0, 0, this->text_flag, 0.0f, 0.0f, 0.0f, 0.0f))
+        if (!lib_text_init_resource_rectangle(item, 0.0f, 0.0f, 0.0f, 0.0f, 0, 0, this->text_flag))
         {
             return 0;
         }

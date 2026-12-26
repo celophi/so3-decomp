@@ -202,7 +202,7 @@ typedef struct LibKeyedVectorList
  * @param flag Nonzero to build the model packets straight away; boot always passes one.
  * @return One, or zero when the data has no object block or an object couldn't be created.
  */
-s32 lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList* list, LibLightList* lights,
+bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList* list, LibLightList* lights,
                                         LibDisplayManager* manager, LibRenderer* renderer, u8 flag);
 
 /**

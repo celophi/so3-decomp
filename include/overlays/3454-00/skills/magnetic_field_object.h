@@ -5,6 +5,9 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
+class Battle2D5D20Object2;
+class Battle2D5D20Object3;
+
 /** Battle object with vtable D_160C60 in main data. */
 class BattleMagneticFieldEffect : public BattleEffect
 {
@@ -21,8 +24,8 @@ public:
 
     virtual void update();
 
-    void* sphere;
-    void* waves;
+    Battle2D5D20Object3* sphere;
+    Battle2D5D20Object2* waves;
     float wave_timer;
     u8 has_started;
     u8 unk46d[0x3];

@@ -79,7 +79,7 @@ void lib_container_attach_widget(LibContainer* object, LibWidget* child);
  * @param z Third coordinate.
  * @return One on success, or zero if storage cannot be allocated.
  */
-s32 lib_container_init(LibContainer* object, s32 code, float x, float y, s32 first, float z, s32 second);
+s32 lib_container_init(LibContainer* object, float x, float y, s32 code, s32 first, float z, s32 second);
 
 /**
  * @brief Rebuild the receiver's data and return its scalar bounds.

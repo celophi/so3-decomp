@@ -8,32 +8,20 @@
 #include "overlays/3454-00/characters/character_element.h"
 #include "overlays/3454-00/characters/character_element3.h"
 #include "overlays/3454-00/characters/character_movement.h"
-#include "overlays/3454-00/characters/character_voice.h"
 #include "overlays/3454-00/interface/camera_motion.h"
-#include "overlays/3454-00/interface/data_read_manager.h"
-#include "overlays/3454-00/system/battle_app.h"
+#include "overlays/3454-00/battle_data_read_manager.h"
 
 class BattleActor;
 
 class BattleEnemyActor;
 
-struct Battle1DF530Object;
-struct Battle2492C0Object6;
-struct Battle249620Object;
-struct Battle2584D0Object3;
-struct Battle258A30Object3;
-struct Battle258B00Object2;
 class Battle26EDD0Object3;
 struct Battle26EDD0Object5;
 struct Battle26F0F0Object2;
 class Battle26F220Object2;
 struct Battle26F220Object4;
 struct Battle26FA20Object5;
-class Battle26FE50Object;
 class Battle2A0720Object4;
-struct Battle2AE610Object3;
-
-void func_0026FF90(void* object0, void* object1, void* object2);
 
 struct Battle26EDD0Object6
 {
@@ -138,8 +126,6 @@ struct Battle26EDD0Object5
     FieldVec4A unk60;
 };
 
-float func_004CE4C0(void* object0, const void* object1);
-
 /**
  * @brief Divide a vector by its length.
  * @param vector Vector.
@@ -163,8 +149,8 @@ static inline void get_rotation_away_from(FieldVec4A* result, FieldVec4A* direct
     clear_vector((LibVector4*)&rotation);
     direction->x = -direction->x;
     direction->z = -direction->z;
-    func_004CEE30(&rotation, direction, 0.0f);
-    func_004CE4C0(result, &rotation);
+    lib_direction_angles_xz((LibVector4*)&rotation, (const LibVector4*)direction, 0.0f);
+    lib_quaternion_from_euler((FieldVec4B*)result, (const float*)&rotation);
 }
 
 /**
@@ -178,7 +164,7 @@ static inline void face_away(Battle26EDD0Object3* self, const FieldVec4A* positi
     direction.x = self->unk60.x - direction.x;
     direction.y = self->unk60.y - direction.y;
     direction.z = self->unk60.z - direction.z;
-    func_004CF5E0(&direction);
+    lib_normalize_vector3((float*)&direction);
     direction.y = 0.0f;
     direction.w = 1.0f;
     get_rotation_away_from((FieldVec4A*)self->unka00, &direction);
@@ -241,7 +227,7 @@ void move_party_from_dying_boss(Battle26EDD0Object6* self)
                             self->unk60[index].x *= speed;
                             self->unk60[index].y = -7.5f;
                             self->unk60[index].z *= speed;
-                            self->unk90[index] = 180.0f + 200.0f * func_0010C8E0();
+                            self->unk90[index] = 180.0f + 200.0f * resident_random_fraction();
                         }
                         else
                         {
@@ -309,7 +295,7 @@ void gather_party_for_dying_boss(Battle26F0F0Object* self)
     {
         BattleActor* actor = slots->actors[0];
 
-        if (actor != 0 && !(battle_get_side(actor, 0) & 0xFF) && !battle_actor_is_down(actor))
+        if (actor != 0 && !(battle_get_side(actor, 0) & 0xFF) && !actor->is_down())
         {
             u8 actor_state = actor->state;
 
@@ -429,8 +415,6 @@ struct Battle26F220Object4
     u8 unk55b;
 };
 
-void* func_00100AC0(s32 value0, s32 value1);
-
 /**
  * @brief Queue a resource for loading.
  * @param loader Loader of the scene.
@@ -439,7 +423,7 @@ void* func_00100AC0(s32 value0, s32 value1);
  */
 static inline s32 queue_load(s32 loader, s32 id)
 {
-    return queue_file_read((Battle2584D0Object3*)loader, id, 0, 1, 1, func_0011C8C0(D_1B65E4, id), 0, 0x34BC0, 0);
+    return ((BattleDataReadManager*)loader)->queue_request(id, 0, 1, 1, (s32)resident_get_resource_size((const ResidentArchive*)(s32)g_resource_archive, id), 0, 0x34BC0, 0);
 }
 
 /**
@@ -453,16 +437,16 @@ void update_boss_dying_process(Battle26F220Object3* self)
     switch (self->unk24)
     {
     case 0:
-        s32 resource = get_dying_effect_kind((BattleActor*)self->unk14) + 0x1792;
+        s32 resource = ((BattleActor*)self->unk14)->get_dying_effect_kind() + 0x1792;
         self->unk28 = queue_load((s32)g_battle->app->file_reader, resource);
 
         if (self->unk28 >= 0)
         {
-            if (get_dying_effect_kind((BattleActor*)self->unk14) == 4)
+            if (((BattleActor*)self->unk14)->get_dying_effect_kind() == 4)
             {
                 void* camera = g_battle->app->camera;
-                set_camera_actor((Battle249620Object*)camera, (s32)self->unk14);
-                set_camera_mode((Battle2492C0Object6*)camera, (s32)0xE, (s32)1);
+                ((BattleCamera*)camera)->set_camera_actor((s32)self->unk14);
+                ((BattleCamera*)camera)->set_camera_mode((s32)0xE, (s32)1);
                 gather_party_for_dying_boss((Battle26F0F0Object*)self);
             }
 
@@ -471,9 +455,9 @@ void update_boss_dying_process(Battle26F220Object3* self)
 
         break;
     case 1:
-        if (get_file_read_state((Battle258B00Object2*)g_battle->app->file_reader, self->unk28) == 0)
+        if (g_battle->app->file_reader->get_request_state(self->unk28) == 0)
         {
-            self->unk1c = (void*)take_file_read_data((Battle258A30Object3*)g_battle->app->file_reader, self->unk28);
+            self->unk1c = (void*)g_battle->app->file_reader->take_data(self->unk28);
 
             if (self->unk1c == 0)
             {
@@ -489,10 +473,10 @@ void update_boss_dying_process(Battle26F220Object3* self)
         break;
     case 2:
         bool has_no_voice = 0;
-        s32 voice = play_defeat_voice((BattleEnemyActor*)self->unk14, (s32)1);
+        s32 voice = ((BattleEnemyActor*)self->unk14)->play_defeat_voice((s32)1);
         s32 battle_id = g_battle->status->battle_id;
 
-        if (func_00102D00(D_1B65E8) == 0 && battle_id != 0xF6 && battle_id != 0xF5)
+        if (resident_poll_resource_queue(g_resource_queue) == 0 && battle_id != 0xF6 && battle_id != 0xF5)
         {
             voice = -1;
         }
@@ -504,14 +488,14 @@ void update_boss_dying_process(Battle26F220Object3* self)
         else
         {
             s32 buffer;
-            s32 voice_size = func_0011C8C0(D_1B65E4, voice);
+            s32 voice_size = resident_get_resource_size((const ResidentArchive*)(s32)g_resource_archive, voice);
             self->unk30 = voice_size;
-            buffer = allocate_low_block((Battle1DF530Object*)g_battle->app, voice_size, 0x80);
-            func_00121FE0(0);
+            buffer = g_battle->app->allocate_low_block(voice_size, 0x80);
+            FlushCache(0);
 
             if (buffer != 0)
             {
-                self->unk28 = queue_file_read((Battle2584D0Object3*)g_battle->app->file_reader, voice, buffer, 0, 0, voice_size, 0, 0x34BC0, 0);
+                self->unk28 = g_battle->app->file_reader->queue_request(voice, buffer, 0, 0, voice_size, 0, 0x34BC0, 0);
 
                 if (self->unk28 >= 0)
                 {
@@ -520,7 +504,7 @@ void update_boss_dying_process(Battle26F220Object3* self)
                 }
                 else
                 {
-                    func_00139928(buffer);
+                    free((void*)buffer);
                     has_no_voice = 1;
                 }
             }
@@ -539,10 +523,10 @@ void update_boss_dying_process(Battle26F220Object3* self)
 
         break;
     case 3:
-        if (get_file_read_state((Battle258B00Object2*)g_battle->app->file_reader, self->unk28) == 0)
+        if (g_battle->app->file_reader->get_request_state(self->unk28) == 0)
         {
             g_battle->pending_boss_file_count--;
-            self->unk20 = (void*)take_file_read_data((Battle258A30Object3*)g_battle->app->file_reader, self->unk28);
+            self->unk20 = (void*)g_battle->app->file_reader->take_data(self->unk28);
             self->unk24++;
         }
 
@@ -552,11 +536,11 @@ void update_boss_dying_process(Battle26F220Object3* self)
 
         if (voice_file != 0)
         {
-            self->unk2c = play_dying_voice((BattleActor*)self->unk14, voice_file);
+            self->unk2c = ((BattleActor*)self->unk14)->play_dying_voice(voice_file);
 
             if (self->unk2c <= -1)
             {
-                func_00100B40(self->unk20);
+                operator delete(self->unk20);
                 self->unk20 = 0;
             }
         }
@@ -576,13 +560,13 @@ void update_boss_dying_process(Battle26F220Object3* self)
                     new_effect->func_slot08(1);
                 }
 
-                func_00100B40(self->unk1c);
+                operator delete(self->unk1c);
                 self->unk1c = 0;
             }
         }
         else
         {
-            func_00100B40(self->unk1c);
+            operator delete(self->unk1c);
             self->unk1c = 0;
         }
 
@@ -684,7 +668,7 @@ void update_boss_dying_process(Battle26F220Object3* self)
 
         if (time_left <= 0.0f)
         {
-            func_00100B40(self->unk1c);
+            operator delete(self->unk1c);
             self->unk1c = 0;
             self->unk38 = 0.0f;
             self->unk24++;
@@ -735,7 +719,7 @@ static inline void release_slot(Battle26FA20Object5* slots, Battle26FA20Object* 
 /** @brief Schedule the release of the effect's sequencer and free the lists of the boss model. */
 BattleBossDyingEffect::~BattleBossDyingEffect()
 {
-    Battle26FA20Object* sequencer = unk4b0;
+    Battle26FA20Object* sequencer = this->sequencer;
 
     if (sequencer != 0)
     {
@@ -744,19 +728,19 @@ BattleBossDyingEffect::~BattleBossDyingEffect()
 
     if (&model_owner != 0)
     {
-        void* emitters = (void*)unk488;
+        void* emitters = (void*)this->emitters;
 
         if (emitters != 0)
         {
-            func_00100BE0(emitters);
-            unk488 = 0;
+            operator delete[](emitters);
+            this->emitters = 0;
         }
 
         void* eyes = (void*)this->eyes;
 
         if (eyes != 0)
         {
-            func_00100BE0(eyes);
+            operator delete[](eyes);
             this->eyes = 0;
         }
     }

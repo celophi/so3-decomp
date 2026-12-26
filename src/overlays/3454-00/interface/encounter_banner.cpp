@@ -5,8 +5,6 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 
-struct Battle2435C0Object2;
-
 struct Battle242B00Window
 {
     u8 unk00[0x90];
@@ -47,15 +45,6 @@ struct Battle242B00Packet
     s64 unk38;
 };
 
-struct Battle242B00Status
-{
-    u8 unk00[0x56];
-    u16 unk56;
-    u16 unk58;
-    u8 unk5a[0x32];
-    BattleData_68_8c* unk8c;
-};
-
 /**
  * @brief Draw the banner that tells how the battle started.
  * @param self Encounter banner.
@@ -67,12 +56,12 @@ void draw_encounter_banner(Battle242B00Window* self)
     buffer->unk08 = buffer->unk00 + 0x40;
     buffer->unk0c = buffer->unk08;
     buffer->unk15 = 1;
-    func_0011F140(((void*)buffer), (s64)(*(s64*)0x4ED330));
-    u16 page = ((Battle242B00Status*)g_battle->status)->unk56;
-    u16 block = ((Battle242B00Status*)g_battle->status)->unk58;
-    func_0011F020(((void*)buffer), (u64)((((u64)block << 6) & ~0x3FULL) << 31 | 0x8000000621300000ULL));
-    func_0011F020(((void*)buffer), (u64)page | 0x626C20000ULL | (u64)block << 37);
-    Battle242B00Packet* packet = (Battle242B00Packet*)func_0011F860(((void*)buffer), (s32)12);
+    resident_packet_set_alpha_2((ResidentPacket*)((void*)buffer), (s64)(*(s64*)0x4ED330));
+    u16 page = g_battle->status->image_address;
+    u16 block = g_battle->status->palette_address;
+    resident_packet_set_tex0_2((ResidentPacket*)((void*)buffer), (u64)((((u64)block << 6) & ~0x3FULL) << 31 | 0x8000000621300000ULL));
+    resident_packet_set_tex0_2((ResidentPacket*)((void*)buffer), (u64)page | 0x626C20000ULL | (u64)block << 37);
+    Battle242B00Packet* packet = (Battle242B00Packet*)resident_packet_reserve((ResidentPacket*)((void*)buffer), 12);
     float scale_x = self->unka8;
     float scale_y = self->unkac;
     float alpha = self->unkb8;
@@ -120,11 +109,11 @@ void draw_encounter_banner(Battle242B00Window* self)
     }
 
     packet += 2;
-    func_0011F830(((void*)buffer), ((void*)packet));
+    resident_packet_align_cursor((ResidentPacket*)((void*)buffer), (u8*)((void*)packet));
     x = 320.0f * scale_x + origin_x;
     x -= 0.5f * self->unk10c;
     y += 26.0f;
-    packet = (Battle242B00Packet*)func_0011F860(((void*)buffer), (s32)18);
+    packet = (Battle242B00Packet*)resident_packet_reserve((ResidentPacket*)((void*)buffer), 18);
     alpha *= self->unk110;
 
     for (s32 i = 0; i < 3; i++)
@@ -149,33 +138,9 @@ void draw_encounter_banner(Battle242B00Window* self)
         packet++;
     }
 
-    func_0011F830(((void*)buffer), ((void*)packet));
+    resident_packet_align_cursor((ResidentPacket*)((void*)buffer), (u8*)((void*)packet));
     self->unkbc[self->unkbf] = 1;
 }
-
-struct Battle2435C0Object
-{
-    u8 unk00[0x58];
-    float unk58;
-    u8 unk5c[0xC];
-    Battle2435C0Object2* unk68;
-
-    Battle2435C0Object2* get_unk68() const
-    {
-    return unk68;
-    }
-};
-
-struct Battle2435C0Object2
-{
-    u8 unk00[0x1];
-    u8 unk01;
-    u8 unk02;
-    u8 unk03[0x2];
-    u8 unk05;
-    u8 unk06[0xEA];
-    void* unkf0;
-};
 
 class Battle2435C0Object3
 {
@@ -207,23 +172,23 @@ public:
 void BattleEncounterBanner::update()
 {
     Battle2435C0Object3* self = (Battle2435C0Object3*)this;
-    float ticks = ((Battle2435C0Object*)g_battle)->unk58;
-    Battle2435C0Object2* status = ((Battle2435C0Object*)g_battle)->unk68;
+    float ticks = ((BattleState*)g_battle)->frame_ticks;
+    BattleStatus* status = ((BattleState*)g_battle)->status;
     s32 whole_ticks = ticks;
 
-    if (status->unk01 >= 5)
+    if (status->phase >= 5)
     {
         self->unk118 = 1;
-        goto block_49;
+        goto check_closing;
     }
 
-    if (!(status->unk02 & 9))
+    if (!(status->pause_flags & 9))
     {
         switch (self->unke0)
         {
         case 0:
             self->unkb8 = 1.0f;
-            func_00112400(D_1B65F8, 0x15, 0, 0, 0x7F, 0x40, 0);
+            resident_sound_play(g_sound, 0x15, 0, 0, 0x7F, 0x40, 0);
             self->unke0++;
         case 1:
             if (0 < whole_ticks)
@@ -277,11 +242,11 @@ void BattleEncounterBanner::update()
         case 4:
             if (self->unk119 == 0)
             {
-                void* trophies = ((Battle2435C0Object*)g_battle)->get_unk68()->unkf0;
+                void* trophies = ((BattleState*)g_battle)->get_status()->trophies;
 
                 if (trophies != 0)
                 {
-                    count_encounter_kind((Battle23C590Object2*)trophies, status->unk05, self->unkfc);
+                    count_encounter_kind((Battle23C590Object2*)trophies, status->encounter_kind, self->unkfc);
                 }
 
                 self->unk119 = 1;
@@ -290,7 +255,7 @@ void BattleEncounterBanner::update()
             self->unk114 += ticks;
             bool is_over = 0;
 
-            if (((Battle2435C0Object*)g_battle)->unk68->unk01 >= 4)
+            if (((BattleState*)g_battle)->status->phase >= 4)
             {
                 if (!(self->unk114 < 60.0f))
                 {
@@ -350,12 +315,12 @@ void BattleEncounterBanner::update()
             break;
         }
 
-    block_49:
+    check_closing:
 
         if (self->unk118 != 0)
         {
             self->unkbe = 0;
-            func_004D65C0(self);
+            lib_object_detach_owner(self);
             self->func_slot10();
             return;
         }
@@ -410,7 +375,7 @@ struct Battle2439A0Object
  */
 s32 init_encounter_banner(Battle2439A0Object2* self)
 {
-    if (!create_screen_packets((BattleScreenCallbackPass*)self, 0x60))
+    if (!((BattleScreenCallbackPass*)self)->create_screen_packets(0x60))
     {
         return 0;
     }
@@ -430,16 +395,16 @@ s32 init_encounter_banner(Battle2439A0Object2* self)
 
     self->unk100 = -500.0f;
     self->unk104 = 38.0f;
-    BattleData_68_8c* texture_set = g_battle->status->image_table;
-    BattleData_68_8c_4* images = texture_set->unk04;
+    BattleImageTable* texture_set = g_battle->status->image_table;
+    BattleImageRegion* images = texture_set->unk04;
     Battle2439A0Object* title_image = (Battle2439A0Object*)((s32)images + self->unk11a * 0x10);
     float title_width = (float)(u32)title_image->unk08;
-    title_width += (float)(u32)images->unk528;
+    title_width += (float)(u32)images[82].width;
     self->unk108 = 2.0f + 1.55f * (title_width * self->get_unka8());
-    BattleData_68_8c_4* line_images = texture_set->unk04;
-    float line_width = (float)(u32)line_images->unk588;
-    line_width += (float)(u32)line_images->unk598;
-    line_width += (float)(u32)line_images->unk5a8;
+    BattleImageRegion* line_images = texture_set->unk04;
+    float line_width = (float)(u32)line_images[88].width;
+    line_width += (float)(u32)line_images[89].width;
+    line_width += (float)(u32)line_images[90].width;
     self->unk10c = 1.1f * (line_width * self->get_unka8());
     self->unk114 = 0;
     return 1;

@@ -1549,19 +1549,21 @@ void LibImageModel::set_image(LibResourceChunkHeader* resource, u32 index)
     record.data = reinterpret_cast<u8*>(resource + 1);
     LibResourceChunkHeader* chunk = resource;
 
-    do
+    while (true)
     {
         if (chunk->magic == LIB_IMAGE_SET_CHUNK_MAGIC)
         {
-            goto found;
+            break;
         }
 
         chunk = lib_next_chunk(chunk);
-    } while (chunk != 0);
 
-    return;
+        if (chunk == 0)
+        {
+            return;
+        }
+    }
 
-found:
     LibImageSet* set = reinterpret_cast<LibImageSet*>(chunk + 1);
 
     if (set->count < index)

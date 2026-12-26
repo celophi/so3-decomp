@@ -13,7 +13,7 @@
 
 class BattleActor;
 class BattleGeneralAttack;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 
@@ -28,7 +28,7 @@ struct Battle34BA30Object6
     u8 unk00[0x50];
     s32 unk50;
     u8 unk54[0x8];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk60[48];
     u8 unk90[352];
     u8 unk1f0[35];
@@ -126,10 +126,10 @@ void explode_polyhedron(Battle34BA30Object6* self)
             void* record = (void*)~0xF;
             record = (void*)(self->unk2f90 & (s32)record);
             record = (void*)((s32)D_3E57C0 + (s32)record);
-            self->unk2fa0 = battle_enemy_create_attack((BattleEnemyActor*)self, (Battle27BF90Object6*)record, 4, (Battle27BF90Object7*)self->unk60,
+            self->unk2fa0 = ((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)record, 4, (Battle27BF90Object7*)self->unk60,
                                                        (Battle27BF90Object8*)self->unk90, self->unk50, (Battle27BF90Object9*)&self->unk2f94, 15.0f);
 
-            if (!(battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2f9c, self->unk2f94, self->unk2f98) & 0xFF))
+            if (!(g_battle->app->effects->is_loaded(self->unk2f9c, self->unk2f94, self->unk2f98) & 0xFF))
             {
                 self->unk2f94 = -1;
                 self->unk2f98 = -1;
@@ -142,7 +142,7 @@ void explode_polyhedron(Battle34BA30Object6* self)
                 resident_sound_play_at(g_sound, 0x192, self->unk58, 0, 0, 0x7F, -0xBB8);
             }
 
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
+            if (g_battle->app->effects->is_loaded(self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
             {
                 self->unk2f94 = -1;
                 self->unk2f98 = -1;
@@ -165,7 +165,7 @@ void explode_polyhedron(Battle34BA30Object6* self)
             resident_sound_play_at(g_sound, 0x17D, self->unk58, 0, 0, 0x7F, 0);
             self->unk2fa0 = 0;
             self->unkf16 = 1;
-            try_instant_defeat((BattleActor*)self, 1, 0.0f);
+            ((BattleActor*)self)->try_instant_defeat(1, 0.0f);
             self->unk570++;
         }
 
@@ -177,17 +177,16 @@ void explode_polyhedron(Battle34BA30Object6* self)
 
 /**
  * @brief Play a motion. The second kind of polyhedron replaces most motions by the standing one.
- * @param self Enemy to animate.
  * @param motion Motion number.
  * @param is_looping Nonzero to repeat the motion.
  * @param keeps_time Nonzero to go on at the same point of the motion.
  * @param blend_frames Frames to blend from the old motion.
  */
-void set_polyhedron_motion(BattlePolyhedronActor* self, s32 motion, bool is_looping, s32 keeps_time, float blend_frames)
+void BattlePolyhedronActor::set_polyhedron_motion(s32 motion, bool is_looping, s32 keeps_time, float blend_frames)
 {
     s32 new_motion = motion;
 
-    if (self->variant >> 4 != 0)
+    if (variant >> 4 != 0)
     {
         switch (new_motion)
         {
@@ -206,7 +205,7 @@ void set_polyhedron_motion(BattlePolyhedronActor* self, s32 motion, bool is_loop
         }
     }
 
-    set_actor_motion(self, new_motion, blend_frames, is_looping, keeps_time);
+    set_actor_motion(new_motion, blend_frames, is_looping, keeps_time);
 }
 
 /**
@@ -225,7 +224,7 @@ void BattlePolyhedronActor::on_state_change(u8 new_state, u8 previous_state)
         this->attack.object = 0;
     }
 
-    reset_enemy_plan_on_state_change(this, new_state, previous_state);
+    reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant and the kind from the character id, then look up the joints. */
@@ -267,4 +266,3 @@ void BattlePolyhedronActor::on_model_created()
 
     find_model_joints((Battle2A1390Object4*)this);
 }
-

@@ -8,7 +8,7 @@ extern u8 D_3EC5C0[];
  * @param matrix Matrix supplied by the caller; a LibCamera.
  * @param context Opaque caller context.
  */
-void BattleClass15E490::build_packet(const void* matrix, void* context)
+void BattleSteppedModel::build_packet(const void* matrix, void* context)
 {
     if (D_1B646C != g_battle->app->frame_count)
     {
@@ -32,7 +32,7 @@ struct Battle23E580Object2
  * @param address Address of the model's draw packet.
  * @return End of what was written.
  */
-s32 BattleClass15E490::build_after_packet(s32 block, s32 address)
+s32 BattleSteppedModel::build_after_packet(s32 block, s32 address)
 {
     Battle23E580Object2* tag = (Battle23E580Object2*)block;
 
@@ -68,7 +68,7 @@ struct Battle23E5D0Object2
  * @param address Address of the model's draw packet.
  * @return End of what was written.
  */
-s32 BattleClass15E490::build_before_packet(s32 block, s32 address)
+s32 BattleSteppedModel::build_before_packet(s32 block, s32 address)
 {
     Battle23E5D0Object2* packet = (Battle23E5D0Object2*)block;
 
@@ -131,12 +131,6 @@ s32 BattleTexturedModel::replace_texture(void* image, s32 index)
     return 0;
 }
 
-struct Battle23E6F0Object2
-{
-    u8 unk00[0x14];
-    s32 unk14;
-};
-
 /**
  * @brief Find a texture of the model and its palette.
  * @param image Image header the record draws.
@@ -147,7 +141,7 @@ struct Battle23E6F0Object2
 s32 BattleTexturedModel::place_texture(void* image, s16 index, void** palette)
 {
     BattleModelTextureSet* set = texture_sets[index];
-    Battle23E6F0Object2* found = 0;
+    LibImageHeader* found = 0;
 
     if (set != 0)
     {
@@ -156,25 +150,13 @@ s32 BattleTexturedModel::place_texture(void* image, s16 index, void** palette)
         if (texture != 0)
         {
             s32 count = set->count;
-            s32 i = 0;
 
-            if (0 < count)
+            for (s32 i = 0; i < count; i++, texture++)
             {
-            loop_3:
-
                 if (texture->image == image)
                 {
-                    found = (Battle23E6F0Object2*)texture->replacement;
-                }
-                else
-                {
-                    i++;
-                    texture++;
-
-                    if (i < count)
-                    {
-                        goto loop_3;
-                    }
+                    found = texture->replacement;
+                    break;
                 }
             }
         }
@@ -182,8 +164,8 @@ s32 BattleTexturedModel::place_texture(void* image, s16 index, void** palette)
 
     if (found != 0)
     {
-        *palette = (void*)((s32)found + found->unk14 | 0x20000000);
-        return g_texture_cache->acquire_clut((struct LibImageHeader*)found, index, 1);
+        *palette = (void*)((s32)found + found->palette_offset | 0x20000000);
+        return g_texture_cache->acquire_clut(found, index, 1);
     }
 
     return 0;

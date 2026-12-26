@@ -42,14 +42,6 @@ void fade_out_effect(Battle3B24E0Object6* self);
 void attach_child_effect(Battle3B2F80Object* self, s32 index, s32 model_data, s32 animation_data);
 
 /**
- * @brief Start a sequence that belongs to the effect.
- * @param self Effect to work on.
- * @param data Sequence data.
- * @param stays_in_place Zero to play from the effect, nonzero to play from the place where the effect is now.
- */
-void start_effect_sequencer(BattleGeneralAttack* self, void* data, s32 stays_in_place);
-
-/**
  * @brief Create the effect's model and find its emitters, filters and lights by name.
  * @param self Effect to work on.
  * @param model_data Model file.
@@ -59,14 +51,6 @@ void start_effect_sequencer(BattleGeneralAttack* self, void* data, s32 stays_in_
  * @return Whether loading worked.
  */
 u8 load_effect(Battle3B31B0Object2* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
-
-/**
- * @brief Start a sequence that belongs to the effect.
- * @param self Effect to work on.
- * @param data Sequence data.
- * @param stays_in_place Zero to play from the effect, nonzero to play from the place where the effect is now.
- */
-void start_model_effect_sequencer(BattleFireBoltEffect* self, void* data, s32 stays_in_place);
 
 /**
  * @brief Create the effect's model and find its emitters, filters and lights by name.

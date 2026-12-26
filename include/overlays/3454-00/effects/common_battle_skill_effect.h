@@ -5,12 +5,12 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
+class Battle3BEDD0Object2;
+
 class BattleActor;
 class BattleEnemyActor;
-struct Battle3BEB80Object;
-struct Battle3BF4A0Object3;
-struct Battle3BF890Object3;
-
+class BattleCommonSkillEffect;
+class BattleDroppedItemEffect;
 /** Battle object with vtable D_16FDC0 in main data. */
 class BattleCommonSkillEffect : public BattleModelEffect
 {
@@ -26,7 +26,16 @@ public:
 
     virtual void update();
 
-    void* ring;
+    void burst_common_skill_sparks();
+
+    /**
+     * @brief Start the object that falls from high above the actor, with a small random drift.
+     * @param actor Actor whose skill it is.
+     * @return One if the effect was started.
+     */
+    s32 start_common_skill_effect(BattleActor* actor);
+
+    Battle3BEDD0Object2* ring;
     u8 unk224[0xC];
 };
 
@@ -44,22 +53,12 @@ public:
     u8 unk464[0xC];
 };
 
-void burst_common_skill_sparks(Battle3BEB80Object* self);
-
-/**
- * @brief Start the object that falls from high above the actor, with a small random drift.
- * @param self Common skill effect.
- * @param actor Actor whose skill it is.
- * @return One if the effect was started.
- */
-s32 start_common_skill_effect(Battle3BF4A0Object3* self, BattleActor* actor);
-
 /**
  * @brief Start the item that an enemy drops, thrown in a random direction.
  * @param self Dropped item effect.
  * @param enemy Enemy that drops the item.
  * @return One if the effect was started.
  */
-s32 start_dropped_item_effect(Battle3BF890Object3* self, BattleEnemyActor* enemy);
+s32 start_dropped_item_effect(BattleDroppedItemEffect* self, BattleEnemyActor* enemy);
 
 #endif

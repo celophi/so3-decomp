@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_item_effects.h"
 #include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_owner.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 
 class BattleEffect;
 
@@ -12,11 +12,7 @@ struct Battle3772A0Object;
 struct Battle3772A0Object2;
 struct Battle377550Object2;
 struct Battle377630Object;
-class Battle377630Object3;
 struct Battle377630Object4;
-struct Battle377630Object5;
-struct Battle377630Object6;
-struct Battle3776F0Object;
 class Battle3B31B0Object2;
 class Battle3B3710Object4;
 struct Battle3B3C00Object2;
@@ -144,20 +140,19 @@ s32 start_fading_item_effect(Battle376FF0Object2* self, void* model_data, void* 
 
 /**
  * @brief Start the item effect on an actor and let it end after 0.8 seconds.
- * @param self Item effect to work on.
  * @param model_data Model file.
  * @param actor Actor that receives the effect.
  * @return One if the effect started, zero otherwise.
  */
-s32 start_timed_item_effect(BattleEffect* self, void* model_data, void* actor)
+s32 BattleEffect::start_timed_item_effect(void* model_data, void* actor)
 {
-    if (!(start_item_effect_model_on_actor((Battle3772A0Object*)self, model_data, (Battle3772A0Object2*)actor) & 0xFF))
+    if (!(start_item_effect_model_on_actor((Battle3772A0Object*)this, model_data, (Battle3772A0Object2*)actor) & 0xFF))
     {
         return 0;
     }
 
-    self->part_count = 1;
-    self->section_loop_count = 0x3F4CCCCD;
+    part_count = 1;
+    section_loop_count = 0x3F4CCCCD;
     return 1;
 }
 
@@ -168,25 +163,24 @@ struct Battle3770D0Object2
 
 /**
  * @brief Update the item effect and let its light follow the first emitter until the effect fades.
- * @param self Item effect to work on.
  */
-void update_item_effect(BattleItemEffect* self)
+void BattleItemEffect::update_item_effect()
 {
-    func_003B2750((Battle3B2750Object11*)self);
+    BattleEffect::update();
 
     if (g_battle->status->pause_flags == 0)
     {
-        void* links = self;
-        Battle3770D0Object2* is_fading = (Battle3770D0Object2*)&self->is_fading;
+        void* links = this;
+        Battle3770D0Object2* is_fading = (Battle3770D0Object2*)&this->is_fading;
 
         if (is_fading->unk00 == 0)
         {
-            if (self != 0)
+            if (this != 0)
             {
                 links = (BattleItemEffect*)((u8*)links + 0x290);
             }
 
-            update_item_light((Battle377550Object3*)self->unk460, (Battle377550Object4*)links);
+            update_item_light((Battle377550Object3*)unk460, (Battle377550Object4*)links);
         }
     }
 }
@@ -194,7 +188,7 @@ void update_item_effect(BattleItemEffect* self)
 /** @brief Update the model of an item effect, and its light unless the effect is already fading. Nothing happens while the battle is paused. */
 void BattleItemEffectModel::update()
 {
-    func_003B3710((Battle3B3710Object4*)this);
+    BattleModelEffect::update();
 
     if (g_battle->status->pause_flags == 0)
     {
@@ -227,8 +221,8 @@ struct Battle377190ObjectBase290
     s32 unk298;
     s32 unk29c;
     u8 unk2a0[0x94];
-    Battle377190Object2* unk334;
-    Battle377190Object2* unk338;
+    BattleActor* unk334;
+    BattleActor* unk338;
     u8 unk33c[0x63];
     s8 unk39f;
     u8 unk3a0[0x1];
@@ -247,12 +241,6 @@ struct Battle377190Object : public Battle377190ObjectBase, public Battle377190Ob
 {
 };
 
-struct Battle377190Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-};
-
 /**
  * @brief Load an item effect and let it follow an actor.
  * @param self Item effect to work on.
@@ -261,12 +249,12 @@ struct Battle377190Object2
  * @param actor Actor that receives the effect.
  * @return One if the effect started, zero otherwise.
  */
-u8 start_item_effect_on_actor(Battle377190Object* self, void* model_data, s32 animation_data, Battle377190Object2* actor)
+u8 start_item_effect_on_actor(Battle377190Object* self, void* model_data, s32 animation_data, BattleActor* actor)
 {
     s32 slot;
     self->unk334 = actor;
     self->unk338 = actor;
-    FieldVec4A position = actor->unk60;
+    FieldVec4A position = actor->position;
     self->unk60 = position;
     self->unk3a5 = 1;
     self->unk3a6 = 0;
@@ -277,7 +265,7 @@ u8 start_item_effect_on_actor(Battle377190Object* self, void* model_data, s32 an
         return 0;
     }
 
-    slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, self, 1, 2);
+    slot = g_battle->app->effects->add(self, 1, 2);
 
     if (slot < 0)
     {
@@ -291,7 +279,7 @@ u8 start_item_effect_on_actor(Battle377190Object* self, void* model_data, s32 an
     self->unk3a1 = 1;
     self->unk298 = 3;
     self->unk29c = 0;
-    set_up_item_light((Battle377630Object4*)self->unk460, (Battle377630Object5*)(Battle377190ObjectBase290*)self);
+    set_up_item_light((Battle377630Object4*)self->unk460, (BattleGutsGuardScene*)(Battle377190ObjectBase290*)self);
     scale_item_effect_to_actor(self->unk460, (s32)(Battle377190ObjectBase290*)self, actor);
     return 1;
 }
@@ -354,7 +342,7 @@ u8 start_item_effect_model_on_actor(Battle3772A0Object* self, void* model_data, 
         return 0;
     }
 
-    s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, self, 1, 2);
+    s32 slot = g_battle->app->effects->add(self, 1, 2);
 
     if (slot < 0)
     {
@@ -365,7 +353,7 @@ u8 start_item_effect_model_on_actor(Battle3772A0Object* self, void* model_data, 
     self->unkd4 = slot;
     self->unk1df = 1;
     self->unk1e1 = 1;
-    set_up_item_light((Battle377630Object4*)self->unk220, (Battle377630Object5*)(Battle3772A0ObjectBased0*)self);
+    set_up_item_light((Battle377630Object4*)self->unk220, (BattleGutsGuardScene*)(Battle3772A0ObjectBased0*)self);
     scale_item_effect_to_actor(self->unk220, (s32)(Battle3772A0ObjectBased0*)self, actor);
     return 1;
 }
@@ -514,7 +502,6 @@ void update_item_light(Battle377550Object3* self, Battle377550Object4* links)
 
             if (light != 0 && image_model != 0)
             {
-
                 float frame = image_model->unkaac;
                 float progress = self->unk14 * frame;
                 progress = ee_max(progress, 0.0f);
@@ -539,58 +526,10 @@ struct Battle377630Object4
     u8 unk19;
 };
 
-struct Battle377630Object5
-{
-    u8 unk00[0x68];
-    Battle377630Object* unk68;
-};
-
 struct Battle377630Object
 {
     u8 unk00[0x22C];
     float unk22c;
-};
-
-struct Battle377630Object2
-{
-    u8 unk00[0x3E4];
-    Battle377630Object6* unk3e4;
-};
-
-struct Battle377630Object6
-{
-    u8 unk00[0xA80];
-    Battle377630Object3* unka80;
-};
-
-class Battle377630Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual s32 func_slot34();
-
-    virtual s32 func_slot38();
 };
 
 /**
@@ -598,11 +537,11 @@ public:
  * @param self Strength and progress of the light.
  * @param links Part that owns the emitter and the light.
  */
-void set_up_item_light(Battle377630Object4* self, Battle377630Object5* links)
+void set_up_item_light(Battle377630Object4* self, BattleGutsGuardScene* links)
 {
     if (self->unk19 != 0)
     {
-        Battle377630Object* light = links->unk68;
+        Battle377630Object* light = (Battle377630Object*)links->unk34[13];
 
         if (light != 0)
         {
@@ -611,12 +550,12 @@ void set_up_item_light(Battle377630Object4* self, Battle377630Object5* links)
             self->unk10 = 0;
         }
 
-        Battle377630Object2* emitter = (Battle377630Object2*)get_effect_emitter((u8*)links, 0);
+        LibParticleEmitter* emitter = (LibParticleEmitter*)get_effect_emitter((u8*)links, 0);
 
         if (emitter != 0)
         {
-            Battle377630Object3* image = emitter->unk3e4->unka80;
-            self->unk14 = 1.0f / (image->func_slot34() * image->func_slot38());
+            LibGridBase* image = emitter->source->reference;
+            self->unk14 = 1.0f / (image->get_cell_count() * image->get_columns());
         }
     }
 }
@@ -630,15 +569,7 @@ struct Battle3776F0Object3
 struct Battle3776F0Object2
 {
     u8 unk00[0x68];
-    Battle3776F0Object* unk68;
-};
-
-struct Battle3776F0Object
-{
-    u8 unk00[0x220];
-    float unk220;
-    float unk224;
-    float unk228;
+    LibLight* unk68;
 };
 
 /**
@@ -693,7 +624,7 @@ void set_item_effect_colors(void* self, Battle3776F0Object2* owner, u32 first_co
 
     if (first_color != 0)
     {
-        Battle3776F0Object* light = owner->unk68;
+        LibLight* light = owner->unk68;
         s32 red = (first_color >> 0x10) & 0xFF;
         s32 green = (first_color >> 8) & 0xFF;
         s32 blue = first_color & 0xFF;
@@ -701,26 +632,20 @@ void set_item_effect_colors(void* self, Battle3776F0Object2* owner, u32 first_co
         if (light != 0)
         {
             float scale5 = (float)(u32)red;
-            light->unk220 = scale5 / 255.0f;
+            light->color.x = scale5 / 255.0f;
             float scale6 = (float)(u32)green;
-            light->unk224 = scale6 / 255.0f;
+            light->color.y = scale6 / 255.0f;
             float scale7 = (float)(u32)blue;
-            light->unk228 = scale7 / 255.0f;
+            light->color.z = scale7 / 255.0f;
         }
     }
 }
 
-struct Battle3779B0Object
-{
-    void* unk00;
-};
-
 /**
  * @brief Free the index of the file with the item effects.
- * @param self Item effect player.
  */
-void release_item_effect_data(Battle3779B0Object* self)
+void BattleItemEffectPlayer::release_item_effect_data()
 {
-    operator delete(self->unk00);
-    self->unk00 = 0;
+    operator delete(data);
+    data = 0;
 }

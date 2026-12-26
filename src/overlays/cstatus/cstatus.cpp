@@ -1993,67 +1993,67 @@ s32 StatusNameWindow::create_widgets(void* associated)
         switch (index)
         {
         case STATUS_NAME_GRID_HIRAGANA_MAIN:
-            lib_text_init_resource_rectangle(label, reinterpret_cast<s32>(associated), STATUS_TEXT_HIRAGANA_GRID, 0, 184.0f, 118.0f, 0.0f, 0.0f);
+            lib_text_init_resource_rectangle(label, 184.0f, 118.0f, 0.0f, 0.0f, reinterpret_cast<s32>(associated), STATUS_TEXT_HIRAGANA_GRID, 0);
             status_set_spacing(label, 10.0f);
             set_label_spacing_y(label, 4.0f);
             break;
         case STATUS_NAME_GRID_HIRAGANA_TAIL:
-            lib_text_init_resource_rectangle(label, reinterpret_cast<s32>(associated), STATUS_TEXT_HIRAGANA_GRID_TAIL, 0, 406.0f, 230.0f, 0.0f, 0.0f);
+            lib_text_init_resource_rectangle(label, 406.0f, 230.0f, 0.0f, 0.0f, reinterpret_cast<s32>(associated), STATUS_TEXT_HIRAGANA_GRID_TAIL, 0);
             status_set_spacing(label, 44.0f);
             set_label_spacing_y(label, 32.0f);
             break;
         case STATUS_NAME_GRID_HIRAGANA_DIACRITICS:
-            lib_text_init_resource_rectangle(label, reinterpret_cast<s32>(associated), STATUS_TEXT_HIRAGANA_DIACRITICS, 0, 542.0f, 314.0f, 0.0f, 0.0f);
+            lib_text_init_resource_rectangle(label, 542.0f, 314.0f, 0.0f, 0.0f, reinterpret_cast<s32>(associated), STATUS_TEXT_HIRAGANA_DIACRITICS, 0);
             break;
         case STATUS_NAME_GRID_KATAKANA_MAIN:
-            lib_text_init_resource_rectangle(label, reinterpret_cast<s32>(associated), STATUS_TEXT_KATAKANA_GRID, 0, 184.0f, 118.0f, 0.0f, 0.0f);
+            lib_text_init_resource_rectangle(label, 184.0f, 118.0f, 0.0f, 0.0f, reinterpret_cast<s32>(associated), STATUS_TEXT_KATAKANA_GRID, 0);
             status_set_spacing(label, 10.0f);
             set_label_spacing_y(label, 4.0f);
             label->visible = 0;
             break;
         case STATUS_NAME_GRID_KATAKANA_TAIL:
-            lib_text_init_resource_rectangle(label, reinterpret_cast<s32>(associated), STATUS_TEXT_KATAKANA_GRID_TAIL, 0, 406.0f, 230.0f, 0.0f, 0.0f);
+            lib_text_init_resource_rectangle(label, 406.0f, 230.0f, 0.0f, 0.0f, reinterpret_cast<s32>(associated), STATUS_TEXT_KATAKANA_GRID_TAIL, 0);
             status_set_spacing(label, 44.0f);
             set_label_spacing_y(label, 32.0f);
             label->visible = 0;
             break;
         case STATUS_NAME_GRID_KATAKANA_SPACE:
-            lib_text_init_resource_rectangle(label, reinterpret_cast<s32>(associated), STATUS_TEXT_KATAKANA_GRID_SPACE, 0, 406.0f, 314.0f, 0.0f, 0.0f);
+            lib_text_init_resource_rectangle(label, 406.0f, 314.0f, 0.0f, 0.0f, reinterpret_cast<s32>(associated), STATUS_TEXT_KATAKANA_GRID_SPACE, 0);
             status_set_spacing(label, 112.0f);
             label->visible = 0;
             break;
         case STATUS_NAME_GRID_DIGITS_LEFT:
-            lib_text_init_resource_rectangle(label, reinterpret_cast<s32>(associated), STATUS_TEXT_DIGIT_GRID_LEFT, 0, 184.0f, 118.0f, 0.0f, 0.0f);
+            lib_text_init_resource_rectangle(label, 184.0f, 118.0f, 0.0f, 0.0f, reinterpret_cast<s32>(associated), STATUS_TEXT_DIGIT_GRID_LEFT, 0);
             status_set_spacing(label, 22.0f);
             set_label_spacing_y(label, 4.0f);
             label->visible = 0;
             break;
         case STATUS_NAME_GRID_DIGITS_RIGHT:
-            lib_text_init_resource_rectangle(label, reinterpret_cast<s32>(associated), STATUS_TEXT_DIGIT_GRID_RIGHT, 0, 406.0f, 118.0f, 0.0f, 0.0f);
+            lib_text_init_resource_rectangle(label, 406.0f, 118.0f, 0.0f, 0.0f, reinterpret_cast<s32>(associated), STATUS_TEXT_DIGIT_GRID_RIGHT, 0);
             status_set_spacing(label, 22.0f);
             set_label_spacing_y(label, 4.0f);
             label->visible = 0;
             break;
         case STATUS_NAME_GRID_LETTERS_LEFT:
-            lib_text_init_resource_rectangle(label, reinterpret_cast<s32>(associated), STATUS_TEXT_LETTER_GRID_LEFT, 0, 184.0f, 146.0f, 0.0f, 0.0f);
+            lib_text_init_resource_rectangle(label, 184.0f, 146.0f, 0.0f, 0.0f, reinterpret_cast<s32>(associated), STATUS_TEXT_LETTER_GRID_LEFT, 0);
             status_set_spacing(label, 18.0f);
             set_label_spacing_y(label, 4.0f);
             label->visible = 0;
             break;
         case STATUS_NAME_GRID_LETTERS_RIGHT:
-            lib_text_init_resource_rectangle(label, reinterpret_cast<s32>(associated), STATUS_TEXT_LETTER_GRID_RIGHT, 0, 406.0f, 146.0f, 0.0f, 0.0f);
+            lib_text_init_resource_rectangle(label, 406.0f, 146.0f, 0.0f, 0.0f, reinterpret_cast<s32>(associated), STATUS_TEXT_LETTER_GRID_RIGHT, 0);
             status_set_spacing(label, 18.0f);
             set_label_spacing_y(label, 4.0f);
             label->visible = 0;
             break;
         case STATUS_NAME_GRID_SYMBOLS_LEFT:
-            lib_text_init_resource_rectangle(label, reinterpret_cast<s32>(associated), STATUS_TEXT_SYMBOL_GRID_LEFT, 0, 184.0f, 230.0f, 0.0f, 0.0f);
+            lib_text_init_resource_rectangle(label, 184.0f, 230.0f, 0.0f, 0.0f, reinterpret_cast<s32>(associated), STATUS_TEXT_SYMBOL_GRID_LEFT, 0);
             status_set_spacing(label, 26.0f);
             set_label_spacing_y(label, 4.0f);
             label->visible = 0;
             break;
         case STATUS_NAME_GRID_SYMBOLS_RIGHT:
-            lib_text_init_resource_rectangle(label, reinterpret_cast<s32>(associated), STATUS_TEXT_SYMBOL_GRID_RIGHT, 0, 406.0f, 230.0f, 0.0f, 0.0f);
+            lib_text_init_resource_rectangle(label, 406.0f, 230.0f, 0.0f, 0.0f, reinterpret_cast<s32>(associated), STATUS_TEXT_SYMBOL_GRID_RIGHT, 0);
             status_set_spacing(label, 26.0f);
             set_label_spacing_y(label, 4.0f);
             label->visible = 0;
@@ -2075,7 +2075,7 @@ s32 StatusNameWindow::create_widgets(void* associated)
     }
 
     alphabet_symbol_grid = new (0) LibTextWidget;
-    lib_text_init_resource_rectangle(alphabet_symbol_grid, reinterpret_cast<s32>(associated), STATUS_TEXT_ALPHABET_SYMBOL_GRID, 0, 184.0f, 146.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(alphabet_symbol_grid, 184.0f, 146.0f, 0.0f, 0.0f, reinterpret_cast<s32>(associated), STATUS_TEXT_ALPHABET_SYMBOL_GRID, 0);
     set_label_spacing_y(alphabet_symbol_grid, 4.0f);
     alphabet_symbol_grid->visible = 0;
     lib_container_attach_widget(window_container, alphabet_symbol_grid);
@@ -2087,8 +2087,7 @@ s32 StatusNameWindow::create_widgets(void* associated)
     for (s32 index = 0; index < 6; index++)
     {
         command_labels[index] = new (0) LibTextWidget;
-        lib_text_init_resource_rectangle(command_labels[index], reinterpret_cast<s32>(associated), index + STATUS_TEXT_HIRAGANA, 1,
-                                         command_x, 9.0f + (110.0f + row_height * index), 0.0f, 0.0f);
+        lib_text_init_resource_rectangle(command_labels[index], command_x, 9.0f + (110.0f + row_height * index), 0.0f, 0.0f, reinterpret_cast<s32>(associated), index + STATUS_TEXT_HIRAGANA, 1);
         LibTextWidget* label = command_labels[index];
         label->set_scale(glyph_scale, glyph_scale);
         lib_container_attach_widget(window_container, command_labels[index]);
@@ -2101,7 +2100,7 @@ s32 StatusNameWindow::create_widgets(void* associated)
     }
 
     command_labels[6] = new (0) LibTextWidget;
-    lib_text_init_resource_rectangle(command_labels[6], reinterpret_cast<s32>(associated), STATUS_TEXT_CONFIRM, 1, command_x, 334.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(command_labels[6], command_x, 334.0f, 0.0f, 0.0f, reinterpret_cast<s32>(associated), STATUS_TEXT_CONFIRM, 1);
     command_labels[6]->set_scale(0.9f, 0.9f);
     lib_container_attach_widget(window_container, command_labels[6]);
     status_append_text_widget(reinterpret_cast<StatusWidgetList*>(&texts), command_labels[6]);
@@ -2109,16 +2108,14 @@ s32 StatusNameWindow::create_widgets(void* associated)
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 608.0f, 110.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
     surname_caption = new (0) LibTextWidget;
-    lib_text_init_resource_rectangle(surname_caption, reinterpret_cast<s32>(associated), selection->slots[selection->current] + STATUS_TEXT_CHARACTER_SURNAME_BASE, 0,
-                                     404.0f, 43.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(surname_caption, 404.0f, 43.0f, 0.0f, 0.0f, reinterpret_cast<s32>(associated), selection->slots[selection->current] + STATUS_TEXT_CHARACTER_SURNAME_BASE, 0);
     lib_container_attach_widget(window_container, surname_caption);
     status_append_text_widget(reinterpret_cast<StatusWidgetList*>(&texts), surname_caption);
 
     for (s32 index = 0; index < 7; index++)
     {
         LibTextWidget* marker = new (0) LibTextWidget;
-        lib_text_init_resource_rectangle(marker, reinterpret_cast<s32>(associated), STATUS_TEXT_NAME_UNDERLINE, 0,
-                                         (152.0f + 36.0f * index) - 2.0f, 57.0f, 0.0f, 0.0f);
+        lib_text_init_resource_rectangle(marker, (152.0f + 36.0f * index) - 2.0f, 57.0f, 0.0f, 0.0f, reinterpret_cast<s32>(associated), STATUS_TEXT_NAME_UNDERLINE, 0);
 
         if (first_name_marker == 0)
         {
@@ -2136,7 +2133,7 @@ s32 StatusNameWindow::create_widgets(void* associated)
     for (s32 index = 0; index < 7; index++)
     {
         LibTextWidget* marker = new (0) LibTextWidget;
-        lib_text_init_resource_rectangle(marker, reinterpret_cast<s32>(associated), STATUS_TEXT_NAME_SHADOW, 0, 152.0f + 36.0f * index, 59.0f, 0.0f, 0.0f);
+        lib_text_init_resource_rectangle(marker, 152.0f + 36.0f * index, 59.0f, 0.0f, 0.0f, reinterpret_cast<s32>(associated), STATUS_TEXT_NAME_SHADOW, 0);
         marker->draw_scale = 1.8f;
         marker->needs_redraw = 1;
         lib_container_attach_widget(window_container, marker);
@@ -2150,7 +2147,7 @@ s32 StatusNameWindow::create_widgets(void* associated)
     for (s32 index = 0; index < 7; index++)
     {
         name_glyph_widgets[index] = new (0) LibTextWidget;
-        lib_text_init_resource_rectangle(name_glyph_widgets[index], reinterpret_cast<s32>(associated), STATUS_TEXT_BLANK, 0, name_x + 36.0f * index, name_y, 0.0f, 0.0f);
+        lib_text_init_resource_rectangle(name_glyph_widgets[index], name_x + 36.0f * index, name_y, 0.0f, 0.0f, reinterpret_cast<s32>(associated), STATUS_TEXT_BLANK, 0);
         lib_container_attach_widget(window_container, name_glyph_widgets[index]);
         status_append_text_widget(reinterpret_cast<StatusWidgetList*>(&texts), name_glyph_widgets[index]);
         name_glyph_widgets[index]->visible = 0;
@@ -2803,7 +2800,7 @@ s32 StatusCharacterWindow::create_widgets(u32 associated)
     selected_slot = selection->slots[selection->current];
     FieldMenuWindow::create_container(associated, 16.0f, 72.0f, 14);
     container = new (0) LibContainer;
-    lib_container_init(container, 0, 16.0f, 72.0f, 9, 0.0f, 0x898);
+    lib_container_init(container, 16.0f, 72.0f, 0, 9, 0.0f, 0x898);
     lib_queue_display_object(g_field_runtime, container);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 608.0f, 392.0f, 88.0f);
@@ -2817,7 +2814,7 @@ s32 StatusCharacterWindow::create_widgets(u32 associated)
     lib_container_attach_widget(window_container, character_name_widget);
     status_append_name_widget(reinterpret_cast<StatusWidgetList*>(&string_labels), character_name_widget);
     LibTextExtent* bounds = func_00467950(character_name_widget);
-    lib_text_init_resource_rectangle(surname_caption, associated, selected_slot + STATUS_TEXT_CHARACTER_SURNAME_BASE, 0, name_x + bounds->width, name_y, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(surname_caption, name_x + bounds->width, name_y, 0.0f, 0.0f, associated, selected_slot + STATUS_TEXT_CHARACTER_SURNAME_BASE, 0);
     status_set_spacing(surname_caption, -1.0f);
     lib_container_attach_widget(window_container, surname_caption);
     lib_text_measure_bounds(surname_caption);
@@ -2834,7 +2831,7 @@ s32 StatusCharacterWindow::create_widgets(u32 associated)
     }
 
     name_entry_hint = new (0) LibTextWidget;
-    lib_text_init_resource_rectangle(name_entry_hint, associated, STATUS_TEXT_NAME_HINT, 0, 520.0f, name_y, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(name_entry_hint, 520.0f, name_y, 0.0f, 0.0f, associated, STATUS_TEXT_NAME_HINT, 0);
     lib_container_attach_widget(window_container, name_entry_hint);
     LibScissorWidget* scissor = new (0) LibScissorWidget;
     LibScissorWidget* reset = new (0) LibScissorWidget;
@@ -2881,7 +2878,7 @@ s32 StatusCharacterWindow::create_widgets(u32 associated)
     if (variant > 0)
     {
         color_setup_hint = new (0) LibTextWidget;
-        lib_text_init_resource_rectangle(color_setup_hint, associated, STATUS_TEXT_COLOR_SETUP_HINT, 0, 467.0f, 350.0f, 0.0f, 0.0f);
+        lib_text_init_resource_rectangle(color_setup_hint, 467.0f, 350.0f, 0.0f, 0.0f, associated, STATUS_TEXT_COLOR_SETUP_HINT, 0);
         lib_container_attach_widget(window_container, color_setup_hint);
     }
 
@@ -2972,7 +2969,7 @@ s32 StatusCharacterWindow::create_widgets(u32 associated)
     for (s32 index = 0; index <= 4; index++)
     {
         LibTextWidget* label = new (0) LibTextWidget;
-        lib_text_init_resource_rectangle(label, associated, STATUS_TEXT_HP + index, 1, 16.0f, base_y + 24.0f * static_cast<float>(index), 0.0f, 0.0f);
+        lib_text_init_resource_rectangle(label, 16.0f, base_y + 24.0f * static_cast<float>(index), 0.0f, 0.0f, associated, STATUS_TEXT_HP + index, 1);
         label->set_tint(0x806080);
         label->set_scale(0.85f, 0.85f);
         lib_container_attach_widget(window_container, label);
@@ -3025,7 +3022,7 @@ s32 StatusCharacterWindow::create_widgets(u32 associated)
         delete table;
     }
 
-    lib_text_init_resource_rectangle(max_level_caption, associated, STATUS_TEXT_MAX_LEVEL, 0, 158.0f, next_y, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(max_level_caption, 158.0f, next_y, 0.0f, 0.0f, associated, STATUS_TEXT_MAX_LEVEL, 0);
     max_level_caption->set_scale(0.9f, 0.9f);
     max_level_caption->set_tint(0x508050);
     lib_container_attach_widget(window_container, max_level_caption);
@@ -3034,7 +3031,7 @@ s32 StatusCharacterWindow::create_widgets(u32 associated)
     for (s32 index = 0; index < 2; index++)
     {
         LibTextWidget* separator = new (0) LibTextWidget;
-        lib_text_init_resource_rectangle(separator, associated, STATUS_TEXT_SLASH, 0, 128.0f, base_y + 24.0f * static_cast<float>(index), 0.0f, 0.0f);
+        lib_text_init_resource_rectangle(separator, 128.0f, base_y + 24.0f * static_cast<float>(index), 0.0f, 0.0f, associated, STATUS_TEXT_SLASH, 0);
         separator->set_tint(0x806080);
         separator->set_scale(0.85f, 0.85f);
         lib_container_attach_widget(window_container, separator);
@@ -3057,14 +3054,14 @@ s32 StatusCharacterWindow::create_widgets(u32 associated)
         case STATUS_TEXT_AGILITY:
         case STATUS_TEXT_HIT:
         case STATUS_TEXT_INTELLIGENCE:
-            lib_text_init_resource_rectangle(label, associated, key, 1, 234.0f, base_y + 24.0f * static_cast<float>(key - STATUS_TEXT_ATTACK), 0.0f, 0.0f);
+            lib_text_init_resource_rectangle(label, 234.0f, base_y + 24.0f * static_cast<float>(key - STATUS_TEXT_ATTACK), 0.0f, 0.0f, associated, key, 1);
             label->set_scale(0.85f, 0.85f);
             break;
         case STATUS_TEXT_WEAPON:
         case STATUS_TEXT_ARMOR:
         case STATUS_TEXT_ACCESSORY_1:
         case STATUS_TEXT_ACCESSORY_2:
-            lib_text_init_resource_rectangle(label, associated, key, 1, 16.0f, 2.0f + (180.0f + 48.0f * static_cast<float>(key - STATUS_TEXT_WEAPON)), 0.0f, 0.0f);
+            lib_text_init_resource_rectangle(label, 16.0f, 2.0f + (180.0f + 48.0f * static_cast<float>(key - STATUS_TEXT_WEAPON)), 0.0f, 0.0f, associated, key, 1);
             label->set_scale(0.75f, 0.75f);
             break;
         }
@@ -3109,22 +3106,22 @@ s32 StatusCharacterWindow::create_widgets(u32 associated)
         equipment_values[index]->set_scale(0.85f, 0.85f);
         status_set_item_flag(equipment_values[index], 1);
         lib_container_attach_widget(window_container, equipment_values[index]);
-        lib_text_init_resource_rectangle(empty_equipment_captions[index], associated, STATUS_TEXT_NONE, 0, 32.0f, item_y, 0.0f, 0.0f);
+        lib_text_init_resource_rectangle(empty_equipment_captions[index], 32.0f, item_y, 0.0f, 0.0f, associated, STATUS_TEXT_NONE, 0);
         empty_equipment_captions[index]->set_scale(0.85f, 0.85f);
         lib_container_attach_widget(window_container, empty_equipment_captions[index]);
     }
 
     status_refresh_battle_skill_keys(this);
     float lower_y = 392.0f + base_y;
-    lib_text_init_resource_rectangle(skills_label, associated, STATUS_TEXT_SKILLS, 1, 16.0f, lower_y, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(skills_label, 16.0f, lower_y, 0.0f, 0.0f, associated, STATUS_TEXT_SKILLS, 1);
     skills_label->set_tint(0x806080);
     skills_label->set_scale(0.85f, 0.85f);
     lib_container_attach_widget(window_container, skills_label);
-    lib_text_init_resource_rectangle(sp_label, associated, STATUS_TEXT_SP, 1, 16.0f, lower_y + 24.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(sp_label, 16.0f, lower_y + 24.0f, 0.0f, 0.0f, associated, STATUS_TEXT_SP, 1);
     sp_label->set_tint(0x806080);
     sp_label->set_scale(0.85f, 0.85f);
     lib_container_attach_widget(window_container, sp_label);
-    lib_text_init_resource_rectangle(cp_label, associated, STATUS_TEXT_CP, 1, 16.0f, lower_y + 48.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(cp_label, 16.0f, lower_y + 48.0f, 0.0f, 0.0f, associated, STATUS_TEXT_CP, 1);
     cp_label->set_tint(0x806080);
     cp_label->set_scale(0.85f, 0.85f);
     lib_container_attach_widget(window_container, cp_label);
@@ -3140,8 +3137,8 @@ s32 StatusCharacterWindow::create_widgets(u32 associated)
     cp_value->init_numeric_resource_rectangle(158.0f, lower_y + 48.0f, 48.0f, 24.0f, status_equipment(selection)->get_cp(), 0, 0);
     cp_value->set_scale(0.9f, 0.9f);
     lib_container_attach_widget(window_container, cp_value);
-    lib_text_init_resource_rectangle(short_minor_attack_button, associated, STATUS_TEXT_MINOR_ATTACK_BUTTON, 0, 16.0f, 553.0f, 0.0f, 0.0f);
-    lib_text_init_resource_rectangle(short_minor_attack_label, associated, STATUS_TEXT_SHORT_RANGE, 1, 46.0f, 556.0f, 96.0f, 24.0f);
+    lib_text_init_resource_rectangle(short_minor_attack_button, 16.0f, 553.0f, 0.0f, 0.0f, associated, STATUS_TEXT_MINOR_ATTACK_BUTTON, 0);
+    lib_text_init_resource_rectangle(short_minor_attack_label, 46.0f, 556.0f, 96.0f, 24.0f, associated, STATUS_TEXT_SHORT_RANGE, 1);
     short_minor_attack_skill_caption->init_resource_rectangle(124.0f, 556.0f, 0.0f, 0.0f, associated, battle_skill_caption_keys[0], 0);
     short_minor_attack_button->set_scale(0.8f, 0.8f);
     lib_container_attach_widget(window_container, short_minor_attack_button);
@@ -3153,8 +3150,8 @@ s32 StatusCharacterWindow::create_widgets(u32 associated)
     short_minor_attack_skill_caption->set_scale(0.9f, 0.9f);
     status_set_spacing(short_minor_attack_skill_caption, -1.0f);
     lib_container_attach_widget(window_container, short_minor_attack_skill_caption);
-    lib_text_init_resource_rectangle(long_minor_attack_button, associated, STATUS_TEXT_MINOR_ATTACK_BUTTON, 0, 16.0f, 591.0f, 0.0f, 0.0f);
-    lib_text_init_resource_rectangle(long_minor_attack_label, associated, STATUS_TEXT_LONG_RANGE, 1, 46.0f, 594.0f, 96.0f, 24.0f);
+    lib_text_init_resource_rectangle(long_minor_attack_button, 16.0f, 591.0f, 0.0f, 0.0f, associated, STATUS_TEXT_MINOR_ATTACK_BUTTON, 0);
+    lib_text_init_resource_rectangle(long_minor_attack_label, 46.0f, 594.0f, 96.0f, 24.0f, associated, STATUS_TEXT_LONG_RANGE, 1);
     long_minor_attack_skill_caption->init_resource_rectangle(124.0f, 594.0f, 0.0f, 0.0f, associated, battle_skill_caption_keys[1], 0);
     long_minor_attack_button->set_scale(0.8f, 0.8f);
     lib_container_attach_widget(window_container, long_minor_attack_button);
@@ -3166,8 +3163,8 @@ s32 StatusCharacterWindow::create_widgets(u32 associated)
     long_minor_attack_skill_caption->set_scale(0.9f, 0.9f);
     status_set_spacing(long_minor_attack_skill_caption, -1.0f);
     lib_container_attach_widget(window_container, long_minor_attack_skill_caption);
-    lib_text_init_resource_rectangle(short_major_attack_button, associated, STATUS_TEXT_MAJOR_ATTACK_BUTTON, 0, 16.0f, 629.0f, 0.0f, 0.0f);
-    lib_text_init_resource_rectangle(short_major_attack_label, associated, STATUS_TEXT_SHORT_RANGE, 1, 46.0f, 632.0f, 96.0f, 24.0f);
+    lib_text_init_resource_rectangle(short_major_attack_button, 16.0f, 629.0f, 0.0f, 0.0f, associated, STATUS_TEXT_MAJOR_ATTACK_BUTTON, 0);
+    lib_text_init_resource_rectangle(short_major_attack_label, 46.0f, 632.0f, 96.0f, 24.0f, associated, STATUS_TEXT_SHORT_RANGE, 1);
     short_major_attack_skill_caption->init_resource_rectangle(124.0f, 632.0f, 0.0f, 0.0f, associated, battle_skill_caption_keys[2], 0);
     short_major_attack_button->set_scale(0.8f, 0.8f);
     lib_container_attach_widget(window_container, short_major_attack_button);
@@ -3179,8 +3176,8 @@ s32 StatusCharacterWindow::create_widgets(u32 associated)
     short_major_attack_skill_caption->set_scale(0.9f, 0.9f);
     status_set_spacing(short_major_attack_skill_caption, -1.0f);
     lib_container_attach_widget(window_container, short_major_attack_skill_caption);
-    lib_text_init_resource_rectangle(long_major_attack_button, associated, STATUS_TEXT_MAJOR_ATTACK_BUTTON, 0, 16.0f, 667.0f, 0.0f, 0.0f);
-    lib_text_init_resource_rectangle(long_major_attack_label, associated, STATUS_TEXT_LONG_RANGE, 1, 46.0f, 670.0f, 96.0f, 24.0f);
+    lib_text_init_resource_rectangle(long_major_attack_button, 16.0f, 667.0f, 0.0f, 0.0f, associated, STATUS_TEXT_MAJOR_ATTACK_BUTTON, 0);
+    lib_text_init_resource_rectangle(long_major_attack_label, 46.0f, 670.0f, 96.0f, 24.0f, associated, STATUS_TEXT_LONG_RANGE, 1);
     long_major_attack_skill_caption->init_resource_rectangle(124.0f, 670.0f, 0.0f, 0.0f, associated, battle_skill_caption_keys[3], 0);
     long_major_attack_button->set_scale(0.8f, 0.8f);
     lib_container_attach_widget(window_container, long_major_attack_button);
@@ -3192,7 +3189,7 @@ s32 StatusCharacterWindow::create_widgets(u32 associated)
     long_major_attack_skill_caption->set_scale(0.9f, 0.9f);
     status_set_spacing(long_major_attack_skill_caption, -1.0f);
     lib_container_attach_widget(window_container, long_major_attack_skill_caption);
-    lib_text_init_resource_rectangle(support_skill_1_label, associated, STATUS_TEXT_SUPPORT_1, 1, 16.0f, 708.0f, 96.0f, 24.0f);
+    lib_text_init_resource_rectangle(support_skill_1_label, 16.0f, 708.0f, 96.0f, 24.0f, associated, STATUS_TEXT_SUPPORT_1, 1);
     support_skill_1_label->set_scale(0.8f, 0.8f);
     support_skill_1_label->set_tint(0x806080);
     support_skill_1_label->set_horizontal_align(0);
@@ -3201,7 +3198,7 @@ s32 StatusCharacterWindow::create_widgets(u32 associated)
     support_skill_1_caption->init_resource_rectangle(124.0f, 708.0f, 0.0f, 0.0f, associated, battle_skill_caption_keys[4], 0);
     support_skill_1_caption->set_scale(0.9f, 0.9f);
     lib_container_attach_widget(window_container, support_skill_1_caption);
-    lib_text_init_resource_rectangle(support_skill_2_label, associated, STATUS_TEXT_SUPPORT_2, 1, 16.0f, 746.0f, 96.0f, 24.0f);
+    lib_text_init_resource_rectangle(support_skill_2_label, 16.0f, 746.0f, 96.0f, 24.0f, associated, STATUS_TEXT_SUPPORT_2, 1);
     support_skill_2_label->set_scale(0.8f, 0.8f);
     support_skill_2_label->set_tint(0x806080);
     support_skill_2_label->set_horizontal_align(0);
@@ -3381,11 +3378,11 @@ s32 StatusHelpWindow::create_widgets(u32 associated)
     StatusHelpWindow* object = this;
     object->FieldMenuWindow::create_placed_container(associated, 0, 9, 1400, 16.0f, 16.0f, 0.0f);
     LibTextWidget* label = new (0) LibTextWidget;
-    lib_text_init_resource_rectangle(label, static_cast<s32>(associated), STATUS_TEXT_HEADING, 0, 16.0f, 6.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(label, 16.0f, 6.0f, 0.0f, 0.0f, static_cast<s32>(associated), STATUS_TEXT_HEADING, 0);
     lib_container_attach_widget(object->window_container, label);
     status_append_text_widget(reinterpret_cast<StatusWidgetList*>(&object->texts), label);
     LibTextWidget* caption = new (0) LibTextWidget;
-    lib_text_init_resource_rectangle(caption, static_cast<s32>(associated), STATUS_TEXT_STATUS, 0, 36.0f, 40.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(caption, 36.0f, 40.0f, 0.0f, 0.0f, static_cast<s32>(associated), STATUS_TEXT_STATUS, 0);
     caption->set_scale(0.65f, 0.65f);
     lib_container_attach_widget(object->window_container, caption);
     status_append_text_widget(reinterpret_cast<StatusWidgetList*>(&object->texts), caption);
@@ -3406,7 +3403,7 @@ s32 StatusHelpWindow::create_widgets(u32 associated)
     lib_scissor_init_rectangle(frame, object->clip_x, 0.0f, object->clip_width, 56.0f);
     lib_container_attach_widget(object->window_container, frame);
     status_append_scissor_widget(reinterpret_cast<StatusWidgetList*>(&object->scissors), frame);
-    lib_text_init_resource_rectangle(object->help_caption, static_cast<s32>(associated), STATUS_TEXT_CHARACTER_HELP, 0, object->initial_text_x, 6.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(object->help_caption, object->initial_text_x, 6.0f, 0.0f, 0.0f, static_cast<s32>(associated), STATUS_TEXT_CHARACTER_HELP, 0);
     lib_container_attach_widget(object->window_container, object->help_caption);
     status_append_text_widget(reinterpret_cast<StatusWidgetList*>(&object->texts), object->help_caption);
     lib_scissor_init_reset(background, 1);

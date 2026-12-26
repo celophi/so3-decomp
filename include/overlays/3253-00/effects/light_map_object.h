@@ -3,7 +3,7 @@
 
 #include "types.h"
 
-struct Battle3A36F0Object;
+class FieldVec4A;
 struct Battle3A36F0Object2;
 struct Battle3A3890Object8;
 
@@ -12,7 +12,7 @@ struct Battle3A3890Object8;
  * @param self Light spot to work on.
  * @param points Points to fill.
  */
-void place_light_map_points(Battle3A36F0Object2* self, Battle3A36F0Object* points);
+void place_light_map_points(Battle3A36F0Object2* self, FieldVec4A* points);
 
 /**
  * @brief Draw the light spot into its draw buffer. It gets larger and darker the higher its light is.

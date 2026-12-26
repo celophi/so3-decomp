@@ -20,7 +20,7 @@ void func_001158F0(LibDisplay* display);
  * @param self Enemy that acts.
  * @return Joint, or null.
  */
-static inline ResidentSoundEmitter* get_muzzle_joint(BattleActor* self)
+static inline LibTransform* get_muzzle_joint(BattleActor* self)
 {
     return self->control_joint3;
 }
@@ -39,7 +39,7 @@ static inline void find_contact_point(FieldVec4A* contact, const FieldVec4A* poi
     contact->y = point->y - contact->y;
     contact->z = point->z - contact->z;
     contact->w = point->w;
-    func_004EA000(contact);
+    lib_normalize_vector3((float*)contact);
     scale_vector(*contact, radius);
     contact->x += middle->x;
     contact->y += middle->y;

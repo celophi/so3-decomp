@@ -4,11 +4,20 @@
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
 
+class BattleShapeLines;
+class LibPacketBuffer;
+
 /** Interface that samples a height, with vtable D_15EEE0 in main data. */
 class BattleHeightSampler
 {
 public:
-    virtual float sample_height(LibVector4* position) = 0;
+    /**
+     * @brief Sample the height under a point.
+     * @param position Point to sample at.
+     * @param unused Always 0.
+     * @return Height at the point.
+     */
+    virtual float sample_height(LibVector4* position, s32 unused) = 0;
 };
 
 /** Interface with vtable D_15EED0 in main data. */
@@ -17,6 +26,8 @@ class BattleLinkGround
 public:
     virtual s32 test(const void* value, float* zero_output, float* small_output);
 };
+
+struct Battle265660Object3;
 
 /** Battle object that owns a height grid, with vtable D_15EF90 in main data. */
 class BattleStage : public BattleModelObject, public BattleHeightSampler, public BattleLinkGround
@@ -31,9 +42,10 @@ public:
     /**
      * @brief Sample the height grid.
      * @param position Point to sample at.
+     * @param unused Always 0.
      * @return Height at the point; 0 without a grid.
      */
-    virtual float sample_height(LibVector4* position)
+    virtual float sample_height(LibVector4* position, s32 unused)
     {
         float result = 0.0f;
 
@@ -49,8 +61,28 @@ public:
 
     virtual void on_set_up();
 
+    /**
+     * @brief Read the height of the ground at a position.
+     * @param position Position to test.
+     * @param height Receives the height, or 0 without a height grid.
+     * @return 1 if the position lies on the height grid, otherwise 0.
+     */
+    u8 sample_ground_height(void* position, Battle265660Object3* height);
+
+    /** @brief Take the limits of the stage from the two marker nodes of its model. */
+    void read_stage_limits();
+
+    /**
+     * @brief Ask for a dark battle field, or take the request back.
+     *
+     * The field gets bright again once every request has been taken back.
+     *
+     * @param is_dimmed Nonzero to darken it.
+     */
+    void set_field_dimmed(s8 is_dimmed);
+
     u8 unkd8[0xA0];
-    s32 unk178;
+    s32 field_modifier;
     void* motion_set;
     BattleObject* motion;
     void* unk184;
@@ -59,18 +91,30 @@ public:
     u8 unk190[0x4];
     LibHeightGridTransform* height_grid;
     u8 unk198[0x1C];
-    float unk1b4;
-    float unk1b8;
-    float unk1bc;
-    float unk1c0;
+    float min_x;
+    float max_x;
+    float min_z;
+    float max_z;
 #ifdef SO3_BATTLE_3253
-    u8 unk1c4[0x8];
+    float unk1c4;
+    float unk1c8;
 #else
-    u8 unk1c4[0x28];
+    u8 unk1c4[0xC];
+    float unk1d0;
+    float unk1d4;
+    float unk1d8;
+    u8 unk1dc[0x4];
+    float unk1e0;
+    float unk1e4;
+    float unk1e8;
 #endif
     s32 dim_request_count;
     u8 is_ready;
     s8 is_dimmed;
+    u8 unk1f2[0x2];
+    s32 unk1f4;
+    BattleShapeLines* unk1f8;
+    LibPacketBuffer* unk1fc;
 };
 
 /** Entry of BattleRockEmitter. */
@@ -90,7 +134,14 @@ public:
     }
 
     u8 unk0[1];
-    u8 unk1[0x1F];
+    u8 unk1[0x3];
+    u8 unk04;
+    u8 unk05[0x3];
+    float unk08;
+    float unk0c;
+    float unk10;
+    s32 unk14;
+    u8 unk18[0x8];
     BattleRockPath paths[2];
     s32 path_count;
 
@@ -119,14 +170,14 @@ public:
     u8 unk2f4[0xC];
 };
 
-/** First 0x1C bytes of BattleClass15EEC0: its data ahead of the vtable pointer. */
-struct BattleClass15EEC0Data
+/** First 0x1C bytes of BattleContactHandler: its data ahead of the vtable pointer. */
+struct BattleContactHandlerData
 {
     u8 unk00[0x1C];
 };
 
-/** Extra base of BattleClass15F0C0, with vtable D_15EEC0 in main data. */
-class BattleClass15EEC0 : public BattleClass15EEC0Data
+/** Extra base of BattleContactEffect, with vtable D_15EEC0 in main data. */
+class BattleContactHandler : public BattleContactHandlerData
 {
 public:
     /** @brief Nothing to do here. */

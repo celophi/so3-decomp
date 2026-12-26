@@ -5,7 +5,9 @@
 #include "overlays/3253-00/characters/battle_field.h"
 #include "overlays/3253-00/characters/rock_emitter.h"
 #include "overlays/3253-00/effects/base_polygon_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
+
+struct Battle2686C0Object3;
 
 struct Battle2686C0Object2
 {
@@ -21,33 +23,32 @@ struct Battle2686C0Object3
 
 /**
  * @brief Create the model of the effect, register it and take its radius from its shape.
- * @param self Effect to set up.
  * @param model Model data.
  * @param motion Motion data.
  * @param shape Collision shape data.
  * @param extra Passed on to the effect base.
  * @return 1 on success, otherwise 0.
  */
-s32 func_0026FF40(BattleClass15F0C0* self, void* model, s32 motion, s32 shape, s32 extra)
+s32 BattleContactEffect::func_0026FF40(void* model, s32 motion, s32 shape, s32 extra)
 {
-    if (!load_effect((Battle3B31B0Object2*)self, model, motion, shape, extra))
+    if (!load_effect((Battle3B31B0Object2*)this, model, motion, shape, extra))
     {
         return 0;
     }
 
-    s32 handle = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, self, 1, 2);
+    s32 handle = g_battle->app->effects->add(this, 1, 2);
 
     if (handle < 0)
     {
         return 0;
     }
 
-    self->unk290 = 2;
-    self->unk294 = handle;
-    self->radius = 1.1f * ((Battle2686C0Object2*)self->shape.data)->unk30->unk1c;
-    self->hit_mode = 1;
-    self->hit_interval = 30.0f;
-    self->ends_itself = 0;
+    pool = 2;
+    slot = handle;
+    radius = 1.1f * ((Battle2686C0Object2*)this->shape.data)->unk30->unk1c;
+    hit_mode = 1;
+    hit_interval = 30.0f;
+    ends_itself = 0;
     return 1;
 }
 

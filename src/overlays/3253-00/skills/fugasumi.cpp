@@ -11,7 +11,7 @@
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/nel.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
@@ -19,7 +19,7 @@
 /** @brief Update the poison cloud: it can hit from tick 56 to 140, and is released after its last particle. */
 void BattleFugasumiEffect::update()
 {
-    u8 pause_mask = unk2a4;
+    u8 pause_mask = effect_pause_mask;
     BattleStatus* status = g_battle->status;
 
     if (has_missing_bits(status->pause_flags, pause_mask) || status->phase >= 9)
@@ -28,7 +28,7 @@ void BattleFugasumiEffect::update()
     }
 
     BattleEffect::update();
-    update_effect_shape_lines((BattleEffectOwner*)&unk290);
+    ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
     u8 step = state;
     float time = timer;
 
@@ -46,7 +46,7 @@ void BattleFugasumiEffect::update()
         if (((BattleActor*)this->target)->owner != 0)
         {
             FieldVec4A center = position;
-            test_effect_hit((Battle3B5870Object*)&unk290, &center, 0xF, 4);
+            test_effect_hit((Battle3B5870Object*)&pool, &center, 0xF, 4);
         }
 
         if (!(time < 140.0f))
@@ -63,7 +63,7 @@ void BattleFugasumiEffect::update()
 
         break;
     case 3:
-        if (!has_live_particles((Battle3B5CC0Object7*)&unk290))
+        if (!((BattleEffectOwner*)(&pool))->has_live_particles())
         {
             static_cast<BattleEffectOwner&>(*this).release();
         }
@@ -82,73 +82,61 @@ BattleFugasumiEffect::~BattleFugasumiEffect()
 
 /**
  * @brief Stop Fugasumi: release its sounds and end the cloud if it can still hit.
- * @param self Nel.
  */
-void stop_fugasumi(BattleNelActor* self)
+void BattleNelActor::stop_fugasumi()
 {
-    self->ability_active = 0;
-    void* sequencer = self->sequencer;
+    ability_active = 0;
+    BattleSequencer* sequencer = this->sequencer;
 
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
-        BattleFugasumiEffect* effect = (BattleFugasumiEffect*)self->ability_effect.object;
+        BattleFugasumiEffect* effect = (BattleFugasumiEffect*)ability_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->ability_effect.is_registered();
+            bool is_loaded = ability_effect.is_registered();
 
             if (is_loaded && effect->state <= 1)
             {
                 effect->advances_motion = 0;
-                stop_effect_emitters(&effect->unk290);
+                stop_effect_emitters(&effect->pool);
                 effect->state = 3;
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            ability_effect.object = 0;
+            ability_effect.pool = -1;
+            ability_effect.slot = -1;
+            ability_effect.serial = -1;
         }
     }
     else
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 }
 
 /**
  * @brief Update Fugasumi: create the cloud at Nel's place and wait for the end of the motion.
- * @param self Nel.
  */
-void update_fugasumi_skill(BattleNelActor* self)
+void BattleNelActor::update_fugasumi_skill()
 {
     FieldVec4A start_position;
     FieldVec4A start_rotation;
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        stop_nel_skill_effects(self);
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        void* old_sequencer = self->sequencer;
+        stop_nel_skill_effects();
+        ability_active = 1;
+        set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        release_sequencer(3);
 
-        if (old_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            self->sequencer = 0;
-        }
+        BattleIndexedData* ability_data = &this->ability_data[find_ability_slot(this->ability)];
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(ability_data, 5));
 
-        BattleIndexedData* ability_data = &self->ability_data[find_ability_slot(self, self->ability)];
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(ability_data, 5));
-
-        if (self->sequencer == 0)
+        if (sequencer == 0)
         {
             battle_show_debug_text(new (57, D_3E34C8) BattleDebugText, D_3E34E0);
         }
@@ -157,16 +145,13 @@ void update_fugasumi_skill(BattleNelActor* self)
 
         if (effect != 0)
         {
-            effect->target = self->target;
-            effect->unk338 = self;
-            static_cast<BattleEffectOwner&>(*effect).link_owner();
-            s32 ability = self->ability;
-            effect->attack_kind = 2;
-            effect->attack_index = ability;
+            effect->set_actors(target, this);
+            s32 ability = this->ability;
+            effect->set_attack(2, ability);
             effect->unk458[0] = 0;
-            start_position = self->position;
+            start_position = position;
             effect->position = start_position;
-            start_rotation = *(FieldVec4A*)&((LibTransform*)self->sound_emitter)->orientation;
+            start_rotation = *(FieldVec4A*)&sound_emitter->orientation;
             effect->rotation = start_rotation;
             s32 shape_source = battle_get_indexed_entry(ability_data, 2);
             s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(ability_data, 3) - shape_source);
@@ -176,18 +161,18 @@ void update_fugasumi_skill(BattleNelActor* self)
             {
                 if (effect->load((void*)battle_get_indexed_entry(ability_data, 0), battle_get_indexed_entry(ability_data, 1), shape_data, 1) & 0xFF)
                 {
-                    Battle243E90Object3* effects = get_effect_manager();
-                    s32 effect_slot = battle_add_effect(effects, effect, 1, 2);
+                    BattleEffectManager* effects = get_effect_manager();
+                    s32 effect_slot = effects->add(effect, 1, 2);
 
                     if (effect_slot >= 0)
                     {
                         has_failed = 0;
                         effect->hit_mode = 2;
-                        effect->unk290 = 2;
-                        effect->unk294 = effect_slot;
-                        self->ability_effect.pool = 2;
-                        self->ability_effect.slot = effect_slot;
-                        self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, effect_slot);
+                        effect->pool = 2;
+                        effect->slot = effect_slot;
+                        ability_effect.pool = 2;
+                        ability_effect.slot = effect_slot;
+                        ability_effect.serial = effects->get_serial(2, effect_slot);
                     }
                 }
             }
@@ -205,22 +190,16 @@ void update_fugasumi_skill(BattleNelActor* self)
             battle_show_debug_text(new (105, D_3E34C8) BattleDebugText, D_3E3500);
         }
 
-        self->ability_effect.object = effect;
-        self->action_step++;
+        ability_effect.object = effect;
+        action_step++;
         break;
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            self->ability_effect.object = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* last_sequencer = self->sequencer;
-
-            if (last_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                self->sequencer = 0;
-            }
+            ability_active = 0;
+            ability_effect.object = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
+            release_sequencer(3);
         }
 
         break;

@@ -1,8 +1,6 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 
-u32 func_00123010(ResidentPacket* packet);
-
 /**
  * @brief Start the transfer of the packet on VIF1.
  * @param channel DMA channel; unused.
@@ -22,7 +20,7 @@ void BattleStencilClear::submit_dma(u32 channel)
  */
 void BattleStencilClear::complete_dma(u32 channel)
 {
-    func_4EABF0(this);
+    lib_finish_packet(this);
 }
 
 /** @brief Queue the packet on the VIF1 DMA queue. */
@@ -30,21 +28,6 @@ void BattleStencilClear::render()
 {
     resident_dma_queue_push(g_vif1_dma_queue, this);
 }
-
-struct Battle1F8560Area
-{
-    u8 unk00[0xC];
-    s16 width;
-    s16 height;
-};
-
-struct Battle1F8560Display
-{
-    u8 unk00[0x3C60];
-    Battle1F8560Area area;
-};
-
-s32 func_00122E30(ResidentPacket* packet);
 
 /**
  * @brief Build the packet that resets the alpha of the frame buffer in columns 64 pixels wide. It is built again only
@@ -70,7 +53,7 @@ void BattleStencilClear::build_packet(const void* matrix, void* context)
         *cursor++ = 0;
         u32* direct = vif + 1;
         owner = (LibUpdateList*)g_renderer;
-        Battle1F8560Area* area = &display->area;
+        LibDisplayArea* area = &display->display_area;
         *cursor++ = GIF_TAG_NREG(1) | 6;
         *cursor = 0;
         reinterpret_cast<GsGifTag*>(cursor - 1)->fields.register0 = GIF_REGISTER_AD;
@@ -114,9 +97,9 @@ void BattleStencilClear::build_packet(const void* matrix, void* context)
         *cursor++ = func_004DBCA0(display, 4);
         *cursor++ = GS_REGISTER_TEST_1;
         resident_packet_align_cursor(packet, (u8*)cursor);
-        packet_size = func_00122E30((ResidentPacket*)packet);
+        packet_size = resident_packet_end_unmask_path3((ResidentPacket*)packet);
         *direct = (packet_size - 2) | 0x51000000;
-        packet_address = func_00123010(packet);
+        packet_address = resident_packet_get_address(packet);
     }
 
     packet_built = 1;

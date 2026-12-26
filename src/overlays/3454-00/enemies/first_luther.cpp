@@ -24,19 +24,19 @@ void BattleFirstLutherActor::update_special_attack_1()
     switch (action_step)
     {
     case 0:
-        store_model_direction(this);
+        store_model_direction();
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E1650, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1650, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 30.0f);
 
-        void* attack = this->attack.get();
+        BattleGeneralAttack* attack = this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
             BattleActionData* action_data = this->action_data[action];
             BattleActionTiming* window_timing = &action_data->timings[1];
-            add_attack_window((Battle3C8390Object2*)attack, 8, (float)(u32)window_timing->start_frame, (float)(u32)window_timing->end_frame);
-            set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, 1, action_data->unk54);
+            attack->add_window(8, (float)(u32)window_timing->start_frame, (float)(u32)window_timing->end_frame);
+            this->attack.object->set_window_sound(1, action_data->unk54);
         }
 
         action_step++;
@@ -58,161 +58,135 @@ void BattleFirstLutherActor::update_special_attack_1()
     default:
         if (battle_part_is_finished(&part_set))
         {
-            unk545_bits.silent_hit = 1;
-            unk545_bits.has_experience_bonus = 1;
+            unk545_2 = 1;
+            aligns_to_model = 1;
         }
 
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
  * @brief Run a normal attack: make the attack for the action. Attack 6 turns to the target once more before it hits.
- * @param self Enemy that attacks.
  * @param unused Unused.
  */
-void update_first_luther_attack(BattleFirstLutherActor* self, s32 unused)
+void BattleFirstLutherActor::update_first_luther_attack(s32 unused)
 {
     void* record = (void*)unused;
 
     if (g_battle->status->phase >= 5)
     {
-        self->action_step = 100;
+        action_step = 100;
     }
 
-    u8 step = self->action_step;
+    u8 step = action_step;
 
     switch (step)
     {
     case 0:
-        if (self->action == 0)
+        if (action == 0)
         {
             record = D_3E1620;
         }
-        else if (self->action == 6)
+        else if (action == 6)
         {
             record = D_3E1630;
         }
-        else if (self->action == 7)
+        else if (action == 7)
         {
             record = D_3E1640;
         }
 
-        self->attack.object = (BattleGeneralAttack*)(s32)battle_enemy_create_attack(
-            self, (Battle27BF90Object6*)record, 4, (Battle27BF90Object7*)&self->position, (Battle27BF90Object8*)&self->rotation, (s32)self->model,
-            (Battle27BF90Object9*)&self->attack.slot, 30.0f);
+        this->attack.object = (BattleGeneralAttack*)(s32)enemy_create_attack((Battle27BF90Object6*)record, 4, (Battle27BF90Object7*)&position, (Battle27BF90Object8*)&rotation, (s32)model,
+            (Battle27BF90Object9*)&this->attack.slot, 30.0f);
 
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->attack.pool, self->attack.slot, self->attack.serial) == 0)
-        {
-            self->attack.slot = -1;
-            self->attack.serial = -1;
-            self->attack.pool = -1;
-            self->attack.object = 0;
-        }
-
-        BattleGeneralAttack* attack = self->attack.object;
+        BattleGeneralAttack* attack = this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
-            BattleActionData* action_data = self->action_data[self->action];
+            BattleActionData* action_data = this->action_data[action];
             BattleActionTiming* window_timing = (BattleActionTiming*)&action_data->timings[1].shape_mask;
-            add_attack_window((Battle3C8390Object2*)attack, (s8)8, (float)(u32)window_timing->start_frame, (float)(u32)window_timing->end_frame);
-            set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)self->attack.object, 1, action_data->unk54);
+            attack->add_window((s8)8, (float)(u32)window_timing->start_frame, (float)(u32)window_timing->end_frame);
+            this->attack.object->set_window_sound(1, action_data->unk54);
 
-            if (self->action == 6)
+            if (action == 6)
             {
-                BattleGeneralAttack* attack2 = self->attack.object;
+                BattleGeneralAttack* attack2 = this->attack.object;
                 attack2->shape_follows_node = 1;
                 attack2->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack2->model, (char*)D_3E3870);
             }
         }
 
-        self->action_step++;
-        self->has_turned = 0;
+        action_step++;
+        has_turned = 0;
         break;
     case 1:
-        if (self->action == 6)
+        if (action == 6)
         {
-            if (self->has_turned == 0)
+            if (has_turned == 0)
             {
-                if (!(battle_get_part_frame((BattlePartSet*)self->part_set.parts) < 140.0f))
+                if (!(battle_get_part_frame(&part_set) < 140.0f))
                 {
-                    battle_actor_turn_to_actor(self, self->target, (float)0.1f);
-                    self->has_turned = 1;
+                    turn_to_actor(target, (float)0.1f);
+                    has_turned = 1;
                 }
             }
             else
             {
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->attack.pool, self->attack.slot, self->attack.serial) == 0)
-                {
-                    self->attack.slot = -1;
-                    self->attack.serial = -1;
-                    self->attack.pool = -1;
-                    self->attack.object = 0;
-                }
-
-                BattleGeneralAttack* attack3 = self->attack.object;
+                BattleGeneralAttack* attack3 = this->attack.get();
 
                 if (is_other_object(attack3, 0) != 0)
                 {
-                    attack3->rotation = self->rotation;
+                    attack3->rotation = rotation;
 
-                    if (!(battle_get_part_frame((BattlePartSet*)self->part_set.parts) < 146.0f))
+                    if (!(battle_get_part_frame(&part_set) < 146.0f))
                     {
-                        self->action_step++;
+                        action_step++;
                     }
                 }
                 else
                 {
-                    self->action_step++;
+                    action_step++;
                 }
             }
         }
         else
         {
-            self->action_step = step + 1;
+            action_step = step + 1;
         }
 
         break;
     case 2:
-        BattleActionTiming* timing = self->action_data[self->action]->timings;
+        BattleActionTiming* timing = this->action_data[action]->timings;
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
         {
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->attack.pool, self->attack.slot, self->attack.serial) == 0)
+            if (is_other_object(this->attack.get(), 0) != 0)
             {
-                self->attack.slot = -1;
-                self->attack.serial = -1;
-                self->attack.pool = -1;
-                self->attack.object = 0;
-            }
-
-            if (is_other_object(self->attack.object, 0) != 0)
-            {
-                if (self->action == 0)
+                if (action == 0)
                 {
-                    resident_sound_play_at(g_sound, 0x209, self->sound_emitter, 0, 0, 0x7F, 0);
+                    resident_sound_play_at(g_sound, 0x209, sound_emitter, 0, 0, 0x7F, 0);
                 }
-                else if (self->action == 6)
+                else if (action == 6)
                 {
-                    resident_sound_play_at(g_sound, 0x211, self->sound_emitter, 0, 0, 0x7F, 0);
+                    resident_sound_play_at(g_sound, 0x211, sound_emitter, 0, 0, 0x7F, 0);
                 }
-                else if (self->action == 7)
+                else if (action == 7)
                 {
-                    resident_sound_play_at(g_sound, 0x20A, self->sound_emitter, 0, 0, 80, 0);
-                    resident_sound_play_at(g_sound, 0x209, self->sound_emitter, 0, 0, 0x7F, 0);
+                    resident_sound_play_at(g_sound, 0x20A, sound_emitter, 0, 0, 80, 0);
+                    resident_sound_play_at(g_sound, 0x209, sound_emitter, 0, 0, 0x7F, 0);
                 }
             }
 
-            self->action_step++;
+            action_step++;
         }
 
         break;
     }
 
-    battle_enemy_update_action(self);
+    enemy_update_action();
 }
 
 /**
@@ -239,5 +213,5 @@ void BattleFirstLutherActor::on_state_change(u8 new_state, u8 previous_state)
         attack_sound = -1;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }

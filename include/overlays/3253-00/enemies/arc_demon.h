@@ -7,11 +7,10 @@
 
 class BattleArcDemonActor;
 class BattleGeneralAttack;
-struct Battle367A10Object4;
+class BattleArcDemonActor;
 struct Battle367A10Object5;
-struct Battle367E00Object;
 struct Battle368280Object3;
-struct Battle368280Object4;
+class FieldVec4A;
 struct Battle368280Object5;
 struct Battle368280Object6;
 struct Battle368980Object4;
@@ -40,6 +39,33 @@ public:
 
     virtual void update_special_attack_1();
 
+    /**
+     * @brief Create an effect for the demon and place it.
+     * @param records Records of the effect.
+     * @param position Position, or null.
+     * @param rotation Rotation, or null.
+     * @param parent Model it hangs on, or 0.
+     * @param handle Receives the effect slot and the effect, or null.
+     * @param duration Time it lasts, or 0 to keep it until it is released.
+     * @return Effect, or null if it could not be created.
+     */
+    void* create_arc_demon_effect(Battle368280Object3* records, FieldVec4A* position, Battle368280Object5* rotation, s32 parent, Battle368280Object6* handle, float duration);
+
+    /**
+     * @brief Hit every character within a radius of a point, each one again only after 30 ticks.
+     * @param position Middle of the area.
+     * @param radius Radius of the area.
+     */
+    void hit_actors_near_arc_demon(Battle367A10Object5* position, float radius);
+
+    /**
+     * @brief Replace the hit windows of the attack by those of a table that lie in a part of the motion.
+     * @param attack Attack to change.
+     * @param first_frame Frame the windows must reach, or 0.
+     * @param last_frame Last frame a window may start at, or 0.
+     */
+    void set_arc_demon_attack_windows(BattleGeneralAttack* attack, s32 first_frame, s32 last_frame);
+
     s32 variant;
     BattleObjectRef<BattleGeneralAttack> attack;
     Battle368980Object4* waves;
@@ -47,26 +73,9 @@ public:
     float target_opacity;
     float fade_speed;
     u8 move_result;
-    s32 skill_sequencer;
+    BattleSequencer* skill_sequencer;
     float hit_timers[11];
 };
-
-/**
- * @brief Hit every character within a radius of a point, each one again only after 30 ticks.
- * @param self Enemy that acts.
- * @param position Middle of the area.
- * @param radius Radius of the area.
- */
-void hit_actors_near_arc_demon(Battle367A10Object4* self, Battle367A10Object5* position, float radius);
-
-/**
- * @brief Replace the hit windows of the attack by those of a table that lie in a part of the motion.
- * @param self Enemy that acts.
- * @param attack Attack to change.
- * @param first_frame Frame the windows must reach, or 0.
- * @param last_frame Last frame a window may start at, or 0.
- */
-void set_arc_demon_attack_windows(BattleArcDemonActor* self, BattleGeneralAttack* attack, s32 first_frame, s32 last_frame);
 
 /**
  * @brief Pick a random character that is still standing.
@@ -74,8 +83,6 @@ void set_arc_demon_attack_windows(BattleArcDemonActor* self, BattleGeneralAttack
  * @return Character, or null.
  */
 s32 choose_random_character(s32 unused);
-
-
 
 /**
  * @brief Start two more dark rings in the wave effect.
@@ -98,19 +105,5 @@ void* create_arc_demon_waves(void* enemy);
  * @param spread Height difference of the first ring.
  */
 void create_arc_demon_ripple(s32 unused, BattleGeneralAttack* attack, float spread);
-
-/**
- * @brief Create an effect for the demon and place it.
- * @param self Enemy that acts.
- * @param records Records of the effect.
- * @param position Position, or null.
- * @param rotation Rotation, or null.
- * @param parent Model it hangs on, or 0.
- * @param handle Receives the effect slot and the effect, or null.
- * @param duration Time it lasts, or 0 to keep it until it is released.
- * @return Effect, or null if it could not be created.
- */
-void* create_arc_demon_effect(BattleArcDemonActor* self, Battle368280Object3* records, Battle368280Object4* position, Battle368280Object5* rotation,
-                              s32 parent, Battle368280Object6* handle, float duration);
 
 #endif

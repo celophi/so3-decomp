@@ -15,7 +15,7 @@ typedef struct ResidentSoundBankSetState
 {
     u8 pad00[0x24];
     u8 unk24;
-    u8 unk25;
+    bool unk25;
 } ResidentSoundBankSetState;
 
 /**
@@ -51,7 +51,7 @@ void resident_sound_bank_set_apply_pending(void* object)
 }
 
 /** Return the unsigned byte at receiver offset 0x25. */
-u8 resident_sound_bank_set_get_pending(void* object)
+bool resident_sound_bank_set_get_pending(void* object)
 {
     const ResidentSoundBankSetState* receiver = (const ResidentSoundBankSetState*)object;
     return receiver->unk25;

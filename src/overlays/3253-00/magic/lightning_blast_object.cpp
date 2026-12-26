@@ -7,14 +7,11 @@
 #include "overlays/3253-00/characters/character_element3.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/thunder_object.h"
+#include "overlays/3454-00/battle_thunder_grid.h"
 
 class BattleActor;
 
-struct FieldArgumentStore12;
-
 struct Battle3871B0Object2;
-
-s32 func_0046F370(void* object0, void* object1, void* object2);
 
 struct Battle386D60Length
 {
@@ -42,9 +39,8 @@ public:
 
 /**
  * @brief Hit every living actor that the lightning goes through, every six ticks, and end when the lightning is over.
- * @param self Lightning to work on.
  */
-void update_lightning_blast(BattleLightningBlast* self)
+void BattleLightningBlast::update_lightning_blast()
 {
     BattleStatus* status = g_battle->status;
 
@@ -53,32 +49,32 @@ void update_lightning_blast(BattleLightningBlast* self)
         return;
     }
 
-    if (self->thunder != 0)
+    if (thunder != 0)
     {
-        if (((Battle386D60Line*)self->thunder)->func_slot18() != 0)
+        if ((thunder)->func_slot18() != 0)
         {
             if (g_battle->status->phase < 6)
             {
-                self->hit_timer += g_frame_ticks;
+                hit_timer += g_frame_ticks;
 
-                if (!(self->hit_timer < 6.0f))
+                if (!(hit_timer < 6.0f))
                 {
-                    self->hit_timer = 0.0f;
-                    FieldVec4A start = self->position;
+                    hit_timer = 0.0f;
+                    FieldVec4A start = position;
                     FieldVec4A end;
-                    float length = ((Battle386D60Line*)self->thunder)->unk04->unk5c;
+                    float length = (thunder)->unk04->unk5c;
 
                     if (length <= 0.0f)
                     {
                         length = 10.0f;
                     }
 
-                    vu0_move_along_xyzw(&end, &start, &self->direction, length);
+                    vu0_move_along_xyzw(&end, &start, &direction, length);
                     g_ground_test_radius = 50.0f;
-                    D_1B6230 = 1;
-                    D_1B6234 = 1;
+                    g_shape_test_mask = 1;
+                    g_second_shape_test_mask = 1;
                     BattleCharacterManager* actors = g_battle->app->characters;
-                    u8 side = (s32)self->target->is_enemy;
+                    u8 side = (s32)target->is_enemy;
 
                     for (s32 actor_index = 0; actor_index < 11; actor_index++)
                     {
@@ -88,30 +84,30 @@ void update_lightning_blast(BattleLightningBlast* self)
                         {
                             u8 actor_side = actor->is_enemy;
 
-                            if (side == actor_side && !battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor))
+                            if (side == actor_side && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
                             {
                                 FieldVec4A hits[2];
 
-                                if (func_0046F370((u8*)actor + 0x294, &start, &end) != 0)
+                                if (collision_hits_segment((u8*)actor + 0x294, &start, &end))
                                 {
                                     s32 index = find_nearest_point(&start, hits, func_004713A0(hits), 0);
 
-                                    if (self->caster == 0)
+                                    if (caster == 0)
                                     {
                                         func_115C20(193, D_3E8950, 0x18A97, 0, 0, 0, 0);
                                     }
 
-                                    if (self->attack_kind == -1)
+                                    if (attack_kind == -1)
                                     {
                                         func_115C20(194, D_3E8950, 0x18A98, 0, 0, 0, 0);
                                     }
 
-                                    if (self->attack_index == -1)
+                                    if (attack_index == -1)
                                     {
                                         func_115C20(195, D_3E8950, 0x18A98, 0, 0, 0, 0);
                                     }
 
-                                    battle_apply_attack_hit(self->caster, actor, &hits[index], self->attack_kind, self->attack_index, &start, 0x100, 0, 0);
+                                    battle_apply_attack_hit(caster, actor, &hits[index], attack_kind, attack_index, &start, 0x100, 0, 0);
                                 }
                             }
                         }
@@ -123,242 +119,61 @@ void update_lightning_blast(BattleLightningBlast* self)
         }
         else
         {
-            self->is_finished = 1;
-            delete (Battle386D60Line*)self->thunder;
-            self->thunder = 0;
+            is_finished = 1;
+            delete thunder;
+            thunder = 0;
             FlushCache(0);
         }
     }
 }
 
-class Battle386FF0Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual void func_slotC8();
-
-    virtual void func_slotCC();
-
-    virtual void func_slotD0();
-
-    virtual void func_slotD4();
-
-    virtual void func_slotD8();
-
-    virtual void func_slotDC();
-
-    virtual void func_slotE0();
-
-    virtual void func_slotE4();
-
-    virtual void func_slotE8();
-
-    virtual void func_slotEC();
-
-    virtual void func_slotF0();
-
-    virtual void func_slotFC();
-};
-
-struct Battle386FF0Object4
-{
-    FieldVec4A unk00;
-    u8 unk10[0x10];
-    FieldVec4A unk20;
-    u8 unk30[0x10];
-    float unk40;
-    float unk44;
-    float unk48;
-    float unk4c;
-    s32 unk50;
-    s32 unk54;
-    s32 unk58;
-    float unk5c;
-    u8 unk60[0x4];
-    float unk64;
-    float unk68;
-    float unk6c;
-    u8 unk70[0x4];
-    float unk74;
-    float unk78;
-    u8 unk7c[0x4];
-    float unk80;
-    u8 unk84[0x8];
-    float unk8c;
-    float unk90;
-    float unk94;
-    float unk98;
-    float unk9c;
-    float unka0;
-    s32 unka4;
-    s32 unka8;
-    u8 unkac[0x4];
-};
-
-class Battle386FF0Object
-{
-public:
-    Battle386FF0Object3* unk00;
-    u8 unk04[0x8];
-
-    virtual void func_slot08(s32 value0);
-
-    virtual s32 func_slot0C(Battle386FF0Object4* params);
-
-    virtual void func_slot10(Battle386FF0Object4* params);
-};
-
 /**
  * @brief Make the visible lightning along the line. If that fails, the blast counts as over.
- * @param self Lightning to work on.
  * @return Always one.
  */
-s32 start_lightning_blast(BattleLightningBlast* self)
+s32 BattleLightningBlast::start_lightning_blast()
 {
-    Battle386FF0Object* thunder = (Battle386FF0Object*)operator new(0x10, 78, D_3E8950);
+    BattleThunderEmitter* thunder = new (78, D_3E8950) BattleThunderEmitter;
 
     if (thunder != 0)
     {
-        thunder = (Battle386FF0Object*)(s32)func_00391C10((FieldArgumentStore12*)thunder);
-    }
+        BattleThunderSettings settings;
+        thunder->set_default_settings(&settings);
+        settings.position = position;
+        settings.direction = direction;
+        settings.color.x = 128.0f;
+        settings.color.y = 255.0f;
+        settings.color.z = 92.0f;
+        settings.color.w = 128.0f;
+        settings.emission_flags = 1;
+        settings.emission_rate = 5.0f;
+        settings.start_radius = -15.0f;
+        settings.image_file = texture;
+        settings.image_index = 1;
+        settings.length = 1000.0f;
+        settings.growth_speed = 5000.0f;
+        settings.alpha_speed = -100.0f;
+        settings.alpha_acceleration = -180.0f;
+        settings.tip_alpha = 70.0f;
+        settings.width = 15.0f;
+        settings.width_spread = 5.0f;
+        settings.smallest_offset = 10.0f;
+        settings.largest_offset = 25.0f;
+        settings.jitter_interval = 5.0f;
+        settings.jitter_interval_spread = 4.0f;
+        settings.segment_count = 15;
+        settings.cell_count = 75;
 
-    if (thunder != 0)
-    {
-        Battle386FF0Object4 settings;
-        thunder->func_slot10(&settings);
-        settings.unk00 = self->position;
-        settings.unk20 = self->direction;
-        settings.unk40 = 128.0f;
-        settings.unk44 = 255.0f;
-        settings.unk48 = 92.0f;
-        settings.unk4c = 128.0f;
-        settings.unk58 = 1;
-        settings.unk5c = 5.0f;
-        settings.unk64 = -15.0f;
-        settings.unk50 = self->texture;
-        settings.unk54 = 1;
-        settings.unk68 = 1000.0f;
-        settings.unk6c = 5000.0f;
-        settings.unk74 = -100.0f;
-        settings.unk78 = -180.0f;
-        settings.unk80 = 70.0f;
-        settings.unk8c = 15.0f;
-        settings.unk90 = 5.0f;
-        settings.unk94 = 10.0f;
-        settings.unk98 = 25.0f;
-        settings.unk9c = 5.0f;
-        settings.unka0 = 4.0f;
-        settings.unka4 = 15;
-        settings.unka8 = 75;
-
-        if (thunder->func_slot0C(&settings) != 0)
+        if (thunder->create_model(&settings) != 0)
         {
-            self->thunder = thunder;
-            thunder->unk00->func_slotFC();
+            this->thunder = (Battle386D60Line*)thunder;
+            ((BattleThunderModel*)thunder->model)->update_emission();
         }
         else
         {
-            self->is_finished = 1;
+            is_finished = 1;
 
-            if (thunder != 0)
-            {
-                thunder->func_slot08(1);
-            }
+            delete thunder;
 
             thunder = 0;
             FlushCache(0);
@@ -366,7 +181,7 @@ s32 start_lightning_blast(BattleLightningBlast* self)
     }
     else
     {
-        self->is_finished = 1;
+        is_finished = 1;
     }
 
     if (thunder == 0)

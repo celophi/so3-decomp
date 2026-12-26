@@ -3,7 +3,7 @@
 
 #include "types.h"
 
-struct Battle39E060Object4;
+class BattleRangeCircleModel;
 struct Battle39E3B0Object10;
 struct Battle39EF50Object2;
 struct Battle39EF80Object2;
@@ -15,7 +15,7 @@ struct Battle39F140Object4;
  * @brief Place the points of the range circle around its center and lay them on the ground.
  * @param self Range circle to work on.
  */
-void place_range_circle_points(Battle39E060Object4* self);
+void place_range_circle_points(BattleRangeCircleModel* self);
 
 /**
  * @brief Draw the rings of the range circle into its draw buffer. A brighter band moves over the rings while the circle pulses.

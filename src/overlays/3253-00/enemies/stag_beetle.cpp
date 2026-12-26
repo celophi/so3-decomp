@@ -1,6 +1,7 @@
 #include "overlays/3253-00/enemies/stag_beetle.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/battle_symbols.h"
@@ -17,36 +18,6 @@
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
 #include "overlays/3253-00/effects/multi_wave_object.h"
-
-class Battle348B80Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual float func_slot38(s32 value0, s32 value1);
-};
 
 /** @brief Run skill 4: come down to the ground, then wait 30 seconds before taking off again. */
 void BattleStagBeetleActor::update_skill_4()
@@ -72,7 +43,7 @@ void BattleStagBeetleActor::update_skill_4()
         }
 
         action_step++;
-        vertical_speed = 0.1f * (((Battle348B80Object2*)g_battle->app->stage_holder->stage)->func_slot38((s32)&position, 0) - position.y);
+        vertical_speed = 0.1f * (((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)&position), 0) - position.y);
         return;
     case 2:
         if (!(battle_get_part_frame(&part_set) < 30.0f))
@@ -84,12 +55,12 @@ void BattleStagBeetleActor::update_skill_4()
         velocity.y = vertical_speed;
         return;
     case 3:
-        velocity.y = ((Battle348B80Object2*)g_battle->app->stage_holder->stage)->func_slot38((s32)&position, 0) - position.y;
+        velocity.y = ((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)&position), 0) - position.y;
 
         if (battle_part_is_finished(&part_set))
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            start_landing(this);
+            start_landing();
             flight_change_delay = 1800.0f;
         }
 
@@ -137,7 +108,7 @@ void BattleStagBeetleActor::update_skill_3()
         }
 
         battle_actor_set_state((Battle2A0720Object4*)this, 0);
-        start_flying(this);
+        start_flying();
         flight_change_delay = 600.0f;
         break;
     }
@@ -150,45 +121,8 @@ class BattleEnemyActor;
 struct BattlePartSet;
 class BattleStagBeetleActor;
 
-struct Battle348E90Object3;
-struct Battle348E90Object4;
-struct Battle348E90Object9;
-struct Battle349360Object2;
-struct Battle349360Object3;
-struct Battle3497A0Object;
-struct Battle3497A0Object2;
-struct Battle3497A0Object5;
-struct Battle349CB0Object;
-struct Battle349CB0Object2;
-
 extern u8 D_3E58B8[];
 extern u8 D_3E58C8[];
-
-struct Battle348E90Object3
-{
-    u8 unk00[0x9C];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
-struct Battle348E90Object4
-{
-    u8 unk00[0x9C];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
-struct Battle348E90Object9
-{
-    u8 unk00[0x208];
-    Battle348E90Object3* unk208;
-};
 
 /** @brief Run skill 2: fly to where the target stood, then return to the start. */
 void BattleStagBeetleActor::update_skill_2()
@@ -199,20 +133,12 @@ void BattleStagBeetleActor::update_skill_2()
 
     if (g_battle->status->phase >= 5)
     {
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, grab_effect_pool, grab_effect_slot, grab_effect_serial) == 0)
-        {
-            grab_effect_slot = -1;
-            grab_effect_serial = -1;
-            grab_effect_pool = -1;
-            this->grab_effect = 0;
-        }
-
-        BattleEffect* target = this->grab_effect;
+        BattleEffect* target = this->grab_effect.get();
 
         if (is_other_object(target, 0) != 0)
         {
             target->release();
-            this->grab_effect = 0;
+            this->grab_effect.object = 0;
         }
 
         action_step = 100;
@@ -221,10 +147,10 @@ void BattleStagBeetleActor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        Battle348E90Object3* start_node = (Battle348E90Object3*)sound_emitter;
-        start_position.x = start_node->unk9c;
-        start_position.y = start_node->unkac;
-        start_position.z = start_node->unkbc;
+        LibTransform* start_node = sound_emitter;
+        start_position.x = start_node->transform.m[0][3];
+        start_position.y = start_node->transform.m[1][3];
+        start_position.z = start_node->transform.m[2][3];
         start_position.w = 1.0f;
         action_step++;
     case 1:
@@ -232,36 +158,28 @@ void BattleStagBeetleActor::update_skill_2()
 
         if (!(marker < 1.0f))
         {
-            Battle348E90Object3* own_node = (Battle348E90Object3*)sound_emitter;
-            move_start.x = own_node->unk9c;
-            move_start.y = own_node->unkac;
-            move_start.z = own_node->unkbc;
+            LibTransform* own_node = sound_emitter;
+            move_start.x = own_node->transform.m[0][3];
+            move_start.y = own_node->transform.m[1][3];
+            move_start.z = own_node->transform.m[2][3];
             move_start.w = 1.0f;
-            Battle348E90Object4* target_node = (Battle348E90Object4*)this->target->sound_emitter;
-            move_end.x = target_node->unk9c;
-            move_end.y = target_node->unkac;
-            move_end.z = target_node->unkbc;
+            LibTransform* target_node = this->target->sound_emitter;
+            move_end.x = target_node->transform.m[0][3];
+            move_end.y = target_node->transform.m[1][3];
+            move_end.z = target_node->transform.m[2][3];
             move_end.w = 1.0f;
             float distance = vector_distance(&move_end, &move_start.x);
             move_duration = 60.0f - battle_get_part_frame((BattlePartSet*)part_set.parts);
             move_progress = 0.0f;
-            this->grab_effect =
-                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E58C8, 0, 0, 0, (Battle27BD10Object6*)&grab_effect_slot, -1.0f);
+            this->grab_effect.object =
+                (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E58C8, 0, 0, 0, (Battle27BD10Object6*)&this->grab_effect.slot, -1.0f);
 
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, grab_effect_pool, grab_effect_slot, grab_effect_serial) == 0)
-            {
-                grab_effect_slot = -1;
-                grab_effect_serial = -1;
-                grab_effect_pool = -1;
-                this->grab_effect = 0;
-            }
-
-            BattleEffect* target3 = this->grab_effect;
+            BattleEffect* target3 = this->grab_effect.get();
 
             if (is_other_object(target3, 0) != 0)
             {
-                Battle348E90Object9* effect_node = (Battle348E90Object9*)target3->sound_emitter;
-                effect_node->unk208 = (Battle348E90Object3*)sound_emitter;
+                LibTransform* effect_node = target3->sound_emitter;
+                effect_node->parent_transform = sound_emitter;
                 play_emitter_sound(sound_emitter, 0x1CF, 0x7F, 0x5DC);
             }
 
@@ -284,21 +202,13 @@ void BattleStagBeetleActor::update_skill_2()
             move_progress = 0.0f;
             move_end = func_004DA6F0(sound_emitter);
 
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, grab_effect_pool, grab_effect_slot, grab_effect_serial) == 0)
-            {
-                grab_effect_slot = -1;
-                grab_effect_serial = -1;
-                grab_effect_pool = -1;
-                this->grab_effect = 0;
-            }
-
-            BattleEffect* grab_effect = this->grab_effect;
+            BattleEffect* grab_effect = this->grab_effect.get();
 
             if (is_other_object(grab_effect, 0) != 0)
             {
                 grab_effect->is_fading = 1;
                 grab_effect->fade_rate = 0.035714287f;
-                this->grab_effect = 0;
+                this->grab_effect.object = 0;
             }
         }
         else
@@ -334,7 +244,7 @@ void BattleStagBeetleActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle349360Object7
@@ -352,49 +262,7 @@ struct Battle349360Object7
     u8 unk67c[0x295C];
     u8 unk2fd0[12];
     s32 unk2fdc;
-    Battle349360Object3* unk2fe0;
-};
-
-struct Battle349360Object2
-{
-    u8 unk00[0x78];
-    Battle349360Object3* unk78[1];
-};
-
-struct Battle349360Object3
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x30];
-    FieldVec4A unka0;
-};
-
-struct Battle349360Layer
-{
-    FieldVec4A size;
-    FieldVec4A end_size;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    s32 unk3c;
-    u8 unk40[0x4];
-    u32 color;
-    u8 unk48[0x8];
-
-    Battle349360Layer()
-    {
-    }
-};
-
-struct Battle349360Particles
-{
-    Battle349360Layer layers[2];
-    FieldVec4A position;
-    s32 unkb0;
-    s16 unkb4;
-    s32 unkb8;
-    s32 unkbc;
+    BattleActor* unk2fe0;
 };
 
 /**
@@ -415,22 +283,22 @@ void BattleStagBeetleActor::update_skill_1()
     case 0:
         void* rotation = self->unk90;
         void* position = self->unk60;
-        self->unk2fdc = (s32)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E58B8, (Battle27BD10Object4*)position,
-                                                       (Battle27BD10Object5*)rotation, self->unk50, (Battle27BD10Object6*)self->unk2fd0, 0.0f);
+        self->unk2fdc = (s32)((BattleEnemyActor*)self)->create_enemy_model_effect((Battle27BD10Object3*)D_3E58B8, (FieldVec4A*)position,
+                                                       (FieldVec4A*)rotation, self->unk50, (Battle27BD10Object6*)self->unk2fd0, 0.0f);
         self->unk570++;
         break;
     case 1:
-        Battle349360Object2* characters = (Battle349360Object2*)g_battle->app->characters;
+        BattleCharacterManager* characters = (BattleCharacterManager*)g_battle->app->characters;
         s32 i = 0;
 
         while (i < 0xB)
         {
-            Battle349360Object3* actor = characters->unk78[i];
+            BattleActor* actor = (BattleActor*)characters->actors[i];
 
-            if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0 && self->unk600[i] != 0 && !get_actor_disable_flags((BattleActor*)actor))
+            if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0 && self->unk600[i] != 0 && !actor->get_actor_disable_flags())
             {
                 self->unk2fe0 = actor;
-                func_002AFE70((BattleActor*)actor);
+                actor->func_002AFE70();
                 self->unk570++;
                 break;
             }
@@ -440,18 +308,18 @@ void BattleStagBeetleActor::update_skill_1()
 
         break;
     case 2:
-        if (battle_actor_is_down((BattleActor*)self->unk2fe0) || is_out_of_battle((const BattleObjectB84*)self->unk2fe0))
+        if (self->unk2fe0->is_down() || is_out_of_battle((const BattleObjectB84*)self->unk2fe0))
         {
             self->unk2fe0 = 0;
             self->unk570++;
         }
 
-        Battle349360Object3* held_actor = self->unk2fe0;
+        BattleActor* held_actor = self->unk2fe0;
 
         if (held_actor != 0)
         {
-            func_002AFE70((BattleActor*)held_actor);
-            battle_actor_turn_to_actor((BattleActor*)self, (BattleActor*)self->unk2fe0, 0.5f);
+            held_actor->func_002AFE70();
+            ((BattleActor*)self)->turn_to_actor((BattleActor*)self->unk2fe0, 0.5f);
             clear_vector((LibVector4*)&pull);
             pull.z = 120.0f;
             vu0_dot_matrix_rows((void*)(self->unk58 + 0x90), &pull, &pull);
@@ -460,16 +328,16 @@ void BattleStagBeetleActor::update_skill_1()
             pull.y += position->y;
             pull.z += position->z;
             pull.w = position->w;
-            subtract_vector(pull, *(FieldVec4A*)&self->unk2fe0->unk60);
+            subtract_vector(pull, *(FieldVec4A*)&self->unk2fe0->position);
 
             if (!(vector_length(&pull) <= 5.0f))
             {
-                func_004EA000(&pull);
+                lib_normalize_vector3((float*)&pull);
                 scale_vector(pull, 5.0f);
             }
 
             pull.y = 0.0f;
-            self->unk2fe0->unka0 = pull;
+            self->unk2fe0->velocity = pull;
             float ring_timer = self->unk678;
 
             if (ring_timer <= 0.0f)
@@ -478,38 +346,38 @@ void BattleStagBeetleActor::update_skill_1()
                 clear_vector((LibVector4*)&size);
                 FieldVec4A end_size;
                 clear_vector((LibVector4*)&end_size);
-                Battle349360Particles particles;
-                Battle349360Layer* layer = particles.layers;
-                layer->unk30 = -200.0f;
-                layer->unk34 = -120.0f;
-                layer->unk38 = 50.0f;
-                layer->unk3c = 0;
+                BattleMultiWaveSettings particles;
+                BattleWaveRing* layer = particles.rings;
+                layer->alpha_speed = -200.0f;
+                layer->alpha_acceleration = -120.0f;
+                layer->radius = 50.0f;
+                layer->height = 0;
                 layer->color = 0x40FFFFFF;
                 size.x = size.y = 500.0f;
                 end_size.x = end_size.y = 2000.0f;
-                layer->size = size;
-                layer->end_size = end_size;
+                layer->velocity = size;
+                layer->acceleration = end_size;
                 layer++;
-                layer->unk30 = -200.0f;
-                layer->unk34 = -120.0f;
-                layer->unk38 = 0.0f;
-                layer->unk3c = 0;
+                layer->alpha_speed = -200.0f;
+                layer->alpha_acceleration = -120.0f;
+                layer->radius = 0.0f;
+                layer->height = 0;
                 layer->color = 0x10FFFFFF;
                 size.x = size.y = 500.0f;
                 end_size.x = end_size.y = 1500.0f;
-                layer->size = size;
-                layer->end_size = end_size;
-                particles.position = self->unk2fe0->unk60;
+                layer->velocity = size;
+                layer->acceleration = end_size;
+                particles.position = self->unk2fe0->position;
                 particles.position.y = -15.0f;
-                particles.unkb0 = 0x24;
-                particles.unkb4 = -1;
-                particles.unkb8 = 0;
-                particles.unkbc = 0;
-                Battle32F3B0Object5* wave = (Battle32F3B0Object5*)(s32)battle_create_multi_wave((Battle39FAD0Object6*)&particles, 1, 0);
+                particles.segment_count = 0x24;
+                particles.texture_region = -1;
+                particles.end_mode = 0;
+                particles.end_limit = 0;
+                BattleMultiWaveModel* wave = battle_create_multi_wave(&particles, 1, 0);
 
                 if (wave != 0)
                 {
-                    wave->unk938 = 1;
+                    wave->blend_mode = 1;
                 }
 
                 ring_timer = 20.0f;
@@ -522,159 +390,92 @@ void BattleStagBeetleActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
-
-struct Battle3497A0Object3
-{
-    u8 unk00[0x5C];
-    Battle3497A0Object* unk58;
-    float unk60;
-    float unk64;
-    float unk68;
-    u8 unk6c[0x34];
-    FieldVec4A unka0;
-    u8 unkb0[0x140];
-    u8 unk1f0[0x37A];
-    u8 unk561;
-    u8 unk562[0xE];
-    u8 unk570;
-    u8 unk571[0x60E];
-    BattleActor* unkb88;
-
-    BattleActor* get_unkb88() const
-    {
-        return unkb88;
-    }
-
-    u8 unkb8c[0x6C];
-    Battle3497A0Object5* unkbf8[2279];
-    u8 unk2f94_old[0x10];
-    float unk2f94;
-    float unk2f98;
-    u8 unk2f9c[0x14];
-    float unk2fb0;
-    float unk2fb4;
-    float unk2fb8;
-    float unk2fbc;
-    float unk2fc0;
-    float unk2fc4;
-    float unk2fc8;
-    float unk2fcc;
-    u8 unk2fd0[0x14];
-    s8 unk2fe4;
-};
-
-struct Battle3497A0Object
-{
-    u8 unk00[0x9C];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
-struct Battle3497A0Object2
-{
-    u8 unk00[0x9C];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
-struct Battle3497A0Object5
-{
-    u8 unk00[0x2A];
-    u16 unk2a;
-};
 
 /** @brief Run a normal attack. Attack 6 carries the enemy to the place where the target stood. */
 void BattleStagBeetleActor::update_attack()
 {
-    Battle3497A0Object3* self = (Battle3497A0Object3*)this;
+    BattleStagBeetleActor* self = (BattleStagBeetleActor*)this;
     float marker;
     FieldVec4A goal;
     FieldVec4A unused_copy;
 
     if (g_battle->status->phase >= 5)
     {
-        self->unk570 = 100;
+        self->action_step = 100;
     }
 
-    if (self->unk561 == 6)
+    if (self->action == 6)
     {
-        switch (self->unk570)
+        switch (self->action_step)
         {
         case 0:
-            get_motion_marker((BattlePartSet*)self->unk1f0, &marker);
+            get_motion_marker((BattlePartSet*)&self->part_set, &marker);
 
             if (!(marker < 1.0f))
             {
-                set_motion_repeat((BattlePartSet*)self->unk1f0, 1);
-                self->unk570++;
-                Battle3497A0Object* own_node = self->unk58;
-                self->unk2fb0 = own_node->unk9c;
-                self->unk2fb4 = own_node->unkac;
-                self->unk2fb8 = own_node->unkbc;
-                self->unk2fbc = 1.0f;
-                Battle3497A0Object2* target_node = (Battle3497A0Object2*)self->get_unkb88()->sound_emitter;
-                self->unk2fc0 = target_node->unk9c;
-                self->unk2fc4 = target_node->unkac;
-                self->unk2fc8 = target_node->unkbc;
-                self->unk2fcc = 1.0f;
-                self->unk2f94 = 0.0f;
-                self->unk2f98 = (float)(u32)self->unkbf8[self->unk561]->unk2a;
+                set_motion_repeat((BattlePartSet*)&self->part_set, 1);
+                self->action_step++;
+                LibTransform* own_node = self->sound_emitter;
+                self->move_start.x = own_node->transform.m[0][3];
+                self->move_start.y = own_node->transform.m[1][3];
+                self->move_start.z = own_node->transform.m[2][3];
+                self->move_start.w = 1.0f;
+                LibTransform* target_node = (LibTransform*)self->get_target()->sound_emitter;
+                self->move_end.x = target_node->transform.m[0][3];
+                self->move_end.y = target_node->transform.m[1][3];
+                self->move_end.z = target_node->transform.m[2][3];
+                self->move_end.w = 1.0f;
+                self->move_progress = 0.0f;
+                self->move_duration = (float)(u32)((BattleActionData*)self->action_data[self->action])->timings[1].start_frame;
             }
 
-            self->unk2fe4 = 1;
+            self->must_face_target = 1;
             break;
         case 1:
-            float progress = self->unk2f94;
+            float progress = self->move_progress;
             void* output = &goal;
-            vu0_blend_xyzw(output, &self->unk2fb0, &self->unk2fc0, progress);
-            progress += 1.0f / self->unk2f98 * g_frame_ticks;
+            vu0_blend_xyzw(output, &self->move_start.x, &self->move_end.x, progress);
+            progress += 1.0f / self->move_duration * g_frame_ticks;
             float next_progress = progress;
 
             if (!(next_progress < 1.0f))
             {
-                set_motion_repeat((BattlePartSet*)self->unk1f0, 0);
-                self->unk570++;
+                set_motion_repeat((BattlePartSet*)&self->part_set, 0);
+                self->action_step++;
             }
             else
             {
-                float* position = &self->unk60;
+                float* position = &self->position.x;
                 goal.x -= position[0];
                 goal.y -= position[1];
                 goal.z -= position[2];
                 unused_copy = goal;
                 goal.w = 1.0f;
-                self->unka0 = goal;
-                self->unk2f94 = next_progress;
+                self->velocity = goal;
+                self->move_progress = next_progress;
             }
 
             break;
         }
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 /**
  * @brief Play a motion. In the air the defeated motion is replaced by the falling one.
- * @param self Enemy to animate.
  * @param motion Motion number.
  * @param blend_frames Frames to blend from the old motion.
  * @param is_looping Nonzero to repeat the motion.
  * @param keeps_time Nonzero to go on at the same point of the motion.
  */
-void set_stag_beetle_motion(BattleStagBeetleActor* self, s32 motion, float blend_frames, bool is_looping, s32 keeps_time)
+void BattleStagBeetleActor::set_stag_beetle_motion(s32 motion, float blend_frames, bool is_looping, s32 keeps_time)
 {
     s32 new_motion = motion;
 
-    if (self->flight_height != 0.0f)
+    if (flight_height != 0.0f)
     {
         switch (new_motion)
         {
@@ -684,7 +485,7 @@ void set_stag_beetle_motion(BattleStagBeetleActor* self, s32 motion, float blend
         }
     }
 
-    set_actor_motion(self, new_motion, blend_frames, is_looping, keeps_time);
+    set_actor_motion(new_motion, blend_frames, is_looping, keeps_time);
 }
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
@@ -697,21 +498,13 @@ void set_stag_beetle_motion(BattleStagBeetleActor* self, s32 motion, float blend
  */
 void BattleStagBeetleActor::on_state_change(u8 new_state, u8 previous_state)
 {
-    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, grab_effect_pool, grab_effect_slot, grab_effect_serial) == 0)
-    {
-        grab_effect_slot = -1;
-        grab_effect_serial = -1;
-        grab_effect_pool = -1;
-        this->grab_effect = 0;
-    }
-
-    BattleEffect* grab_effect = this->grab_effect;
+    BattleEffect* grab_effect = this->grab_effect.get();
 
     if (is_other_object(grab_effect, 0) != 0)
     {
         grab_effect->is_fading = 1;
         grab_effect->fade_rate = 0.035714287f;
-        this->grab_effect = 0;
+        this->grab_effect.object = 0;
     }
 
     s32 hp = character_hp(record);
@@ -727,25 +520,9 @@ void BattleStagBeetleActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change(this, new_state, previous_state);
+    reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 #pragma pop
-
-struct Battle349CB0Object
-{
-    u8 unk00[0x9C];
-    float unk9c;
-    u8 unka0[0x1C];
-    float unkbc;
-};
-
-struct Battle349CB0Object2
-{
-    u8 unk00[0x9C];
-    float unk9c;
-    u8 unka0[0x1C];
-    float unkbc;
-};
 
 /**
  * @brief Update the enemy, turn it to its target when an attack asked for it, and start the planned landing or takeoff.
@@ -756,7 +533,7 @@ void BattleStagBeetleActor::update()
     FieldVec4A rotation;
     FieldVec4A angles;
 
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 
@@ -770,10 +547,10 @@ void BattleStagBeetleActor::update()
                 {
                     if (must_face_target != 0)
                     {
-                        Battle349CB0Object* own_node = (Battle349CB0Object*)sound_emitter;
-                        Battle349CB0Object2* target_node = (Battle349CB0Object2*)this->target->sound_emitter;
-                        float delta_x = target_node->unk9c - own_node->unk9c;
-                        float delta_z = target_node->unkbc - own_node->unkbc;
+                        LibTransform* own_node = (LibTransform*)sound_emitter;
+                        LibTransform* target_node = (LibTransform*)this->target->sound_emitter;
+                        float delta_x = target_node->transform.m[0][3] - own_node->transform.m[0][3];
+                        float delta_z = target_node->transform.m[2][3] - own_node->transform.m[2][3];
                         ((LibVector4*)&angles)->func_004CDA40((LibVector4*)&this->rotation);
                         new_angles = angles;
                         new_angles.y = 1.5707964f - atan2f(delta_z, delta_x);
@@ -790,7 +567,7 @@ void BattleStagBeetleActor::update()
                         must_face_target = 0;
                     }
 
-                    if (wants_flight_change != 0 && state == 0 && flag54d == 0)
+                    if (wants_flight_change != 0 && state == 0 && is_landing == 0)
                     {
                         wants_flight_change = 0;
 

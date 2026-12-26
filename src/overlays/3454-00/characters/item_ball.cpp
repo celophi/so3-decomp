@@ -13,33 +13,22 @@
 #include "overlays/3454-00/characters/rock_emitter.h"
 #include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/magic/item_effects_sub.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-struct Battle26A770Object
-{
-    u8 unk00[0x58];
-    ResidentSoundEmitter* unk58;
-    u8 unk5c[0x494];
-    float unk4f0;
-    u8 unk4f4[0x4];
-    s32 unk4f8;
-};
-
 /**
  * @brief Play the sound of an item ball that hits another ball, and award a trophy after five hits on falling rocks.
- * @param self Item ball.
  * @param where Position of the item ball.
  * @param ball_kind Kind of the other ball: 1 for a rock, 2 for an item ball.
  */
-void on_item_ball_hit_ball(Battle26A770Object* self, void* where, s32 ball_kind)
+void BattleItemBall::on_item_ball_hit_ball(void* where, s32 ball_kind)
 {
     if (ball_kind == 1)
     {
-        self->unk4f8++;
+        unk4f8++;
 
-        if (self->unk4f8 >= 5)
+        if (unk4f8 >= 5)
         {
             BattleTrophies* trophies = g_battle->status->trophies;
 
@@ -50,81 +39,41 @@ void on_item_ball_hit_ball(Battle26A770Object* self, void* where, s32 ball_kind)
         }
     }
 
-    if (self->unk4f0 <= 0.0f)
+    if (unk4f0 <= 0.0f)
     {
-        resident_sound_play_at(g_sound, 0x255, self->unk58, 0, 0, 0x7F, 0);
-        self->unk4f0 = 6.0f;
+        resident_sound_play_at(g_sound, 0x255, sound_emitter, 0, 0, 0x7F, 0);
+        unk4f0 = 6.0f;
     }
 }
-
-struct Battle26A810Object
-{
-    u8 unk00[0x58];
-    s32 unk58;
-    u8 unk5c[0x464];
-    u8 unk4c0[52];
-    float unk4f4;
-};
 
 /**
  * @brief Play the bounce sound of an item ball that hits the stage fast enough.
  * @param self Item ball.
  */
-void on_item_ball_hit_obstacle(Battle26A810Object* self)
+void on_item_ball_hit_obstacle(BattleItemBall* self)
 {
     FieldVec4A speed;
-    vu0_length_xyz(&speed, self->unk4c0);
+    vu0_length_xyz(&speed, &self->velocity);
 
-    if (!(speed.x <= 200.0f) && self->unk4f4 < 0.0f)
+    if (!(speed.x <= 200.0f) && self->bounce_sound_delay < 0.0f)
     {
-        s32 emitter = self->unk58;
-        resident_sound_play_at(g_sound, 0x256, (ResidentSoundEmitter*)emitter, 0, 0, 0x7F, 0);
-        self->unk4f4 = 6.0f;
+        s32 emitter = (s32)self->sound_emitter;
+        resident_sound_play_at(g_sound, 0x256, (LibTransform*)emitter, 0, 0, 0x7F, 0);
+        self->bounce_sound_delay = 6.0f;
     }
 }
-
-struct Battle26A8C0Object
-{
-    u8 unk00[0x58];
-    ResidentSoundEmitter* unk58;
-    u8 unk5c[0x468];
-    float unk4c4;
-    u8 unk4c8[0x2C];
-    float unk4f4;
-};
 
 /**
  * @brief Play the bounce sound of an item ball that lands hard enough.
- * @param self Item ball.
  */
-void on_item_ball_hit_ground(Battle26A8C0Object* self)
+void BattleItemBall::on_item_ball_hit_ground()
 {
-    if (self->unk4c4 <= -200.0f && self->unk4f4 < 0.0f)
+    if (velocity.y <= -200.0f && bounce_sound_delay < 0.0f)
     {
-        resident_sound_play_at(g_sound, 0x256, self->unk58, 0, 0, 0x7F, 0);
-        self->unk4f4 = 6.0f;
+        resident_sound_play_at(g_sound, 0x256, sound_emitter, 0, 0, 0x7F, 0);
+        bounce_sound_delay = 6.0f;
     }
 }
-
-struct Battle26A940Object
-{
-    u8 unk00[0x58];
-    s32 unk58;
-    u8 unk5c[0x4];
-    FieldVec4A unk60;
-    u8 unk70[0x3F0];
-    u8 unk460[32];
-    float unk480;
-    u8 unk484[0x3C];
-    FieldVec4A unk4c0;
-    u8 unk4d0[0x10];
-    float unk4e0;
-    s32 unk4e4;
-    u8 unk4e8[0x8];
-    float unk4f0;
-    u8 unk4f4[0x8];
-    void* unk4fc;
-};
 
 struct Battle26A940Object2
 {
@@ -143,7 +92,7 @@ struct Battle26A940Object2
  */
 static inline void play_sound(s32 sound, s32 owner)
 {
-    play_emitter_sound((ResidentSoundEmitter*)owner, sound, 0x7F, 0);
+    play_emitter_sound((LibTransform*)owner, sound, 0x7F, 0);
 }
 
 /**
@@ -180,7 +129,7 @@ static inline void add_in_place(FieldVec4A& vector, const FieldVec4A& other)
  * @param target Actor the ball touches.
  * @return 1 if the hit counts, 0 for a party member.
  */
-s32 on_item_ball_hit_actor(Battle26A940Object* self, Battle26A940Object2* target)
+s32 on_item_ball_hit_actor(BattleItemBall* self, Battle26A940Object2* target)
 {
     FieldVec4A offset;
     FieldVec4A direction;
@@ -197,7 +146,7 @@ s32 on_item_ball_hit_actor(Battle26A940Object* self, Battle26A940Object2* target
     {
         float distance;
         float push = 0.0f;
-        offset = self->unk60;
+        offset = self->position;
         float x = offset.x;
         offset.x = x - target->unk60.x;
         offset.y -= target->unk60.y;
@@ -208,11 +157,11 @@ s32 on_item_ball_hit_actor(Battle26A940Object* self, Battle26A940Object2* target
         offset.y = 0.0f;
         distance = vector_length(&offset);
         float width = target->unk520;
-        float reach = self->unk480 + width;
+        float reach = self->radius + width;
 
         push = reach > distance ? reach - distance : push;
 
-        push *= 0.5f / D_1B6690;
+        push *= 0.5f / g_frame_seconds;
         push = ee_min(push, 1500.0f);
         offset.x *= push / distance;
         offset.y *= push / distance;
@@ -220,14 +169,14 @@ s32 on_item_ball_hit_actor(Battle26A940Object* self, Battle26A940Object2* target
         offset.w *= push / distance;
         push_copy = offset;
         offset.y = 0.0f;
-        add_in_place(self->unk4c0, offset);
-        total_copy = self->unk4c0;
+        add_in_place(self->velocity, offset);
+        total_copy = self->velocity;
 
         if (self->unk4f0 <= 0.0f)
         {
-            if (is_actor_invincible((BattleActor*)target) == 0)
+            if (((BattleActor*)target)->is_actor_invincible() == 0)
             {
-                play_sound(0x255, self->unk58);
+                play_sound(0x255, (s32)self->sound_emitter);
             }
 
             self->unk4f0 = 6.0f;
@@ -237,15 +186,15 @@ s32 on_item_ball_hit_actor(Battle26A940Object* self, Battle26A940Object2* target
     }
 
     direction = target->unk60;
-    subtract_in_place(direction, self->unk60);
+    subtract_in_place(direction, self->position);
     direction_copy = direction;
-    func_004CF5E0(&direction);
+    lib_normalize_vector3((float*)&direction);
 
-    if ((func_0010CF80() & 0xFFFF) < 0xB6D0u)
+    if (((s32)resident_next_random_word() & 0xFFFF) < 0xB6D0u)
     {
-        direction.x *= self->unk4e0 / 2.0f;
+        direction.x *= self->pad4e0 / 2.0f;
         direction.y = -0.15f * (float)target->unk698;
-        direction.z *= self->unk4e0 / 2.0f;
+        direction.z *= self->pad4e0 / 2.0f;
 
         if (!(direction.y <= -32.0f))
         {
@@ -271,8 +220,8 @@ s32 on_item_ball_hit_actor(Battle26A940Object* self, Battle26A940Object2* target
             speed = 72.0f;
         }
 
-        motion = self->unk4c0;
-        func_004CF5E0(&motion);
+        motion = self->velocity;
+        lib_normalize_vector3((float*)&motion);
         motion.x *= 2.0f;
         motion.y *= 2.0f;
         motion.z *= 2.0f;
@@ -280,7 +229,7 @@ s32 on_item_ball_hit_actor(Battle26A940Object* self, Battle26A940Object2* target
         motion_copy = motion;
         add_in_place(direction, motion);
         sum_copy = direction;
-        func_004CF5E0(&direction);
+        lib_normalize_vector3((float*)&direction);
         direction.x *= speed;
         direction.y *= speed;
         direction.z *= speed;
@@ -293,12 +242,12 @@ s32 on_item_ball_hit_actor(Battle26A940Object* self, Battle26A940Object2* target
         }
     }
 
-    s32 damage = (self->unk4e4 - 1) * (s32)(0.5f + self->unk4e0) / 50 + 1;
-    apply_item_change((s32)self->unk460, (BattleActor*)target, (s32)damage, (s32)0, (void*)&direction, (s32)1, (void*)self->unk4fc);
+    s32 damage = (self->unk4e4 - 1) * (s32)(0.5f + self->pad4e0) / 50 + 1;
+    apply_item_change((s32)self->unk00, (BattleActor*)target, (s32)damage, (s32)0, (void*)&direction, (s32)1, (void*)self->unk4fc);
 
-    if (is_actor_invincible((BattleActor*)target) == 0)
+    if (((BattleActor*)target)->is_actor_invincible() == 0)
     {
-        play_sound(360, self->unk58);
+        play_sound(360, (s32)self->sound_emitter);
     }
 
     return 1;
@@ -307,7 +256,7 @@ s32 on_item_ball_hit_actor(Battle26A940Object* self, Battle26A940Object2* target
 /** @brief Move an item ball and count down the pauses between its sounds. */
 void BattleItemBall::update()
 {
-    u8 pause_mask = unk2a4;
+    u8 pause_mask = effect_pause_mask;
     BattleStatus* status = g_battle->status;
 
     if (has_missing_bits(status->pause_flags, pause_mask) || status->phase >= 9)
@@ -322,12 +271,11 @@ void BattleItemBall::update()
 
 /**
  * @brief Launch an item ball with a random turn.
- * @param self Item ball.
  * @param position Start position.
  * @param velocity Start velocity.
  * @param speed Speed of the spin in radians per second.
  */
-void launch_item_ball(BattleItemBall* self, const FieldVec4A* position, const FieldVec4A* velocity, float speed)
+void BattleItemBall::launch_item_ball(const FieldVec4A* position, const FieldVec4A* velocity, float speed)
 {
     FieldVec4A rotation;
     FieldVec4A turn;
@@ -335,9 +283,9 @@ void launch_item_ball(BattleItemBall* self, const FieldVec4A* position, const Fi
     FieldVec4A forward;
     FieldVec4A up;
     FieldVec4A rotation_copy;
-    self->position = *position;
-    rotation = self->rotation;
-    func_004CC1A0(&axis, 6.2831855f * resident_random_fraction());
+    this->position = *position;
+    rotation = this->rotation;
+    lib_compute_sine_cosine_pair(6.2831855f * resident_random_fraction(), (LibVector4*)&axis);
     float cosine = axis.w;
     float sine = axis.z;
     axis.x = cosine;
@@ -347,16 +295,16 @@ void launch_item_ball(BattleItemBall* self, const FieldVec4A* position, const Fi
     make_turn(turn, axis, 1.0f);
     rotation = multiply_quaternions(turn, rotation);
     rotation_copy = rotation;
-    self->rotation = rotation;
+    this->rotation = rotation;
     up.x = 0.0f;
     up.y = -1.0f;
     up.z = 0.0f;
     up.w = 1.0f;
     forward = *velocity;
-    vu0_cross_xyz_unit_w(&self->spin, &forward, &up);
-    func_004CF5E0(&self->spin);
-    self->spin.w = speed;
-    self->unk4c0 = *velocity;
+    vu0_cross_xyz_unit_w(&spin, &forward, &up);
+    lib_normalize_vector3((float*)&spin);
+    spin.w = speed;
+    this->velocity = *velocity;
 }
 
 struct BattleIndexedData;
@@ -365,40 +313,11 @@ struct BattleIndexedDataBlock;
 
 struct Battle26CB40Object3;
 struct Battle26CB40Object5;
-struct Battle26CDF0Object2;
-
 extern s8 D_1B6494;
 extern u8 D_3DD350[];
 extern u8 D_3DD370[];
 extern u8 D_3E6704[];
 extern u8 g_ground_normal[];
-
-u32 func_0010CAA0(s32 value0);
-
-FieldVec4A func_004CF830(const FieldVec4B& value0, const void* value1);
-
-struct Battle26B080Object
-{
-    u8 unk00[0x350];
-    float unk350;
-    u8 unk354[0x12C];
-    float unk480;
-    u8 unk484[0x10];
-    float unk494;
-    u8 unk498[0x5];
-    s8 unk49d;
-    u8 unk49e[0x6];
-    float unk4a4;
-    u8 unk4a8[0x4];
-    s32 unk4ac;
-    s32 unk4b0;
-    s32 unk4b4;
-    float unk4b8;
-    u8 unk4bc[0x2C];
-    s32 unk4e8;
-    u8 unk4ec[0x10];
-    s32 unk4fc;
-};
 
 /**
  * @brief Give an item ball its model and shape, and set how heavy and bouncy it is.
@@ -407,9 +326,9 @@ struct Battle26B080Object
  * @param thrower Actor that threw the ball.
  * @return 1 on success, otherwise 0.
  */
-s32 set_up_item_ball(Battle26B080Object* self, s32 unused, s32 thrower)
+s32 set_up_item_ball(BattleItemBall* self, s32 unused, s32 thrower)
 {
-    self->unk4fc = thrower;
+    self->unk4fc = (void*)thrower;
     s32 motion;
     void* model;
     s32 shape;
@@ -417,7 +336,7 @@ s32 set_up_item_ball(Battle26B080Object* self, s32 unused, s32 thrower)
 
     if (archive != 0)
     {
-        set_indexed_data((CachedDescriptorF2520*)archive, (BattleIndexedDataBlock*)((void*)battle_get_indexed_entry(g_battle->app->item_effects->unk00, 0x3B)));
+        set_indexed_data((CachedDescriptorF2520*)archive, (BattleIndexedDataBlock*)((void*)battle_get_indexed_entry(g_battle->app->item_effects->data, 0x3B)));
     }
 
     if (archive == 0)
@@ -431,8 +350,8 @@ s32 set_up_item_ball(Battle26B080Object* self, s32 unused, s32 thrower)
     s32 shape_end = battle_get_indexed_entry((BattleIndexedData*)archive, 2);
     operator delete(archive);
     s32 shape_size = shape_end - shape;
-    self->unk4e8 = (s32) operator new[](shape_size + 0x7F, 0);
-    s32 buffer = self->unk4e8;
+    self->shape_buffer = (u8*)((s32) operator new[](shape_size + 0x7F, 0));
+    s32 buffer = (s32)self->shape_buffer;
 
     if (buffer == 0)
     {
@@ -441,12 +360,12 @@ s32 set_up_item_ball(Battle26B080Object* self, s32 unused, s32 thrower)
 
     memcpy((void*)((buffer + 0x7F) & ~0x7F), (void*)shape, shape_size);
 
-    if (set_up_attack_ball((Battle26CB40Object2*)self, model, motion, (self->unk4e8 + 0x7F) & ~0x7F, 0) == 0)
+    if (set_up_attack_ball((Battle26CB40Object2*)self, model, motion, ((s32)self->shape_buffer + 0x7F) & ~0x7F, 0) == 0)
     {
         return 0;
     }
 
-    float radius = self->unk480;
+    float radius = self->radius;
     self->unk4a4 = 7.86f * (radius * (12.566371f * radius * radius) / 3.0f) / 1000.0f;
     self->unk494 = 3600.0f;
     self->unk4ac = 0x3E99999A;
@@ -454,7 +373,7 @@ s32 set_up_item_ball(Battle26B080Object* self, s32 unused, s32 thrower)
     self->unk4b4 = 0x3C75C28F;
     self->unk4b8 = 10.0f;
     self->unk49d = 2;
-    self->unk350 = 120.0f;
+    self->hit_interval = 120.0f;
     return 1;
 }
 
@@ -608,7 +527,6 @@ void bounce_off_other_ball(Battle26B270Object2* self, FieldVec4A* where)
 
     while (left > 0)
     {
-
         if (*entry != 0)
         {
             left--;
@@ -749,7 +667,7 @@ void bounce_ball(Battle26B710Object* self, const FieldVec4B& normal, float bounc
     push = FieldVec4B(speed, speed, speed, speed) * normal;
     slide = self->unk4c0 + push;
     vu0_cross_xyz_unit_w(&spin, &normal, &self->unk4d0);
-    func_004CF5E0(&spin);
+    lib_normalize_vector3((float*)&spin);
     spin *= self->unk4a0 * self->unk4d0.w / 6.2831855f;
     float spin_length = vector_length(&spin);
     contact = spin * (1.0f - blend) + slide * blend;
@@ -915,14 +833,6 @@ public:
     float unk4e0;
 };
 
-struct Battle26BD50Extent
-{
-    float x;
-    float y;
-    float z;
-    s32 kind;
-} __attribute__((aligned(16)));
-
 struct Battle26BD50Record
 {
     FieldVec4A unk00;
@@ -942,8 +852,6 @@ struct Battle26BD50Contact
     u8 unk10[0x4];
     Battle26BD50Transform* unk14;
 };
-
-extern Battle26BD50Contact D_50CB30;
 
 /**
  * @brief Let an effect fade out.
@@ -1023,8 +931,8 @@ void move_ball(Battle26BD50Object* self)
     self->unk4e0 = speed / 30.0f;
     self->unk4e0 = ee_max(self->unk4e0, 10.0f);
     self->unk4e0 = ee_min(self->unk4e0, 50.0f);
-    self->unk4c0.y += 980.0f * D_1B6690;
-    float ticks = D_1B6690;
+    self->unk4c0.y += 980.0f * g_frame_seconds;
+    float ticks = g_frame_seconds;
     step = FieldVec4B(ticks, ticks, ticks, ticks) * self->unk4c0;
     next = position + step;
 
@@ -1036,15 +944,15 @@ void move_ball(Battle26BD50Object* self)
         self->unk58->func_slot20(&next);
         reset_shapes(self->unk50);
 
-        if (func_0045F5A0(map->ground, self->unk2d0) != 0)
+        if (collisions_touch(map->ground, self->unk2d0) != 0)
         {
             hit = 1;
-            Battle26BD50Record* record = D_50CB30.unk0c;
+            Battle26BD50Record* record = (*(Battle26BD50Contact*)&g_last_shape_test).unk0c;
             extent = record->unk00;
             point.set(record->unk10);
-            Battle26BD50Transform* transform = D_50CB30.unk14;
+            Battle26BD50Transform* transform = (*(Battle26BD50Contact*)&g_last_shape_test).unk14;
             point.w = 1.0f;
-            point = func_004CF830(point, transform->unk150);
+            point = lib_multiply_vector_matrix((const FieldVec4B&)point, (const LibMatrix44Value&)transform->unk150);
             float top = point.y - extent.y;
 
             do
@@ -1078,7 +986,7 @@ void move_ball(Battle26BD50Object* self)
                         if (!(top <= next.y) && top < next.y + radius)
                         {
                             normal.y = -3.0f;
-                            func_004CF5E0(&normal);
+                            lib_normalize_vector3((float*)&normal);
                         }
                     }
                 }
@@ -1086,7 +994,7 @@ void move_ball(Battle26BD50Object* self)
                 {
                     normal.set(next);
                     normal -= point;
-                    func_004CF5E0(&normal);
+                    lib_normalize_vector3((float*)&normal);
                 }
 
                 float blend = 0.5f;
@@ -1098,14 +1006,14 @@ void move_ball(Battle26BD50Object* self)
                     self->func_slot74(&next);
                 }
 
-                next += self->unk4c0 * (1.0f - blend) * D_1B6690;
+                next += self->unk4c0 * (1.0f - blend) * g_frame_seconds;
             } while (0); // TODO: only there for the break; the original was probably a helper of its own.
         }
     }
 
     if (g_battle->ground_y <= next.y + radius)
     {
-        if (!battle_sample_ground_height(g_battle->app->stage_holder->stage, &next, (Battle265660Object3*)&ground))
+        if (!g_battle->app->stage_holder->stage->sample_ground_height(&next, (Battle265660Object3*)&ground))
         {
             if (self->unk490_3)
             {
@@ -1121,7 +1029,7 @@ void move_ball(Battle26BD50Object* self)
             ratio = ee_max(ratio, 1e-45f);
             next = position + FieldVec4B(ratio, ratio, ratio, ratio) * step;
             bounce_ball((Battle26B710Object*)self, *(FieldVec4B*)get_ground_normal(self, &next), self->unk4b0, self->unk4b4);
-            next += self->unk4c0 * (1.0f - ratio) * D_1B6690;
+            next += self->unk4c0 * (1.0f - ratio) * g_frame_seconds;
             self->func_slot70(&next);
         }
 
@@ -1170,21 +1078,20 @@ void func_0026C730(void* self)
 #pragma optimization_level 4
 /**
  * @brief Turn a ball by its spin.
- * @param self Ball.
  */
-void spin_ball(BattleAttackBall* self)
+void BattleAttackBall::spin_ball()
 {
-    FieldVec4A rotation = self->rotation;
+    FieldVec4A rotation = this->rotation;
     FieldVec4A rotation_copy;
     FieldVec4A turned_copy;
     FieldVec4A turn;
     FieldVec4A turned;
-    func_004CC1A0(&turn, self->spin.w / 2.0f * g_frame_seconds);
+    lib_compute_sine_cosine_pair(spin.w / 2.0f * g_frame_seconds, (LibVector4*)&turn);
     float s = turn.w;
-    float x = self->spin.x * s;
-    float y = self->spin.y * s;
+    float x = spin.x * s;
+    float y = spin.y * s;
     float c = turn.z;
-    float z = self->spin.z * s;
+    float z = spin.z * s;
     turned.x = rotation.y * z + (rotation.w * x + c * rotation.x) - rotation.z * y;
     turned.y = rotation.z * x + (rotation.w * y + c * rotation.y) - rotation.x * z;
     turned.z = rotation.x * y + (rotation.w * z + c * rotation.z) - rotation.y * x;
@@ -1193,22 +1100,21 @@ void spin_ball(BattleAttackBall* self)
     rotation = turned;
     rotation_copy = turned;
     lib_normalize_quaternion((FieldVec4B*)&rotation);
-    self->rotation = rotation;
+    this->rotation = rotation;
 }
 #pragma pop
 
 /**
  * @brief Move and spin a ball, then hit the actors it touches.
- * @param self Ball.
  */
-void step_ball(BattleAttackBall* self)
+void BattleAttackBall::step_ball()
 {
-    move_ball((Battle26BD50Object*)self);
-    spin_ball(self);
+    move_ball((Battle26BD50Object*)this);
+    spin_ball();
 
-    if (self->contact_flags & 1)
+    if (contact_flags & 1)
     {
-        hit_touched_actors((Battle268550Object4*)self);
+        hit_touched_actors((Battle268550Object4*)this);
     }
 }
 
@@ -1219,7 +1125,7 @@ void step_ball(BattleAttackBall* self)
 void step_ball_on_scratchpad(void* self)
 {
     u32 stack = ee_use_scratchpad_stack();
-    step_ball((BattleAttackBall*)self);
+    ((BattleAttackBall*)self)->step_ball();
     ee_restore_stack(stack);
 }
 
@@ -1281,7 +1187,7 @@ void BattleAttackBall::update()
         {
             if (!has_missing_bits(mode, self->unk2a4) && status->phase < 9)
             {
-                func_003B2750((Battle3B2750Object11*)self);
+                BattleEffect::update();
             }
 
             if (self->unk3a9 == 0)
@@ -1298,15 +1204,15 @@ void BattleAttackBall::update()
                     self->unk490_bits.bit4 = 1;
                 }
 
-                if (g_battle->unk2c_bits.bit3 == 0)
+                if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
                 {
-                    g_battle->unk2c_bits.bit3 = 1;
+                    g_battle->unk2c_bits.is_scratchpad_in_use = 1;
                     step_ball_on_scratchpad(self);
-                    g_battle->unk2c_bits.bit3 = 0;
+                    g_battle->unk2c_bits.is_scratchpad_in_use = 0;
                 }
                 else
                 {
-                    step_ball((BattleAttackBall*)self);
+                    ((BattleAttackBall*)self)->step_ball();
                 }
 
                 self->unk368 += g_frame_ticks;
@@ -1330,11 +1236,11 @@ void BattleAttackBall::update()
 
                     if (self->unk49c < visible_frames)
                     {
-                        battle_effect_body_set_visible((BattleEffectBody*)self, 1);
+                        ((BattleEffectBody*)self)->set_visible(1);
                     }
                     else
                     {
-                        battle_effect_body_set_visible((BattleEffectBody*)self, 0);
+                        ((BattleEffectBody*)self)->set_visible(0);
                     }
 
                     self->unk49c++;
@@ -1416,7 +1322,7 @@ static inline bool attach_effect(Battle26CB40Object2* self, void* object, s32 va
         return false;
     }
 
-    s32 result = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), self, 1, 2);
+    s32 result = g_battle->app->effects->add(self, 1, 2);
 
     if (result < 0)
     {
@@ -1443,7 +1349,6 @@ static inline bool attach_effect(Battle26CB40Object2* self, void* object, s32 va
  */
 s32 set_up_attack_ball(Battle26CB40Object2* self, void* model, s32 motion, s32 shape, s32 extra)
 {
-
     if (self->unk490_bits.bit5 != 0)
     {
         return 0;
@@ -1455,13 +1360,13 @@ s32 set_up_attack_ball(Battle26CB40Object2* self, void* model, s32 motion, s32 s
     }
 
     self->unkeb = 0;
-    func_002709E0((BattleEffectBody*)self, 0, 1);
+    ((BattleEffectBody*)self)->func_002709E0(0, 1);
     self->unk298 = 1;
     self->unk29c = 0x461C3C00;
     self->unk4a0 = 2.0f * (3.1415927f * self->unk480);
     float radius = self->unk480;
     self->unk4a8 = 1.1356858f * (radius * radius / 10000.0f);
-    set_model_fog((BattleEffectBody*)(Battle270410Object*)self, 1);
+    ((BattleEffectBody*)self)->set_model_fog(1);
     return 1;
 }
 
@@ -1498,39 +1403,38 @@ struct Battle26CCE0Object2
 
 /**
  * @brief Show one of the common effect models at a position.
- * @param self Effect to set up.
  * @param position Where to show it.
  * @param index Entry of the common models; the next entry is its motion.
  * @return 1 on success, otherwise 0.
  */
-s32 set_up_common_model_effect(BattleCommonModelEffect* self, Battle26CCE0Object2* position, s32 index)
+s32 BattleCommonModelEffect::set_up_common_model_effect(Battle26CCE0Object2* position, s32 index)
 {
-    void* model = (void*)battle_get_indexed_entry(g_battle->app->item_effects->unk00, index);
-    s32 motion = battle_get_indexed_entry(g_battle->app->item_effects->unk00, index + 1);
-    self->has_light = 0;
-    self->position = position->unk00;
-    self->follows_owner_position = 0;
-    self->follows_owner_rotation = 0;
-    self->follows_owner_direction = 0;
+    void* model = (void*)battle_get_indexed_entry(g_battle->app->item_effects->data, index);
+    s32 motion = battle_get_indexed_entry(g_battle->app->item_effects->data, index + 1);
+    has_light = 0;
+    this->position = position->unk00;
+    follows_owner_position = 0;
+    follows_owner_rotation = 0;
+    follows_owner_direction = 0;
 
-    if (load_effect((Battle3B31B0Object2*)self, model, motion, 0, 0) == 0)
+    if (load_effect((Battle3B31B0Object2*)this, model, motion, 0, 0) == 0)
     {
         return 0;
     }
 
-    s32 handle = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, self, 1, 2);
+    s32 handle = g_battle->app->effects->add(this, 1, 2);
 
     if (handle < 0)
     {
         return 0;
     }
 
-    self->unk290 = 2;
-    self->unk294 = handle;
-    self->unk458[0] = 1;
-    self->ends_itself = 1;
-    self->waits_for_particles = 1;
-    self->unk298 = 3;
-    self->unk29c = 0;
+    pool = 2;
+    slot = handle;
+    unk458[0] = 1;
+    ends_itself = 1;
+    waits_for_particles = 1;
+    end_mode = 3;
+    end_limit = 0;
     return 1;
 }

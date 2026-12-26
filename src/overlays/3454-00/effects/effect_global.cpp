@@ -8,241 +8,112 @@
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/characters/character_manager.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
+#include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-class Battle3AC3F0Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3, s32 value4);
-
-    u8 unk04[0x4C];
-    Battle3AC3F0Object6* unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x1F0];
-    s32 unk290;
-    s32 unk294;
-    s32 unk298;
-    s32 unk29c;
-    u8 unk2a0[0x10];
-    FieldVec4A unk2b0;
-    u8 unk2c0[0x74];
-    s32 unk334;
-    s32 unk338;
-    u8 unk33c[0x5D];
-    s8 unk399;
-    u8 unk39a[0x5];
-    s8 unk39f;
-    u8 unk3a0[0x1];
-    s8 unk3a1;
-    s8 unk3a2;
-    u8 unk3a3[0xB5];
-    u8 unk458;
-};
-
-struct Battle3AC3F0Object5
-{
-    void* unk00;
-    s32 unk04;
-    s32 unk08;
-    Battle3AC3F0Object7* unk0c;
-    Battle3AC3F0Object3* unk10;
-    Battle3AC3F0Object4* unk14;
-    s32 unk18;
-    s32 unk1c;
-    s32 unk20;
-    s32 unk24;
-    s16 unk28;
-    s16 unk2a;
-    s32 unk2c;
-    u8 unk30;
-};
-
-struct Battle3AC3F0Object2Base
-{
-    u8 unk00[0x18];
-};
-
-class Battle3AC3F0Object2 : public Battle3AC3F0Object2Base
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-};
-
-struct Battle3AC3F0Object7
-{
-    FieldVec4A unk00;
-};
-
-struct Battle3AC3F0Object3
-{
-    FieldVec4A unk00;
-};
-
-struct Battle3AC3F0Object4
-{
-    FieldVec4A unk00;
-};
-
-struct Battle3AC3F0Object6
-{
-    u8 unk00[0x7C];
-    s32 unk7c;
-};
-
 /**
- * @brief Create an effect, load it and add it to the effect manager. The slot, pool and serial number are written back to the settings.
- * @param self Settings of the new object. They also receive its slot.
- * @return The effect, or null if it could not be made.
+ * @brief Copy data into a new block. The copy starts at the first address in the block that is a multiple of 128.
+ * @param data Data to copy.
+ * @param size Size of the data in bytes.
+ * @return The new block, or zero when memory ran out.
  */
-void* create_effect_from_settings(Battle3AC3F0Object5* self)
+static inline s32 copy_aligned(s32 data, s32 size)
+{
+    s32 copy = (s32) operator new[](size + 0x80, 0);
+
+    if (copy != 0)
+    {
+        memcpy((void*)((copy + 0x7F) & ~0x7F), (void*)data, size);
+    }
+
+    return copy;
+}
+
+/** @brief Create an effect, load it and add it to the effect manager. */
+BattleEffect* create_effect_from_settings(BattleEffectSettings* settings)
 {
     s32 model_data;
     s32 animation_data;
-    Battle3AC3F0Object* effect = (Battle3AC3F0Object*)operator new(0x460, 0);
+    BattleEffect* effect = new (0) BattleEffect;
 
     if (effect != 0)
     {
-        effect = (Battle3AC3F0Object*)func_003B3430(effect);
-    }
-
-    if (effect != 0)
-    {
-        effect->unk334 = self->unk24;
-        effect->unk338 = self->unk20;
-        ((Battle3AC3F0Object2*)&effect->unk290)->func_slot2C();
-        effect->unk60 = self->unk0c->unk00;
-        Battle3AC3F0Object3* direction = self->unk10;
+        effect->target = settings->target;
+        effect->attacker = settings->attacker;
+        static_cast<BattleEffectOwner&>(*effect).link_owner();
+        effect->position = *settings->position;
+        FieldVec4A* direction = settings->direction;
 
         if (direction != 0)
         {
-            effect->unk2b0 = direction->unk00;
-            effect->unk3a2 = 0;
+            effect->direction = *direction;
+            effect->takes_rotation_direction = 0;
         }
 
-        Battle3AC3F0Object4* rotation = self->unk14;
+        FieldVec4A* rotation = settings->rotation;
 
         if (rotation != 0)
         {
-            effect->unk90 = rotation->unk00;
+            effect->rotation = *rotation;
         }
 
-        s32 emitter_count = self->unk1c;
+        s32 emitter_count = settings->emitter_count;
 
         if (emitter_count > 0)
         {
-            effect->unk399 = emitter_count;
+            effect->emitter_count = emitter_count;
         }
 
-        s32 parent = self->unk18;
+        BattleScene* parent = settings->parent;
         s32 pool = 2;
 
         if (parent != 0)
         {
             pool = 4;
-            effect->unk50->unk7c = parent;
+            effect->model->linked = (LibEntryManager*)parent;
         }
 
-        void* data = self->unk00;
+        BattleIndexedData* data = settings->data;
 
         if (data != 0)
         {
-            model_data = battle_get_indexed_entry((BattleIndexedData*)data, self->unk04);
-            animation_data = battle_get_indexed_entry((BattleIndexedData*)self->unk00, self->unk08);
+            model_data = battle_get_indexed_entry(data, settings->model_entry);
+            animation_data = battle_get_indexed_entry(settings->data, settings->animation_entry);
         }
         else
         {
-            model_data = self->unk04;
-            animation_data = self->unk08;
+            model_data = settings->model_entry;
+            animation_data = settings->animation_entry;
         }
 
-        u8 loops = self->unk30;
-        effect->unk458 = loops;
-        effect->unk39f = 1;
-        effect->unk3a1 = 1;
-        u8 failed = 1;
+        effect->unk458[0] = settings->loops;
+        effect->ends_itself = 1;
+        effect->waits_for_particles = 1;
+        u8 has_failed = 1;
 
-        if (effect->func_slot54(model_data, animation_data, 0, 0, loops) & 0xFF)
+        if (effect->load((void*)model_data, animation_data, 0, 0) & 0xFF)
         {
-            void* manager = g_battle->app->effects;
-            s32 slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, pool);
+            BattleEffectManager* manager = g_battle->app->effects;
+            s32 slot = manager->add(effect, 1, pool);
 
             if (slot >= 0)
             {
-                effect->unk298 = 3;
-                effect->unk29c = 0;
-                effect->unk290 = pool;
-                failed = 0;
-                effect->unk294 = slot;
-                self->unk2a = pool;
-                self->unk28 = slot;
-                self->unk2c = battle_get_effect_serial((Battle243E00Object2*)manager, pool, slot);
+                effect->end_mode = 3;
+                effect->end_limit = 0;
+                effect->pool = pool;
+                has_failed = 0;
+                effect->slot = slot;
+                settings->pool = pool;
+                settings->slot = slot;
+                settings->serial = manager->get_serial(pool, slot);
             }
         }
 
-        if (!!failed)
+        if (has_failed)
         {
-            effect->func_slot10();
+            effect->destroy();
             effect = 0;
             FlushCache(0);
         }
@@ -251,285 +122,127 @@ void* create_effect_from_settings(Battle3AC3F0Object5* self)
     return effect;
 }
 
-class Battle3AC5F0Object
+/** @brief Create a general attack, load it and add it to the effect manager. */
+BattleGeneralAttack* create_attack_from_settings(BattleAttackSettings* settings)
 {
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x4C];
-    Battle3AC5F0Object6* unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x1F0];
-    s32 unk290;
-    s32 unk294;
-    u8 unk298[0x10];
-    s32 unk2a8;
-    u8 unk2ac[0x4];
-    FieldVec4A unk2b0;
-    u8 unk2c0[0x74];
-    s32 unk334;
-    s32 unk338;
-    u8 unk33c[0x14];
-    float unk350;
-    u8 unk354[0x4];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0x39];
-    s8 unk399;
-    u8 unk39a[0x8];
-    s8 unk3a2;
-    u8 unk3a3[0x24D];
-    s32 unk5f0;
-    u8 unk5f4[0x1];
-    s8 unk5f5;
-    s8 unk5f6;
-    s8 unk5f7;
-    s8 unk5f8;
-    s8 unk5f9;
-};
-
-struct Battle3AC5F0Object5
-{
-    BattleIndexedData* unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    Battle3AC5F0Object7* unk10;
-    Battle3AC5F0Object3* unk14;
-    Battle3AC5F0Object4* unk18;
-    s32 unk1c;
-    s32 unk20;
-    s32 unk24;
-    s32 unk28;
-    s32 unk2c;
-    s32 unk30;
-    float unk34;
-    s16 unk38;
-    s16 unk3a;
-    s32 unk3c;
-};
-
-class Battle3AC5F0Object2
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-};
-
-struct Battle3AC5F0Object7
-{
-    FieldVec4A unk00;
-};
-
-struct Battle3AC5F0Object3
-{
-    FieldVec4A unk00;
-};
-
-struct Battle3AC5F0Object4
-{
-    FieldVec4A unk00;
-};
-
-struct Battle3AC5F0Object6
-{
-    u8 unk00[0x7C];
-    s32 unk7c;
-};
-
-/**
- * @brief Create a general attack, load it and add it to the effect manager. The slot, pool and serial number are written back to the settings.
- * @param self Settings of the new object. They also receive its slot.
- * @return The attack, or zero if it could not be made.
- */
-s32 create_attack_from_settings(Battle3AC5F0Object5* self)
-{
-    void* made = operator new(0x600, 0);
-    Battle3AC5F0Object* attack = (Battle3AC5F0Object*)made;
+    // TODO: My guess is that this is the constructor of the attack, inlined. It only matches when it is written out here.
+    void* made = operator new(sizeof(BattleGeneralAttack), 0);
+    BattleGeneralAttack* attack = (BattleGeneralAttack*)made;
 
     if (made != 0)
     {
         func_003B3430(attack);
-        *(s32*)attack = (s32)D_170160;
-        attack->unk2a8 = (s32)D_170184;
-        set_attack_windows_enabled((Battle3C8350Object*)attack, 0);
-        attack->unk5f0 = 0;
-        attack->unk5f5 = 0;
-        attack->unk5f6 = 0;
-        attack->unk5f7 = 0;
-        attack->unk5f8 = 1;
-        attack->unk5f9 = 1;
+        *(void**)attack = D_170160;
+        *(void**)((u8*)&attack->pool + 0x18) = D_170184;
+        attack->set_windows_enabled(0);
+        attack->window_count = 0;
+        attack->window_index = 0;
+        attack->has_hit = 0;
+        attack->has_hit_target = 0;
+        attack->ends_with_animation = 1;
+        attack->releases_at_end = 1;
     }
 
     if (attack != 0)
     {
-        attack->unk334 = self->unk28;
-        attack->unk338 = self->unk24;
-        ((Battle3AC5F0Object2*)&attack->unk290)->func_slot2C();
-        s32 attack_index = self->unk30;
-        attack->unk358 = self->unk2c;
-        attack->unk35c = attack_index;
-        attack->unk60 = self->unk10->unk00;
-        Battle3AC5F0Object3* direction = self->unk14;
+        attack->target = settings->target;
+        attack->attacker = settings->attacker;
+        static_cast<BattleEffectOwner&>(*attack).link_owner();
+        s32 attack_index = settings->attack_index;
+        attack->set_attack(settings->attack_kind, attack_index);
+        attack->position = *settings->position;
+        FieldVec4A* direction = settings->direction;
 
         if (direction != 0)
         {
-            attack->unk2b0 = direction->unk00;
-            attack->unk3a2 = 0;
+            attack->direction = *direction;
+            attack->takes_rotation_direction = 0;
         }
 
-        Battle3AC5F0Object4* rotation = self->unk18;
+        FieldVec4A* rotation = settings->rotation;
 
         if (rotation != 0)
         {
-            attack->unk90 = rotation->unk00;
+            attack->rotation = *rotation;
         }
 
-        s32 emitter_count = self->unk20;
+        s32 emitter_count = settings->emitter_count;
 
         if (emitter_count > 0)
         {
-            attack->unk399 = emitter_count;
+            attack->emitter_count = emitter_count;
         }
 
-        s32 buffer = self->unk1c;
+        BattleScene* parent = settings->parent;
         s32 pool = 2;
 
-        if (buffer != 0)
+        if (parent != 0)
         {
             pool = 4;
-            attack->unk50->unk7c = buffer;
+            attack->model->linked = (LibEntryManager*)parent;
         }
 
-        s32 shape_data = battle_get_indexed_entry(self->unk00, self->unk0c);
-        s32 shape_size = battle_get_indexed_entry(self->unk00, self->unk0c + 1) - shape_data;
-        buffer = (s32) operator new[](shape_size + 0x80, 0);
+        s32 shape_entry = battle_get_indexed_entry(settings->data, settings->shape_entry);
+        s32 shape_data = copy_aligned(shape_entry, battle_get_indexed_entry(settings->data, settings->shape_entry + 1) - shape_entry);
+        bool has_failed = true;
 
-        if (buffer != 0)
+        if (shape_data != 0)
         {
-            memcpy((void*)((buffer + 0x7F) & ~0x7F), (void*)shape_data, shape_size);
-        }
-
-        bool failed = 1;
-
-        if (buffer != 0)
-        {
-            if (attack->func_slot54(battle_get_indexed_entry(self->unk00, self->unk04), battle_get_indexed_entry(self->unk00, self->unk08), buffer, 1) & 0xFF)
+            if (attack->load((void*)battle_get_indexed_entry(settings->data, settings->model_entry),
+                             battle_get_indexed_entry(settings->data, settings->animation_entry), shape_data, 1) & 0xFF)
             {
-                void* manager = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)manager, attack, 1, pool);
+                BattleEffectManager* manager = g_battle->app->effects;
+                s32 slot = manager->add(attack, 1, pool);
 
                 if (slot >= 0)
                 {
-                    attack->unk290 = pool;
-                    attack->unk294 = slot;
-                    failed = 0;
-                    attack->unk350 = self->unk34;
-                    self->unk3a = pool;
-                    self->unk38 = slot;
-                    self->unk3c = battle_get_effect_serial((Battle243E00Object2*)manager, pool, slot);
+                    attack->pool = pool;
+                    attack->slot = slot;
+                    has_failed = false;
+                    attack->hit_interval = settings->hit_interval;
+                    settings->pool = pool;
+                    settings->slot = slot;
+                    settings->serial = manager->get_serial(pool, slot);
                 }
             }
         }
 
-        if (failed)
+        if (has_failed)
         {
-            attack->func_slot10();
+            attack->destroy();
             attack = 0;
             FlushCache(0);
         }
     }
 
-    return (s32)attack;
+    return attack;
 }
 
 /**
  * @brief Report whether a player controls the actor.
- * @param self Actor to work on.
  * @return True for a player, false for the computer.
  * TODO: My guess is that the other control kind is the computer, because versus battles compare it with that one value only.
  */
-bool func_003AC860(BattleActor* self)
+bool BattleActor::func_003AC860()
 {
     bool controlled;
 
     if (g_battle->unk2c_bits.is_versus != 0)
     {
-        if (self->controller == 2)
+        if (controller != 2)
         {
-            goto off;
+            controlled = true;
         }
-
-        controlled = true;
-        goto end;
-    off:
-        controlled = false;
+        else
+        {
+            controlled = false;
+        }
     }
     else
     {
-        controlled = self->is_player_controlled() != 0;
+        controlled = is_player_controlled() != 0;
     }
-end:
+
     return controlled;
 }
 
@@ -569,19 +282,19 @@ s32 choose_open_side(void* actor, void* side_direction, float angle)
     Battle3AC8D0Object* chosen = (Battle3AC8D0Object*)side_direction;
     start = self->position;
     start.y -= 0.25f * self->height;
-    func_004CCBE0(&self->rotation, &facing);
+    ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction((FieldVec4A*)&facing);
     clear_vector((LibVector4*)&reference);
     float facing_angle = battle_get_angle_between((FieldVec4A*)((void*)&reference), (FieldVec4A*)((void*)&facing), (s32)0);
-    func_004CC2D0(facing_angle - angle, &sine_cosine);
+    lib_compute_sine_cosine_pair_degree9(facing_angle - angle, (LibVector4*)&sine_cosine);
     clear_vector((LibVector4*)&right);
     right.x = sine_cosine.z;
     right.z = sine_cosine.w;
-    func_004CF5E0(&right);
-    func_004CC2D0(facing_angle + angle, &sine_cosine);
+    lib_normalize_vector3((float*)&right);
+    lib_compute_sine_cosine_pair_degree9(facing_angle + angle, (LibVector4*)&sine_cosine);
     clear_vector((LibVector4*)&left);
     left.x = sine_cosine.z;
     left.z = sine_cosine.w;
-    func_004CF5E0(&left);
+    lib_normalize_vector3((float*)&left);
     g_ground_test_radius = 5.0f;
     float right_distance = cast_battle_ray(&start, &right, &hit_point, 1, self, 1, 500.0f, 100.0f);
     float left_distance = cast_battle_ray(&start, &left, &hit_point, 1, self, 1, 500.0f, 100.0f);
@@ -697,16 +410,6 @@ u8 is_actor_in_cylinder(FieldVec4A* self, Battle3ACB90Object2* actor, float rang
     return 0;
 }
 
-struct Battle3ACC50Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-    u8 unk524[0x174];
-    float unk698;
-};
-
 struct Battle3ACC50Object
 {
     float unk00;
@@ -727,17 +430,17 @@ struct Battle3ACC50Object
  * @param distance Largest distance from the cylinder.
  * @return One when the point is near the actor.
  */
-u8 battle_point_near_actor(Battle3ACC50Object* point, Battle3ACC50Object2* actor, float distance)
+u8 battle_point_near_actor(Battle3ACC50Object* point, BattleActor* actor, float distance)
 {
-    FieldVec4A offset = actor->unk60;
+    FieldVec4A offset = actor->position;
     offset.x -= point->unk00;
     offset.z -= point->unk08;
     float gap = ee_sqrt(offset.x * offset.x + offset.z * offset.z);
-    gap -= actor->unk520;
+    gap -= actor->radius;
 
     if (gap <= distance)
     {
-        float height = actor->unk698;
+        float height = actor->height;
 
         if ((!(offset.y < point->unk04) && offset.y - height <= point->unk04 + distance) ||
             (!(point->unk04 <= offset.y) && point->unk04 - distance <= offset.y))
@@ -754,26 +457,9 @@ class LibTransform;
 class BattleEnemyActor;
 
 struct Battle272C90Object;
-struct Battle3AD010Object;
-struct Battle3AD010Object3;
-class Battle3AD010Object5;
 struct Battle3AD110Object3;
 struct Battle3AD110Object4;
 struct Battle3AD110Object5;
-
-u8 func_0045BD20(void* object0, void* object1, void* object2);
-
-float func_004CCBE0(void* object0, void* object1);
-
-class Battle3ACD10Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-};
 
 /**
  * @brief Start a sequence at a transform.
@@ -782,33 +468,28 @@ public:
  * @param owns_transform Nonzero to delete the transform with the sequence.
  * @return The sequencer, or null if it could not start.
  */
-BattleSequencer* start_transform_sequencer(Battle3ACD10Object2* self, void* data, s32 owns_transform)
+BattleSequencer* start_transform_sequencer(LibTransform* self, void* data, s32 owns_transform)
 {
     if (data == 0)
     {
         if (owns_transform != 0)
         {
-            self->func_slot10();
+            self->destroy();
         }
 
         FlushCache(0);
         return 0;
     }
 
-    BattleSequencer* sequencer = (BattleSequencer*)operator new(0x204, 0);
+    BattleSequencer* sequencer = new (0) BattleSequencer;
 
     if (sequencer != 0)
     {
-        sequencer = (BattleSequencer*)construct_battle_sequencer(sequencer);
-    }
-
-    if (sequencer != 0)
-    {
-        set_sequencer_data((Battle2631D0Object2*)sequencer, (Battle2631D0Object3*)data);
+        sequencer->set_sequence((BattleSequence*)data);
 
         if (self != 0)
         {
-            sequencer->transform = (LibTransform*)self;
+            sequencer->transform = self;
             sequencer->owns_transform = owns_transform;
         }
         else
@@ -817,10 +498,9 @@ BattleSequencer* start_transform_sequencer(Battle3ACD10Object2* self, void* data
             sequencer->owns_transform = 0;
         }
 
-        if (add_sequencer((Battle262920Object*)g_battle->app->sequencers, sequencer) == 0)
+        if (g_battle->app->sequencers->add(sequencer) == 0)
         {
             delete sequencer;
-
             sequencer = 0;
             FlushCache(0);
         }
@@ -829,7 +509,7 @@ BattleSequencer* start_transform_sequencer(Battle3ACD10Object2* self, void* data
     {
         if (owns_transform != 0)
         {
-            self->func_slot10();
+            self->destroy();
         }
 
         FlushCache(0);
@@ -838,65 +518,38 @@ BattleSequencer* start_transform_sequencer(Battle3ACD10Object2* self, void* data
     return sequencer;
 }
 
-struct Battle3ACE50ObjectBase
-{
-    u8 unk00[0xC];
-    s32 unk0c;
-    u8 unk10[0x1EC];
-    s8 unk1fc;
-    u8 unk1fd[0x3];
-};
-
-class Battle3ACE50Object : public Battle3ACE50ObjectBase
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C(s32 value0);
-};
-
 /**
  * @brief Start a sequence at an actor.
- * @param self Actor to work on.
  * @param data Sequence data.
  * @return The sequencer, or null if it could not start.
  */
-void* start_actor_sequencer(BattleEnemyActor* self, void* data)
+BattleSequencer* BattleEnemyActor::start_actor_sequencer(void* data)
 {
     if (data == 0)
     {
         return 0;
     }
 
-    Battle3ACE50Object* sequencer = (Battle3ACE50Object*)operator new(0x204, 0);
+    BattleSequencer* sequencer = new (0) BattleSequencer;
 
     if (sequencer != 0)
     {
-        sequencer = (Battle3ACE50Object*)construct_battle_sequencer(sequencer);
-    }
+        sequencer->set_sequence((BattleSequence*)data);
 
-    if (sequencer != 0)
-    {
-        set_sequencer_data((Battle2631D0Object2*)sequencer, (Battle2631D0Object3*)data);
-
-        if (self != 0)
+        if (this != 0)
         {
-            sequencer->unk0c = (s32)self->sound_emitter;
-            sequencer->unk1fc = 0;
+            sequencer->transform = sound_emitter;
+            sequencer->owns_transform = 0;
         }
         else
         {
-            sequencer->unk0c = 0;
-            sequencer->unk1fc = 0;
+            sequencer->transform = 0;
+            sequencer->owns_transform = 0;
         }
 
-        if (add_sequencer((Battle262920Object*)g_battle->app->sequencers, (BattleSequencer*)sequencer) == 0)
+        if (g_battle->app->sequencers->add(sequencer) == 0)
         {
-            if (sequencer != 0)
-            {
-                sequencer->func_slot0C(1);
-            }
-
+            delete sequencer;
             sequencer = 0;
             FlushCache(0);
         }
@@ -918,22 +571,16 @@ BattleSequencer* battle_start_sequencer(void* actor, void* data)
         return 0;
     }
 
-    BattleSequencer* sequencer = (BattleSequencer*)operator new(0x204, 0);
+    BattleSequencer* sequencer = new (0) BattleSequencer;
 
     if (sequencer != 0)
     {
-        sequencer = (BattleSequencer*)construct_battle_sequencer(sequencer);
-    }
+        sequencer->set_sequence((BattleSequence*)data);
+        sequencer->actor = (BattleActor*)actor;
 
-    if (sequencer != 0)
-    {
-        set_sequencer_data((Battle2631D0Object2*)sequencer, (Battle2631D0Object3*)data);
-        sequencer->actor = (s32)actor;
-
-        if (add_sequencer((Battle262920Object*)g_battle->app->sequencers, sequencer) == 0)
+        if (g_battle->app->sequencers->add(sequencer) == 0)
         {
             delete sequencer;
-
             sequencer = 0;
             FlushCache(0);
         }
@@ -942,101 +589,37 @@ BattleSequencer* battle_start_sequencer(void* actor, void* data)
     return sequencer;
 }
 
-struct Battle3AD010Object4
-{
-    u8 unk00[0x3E4];
-    Battle3AD010Object* unk3e4;
-};
-
-struct Battle3AD010Object
-{
-    u8 unk00[0xA80];
-    Battle3AD010Object5* unka80;
-};
-
-class Battle3AD010Object5
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual s32 func_slot30();
-};
-
-struct Battle3AD010Object2
-{
-    u8 unk00[0x4];
-    s32 unk04;
-    Battle3AD010Object3* unk08;
-};
-
-struct Battle3AD010Object3
-{
-    s64 unk00;
-};
-
 /**
  * @brief Report whether an emitter still shows particles.
- * @param self Emitter to test, or null.
+ * @param emitter Emitter to test, or null.
  * @return One if a particle is alive, zero otherwise.
  */
-s32 has_emitter_particles(Battle3AD010Object4* self)
+s32 has_emitter_particles(LibParticleEmitter* emitter)
 {
-    if (self != 0)
+    if (emitter != 0)
     {
-        Battle3AD010Object* particles = self->unk3e4;
+        LibImageModel* particles = emitter->source;
 
         if (particles != 0)
         {
-            Battle3AD010Object2* cells = (Battle3AD010Object2*)particles->unka80->func_slot30();
+            LibGridBitset* live_cells = particles->reference->get_live_cells();
 
-            if (cells != 0)
+            if (live_cells != 0)
             {
-                s32 count = cells->unk04;
-                Battle3AD010Object3* cell = cells->unk08;
-                s32 index = 0;
+                s32 count = live_cells->words;
+                u64* bits = live_cells->bits;
 
-                if (0 < count)
+                for (s32 index = 0; index < count; index++, bits++)
                 {
-                loop_4:
-
-                    if (cell->unk00 != 0)
+                    if (*bits != 0)
                     {
                         return 1;
                     }
-
-                    index++;
-                    cell++;
-
-                    if (index >= count)
-                    {
-                        goto block_8;
-                    }
-
-                    goto loop_4;
                 }
             }
         }
     }
 
-block_8:
     return 0;
 }
 
@@ -1048,14 +631,7 @@ block_8:
  */
 s32 battle_copy_aligned(s32 data, s32 size)
 {
-    s32 copy = (s32) operator new[](size + 0x80, 0);
-
-    if (copy != 0)
-    {
-        memcpy((void*)((copy + 0x7F) & ~0x7F), (void*)data, size);
-    }
-
-    return copy;
+    return copy_aligned(data, size);
 }
 
 struct Battle3AD110Object2
@@ -1121,7 +697,7 @@ void trace_battle_ray(Battle3AD110Object2* query)
     {
         vu0_move_along_xyz_vf2(&end, &position, &direction, length);
 
-        if ((bool)!func_0045BD20(ground_shape, &position, &end))
+        if ((bool)!collision_hits_segment(ground_shape, &position, &end))
         {
             query->unk18 = -1.0f;
             return;
@@ -1142,17 +718,17 @@ void trace_battle_ray(Battle3AD110Object2* query)
 
             if (has_hit == 0)
             {
-                has_hit = func_0045BD20(ground_shape, &position, &next_position) & 0xFF;
+                has_hit = collision_hits_segment(ground_shape, &position, &next_position);
             }
         }
         else
         {
-            has_hit = func_0045BD20(ground_shape, &position, &next_position) & 0xFF;
+            has_hit = collision_hits_segment(ground_shape, &position, &next_position);
         }
 
         if (has_hit != 0)
         {
-            if (func_0045DCC0(hits) > 1)
+            if (shape_hit_contact_points((LibVector4*)hits) > 1)
             {
                 s32 nearest_hit = find_nearest_point(query->unk00, hits, 2, &distance);
                 query->unk08->unk00 = hits[nearest_hit];
@@ -1225,11 +801,11 @@ float cast_battle_ray(void* self, void* direction, void* hit_point, s32 hits_act
     query.unk0c = (s32)ignored_actor;
     query.unk1c = hits_actors != 0;
 
-    if (uses_scratchpad != 0 && (flags = g_battle->unk2c, g_battle->unk2c_bits.bit3 == 0))
+    if (uses_scratchpad != 0 && (flags = g_battle->unk2c, g_battle->unk2c_bits.is_scratchpad_in_use == 0))
     {
-        g_battle->unk2c_bits.bit3 = 1;
+        g_battle->unk2c_bits.is_scratchpad_in_use = 1;
         trace_battle_ray_on_scratchpad(&query);
-        g_battle->unk2c_bits.bit3 = 0;
+        g_battle->unk2c_bits.is_scratchpad_in_use = 0;
     }
     else
     {
@@ -1239,32 +815,19 @@ float cast_battle_ray(void* self, void* direction, void* hit_point, s32 hits_act
     return query.unk18;
 }
 
-struct Battle3AD460Object
-{
-    u8 unk00[0x60];
-    u8 unk60[48];
-    u8 unk90[1];
-};
-
-struct Battle3AD460Object2
-{
-    u8 unk00[0x60];
-    u8 unk60[1];
-};
-
 /**
  * @brief Get the angle between where an actor looks and where another object is, seen from above.
  * @param self Actor that looks.
  * @param other Object to look at.
  * @return Angle in radians.
  */
-float battle_get_angle_to(Battle3AD460Object* self, Battle3AD460Object2* other)
+float battle_get_angle_to(BattleEffectBody* self, BattleActor* other)
 {
     FieldVec4A facing;
     FieldVec4A direction;
-    func_004CCBE0(self->unk90, &facing);
-    vu0_horizontal_difference_xyz(&direction, other->unk60, self->unk60);
-    func_004CF5E0(&direction);
+    ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&facing);
+    vu0_horizontal_difference_xyz(&direction, &other->position, &self->position);
+    lib_normalize_vector3((float*)&direction);
     return func_004CD010(facing.x * direction.x + facing.y * direction.y + facing.z * direction.z);
 }
 
@@ -1326,20 +889,6 @@ s32 find_nearest_point(void* self, void* points, s32 count, void* distance)
 
 struct BattleIndexedData;
 
-struct BattleIndexedDataBlock;
-
-struct Battle2440D0Object3;
-struct Battle270480Object4;
-struct Battle270810Object6;
-struct Battle3AE2A0Object2;
-struct Battle3AE2A0Object3;
-struct Battle3AE2A0Object4;
-struct Battle3AE2A0Object5;
-class Battle3AF290Object4;
-class Battle3AF3F0Object;
-struct Battle3AFB60Object;
-struct Battle3B3C00Object2;
-struct CachedDescriptorF2520;
 extern u8 D_16F230[];
 
 /**
@@ -1586,11 +1135,6 @@ void set_points_on_ground(void* self, LibVector4* points, s32 count, u8 mode)
     }
 }
 
-struct Battle3ADD30Object
-{
-    FieldVec4A unk00;
-};
-
 struct Battle3ADD30Object2
 {
     u8 unk00[0x10];
@@ -1604,7 +1148,7 @@ struct Battle3ADD30Object2
  * @param max_angle Largest turn.
  * @param always_turns Nonzero to turn by the full angle even past the goal.
  */
-void turn_direction_toward(void* self, void* goal, Battle3ADD30Object* direction, float max_angle, s32 always_turns)
+void turn_direction_toward(const void* self, const void* goal, FieldVec4A* direction, float max_angle, s32 always_turns)
 {
     FieldVec4A old_direction;
     FieldVec4A goal_direction;
@@ -1614,31 +1158,32 @@ void turn_direction_toward(void* self, void* goal, Battle3ADD30Object* direction
     float angle;
     vu0_particle_load_radius_acceleration(goal);
     vu0_particle_load_angle_velocity(self);
-    old_direction = direction->unk00;
+    old_direction = *direction;
     vu0_store_difference_vf12_vf13(&goal_direction);
-    func_004CF5E0(&goal_direction);
+    lib_normalize_vector3((float*)&goal_direction);
 
     if (always_turns == 0)
     {
         angle = func_004CD010(old_direction.x * goal_direction.x + old_direction.y * goal_direction.y + old_direction.z * goal_direction.z);
 
-        if (angle != 0.0f)
+        if (angle == 0.0f)
         {
-            angle = -ee_min(angle, max_angle);
-            goto block_4;
+            return;
         }
+
+        angle = -ee_min(angle, max_angle);
     }
     else
     {
         angle = -max_angle;
-    block_4:
-        func_004CC2D0(angle, &sine_cosine);
-        vu0_cross_xyz_unit_w(&axis, &old_direction, &goal_direction);
-        vu0_cross_xyz_unit_w(&side, &old_direction, &axis);
-        vu0_turn_about_axis_vf12(&side, &old_direction, &axis, axis.z * old_direction.z + (axis.x * old_direction.x + axis.y * old_direction.y));
-        vu0_store_vf12(direction);
-        func_004CF5E0(direction);
     }
+
+    lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&sine_cosine);
+    vu0_cross_xyz_unit_w(&axis, &old_direction, &goal_direction);
+    vu0_cross_xyz_unit_w(&side, &old_direction, &axis);
+    vu0_turn_about_axis_vf12(&side, &old_direction, &axis, axis.z * old_direction.z + (axis.x * old_direction.x + axis.y * old_direction.y));
+    vu0_store_vf12(direction);
+    lib_normalize_vector3((float*)direction);
 }
 
 /**
@@ -1689,7 +1234,7 @@ float battle_get_angle_between(FieldVec4A* start, FieldVec4A* end, u8 is_vertica
  * @param max_angle Largest turn in radians.
  * @return Sine of the new pitch, which is the height of the direction.
  */
-float turn_pitch_toward(void* start, void* goal, void* direction, float max_angle)
+float turn_pitch_toward(const void* start, const void* goal, const void* direction, float max_angle)
 {
     FieldVec4A origin;
     clear_vector((LibVector4*)&origin);
@@ -1707,7 +1252,7 @@ float turn_pitch_toward(void* start, void* goal, void* direction, float max_angl
         pitch = ee_max(pitch, goal_pitch);
     }
 
-    return func_004CC690(pitch);
+    return lib_sine_degree9(pitch);
 }
 
 /**
@@ -1717,7 +1262,7 @@ float turn_pitch_toward(void* start, void* goal, void* direction, float max_angl
  * @param direction Direction to turn.
  * @param max_angle Largest turn in radians.
  */
-void turn_yaw_toward(void* start, void* goal, FieldVec4A* direction, float max_angle)
+void turn_yaw_toward(const void* start, const void* goal, FieldVec4A* direction, float max_angle)
 {
     FieldVec4A origin;
     FieldVec4A sine_and_cosine;
@@ -1750,15 +1295,10 @@ void turn_yaw_toward(void* start, void* goal, FieldVec4A* direction, float max_a
         yaw = ee_min(yaw, goal_yaw);
     }
 
-    func_004CC2D0(yaw, &sine_and_cosine);
+    lib_compute_sine_cosine_pair_degree9(yaw, (LibVector4*)&sine_and_cosine);
     direction->x = sine_and_cosine.z;
     direction->z = sine_and_cosine.w;
 }
-
-struct Battle3AE190Object
-{
-    FieldVec4A unk00;
-};
 
 /**
  * @brief Turn a direction toward a goal with separate limits for sideways and up.
@@ -1768,11 +1308,11 @@ struct Battle3AE190Object
  * @param yaw_step Largest sideways turn.
  * @param pitch_step Largest turn up or down.
  */
-void turn_direction_by_yaw_pitch(void* self, void* goal, Battle3AE190Object* direction, float yaw_step, float pitch_step)
+void turn_direction_by_yaw_pitch(void* self, void* goal, FieldVec4A* direction, float yaw_step, float pitch_step)
 {
-    FieldVec4A new_direction = direction->unk00;
+    FieldVec4A new_direction = (*direction);
     turn_yaw_toward(self, goal, &new_direction, yaw_step);
     new_direction.y = turn_pitch_toward(self, goal, direction, pitch_step);
-    func_004CF5E0(&new_direction);
-    direction->unk00 = new_direction;
+    lib_normalize_vector3((float*)&new_direction);
+    (*direction) = new_direction;
 }

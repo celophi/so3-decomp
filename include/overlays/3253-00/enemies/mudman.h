@@ -35,6 +35,14 @@ public:
 
     virtual void update_special_attack_1();
 
+    /**
+     * @brief Create the attack a shot leaves at the place it hit, with the values of the action that shot it.
+     * @param position Place of the hit.
+     * @param action Action whose values the attack uses.
+     * @param target Actor the attack is meant for.
+     */
+    void create_biochimera_shot_explosion(void* position, s32 action, s32 target);
+
     s32 variant;
     float scroll_time;
     float color_time;

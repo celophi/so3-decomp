@@ -27,74 +27,6 @@ extern u8 D_3E79E8[];
 
 float func_004E7600(void* object0, void* object1);
 
-struct Battle34D010Object4
-{
-    u8 unk00[0x50];
-    void* unk50;
-    u8 unk54[0x3C];
-    u8 unk90[2808];
-    BattleActor* unkb88;
-};
-
-class Battle34D010Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 struct Battle34D010Object3
 {
     u8 unk00[0x2B0];
@@ -116,34 +48,34 @@ struct Battle34D010Object3
  * @param tail_time Time it keeps its tail, or 0.
  * @return Shot, or 0.
  */
-s32 shoot_necromancer_magic(Battle34D010Object4* self, void* records, void* speed, float range, float tail_time)
+s32 shoot_necromancer_magic(BattleNecromancerActor* self, void* records, void* speed, float range, float tail_time)
 {
     FieldVec4A start;
     FieldVec4A direction;
     FieldVec4A goal;
-    Battle34D010Object* node = (Battle34D010Object*)func_004A0B70(self->unk50, D_3E79E8);
+    LibTransform* node = (LibTransform*)lib_find_named_entry(self->model, (const char*)D_3E79E8);
 
     if (node == 0)
     {
         func_115C20(209, D_3E7A00, 0x18A9A, 0, 0, 0, 0);
     }
 
-    if (node->unk61 == 0)
+    if (node->matrix_ready == 0)
     {
-        node->func_slot60();
+        node->update_transform_matrix();
     }
 
-    start.x = node->unk9c;
-    start.y = node->unkac;
-    start.z = node->unkbc;
+    start.x = node->transform.m[0][3];
+    start.y = node->transform.m[1][3];
+    start.z = node->transform.m[2][3];
     start.w = 1.0f;
-    BattleActor* opponent = self->unkb88;
+    BattleActor* opponent = self->target;
     goal = opponent->position;
     goal.y -= 0.5f * opponent->height;
-    func_004E7600(self->unk90, &direction);
-    turn_direction_by_yaw_pitch(&start, &goal, (Battle3AE190Object*)&direction, 30.0f, 30.0f);
+    func_004E7600(&self->rotation, &direction);
+    turn_direction_by_yaw_pitch(&start, &goal, &direction, 30.0f, 30.0f);
     Battle34D010Object3* flight = (Battle34D010Object3*)battle_enemy_create_flight((Battle27B490Object5*)self, (Battle27B490Object6*)records, range,
-                                                                                   (Battle27B490Object7*)&start, 0, (const FieldVec4A*)speed, 0);
+                                                                                   &start, 0, (const FieldVec4A*)speed, 0);
 
     if (flight != 0)
     {
@@ -175,8 +107,8 @@ void BattleNecromancerActor::update_attack()
         switch (action_step)
         {
         case 0:
-            effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E5658, (Battle27BD10Object4*)&position,
-                                                                     (Battle27BD10Object5*)&rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
+            effect.object = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E5658, (FieldVec4A*)&position,
+                                                                     (FieldVec4A*)&rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
             action_step++;
             break;
         case 1:
@@ -185,7 +117,7 @@ void BattleNecromancerActor::update_attack()
             if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
             {
                 action_step++;
-                shoot_necromancer_magic((Battle34D010Object4*)this, D_3E5640, D_3E5670, 700.0f, 20.0f);
+                shoot_necromancer_magic((BattleNecromancerActor*)this, D_3E5640, D_3E5670, 700.0f, 20.0f);
             }
 
             break;
@@ -206,8 +138,8 @@ void BattleNecromancerActor::update_attack()
         switch (action_step)
         {
         case 0:
-            effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E5698, (Battle27BD10Object4*)&position,
-                                                                     (Battle27BD10Object5*)&rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
+            effect.object = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E5698, (FieldVec4A*)&position,
+                                                                     (FieldVec4A*)&rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
             action_step++;
             break;
         case 1:
@@ -216,7 +148,7 @@ void BattleNecromancerActor::update_attack()
             if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->start_frame))
             {
                 action_step++;
-                s32 flight = shoot_necromancer_magic((Battle34D010Object4*)this, D_3E5680, D_3E56B0, 700.0f, 20.0f);
+                s32 flight = shoot_necromancer_magic((BattleNecromancerActor*)this, D_3E5680, D_3E56B0, 700.0f, 20.0f);
 
                 if (flight != 0)
                 {
@@ -235,7 +167,7 @@ void BattleNecromancerActor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -257,7 +189,7 @@ void BattleNecromancerActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change(this, new_state, previous_state);
+    reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

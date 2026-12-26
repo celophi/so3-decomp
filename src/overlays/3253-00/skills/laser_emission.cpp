@@ -12,7 +12,7 @@
 #include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/maria.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/system/battle_setup.h"
@@ -78,17 +78,16 @@ void fade_out_laser_emission(Battle2D8420Object* self)
 
 /**
  * @brief Hit an actor.
- * @param self Beam effect.
  * @param origin Point the hit comes from.
  * @param contact_point Point of contact.
  * @param actor Actor that was hit.
  */
-void hit_actor_with_laser_emission(BattleLaserEmissionEffect* self, void* origin, void* contact_point, void* actor)
+void BattleLaserEmissionEffect::hit_actor_with_laser_emission(void* origin, void* contact_point, void* actor)
 {
-    check_attacker(self->unk338, 251, D_3E3B10);
-    check_attack_number(self->attack_kind, 252, D_3E3B10);
-    check_attack_number(self->attack_index, 253, D_3E3B10);
-    battle_apply_attack_hit(self->unk338, actor, contact_point, self->attack_kind, self->attack_index, origin, 0x100, 0, 0);
+    check_attacker(attacker, 251, D_3E3B10);
+    check_attack_number(attack_kind, 252, D_3E3B10);
+    check_attack_number(attack_index, 253, D_3E3B10);
+    battle_apply_attack_hit(attacker, actor, contact_point, attack_kind, attack_index, origin, 0x100, 0, 0);
 }
 
 struct Battle2D8520Object2
@@ -112,13 +111,6 @@ void BattleLaserEmissionEffect::on_model_created()
     }
 }
 
-struct Battle2D85C0Object
-{
-    u8 unk00[0x368];
-    s32 unk368;
-    u8 unk36c;
-};
-
 struct Battle2D85E0Object4
 {
     u8 unk00[0x22C];
@@ -134,13 +126,13 @@ void BattleLaserEmissionEffect::update()
     FieldVec4A beam_end;
     FieldVec4A blast_center;
 
-    if (!!has_missing_bits(g_battle->status->pause_flags, unk2a4) || g_battle->status->phase >= 9)
+    if (!!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
-    func_003AD2A0((Battle3B2750Object11*)this);
-    update_effect_shape_lines((BattleEffectOwner*)&unk290);
+    BattleEffect::update();
+    ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
 
     switch (this->state)
     {
@@ -177,7 +169,7 @@ void BattleLaserEmissionEffect::update()
         beam_end.y = end_node->unkac;
         beam_end.z = end_node->unkbc;
         beam_end.w = 1.0f;
-        test_effect_line_hit((Battle3B4C50Object*)&unk290, &beam_start, &beam_start, &beam_end, 3, 12.0f);
+        test_effect_line_hit((Battle3B4C50Object*)&pool, &beam_start, &beam_start, &beam_end, 3, 12.0f);
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 35.0f))
         {
@@ -198,7 +190,7 @@ void BattleLaserEmissionEffect::update()
     case 3:
         blast_center = position;
         blast_center.y -= 80.0f;
-        test_effect_hit((Battle3B5870Object*)&unk290, &blast_center, 0xF, 8);
+        test_effect_hit((Battle3B5870Object*)&pool, &blast_center, 0xF, 8);
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 84.0f))
         {
@@ -216,7 +208,7 @@ void BattleLaserEmissionEffect::update()
 
         break;
     case 5:
-        if (!has_live_particles((Battle3B5CC0Object7*)&unk290))
+        if (!((BattleEffectOwner*)(&pool))->has_live_particles())
         {
             static_cast<BattleEffectOwner&>(*this).release();
             return;
@@ -224,7 +216,7 @@ void BattleLaserEmissionEffect::update()
 
         break;
     case 6:
-        stop_effect_emitters(&unk290);
+        stop_effect_emitters(&pool);
         float time = timer + g_frame_ticks;
         timer = time;
 
@@ -258,15 +250,6 @@ BattleLaserEmissionEffect::~BattleLaserEmissionEffect()
 {
 }
 
-struct Battle2D89B0Object
-{
-    s32 unk00;
-    u8 unk04[0x2A4];
-    s32 unk2a8;
-    u8 unk2ac[0xC0];
-    s8 unk36c;
-};
-
 /**
  * @brief Construct the beam effect in its first step.
  * @param self Memory of the effect.
@@ -275,26 +258,19 @@ struct Battle2D89B0Object
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 /**
  * @brief Stop Laser Emission: release its sounds and end the beam quickly if it has just started.
- * @param self Maria.
  */
-void stop_laser_emission(BattleMariaActor* self)
+void BattleMariaActor::stop_laser_emission()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
-    }
+    ability_active = 0;
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
-        BattleEffect* effect = self->ability_effect.object;
+        BattleEffect* effect = ability_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->ability_effect.is_registered();
+            bool is_loaded = ability_effect.is_registered();
 
             if (is_loaded && effect->state <= 1)
             {
@@ -302,41 +278,36 @@ void stop_laser_emission(BattleMariaActor* self)
                 effect->timer = 0.0f;
             }
 
-            self->ability_effect.clear();
+            ability_effect.clear();
         }
     }
     else
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 }
 
 /**
  * @brief Update Laser Emission: create the beam at Maria's place and wait for the end of the motion.
- * @param self Maria.
  */
-void update_laser_emission_skill(BattleMariaActor* self)
+void BattleMariaActor::update_laser_emission_skill()
 {
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
     {
-        stop_maria_skill_effects(self);
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat(&self->part_set, 0);
-        self->action_step++;
+        stop_maria_skill_effects();
+        ability_active = 1;
+        set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
+        set_motion_repeat(&part_set, 0);
+        action_step++;
 
-        if (self->sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-            self->sequencer = 0;
-        }
+        release_sequencer(3);
 
-        BattleIndexedData* data = &self->ability_data[find_ability_slot(self, self->ability)];
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(data, 5));
+        BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(data, 5));
 
-        if (self->sequencer == 0)
+        if (sequencer == 0)
         {
             battle_show_debug_text(new (60, D_3E3B80) BattleDebugText, D_3E3BA0);
         }
@@ -345,13 +316,13 @@ void update_laser_emission_skill(BattleMariaActor* self)
 
         if (effect != 0)
         {
-            set_effect_actors(*effect, self->target, self);
-            set_effect_attack(*effect, 2, self->ability);
+            effect->set_actors(target, this);
+            effect->set_attack(2, ability);
             effect->unk458[0] = 0;
-            effect->model->linked = self->model;
-            FieldVec4A position = self->position;
+            effect->model->linked = model;
+            FieldVec4A position = this->position;
             effect->position = position;
-            FieldVec4A rotation = self->rotation;
+            FieldVec4A rotation = this->rotation;
             effect->rotation = rotation;
             s32 shape_source = battle_get_indexed_entry(data, 2);
             s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(data, 3) - shape_source);
@@ -359,18 +330,18 @@ void update_laser_emission_skill(BattleMariaActor* self)
 
             if (shape_data != 0 && effect->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 1), shape_data, 1) & 0xFF)
             {
-                void* manager = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 4);
+                BattleEffectManager* manager = g_battle->app->effects;
+                s32 slot = manager->add(effect, 1, 4);
 
                 if (slot >= 0)
                 {
                     has_failed = 0;
                     effect->hit_mode = 2;
-                    effect->unk290 = 4;
-                    effect->unk294 = slot;
-                    self->ability_effect.pool = 4;
-                    self->ability_effect.slot = slot;
-                    self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
+                    effect->pool = 4;
+                    effect->slot = slot;
+                    ability_effect.pool = 4;
+                    ability_effect.slot = slot;
+                    ability_effect.serial = manager->get_serial(4, slot);
                 }
             }
 
@@ -382,7 +353,7 @@ void update_laser_emission_skill(BattleMariaActor* self)
             }
         }
 
-        self->ability_effect.object = effect;
+        ability_effect.object = effect;
 
         if (effect == 0)
         {
@@ -392,17 +363,13 @@ void update_laser_emission_skill(BattleMariaActor* self)
         break;
     }
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            self->ability_effect.object = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
+            ability_active = 0;
+            ability_effect.object = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (self->sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 300);
-                self->sequencer = 0;
-            }
+            release_sequencer(300);
         }
 
         break;

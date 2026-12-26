@@ -14,8 +14,10 @@
 #include "overlays/3454-00/characters/support_auto_complement.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_flight_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
+
+struct Battle34C0A0Object;
 
 class Battle34C0A0Object4
 {
@@ -110,14 +112,6 @@ struct Battle34C0A0Object2
     Battle34C0A0Object5 unk00[1];
 };
 
-struct Battle34C0A0Object3
-{
-    u8 unk00[0x58];
-    ResidentSoundEmitter* unk58;
-    u8 unk5c[0x2D8];
-    s32 unk334;
-};
-
 /**
  * @brief Hit the ground: make an explosion there and end the missile.
  * @param self Missile that landed.
@@ -136,14 +130,13 @@ void hit_ground_with_fire_corpse_missile(Battle34C0A0Object4* self, s32 origin, 
         {
             s32 old_action = owner->unk561;
             owner->unk561 = 0x12;
-            Battle34C0A0Object3* attack = (Battle34C0A0Object3*)battle_enemy_create_attack(
-                (BattleEnemyActor*)owner, (Battle27BF90Object6*)((void*)((s32)((Battle34C0A0Object2*)D_3E1C60) + owner->unk2f90 * 0x10)), 4,
+            BattleGeneralAttack* attack = (BattleGeneralAttack*)((BattleEnemyActor*)owner)->enemy_create_attack((Battle27BF90Object6*)((void*)((s32)((Battle34C0A0Object2*)D_3E1C60) + owner->unk2f90 * 0x10)), 4,
                 (Battle27BF90Object7*)position, (Battle27BF90Object8*)owner->unk90, 0, 0, 0.0f);
 
             if (attack != 0)
             {
-                attack->unk334 = opponent;
-                resident_sound_play_at(g_sound, 440, attack->unk58, 0, 0, 0x7F, 0);
+                attack->target = (void*)opponent;
+                resident_sound_play_at(g_sound, 440, attack->sound_emitter, 0, 0, 0x7F, 0);
             }
 
             owner->unk561 = old_action;
@@ -155,14 +148,12 @@ void hit_ground_with_fire_corpse_missile(Battle34C0A0Object4* self, s32 origin, 
 
 class BattleActor;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 class BattleFireCorpseActor;
 struct BattlePartSet;
 
-class Battle34C1A0Object4;
-struct Battle34C1A0Object6;
 struct Battle34C9E0Object2;
 
 extern u8 D_3DD9D0[];
@@ -213,7 +204,7 @@ public:
     virtual s32 func_slot50(s32 value0, s32 value1, s32 value2);
 
     u8 unk04[0x54];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     FieldVec4A unk60;
     u8 unk70[0x20];
@@ -227,7 +218,7 @@ public:
     s32 unke8;
     u8 unkec[0x88];
     s32 unk174;
-    Battle34C1A0Object6* unk178;
+    BattleFireCorpseActor* unk178;
     u8 unk17c[0x1C];
     s32 unk198;
     s32 unk19c;
@@ -245,19 +236,6 @@ public:
     FieldVec4A unk2d0;
     FieldVec4A unk2e0;
     FieldVec4A unk2f0;
-};
-
-struct Battle34C1A0Object6
-{
-    u8 unk00[0x90];
-    FieldVec4A unk90;
-    u8 unka0[0x1C8];
-    Battle34C1A0Object4* unk268;
-    u8 unk26c[0x91C];
-    s32 unkb88;
-    u8 unkb8c[0x134];
-    u8 unkcc0[8912];
-    s32 unk2f90;
 };
 
 class Battle34C1A0Object3
@@ -286,79 +264,18 @@ public:
     virtual void func_slot2C();
 };
 
-class Battle34C1A0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual bool func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 struct Battle34C1A0Object5
 {
     s32 unk00;
     s32 unk04;
 };
 
-s32 func_00100AC0(u32 value0, s32 value1);
-
 /**
  * @brief Launch a missile from the mouth of the corpse. It starts up or down and bends to one side.
  * @param self Enemy that acts.
  * @param curve 0 to fly straight, 1 and 2 to bend to a side.
  */
-void launch_fire_corpse_missile(Battle34C1A0Object6* self, s32 curve)
+void launch_fire_corpse_missile(BattleFireCorpseActor* self, s32 curve)
 {
     Battle34C1A0Object5* record;
     void* records;
@@ -371,31 +288,31 @@ void launch_fire_corpse_missile(Battle34C1A0Object6* self, s32 curve)
 
         if (missile != 0)
         {
-            missile->unk174 = self->unkb88;
+            missile->unk174 = (s32)self->target;
             missile->unk178 = self;
             ((Battle34C1A0Object3*)&missile->unkd0)->func_slot2C();
             missile->unk220 = D_3E1CB0[0];
             missile->unk198 = 1;
             missile->unk19c = 0x12;
-            set_flight_homing((Battle3C9A30Object*)&missile->unk220, 0, 0, 0.0f);
+            ((BattleFlightState*)&missile->unk220)->set_homing(0, 0, 0.0f);
             missile->unk2b5 = 1;
             missile->unkd8 = 1;
             missile->unkdc = 400.0f;
             missile->unk2a4 = 0x3D088889;
-            Battle34C1A0Object4* node = self->unk268;
+            LibTransform* node = self->control_joint3;
 
-            if (node->unk61 == 0)
+            if (node->matrix_ready == 0)
             {
-                node->func_slot60();
+                node->update_transform_matrix();
             }
 
-            start.x = node->unk9c;
-            start.y = node->unkac;
-            start.z = node->unkbc;
+            start.x = node->transform.m[0][3];
+            start.y = node->transform.m[1][3];
+            start.z = node->transform.m[2][3];
             start.w = 1.0f;
             missile->unk60 = start;
-            missile->unk90 = self->unk90;
-            missile->unk2d0 = self->unk90;
+            missile->unk90 = self->rotation;
+            missile->unk2d0 = self->rotation;
             clear_vector((LibVector4*)&missile->unk2e0);
             clear_vector((LibVector4*)&missile->unk2f0);
 
@@ -411,16 +328,16 @@ void launch_fire_corpse_missile(Battle34C1A0Object6* self, s32 curve)
                 break;
             }
 
-            missile->unk2e0.x = -0.17453292f - 0.34906584f * func_0010C8E0();
-            records = self->unkcc0;
-            record = (Battle34C1A0Object5*)((s32)D_3E1C30 + self->unk2f90 * 8);
+            missile->unk2e0.x = -0.17453292f - 0.34906584f * resident_random_fraction();
+            records = (u8*)&self->effect_records;
+            record = (Battle34C1A0Object5*)((s32)D_3E1C30 + self->variant * 8);
             s32 shape_data = battle_get_indexed_entry((BattleIndexedData*)records, record->unk04);
             s32 copied_shape_data = battle_copy_aligned(shape_data, battle_get_indexed_entry((BattleIndexedData*)records, record->unk04 + 1) - shape_data);
             has_failed = 1;
 
             if (copied_shape_data != 0 && missile->func_slot50(battle_get_indexed_entry((BattleIndexedData*)records, record->unk00), copied_shape_data, 1) != 0)
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), missile, 1, 2);
+                s32 slot = g_battle->app->effects->add(missile, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -439,7 +356,7 @@ void launch_fire_corpse_missile(Battle34C1A0Object6* self, s32 curve)
                     missile->func_slot08(1);
                 }
 
-                func_00121FE0(0);
+                FlushCache(0);
             }
         }
     }
@@ -460,7 +377,7 @@ void BattleFireCorpseActor::start_skill(s32 value, s32 value2)
 {
     if (((FloatField2F94_00340310*)this)->value == 0.0f)
     {
-        start_enemy_skill((Battle27E740Object2*)this, value, (BattleActor*)value2);
+        start_enemy_skill((BattleEnemyActor*)this, value, (BattleActor*)value2);
     }
 }
 
@@ -489,9 +406,9 @@ void BattleFireCorpseActor::update_skill_2()
     case 0:
         BattleActionTiming* timing = &action_data[19]->timings[1];
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
         {
-            battle_enemy_create_attack(this, (Battle27BF90Object6*)((void*)((s32)((Battle34C620Object2*)D_3E1BE0) + variant * 0x10)), 4,
+            enemy_create_attack((Battle27BF90Object6*)((void*)((s32)((Battle34C620Object2*)D_3E1BE0) + variant * 0x10)), 4,
                                        (Battle27BF90Object7*)&position, (Battle27BF90Object8*)&rotation, (s32)model, 0, 65535.0f);
             dissolve_time = 1.0f;
             action_step++;
@@ -501,7 +418,7 @@ void BattleFireCorpseActor::update_skill_2()
     case 1:
         BattleActionTiming* timing2 = &action_data[19]->timings[0];
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->start_frame))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->start_frame))
         {
             resident_sound_play_at(g_sound, 0x1BA, sound_emitter, 0, 0, 0x7F, 0x1770);
             action_step++;
@@ -509,23 +426,21 @@ void BattleFireCorpseActor::update_skill_2()
 
         break;
     case 2:
-        if ((battle_part_is_finished((BattlePartSet*)part_set.parts) & 0xFF) == 1)
+        if ((battle_part_is_finished(&part_set) & 0xFF) == 1)
         {
             set_motion(8, 0.0f, 0, 0);
             BattlePartSet* motion = (BattlePartSet*)part_set.parts;
             motion = (BattlePartSet*)((s32)motion + part_set.index * 4);
             motion = (BattlePartSet*)((u8*)motion + 0);
-            battle_set_part_frame((BattlePartSet*)part_set.parts, *(float*)((u8*)get_motion_section((BattleBodyPart*)((void*)*(s32*)((u8*)motion)), 6)));
+            battle_set_part_frame(&part_set, *(float*)((u8*)((BattleBodyPart*)((void*)*(s32*)((u8*)motion)))->get_motion_section(6)));
             action_step++;
         }
 
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
-
-float func_004CE4C0(void* object0, const void* object1);
 
 /** @brief Run skill 1: fire a missile every eighth update while turning to the target, up to 48 updates. */
 void BattleFireCorpseActor::update_skill_1()
@@ -547,13 +462,13 @@ void BattleFireCorpseActor::update_skill_1()
     case 0:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[18] + 40);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
         {
             u8 shot_count = action_counter2;
 
             if (!(shot_count & 7))
             {
-                launch_fire_corpse_missile((Battle34C1A0Object6*)this, shot_count % 3);
+                launch_fire_corpse_missile((BattleFireCorpseActor*)this, shot_count % 3);
             }
 
             if (action_counter2 >= 0x30)
@@ -569,13 +484,13 @@ void BattleFireCorpseActor::update_skill_1()
         target_position = opponent->position;
         func_004CDA40(&angles, &this->rotation);
         angles_copy = new_angles = angles;
-        new_angles.y = 1.5707964f - func_00142148(target_position.z - own_position.z, target_position.x - own_position.x);
-        func_004CE4C0(&rotation, (const void*)&new_angles);
+        new_angles.y = 1.5707964f - atan2f(target_position.z - own_position.z, target_position.x - own_position.x);
+        lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&new_angles);
         this->rotation = rotation;
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -585,7 +500,7 @@ void BattleFireCorpseActor::update_skill_1()
  */
 void BattleFireCorpseActor::on_state_change(u8 new_state, u8 previous_state)
 {
-    reset_enemy_plan_on_state_change(this, new_state, previous_state);
+    reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 struct Battle34C9E0Object3
@@ -593,11 +508,14 @@ struct Battle34C9E0Object3
     u8 unk00[0x50];
     u32 unk50;
     u8 unk54[0x4F0];
-    union
-    {
-    u8 unk544;
-    BattleFlagBits unk544_bits;
-    };
+    u8 was_strengthened : 1;
+    u8 has_petrify_tint : 1;
+    u8 has_poison_tint : 1;
+    u8 has_freeze_tint : 1;
+    u8 slows_in_air : 1;
+    u8 is_ready : 1;
+    u8 touches_ground : 1;
+    u8 ignores_gravity : 1;
     u8 unk545[0x9CE];
     s8 unkf13;
     u8 unkf14[0x2080];
@@ -626,8 +544,6 @@ struct Battle34C9E0Name
 
 extern Battle34C9E0Name D_1B6170;
 
-s32 func_00473940(void* object0, const char* name);
-
 /**
  * @brief Update the corpse. After the explosion its body dissolves for 30 ticks and five model parts are hidden.
  */
@@ -636,7 +552,7 @@ void BattleFireCorpseActor::update()
     Battle34C9E0Object3* self = (Battle34C9E0Object3*)this;
     float dissolve_rate;
 
-    if (self->unk544_bits.is_countered != 0)
+    if (self->is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 
@@ -649,7 +565,7 @@ void BattleFireCorpseActor::update()
                 if (dissolve_time <= 30.0f)
                 {
                     Battle34C9E0Name name = D_1B6170;
-                    func_00473940((void*)self->unk50, name.text);
+                    lib_find_renderable_entry((LibEntryManager*)self->unk50, name.text);
                     dissolve_rate = 0.033333335f * self->unk2f94;
 
                     if (!(dissolve_rate <= 1.0f))
@@ -714,8 +630,6 @@ struct Names
 
 extern Names D_1B6168;
 
-s32 func_00473940(void* object0, const char* name);
-
 void BattleFireCorpseActor::on_model_created()
 {
     Battle34CB90Object* self = (Battle34CB90Object*)this;
@@ -746,7 +660,7 @@ void BattleFireCorpseActor::on_model_created()
 
     for (s32 i = 0; i < 2; i++)
     {
-        self->unk2fa0[i] = func_00473940(value50, (const char*)data.unk00[i]);
+        self->unk2fa0[i] = (s32)lib_find_renderable_entry((LibEntryManager*)value50, (const char*)data.unk00[i]);
     }
 
     find_model_joints((Battle2A1390Object4*)self);

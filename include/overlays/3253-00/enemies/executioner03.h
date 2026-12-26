@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_object_ref.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_laser.h"
 
@@ -10,10 +11,9 @@ class BattleEffect;
 class BattleExecutioner03Actor;
 class BattleGeneralAttack;
 struct Battle317E20Object5;
-struct Battle317E20Object6;
+class FieldVec4A;
 struct Battle317E20Object7;
-struct Battle319280Object3;
-
+class BattleExecutioner03Actor;
 class LibTransform;
 
 /** Battle object with vtable D_15D240 in main data. */
@@ -57,41 +57,31 @@ public:
 
     virtual void update_special_attack_1();
 
+    /**
+     * @brief Shoot a laser.
+     * @param model_entry File entry of the laser.
+     * @param laser_settings Speed and lengths of the laser.
+     * @param position Place the laser starts at.
+     * @param rotation Rotation the direction is taken from.
+     * @param hit_flash Kind of the flash on a hit.
+     * @param ref Receives the handle of the laser. May be null.
+     * @return The laser, or 0 when it could not be created.
+     */
+    s32 shoot_enforcer_laser(s32 model_entry, Battle317E20Object5* laser_settings, void* position, FieldVec4A* rotation, u8 hit_flash, Battle317E20Object7* ref);
+
+    /** @brief Keep the effect on the ground under the flight of Destruction, and let it fade when the flight is over. */
+    void update_enforcer_ground_effect();
+
+    /** @brief Run a special attack: create the attack with one hit window and start its sequence. */
+    void update_enforcer_special_attack();
+
     s32 variant;
     BattleObjectRef<BattleEffect> effect;
     BattleObjectRef<BattleGeneralAttack> attack;
     BattleObjectRef<BattleEffect> destruction_flight;
-    s32 ground_effect_slot;
-    s32 ground_effect_serial;
-    s32 ground_effect_pool;
-    BattleEffect* ground_effect;
+    BattleObjectRef<BattleEffect> ground_effect;
     LibTransform* dummy_nodes[2];
     u8 unk2fdc[0x4];
 };
-
-/**
- * @brief Shoot a laser.
- * @param self Enemy that acts.
- * @param model_entry File entry of the laser.
- * @param laser_settings Speed and lengths of the laser.
- * @param position Place the laser starts at.
- * @param rotation Rotation the direction is taken from.
- * @param hit_flash Kind of the flash on a hit.
- * @param ref Receives the handle of the laser. May be null.
- * @return The laser, or 0 when it could not be created.
- */
-s32 shoot_enforcer_laser(BattleExecutioner03Actor* self, s32 model_entry, Battle317E20Object5* laser_settings, void* position, Battle317E20Object6* rotation, u8 hit_flash, Battle317E20Object7* ref);
-
-/**
- * @brief Run a special attack: create the attack with one hit window and start its sequence.
- * @param self Enemy that acts.
- */
-void update_enforcer_special_attack(BattleExecutioner03Actor* self);
-
-/**
- * @brief Keep the effect on the ground under the flight of Destruction, and let it fade when the flight is over.
- * @param self Enemy that acts.
- */
-void update_enforcer_ground_effect(Battle319280Object3* self);
 
 #endif

@@ -6,8 +6,7 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_flight.h"
 
-class Battle2B2050Object;
-class Battle2CD130Object3;
+class LibTransform;
 class BattleNelActor;
 
 /** Battle object with vtable D_160750 in main data. */
@@ -29,17 +28,9 @@ public:
 
     virtual void fade_out();
 
-    Battle2B2050Object* hit_node;
+    LibTransform* hit_node;
     u8 is_ending;
     u8 unk465[0xB];
 };
-
-/**
- * @brief Stop Shisentou: release its sounds and end the shock wave.
- * @param self Nel.
- */
-void stop_shisentou(BattleNelActor* self);
-
-void update_shisentou_skill(Battle2CD130Object3* self);
 
 #endif

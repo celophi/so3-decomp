@@ -1,10 +1,9 @@
-#include "overlays/3454-00/skills/blood_scylla_skill.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_movement.h"
-#include "overlays/3454-00/characters/magic_manager.h"
+#include "overlays/3454-00/battle_magic_manager.h"
 #include "overlays/3454-00/characters/player_character.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3454-00/effects/effect_global.h"
@@ -18,45 +17,32 @@ struct Battle2E8990Object3
 
 /**
  * @brief Run Sophia's cast of Blood Scylla. The spell starts together with the motion.
- * @param self Actor to work on.
  */
-void update_sophia_blood_scylla(BattleSophiaActor* self)
+void BattleSophiaActor::update_sophia_blood_scylla()
 {
     Battle2E8990Object3 resource;
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        self->action_step++;
-        BattleIndexedData* skill_data = &self->ability_data[find_ability_slot(self, self->ability)];
+        ability_active = 1;
+        set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step++;
+        BattleIndexedData* skill_data = &ability_data[find_ability_slot(ability)];
         void* resource_block = (void*)(s32)skill_data->block;
         set_indexed_data((CachedDescriptorF2520*)&resource, (BattleIndexedDataBlock*)resource_block);
         set_indexed_data((CachedDescriptorF2520*)&resource, (BattleIndexedDataBlock*)battle_get_indexed_entry((BattleIndexedData*)&resource, 0));
-        void* old_sequencer = self->sequencer;
+        release_sequencer(3);
 
-        if (old_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            self->sequencer = 0;
-        }
-
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)&resource, 6));
-        start_magic_on_target(g_battle->app->magic, self->ability, self, (s32)self->target, resource_block, 0);
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry((BattleIndexedData*)&resource, 6));
+        g_battle->app->magic->start_on_target(ability, this, target, resource_block, 0);
         break;
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* finished_sequencer = self->sequencer;
-
-            if (finished_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, finished_sequencer, 3);
-                self->sequencer = 0;
-            }
+            ability_active = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
+            release_sequencer(3);
         }
 
         break;

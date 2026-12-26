@@ -4,7 +4,9 @@
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
 
-class Battle252280Object3;
+struct Battle253C80Object2;
+
+class BattleActor;
 class BattleEndVoiceQueue;
 struct Battle252280Object4;
 struct Battle252280Object5;
@@ -24,49 +26,69 @@ public:
     /** @brief Advance the object. */
     virtual void update();
 
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
+    /** @brief Give the party its money, items and recovered HP and MP, then open the window that shows the result. */
+    void give_battle_rewards();
+
+    /** @brief Put the standing party members on free ground, let them celebrate and hide those who are out of the battle. */
+    void place_winning_party();
+
+    /** @brief Point the camera at a random fallen party member after a lost battle and stop any shake. */
+    void start_defeat_camera();
+
+    /** @brief Pick a random close view of the winner and point the camera at it, avoiding walls near the winner. */
+    void start_victory_camera();
+
+    /**
+     * @brief Let all standing actors stop what they are doing at the end of the battle.
+     * @param is_final 1 to stop every action and end stun, freeze and temporary conditions too, 0 for the first pass.
+     */
+    void stop_battle_actors(s32 is_final);
+
+    s32 step;
+    s32 report_step;
+    s32 step_frames;
     s32 unk20;
-    s32 unk24;
-    s32 unk28;
-    u8 unk2c[0x8];
-    s32 unk34;
-    s32 unk38;
-    s32 unk3c;
-    s32 unk40;
-    s32 unk44;
-    s32 unk48;
-    s32 unk4c;
-    s32 unk50;
-    s32 unk54;
-    u8 unk58[0x4];
-    float unk5c;
-    float unk60;
-    float unk64;
-    float unk68;
-    u8 unk6c[0x14];
-    s32 unk80;
-    s32 unk84;
-    s32 unk88;
-    u8 unk8c[0x8];
-    s32 unk94;
-    s32 unk98;
-    u8 unk9c[0x4];
-    s32 unka0;
-    s32 unka4;
-    s32 unka8;
-    s32 unkac;
-    class BattleEndVoiceQueue* unkb0;
+    s32 music_step;
+    s32 music_frames;
+    u8 victory_voice_requests[0x4];
+    s32 unk30;
+    s32 added_exit_frames;
+    s32 victory_voice_step;
+    s32 level_voice_step;
+    s32 speaker_count;
+    s32 standing_count;
+    s32 ready_victory_voices;
+    s32 ready_level_voices;
+    s32 party_hp;
+    s32 leveled_count;
+    s32 pressed_buttons;
+    float delay;
+    float wait_time;
+    float report_time;
+    float music_fade_frames;
+    float display_scale[5];
+    s32 experience;
+    s32 experience_percent;
+    s32 icon_step;
+    s32 icon_try_count[2];
+    s32 trophy_count;
+    s32 icon_allocation;
+    s32 icon_data;
+    Battle253C80Object2* result_window;
+    s32 save_task;
+    s32 defeat_menu;
+    s32 file_reader;
+    class BattleEndVoiceQueue* voice_queue;
     LibListObject* unkb4;
-    struct Battle256CC0Object7* unkb8[3];
-    s32 unkc4[3];
-    struct Battle256CC0Object7* unkd0[3];
-    s32 unkdc[3];
-    u8 unke8[0x10];
-    struct Battle252F50Object5* unkf8;
-    u16 unkfc;
-    u16 unkfe;
+    BattleActor* speakers[3];
+    s32 victory_voice_data[3];
+    BattleActor* leveled_actors[3];
+    s32 level_voice_data[3];
+    s32 level_voice_requests[3];
+    void* unkf4;
+    struct Battle252F50Object5* rewards;
+    u16 confirm_buttons;
+    u16 cancel_buttons;
     union
     {
         u8 unk100;
@@ -88,7 +110,7 @@ public:
  * @param mp_gain Receives the MP to give back, at most 500.
  * @return 1, or 0 for a member that is down or out of the battle.
  */
-s32 compute_victory_recovery(Battle252280Object* self, Battle252280Object3* actor, Battle252280Object4* hp_gain, Battle252280Object5* mp_gain);
+s32 compute_victory_recovery(Battle252280Object* self, BattleActor* actor, Battle252280Object4* hp_gain, Battle252280Object5* mp_gain);
 
 /**
  * @brief Decide which items the defeated enemies leave behind and give them to the party, at most eight.

@@ -71,7 +71,7 @@ segments:
         name: battle_system
         linker_section: .rodata.003DEB00
         rodata_anchors:
-          - {function: set_up_battle_app__FP20Battle1DEA00Object12, offset: 0x0, size: 0x1C}
+          - {function: set_up__9BattleAppFv, offset: 0x0, size: 0x1C}
           - {function: load_common_file__FP19Battle1EA1A0Object6, offset: 0x20, size: 0x20}
           - {function: update_battle_setup__FP20Battle1ED3E0Object12, offset: 0x40, size: 0x1C, table: 1}
           - {function: update_battle_setup__FP20Battle1ED3E0Object12, offset: 0x60, size: 0x20, table: 0}
@@ -79,9 +79,9 @@ segments:
           - {function: create_party_actor__FPvi, offset: 0xA70, size: 0x2C}
           - {function: load_versus_result_texture__FPv, offset: 0xAA0, size: 0x20}
           - {function: update__18BattleVersusResultFv, offset: 0xAC0, size: 0x1C}
-          - {function: update__17BattleClass15BFF0Fv, offset: 0xAE0, size: 0x1C}
-          - {function: set_notice_line__FP19Battle1F9740Object5, offset: 0xB00, size: 0x1C}
-          - {function: start_next_notice__FP19Battle1F9DE0Object5, offset: 0xB20, size: 0x18}
+          - {function: update__17BattleVersusStartFv, offset: 0xAE0, size: 0x1C}
+          - {function: set_notice_line__FP17BattleNoticePanel, offset: 0xB00, size: 0x1C}
+          - {function: start_next_notice__FP17BattleNoticePanel, offset: 0xB20, size: 0x18}
         linker_section_order: .rodata
       - [0x2022B8, rodatabin, rodata_3DF638]
       - start: 0x2022D0
@@ -91,7 +91,7 @@ segments:
         rodata_anchors:
           - {function: draw_member_conditions__FP17BattleStatusPaneliiP11BattleActor, offset: 0x0, size: 0x18}
           - {function: load_game_over_texture__FPv, offset: 0x20, size: 0x20}
-          - {function: step_target_mode__FP20BattleTargetSelector, offset: 0x40, size: 0x18}
+          - {function: step_target_mode__20BattleTargetSelectorFv, offset: 0x40, size: 0x18}
         linker_section_order: .rodata
       - [0x202328, rodatabin, rodata_3DF6A8]
       - start: 0x2025E0
@@ -100,12 +100,12 @@ segments:
         linker_section: .rodata.003DF960
         rodata_anchors:
           - {function: update_battle_ending__FPv, offset: 0x0, size: 0x1C}
-          - {function: update_menu_windows__FP19Battle221A00Object4, offset: 0x20, size: 0x28}
-          - {function: update_equipment_page__FP19Battle221C10Object3, offset: 0x50, size: 0x24}
-          - {function: update_item_page__FP19Battle2225D0Object6, offset: 0x80, size: 0x18}
-          - {function: update_command_page__FPv, offset: 0xA0, size: 0x18}
-          - {function: update_command_entry__FP19Battle227840Object2, offset: 0xC0, size: 0x20}
-          - {function: update_command_list__FP19Battle228320Object4, offset: 0xE0, size: 0x1C}
+          - {function: update_menu_windows__FP17BattleMenuWindows, offset: 0x20, size: 0x28}
+          - {function: update_equipment_page__FP17BattleMenuWindows, offset: 0x50, size: 0x24}
+          - {function: update_item_page__FP17BattleMenuWindows, offset: 0x80, size: 0x18}
+          - {function: update_command_page__FP17BattleMenuWindows, offset: 0xA0, size: 0x18}
+          - {function: update_command_entry__FP18BattleCommandEntry, offset: 0xC0, size: 0x20}
+          - {function: update_command_list__FP17BattleCommandList, offset: 0xE0, size: 0x1C}
           - {function: update_state__25BattleTacticalSkillWindowFv, offset: 0x100, size: 0x2C}
           - {function: update_state__19BattleResultHeadingFv, offset: 0x130, size: 0x1C}
         linker_section_order: .rodata
@@ -119,12 +119,12 @@ segments:
           - {function: update_trophy_page__FP20Battle22CC10Object12, offset: 0x30, size: 0x4C}
           - {function: update_bonus_label__FP19Battle22F720Object3, offset: 0x80, size: 0x18}
           - {function: check_damage_trophies__FP14BattleTrophiesiiiUiP11BattleActorP11BattleActorP10FieldVec4AUc, offset: 0xA0, size: 0x3C}
-          - {function: update_enemy_shot_cuts__FP18Battle2467F0Object, offset: 0xE0, size: 0x28}
-          - {function: update_enemy_shot__FP19Battle247B30Object3, offset: 0x110, size: 0x24}
-          - {function: update_boss_dying_camera__FP19Battle248220Object2, offset: 0x140, size: 0x18}
-          - {function: update_camera_mode__FP18Battle24A5B0Object, offset: 0x160, size: 0x48}
-          - {function: update_intro_camera__FP19Battle24BFB0Object2, offset: 0x1B0, size: 0x18}
-          - {function: update_closeup_camera__FP18Battle24C1D0Object, offset: 0x1D0, size: 0x20}
+          - {function: update_enemy_shot_cuts__12BattleCameraFv, offset: 0xE0, size: 0x28}
+          - {function: update_enemy_shot__12BattleCameraFv, offset: 0x110, size: 0x24}
+          - {function: update_boss_dying_camera__12BattleCameraFv, offset: 0x140, size: 0x18}
+          - {function: update_camera_mode__12BattleCameraFv, offset: 0x160, size: 0x48}
+          - {function: update_intro_camera__12BattleCameraFv, offset: 0x1B0, size: 0x18}
+          - {function: update_closeup_camera__12BattleCameraFv, offset: 0x1D0, size: 0x20}
           - {function: update__9BattleEndFv, offset: 0x1F0, size: 0x1C, table: 1}
           - {function: update__9BattleEndFv, offset: 0x210, size: 0x28, table: 0}
           - {function: update__19BattleTechniqueNameFv, offset: 0x240, size: 0x18}
@@ -135,7 +135,7 @@ segments:
         name: battle_characters
         linker_section: .rodata.003DFE70
         rodata_anchors:
-          - {function: update_equipment_change__FP19Battle2639A0Object4, offset: 0x0, size: 0x1C}
+          - {function: update__21BattleEquipmentChangeFv, offset: 0x0, size: 0x1C}
         linker_section_order: .rodata
       - [0x202B0C, rodatabin, rodata_3DFE8C]
       - start: 0x202B30
@@ -156,8 +156,8 @@ segments:
           - {function: update_skill__16BattleEnemyActorFv, offset: 0x80, size: 0x20}
           - {function: choose_behavior__16BattleEnemyActorFv, offset: 0xA0, size: 0x24}
           - {function: start_ally_plan__FP20Battle287720Object11, offset: 0xD0, size: 0x3C}
-          - {function: apply_ally_tactics__FP18Battle28A6E0Object, offset: 0x110, size: 0x2C, table: 1}
-          - {function: apply_ally_tactics__FP18Battle28A6E0Object, offset: 0x140, size: 0x2C, table: 0}
+          - {function: apply_ally_tactics__17BattlePlayerActorFv, offset: 0x110, size: 0x2C, table: 1}
+          - {function: apply_ally_tactics__17BattlePlayerActorFv, offset: 0x140, size: 0x2C, table: 0}
           - {function: plan_enemy_support_spell__FP19Battle28AE20Object2, offset: 0x170, size: 0x20}
           - {function: start_enemy_plan__FP20Battle28D2C0Object10, offset: 0x190, size: 0x34}
         linker_section_order: .rodata
@@ -167,10 +167,10 @@ segments:
         name: battle_skills
         linker_section: .rodata.003E0600
         rodata_anchors:
-          - {function: update_blade_reactor__FP15BattleFaytActor, offset: 0x0, size: 0x28}
+          - {function: update_blade_reactor__15BattleFaytActorFv, offset: 0x0, size: 0x28}
           - {function: update__25BattleEnchantWeaponEffectFv, offset: 0x30, size: 0x20}
           - {function: update_ability__15BattleFaytActorFv, offset: 0x50, size: 0x28}
-          - {function: change_fayt_state__FP15BattleFaytActorUci, offset: 0x80, size: 0x28}
+          - {function: change_fayt_state__15BattleFaytActorFUci, offset: 0x80, size: 0x28}
         linker_section_order: .rodata
       - [0x203328, rodatabin, rodata_3E06A8]
       - start: 0x203340
@@ -178,7 +178,7 @@ segments:
         name: battle_skills
         linker_section: .rodata.003E06C0
         rodata_anchors:
-          - {function: update_swordless_attack__FP15BattleFaytActor, offset: 0x0, size: 0x18}
+          - {function: update_swordless_attack__15BattleFaytActorFv, offset: 0x0, size: 0x18}
         linker_section_order: .rodata
       - [0x203358, rodatabin, rodata_3E06D8]
       - start: 0x2033A0
@@ -186,10 +186,10 @@ segments:
         name: battle_skills
         linker_section: .rodata.003E0720
         rodata_anchors:
-          - {function: load_souffle_dance__FP24BattleSouffleDanceEffectPviii, offset: 0x0, size: 0x20}
-          - {function: update_doqun_blast__FP18BattlePeppitaActor, offset: 0x20, size: 0x20}
+          - {function: load_souffle_dance__24BattleSouffleDanceEffectFPviii, offset: 0x0, size: 0x20}
+          - {function: update_doqun_blast__18BattlePeppitaActorFv, offset: 0x20, size: 0x20}
           - {function: update_ability__18BattlePeppitaActorFv, offset: 0x40, size: 0x28}
-          - {function: change_peppita_state__FP18BattlePeppitaActorUci, offset: 0x70, size: 0x28}
+          - {function: change_peppita_state__18BattlePeppitaActorFUci, offset: 0x70, size: 0x28}
         linker_section_order: .rodata
       - [0x203438, rodatabin, rodata_3E07B8]
       - start: 0x203460
@@ -197,7 +197,7 @@ segments:
         name: battle_skills
         linker_section: .rodata.003E07E0
         rodata_anchors:
-          - {function: update_beyond_lure_skill__FP18BattlePeppitaActor, offset: 0x0, size: 0x1C}
+          - {function: update_beyond_lure_skill__18BattlePeppitaActorFv, offset: 0x0, size: 0x1C}
         linker_section_order: .rodata
       - [0x20347C, rodatabin, rodata_3E07FC]
       - start: 0x2034B0
@@ -213,7 +213,7 @@ segments:
         name: battle_skills
         linker_section: .rodata.003E08B0
         rodata_anchors:
-          - {function: update_last_ditch_skill__FP19Battle2BF720Object5, offset: 0x0, size: 0x18}
+          - {function: update_last_ditch_skill__16BattleRogerActorFv, offset: 0x0, size: 0x18}
           - {function: update_tri_funnel__FPv, offset: 0x20, size: 0x20}
         linker_section_order: .rodata
       - [0x203570, rodatabin, rodata_3E08F0]
@@ -222,7 +222,7 @@ segments:
         name: battle_skills
         linker_section: .rodata.003E0900
         rodata_anchors:
-          - {function: update_turrell_mine_skill__FP19Battle2C40C0Object5, offset: 0x0, size: 0x20}
+          - {function: update_turrell_mine_skill__16BattleRogerActorFv, offset: 0x0, size: 0x20}
         linker_section_order: .rodata
       - [0x2035A0, rodatabin, rodata_3E0920]
       - start: 0x2035B0
@@ -231,7 +231,7 @@ segments:
         linker_section: .rodata.003E0930
         rodata_anchors:
           - {function: update_ability__16BattleRogerActorFv, offset: 0x0, size: 0x28}
-          - {function: change_roger_state__FP16BattleRogerActorUci, offset: 0x30, size: 0x24}
+          - {function: change_roger_state__16BattleRogerActorFUci, offset: 0x30, size: 0x24}
         linker_section_order: .rodata
       - [0x203604, rodatabin, rodata_3E0984]
       - start: 0x203640
@@ -247,8 +247,8 @@ segments:
         name: battle_skills
         linker_section: .rodata.003E0A20
         rodata_anchors:
-          - {function: update_cannon_shield_skill__FP19Battle2C80E0Object5, offset: 0x0, size: 0x20}
-          - {function: update_stream_attack_skill__FP20Battle2C9920Object11, offset: 0x20, size: 0x24}
+          - {function: update_cannon_shield_skill__16BattleRogerActorFv, offset: 0x0, size: 0x20}
+          - {function: update_stream_attack_skill__16BattleRogerActorFv, offset: 0x20, size: 0x24}
         linker_section_order: .rodata
       - [0x2036E4, rodatabin, rodata_3E0A64]
       - start: 0x203700
@@ -256,7 +256,7 @@ segments:
         name: battle_skills
         linker_section: .rodata.003E0A80
         rodata_anchors:
-          - {function: update_kyoumensatsu_skill__FP19Battle2CB4B0Object5, offset: 0x0, size: 0x1C}
+          - {function: update_kyoumensatsu_skill__14BattleNelActorFv, offset: 0x0, size: 0x1C}
         linker_section_order: .rodata
       - [0x20371C, rodatabin, rodata_3E0A9C]
       - start: 0x203730
@@ -264,9 +264,9 @@ segments:
         name: battle_skills
         linker_section: .rodata.003E0AB0
         rodata_anchors:
-          - {function: update_raikouha_skill__Fi, offset: 0x0, size: 0x20}
+          - {function: update_raikouha_skill__14BattleNelActorFv, offset: 0x0, size: 0x20}
           - {function: update_ability__14BattleNelActorFv, offset: 0x20, size: 0x28}
-          - {function: update_nel_rush_attack__FP19Battle2CDCA0Object6, offset: 0x50, size: 0x18}
+          - {function: update_nel_rush_attack__14BattleNelActorFv, offset: 0x50, size: 0x18}
         linker_section_order: .rodata
       - [0x203798, rodatabin, rodata_3E0B18]
       - start: 0x2037C0
@@ -274,7 +274,7 @@ segments:
         name: battle_skills
         linker_section: .rodata.003E0B40
         rodata_anchors:
-          - {function: update_fujin_skill__FP19Battle2D07E0Object4, offset: 0x0, size: 0x20}
+          - {function: update_fujin_skill__14BattleNelActorFv, offset: 0x0, size: 0x20}
         linker_section_order: .rodata
       - [0x2037E0, rodatabin, rodata_3E0B60]
       - start: 0x2037F0
@@ -282,8 +282,8 @@ segments:
         name: battle_skills
         linker_section: .rodata.003E0B70
         rodata_anchors:
-          - {function: update_uraouka_sakkou_skill__FP19Battle2D0EB0Object7, offset: 0x0, size: 0x1C}
-          - {function: update_radiation_device_skill__FP19Battle2D4100Object4, offset: 0x20, size: 0x20}
+          - {function: update_uraouka_sakkou_skill__14BattleNelActorFv, offset: 0x0, size: 0x1C}
+          - {function: update_radiation_device_skill__16BattleMariaActorFv, offset: 0x20, size: 0x20}
         linker_section_order: .rodata
       - [0x203830, rodatabin, rodata_3E0BB0]
       - start: 0x203880
@@ -292,7 +292,7 @@ segments:
         linker_section: .rodata.003E0C00
         rodata_anchors:
           - {function: update_ability__16BattleMariaActorFv, offset: 0x0, size: 0x28}
-          - {function: change_maria_state__FP16BattleMariaActorUci, offset: 0x30, size: 0x20}
+          - {function: change_maria_state__16BattleMariaActorFUci, offset: 0x30, size: 0x20}
         linker_section_order: .rodata
       - [0x2038D0, rodatabin, rodata_3E0C50]
       - start: 0x203900
@@ -301,8 +301,8 @@ segments:
         linker_section: .rodata.003E0C80
         rodata_anchors:
           - {function: update__25BattleLaserEmissionEffectFv, offset: 0x0, size: 0x1C}
-          - {function: update_pluto_horn_skill__FP19Battle2D9E70Object5, offset: 0x20, size: 0x20}
-          - {function: update_maria_pulse_emission__FP19Battle2DA6B0Object7, offset: 0x40, size: 0x20}
+          - {function: update_pluto_horn_skill__16BattleMariaActorFv, offset: 0x20, size: 0x20}
+          - {function: update_maria_pulse_emission__16BattleMariaActorFv, offset: 0x40, size: 0x20}
         linker_section_order: .rodata
       - [0x203960, rodatabin, rodata_3E0CE0]
       - start: 0x203970
@@ -311,7 +311,7 @@ segments:
         linker_section: .rodata.003E0CF0
         rodata_anchors:
           - {function: hit_actor_with_acrobat_locus__FP18Battle2DB8F0ObjectPvP19Battle2DB8F0Object2Pv, offset: 0x0, size: 0x20}
-          - {function: update_cliff_current_knuckle__FP19Battle2DCCA0Object3, offset: 0x20, size: 0x18}
+          - {function: update_cliff_current_knuckle__16BattleCliffActorFv, offset: 0x20, size: 0x18}
         linker_section_order: .rodata
       - [0x2039A8, rodatabin, rodata_3E0D28]
       - start: 0x2039C0
@@ -320,7 +320,7 @@ segments:
         linker_section: .rodata.003E0D40
         rodata_anchors:
           - {function: update_ability__16BattleCliffActorFv, offset: 0x0, size: 0x28}
-          - {function: change_cliff_state__FP16BattleCliffActorUci, offset: 0x30, size: 0x28}
+          - {function: change_cliff_state__16BattleCliffActorFUci, offset: 0x30, size: 0x28}
         linker_section_order: .rodata
       - [0x203A18, rodatabin, rodata_3E0D98]
       - start: 0x203A40
@@ -328,7 +328,7 @@ segments:
         name: battle_skills
         linker_section: .rodata.003E0DC0
         rodata_anchors:
-          - {function: update_cliff_infinity_arts__FP19Battle2E1EB0Object5, offset: 0x0, size: 0x3C}
+          - {function: update_cliff_infinity_arts__16BattleCliffActorFv, offset: 0x0, size: 0x3C}
         linker_section_order: .rodata
       - [0x203A7C, rodatabin, rodata_3E0DFC]
       - start: 0x203A90
@@ -352,7 +352,7 @@ segments:
         name: battle_skills
         linker_section: .rodata.003E0E70
         rodata_anchors:
-          - {function: change_albel_state__FP16BattleAlbelActorUci, offset: 0x0, size: 0x20}
+          - {function: change_albel_state__16BattleAlbelActorFUci, offset: 0x0, size: 0x20}
         linker_section_order: .rodata
       - [0x203B10, rodatabin, rodata_3E0E90]
       - start: 0x203B40
@@ -360,7 +360,7 @@ segments:
         name: battle_skills
         linker_section: .rodata.003E0EC0
         rodata_anchors:
-          - {function: update_albel_mugen_souhazan__FP19Battle2E78D0Object5, offset: 0x0, size: 0x38}
+          - {function: update_albel_mugen_souhazan__16BattleAlbelActorFv, offset: 0x0, size: 0x38}
         linker_section_order: .rodata
       - [0x203B78, rodatabin, rodata_3E0EF8]
       - start: 0x203BA0
@@ -368,7 +368,7 @@ segments:
         name: battle_skills
         linker_section: .rodata.003E0F20
         rodata_anchors:
-          - {function: update_mirage_infinity_arts__FP19Battle2EAB50Object5, offset: 0x0, size: 0x3C}
+          - {function: update_mirage_infinity_arts__FP17BattleMirageActor, offset: 0x0, size: 0x3C}
           - {function: update_mirage_blazing_cannon__FP20Battle2EB470Object11, offset: 0x40, size: 0x34}
         linker_section_order: .rodata
       - [0x203C14, rodatabin, rodata_3E0F94]
@@ -377,7 +377,7 @@ segments:
         name: battle_skills
         linker_section: .rodata.003E0FB0
         rodata_anchors:
-          - {function: update_mirage_current_knuckle__FP19Battle2ECF30Object3, offset: 0x0, size: 0x18}
+          - {function: update_mirage_current_knuckle__FP17BattleMirageActor, offset: 0x0, size: 0x18}
           - {function: update_ability__17BattleMirageActorFv, offset: 0x20, size: 0x28}
         linker_section_order: .rodata
       - [0x203C78, rodatabin, rodata_3E0FF8]
@@ -386,7 +386,7 @@ segments:
         name: battle_skills
         linker_section: .rodata.003E1090
         rodata_anchors:
-          - {function: update_adray_titan_fist__FP19Battle2F3850Object4, offset: 0x0, size: 0x24}
+          - {function: update_adray_titan_fist__FP16BattleAdrayActor, offset: 0x0, size: 0x24}
         linker_section_order: .rodata
       - [0x203D34, rodatabin, rodata_3E10B4]
       - start: 0x206500
@@ -418,7 +418,7 @@ segments:
         name: battle_enemies
         linker_section: .rodata.003E3980
         rodata_anchors:
-          - {function: update_enemy_nel_dash_attack__FP19Battle300D80Object6, offset: 0x0, size: 0x18}
+          - {function: update_enemy_nel_dash_attack__19BattleEnemyNelActorFv, offset: 0x0, size: 0x18}
           - {function: update_attack__19BattleEnemyNelActorFv, offset: 0x20, size: 0x20}
         linker_section_order: .rodata
       - [0x206640, rodatabin, rodata_3E39C0]
@@ -498,7 +498,7 @@ segments:
         name: battle_enemies
         linker_section: .rodata.003E3DF0
         rodata_anchors:
-          - {function: update_giant_bat_dive__FP19BattleGiantBatActorP19Battle3414C0Object4i, offset: 0x0, size: 0x1C}
+          - {function: update_giant_bat_dive__19BattleGiantBatActorFP19Battle3414C0Object4i, offset: 0x0, size: 0x1C}
         linker_section_order: .rodata
       - [0x206A8C, rodatabin, rodata_3E3E0C]
       - start: 0x206AF0
@@ -530,7 +530,7 @@ segments:
         name: battle_magic
         linker_section: .rodata.003E3FB0
         rodata_anchors:
-          - {function: start_item_status_blast__FP17BattleMagicScripti, offset: 0x0, size: 0x18}
+          - {function: start_item_status_blast__22BattleItemEffectPlayerFi, offset: 0x0, size: 0x18}
           - {function: update__24BattleThunderFlareEffectFv, offset: 0x20, size: 0x18}
         linker_section_order: .rodata
       - [0x206C68, rodatabin, rodata_3E3FE8]
@@ -539,9 +539,9 @@ segments:
         name: battle_magic
         linker_section: .rodata.003E4010
         rodata_anchors:
-          - {function: update_meteor_swarm_spell__FP19Battle3857B0Object7, offset: 0x0, size: 0x50, table: 1}
-          - {function: update_meteor_swarm_spell__FP19Battle3857B0Object7, offset: 0x50, size: 0x20, table: 0}
-          - {function: update_ice_needle_spell__FP19Battle388210Object4, offset: 0x70, size: 0x20}
+          - {function: update_meteor_swarm_spell__17BattleMagicScriptFv, offset: 0x0, size: 0x50, table: 1}
+          - {function: update_meteor_swarm_spell__17BattleMagicScriptFv, offset: 0x50, size: 0x20, table: 0}
+          - {function: update_ice_needle_spell__17BattleMagicScriptFv, offset: 0x70, size: 0x20}
         linker_section_order: .rodata
       - [0x206D20, rodatabin, rodata_3E40A0]
       - start: 0x206D40
@@ -549,8 +549,8 @@ segments:
         name: battle_magic
         linker_section: .rodata.003E40C0
         rodata_anchors:
-          - {function: load_gravitation__FP23BattleGravitationEffectPviii, offset: 0x0, size: 0x20}
-          - {function: create_gremlin_lair_gate__FPv, offset: 0x20, size: 0x20}
+          - {function: load_gravitation__23BattleGravitationEffectFPviii, offset: 0x0, size: 0x20}
+          - {function: create_gremlin_lair_gate__17BattleMagicScriptFv, offset: 0x20, size: 0x20}
         linker_section_order: .rodata
       - [0x206D80, rodatabin, rodata_3E4100]
       - start: 0x206D90
@@ -559,7 +559,7 @@ segments:
         linker_section: .rodata.003E4110
         rodata_anchors:
           - {function: update_gremlin_rabbit__FP19Battle389DD0Object8, offset: 0x0, size: 0x1C}
-          - {function: update__17BattleClass16C580Fv, offset: 0x20, size: 0x1C}
+          - {function: update__20BattleGremlinHamsterFv, offset: 0x20, size: 0x1C}
         linker_section_order: .rodata
       - [0x206DCC, rodatabin, rodata_3E414C]
       - start: 0x206E00
@@ -567,7 +567,7 @@ segments:
         name: battle_magic
         linker_section: .rodata.003E4180
         rodata_anchors:
-          - {function: create_fire_bolts__FP19Battle38D680Object2, offset: 0x0, size: 0x24}
+          - {function: create_fire_bolts__17BattleMagicScriptFv, offset: 0x0, size: 0x24}
         linker_section_order: .rodata
       - [0x206E24, rodatabin, rodata_3E41A4]
       - start: 0x206E40
@@ -591,7 +591,7 @@ segments:
         name: battle_effects
         linker_section: .rodata.003E4BE0
         rodata_anchors:
-          - {function: set_shot_direction__FP17BattleClass15EDC0UiP19Battle3C5D60Object3, offset: 0x0, size: 0x1C}
+          - {function: set_shot_direction__21BattleAddedAttackShotFUiPC10FieldVec4A, offset: 0x0, size: 0x1C}
         linker_section_order: .rodata
       - [0x20787C, rodatabin, rodata_3E4BFC]
       - start: 0x2078B0
@@ -599,7 +599,7 @@ segments:
         name: battle_effects
         linker_section: .rodata.003E4C30
         rodata_anchors:
-          - {function: explode_laser_on_ground__FP18BattleGeneralLaserP19Battle3C6770Object9, offset: 0x0, size: 0x1C}
+          - {function: explode_laser_on_ground__18BattleGeneralLaserFP10FieldVec4A, offset: 0x0, size: 0x1C}
         linker_section_order: .rodata
       - [0x2078CC, rodatabin, rodata_3E4C4C]
       - start: 0x2078E0
@@ -607,9 +607,9 @@ segments:
         name: battle_tutorial
         linker_section: .rodata.003E4C60
         rodata_anchors:
-          - {function: run_tutorial_script__FP14BattleTutorial, offset: 0x0, size: 0xB8}
-          - {function: update_tutorial_state__FP14BattleTutorial, offset: 0xC0, size: 0x38}
-          - {function: set_tutorial_state__FP14BattleTutoriali, offset: 0x100, size: 0x3C}
+          - {function: run_tutorial_script__14BattleTutorialFv, offset: 0x0, size: 0xB8}
+          - {function: update_tutorial_state__14BattleTutorialFv, offset: 0xC0, size: 0x38}
+          - {function: set_tutorial_state__14BattleTutorialFi, offset: 0x100, size: 0x3C}
         linker_section_order: .rodata
       - [0x207A1C, rodatabin, rodata_3E4D9C]
   - name: init

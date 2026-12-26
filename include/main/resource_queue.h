@@ -113,11 +113,11 @@ s32 resident_update_resource_queue(ResidentResourceQueue* queue);
  * @param buffer_address Destination address to match, or zero to accept any address.
  * @param tag Exact request tag to match, or zero to accept any tag.
  * @param byte_count Read length to match, or 0xFFFFFFFF to accept any length.
- * @param request_kind Request kind to match in the low byte, or zero to accept any kind.
+ * @param request_kind Request kind to match, or zero to accept any kind.
  * @return Matching request address, or zero when none remains.
  */
 s32 resident_find_resource_request(ResidentResourceQueue* queue, s32 file_key, u32 buffer_address, u32 tag,
-                                  u32 byte_count, s32 request_kind);
+                                  u32 byte_count, u8 request_kind);
 
 /**
  * @brief Remove every matching request and cancel its active read when applicable.
@@ -126,10 +126,10 @@ s32 resident_find_resource_request(ResidentResourceQueue* queue, s32 file_key, u
  * @param buffer_address Destination address to match, or zero to accept any address.
  * @param tag Exact request tag to match, or zero to accept any tag.
  * @param byte_count Read length to match, or 0xFFFFFFFF to accept any length.
- * @param request_kind Request kind to match in the low byte, or zero to accept any kind.
+ * @param request_kind Request kind to match, or zero to accept any kind.
  */
 void resident_cancel_resource_requests(ResidentResourceQueue* queue, s32 file_key, u32 buffer_address, u32 tag,
-                                     u32 byte_count, s32 request_kind);
+                                     u32 byte_count, u8 request_kind);
 
 #ifdef __cplusplus
 /**

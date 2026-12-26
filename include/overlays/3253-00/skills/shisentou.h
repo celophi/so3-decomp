@@ -28,21 +28,12 @@ public:
 
     virtual void fade_out();
 
+    /** @brief Stop the hits and the emitters of the shock wave. It is released once its particles are gone. */
+    void fade_out_shisentou();
+
     LibTransform* hit_node;
     u8 is_ending;
     u8 unk465[0xB];
 };
-
-/**
- * @brief Stop Shisentou: release its sounds and end the shock wave.
- * @param self Nel.
- */
-void stop_shisentou(BattleNelActor* self);
-
-/**
- * @brief Update Shisentou: create the shock wave at Nel's place and wait for the end of the motion.
- * @param self Nel.
- */
-void update_shisentou_skill(BattleNelActor* self);
 
 #endif

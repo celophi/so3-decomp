@@ -10,15 +10,11 @@
 #include "overlays/3454-00/characters/item_ball.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/magic/item_effect_base.h"
-#include "overlays/3454-00/magic/item_effect_list.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
 class BattleActor;
 
-struct Battle292EA0Object2;
-class Battle294AA0Object3;
 struct Battle2AEB40Object;
-struct Battle374C70Object3;
 struct Battle3776F0Object2;
 struct Battle3B5F70Object;
 struct Battle3C9480Object4;
@@ -106,35 +102,6 @@ void* func_00374BB0(Battle374BB0Object* self, s16 flags)
     return self;
 }
 
-struct Battle374C70Object2
-{
-    u8 unk00[0x78];
-    Battle374C70Object3* unk78[47];
-    s32 unk134;
-    s32 unk138;
-
-    s32 get_unk138() const
-    {
-    return unk138;
-    }
-};
-
-struct Battle374C70Object3
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-
-    float get_unk520() const
-    {
-    return unk520;
-    }
-
-    u8 unk524[0x174];
-    float unk698;
-};
-
 class Battle374C70Object4
 {
 public:
@@ -159,13 +126,13 @@ void hit_actors_in_item_range(Battle374C70Object4* area)
     FieldVec4A direction;
     FieldVec4A position;
     FieldVec4A push;
-    Battle374C70Object2* actors = (Battle374C70Object2*)g_battle->app->characters;
-    s32 count = actors->unk134 + actors->get_unk138();
+    BattleCharacterManager* actors = (BattleCharacterManager*)g_battle->app->characters;
+    s32 count = actors->party_count + actors->get_enemy_count();
     s32 index = 0;
 
     while (index < count)
     {
-        Battle374C70Object3* actor = actors->unk78[index];
+        BattleActor* actor = (BattleActor*)actors->actors[index];
 
         if (actor != 0)
         {
@@ -173,7 +140,7 @@ void hit_actors_in_item_range(Battle374C70Object4* area)
             {
                 if (area->unk18 != 2 || battle_get_side((BattleActor*)actor, 0) != 0)
                 {
-                    position = actor->unk60;
+                    position = actor->position;
                     float top;
                     float lowest_y;
                     float actor_y;
@@ -184,7 +151,7 @@ void hit_actors_in_item_range(Battle374C70Object4* area)
 
                     if (lowest_y <= actor_y)
                     {
-                        lowest_y = actor->unk698;
+                        lowest_y = actor->height;
                         actor_y -= lowest_y;
 
                         if (!(top < actor_y))
@@ -194,7 +161,7 @@ void hit_actors_in_item_range(Battle374C70Object4* area)
                             direction.z = position.z - area->unk08;
                             float distance = vector_length(&direction);
 
-                            if (distance < area->unk10 + actor->get_unk520())
+                            if (distance < area->unk10 + actor->get_radius())
                             {
                                 float scale = 1.0f / distance;
                                 direction.x *= scale;
@@ -226,7 +193,7 @@ void hit_actors_in_item_range(Battle374C70Object4* area)
  */
 void apply_item_change(s32 origin, BattleActor* target, s32 hp_change, s32 mp_change, void* push, s32 reaction, void* source)
 {
-    if (target != 0 && !battle_actor_is_down(target) && !is_out_of_battle((const BattleObjectB84*)target) && is_actor_invincible(target) == 0)
+    if (target != 0 && !target->is_down() && !is_out_of_battle((const BattleObjectB84*)target) && target->is_actor_invincible() == 0)
     {
         s32 heals = hp_change > 0;
         heals |= mp_change > 0 ? 2 : 0;
@@ -258,14 +225,14 @@ void apply_item_change(s32 origin, BattleActor* target, s32 hp_change, s32 mp_ch
         if (source != 0 && battle_get_side(target, 0) != 0 && battle_get_side((BattleActor*)source, 0) == 0 && trophies != 0)
         {
             check_damage_trophies(trophies, hp_change - 0x1014, mp_change - 0x39F, 4, 0, (BattleActor*)source, target, &target->position,
-                                  target->unk543_bits.is_countered != 0);
+                                  target->is_countered != 0);
         }
 
-        apply_damage(target, hp_change - 0x1014, mp_change - 0x39F, heals, (FieldVec4A*)push, reaction, 0, 1, 1);
+        target->apply_damage(hp_change - 0x1014, mp_change - 0x39F, heals, (FieldVec4A*)push, reaction, 0, 1, 1);
 
         if (battle_get_side(target, 0) != 0 && source != 0)
         {
-            target->unk543_bits.is_countered = 0;
+            target->is_countered = 0;
         }
 
         if (battle_get_side(target, 0) == 0 && trophies != 0)
@@ -273,10 +240,10 @@ void apply_item_change(s32 origin, BattleActor* target, s32 hp_change, s32 mp_ch
             count_damage_taken(trophies, target, hp_change - 0x1014, mp_change - 0x39F, 0);
         }
 
-        BattleMagicScript* script = g_battle->app->item_effects;
-        script->unk04 = target;
-        react_to_item_damage(script, hp_change - 0x1014 + (mp_change - 0x39F));
-        g_battle->app->result_actor = (BattleData_18_118*)g_battle->get_unk18()->item_effects->unk08;
+        BattleItemEffectPlayer* script = g_battle->app->item_effects;
+        script->target = target;
+        script->react_to_item_damage(hp_change - 0x1014 + (mp_change - 0x39F));
+        g_battle->app->result_actor = (BattleActor*)g_battle->get_unk18()->item_effects->user;
     }
 }
 
@@ -464,7 +431,7 @@ struct Battle375380ObjectLayoutMade : Battle375380ObjectLayoutInit
  * @param mp_damage MP that every actor in reach loses.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void start_item_blast_on_all(BattleMagicScript* self, s32 kind, s32 hp_damage, s32 mp_damage)
+void BattleItemEffectPlayer::start_item_blast_on_all(s32 kind, s32 hp_damage, s32 mp_damage)
 {
     s32 animation_data;
     s32 color;
@@ -477,13 +444,13 @@ void start_item_blast_on_all(BattleMagicScript* self, s32 kind, s32 hp_damage, s
         switch (kind % 3)
         {
         case 0:
-            animation_data = battle_get_indexed_entry(self->unk00, 0x16);
+            animation_data = battle_get_indexed_entry(data, 0x16);
             break;
         case 1:
-            animation_data = battle_get_indexed_entry(self->unk00, 0x17);
+            animation_data = battle_get_indexed_entry(data, 0x17);
             break;
         case 2:
-            animation_data = battle_get_indexed_entry(self->unk00, 0x18);
+            animation_data = battle_get_indexed_entry(data, 0x18);
             break;
         }
 
@@ -500,13 +467,13 @@ void start_item_blast_on_all(BattleMagicScript* self, s32 kind, s32 hp_damage, s
             break;
         }
 
-        if (blast->func_slot74(battle_get_indexed_entry(self->unk00, 0x15), animation_data, (s32)self->unk04, kind % 3, damage_kind) != 0)
+        if (blast->func_slot74(battle_get_indexed_entry(data, 0x15), animation_data, (s32)target, kind % 3, damage_kind) != 0)
         {
             blast->func_slot64(color, color);
             blast->unk4a4 = hp_damage;
             blast->unk4a8 = mp_damage;
-            blast->unk4b0 = (s32)self->unk08;
-            resident_sound_play_at(g_sound, 440, self->unk04->sound_emitter, 0, 0, 0x7F, 0);
+            blast->unk4b0 = (s32)user;
+            resident_sound_play_at(g_sound, 440, target->sound_emitter, 0, 0, 0x7F, 0);
             return;
         }
 
@@ -696,7 +663,7 @@ struct Battle3756C0ObjectLayoutMade : Battle3756C0ObjectLayoutInit
  * @param mp_damage MP that every enemy in reach loses.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void start_item_blast_on_enemies(BattleMagicScript* self, s32 kind, s32 hp_damage, s32 mp_damage)
+void BattleItemEffectPlayer::start_item_blast_on_enemies(s32 kind, s32 hp_damage, s32 mp_damage)
 {
     s32 animation_data;
     s32 state6;
@@ -714,15 +681,15 @@ void start_item_blast_on_enemies(BattleMagicScript* self, s32 kind, s32 hp_damag
         switch (kind % 3)
         {
         case 0:
-            entry = battle_get_indexed_entry(self->unk00, 0x1A);
+            entry = battle_get_indexed_entry(data, 0x1A);
             animation_data = entry;
             break;
         case 1:
-            entry = battle_get_indexed_entry(self->unk00, 0x1B);
+            entry = battle_get_indexed_entry(data, 0x1B);
             animation_data = entry;
             break;
         case 2:
-            entry = battle_get_indexed_entry(self->unk00, 0x1C);
+            entry = battle_get_indexed_entry(data, 0x1C);
             animation_data = entry;
             break;
         }
@@ -745,13 +712,13 @@ void start_item_blast_on_enemies(BattleMagicScript* self, s32 kind, s32 hp_damag
             break;
         }
 
-        if (blast->func_slot74(battle_get_indexed_entry(self->unk00, 0x19), animation_data, (s32)self->unk04, kind % 3, damage_kind) != 0)
+        if (blast->func_slot74(battle_get_indexed_entry(data, 0x19), animation_data, (s32)target, kind % 3, damage_kind) != 0)
         {
             blast->func_slot64(first_color, second_color);
             blast->unk4a4 = hp_damage;
             blast->unk4a8 = mp_damage;
-            blast->unk4b0 = (s32)self->unk08;
-            resident_sound_play_at(g_sound, 490, self->unk04->sound_emitter, 0, 0, 0x7F, 0);
+            blast->unk4b0 = (s32)user;
+            resident_sound_play_at(g_sound, 490, target->sound_emitter, 0, 0, 0x7F, 0);
             return;
         }
 
@@ -933,7 +900,7 @@ struct Battle375A70ObjectLayoutMade : Battle375A70ObjectLayoutInit
  * @param kind Three sizes that poison, then three that stun.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void start_item_status_blast(BattleMagicScript* self, s32 kind)
+void BattleItemEffectPlayer::start_item_status_blast(s32 kind)
 {
     s32 state2;
     s32 entry;
@@ -945,34 +912,34 @@ void start_item_status_blast(BattleMagicScript* self, s32 kind)
         switch (kind)
         {
         case 0:
-            entry = battle_get_indexed_entry(self->unk00, 30);
+            entry = battle_get_indexed_entry(data, 30);
             animation_data = entry;
             break;
         case 1:
-            entry = battle_get_indexed_entry(self->unk00, 0x1F);
+            entry = battle_get_indexed_entry(data, 0x1F);
             animation_data = entry;
             break;
         case 2:
-            entry = battle_get_indexed_entry(self->unk00, 0x20);
+            entry = battle_get_indexed_entry(data, 0x20);
             animation_data = entry;
             break;
         case 3:
-            entry = battle_get_indexed_entry(self->unk00, 30);
+            entry = battle_get_indexed_entry(data, 30);
             animation_data = entry;
             break;
         case 4:
-            entry = battle_get_indexed_entry(self->unk00, 0x1F);
+            entry = battle_get_indexed_entry(data, 0x1F);
             animation_data = entry;
             break;
         case 5:
-            entry = battle_get_indexed_entry(self->unk00, 0x20);
+            entry = battle_get_indexed_entry(data, 0x20);
             animation_data = entry;
             break;
         }
 
-        if (blast->func_slot74(battle_get_indexed_entry(self->unk00, 0x1D), animation_data, self->unk04, kind % 3, kind / 3) != 0)
+        if (blast->func_slot74(battle_get_indexed_entry(data, 0x1D), animation_data, target, kind % 3, kind / 3) != 0)
         {
-            resident_sound_play_at(g_sound, 0x1B9, self->unk04->sound_emitter, 0, 0, 0x7F, 0);
+            resident_sound_play_at(g_sound, 0x1B9, target->sound_emitter, 0, 0, 0x7F, 0);
             return;
         }
 
@@ -1058,73 +1025,6 @@ public:
     s32 unk4f8;
 };
 
-class Battle375C80Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual s32 func_slot64();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-};
-
-struct Battle375C80Object3
-{
-    u8 unk00[0x8];
-    float unk08;
-    u8 unk0c[0xC];
-    float unk18;
-    u8 unk1c[0xC];
-    float unk28;
-};
-
-s32 func_00100AC0(u32 value0, s32 value1);
-
 static inline FieldVec4A add_to(FieldVec4A& vector, const FieldVec4A& other)
 {
     vector.x += other.x;
@@ -1156,12 +1056,11 @@ static inline s32 get_right_stick_y(const BattlePads* pads)
 
 /**
  * @brief Throw a battle sphere from above the actor in the direction it faces. The right stick gives the ball its spin.
- * @param player Item effect player.
  * @param thrower Actor that throws.
  * @param unused Not used.
  * TODO: My guess is that the value from the right stick is a spin; it is only passed on to the ball.
  */
-void throw_item_ball(BattleMagicScript* player, BattleActor* thrower, s32 unused)
+void BattleItemEffectPlayer::throw_item_ball(BattleActor* thrower, s32 unused)
 {
     FieldVec4A position;
     FieldVec4A velocity;
@@ -1171,19 +1070,19 @@ void throw_item_ball(BattleMagicScript* player, BattleActor* thrower, s32 unused
     Battle375C80Object* ball = (Battle375C80Object*)new (0) BattleItemBall;
     position = thrower->position;
     position.y -= 100.0f;
-    Battle375C80Object2* node = (Battle375C80Object2*)thrower->sound_emitter;
+    LibTransform* node = thrower->sound_emitter;
 
-    if (node->unk61 == 0)
+    if (node->matrix_ready == 0)
     {
-        node->func_slot60();
+        node->update_transform_matrix();
     }
 
-    Battle375C80Object3* matrix = (Battle375C80Object3*)node->func_slot64();
+    LibMatrix44Value* matrix = (LibMatrix44Value*)node->get_transform_matrix();
     velocity_y = &velocity.y;
     velocity_z = &velocity.z;
-    velocity.x = matrix->unk08;
-    *velocity_y = matrix->unk18;
-    *velocity_z = matrix->unk28;
+    velocity.x = matrix->m[0][2];
+    *velocity_y = matrix->m[1][2];
+    *velocity_z = matrix->m[2][2];
     FieldVec4A step = scaled(velocity, 150.0f);
     moved = add_to(position, step);
     float spin = 31.415928f * get_right_stick_y(g_battle->pads) / -80.0f;
@@ -1198,8 +1097,8 @@ void throw_item_ball(BattleMagicScript* player, BattleActor* thrower, s32 unused
     {
         if (ball->func_slot7C(0, thrower) != 0)
         {
-            launch_item_ball((BattleItemBall*)ball, &position, &velocity, spin);
-            ball->unk4e4 = player->unk08->get_used_item_flags();
+            ((BattleItemBall*)ball)->launch_item_ball(&position, &velocity, spin);
+            ball->unk4e4 = user->get_used_item_flags();
         }
         else if (ball != 0)
         {
@@ -1233,12 +1132,12 @@ void func_00375F30(Battle376050Object7* self, void* target)
 {
     if (self->unk4a4 == 0)
     {
-        poison_actor((Battle292EA0Object2*)target, 0);
-        BattleMagicScript* script = g_battle->app->item_effects;
-        *(s32*)&script->unk04 = (s32)target;
-        react_to_item_damage(script, 0);
+        ((BattleActor*)target)->poison_actor(0);
+        BattleItemEffectPlayer* script = g_battle->app->item_effects;
+        *(s32*)&script->target = (s32)target;
+        script->react_to_item_damage(0);
         return;
     }
 
-    stun_actor((Battle294AA0Object3*)target, 0, 0);
+    ((BattleActor*)target)->stun_actor(0, 0);
 }

@@ -1,6 +1,5 @@
 #include "overlays/3454-00/battle_voice_queue.h"
 #include "overlays/3454-00/characters/character_element.h"
-#include "overlays/3454-00/characters/character_voice.h"
 
 /**
  * @brief Start a line at the end of the battle; an actor that is out of the battle says nothing.
@@ -8,7 +7,7 @@
  */
 void BattleEndVoiceQueue::start_line(s32 index)
 {
-    voices[index] = play_end_queue_line(actors[index], (void*)files[index]);
+    voices[index] = actors[index]->play_end_queue_line((void*)files[index]);
 }
 
 /**
@@ -17,7 +16,7 @@ void BattleEndVoiceQueue::start_line(s32 index)
  */
 void BattleStartVoiceQueue::start_line(s32 index)
 {
-    voices[index] = play_start_queue_line(actors[index], (void*)files[index]);
+    voices[index] = actors[index]->play_start_queue_line((void*)files[index]);
 }
 
 struct Battle1F6160Object
@@ -38,14 +37,17 @@ void BattleVoiceQueue::update()
     if (g_battle->status->phase >= 9)
     {
         state2 = 1;
-        goto block_34;
     }
-
-    if (is_started > 0)
+    else
     {
+        if (is_started <= 0)
+        {
+            return;
+        }
+
         for (s32 j = 0; j < line_count; j++)
         {
-            if (battle_actor_is_down(actors[j]) && states[j] == 0)
+            if (actors[j]->is_down() && states[j] == 0)
             {
                 states[j] = 2;
                 turn++;
@@ -113,39 +115,37 @@ void BattleVoiceQueue::update()
                 break;
             }
         }
+    }
 
-    block_34:
+    if (finished_count >= line_count)
+    {
+        state2 = 1;
+    }
 
-        if (finished_count >= line_count)
+    if (state2)
+    {
+        s32 state = 0;
+
+        for (s32 i = 0; i < 4; i++)
         {
-            state2 = 1;
+            void* value38 = (void*)data[i];
+
+            if (value38 != 0)
+            {
+                operator delete(value38);
+                data[i] = 0;
+            }
+
+            if (data[i] == 0)
+            {
+                state++;
+            }
         }
 
-        if (state2)
+        if (state >= 4)
         {
-            s32 state = 0;
-
-            for (s32 i = 0; i < 4; i++)
-            {
-                void* value38 = (void*)data[i];
-
-                if (value38 != 0)
-                {
-                    operator delete(value38);
-                    data[i] = 0;
-                }
-
-                if (data[i] == 0)
-                {
-                    state++;
-                }
-            }
-
-            if (state >= 4)
-            {
-                lib_object_detach_owner(this);
-                destroy();
-            }
+            lib_object_detach_owner(this);
+            destroy();
         }
     }
 }

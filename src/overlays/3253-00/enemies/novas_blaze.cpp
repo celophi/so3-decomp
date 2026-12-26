@@ -13,17 +13,16 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/general_flight_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/enemies/flight_inlines.h"
 
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct Obj27E060;
 
 class Battle33F880Object;
 struct Battle33F880Object3;
@@ -134,65 +133,6 @@ public:
     virtual void func_slot2C();
 };
 
-class Battle33EAB0Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 struct Battle33EAB0Object4
 {
     s32 unk00;
@@ -208,7 +148,7 @@ struct Battle33EAB0Object4
  * @return The shot, or zero if it could not be made.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-s32 create_novas_blaze_shot(BattleNovasBlazeActor* self, Battle33EAB0Object4* handle)
+s32 BattleNovasBlazeActor::create_novas_blaze_shot(Battle33EAB0Object4* handle)
 {
     FieldVec4A joint_position;
     bool has_failed = 1;
@@ -220,10 +160,10 @@ s32 create_novas_blaze_shot(BattleNovasBlazeActor* self, Battle33EAB0Object4* ha
 
     if (shot2 != 0)
     {
-        shot2->unk334 = (s32)self->target;
-        shot2->unk338 = self;
+        shot2->unk334 = (s32)target;
+        shot2->unk338 = this;
         ((Battle33EAB0Object2*)&shot2->unk290)->func_slot2C();
-        s32 action = self->action;
+        s32 action = this->action;
         shot2->unk358 = 1;
         shot2->unk35c = action;
         init_flight_homing((FlightHoming*)&shot2->unk460, 0, 0, 0.0f);
@@ -231,26 +171,26 @@ s32 create_novas_blaze_shot(BattleNovasBlazeActor* self, Battle33EAB0Object4* ha
         shot2->unk298 = 1;
         shot2->unk29c = 0x44BB8000;
         set_hit_flash((Battle3B4160Object*)&shot2->unk290, 0x21, 0);
-        Battle33EAB0Object3* body_joint = (Battle33EAB0Object3*)self->body_joint;
+        LibTransform* body_joint = this->body_joint;
 
         if (body_joint == 0)
         {
             func_115C20(378, D_3E7708, 0x18A9A, 0, 0, 0, 0);
         }
 
-        if (body_joint->unk61 == 0)
+        if (body_joint->matrix_ready == 0)
         {
-            body_joint->func_slot60();
+            body_joint->update_transform_matrix();
         }
 
-        void* records = &((BattleEnemyActor*)self)->effect_records;
-        joint_position.x = body_joint->unk9c;
-        joint_position.y = body_joint->unkac;
-        joint_position.z = body_joint->unkbc;
+        void* records = &((BattleEnemyActor*)this)->effect_records;
+        joint_position.x = body_joint->transform.m[0][3];
+        joint_position.y = body_joint->transform.m[1][3];
+        joint_position.z = body_joint->transform.m[2][3];
         joint_position.w = 1.0f;
         joint_position.y -= 80.0f;
         shot2->unk60 = joint_position;
-        shot2->unk90 = self->rotation;
+        shot2->unk90 = rotation;
         clear_vector((LibVector4*)&joint_position);
         shot2->unk70 = joint_position;
         shot2->unk460 = joint_position;
@@ -260,19 +200,19 @@ s32 create_novas_blaze_shot(BattleNovasBlazeActor* self, Battle33EAB0Object4* ha
 
         if (shot2->func_slot54(record_entry3, battle_get_indexed_entry((BattleIndexedData*)records, 0x13), record_entry2, 1) != 0)
         {
-            void* effects = g_battle->app->effects;
-            slot = battle_add_effect((Battle243E90Object3*)effects, shot2, 1, 2);
+            BattleEffectManager* effects = g_battle->app->effects;
+            slot = effects->add(shot2, 1, 2);
 
             if (slot >= 0)
             {
-                serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
+                serial = effects->get_serial(2, slot);
                 shot2->unk290 = 2;
                 shot2->unk294 = slot;
                 shot2->unk39a = 1;
-                shot2->unk510 = self;
+                shot2->unk510 = this;
                 shot2->unk4f8 = 0;
                 has_failed = 0;
-                resident_sound_play_at(g_sound, 352, (ResidentSoundEmitter*)body_joint, 0, 0, 0x7F, -0x3E8);
+                resident_sound_play_at(g_sound, 352, body_joint, 0, 0, 0x7F, -0x3E8);
             }
         }
     }
@@ -286,7 +226,7 @@ s32 create_novas_blaze_shot(BattleNovasBlazeActor* self, Battle33EAB0Object4* ha
 
         shot2 = 0;
         FlushCache(0);
-        self->action_step = 100;
+        action_step = 100;
     }
 
     if (handle != 0)
@@ -318,21 +258,21 @@ void BattleNovasBlazeActor::update_skill_2()
     {
     case 0:
         attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E5C20, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5C20, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 15.0f);
 
         void* effect = (void*)(s32)attack.get();
 
         if (is_other_object(effect, 0) != 0)
         {
-            start_effect_sequencer((BattleGeneralAttack*)(Battle3B3060Object3*)effect, (void*)battle_get_indexed_entry(&effect_records, 0x21), 0);
+            ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x21), 0);
         }
 
         action_step++;
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle33F000Object2
@@ -362,7 +302,7 @@ void BattleNovasBlazeActor::update_skill_1()
 
     if (g_battle->status->phase >= 5)
     {
-        this->shot = 0;
+        this->shot.object = 0;
         action_step = 100;
     }
 
@@ -373,7 +313,7 @@ void BattleNovasBlazeActor::update_skill_1()
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame - 30.0f))
         {
-            this->shot = (Battle33F000Object2*)create_novas_blaze_shot(this, (Battle33EAB0Object4*)&shot_slot);
+            this->shot.object = (Battle33F000Object2*)create_novas_blaze_shot((Battle33EAB0Object4*)&this->shot.slot);
             action_step++;
         }
 
@@ -385,70 +325,46 @@ void BattleNovasBlazeActor::update_skill_1()
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->start_frame + 12.0f * (action_step - 1)))
         {
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, shot_pool, shot_slot, shot_serial) == 0)
-            {
-                shot_slot = -1;
-                shot_serial = -1;
-                shot_pool = -1;
-                this->shot = 0;
-            }
-
-            Battle33F000Object2* target = this->shot;
+            Battle33F000Object2* target = this->shot.get();
 
             if (is_other_object(target, 0) != 0)
             {
                 target->unk460 = D_3E5C10[0];
-                (this->shot)->unk4f8 = 1;
+                (this->shot.object)->unk4f8 = 1;
             }
 
             if (action_step != 3)
             {
-                this->shot = (Battle33F000Object2*)create_novas_blaze_shot(this, (Battle33EAB0Object4*)&shot_slot);
+                this->shot.object = (Battle33F000Object2*)create_novas_blaze_shot((Battle33EAB0Object4*)&this->shot.slot);
 
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, shot_pool, shot_slot, shot_serial) == 0)
-                {
-                    shot_slot = -1;
-                    shot_serial = -1;
-                    shot_pool = -1;
-                    this->shot = 0;
-                }
-
-                if (is_other_object(this->shot, 0) != 0)
+                if (is_other_object(this->shot.get(), 0) != 0)
                 {
                     full_scale.x = 1.5f;
                     full_scale.y = 1.5f;
                     full_scale.z = 1.5f;
                     full_scale.w = 1.0f;
-                    (this->shot)->unk70 = full_scale;
+                    (this->shot.object)->unk70 = full_scale;
                 }
             }
             else
             {
-                this->shot = 0;
+                this->shot.object = 0;
             }
 
             action_step++;
         }
         else
         {
-            ResidentSoundEmitter* node = body_joint;
+            LibTransform* node = body_joint;
 
             if (node == 0)
             {
                 func_115C20(305, D_3E7708, 0x18A9A, 0, 0, 0, 0);
             }
 
-            get_direction_between_nodes(this, (Battle27C5C0Object*)node, (Battle27C5C0Object2*)this->target->sound_emitter, &direction);
+            get_direction_between_nodes(this, (LibTransform*)node, (LibTransform*)this->target->sound_emitter, &direction);
 
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, shot_pool, shot_slot, shot_serial) == 0)
-            {
-                shot_slot = -1;
-                shot_serial = -1;
-                shot_pool = -1;
-                this->shot = 0;
-            }
-
-            Battle33F000Object2* shot = this->shot;
+            Battle33F000Object2* shot = this->shot.get();
 
             if (is_other_object(shot, 0) != 0)
             {
@@ -464,18 +380,18 @@ void BattleNovasBlazeActor::update_skill_1()
                     shot_scale.x = size;
                     shot_scale.y = size;
                     shot_scale.z = size;
-                    (this->shot)->unk70 = shot_scale;
+                    (this->shot.object)->unk70 = shot_scale;
                 }
             }
 
             direction.y = 0.0f;
-            battle_actor_turn_to(this, &direction, 0.1f);
+            turn_to(&direction, 0.1f);
         }
 
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 class Battle33F3F0Object2
@@ -559,7 +475,7 @@ void BattleNovasBlazeActor::update_special_attack_1()
 
                 if (target4 != 0)
                 {
-                    start_breath_sequencer((Battle3B6630Object*)target4, (void*)battle_get_indexed_entry(records, 0x20));
+                    target4->start_breath_sequencer((void*)battle_get_indexed_entry(records, 0x20));
                 }
 
                 (&this->breath)[i] = target4;
@@ -596,7 +512,7 @@ void BattleNovasBlazeActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle33F660Object5
@@ -661,7 +577,7 @@ void BattleNovasBlazeActor::update_attack()
 
                 if (target3 != 0)
                 {
-                    start_breath_sequencer((Battle3B6630Object*)target3, (void*)battle_get_indexed_entry(records, 0x20));
+                    target3->start_breath_sequencer((void*)battle_get_indexed_entry(records, 0x20));
                 }
 
                 this->breath = target3;
@@ -698,7 +614,7 @@ void BattleNovasBlazeActor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle33F880Object4 : public BattleEnemyActor
@@ -764,7 +680,7 @@ void reset_novas_blaze_on_state_change(Battle33F880Object4* self, u8 new_state, 
         }
     }
 
-    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2fb4, self->unk2fac, self->unk2fb0) == 0)
+    if (g_battle->app->effects->is_loaded(self->unk2fb4, self->unk2fac, self->unk2fb0) == 0)
     {
         self->unk2fac = -1;
         self->unk2fb0 = -1;
@@ -781,7 +697,7 @@ void reset_novas_blaze_on_state_change(Battle33F880Object4* self, u8 new_state, 
         self->unk2fb8 = 0;
     }
 
-    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2fa4, self->unk2f9c, self->unk2fa0) == 0)
+    if (g_battle->app->effects->is_loaded(self->unk2fa4, self->unk2f9c, self->unk2fa0) == 0)
     {
         self->unk2f9c = -1;
         self->unk2fa0 = -1;
@@ -798,7 +714,7 @@ void reset_novas_blaze_on_state_change(Battle33F880Object4* self, u8 new_state, 
         self->unk2fa8 = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)self, new_state, previous_state);
+    ((BattleEnemyActor*)self)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number and clear the breaths. */

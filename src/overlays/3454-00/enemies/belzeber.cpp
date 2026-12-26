@@ -6,10 +6,10 @@
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
+#include "overlays/3454-00/battle_packets.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_element.h"
 #include "overlays/3454-00/characters/character_movement.h"
-#include "overlays/3454-00/characters/character_voice.h"
 #include "overlays/3454-00/characters/enemy_character.h"
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
@@ -22,25 +22,10 @@ class BattleActor;
 class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct Obj27E060;
-
-struct Battle270480Object4;
-struct Battle32E520Object10;
-struct Battle32E520Target;
-struct Battle32F3B0Object2;
-struct Battle32F6D0Object5;
-struct Battle32F6D0Object6;
-struct Battle32F6D0Object7;
-struct Battle32F6D0Object8;
-struct Battle32F6D0Object9;
-struct Battle32FCC0Object2;
-class Battle32FCC0Object3;
-struct Battle32FE70Object3;
-struct Battle3C9360Object6;
 
 extern u8 D_3E2600[];
 extern u8 D_3E2610[];
@@ -53,49 +38,7 @@ extern u8 D_3E2670[];
 extern u8 D_3E2680[];
 extern u8 D_3E3D68[];
 
-s32 func_0010CAA0(s32 value0);
-
 void func_0043ADF0(void* object0, s32 value1);
-
-struct Battle32E520Object6
-{
-    u8 unk00[0x50];
-    s32 unk50;
-    u8 unk54[0xC];
-    u8 unk60[48];
-    u8 unk90[352];
-    u8 unk1f0[881];
-    u8 unk561;
-    u8 unk562[0xE];
-    u8 unk570;
-    u8 unk571[0x613];
-    LibCharacterRecord* unkb84;
-    u8 unkb88[0x70];
-    s32 unkbf8[50];
-    u8 unkcc0[8916];
-    s32 unk2f94;
-    s32 unk2f98;
-    s32 unk2f9c;
-    s32 unk2fa0;
-};
-
-struct Battle32E520Object2
-{
-    u8 unk00[0x2];
-    u16 unk02;
-};
-
-struct Battle32E520Object10
-{
-    u8 unk00[0x78];
-    Battle32E520Target* unk78[1];
-};
-
-struct Battle32E520Target
-{
-    u8 unk00[0xB84];
-    LibCharacterRecord* unkb84;
-};
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
@@ -105,7 +48,7 @@ struct Battle32E520Target
  * @param self Enemy.
  * @param kind Zero for HP, one for MP.
  */
-void drain_all_opponents(Battle32E520Object6* self, s32 kind)
+void drain_all_opponents(BattleBelzeberActor* self, s32 kind)
 {
     s32 total_drained;
     s32 stored2;
@@ -116,26 +59,26 @@ void drain_all_opponents(Battle32E520Object6* self, s32 kind)
     s32 stored1;
     s32 i;
     LibCharacterRecord* record2;
-    Battle32E520Target** list;
+    BattleActor** list;
     s32 stored4;
     s32 voice_id;
-    Battle32E520Target* member;
+    BattleActor* member;
     LibCharacterRecord* record1;
-    Battle32E520Target** end;
+    BattleActor** end;
     s32 mp_amount;
     LibCharacterRecord* record4;
-    Battle32E520Target* target_list[11];
+    BattleActor* target_list[11];
     LibCharacterRecord* record3;
     void* effect_files;
     s32 sequencer_index;
 
     if (g_battle->status->phase >= 5)
     {
-        self->unk2fa0 = 0;
-        self->unk570 = 100;
+        self->effect.object = 0;
+        self->action_step = 100;
     }
 
-    switch (self->unk570)
+    switch (self->action_step)
     {
     case 0:
         if (kind == 0)
@@ -157,45 +100,37 @@ void drain_all_opponents(Battle32E520Object6* self, s32 kind)
             sequencer_index = 30;
         }
 
-        self->unk2fa0 = (s32)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)effect_files, (Battle27BD10Object4*)self->unk60,
-                                                       (Battle27BD10Object5*)self->unk90, self->unk50, (Battle27BD10Object6*)&self->unk2f94, 0.0f);
+        self->effect.object = (BattleEffect*)((s32)((BattleEnemyActor*)self)->create_enemy_model_effect((Battle27BD10Object3*)effect_files, (FieldVec4A*)&self->position,
+                                                       (FieldVec4A*)&self->rotation, (s32)self->model, (Battle27BD10Object6*)&self->effect.slot, 0.0f));
 
-        if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
-        {
-            self->unk2f94 = -1;
-            self->unk2f98 = -1;
-            self->unk2f9c = -1;
-            self->unk2fa0 = 0;
-        }
-
-        void* effect = (void*)self->unk2fa0;
+        void* effect = (void*)(s32)self->effect.get();
 
         if (is_other_object(effect, 0) != 0)
         {
-            start_effect_sequencer((BattleGeneralAttack*)effect, (void*)battle_get_indexed_entry((BattleIndexedData*)self->unkcc0, sequencer_index), 0);
+            ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)&self->effect_records, sequencer_index), 0);
         }
 
-        battle_enemy_play_voice((BattleEnemyActor*)self, voice_id);
-        self->unk570++;
+        ((BattleEnemyActor*)self)->enemy_play_voice(voice_id);
+        self->action_step++;
         break;
     case 1:
-        Battle32E520Object2* timing = (Battle32E520Object2*)(self->unkbf8[self->unk561] + 0x20);
+        BattleActionTiming* timing = (BattleActionTiming*)((int)self->action_data[self->action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02))
+        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < (float)(u32)timing->start_frame))
         {
             total_drained = 0;
-            BattleData_18* world = g_battle->app;
-            s32 numbers = world->damage_numbers;
-            Battle32E520Object10* table = (Battle32E520Object10*)world->characters;
+            BattleApp* world = g_battle->app;
+            BattleDamageNumbers* numbers = world->damage_numbers;
+            BattleCharacterManager* table = world->characters;
             target_count = 0;
-            s32 side = (character_flags(self->unkb84) & 0x10) != 0;
+            s32 side = (character_flags(self->record) & 0x10) != 0;
             list = target_list;
 
             for (i = 0, end = list; i < 0xB; i++)
             {
-                member = table->unk78[i];
+                member = table->actors[i];
 
-                if (member != 0 && side == member->unkb84->stat_limit_type && !battle_actor_is_down((BattleActor*)member) &&
+                if (member != 0 && side == member->record->stat_limit_type && !member->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)member))
                 {
                     *end = member;
@@ -208,10 +143,10 @@ void drain_all_opponents(Battle32E520Object6* self, s32 kind)
             {
                 if (kind == 0)
                 {
-                    s32 old_hp = character_hp(list[j]->unkb84);
+                    s32 old_hp = character_hp(list[j]->record);
                     hp_amount = old_hp / 10;
                     old_hp -= hp_amount;
-                    record1 = list[j]->unkb84;
+                    record1 = list[j]->record;
                     total_drained += hp_amount;
 
                     if (record1->hp_checksum != (record1->checksum_salt ^ (record1->encoded_hp ^ (record1->encoded_base_hp + record1->encoded_max_hp))))
@@ -241,14 +176,14 @@ void drain_all_opponents(Battle32E520Object6* self, s32 kind)
                         record1->hp_checksum = record1->checksum_salt ^ (record1->encoded_hp ^ (record1->encoded_base_hp + record1->encoded_max_hp));
                     }
 
-                    add_damage_number((Battle2510E0Object6*)numbers, (BattleLesserEyeActor*)list[j], hp_amount, 0);
+                    numbers->add_number(list[j], hp_amount, 0);
                 }
                 else
                 {
-                    s32 old_mp = character_mp(list[j]->unkb84);
+                    s32 old_mp = character_mp(list[j]->record);
                     mp_amount = old_mp / 10;
                     old_mp -= mp_amount;
-                    record2 = list[j]->unkb84;
+                    record2 = list[j]->record;
                     total_drained += mp_amount;
 
                     if (record2->mp_checksum != (record2->checksum_salt ^ (record2->encoded_mp ^ (record2->encoded_base_mp + record2->encoded_max_mp))))
@@ -278,15 +213,15 @@ void drain_all_opponents(Battle32E520Object6* self, s32 kind)
                         record2->mp_checksum = record2->checksum_salt ^ (record2->encoded_mp ^ (record2->encoded_base_mp + record2->encoded_max_mp));
                     }
 
-                    add_damage_number((Battle2510E0Object6*)numbers, (BattleLesserEyeActor*)list[j], mp_amount, 1);
+                    numbers->add_number(list[j], mp_amount, 1);
                 }
             }
 
             if (kind == 0)
             {
-                add_damage_number((Battle2510E0Object6*)numbers, (BattleLesserEyeActor*)self, total_drained, 2);
-                total_drained += character_hp(self->unkb84);
-                record3 = self->unkb84;
+                numbers->add_number(self, total_drained, 2);
+                total_drained += character_hp(self->record);
+                record3 = self->record;
 
                 if (record3->hp_checksum != (record3->checksum_salt ^ (record3->encoded_hp ^ (record3->encoded_base_hp + record3->encoded_max_hp))))
                 {
@@ -317,9 +252,9 @@ void drain_all_opponents(Battle32E520Object6* self, s32 kind)
             }
             else
             {
-                add_damage_number((Battle2510E0Object6*)numbers, (BattleLesserEyeActor*)self, total_drained, 3);
-                total_drained += character_mp(self->unkb84);
-                record4 = self->unkb84;
+                numbers->add_number(self, total_drained, 3);
+                total_drained += character_mp(self->record);
+                record4 = self->record;
 
                 if (record4->mp_checksum != (record4->checksum_salt ^ (record4->encoded_mp ^ (record4->encoded_base_mp + record4->encoded_max_mp))))
                 {
@@ -349,18 +284,16 @@ void drain_all_opponents(Battle32E520Object6* self, s32 kind)
                 }
             }
 
-            self->unk2fa0 = 0;
-            self->unk570++;
+            self->effect.object = 0;
+            self->action_step++;
         }
 
         break;
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 #pragma pop
-
-s32 func_00473940(void* object0, const char* name);
 
 /** @brief Run the special attack: play an effect that takes its shape from a node of the enemy. */
 void BattleBelzeberActor::update_special_attack_1()
@@ -374,7 +307,7 @@ void BattleBelzeberActor::update_special_attack_1()
     {
     case 0:
         this->effect.object =
-            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E2660, (Battle27BD10Object4*)&position, (Battle27BD10Object5*)&rotation,
+            (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E2660, &position, &rotation,
                                                      (s32)model, (Battle27BD10Object6*)&this->effect.slot, 0.0f);
 
         BattleEffect* effect = this->effect.get();
@@ -382,7 +315,7 @@ void BattleBelzeberActor::update_special_attack_1()
         if (is_other_object(effect, 0) != 0)
         {
             void* node = ((LibScene*)effect->model)->func_00473040((char*)D_3E2F58);
-            s32 source_node = func_00473940(model, (const char*)D_3E3D68);
+            s32 source_node = (s32)lib_find_renderable_entry(model, (const char*)D_3E3D68);
 
             if (node != 0 && source_node != 0)
             {
@@ -390,15 +323,13 @@ void BattleBelzeberActor::update_special_attack_1()
             }
         }
 
-        resident_sound_play_at(g_sound, 0x1EF, (ResidentSoundEmitter*)right_hand_joint, 0, 0, 0x7F, 0);
+        resident_sound_play_at(g_sound, 0x1EF, (LibTransform*)right_hand_joint, 0, 0, 0x7F, 0);
         action_step++;
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
-
-s32 func_00473940(void* object0, const char* name);
 
 /** @brief Run the attacks: play an effect that takes its shape from a node of the enemy. */
 void BattleBelzeberActor::update_attack()
@@ -423,7 +354,7 @@ void BattleBelzeberActor::update_attack()
         }
 
         this->effect.object =
-            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)effect_files, (Battle27BD10Object4*)&position, (Battle27BD10Object5*)&rotation,
+            (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)effect_files, &position, &rotation,
                                                      (s32)model, (Battle27BD10Object6*)&this->effect.slot, 0.0f);
 
         BattleEffect* effect = this->effect.get();
@@ -431,7 +362,7 @@ void BattleBelzeberActor::update_attack()
         if (is_other_object(effect, 0) != 0)
         {
             void* node = ((LibScene*)effect->model)->func_00473040((char*)D_3E2F58);
-            s32 source_node = func_00473940(model, (const char*)D_3E3D68);
+            s32 source_node = (s32)lib_find_renderable_entry(model, (const char*)D_3E3D68);
 
             if (node != 0 && source_node != 0)
             {
@@ -439,20 +370,20 @@ void BattleBelzeberActor::update_attack()
             }
         }
 
-        resident_sound_play_at(g_sound, 0x1EF, (ResidentSoundEmitter*)right_hand_joint, 0, 0, 0x7F, 0);
+        resident_sound_play_at(g_sound, 0x1EF, (LibTransform*)right_hand_joint, 0, 0, 0x7F, 0);
         action_step++;
         break;
     case 1:
         if (action == 6 && !(battle_get_part_frame(&part_set) < 62.0f))
         {
-            resident_sound_play_at(g_sound, 0x1EF, (ResidentSoundEmitter*)right_hand_joint, 0, 0, 0x7F, 0);
+            resident_sound_play_at(g_sound, 0x1EF, (LibTransform*)right_hand_joint, 0, 0, 0x7F, 0);
             action_step++;
         }
 
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -471,7 +402,7 @@ void BattleBelzeberActor::on_state_change(u8 new_state, u8 previous_state)
         effect.object = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

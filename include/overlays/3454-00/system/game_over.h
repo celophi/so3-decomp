@@ -3,7 +3,7 @@
 
 #include "types.h"
 
-struct Battle209260Object6;
+class BattleGameOver;
 class BattleGameOver;
 
 /**
@@ -11,12 +11,6 @@ class BattleGameOver;
  * @param object Game over screen.
  */
 void load_game_over_texture(void* object);
-
-/**
- * @brief Fill the current packet with the four images of the screen.
- * @param self Game over screen.
- */
-void draw_game_over_screen(BattleGameOver* self);
 
 /**
  * @brief Mark that the end of the battle goes on after this screen.
@@ -30,6 +24,6 @@ void func_00208EA0(void* object);
  * @param self Game over screen.
  * @return One, or zero when a packet could not be allocated.
  */
-s32 set_up_game_over_screen(Battle209260Object6* self);
+s32 set_up_game_over_screen(BattleGameOver* self);
 
 #endif

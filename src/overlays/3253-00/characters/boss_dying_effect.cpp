@@ -15,6 +15,19 @@
 #include "overlays/3253-00/magic/item_effect_base.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
+struct Battle26E1D0Object4;
+struct Battle26E1D0Object5;
+struct Battle26E1D0Object6;
+struct Battle26E1D0Object7;
+struct Battle26E1D0Object8;
+class Battle26E1D0Object9;
+struct Battle26E380Object;
+struct Battle26E380Object3;
+struct Battle26E450Object4;
+struct Battle26E5D0Object2;
+class Battle26E960Object;
+struct Battle26E960Object3;
+
 struct Battle26E1D0Object2
 {
     Battle26E1D0Object5* unk00;
@@ -36,11 +49,6 @@ struct Battle26E1D0Object5
 
     u8 unk54[0x1C];
     FieldVec4A unk70;
-};
-
-struct Battle26E1D0Object3
-{
-    FieldVec4A unk00;
 };
 
 struct Battle26E1D0Object6
@@ -122,15 +130,15 @@ static inline void multiply_xyz(FieldVec4A* v, const FieldVec4A* s)
  * @param self Lists of the model's emitters and eyes.
  * @param model_scale New scale.
  */
-void scale_dying_model(Battle26E1D0Object2* self, Battle26E1D0Object3* model_scale)
+void scale_dying_model(Battle26E1D0Object2* self, FieldVec4A* model_scale)
 {
-    self->unk00->unk70 = model_scale->unk00;
+    self->unk00->unk70 = (*model_scale);
 
     for (s32 i = 0; i < self->unk08; i++)
     {
         Battle26E1D0Object4* emitter_model = self->unk04->unk00[i]->unk3e4;
         FieldVec4A emitter_color = emitter_model->unk570;
-        float width = model_scale->unk00.x;
+        float width = (*model_scale).x;
         emitter_color.w = width * width;
         emitter_model->unk570 = emitter_color;
         vu0_multiply_xyzw_right_first(&emitter_model->unk580, &emitter_model->unk560, &emitter_model->unk570);
@@ -140,8 +148,8 @@ void scale_dying_model(Battle26E1D0Object2* self, Battle26E1D0Object3* model_sca
     FieldVec4A scale_copy;
     FieldVec4A scale_copy2;
     FieldVec4A squared_scale;
-    squared_scale = model_scale->unk00;
-    multiply_xyz(&squared_scale, &model_scale->unk00);
+    squared_scale = (*model_scale);
+    multiply_xyz(&squared_scale, model_scale);
     scale_copy2 = squared_scale;
     eye_scale = squared_scale;
     scale_copy = squared_scale;
@@ -209,40 +217,10 @@ s32 collect_model_emitters(Battle26E380Object2* self)
 
 struct Battle26E450Object6
 {
-    Battle26E450Object5* unk00;
+    BattleActor* unk00;
     u8 unk04[0x8];
     Battle26E450Object4* unk0c;
     s32 unk10;
-};
-
-struct Battle26E450Object5
-{
-    u8 unk00[0x50];
-    Battle26E450Object* unk50;
-    u8 unk54[0xB30];
-    Battle26E450Object7* unkb84;
-};
-
-struct Battle26E450Object
-{
-    u8 unk00[0x18];
-    Battle26E450Object2* unk18;
-    u8 unk1c[0x4];
-    Battle26E450Object8* unk20;
-};
-
-struct Battle26E450Object8
-{
-    u8 unk00[0x4];
-    s32 unk04;
-};
-
-struct Battle26E450Object2
-{
-    u8 unk00;
-    u8 unk01[0x7];
-    Battle26E450Object3* unk08;
-    u8 unk0c[4];
 };
 
 struct Battle26E450Object3
@@ -256,11 +234,6 @@ struct Battle26E450Object4
     s32 unk00[1];
 };
 
-struct Battle26E450Object7
-{
-    s16 unk00;
-};
-
 s32 func_004A1120(void* object0, const char* name);
 
 /**
@@ -269,23 +242,23 @@ s32 func_004A1120(void* object0, const char* name);
  * @param actor Dying boss.
  * @return 1 on success, 0 without memory.
  */
-s32 prepare_dying_model(Battle26E450Object6* self, Battle26E450Object5* actor)
+s32 prepare_dying_model(Battle26E450Object6* self, BattleActor* actor)
 {
     bool is_ready;
     self->unk00 = actor;
-    Battle26E450Object* model = actor->unk50;
-    s32 entry_count = model->unk20->unk04;
+    BattleScene* model = actor->model;
+    s32 entry_count = model->header->count;
     s32 index = 0;
 
     if (0 < entry_count)
     {
         do
         {
-            Battle26E450Object2* entry = &model->unk18[index];
+            LibManagedEntry* entry = &model->entries[index];
 
             if (entry->unk00 == 0)
             {
-                Battle26E450Object3* part = entry->unk08;
+                Battle26E450Object3* part = (Battle26E450Object3*)entry->handle;
                 u16 flags = part->unk20c;
 
                 if (!(flags & 0x1C0))
@@ -312,8 +285,8 @@ s32 prepare_dying_model(Battle26E450Object6* self, Battle26E450Object5* actor)
     else
     {
         self->unk10 = 0;
-        Battle26E450Object5* boss = self->unk00;
-        s16 enemy_kind = boss->unkb84->unk00;
+        BattleActor* boss = self->unk00;
+        s16 enemy_kind = boss->record->character_id;
 
         switch (enemy_kind)
         {
@@ -322,7 +295,7 @@ s32 prepare_dying_model(Battle26E450Object6* self, Battle26E450Object5* actor)
         case 0x1DF:
         case 480:
         case 0x1E1:
-            self->unk0c->unk00[self->unk10] = func_004A1120(boss->unk50, (const char*)D_3E1568);
+            self->unk0c->unk00[self->unk10] = func_004A1120(boss->model, (const char*)D_3E1568);
             s32 eye_count = self->unk10;
 
             if (self->unk0c->unk00[eye_count] != 0)
@@ -343,12 +316,6 @@ s32 prepare_dying_model(Battle26E450Object6* self, Battle26E450Object5* actor)
 
     return 1;
 }
-
-struct Battle26E5D0List
-{
-    u8 unk00[0x14];
-    Battle26E5D0Object4* unk14[0x24];
-};
 
 struct Battle26E5D0Object6
 {
@@ -373,8 +340,8 @@ struct Battle26E5D0Object6
     u8 unk4a4;
     u8 unk4a5[0x3];
     float unk4a8;
-    Battle2631D0Object3* unk4ac;
-    Battle26E5D0Object4* unk4b0;
+    BattleSequence* sequence;
+    BattleSequencer* sequencer;
 };
 
 struct Battle26E5D0Object2
@@ -465,62 +432,6 @@ public:
     virtual s32 func_slot9C(s32 value0);
 };
 
-class Battle26E5D0Object4
-{
-public:
-    u8 unk00[0x8];
-    BattleActor* unk08;
-    u8 unk0c[0x4];
-    s32 unk10;
-    u8 unk14[0x1E8];
-
-    virtual void func_slot08();
-
-    virtual float func_slot0C(s32 value0);
-};
-
-void set_model_render_mode(Battle270480Object4* self, u8 value);
-
-void* func_00100E70(s32 size, s32 line, const char* file);
-
-/**
- * @brief Put an object into the first free entry of a list.
- * @param list List.
- * @param object Object.
- * @return True when there was a free entry.
- */
-static inline bool add_to_list(Battle26E5D0List* list, Battle26E5D0Object4* object)
-{
-    if (object == 0)
-    {
-        return false;
-    }
-
-    Battle26E5D0Object4** entry = list->unk14;
-
-    for (s32 i = 0; i < 0x24; i++, entry++)
-    {
-        if (*entry == 0)
-        {
-            object->unk10 = i;
-            *entry = object;
-            return true;
-        }
-    }
-
-    return false;
-}
-
-/**
- * @brief Set the owner of an object.
- * @param object Object to change.
- * @param owner New owner.
- */
-static inline void set_owner(Battle26E5D0Object4* object, BattleActor* owner)
-{
-    object->unk08 = owner;
-}
-
 /**
  * @brief Tint the scene for a while.
  * @param scene Scene effect.
@@ -553,11 +464,11 @@ void BattleBossDyingEffect::update()
 
     if (self->unk4a3 != 0 && self->unk4a4 != 0)
     {
-        s32 slot = ((BattleModelSettingsData*)self->unk290)->unk294;
+        s32 slot = ((BattleModelSettingsData*)self->unk290)->slot;
 
         if (slot >= 0)
         {
-            battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, ((BattleModelSettingsData*)self->unk290)->unk290, slot);
+            g_battle->app->effects->remove(((BattleModelSettingsData*)self->unk290)->pool, slot);
         }
         else
         {
@@ -568,7 +479,7 @@ void BattleBossDyingEffect::update()
         return;
     }
 
-    update_item_effect((BattleItemEffect*)self);
+    ((BattleItemEffect*)self)->update_item_effect();
 
     if (g_battle->status->pause_flags == 0 && self->unk3a9 == 0)
     {
@@ -589,7 +500,7 @@ void BattleBossDyingEffect::update()
 
             self->unk4a1 = 1;
 
-            if (get_dying_effect_kind(self->unk480) == 4)
+            if (self->unk480->get_dying_effect_kind() == 4)
             {
                 tint_scene(g_battle->app->camera, 5.0f, 40.0f, 15.0f);
                 Battle26E5D0Object2* noise_filter = self->unk49c;
@@ -600,7 +511,7 @@ void BattleBossDyingEffect::update()
                 }
             }
 
-            void* memory = func_00100E70(0x120, 198, D_3E1550);
+            void* memory = operator new(0x120, 198, D_3E1550);
 
             if (memory != 0)
             {
@@ -620,30 +531,17 @@ void BattleBossDyingEffect::update()
                 }
             }
 
-            Battle26E5D0Object4* new_sequencer = (Battle26E5D0Object4*)func_00100E70(0x200, 210, D_3E1550);
+            self->sequencer = new (210, D_3E1550) BattleSequencer(BattleSequencer::INLINE);
 
-            if (0 != new_sequencer)
+            if (self->sequencer != 0)
             {
-                *(s32*)((u8*)new_sequencer + 0x1FC) = (s32)D_15EF20;
-                clear_sequencer((Battle263400Object4*)new_sequencer);
-            }
+                self->sequencer->set_sequence(self->sequence);
+                self->sequencer->set_actor(self->unk480);
 
-            self->unk4b0 = new_sequencer;
-            Battle26E5D0Object4* sequencer = self->unk4b0;
-
-            if (sequencer != 0)
-            {
-                set_sequencer_data((Battle2631D0Object2*)sequencer, self->unk4ac);
-                set_owner(self->unk4b0, self->unk480);
-
-                if (!add_to_list((Battle26E5D0List*)g_battle->app->sequencers, self->unk4b0))
+                if (!g_battle->app->sequencers->add_to_free_slot(self->sequencer))
                 {
-                    if (self->unk4b0 != 0)
-                    {
-                        self->unk4b0->func_slot0C(1);
-                    }
-
-                    self->unk4b0 = 0;
+                    delete self->sequencer;
+                    self->sequencer = 0;
                 }
             }
         }
@@ -652,12 +550,12 @@ void BattleBossDyingEffect::update()
         {
             if (!(self->unk4a8 < 0.0f))
             {
-                self->unk4a8 -= D_1B66B4;
+                self->unk4a8 -= g_frame_ticks;
                 float width = ee_max_tied(self->unk4a8 / 100.0f, 0.08f);
                 shrink_scale.x = shrink_scale.z = width;
                 shrink_scale.y = 1.0f + 0.5f * (1.0f - width);
                 shrink_scale.w = 1.0f;
-                scale_dying_model((Battle26E1D0Object2*)self->unk484, (Battle26E1D0Object3*)&shrink_scale);
+                scale_dying_model((Battle26E1D0Object2*)self->unk484, (FieldVec4A*)&shrink_scale);
                 return;
             }
 
@@ -665,8 +563,8 @@ void BattleBossDyingEffect::update()
             normal_scale.y = 1.0f;
             normal_scale.z = 1.0f;
             normal_scale.w = 1.0f;
-            scale_dying_model((Battle26E1D0Object2*)self->unk484, (Battle26E1D0Object3*)&normal_scale);
-            battle_effect_body_set_visible(self->unk480, 0);
+            scale_dying_model((Battle26E1D0Object2*)self->unk484, (FieldVec4A*)&normal_scale);
+            self->unk480->set_visible(0);
         }
     }
 }
@@ -689,7 +587,7 @@ struct Battle26E960Object2
     s32 unk498;
     Battle26E960Object* unk49c;
     u8 unk4a0[0xC];
-    s32 unk4ac;
+    BattleSequence* sequence;
 };
 
 struct Battle26E960Object3
@@ -868,7 +766,7 @@ s32 set_up_boss_dying_effect(Battle26E960Object2* self, Battle26E960Object3* bos
         return 0;
     }
 
-    if (prepare_dying_model((Battle26E450Object6*)self->unk484, (Battle26E450Object5*)boss) == 0)
+    if (prepare_dying_model((Battle26E450Object6*)self->unk484, (BattleActor*)boss) == 0)
     {
         return 0;
     }
@@ -880,7 +778,7 @@ s32 set_up_boss_dying_effect(Battle26E960Object2* self, Battle26E960Object3* bos
     self->unk3a6 = 0;
     archive = g_battle->status->common_models;
 
-    if (get_dying_effect_kind((BattleActor*)self->unk480) == 4)
+    if (((BattleActor*)self->unk480)->get_dying_effect_kind() == 4)
     {
         Battle26E960Object* new_filter = (Battle26E960Object*)new (121, D_3E1550) Battle26E960ObjectLayoutMade;
 
@@ -899,16 +797,16 @@ s32 set_up_boss_dying_effect(Battle26E960Object2* self, Battle26E960Object3* bos
             self->unk49c = 0;
         }
 
-        self->unk4ac = battle_get_indexed_entry((BattleIndexedData*)archive, 2);
+        self->sequence = (BattleSequence*)battle_get_indexed_entry((BattleIndexedData*)archive, 2);
     }
     else
     {
-        self->unk4ac = battle_get_indexed_entry((BattleIndexedData*)archive, 1);
+        self->sequence = (BattleSequence*)battle_get_indexed_entry((BattleIndexedData*)archive, 1);
     }
 
-    loop_motion_section((BattleActor*)self, 0x270F, 1, 1, 0);
+    ((BattleActor*)self)->loop_motion_section(0x270F, 1, 1, 0);
     self->unkec = 1;
-    battle_effect_body_set_visible((BattleEffectBody*)self->unk480, 1);
+    ((BattleEffectBody*)self->unk480)->set_visible(1);
     return 1;
 }
 
@@ -973,16 +871,15 @@ void* destroy_dying_noise(Battle26EBB0Object* self, s16 should_free)
 
 /**
  * @brief Choose the dying effect for a boss by its enemy kind, or by its radius.
- * @param self Dying boss.
  * @return Number of the effect file, 0 for the largest boss to 3 for the smallest, or 4 for the effect with noise.
  */
-s32 get_dying_effect_kind(BattleActor* self)
+s32 BattleActor::get_dying_effect_kind()
 {
     s32 enemy_kind;
     float radius;
     s32 size_kind;
-    enemy_kind = self->record->character_id;
-    radius = self->radius;
+    enemy_kind = record->character_id;
+    radius = this->radius;
 
     switch (enemy_kind)
     {

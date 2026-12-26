@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_object_ref.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
 
@@ -27,6 +28,14 @@ public:
     virtual void on_hit_actor();
 
     virtual void on_hit_ground();
+
+    /**
+     * @brief Hit an actor. Only the first hit counts, but the shot flies on.
+     * @param origin Position the hit comes from.
+     * @param point Position of the contact.
+     * @param hit_actor Actor that was hit.
+     */
+    void hit_actor_with_novas_blaze_shot(s32 origin, void* point, void* hit_actor);
 
     void* shooter;
     s32 unk514;
@@ -53,17 +62,14 @@ public:
 
     virtual void update_special_attack_1();
 
+    s32 create_novas_blaze_shot(Battle33EAB0Object4* handle);
+
     s32 variant;
     BattleBreathObject* breath;
     Battle33F3F0Object2* breath2;
     BattleObjectRef<BattleGeneralAttack> attack;
-    s32 shot_slot;
-    s32 shot_serial;
-    s32 shot_pool;
-    Battle33F000Object2* shot;
+    BattleObjectRef<Battle33F000Object2> shot;
     u8 unk2fbc[0x4];
 };
-
-s32 create_novas_blaze_shot(BattleNovasBlazeActor* self, Battle33EAB0Object4* handle);
 
 #endif

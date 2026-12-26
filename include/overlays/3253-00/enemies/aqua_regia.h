@@ -6,6 +6,8 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_attack.h"
 
+struct Battle2AAA10Object;
+
 class BattleGeneralAttack;
 
 /** Battle object with vtable D_164000 in main data. */
@@ -48,10 +50,26 @@ public:
 
     virtual u8 load(void* value0, s32 value1, s32 value2, s32 value3);
 
+    /**
+     * @brief Load the attack and look up its spinning node.
+     * @param model_data Model file.
+     * @param animation_data Animation file, or zero.
+     * @param shape_data Hit shape file, or zero.
+     * @param owns_shape_data Nonzero to free the shape file with the attack.
+     * @return Whether loading worked.
+     */
+    s32 load_aqua_regia_attack(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
+
+    /**
+     * @brief Move the attack to its next state: 1 holds the actor, 2 lets it go.
+     * @param state State to enter.
+     */
+    void set_aqua_regia_attack_state(s32 state);
+
     u8 holds_actor;
     u8 phase;
     u8 unk602[0x2];
-    void* held_actor;
+    Battle2AAA10Object* held_actor;
     void* released_actor;
     void* spinning_node;
     float spin_angle;
@@ -60,12 +78,5 @@ public:
 };
 
 void* create_aqua_regia_attack(void* enemy, void* records, void* position, void* rotation, void* handle);
-
-/**
- * @brief Move the attack to its next state: 1 holds the actor, 2 lets it go.
- * @param self Attack to change.
- * @param state State to enter.
- */
-void set_aqua_regia_attack_state(BattleAquaRegiaAttack* self, s32 state);
 
 #endif

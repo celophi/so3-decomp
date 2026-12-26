@@ -1,5 +1,6 @@
 #include "overlays/3454-00/effects/counter_aura_object.h"
 #include "overlays/3454-00/outside_functions.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -10,53 +11,23 @@
 #include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_flight_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/battle_spark_settings.h"
 
 class BattleActor;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 struct BattleIndexedDataBlock;
 
-struct Battle3ADD30Object;
 struct Battle3B9B70Object10;
 struct Battle3BA0D0Object;
 struct Battle3BA0D0Object4;
 struct Battle3BA0D0Object5;
 struct Battle3BA0D0Object6;
-class Battle3BAA30Object;
 struct Battle3BAA30Object3;
 struct Battle3C8A10Object6;
-struct Battle3C8B30Object4;
-
-class Battle3B9B70Object7
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    u8 unk04[0x2C];
-    u8 unk30[16];
-    s32 unk40;
-    s32 unk44;
-    s32 unk48;
-    Battle3B9B70Object10* unk4c;
-    u8 unk50[0x8];
-    float unk58;
-    s32 unk5c;
-};
 
 struct Battle3B9B70Object11
 {
@@ -81,19 +52,9 @@ struct Battle3B9B70Object3
 struct Battle3B9B70Object10
 {
     u8 unk00[0x58];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4C4];
     float unk520;
-};
-
-struct Battle3B9B70Object5
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    u8 unk38[8];
 };
 
 class Battle3B9B70Object4
@@ -246,8 +207,8 @@ public:
     float unk968;
     s8 unk96c;
     u8 unk96d[0x3];
-    Battle3B9B70Object5 unk970;
-    Battle3B9B70Object5 unk9b0;
+    BattleWaveMotion unk970;
+    BattleWaveMotion unk9b0;
     u8 unk9f0[0xA0];
     s32 unka90;
     s32 unka94;
@@ -274,12 +235,12 @@ struct Battle3B9B70Object8
  * @param value First value.
  * @param value2 Second value.
  */
-static inline void set_range(Battle3B9B70Object5* range, const FieldVec4A& position, const FieldVec4A& size, float value, float value2)
+static inline void set_range(BattleWaveMotion* range, const FieldVec4A& position, const FieldVec4A& size, float value, float value2)
 {
-    range->unk00 = position;
-    vu0_scale_xyz(&range->unk10, &size, 0.5f);
-    range->unk30 = value;
-    range->unk34 = value2;
+    range->velocity = position;
+    vu0_scale_xyz(&range->acceleration, &size, 0.5f);
+    range->alpha_speed = value;
+    range->alpha_acceleration = value2;
 }
 
 /**
@@ -303,7 +264,7 @@ static inline void set_burst(Battle3B9B70Object4* target, s32 count, s32 first, 
 /** @brief Make a shock wave around the actor at every interval until all of them are out. */
 void BattleCounterAuraAroundEffect::update()
 {
-    Battle3B9B70Object7* self = (Battle3B9B70Object7*)this;
+    BattleCounterAuraAroundEffect* self = (BattleCounterAuraAroundEffect*)this;
     Battle3B9B70Object8 resources;
     FieldVec4A size;
     FieldVec4A extent;
@@ -312,34 +273,29 @@ void BattleCounterAuraAroundEffect::update()
 
     if (status->phase >= 7)
     {
-        self->func_slot20();
+        self->release();
         return;
     }
 
     if (status->pause_flags == 0)
     {
-        float time = self->unk58 - D_1B6688;
-        self->unk58 = time;
+        float time = self->wave_time - g_frame_ticks;
+        self->wave_time = time;
 
         if (time <= 0.0f)
         {
             set_indexed_data((CachedDescriptorF2520*)&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
             Battle3B9B70Object3* aura_settings = (Battle3B9B70Object3*)battle_get_indexed_entry((BattleIndexedData*)&resources, 0x2C);
-            self->unk58 = aura_settings->unke0.unk38;
+            self->wave_time = aura_settings->unke0.unk38;
             Battle3B9B70Object11* settings = &aura_settings->unke0;
-            resident_sound_play_at(g_sound, 0x224, self->unk4c->unk58, 0, 0, 0x7F, 0);
-            void* memory = (void*)func_00100AC0(0xAC0, 0);
-
-            if (memory != 0)
-            {
-                memory = (void*)(s32)func_003977D0((Battle3977D0Object*)memory);
-            }
+            resident_sound_play_at(g_sound, 0x224, ((Battle3B9B70Object10*)self->unk4c)->unk58, 0, 0, 0x7F, 0);
+            void* memory = new (0) BattleShockWaveModel;
 
             Battle3B9B70Object4* wave = (Battle3B9B70Object4*)memory;
 
             if (wave != 0)
             {
-                float radius = self->unk4c->unk520;
+                float radius = ((Battle3B9B70Object10*)self->unk4c)->unk520;
                 size = settings->unk00;
                 size.x += 300.0f;
                 size.y += 300.0f;
@@ -358,25 +314,25 @@ void BattleCounterAuraAroundEffect::update()
                 wave->unk964 = outer_color;
                 wave->unk960 = (float)((outer_color >> 0x18) & 0xFF);
                 wave->unk968 = 10.0f;
-                wave->func_slot20(self->unk30);
+                wave->func_slot20(&self->position);
                 wave->unkab8 = 1;
-                set_burst(wave, self->unk48, self->unk40 >> 1, self->unk44 >> 1, settings->unk3c);
-                Battle3B9B70Object5* first_sheet = &wave->unk970;
+                set_burst(wave, (s32)self->unk48, self->unk40 >> 1, self->unk44 >> 1, settings->unk3c);
+                BattleWaveMotion* first_sheet = &wave->unk970;
                 set_range(first_sheet, size, extent, rise, fall);
-                first_sheet->unk34 *= 0.5f;
-                Battle3B9B70Object5* second_sheet = &wave->unk9b0;
+                first_sheet->alpha_acceleration *= 0.5f;
+                BattleWaveMotion* second_sheet = &wave->unk9b0;
                 set_range(second_sheet, size, extent, rise, fall);
-                second_sheet->unk34 *= 0.5f;
+                second_sheet->alpha_acceleration *= 0.5f;
                 axis.z = 0.5f - battle_random_fraction();
                 axis.y = 0.5f - battle_random_fraction();
                 axis.x = 0.5f - battle_random_fraction();
-                func_004CF5E0(&axis);
+                lib_normalize_vector3((float*)&axis);
                 wave->unk910 = axis;
                 bool is_added = 0;
 
                 if (wave->func_slot108() != 0)
                 {
-                    s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), wave, 0, 2);
+                    s32 slot = g_battle->app->effects->add(wave, 0, 2);
 
                     if (slot >= 0)
                     {
@@ -389,15 +345,15 @@ void BattleCounterAuraAroundEffect::update()
                 if (!is_added)
                 {
                     wave->func_slot10();
-                    func_00121FE0(0);
+                    FlushCache(0);
                 }
             }
 
-            self->unk5c++;
+            self->wave_count++;
 
-            if (self->unk5c >= settings->unk34)
+            if (self->wave_count >= settings->unk34)
             {
-                self->func_slot20();
+                self->release();
             }
         }
     }
@@ -585,10 +541,10 @@ void func_003BA0D0(Battle3BA0D0Object2* self, s32 origin, Battle3BA0D0Object3* p
         hit_position = hit_actor->unk60;
         hit_position.y -= 0.5f * hit_actor->get_unk698();
         vu0_difference_xyz_keep_start(&direction, &hit_position, self->unk60);
-        func_004CF5E0(&direction);
+        lib_normalize_vector3((float*)&direction);
         vu0_load_direction_and_scale(&direction, hit_actor->unk520);
         vu0_end_move_along_xyz(&hit_position);
-        apply_item_hit((Battle295C00Object2*)self->unk338, (BattleActor*)hit_actor, kind, self->unk51c, self->unk520, (FieldVec4A*)origin, &hit_position);
+        ((BattleActor*)self->unk338)->apply_item_hit((BattleActor*)hit_actor, kind, self->unk51c, self->unk520, (FieldVec4A*)origin, &hit_position);
         trail = self->unk4c8;
 
         if (trail != 0 && trail->unk224 != 0)
@@ -619,7 +575,7 @@ void func_003BA0D0(Battle3BA0D0Object2* self, s32 origin, Battle3BA0D0Object3* p
     else
     {
         actor_position = hit_actor->unk60;
-        apply_item_hit((Battle295C00Object2*)self->unk338, (BattleActor*)hit_actor, kind, self->unk51c, self->unk520, (FieldVec4A*)origin, &actor_position);
+        ((BattleActor*)self->unk338)->apply_item_hit((BattleActor*)hit_actor, kind, self->unk51c, self->unk520, (FieldVec4A*)origin, &actor_position);
         burst_trail = self->unk4c8;
 
         if (burst_trail != 0 && burst_trail->unk224 != 0)
@@ -661,11 +617,11 @@ void BattleCounterAura::update()
 {
     if (g_battle->status->phase >= 7)
     {
-        finish_flight((Battle3C8A10Object6*)this);
+        finish_flight();
         return;
     }
 
-    func_003C8B30((Battle3C8B30Object4*)this);
+    BattleGeneralFlight::update();
     FieldVec4A current_position = position;
 
     if (!(current_position.y <= get_ground_height(&current_position)))
@@ -675,7 +631,7 @@ void BattleCounterAura::update()
         if (!(direction.y < 0.0f))
         {
             direction.y = -0.01f;
-            func_004CF5E0(&direction);
+            lib_normalize_vector3((float*)&direction);
             this->direction = direction;
         }
     }
@@ -854,10 +810,10 @@ s32 func_003BA4A0(void* effect, void* model_data, s32 animation_data, s32 shape_
             angle -= 0.61086524f;
         }
 
-        func_004CC2D0(angle, &sine_cosine);
+        lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&sine_cosine);
         direction.x = sine_cosine.unk08;
         direction.z = sine_cosine.unk0c;
-        func_004CF5E0(&direction);
+        lib_normalize_vector3((float*)&direction);
         self->unk2b0 = direction;
         break;
     case 8:
@@ -873,7 +829,7 @@ s32 func_003BA4A0(void* effect, void* model_data, s32 animation_data, s32 shape_
         burst_goal.z = direction_component(true);
         settings = (Battle3BA4A0Object2*)aura_settings->unk1a0;
         spread = 0.87266463f;
-        turn_direction_toward(&burst_origin, &burst_goal, (Battle3ADD30Object*)&self->unk2b0, spread, 0);
+        turn_direction_toward(&burst_origin, &burst_goal, (FieldVec4A*)&self->unk2b0, spread, 0);
         fades_color = 1;
         break;
     default:
@@ -884,7 +840,7 @@ s32 func_003BA4A0(void* effect, void* model_data, s32 animation_data, s32 shape_
         scatter_goal.z = direction_component(true);
         settings = (Battle3BA4A0Object2*)aura_settings->unk210;
         spread = 0.87266463f;
-        turn_direction_toward(&scatter_origin, &scatter_goal, (Battle3ADD30Object*)&self->unk2b0, spread, 0);
+        turn_direction_toward(&scatter_origin, &scatter_goal, (FieldVec4A*)&self->unk2b0, spread, 0);
         self->unk528 = 0;
         fades_color = 1;
         break;
@@ -895,8 +851,8 @@ s32 func_003BA4A0(void* effect, void* model_data, s32 animation_data, s32 shape_
     start_direction = self->unk2b0;
     vu0_move_along_xyz(self->unk60, self->unk60, &start_direction, 30.0f);
     clear_vector((LibVector4*)&angles);
-    func_004CEE30(&angles, &start_direction, 0.0f);
-    func_004CE4C0(self->unk90, &angles);
+    lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&start_direction, 0.0f);
+    lib_quaternion_from_euler((FieldVec4B*)self->unk90, (const float*)&angles);
 
     if (fades_color)
     {
@@ -966,27 +922,9 @@ public:
     u8 unk2d[0x1];
     u8 unk2e;
     u8 unk2f[0x1];
-    Battle3BAA30Object* unk30;
+    LibImageModel* unk30;
     u8 unk34[0xC];
     Battle3BAA30Object3* unk40;
-};
-
-class Battle3BAA30Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* object0);
 };
 
 struct Battle3BAA30Object3
@@ -1009,13 +947,13 @@ void BattleConfusionEffect::update()
 
     if (!has_missing_bits(g_battle->status->pause_flags, self->unk2c))
     {
-        Battle3BAA30Object* emitter = self->unk30;
+        LibImageModel* emitter = self->unk30;
 
         if (emitter != 0)
         {
             FieldVec4A head_position = self->unk40->unk60;
             head_position.y -= self->unk40->unk698;
-            emitter->func_slot20(&head_position);
+            emitter->set_translation_vector((const LibVector4*)&head_position);
         }
 
         u8 ignored_pauses = self->unk2c;
@@ -1060,110 +998,6 @@ void BattleConfusionEffect::update()
     }
 }
 
-struct Battle3BABC0Params
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    FieldVec4A unk20;
-    float unk30;
-    float unk34;
-    float unk38;
-    u8 unk3c[0x4];
-    float unk40;
-    float unk44;
-    float unk48;
-    u8 unk4c[0x4];
-    float unk50;
-    float unk54;
-    float unk58;
-    u8 unk5c[0x4];
-    float unk60;
-    float unk64;
-    float unk68;
-    u8 unk6c[0x4];
-    float unk70;
-    float unk74;
-    float unk78;
-    float unk7c;
-    s32 unk80;
-    u8 unk84[0x4];
-    s32 unk88;
-    float unk8c;
-    float unk90;
-    s32 unk94;
-    u8 unk98[0x4];
-    float unk9c;
-    s32 unka0;
-    u8 unka4[0x4];
-    float unka8;
-    float unkac;
-    u8 unkb0[0x4];
-    float unkb4;
-    float unkb8;
-    float unkbc;
-    float unkc0;
-    float unkc4;
-    float unkc8;
-    u8 unkcc[0x4];
-    s32 unkd0;
-    float unkd4;
-    float unkd8;
-    s32 unkdc;
-    s32 unke0;
-    float unke4;
-    u8 unke8[0x8];
-    float unkf0;
-    float unkf4;
-    float unkf8;
-    float unkfc;
-    float unk100;
-    float unk104;
-    float unk108;
-    float unk10c;
-    float unk110;
-    float unk114;
-    s32 unk118;
-    u8 unk11c;
-    u8 unk11d;
-    u8 unk11e;
-    u8 unk11f;
-    u8 unk120;
-    u8 unk121;
-    u8 unk122;
-    u8 unk123;
-    u8 unk124;
-    u8 unk125;
-    u8 unk126;
-    u8 unk127;
-    u8 unk128[0x8];
-};
-
-class Battle3BABC0Emitter
-{
-public:
-    u8 unk00[0xC];
-
-    virtual void func_slot08();
-
-    virtual s32 func_slot0C(Battle3BABC0Params* params);
-
-    virtual void func_slot10(Battle3BABC0Params* params);
-};
-
-struct Battle3BABC0Object3
-{
-    u8 unk00[0x14];
-    s32 unk14;
-    s32 unk18;
-    u8 unk1c[0x8];
-    float unk24;
-    u8 unk28[0x4];
-    s8 unk2c;
-    u8 unk2d[0x3];
-    u8 unk30[0x10];
-    BattleActor* unk40;
-};
-
 /**
  * @brief Start the stars that circle over the head of a confused actor.
  *
@@ -1175,11 +1009,11 @@ struct Battle3BABC0Object3
  */
 s32 start_confusion_effect(void* effect, BattleActor* actor)
 {
-    Battle3BABC0Object3* self = (Battle3BABC0Object3*)effect;
+    BattleConfusionEffect* self = (BattleConfusionEffect*)effect;
     BattleActor* target = actor;
-    Battle3BABC0Params params;
-    self->unk40 = target;
-    ((Battle3BABC0Emitter*)self->unk30)->func_slot10(&params);
+    BattleSparkSettings params;
+    self->actor = (s32)target;
+    ((BattleSparkEmitter*)&self->model)->set_default_settings(&params);
     float height = target->height;
     float radius = target->radius;
     radius = ee_min(radius, height);
@@ -1189,69 +1023,69 @@ s32 start_confusion_effect(void* effect, BattleActor* actor)
 
     if (radius <= 50.0f)
     {
-        self->unk24 = 28.0f;
+        self->interval = 28.0f;
         count = 4;
         scale = 1.25f;
     }
     else if (radius <= 100.0f)
     {
-        self->unk24 = 24.0f;
+        self->interval = 24.0f;
         count = 5;
         scale = 1.45f;
     }
     else
     {
-        self->unk24 = 20.0f;
+        self->interval = 20.0f;
         count = 6;
         scale = 1.75f;
     }
 
-    params.unk00 = target->position;
-    params.unk00.y -= height;
-    params.unk20.x = 96.0f;
-    params.unk20.y = 48.0f;
-    params.unk20.z = 16.0f;
-    params.unk88 = 1;
-    params.unk94 = 3;
-    params.unk9c = 0.35f * radius;
+    params.position = target->position;
+    params.position.y -= height;
+    params.color.x = 96.0f;
+    params.color.y = 48.0f;
+    params.color.z = 16.0f;
+    params.emission_flags = 1;
+    params.primitive = 3;
+    params.start_radius = 0.35f * radius;
     BattleState* battle = g_battle;
-    params.unk80 = (int)battle->app->clut_changer->unk00->unk220;
-    params.unka0 = 0x1C;
+    params.image_file = battle->app->effect_textures->model->texture;
+    params.image_index = 0x1C;
     float size = 2.2857144f * radius;
-    params.unk30 = size;
-    params.unk34 = size;
-    params.unk38 = size;
-    params.unk50 = 0.7853982f;
-    params.unk54 = 0.7853982f;
-    params.unk58 = 0.7853982f;
-    params.unk70 = 2.3561945f;
-    params.unk74 = 2.3561945f;
-    params.unk78 = 2.3561945f;
-    params.unk7c = 1.0f;
-    params.unkb4 = -50.0f;
-    params.unkb8 = -150.0f;
-    params.unkbc = scale;
-    params.unkc0 = scale;
-    params.unkc8 = 0.15707964f;
-    params.unkd0 = 3;
-    params.unkd4 = 1.0f;
-    params.unkd8 = radius;
-    params.unkdc = count;
-    params.unke0 = 1;
-    params.unk125 = 1;
-    params.unk127 = 2;
-    self->unk2c = 2;
+    params.velocity.x = size;
+    params.velocity.y = size;
+    params.velocity.z = size;
+    params.spin_speed.x = 0.7853982f;
+    params.spin_speed.y = 0.7853982f;
+    params.spin_speed.z = 0.7853982f;
+    params.spin_spread.x = 2.3561945f;
+    params.spin_spread.y = 2.3561945f;
+    params.spin_spread.z = 2.3561945f;
+    params.spin_spread.w = 1.0f;
+    params.alpha_speed = -50.0f;
+    params.alpha_acceleration = -150.0f;
+    params.width = scale;
+    params.height = scale;
+    params.sprite_spin_speed = 0.15707964f;
+    params.trail_kind = 3;
+    params.trail_step = 1.0f;
+    params.max_distance = radius;
+    params.spark_count = count;
+    params.trail_length = 1;
+    params.scales_with_camera_distance = 1;
+    params.effect_pause_mask = 2;
+    self->pause_mask = 2;
 
-    bool started = ((BattleSparkEmitter*)((Battle39B500Object4*)self->unk30))->BattleSparkEmitter::create_model((const Battle39B500Settings*)&params) != 0;
+    bool started = ((BattleSparkEmitter*)&self->model)->BattleSparkEmitter::create_model(&params) != 0;
 
     if (started)
     {
-        s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, self, 1, 2);
+        s32 slot = g_battle->app->effects->add(self, 1, 2);
 
         if (slot >= 0)
         {
-            self->unk14 = 2;
-            self->unk18 = slot;
+            self->pool = 2;
+            self->slot = slot;
             return 1;
         }
     }

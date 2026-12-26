@@ -450,13 +450,13 @@ public:
 
     // TODO: Nothing in this class is named for these slots: its vtable points at bodies shared with other classes or
     // under other names, so they are declared without definitions.
-    virtual void func_slot0c();
+    virtual void update(void* model);
 
     virtual void advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector);
 
     virtual void fill_trail_samples(s32 capacity, void* output, u32 stamp);
 
-    virtual void func_slot20();
+    virtual s32 func_slot20(s32 index);
 
     virtual void func_slot40();
 
@@ -761,7 +761,7 @@ public:
 
     // TODO: Nothing in this class is named for these slots: its vtable points at bodies shared with other classes or
     // under other names, so they are declared without definitions.
-    virtual void func_slot0c();
+    virtual void update(void* model);
 
     virtual s32 fill_batch(s32 capacity, void* output);
 
@@ -1194,13 +1194,13 @@ public:
 
     // TODO: Nothing in this class is named for these slots: its vtable points at bodies shared with other classes or
     // under other names, so they are declared without definitions.
-    virtual void func_slot0c();
+    virtual void update(void* model);
 
     virtual void advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector);
 
     virtual void fill_trail_samples(s32 capacity, void* output, u32 stamp);
 
-    virtual void func_slot20();
+    virtual s32 func_slot20(s32 index);
 
     virtual void func_slot40();
 
@@ -1465,13 +1465,13 @@ public:
 
     // TODO: Nothing in this class is named for these slots: its vtable points at bodies shared with other classes or
     // under other names, so they are declared without definitions.
-    virtual void func_slot0c();
+    virtual void update(void* model);
 
     virtual void advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector);
 
     virtual void fill_trail_samples(s32 capacity, void* output, u32 stamp);
 
-    virtual void func_slot20();
+    virtual s32 func_slot20(s32 index);
 
     virtual void func_slot40();
 
@@ -1757,13 +1757,13 @@ public:
 
     // TODO: Nothing in this class is named for these slots: its vtable points at bodies shared with other classes or
     // under other names, so they are declared without definitions.
-    virtual void func_slot0c();
+    virtual void update(void* model);
 
     virtual void advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector);
 
     virtual void fill_trail_samples(s32 capacity, void* output, u32 stamp);
 
-    virtual void func_slot20();
+    virtual s32 func_slot20(s32 index);
 
     virtual void func_slot40();
 
@@ -2047,13 +2047,13 @@ public:
 
     // TODO: Nothing in this class is named for these slots: its vtable points at bodies shared with other classes or
     // under other names, so they are declared without definitions.
-    virtual void func_slot0c();
+    virtual void update(void* model);
 
     virtual void advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector);
 
     virtual void fill_trail_samples(s32 capacity, void* output, u32 stamp);
 
-    virtual void func_slot20();
+    virtual s32 func_slot20(s32 index);
 
     virtual void func_slot40();
 
@@ -2310,7 +2310,7 @@ public:
 
     // TODO: Nothing in this class is named for these slots: its vtable points at bodies shared with other classes or
     // under other names, so they are declared without definitions.
-    virtual void func_slot0c();
+    virtual void update(void* model);
 
     virtual s32 fill_batch(s32 capacity, void* output);
 

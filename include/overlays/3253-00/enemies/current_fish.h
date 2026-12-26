@@ -5,10 +5,8 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
-struct Battle338E20Object6;
-struct Battle338E20Object7;
-struct Battle338E20Object8;
-
+class BattleEnemyActor;
+class FieldVec4A;
 /** Battle object with vtable D_160430 in main data. */
 class BattleCurrentFishActor : public BattleEnemyActor
 {
@@ -27,6 +25,15 @@ public:
 
     virtual void update_special_attack_1();
 
+    /**
+     * @brief Shoot water, turned by an angle.
+     * @param velocity Velocity before the turn.
+     * @param yaw Angle to the side in radians.
+     * @param hit_value Value handed to the flight.
+     * TODO: My guess is that hit_value is the reach or the speed of the shot.
+     */
+    void shoot_current_fish_flight(void* velocity, float yaw, float hit_value);
+
     s32 variant;
     u8 unk2f94[0xC];
     FieldVec4A wave_position;
@@ -40,16 +47,6 @@ public:
  * @param position Start of the wave.
  * @param rotation Rotation of the wave.
  */
-void shoot_current_fish_wave(Battle338E20Object6* self, s32 wave_kind, Battle338E20Object7* position, Battle338E20Object8* rotation);
-
-/**
- * @brief Shoot water, turned by an angle.
- * @param self Enemy.
- * @param velocity Velocity before the turn.
- * @param yaw Angle to the side in radians.
- * @param hit_value Value handed to the flight.
- * TODO: My guess is that hit_value is the reach or the speed of the shot.
- */
-void shoot_current_fish_flight(BattleCurrentFishActor* self, void* velocity, float yaw, float hit_value);
+void shoot_current_fish_wave(BattleEnemyActor* self, s32 wave_kind, FieldVec4A* position, FieldVec4A* rotation);
 
 #endif

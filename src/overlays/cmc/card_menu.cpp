@@ -410,7 +410,7 @@ s32 CardFileList::func_0034C5D0(u32 associated, s32 count, s32 unused)
     }
 
     resource_source = associated;
-    lib_container_init(this, 0x12, 40.0f, 140.0f, 0, 0.0f, 0);
+    lib_container_init(this, 40.0f, 140.0f, 0x12, 0, 0.0f, 0);
     type_id = 0x6FF6;
     list_x = 40.0f;
     list_y = 140.0f;
@@ -906,7 +906,7 @@ s32 CardSlotEmptyWindow::create_widgets(u32 associated)
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 552.0f, 112.0f, 88.0f);
     panels.append(panel);
     lib_container_attach_widget(window_container, panel);
-    lib_text_init_resource_rectangle(unkac, static_cast<s32>(associated), 0x535, 0, 20.0f, 20.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(unkac, 20.0f, 20.0f, 0.0f, 0.0f, static_cast<s32>(associated), 0x535, 0);
     lib_container_attach_widget(window_container, unkac);
     texts.append(unkac);
     return 1;
@@ -961,7 +961,7 @@ s32 CardErrorWindow::create_widgets(u32 associated)
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 528.0f, 144.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
     panels.append(panel);
-    lib_text_init_resource_rectangle(text, static_cast<s32>(associated), 0x50F, 0, 20.0f, 20.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(text, 20.0f, 20.0f, 0.0f, 0.0f, static_cast<s32>(associated), 0x50F, 0);
     lib_container_attach_widget(window_container, text);
     texts.append(text);
     return 1;
@@ -1498,7 +1498,7 @@ s32 CmcClass189C20::create_widgets(u32 associated)
     }
 
     unkc8 = new (0) LibTextWidget;
-    lib_text_init_resource_rectangle(unkc8, static_cast<s32>(associated), 0x510, 0, 128.0f, 480.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(unkc8, 128.0f, 480.0f, 0.0f, 0.0f, static_cast<s32>(associated), 0x510, 0);
     lib_container_attach_widget(window_container, unkc8);
     unkc8->visible = 0;
     return 1;
@@ -2098,7 +2098,7 @@ s32 CardNoDataWindow::create_widgets(u32 associated)
 
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 532.0f, 102.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
-    lib_text_init_resource_rectangle(text, static_cast<s32>(associated), 0x527, 0, 16.0f, 18.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(text, 16.0f, 18.0f, 0.0f, 0.0f, static_cast<s32>(associated), 0x527, 0);
     lib_container_attach_widget(window_container, text);
     return 1;
 }
@@ -2152,7 +2152,7 @@ s32 CardLoadFailedWindow::create_widgets(u32 associated)
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 520.0f, 120.0f, 88.0f);
     panels.append(panel);
     lib_container_attach_widget(window_container, panel);
-    lib_text_init_resource_rectangle(text, static_cast<s32>(associated), 0x511, 0, 24.0f, 24.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(text, 24.0f, 24.0f, 0.0f, 0.0f, static_cast<s32>(associated), 0x511, 0);
     lib_container_attach_widget(window_container, text);
     texts.append(text);
     return 1;
@@ -2288,7 +2288,7 @@ s32 CardLoadedWindow::create_widgets(u32 associated)
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 304.0f, 76.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
     panels.append(panel);
-    lib_text_init_resource_rectangle(text, static_cast<s32>(associated), 0x2341, 0, 0.0f, 24.0f, 304.0f, 24.0f);
+    lib_text_init_resource_rectangle(text, 0.0f, 24.0f, 304.0f, 24.0f, static_cast<s32>(associated), 0x2341, 0);
     text->set_horizontal_align(1);
     lib_container_attach_widget(window_container, text);
     texts.append(text);
@@ -2344,7 +2344,7 @@ s32 CardSaveFailedWindow::create_widgets(u32 associated)
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 520.0f, 120.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
     panels.append(panel);
-    lib_text_init_resource_rectangle(text, static_cast<s32>(associated), 0x510, 0, 24.0f, 24.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(text, 24.0f, 24.0f, 0.0f, 0.0f, static_cast<s32>(associated), 0x510, 0);
     lib_container_attach_widget(window_container, text);
     texts.append(text);
     return 1;
@@ -2549,7 +2549,7 @@ s32 CardSavedWindow::create_widgets(u32 associated)
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 320.0f, 72.0f, 88.0f);
     panels.append(panel);
     lib_container_attach_widget(window_container, panel);
-    lib_text_init_resource_rectangle(text, static_cast<s32>(associated), 0x517, 0, 0.0f, 24.0f, 320.0f, 24.0f);
+    lib_text_init_resource_rectangle(text, 0.0f, 24.0f, 320.0f, 24.0f, static_cast<s32>(associated), 0x517, 0);
     text->set_horizontal_align(1);
     lib_container_attach_widget(window_container, text);
     texts.append(text);
@@ -3112,7 +3112,7 @@ s32 CardFormatFailedWindow::create_widgets(u32 associated)
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 560.0f, 120.0f, 88.0f);
     panels.append(panel);
     lib_container_attach_widget(window_container, panel);
-    lib_text_init_resource_rectangle(text, static_cast<s32>(associated), 0x523, 0, 24.0f, 24.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(text, 24.0f, 24.0f, 0.0f, 0.0f, static_cast<s32>(associated), 0x523, 0);
     lib_container_attach_widget(window_container, text);
     texts.append(text);
     return 1;
@@ -3219,7 +3219,7 @@ s32 CardFormattingWindow::create_widgets(u32 associated)
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 536.0f, 192.0f, 88.0f);
     panels.append(panel);
     lib_container_attach_widget(window_container, panel);
-    lib_text_init_resource_rectangle(text, static_cast<s32>(associated), 0x515, 0, 16.0f, 16.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(text, 16.0f, 16.0f, 0.0f, 0.0f, static_cast<s32>(associated), 0x515, 0);
     lib_container_attach_widget(window_container, text);
     texts.append(text);
     return 1;
@@ -3866,7 +3866,7 @@ s32 CardCheckingWindow::create_widgets(u32 associated)
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 544.0f, 172.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
     panels.append(panel);
-    lib_text_init_resource_rectangle(text, static_cast<s32>(associated), 0x51A, 0, 24.0f, 24.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(text, 24.0f, 24.0f, 0.0f, 0.0f, static_cast<s32>(associated), 0x51A, 0);
     lib_container_attach_widget(window_container, text);
     texts.append(text);
     unkac = g_menu_runtime->manager->argument;
@@ -3959,7 +3959,7 @@ s32 CardNoCardWindow::create_widgets(u32 associated)
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 536.0f, 120.0f, 88.0f);
     panels.append(panel);
     lib_container_attach_widget(window_container, panel);
-    lib_text_init_resource_rectangle(text, static_cast<s32>(associated), 0x519, 0, 24.0f, 24.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(text, 24.0f, 24.0f, 0.0f, 0.0f, static_cast<s32>(associated), 0x519, 0);
     lib_container_attach_widget(window_container, text);
     texts.append(text);
     return 1;

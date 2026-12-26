@@ -24,6 +24,13 @@ public:
 
     virtual void update_special_attack_1();
 
+    /**
+     * @brief Run the current attack: create it with the files of the light or the heavy attack and play its sound at the
+     *        start of the hit window.
+     * @param unused Not used.
+     */
+    void update_storm_brigade_attack(s32 unused);
+
     s32 variant;
     BattleObjectRef<BattleGeneralAttack> attack;
     u8 unk2fa4[0xC];

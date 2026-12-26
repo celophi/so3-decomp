@@ -7,10 +7,6 @@
 
 class BattleActor;
 
-struct Battle2DBCD0Object2;
-
-float func_004CCBE0(void* object0, void* object1);
-
 struct Battle2DB8F0Object2
 {
     FieldVec4A unk00;
@@ -59,18 +55,18 @@ void hit_actor_with_acrobat_locus(Battle2DB8F0Object* self, void* origin, Battle
     {
     case 0:
         has_override = 1;
-        attacker->unk541_bits.touches_ground = 1;
-        attacker->unk542_bits.overrides_silent_hit = 1;
-        attacker->unk542_bits.silent_hit = 1;
+        attacker->overrides_knockback = 1;
+        attacker->overrides_knockback_resistance = 1;
+        attacker->unk542_2 = 1;
         attacker->unk734 = 50.0f;
         *(s32*)&attacker->unk738 = 0;
         attacker->unk5c4 = 0x20;
         attacker->unk5c8 = 0;
         break;
     case 1:
-        attacker->unk541_bits.touches_ground = 1;
-        attacker->unk541_bits.ignores_gravity = 1;
-        attacker->unk542_bits.overrides_silent_hit = 1;
+        attacker->overrides_knockback = 1;
+        attacker->overrides_hit_sound = 1;
+        attacker->overrides_knockback_resistance = 1;
 
         if (self->unk600 == 0)
         {
@@ -93,9 +89,9 @@ void hit_actor_with_acrobat_locus(Battle2DB8F0Object* self, void* origin, Battle
     case 4:
     case 3:
     case 2:
-        attacker->unk541_bits.touches_ground = 1;
-        attacker->unk541_bits.ignores_gravity = 1;
-        attacker->unk542_bits.overrides_silent_hit = 1;
+        attacker->overrides_knockback = 1;
+        attacker->overrides_hit_sound = 1;
+        attacker->overrides_knockback_resistance = 1;
         late_window = self->unk5f5;
 
         if (late_window == 4)
@@ -119,9 +115,9 @@ void hit_actor_with_acrobat_locus(Battle2DB8F0Object* self, void* origin, Battle
         attacker->unk5c4 = 0x20;
         break;
     case 6:
-        attacker->unk541_bits.touches_ground = 1;
-        attacker->unk541_bits.ignores_gravity = 1;
-        attacker->unk542_bits.overrides_silent_hit = 1;
+        attacker->overrides_knockback = 1;
+        attacker->overrides_hit_sound = 1;
+        attacker->overrides_knockback_resistance = 1;
         attacker->unk734 = 35.0f;
         *(s32*)&attacker->unk738 = 0;
         attacker->unk5bc = self->unk600 == 0 ? 0x167 : 0x17E;
@@ -129,9 +125,9 @@ void hit_actor_with_acrobat_locus(Battle2DB8F0Object* self, void* origin, Battle
         has_override = 1;
         break;
     case 7:
-        attacker->unk541_bits.touches_ground = 1;
-        attacker->unk541_bits.ignores_gravity = 1;
-        attacker->unk542_bits.overrides_silent_hit = 1;
+        attacker->overrides_knockback = 1;
+        attacker->overrides_hit_sound = 1;
+        attacker->overrides_knockback_resistance = 1;
         attacker->unk734 = 30.0f;
         attacker->unk738 = 46.0f;
         attacker->unk5bc = self->unk600 == 0 ? 0x167 : 0x17E;
@@ -149,19 +145,12 @@ void hit_actor_with_acrobat_locus(Battle2DB8F0Object* self, void* origin, Battle
 
     if (has_override)
     {
-        attacker->unk541_bits.touches_ground = 0;
-        attacker->unk541_bits.ignores_gravity = 0;
-        attacker->unk542_bits.overrides_silent_hit = 0;
-        attacker->unk542_bits.silent_hit = 0;
+        attacker->overrides_knockback = 0;
+        attacker->overrides_hit_sound = 0;
+        attacker->overrides_knockback_resistance = 0;
+        attacker->unk542_2 = 0;
     }
 }
-
-struct Battle2DBCD0Object2
-{
-    u8 unk00[0x60];
-    u8 unk60[48];
-    FieldVec4A unk90;
-};
 
 /** @brief Update the attack. It turns the owner to the target twice and moves the attack to match. */
 void BattleAcrobatLocusEffect::update()
@@ -172,18 +161,18 @@ void BattleAcrobatLocusEffect::update()
     FieldVec4A second_direction;
     FieldVec4A last_position;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
-        func_003C83D0((Battle3C83D0Object6*)this);
+        BattleGeneralAttack::update();
 
-        switch (unk36f)
+        switch (third_step)
         {
         case 0:
             if (!(battle_get_part_frame(&part_set) < 41.0f))
             {
-                battle_actor_turn_to_actor((BattleActor*)(Battle2A23E0Object*)(Battle2DBCD0Object2*)unk338, (BattleActor*)(Battle2A23E0Object2*)target,
+                ((BattleActor*)(BattleActor*)attacker)->turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target,
                                            0.11666667f);
-                unk36f++;
+                third_step++;
                 return;
             }
 
@@ -191,12 +180,12 @@ void BattleAcrobatLocusEffect::update()
         case 1:
             if (!(battle_get_part_frame(&part_set) < 48.0f))
             {
-                first_rotation = ((Battle2DBCD0Object2*)unk338)->unk90;
+                first_rotation = ((BattleActor*)attacker)->rotation;
                 rotation = first_rotation;
-                func_004CCBE0(&first_rotation, &first_direction);
+                ((FieldVec4B*)&first_rotation)->lib_quaternion_inverse_z_direction(&first_direction);
                 direction = first_direction;
-                vu0_move_against_xyz(&position, ((Battle2DBCD0Object2*)unk338)->unk60, &first_direction, 187.108f);
-                unk36f++;
+                vu0_move_against_xyz(&position, &((BattleActor*)attacker)->position, &first_direction, 187.108f);
+                third_step++;
                 return;
             }
 
@@ -204,9 +193,9 @@ void BattleAcrobatLocusEffect::update()
         case 2:
             if (!(battle_get_part_frame(&part_set) < 70.0f))
             {
-                battle_actor_turn_to_actor((BattleActor*)(Battle2A23E0Object*)(Battle2DBCD0Object2*)unk338, (BattleActor*)(Battle2A23E0Object2*)target,
+                ((BattleActor*)(BattleActor*)attacker)->turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target,
                                            0.16666667f);
-                unk36f++;
+                third_step++;
                 return;
             }
 
@@ -214,12 +203,12 @@ void BattleAcrobatLocusEffect::update()
         case 3:
             if (!(battle_get_part_frame(&part_set) < 80.0f))
             {
-                second_rotation = ((Battle2DBCD0Object2*)unk338)->unk90;
+                second_rotation = ((BattleActor*)attacker)->rotation;
                 rotation = second_rotation;
-                func_004CCBE0(&second_rotation, &second_direction);
+                ((FieldVec4B*)&second_rotation)->lib_quaternion_inverse_z_direction(&second_direction);
                 direction = second_direction;
-                vu0_move_against_xyz(&position, ((Battle2DBCD0Object2*)unk338)->unk60, &second_direction, 187.771f);
-                unk36f++;
+                vu0_move_against_xyz(&position, &((BattleActor*)attacker)->position, &second_direction, 187.771f);
+                third_step++;
                 return;
             }
 
@@ -227,10 +216,10 @@ void BattleAcrobatLocusEffect::update()
         case 4:
             if (!(battle_get_part_frame(&part_set) < 160.0f))
             {
-                vu0_move_against_xyz(&last_position, ((Battle2DBCD0Object2*)unk338)->unk60, &direction, 471.304f);
+                vu0_move_against_xyz(&last_position, &((BattleActor*)attacker)->position, &direction, 471.304f);
                 last_position.y = get_ground_height(&last_position);
                 position = last_position;
-                unk36f++;
+                third_step++;
             }
 
             break;

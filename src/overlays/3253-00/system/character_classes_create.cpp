@@ -125,19 +125,9 @@ class BattleKillerWaspActor;
 class BattleLesserDemonActor;
 class BattleStagBeetleActor;
 class BattleTutorialEnemyActor;
-struct StateF5E10;
 struct StateF5E60;
 
-struct Battle2B54D0Object;
-struct Battle2BAB50Object;
-struct Battle2C5B80Object;
-struct Battle2CF9D0Object;
-struct Battle2D8380Object;
-struct Battle2DEEA0Object;
-struct Battle2E5560Object;
 struct Battle2E9C20Object;
-struct Battle2EE190Object;
-struct Battle2F2C80Object;
 
 void* construct_sophia_actor(Battle2E9C20Object* self);
 

@@ -4,6 +4,10 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_body_parts.h"
 
+class Battle3AAD70Object;
+class Battle3AADD0Object;
+class Battle3AADD0Object3;
+
 class Battle3AAD70Object2
 {
 public:
@@ -52,16 +56,8 @@ void update_spark_holder(Battle3AAD70Object2* self)
 {
     Battle3AAD70Object* emitter = self->unk28;
 
-    if (emitter != 0)
+    if (emitter == 0 || emitter->func_slot18() == 0)
     {
-        if (emitter->func_slot18() == 0)
-        {
-            goto block_3;
-        }
-    }
-    else
-    {
-    block_3:
         self->func_slot20();
     }
 }
@@ -250,46 +246,14 @@ s32 start_held_sparks(Battle3AADD0Object2* self)
     return 1;
 }
 
-class BattleActor;
-struct BattleIndexedData;
-class LibImageModel;
-
-struct Battle243E00Object2;
 class Battle3AAE80Object;
 struct Battle3AAE80Object3;
 class Battle3AB000Object;
-class Battle3ABA30Object2;
-struct Battle3ABBD0Object3;
-struct Battle3AC340Object2;
-struct Battle3AC3F0Object3;
-struct Battle3AC3F0Object4;
-struct Battle3AC3F0Object6;
-struct Battle3AC3F0Object7;
-struct Battle3AC5F0Object3;
-struct Battle3AC5F0Object4;
-struct Battle3AC5F0Object6;
-struct Battle3AC5F0Object7;
-struct Battle3C8350Object;
-struct Battle3D60E0Object2;
 
 extern u8 D_16CF00[];
-extern u8 D_16CFC4[];
-extern u8 D_16CFE0[];
-extern u8 D_16D0A4[];
-extern u8 D_16D0C0[];
-extern u8 D_16D184[];
 extern u8 D_16D1A0[];
-extern u8 D_16D264[];
-extern u8 D_16D280[];
-extern u8 D_16D344[];
-extern u8 D_16D360[];
-extern u8 D_16D424[];
 extern u8 D_16EF60[];
 extern u8 D_16EF90[];
-
-void func_003D59A0(s32 value0, s32 value1);
-
-float func_004CCBE0(void* object0, void* object1);
 
 struct Battle3AAE80Object2
 {

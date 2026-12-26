@@ -12,14 +12,13 @@ class BattleGeneralAttack;
 class BattleSuccubusActor;
 struct Battle36B3F0Object3;
 struct Battle36B5B0Object3;
-struct Battle36B5B0Object4;
+class FieldVec4A;
 struct Battle36B5B0Object5;
 struct Battle36B5B0Object6;
 struct Battle36B840Object2;
-struct Battle36BA60Object5;
+class BattleSuccubusActor;
 struct Battle36BA60Object6;
-struct Battle36BA60Object7;
-
+class FieldVec4A;
 /** Battle object with vtable D_161E00 in main data. */
 class BattleSuccubusEffect : public BattleEffect
 {
@@ -45,6 +44,24 @@ public:
     virtual void update();
 
     virtual u8 load(void* value0, s32 value1, s32 value2);
+
+    /**
+     * @brief Load the flight and make its hits silent.
+     * @param model_data Model file.
+     * @param shape_data Hit shape file, or zero.
+     * @param owns_shape_data Nonzero to free the shape file with the effect.
+     * @return Whether loading worked.
+     */
+    u8 func_003C9A00(void* model_data, s32 shape_data, s32 owns_shape_data);
+
+    /**
+     * @brief Load the shot and look up its spinning node and its animated part.
+     * @param model_data Model file.
+     * @param shape_data Hit shape file, or zero.
+     * @param owns_shape_data Nonzero to free the shape file with the shot.
+     * @return Whether loading worked.
+     */
+    s32 load_succubus_shot(void* model_data, s32 shape_data, s32 owns_shape_data);
 
     s32 spinning_node;
     Battle36B3F0Object3* scrolling_part;
@@ -76,6 +93,8 @@ public:
 
     virtual void update_special_attack_1();
 
+    void* create_succubus_effect(Battle36B5B0Object3* records, FieldVec4A* position, Battle36B5B0Object5* rotation, s32 parent, Battle36B5B0Object6* handle, float duration);
+
     s32 variant;
     BattleObjectRef<BattleEffect> effect;
     BattleObjectRef<BattleGeneralAttack> attack;
@@ -87,8 +106,6 @@ public:
     float idle_skill_delay;
     u8 unk2ffc[0x4];
 };
-
-void* create_succubus_effect(BattleSuccubusActor* self, Battle36B5B0Object3* records, Battle36B5B0Object4* position, Battle36B5B0Object5* rotation, s32 parent, Battle36B5B0Object6* handle, float duration);
 
 /**
  * @brief Confuse every male character within a radius once, and show an effect on those it worked on.
@@ -106,6 +123,6 @@ void charm_actors_near_succubus(Battle36B840Object2* self, void* position, float
  * @param angle Angle to turn by.
  * @param range Distance it flies.
  */
-void shoot_succubus_shot(Battle36BA60Object5* self, Battle36BA60Object6* record, Battle36BA60Object7* position, float angle, float range);
+void shoot_succubus_shot(BattleSuccubusActor* self, Battle36BA60Object6* record, FieldVec4A* position, float angle, float range);
 
 #endif

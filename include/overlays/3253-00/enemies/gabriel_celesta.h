@@ -6,7 +6,7 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 
 struct Battle319840Object13;
-struct Battle31ABB0Object;
+class BattleScreenFade;
 class BattleEffect;
 class BattleGeneralAttack;
 
@@ -36,13 +36,13 @@ public:
     BattleObjectRef<BattleGeneralAttack> attack;
     BattleObjectRef<BattleEffect> skill_effect;
     s32 has_caught_actor;
-    Battle31ABB0Object* screen_fade;
+    BattleScreenFade* screen_fade;
     s16 screen_fade_slot;
     s16 screen_fade_pool;
     Battle319840Object13* caught_actor;
     s32 first_sound_nodes[3];
     s32 second_sound_nodes[3];
-    s32 skill_sequencer;
+    BattleSequencer* skill_sequencer;
 };
 
 #endif

@@ -5,9 +5,8 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
-class Battle38C870Object3;
-struct Battle38C870Object9;
-
+class LibLight;
+class BattleLightMapModel;
 /** Battle object with vtable D_16C660 in main data. */
 class BattleFireBoltEffect : public BattleModelEffect
 {
@@ -30,10 +29,20 @@ public:
 
     virtual u8 load(void* value0, s32 value1, s32 value2);
 
+    /** @brief Move the time of a flying bolt far enough that it stops following its target. */
+    void fade_out_fire_bolt();
+
+    /**
+     * @brief Start a sequence that belongs to the effect.
+     * @param data Sequence data.
+     * @param stays_in_place Zero to play from the effect, nonzero to play from the place where the effect is now.
+     */
+    void start_model_effect_sequencer(void* data, s32 stays_in_place);
+
     FieldVec4A hit_position;
     void* glow;
-    Battle38C870Object3* light;
-    Battle38C870Object9* unk238;
+    LibLight* light;
+    BattleLightMapModel* unk238;
     void* explosion;
     s32 explosion_data;
     s32 explosion_sequence;

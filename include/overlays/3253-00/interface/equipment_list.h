@@ -3,16 +3,8 @@
 
 #include "types.h"
 
-struct Battle230540Object;
-struct Battle230570Object3;
-struct BattleMenuWindows;
-
-/**
- * @brief Show or hide the equipment list with all of its labels, names and images.
- * @param self Equipment list.
- * @param is_visible Nonzero to show the list.
- */
-void set_equipment_list_visible(Battle230540Object* self, s8 is_visible);
+class BattleEquipmentList;
+class BattleMenuWindows;
 
 /**
  * @brief Set up the list of the four equipment slots with a label and an item name for each.
@@ -20,6 +12,6 @@ void set_equipment_list_visible(Battle230540Object* self, s8 is_visible);
  * @param owner Owner of the menu windows.
  * @return Nonzero on success.
  */
-s32 init_equipment_list(Battle230570Object3* self, BattleMenuWindows* owner);
+s32 init_equipment_list(BattleEquipmentList* self, BattleMenuWindows* owner);
 
 #endif

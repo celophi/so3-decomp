@@ -21,7 +21,6 @@ extern u8 D_15E590[];
 extern u8 D_15E644[];
 extern u8 D_173050[];
 extern s32 D_1B6504;
-extern u8 D_1B6510;
 
 s32 func_0043B840(void* object0);
 
@@ -36,14 +35,6 @@ struct Battle23DFD0Object
     u8 unk210[64];
     s8 unk250;
     u8 unk251[0xF];
-};
-
-struct Battle23DFD0Object9
-{
-    u8 unk00[0xB0];
-    u8 unkb0;
-    u8 unkb1;
-    u8 unkb2;
 };
 
 struct Battle23DFD0Object2
@@ -177,8 +168,6 @@ struct Battle23DFD0Object8
     u8 unk644[0x1DC];
 };
 
-s32 func_00100AC0(u32 value0, s32 value1);
-
 struct Battle23DFD0ObjectInit : Battle23DFD0Object
 {
     Battle23DFD0ObjectInit()
@@ -194,7 +183,7 @@ struct Battle23DFD0ObjectMade : Battle23DFD0ObjectInit
     Battle23DFD0ObjectMade()
     {
     unk00 = (s32)D_15D700;
-    func_004CFF50(unk210);
+    ((LibMatrix44Value*)unk210)->set_identity();
     unk250 = 0;
     unk6c = 0x4000;
     }
@@ -234,7 +223,7 @@ struct Battle23DFD0Object6Made2 : Battle23DFD0Object6Init2
     unk48 = 0;
     unk4c = 0;
     unk1c = D_1B6504;
-    unk1b = D_1B6510;
+    unk1b = g_link_arrays_use_retained;
     unk0f |= 4;
     unk00 = (s32)D_15D3C0;
     }
@@ -395,12 +384,7 @@ struct Battle23DFD0Object5Made : Battle23DFD0Object5Init
  */
 static inline void* create_plain_object()
 {
-    void* object = (void*)func_00100AC0(0x820, 0);
-
-    if (object != 0)
-    {
-        object = func_004A85B0(object);
-    }
+    void* object = new (0) LibModel;
 
     return object;
 }
@@ -411,7 +395,7 @@ static inline void* create_plain_object()
  * @param kind Kind of object.
  * @return The object, or null.
  */
-void* create_battle_scene_object(Battle23DFD0Object9* self, u8 kind)
+void* create_battle_scene_object(BattleScene* self, u8 kind)
 {
     switch (kind)
     {

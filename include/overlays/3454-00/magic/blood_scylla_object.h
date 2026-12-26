@@ -6,8 +6,7 @@
 #include "overlays/3454-00/battle_effect.h"
 
 class Battle392CD0Object;
-struct Battle3923F0Object3;
-
+class BattleBloodScyllaEffect;
 /** Battle object with vtable D_16C860 in main data. */
 class BattleBloodScyllaEffect : public BattleEffect
 {
@@ -26,6 +25,22 @@ public:
 
     virtual u8 load(void* value0, s32 value1, s32 value2, s32 value3);
 
+    /** @brief Make the sparks that fly from the targets to a point 200 units above the effect. */
+    void create_blood_scylla_sparks();
+
+    /**
+     * @brief Load the effect and list the actors of one side as its victims.
+     * @param model_data Model file.
+     * @param animation_data Animation file.
+     * @param shape_data Hit shape file, or zero.
+     * @param owns_shape_data Whether the effect frees the hit shape.
+     * @return One if the effect was loaded, zero otherwise.
+     */
+    s32 load_blood_scylla(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
+
+    /** @brief Let the child effects fade out and release the effect. */
+    void release_effect_with_children();
+
     FieldVec4A drain_position;
     Battle392CD0Object* sparks;
     void* victims;
@@ -38,11 +53,5 @@ public:
     s32 drained_mp;
     u8 unk4c8[0x8];
 };
-
-/**
- * @brief Make the sparks that fly from the targets to a point 200 units above the effect.
- * @param self Effect to work on.
- */
-void create_blood_scylla_sparks(Battle3923F0Object3* self);
 
 #endif

@@ -1,4 +1,3 @@
-#include "overlays/3454-00/skills/shockwave_swirl.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
@@ -12,117 +11,68 @@
 #include "overlays/3454-00/skills/albel.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-struct Battle2B5C60Object;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-
-struct BattlePartSet;
-
-class Battle2E3160Object11;
-class Battle2E3160Object3;
-struct FieldArgumentStore12;
 
 extern u8 D_3E0E00[];
 
 /**
  * @brief Run Albel's Shockwave Swirl: one attack around him with two hit windows.
- * @param self Actor to work on.
  */
-void update_albel_shockwave_swirl(BattleAlbelActor* self)
+void BattleAlbelActor::update_albel_shockwave_swirl()
 {
-    Battle2E29B0Object3 settings;
-
     if (g_battle->status->phase >= 6)
     {
-        self->skill_effect.object = 0;
+        skill_effect.object = 0;
     }
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        self->ability_active = 0;
-        self->unkcda = 0;
-        void* old_sequencer = self->sequencer;
+    {
+        prepare_skill();
 
-        if (old_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            self->sequencer = 0;
-        }
+        ability_active = 1;
+        set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step++;
+        release_sequencer(3);
 
-        s32 aura_wall = self->aura_wall;
-
-        if (aura_wall != 0)
-        {
-            bool is_loaded =
-                battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->aura_wall_pool, self->aura_wall_slot, self->aura_wall_serial);
-
-            if (is_loaded)
-            {
-                battle_set_part_frame((BattlePartSet*)((void*)(aura_wall + 0x1F0)), 300.0f);
-            }
-
-            self->aura_wall = 0;
-            self->aura_wall_pool = -1;
-            self->aura_wall_slot = -1;
-            self->aura_wall_serial = -1;
-        }
-
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        self->action_step++;
-        void* running_sequencer = self->sequencer;
-
-        if (running_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, running_sequencer, 3);
-            self->sequencer = 0;
-        }
-
-        void* skill_data = &self->ability_data[find_ability_slot(self, self->ability)];
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)skill_data, 5));
-        settings.unk20 = 0;
-        settings.unk1c = 0;
-        settings.unk14 = 0;
-        settings.unk18 = 0;
-        settings.unk00 = (s32)skill_data;
-        settings.unk04 = 0;
-        settings.unk08 = 2;
-        settings.unk0c = 1;
-        settings.unk10 = (s32)&self->position;
-        settings.unk18 = (s32)&self->rotation;
-        settings.unk24 = self;
-        settings.unk28 = (s32)self->target;
-        settings.unk2c = 2;
-        settings.unk30 = self->ability;
-        settings.unk34 = 9.0f;
-        BattleGeneralAttack* attack = (BattleGeneralAttack*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
+        BattleIndexedData* skill_data = &ability_data[find_ability_slot(ability)];
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(skill_data, 5));
+        BattleAttackSettings settings;
+        settings.data = skill_data;
+        settings.model_entry = 0;
+        settings.animation_entry = 2;
+        settings.shape_entry = 1;
+        settings.position = &position;
+        settings.rotation = &rotation;
+        settings.attacker = this;
+        settings.target = target;
+        settings.attack_kind = 2;
+        settings.attack_index = ability;
+        settings.hit_interval = 9.0f;
+        BattleGeneralAttack* attack = create_attack_from_settings(&settings);
 
         if (attack != 0)
         {
-            attack->power_rate = from_sixteenths(self->get_chain_bonus());
-            add_attack_window((Battle3C8390Object2*)attack, 4, 61.0f, 97.0f);
-            add_attack_window((Battle3C8390Object2*)attack, 8, 66.0f, 90.0f);
-            self->skill_effect.pool = settings.unk3a;
-            self->skill_effect.slot = settings.unk38;
-            self->skill_effect.serial = settings.unk3c;
+            attack->power_rate = from_sixteenths(get_chain_bonus());
+            attack->add_window(4, 61.0f, 97.0f);
+            attack->add_window(8, 66.0f, 90.0f);
+            skill_effect.pool = settings.pool;
+            skill_effect.slot = settings.slot;
+            skill_effect.serial = settings.serial;
         }
 
-        self->skill_effect.object = attack;
+        skill_effect.object = attack;
         break;
+    }
     default:
-        if (battle_part_is_finished((BattlePartSet*)self->part_set.parts))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            self->skill_effect.object = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* finished_sequencer = self->sequencer;
-
-            if (finished_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, finished_sequencer, 3);
-                self->sequencer = 0;
-            }
+            ability_active = 0;
+            skill_effect.object = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
+            release_sequencer(3);
         }
 
         break;

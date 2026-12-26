@@ -323,7 +323,7 @@ s32 LibMessageWindow::setup(u32 source, s32 key, u32 mode, float x, float y, flo
     this->source = source;
     this->key = key;
     this->mode = mode;
-    lib_container_init(this, 4, x, y, 0, 0.0f, 0);
+    lib_container_init(this, x, y, 4, 0, 0.0f, 0);
 
     if (!frame.init_frame(width, height))
     {

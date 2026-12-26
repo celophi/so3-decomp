@@ -6,15 +6,10 @@
 #include "overlays/3454-00/characters/falling_rock.h"
 
 struct Battle267810Object;
-struct Battle2680B0Object;
 struct Battle2683E0Object;
 struct Battle268550Object2;
 struct Battle268550Object8;
-struct Battle2686C0Object2;
-struct Battle2686C0Object3;
 struct Battle272A10Object;
-class Battle3B2750Object11;
-class Battle3B31B0Object2;
 
 extern u8 D_15EFE0[];
 extern u8 D_15F004[];
@@ -23,11 +18,7 @@ extern u8 D_15F0C0[];
 extern u8 D_15F0E4[];
 extern u8 D_15F120[];
 extern u8 D_15F130[];
-extern u8 D_15F150[];
-extern u8 D_15F15C[];
 extern u8 D_15F180[];
-extern u8 D_15F1A0[];
-extern u8 D_15F1AC[];
 extern u8 D_15F2F0[];
 extern u8 D_15F314[];
 extern u8 D_15F350[];
@@ -64,15 +55,11 @@ extern float D_3DD580[];
 extern float D_3DD590[];
 extern float D_3DD5A0[];
 
-u32 func_0010CAA0(s32 value0);
-
-s32 func_0010CF80();
-
 /** @brief Advance the stage and its rock emitter. */
 void BattleRockyField::update()
 {
     update_battle_field((Battle2651E0Object3*)this);
-    ((BattleRockEmitter*)((Battle2683E0Object*)(unk0)))->BattleRockEmitter::update();
+    ((BattleRockEmitter*)(unk0))->BattleRockEmitter::update();
 }
 
 struct Battle266CC0Path
@@ -127,7 +114,7 @@ static inline void add_path(Battle266CC0Paths& paths, const FieldVec4B& start, c
  */
 static inline s32 pick_kind(s32 first, s32 second)
 {
-    s32 roll = (u32)func_0010CF80() % 100;
+    s32 roll = (u32)resident_next_random_word() % 100;
 
     if (roll < first)
     {
@@ -426,8 +413,6 @@ struct Battle267990Owner
     u32 unke0;
 };
 
-void* func_00100AC0(s32 value0, s32 value1);
-
 /**
  * @brief Add a vector to another in place.
  * @param vector Vector to change.
@@ -506,7 +491,7 @@ void emit_falling_rock(Battle267990Owner* owner, s32 kind)
     FieldVec4A direction;
     float weights[4];
     Battle267990Object* shot = (Battle267990Object*)new (0) Battle267990NewShot;
-    Battle267990Entry* entry = &owner->unk20[func_0010CF80() % owner->unke0];
+    Battle267990Entry* entry = &owner->unk20[resident_next_random_word() % owner->unke0];
 
     if (entry->unk50 != 1)
     {
@@ -514,7 +499,7 @@ void emit_falling_rock(Battle267990Owner* owner, s32 kind)
 
         for (s32 i = 0; i < entry->unk50; i++)
         {
-            weights[i] = func_0010C8E0();
+            weights[i] = resident_random_fraction();
             total += weights[i];
         }
 
@@ -526,13 +511,13 @@ void emit_falling_rock(Battle267990Owner* owner, s32 kind)
             add_vector(direction, multiply_vector(entry->unk10[i], total * weights[i]));
         }
 
-        func_004CF5E0(&direction);
+        lib_normalize_vector3((float*)&direction);
         scale_vector(direction, owner->unk20[0].unk54);
     }
     else
     {
         direction = entry->unk10[0];
-        func_004CF5E0(&direction);
+        lib_normalize_vector3((float*)&direction);
         float limit = 0.3f;
         direction.x += get_spread(limit);
         direction.y += get_spread(limit);
@@ -597,22 +582,10 @@ inline void unregister_ball(void* self)
 #pragma inline_depth(7)
 #pragma auto_inline on
 /** @brief Destroy the object. */
-BattleClass15F0C0::~BattleClass15F0C0()
+BattleContactEffect::~BattleContactEffect()
 {
 }
 #pragma pop
-
-struct Battle2680B0Object
-{
-    s32 unk00;
-    u8 unk04[0xCC];
-    s32 unkd0;
-    u8 unkd4[0x1BC];
-    u8 unk290[24];
-    s32 unk2a8;
-    u8 unk2ac[0x1D0];
-    s32 unk47c;
-};
 
 // TODO: only matches with this inline depth; I haven't worked out what the original did.
 #pragma push
@@ -931,7 +904,6 @@ static inline s32 find_targets(void* list, FieldVec4A& vector, Battle268550Objec
  */
 void hit_touched_actors(Battle268550Object4* self)
 {
-
     FieldVec4A position;
     Battle268550Object5 targets;
 
@@ -962,9 +934,9 @@ s32 func_00268640(void* self)
 }
 
 /** @brief Advance the effect unless the battle is paused or over. */
-void BattleClass15F0C0::update()
+void BattleContactEffect::update()
 {
-    u8 pause_mask = unk2a4;
+    u8 pause_mask = effect_pause_mask;
     BattleStatus* status = g_battle->status;
 
     if (has_missing_bits(status->pause_flags, pause_mask) || status->phase >= 9)
@@ -972,5 +944,5 @@ void BattleClass15F0C0::update()
         return;
     }
 
-    func_003B2750((Battle3B2750Object11*)this);
+    BattleEffect::update();
 }

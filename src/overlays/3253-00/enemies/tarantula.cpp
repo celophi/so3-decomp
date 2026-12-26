@@ -12,10 +12,9 @@
 #include "overlays/3253-00/system/battle_setup.h"
 
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
-struct Obj27E060;
 
 extern u8 D_3E5460[];
 extern const char D_3E7AB0[];
@@ -23,12 +22,6 @@ extern const char D_3E7AA0[];
 extern u8 D_3E5470[];
 extern u8 D_3E54B0[];
 extern u8 D_3E7A98[];
-
-struct Battle350760Object4 : public BattleEnemyActor
-{
-    u8 unk2f90[0x4];
-    s32 unk2f94;
-};
 
 class Battle350760Object
 {
@@ -187,11 +180,10 @@ struct Battle350760Object5
 
 /**
  * @brief Shoot one shot out of the tarantula, turned by an angle from where it faces, with a tail line.
- * @param self Enemy that acts.
  * @param angle Angle to turn by.
  * @param unused Unused.
  */
-void shoot_tarantula_thread(Battle350760Object4* self, float angle, s16 unused)
+void BattleTarantulaActor::shoot_tarantula_thread(float angle, s16 unused)
 {
     FieldVec4A start;
     FieldVec4A rotation;
@@ -201,7 +193,7 @@ void shoot_tarantula_thread(Battle350760Object4* self, float angle, s16 unused)
 
     if (g_battle->status->phase <= 4)
     {
-        Battle350760Object* node = (Battle350760Object*)lib_find_named_entry((LibEntryManager*)self->model, (char*)D_3E7A98);
+        Battle350760Object* node = (Battle350760Object*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E7A98);
 
         if (node == 0)
         {
@@ -217,7 +209,7 @@ void shoot_tarantula_thread(Battle350760Object4* self, float angle, s16 unused)
         start.y = node->unkac;
         start.z = node->unkbc;
         start.w = 1.0f;
-        rotation = self->rotation;
+        rotation = this->rotation;
         angles.y = angle;
         angles.w = 1.0f;
         angles.x = 0.0f;
@@ -225,13 +217,13 @@ void shoot_tarantula_thread(Battle350760Object4* self, float angle, s16 unused)
         lib_quaternion_from_euler((FieldVec4B*)&turn, (float*)&angles);
         func_004E9500(&rotation, &turn);
         lib_normalize_quaternion((FieldVec4B*)&rotation);
-        Battle350760Object2* flight = (Battle350760Object2*)battle_enemy_create_flight_model((Battle27B870Object5*)self, (Battle27B870Object6*)D_3E54B0, 500.0f,
-                                                                                             (Battle27B870Object7*)&start, (Battle27B870Object8*)&rotation,
+        Battle350760Object2* flight = (Battle350760Object2*)battle_enemy_create_flight_model((BattleEnemyActor*)this, (Battle27B870Object6*)D_3E54B0, 500.0f,
+                                                                                             &start, &rotation,
                                                                                              (Battle27B870Object9*)D_3E5460, 0);
 
         if (flight != 0)
         {
-            s32 variant = self->unk2f94;
+            s32 variant = this->variant;
             s32 color_offset = variant * 0xC;
             Battle350760Object3* tail_color = (Battle350760Object3*)((s32)D_3E5470 + color_offset);
             float red = tail_color->unk00;
@@ -319,7 +311,7 @@ void BattleTarantulaActor::update_skill_2()
 
             if (this->breath != 0)
             {
-                start_breath_sequencer((Battle3B6630Object*)this->breath, (void*)battle_get_indexed_entry(records, 0x17));
+                this->breath->start_breath_sequencer((void*)battle_get_indexed_entry(records, 0x17));
             }
 
             if (this->breath == 0)
@@ -350,7 +342,7 @@ void BattleTarantulaActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run skill 1: shoot a ring of 16 shots when the hit window opens. */
@@ -374,18 +366,18 @@ void BattleTarantulaActor::update_skill_1()
 
             do
             {
-                shoot_tarantula_thread((Battle350760Object4*)this, angle, 0x12);
+                shoot_tarantula_thread(angle, 0x12);
                 i++;
                 angle += 0.3926991f;
             } while (i < 0x10);
 
-            resident_sound_play_at(g_sound, 472, (ResidentSoundEmitter*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E7A98), 0, 0, 90, 0x1B58);
+            resident_sound_play_at(g_sound, 472, (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E7A98), 0, 0, 90, 0x1B58);
         }
 
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the special attack: shoot 32 shots when the hit window opens. */
@@ -409,18 +401,18 @@ void BattleTarantulaActor::update_special_attack_1()
 
             do
             {
-                shoot_tarantula_thread((Battle350760Object4*)this, angle, 0xF);
+                shoot_tarantula_thread(angle, 0xF);
                 i++;
                 angle += 0.19634955f;
             } while (i < 0x20);
 
-            resident_sound_play_at(g_sound, 472, (ResidentSoundEmitter*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E7A98), 0, 0, 90, 0x1B58);
+            resident_sound_play_at(g_sound, 472, (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E7A98), 0, 0, 90, 0x1B58);
         }
 
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -441,7 +433,7 @@ void BattleTarantulaActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

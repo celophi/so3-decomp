@@ -9,8 +9,7 @@
 class BattleEffect;
 class BattleLarvaCrabActor;
 struct Battle320AB0Object4;
-struct Battle320AB0Object5;
-struct Battle320AB0Object6;
+class FieldVec4A;
 struct Battle320AB0Object7;
 struct Battle320AB0Object8;
 
@@ -28,6 +27,13 @@ public:
     virtual void update();
 
     virtual void on_hit_object();
+
+    /**
+     * @brief Hit an object: show sparks, at most every 10 ticks.
+     * @param origin Unused.
+     * @param point Position of the contact.
+     */
+    void hit_object_with_larva_crab_shot(s32 origin, s32 point);
 
     float unk510;
     u8 unk514[0xC];
@@ -53,6 +59,14 @@ public:
 
     virtual void update_special_attack_1();
 
+    void* shoot_larva_crab_shot(Battle320AB0Object4* files, FieldVec4A* position, FieldVec4A* rotation, Battle320AB0Object7* velocity, Battle320AB0Object8* handle, float duration);
+
+    /**
+     * @brief Run the special attack: hop back.
+     * @param unused Unused.
+     */
+    void update_larva_crab_special_attack_1(s32 unused);
+
     s32 variant;
     s32 volley_count;
     s32 right_billboard_node;
@@ -63,7 +77,5 @@ public:
     float ring_phase;
     u8 unk2fbc[0x4];
 };
-
-void* shoot_larva_crab_shot(BattleLarvaCrabActor* self, Battle320AB0Object4* files, Battle320AB0Object5* position, Battle320AB0Object6* rotation, Battle320AB0Object7* velocity, Battle320AB0Object8* handle, float duration);
 
 #endif

@@ -45,6 +45,19 @@ public:
 
     virtual u8 load(void* value0, s32 value1, s32 value2, s32 value3);
 
+    /**
+     * @brief Load the effect and let its motion stop at the end.
+     * @param model_data Model file.
+     * @param animation_data Animation file, or zero.
+     * @param shape_data Hit shape file, or zero.
+     * @param owns_shape_data Nonzero to free the shape file with the effect.
+     * @return Whether loading worked.
+     */
+    s32 load_enchant_weapon_effect(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
+
+    /** @brief Let the weapon give off more particles while its owner attacks and fewer otherwise. */
+    void update_enchant_emission();
+
     Battle2B2BA0Object* emitter;
     s32 enchant_kind;
     float emission_scale;
@@ -53,44 +66,5 @@ public:
     u8 has_ended;
     u8 unk472[0xE];
 };
-
-/**
- * @brief Let the weapon give off more particles while its owner attacks and fewer otherwise.
- * @param self Weapon effect.
- */
-void update_enchant_emission(BattleEnchantWeaponEffect* self);
-
-/**
- * @brief Create the angel that appears while the divine weapon is cast.
- * @param self Fayt.
- */
-void create_divine_weapon_angel(BattleFaytActor* self);
-
-/**
- * @brief Cancel an enchantment that was interrupted before it took hold. The element is taken away from the attacks again.
- * @param self Fayt.
- */
-void cancel_enchant_weapon(BattleFaytActor* self);
-
-/**
- * @brief End the enchantment: let its effects run out and take the element away from the attacks.
- * @param self Fayt.
- */
-void end_enchant_weapon(BattleFaytActor* self);
-
-/**
- * @brief Watch a running enchantment, and clean up once its effect has ended or the battle is over.
- * @param self Fayt.
- */
-void update_active_enchant(BattleFaytActor* self);
-
-/**
- * @brief Update the abilities that enchant the weapon.
- *
- * Three of them give the attacks an element. The fourth is the divine weapon, which also calls the angel.
- *
- * @param self Fayt.
- */
-void update_enchant_weapon(BattleFaytActor* self);
 
 #endif

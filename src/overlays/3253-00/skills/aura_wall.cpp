@@ -1,4 +1,5 @@
-#include "overlays/3253-00/skills/aura_wall.h"
+#include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -17,29 +18,24 @@
 
 /**
  * @brief Run Albel's Aura Wall. The wall stays after the motion is over, and a new battle skill ends it.
- * @param self Actor to work on.
  */
-void update_albel_aura_wall(BattleAlbelActor* self)
+void BattleAlbelActor::update_albel_aura_wall()
 {
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
     {
-        prepare_albel_skill(self);
-        self->ability_active = 1;
-        self->unkcda = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        prepare_skill();
+        ability_active = 1;
+        has_placed_object = 1;
+        set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
 
-        if (self->sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-            self->sequencer = 0;
-        }
+        release_sequencer(3);
 
-        BattleIndexedData* data = &self->ability_data[find_ability_slot(self, self->ability)];
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(data, 5));
+        BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(data, 5));
 
-        if (self->sequencer == 0)
+        if (sequencer == 0)
         {
             battle_show_debug_text(new (60, D_3E45C8) BattleDebugText, D_3E45E0);
         }
@@ -48,11 +44,11 @@ void update_albel_aura_wall(BattleAlbelActor* self)
 
         if (wall != 0)
         {
-            set_effect_actors(*wall, self->target, self);
-            set_effect_attack(*wall, 2, self->ability);
-            FieldVec4A position = self->position;
+            wall->set_actors(target, this);
+            wall->set_attack(2, ability);
+            FieldVec4A position = this->position;
             wall->position = position;
-            FieldVec4A rotation = self->rotation;
+            FieldVec4A rotation = this->rotation;
             wall->rotation = rotation;
             s32 shape_source = battle_get_indexed_entry(data, 2);
             s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(data, 3) - shape_source);
@@ -65,19 +61,19 @@ void update_albel_aura_wall(BattleAlbelActor* self)
                 if (wall->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 1), shape_data, 1) & 0xFF)
                 {
                     s32 slot;
-                    void* manager = g_battle->app->effects;
-                    slot = battle_add_effect((Battle243E90Object3*)manager, wall, 1, 2);
+                    BattleEffectManager* manager = g_battle->app->effects;
+                    slot = manager->add(wall, 1, 2);
 
                     if (slot >= 0)
                     {
-                        wall->unk290 = 2;
-                        wall->unk294 = slot;
+                        wall->pool = 2;
+                        wall->slot = slot;
                         wall->hit_interval = 10.0f;
                         has_failed = 0;
-                        add_attack_window(wall, 4, 30.0f, 300.0f);
-                        self->aura_wall.pool = 2;
-                        self->aura_wall.slot = slot;
-                        self->aura_wall.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
+                        wall->add_window(4, 30.0f, 300.0f);
+                        aura_wall.pool = 2;
+                        aura_wall.slot = slot;
+                        aura_wall.serial = manager->get_serial(2, slot);
                     }
                 }
             }
@@ -90,21 +86,21 @@ void update_albel_aura_wall(BattleAlbelActor* self)
             }
         }
 
-        self->aura_wall.object = wall;
+        aura_wall.object = wall;
 
         if (wall == 0)
         {
             battle_show_debug_text(new (112, D_3E45C8) BattleDebugText, D_3E4600);
         }
 
-        self->action_step++;
+        action_step++;
         break;
     }
     case 1:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            self->action_step++;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
+            action_step++;
         }
 
         break;

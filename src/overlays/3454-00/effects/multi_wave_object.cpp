@@ -1,6 +1,8 @@
 #include "overlays/3454-00/effects/multi_wave_object.h"
 #include "overlays/3454-00/outside_functions.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
+#include "overlays/3454-00/effects/change_clut_object.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_body_parts.h"
@@ -8,7 +10,7 @@
 #include "overlays/3454-00/characters/character_element3.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/shock_wave_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
 class BattleActor;
@@ -17,21 +19,9 @@ class LibTransform;
 
 struct BattleIndexedDataBlock;
 
-struct Battle39FAD0Object3;
-struct Battle39FAD0Object5;
-struct Battle39FF00Object;
 struct Battle3A0000Actors;
 struct Battle3A05E0Actors;
 struct Battle3A05E0Object17;
-class Battle3A1B60Object;
-struct Battle3A1B60Object3;
-class Battle3A1B60Object4;
-struct Battle3AA650Object;
-
-extern u8 D_3A1960[];
-extern u8 D_3A1970[];
-
-s32 func_00100B00(u32 value0, s32 value1);
 
 class Battle39FAD0Object
 {
@@ -185,8 +175,8 @@ public:
     float unk9fc;
     float unka00;
     u8 unka04[0x38];
-    Battle39FAD0Object5* unka3c;
-    Battle39FAD0Object3* unka40;
+    BattleWaveRing* unka3c;
+    BattleWave* unka40;
     u8 unka44[0x10];
     s8 unka54;
     u8 unka55[0x1];
@@ -194,36 +184,6 @@ public:
     s8 unka57;
     u8 unka58[0x1];
     s8 unka59;
-};
-
-struct Battle39FAD0Object6
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    float unk3c;
-    u8 unk40[0x4];
-    s32 unk44;
-    u8 unk48[0x8];
-    FieldVec4A unk50;
-    FieldVec4A unk60;
-    u8 unk70[0x10];
-    float unk80;
-    float unk84;
-    float unk88;
-    float unk8c;
-    u8 unk90[0x4];
-    s32 unk94;
-    u8 unk98[0x8];
-    u8 unka0[16];
-    s32 unkb0;
-    s16 unkb4;
-    s16 unkb6;
-    s32 unkb8;
-    float unkbc;
 };
 
 struct Battle39FAD0Object9
@@ -240,56 +200,6 @@ struct Battle39FAD0Object2
     u8 unk0c;
 };
 
-struct Battle39FAD0Object7
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    float unk0c;
-    float unk10;
-};
-
-struct Battle39FAD0Object3
-{
-    FieldVec4A unk00;
-    s32 unk10;
-    s8 unk14;
-    s8 unk15;
-};
-
-struct Battle39FAD0Object4
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    float unk3c;
-    u8 unk40[0x4];
-    s32 unk44;
-    u8 unk48[0x8];
-    FieldVec4A unk50;
-    FieldVec4A unk60;
-    u8 unk70[0x10];
-    float unk80;
-    float unk84;
-    float unk88;
-    float unk8c;
-    u8 unk90[0x4];
-    s32 unk94;
-};
-
-struct Battle39FAD0Object5
-{
-    u8 unk00[0x40];
-    float unk40;
-    u32 unk44;
-    u8 unk48[0x48];
-    float unk90;
-    u32 unk94;
-};
-
 struct Battle39FAD0Object8
 {
     u8 unk00[0x8];
@@ -302,7 +212,7 @@ struct Battle39FAD0Object8
  * @param hit_settings Attack that the wave carries, or null when it is only for show.
  * @return The wave model, or null when it could not be made.
  */
-void* battle_create_multi_wave(Battle39FAD0Object6* settings, s8 follows_ground, Battle39FAD0Object7* hit_settings)
+BattleMultiWaveModel* battle_create_multi_wave(BattleMultiWaveSettings* settings, s8 follows_ground, BattleWaveHitSettings* hit_settings)
 {
     Battle39FAD0Object8 file_list;
     Battle39FAD0Object9 layout;
@@ -316,16 +226,16 @@ void* battle_create_multi_wave(Battle39FAD0Object6* settings, s8 follows_ground,
     if (waves != 0)
     {
         bool is_added = 0;
-        waves->unka54 = settings->unkb0;
+        waves->unka54 = settings->segment_count;
 
-        if (allocate_waves((Battle3A16D0Object3*)waves, 1) != 0)
+        if (((BattleMultiWaveModel*)waves)->allocate_waves(1) != 0)
         {
-            s16 image_index = settings->unkb4;
+            s16 image_index = settings->texture_region;
 
-            if (settings->unkb4 >= 0)
+            if (settings->texture_region >= 0)
             {
-                s16 texture_setting = settings->unkb6;
-                waves->unk924 = (s32)g_battle->app->clut_changer->unk00->unk220;
+                s16 texture_setting = settings->texture_setting;
+                waves->unk924 = g_battle->app->effect_textures->model->texture;
                 set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
                 ((LibChunkData*)&layout)->func_00456D60((LibResourceChunkHeader*)battle_get_indexed_entry((BattleIndexedData*)&file_list, 3));
                 Battle39FAD0Object2* image_region = (Battle39FAD0Object2*)(layout.unk04 + (s16)image_index * 0x10);
@@ -342,61 +252,61 @@ void* battle_create_multi_wave(Battle39FAD0Object6* settings, s8 follows_ground,
                 }
             }
 
-            waves->func_slot20(settings->unka0);
-            float end_limit = settings->unkbc;
-            waves->unk828 = settings->unkb8;
+            waves->func_slot20(&settings->position);
+            float end_limit = settings->end_limit;
+            waves->unk828 = settings->end_mode;
             waves->unk82c = end_limit;
             waves->unka57 = follows_ground;
 
             if (hit_settings != 0)
             {
-                waves->unk9f0 = hit_settings->unk00;
-                waves->unk9f4 = hit_settings->unk04;
-                waves->unk9f8 = hit_settings->unk08;
-                waves->unk9fc = hit_settings->unk0c;
-                waves->unka00 = hit_settings->unk10;
+                waves->unk9f0 = (s32)hit_settings->attacker;
+                waves->unk9f4 = hit_settings->attack_kind;
+                waves->unk9f8 = hit_settings->attack_index;
+                waves->unk9fc = hit_settings->interval;
+                waves->unka00 = hit_settings->power;
                 waves->unka59 = 1;
             }
 
             if (waves->func_slot108() != 0)
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, waves, 0, 2);
+                s32 slot = g_battle->app->effects->add(waves, 0, 2);
 
                 if (slot >= 0)
                 {
                     waves->unk820 = 2;
                     waves->unk824 = slot;
-                    Battle39FAD0Object3* wave = waves->unka40;
+                    BattleWave* wave = waves->unka40;
                     is_added = 1;
 
                     if (wave != 0)
                     {
-                        clear_vector((LibVector4*)&wave->unk00);
-                        wave->unk00.w = 1.0f;
-                        wave->unk10 = 0;
-                        wave->unk14 = 0;
-                        wave->unk15 = 1;
+                        clear_vector((LibVector4*)&wave->center);
+                        wave->center.w = 1.0f;
+                        wave->age = 0;
+                        wave->is_running = 0;
+                        wave->is_local = 1;
                     }
 
-                    Battle39FAD0Object4* ring = (Battle39FAD0Object4*)reset_wave_ring((Battle39FE80Object2*)waves, 0);
-                    ring->unk30 = settings->unk30;
-                    ring->unk34 = settings->unk34;
-                    ring->unk38 = settings->unk38;
-                    ring->unk3c = settings->unk3c;
-                    ring->unk44 = settings->unk44;
-                    ring->unk00 = settings->unk00;
-                    ring->unk10 = settings->unk10;
-                    ring->unk80 = settings->unk80;
-                    ring->unk84 = settings->unk84;
-                    ring->unk88 = settings->unk88;
-                    ring->unk8c = settings->unk8c;
-                    ring->unk94 = settings->unk94;
-                    ring->unk50 = settings->unk50;
-                    ring->unk60 = settings->unk60;
-                    waves->unka40->unk14 = 1;
-                    Battle39FAD0Object5* ring_colors = waves->unka3c;
-                    ring_colors->unk40 = (float)(ring_colors->unk44 >> 0x18);
-                    ring_colors->unk90 = (float)(ring_colors->unk94 >> 0x18);
+                    BattleWaveRing* ring = ((BattleMultiWaveModel*)waves)->reset_wave_ring(0);
+                    ring->alpha_speed = settings->rings[0].alpha_speed;
+                    ring->alpha_acceleration = settings->rings[0].alpha_acceleration;
+                    ring->radius = settings->rings[0].radius;
+                    ring->height = settings->rings[0].height;
+                    ring->color = settings->rings[0].color;
+                    ring->velocity = settings->rings[0].velocity;
+                    ring->acceleration = settings->rings[0].acceleration;
+                    ring[1].alpha_speed = settings->rings[1].alpha_speed;
+                    ring[1].alpha_acceleration = settings->rings[1].alpha_acceleration;
+                    ring[1].radius = settings->rings[1].radius;
+                    ring[1].height = settings->rings[1].height;
+                    ring[1].color = settings->rings[1].color;
+                    ring[1].velocity = settings->rings[1].velocity;
+                    ring[1].acceleration = settings->rings[1].acceleration;
+                    waves->unka40->is_running = 1;
+                    BattleWaveRing* ring_colors = waves->unka3c;
+                    ring_colors->alpha = (float)(ring_colors->color >> 0x18);
+                    ring_colors[1].alpha = (float)(ring_colors[1].color >> 0x18);
                     waves->unka56 = 1;
                 }
             }
@@ -414,193 +324,96 @@ void* battle_create_multi_wave(Battle39FAD0Object6* settings, s8 follows_ground,
         }
     }
 
-    return waves;
+    return (BattleMultiWaveModel*)waves;
 }
-
-struct Battle39FE30Object2
-{
-    u8 unk00[0xA40];
-    s32 unka40;
-};
-
-struct Battle39FE30Object
-{
-    FieldVec4A unk00;
-    s32 unk10;
-    s8 unk14;
-    s8 unk15;
-};
 
 /**
  * @brief Clear the state of a wave so that it can be filled in.
- * @param self Effect that owns the waves.
  * @param index Wave.
  * @return The wave, or null.
  */
-void* reset_wave(Battle39FE30Object2* self, s32 index)
+BattleWave* BattleMultiWaveModel::reset_wave(s32 index)
 {
-    Battle39FE30Object* wave = (Battle39FE30Object*)(self->unka40 + (index << 5));
+    BattleWave* wave = &waves[index];
 
     if (wave != 0)
     {
-        clear_vector((LibVector4*)&wave->unk00);
-        wave->unk00.w = 1.0f;
-        wave->unk10 = 0;
-        wave->unk14 = 0;
-        wave->unk15 = 1;
+        clear_vector((LibVector4*)&wave->center);
+        wave->center.w = 1.0f;
+        wave->age = 0;
+        wave->is_running = 0;
+        wave->is_local = 1;
         return wave;
     }
 
     return 0;
 }
 
-struct Battle39FE80Object2
-{
-    u8 unk00[0xA3C];
-    s32 unka3c;
-};
-
-struct Battle39FE80Object
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    FieldVec4A unk20;
-    s32 unk30;
-    s32 unk34;
-    s32 unk38;
-    s32 unk3c;
-    s32 unk40;
-    s32 unk44;
-    u8 unk48[0x8];
-    FieldVec4A unk50;
-    FieldVec4A unk60;
-    FieldVec4A unk70;
-    s32 unk80;
-    s32 unk84;
-    s32 unk88;
-    s32 unk8c;
-    s32 unk90;
-    s32 unk94;
-};
-
 /**
  * @brief Clear a pair of wave rings so that it can be filled in.
- * @param self Effect that owns the waves.
  * @param index Wave.
  * @return The first ring of the pair, or null.
  */
-void* reset_wave_ring(Battle39FE80Object2* self, s32 index)
+BattleWaveRing* BattleMultiWaveModel::reset_wave_ring(s32 index)
 {
-    Battle39FE80Object* ring = (Battle39FE80Object*)(self->unka3c + index * 160);
+    BattleWaveRing* ring = &rings[index * 2];
 
     if (ring != 0)
     {
-        clear_vector((LibVector4*)&ring->unk00);
-        clear_vector((LibVector4*)&ring->unk10);
-        clear_vector((LibVector4*)&ring->unk20);
-        ring->unk30 = 0;
-        ring->unk34 = 0;
-        ring->unk38 = 0;
-        ring->unk3c = 0;
-        ring->unk40 = 0;
-        ring->unk44 = 0;
-        clear_vector((LibVector4*)&ring->unk50);
-        clear_vector((LibVector4*)&ring->unk60);
-        clear_vector((LibVector4*)&ring->unk70);
-        ring->unk80 = 0;
-        ring->unk84 = 0;
-        ring->unk88 = 0;
-        ring->unk8c = 0;
-        ring->unk90 = 0;
-        ring->unk94 = 0;
+        clear_vector((LibVector4*)&ring->velocity);
+        clear_vector((LibVector4*)&ring->acceleration);
+        clear_vector((LibVector4*)&ring->growth);
+        ring->alpha_speed = 0;
+        ring->alpha_acceleration = 0;
+        ring->radius = 0;
+        ring->height = 0;
+        ring->alpha = 0;
+        ring->color = 0;
+        clear_vector((LibVector4*)&ring[1].velocity);
+        clear_vector((LibVector4*)&ring[1].acceleration);
+        clear_vector((LibVector4*)&ring[1].growth);
+        ring[1].alpha_speed = 0;
+        ring[1].alpha_acceleration = 0;
+        ring[1].radius = 0;
+        ring[1].height = 0;
+        ring[1].alpha = 0;
+        ring[1].color = 0;
         return ring;
     }
 
     return 0;
 }
 
-struct Battle39FF00Object2
-{
-    u8 unk00[0xA40];
-    Battle39FF00Object* unka40;
-    u8 unka44[0xC];
-    s32 unka50;
-};
-
-struct Battle39FF00Object3
-{
-    u8 unk00;
-    u8 unk01[0x1F];
-};
-
-struct Battle39FF00Object
-{
-    u8 unk00[0x14];
-    Battle39FF00Object3 unk14[1];
-};
-
 /**
  * @brief Find a wave that is not in use.
- * @param self Effect that owns the waves.
  * @return Index of the wave, or minus one if all are running.
  */
-s32 find_free_wave(Battle39FF00Object2* self)
+s32 BattleMultiWaveModel::find_free_wave()
 {
-    Battle39FF00Object* waves = self->unka40;
-    s32 wave_count = self->unka50;
+    BattleWave* wave = waves;
 
-    if (0 < wave_count)
+    for (s32 index = 0; index < wave_count; index++, wave++)
     {
-        s32 index = 0;
-
-        do
+        if (!wave->is_running)
         {
-            if (waves->unk14[index].unk00 == 0)
-            {
-                return index;
-            }
-
-            index++;
-        } while (index < wave_count);
+            return index;
+        }
     }
 
     return -1;
 }
 
-struct Battle39FF50Object3
-{
-    u8 unk00[0xA3C];
-    struct Battle39FF50Object2* unka3c;
-    struct Battle39FF50Object* unka40;
-};
-
-struct Battle39FF50Object
-{
-    u8 unk00[0x14];
-    s8 unk14;
-    u8 unk15[0xB];
-};
-
-struct Battle39FF50Object2
-{
-    u8 unk00[0x40];
-    float unk40;
-    u32 unk44;
-    u8 unk48[8];
-};
-
 /**
  * @brief Start a wave that has been filled in.
- * @param self Effect that owns the waves.
  * @param wave Wave.
  */
-void start_wave(Battle39FF50Object3* self, s32 wave)
+void BattleMultiWaveModel::start_wave(s32 wave)
 {
-    self->unka40[wave].unk14 = 1;
+    waves[wave].is_running = 1;
     s32 ring_index = wave * 2;
-    Battle39FF50Object2* ring = &self->unka3c[ring_index];
-    ring->unk40 = (float)(ring->unk44 >> 24);
-    (ring + 1)->unk40 = (float)((ring + 1)->unk44 >> 24);
+    BattleWaveRing* ring = &rings[ring_index];
+    ring->alpha = (float)(ring->color >> 24);
+    ring[1].alpha = (float)(ring[1].color >> 24);
 }
 
 struct Battle3A0000Actor
@@ -719,11 +532,11 @@ void hit_actors_with_wave(Battle3A0000Object* self, s32 index)
         {
             Battle3A0000Actor* actor = actors->unk78[i];
 
-            if (func_0045DA90(actor->unk294, &bounds, self->unk970, self->unk9b0, self->unk9f0.unk14) & 0xFF)
+            if (collision_hits_box(actor->unk294, (const LibVector4*)&bounds, self->unk970, self->unk9b0, self->unk9f0.unk14) & 0xFF)
             {
                 *timer = hit_data->unk0c;
                 FieldVec4A hits[2];
-                s32 hit_count = func_0045DCC0(hits);
+                s32 hit_count = shape_hit_contact_points((LibVector4*)hits);
                 const FieldVec4A* center = &bounds.unk20;
                 FieldVec4A position = *center;
                 s32 nearest_hit = find_nearest_point(&position, hits, hit_count, 0);
@@ -736,43 +549,21 @@ void hit_actors_with_wave(Battle3A0000Object* self, s32 index)
     }
 }
 
-struct Battle3A0330Object3
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    FieldVec4A unk20;
-    float unk30;
-    float unk34;
-    u8 unk38[0x8];
-    float unk40;
-    u32 unk44;
-    u8 unk48[0x8];
-};
-
-struct Battle3A0330Object
-{
-    FieldVec4A unk00;
-    float unk10;
-    s8 unk14;
-    u8 unk15[0xB];
-};
-
 /**
  * @brief Replace the alpha of a packed color.
  * @param target Object with the color.
  * @param alpha New alpha.
  */
-static inline void set_alpha(Battle3A0330Object3* target, u32 alpha)
+static inline void set_alpha(BattleWaveRing* target, u32 alpha)
 {
-    target->unk44 = (alpha & 0xFF) << 24 | (target->unk44 & 0xFFFFFF);
+    target->color = (alpha & 0xFF) << 24 | (target->color & 0xFFFFFF);
 }
 
 /**
  * @brief Advance the two circles of a wave and stop the wave at its end: after a time, at a size, or once it is transparent.
- * @param self Wave model to work on.
  * @param index Wave to advance.
  */
-void advance_wave(BattleMultiWaveModel* self, s32 index)
+void BattleMultiWaveModel::advance_wave(s32 index)
 {
     float age;
     float seconds;
@@ -780,58 +571,58 @@ void advance_wave(BattleMultiWaveModel* self, s32 index)
     float outer_alpha;
     float inner_alpha;
     float end_limit;
-    Battle3A0330Object3* inner;
-    Battle3A0330Object3* outer;
-    Battle3A0330Object* wave;
+    BattleWaveRing* inner;
+    BattleWaveRing* outer;
+    BattleWave* wave;
     s32 end_mode;
-    wave = &((Battle3A0330Object*)self->waves)[index];
-    age = wave->unk10 + g_frame_ticks;
-    wave->unk10 = age;
+    wave = &waves[index];
+    age = wave->age + g_frame_ticks;
+    wave->age = age;
     index *= 2;
-    outer = &((Battle3A0330Object3*)self->rings)[index];
+    outer = &rings[index];
     seconds = 0.016666668f * age;
     seconds_squared = seconds * seconds;
-    FieldVec4A* velocity = &outer->unk10;
-    vu0_load_vf1(outer);
+    FieldVec4A* acceleration = &outer->acceleration;
+    vu0_load_vf1(&outer->velocity);
     vu0_set_vf3_vf4(seconds, seconds_squared);
-    vu0_load_vf2(velocity);
+    vu0_load_vf2(acceleration);
     vu0_mulax_xyz_acc_vf1_vf3x_maddx_xyz_vf1_vf2_vf4x();
-    outer_alpha = outer->unk40 + (outer->unk30 * seconds + outer->unk34 * seconds_squared);
-    vu0_store_grid_frame_vector(&outer->unk20);
+    outer_alpha = outer->alpha + (outer->alpha_speed * seconds + outer->alpha_acceleration * seconds_squared);
+    vu0_store_grid_frame_vector(&outer->growth);
     inner = outer + 1;
-    vu0_load_bounds_vf1_vf2(inner, &inner->unk10);
+    vu0_load_bounds_vf1_vf2(&inner->velocity, &inner->acceleration);
     vu0_mulax_xyz_acc_vf1_vf3x_maddx_xyz_vf1_vf2_vf4x();
-    inner_alpha = inner->unk40 + (inner->unk30 * seconds + inner->unk34 * seconds_squared);
-    vu0_store_grid_frame_vector(&inner->unk20);
-    end_mode = self->unk298;
-    end_limit = self->unk29c;
+    inner_alpha = inner->alpha + (inner->alpha_speed * seconds + inner->alpha_acceleration * seconds_squared);
+    vu0_store_grid_frame_vector(&inner->growth);
+    end_mode = this->end_mode;
+    end_limit = this->end_limit;
 
     switch (end_mode)
     {
     case 1:
         if (!(age < 60.0f * end_limit))
         {
-            wave->unk14 = 0;
+            wave->is_running = 0;
         }
 
         break;
     case 2:
-        if (!(outer->unk20.x < end_limit) || !(outer->unk20.y < end_limit) || !(outer->unk20.z < end_limit) || !(inner->unk20.x < end_limit) ||
-            !(inner->unk20.y < end_limit) || !(inner->unk20.z < end_limit))
+        if (!(outer->growth.x < end_limit) || !(outer->growth.y < end_limit) || !(outer->growth.z < end_limit) || !(inner->growth.x < end_limit) ||
+            !(inner->growth.y < end_limit) || !(inner->growth.z < end_limit))
         {
-            wave->unk14 = 0;
+            wave->is_running = 0;
         }
 
         break;
     case 0:
         if (outer_alpha <= end_limit && inner_alpha <= end_limit)
         {
-            wave->unk14 = 0;
+            wave->is_running = 0;
         }
 
         break;
     default:
-        wave->unk14 = 0;
+        wave->is_running = 0;
         break;
     }
 
@@ -840,9 +631,9 @@ void advance_wave(BattleMultiWaveModel* self, s32 index)
     float outer_alpha_limited = outer_alpha_low;
     outer_alpha_limited = ee_min(outer_alpha_limited, 255.0f);
     u32 alpha = (u32)outer_alpha_limited & 0xFF;
-    u32 color = outer->unk44;
+    u32 color = outer->color;
     color = (alpha & 0xFF) << 24 | (color & 0xFFFFFF);
-    outer->unk44 = color;
+    outer->color = color;
     float inner_alpha_low = inner_alpha;
     inner_alpha_low = ee_max(inner_alpha_low, 0.0f);
     float inner_alpha_limited = inner_alpha_low;
@@ -867,27 +658,6 @@ struct Battle3A05E0Timers
     Battle3A05E0Actor* unk00;
     u8 unk04[0x18];
     float unk1c[12];
-};
-
-struct Battle3A05E0Ring
-{
-    u8 unk00[0x20];
-    FieldVec4A unk20;
-    u8 unk30[0x8];
-    float unk38;
-    float unk3c;
-    u8 unk40[0x4];
-    u32 unk44;
-    u8 unk48[0x8];
-};
-
-struct Battle3A05E0Entry
-{
-    FieldVec4A unk00;
-    u8 unk10[0x4];
-    u8 unk14;
-    u8 unk15;
-    u8 unk16[0xA];
 };
 
 struct Battle3A05E0Object17Bits797
@@ -925,8 +695,8 @@ struct Battle3A05E0Object17
     u8 unk948;
     u8 unk949[0xA7];
     Battle3A05E0Timers unk9f0;
-    Battle3A05E0Ring* unka3c;
-    Battle3A05E0Entry* unka40;
+    BattleWaveRing* unka3c;
+    BattleWave* unka40;
     float* unka44;
     float* unka48;
     FieldVec4A* unka4c;
@@ -959,10 +729,10 @@ static inline void set_vector(FieldVec4A* out, float x, float y, float z, float 
  * @param out Receives the extent.
  * @param ring The ring.
  */
-static inline void set_size(FieldVec4A* out, const Battle3A05E0Ring* ring)
+static inline void set_size(FieldVec4A* out, const BattleWaveRing* ring)
 {
-    float radius = ring->unk38;
-    float height = ring->unk3c;
+    float radius = ring->radius;
+    float height = ring->height;
     out->z = height;
     out->x = radius;
     out->y = radius;
@@ -1037,14 +807,14 @@ s32 draw_waves(Battle3A05E0Object17* self)
         {
             Battle3A05E0Actor* actor = actors->unk78[i];
 
-            if (actor == 0 || other_side != battle_get_side((BattleActor*)actor, hit_data->unk00) || battle_actor_is_down((BattleActor*)actor) ||
+            if (actor == 0 || other_side != battle_get_side((BattleActor*)actor, hit_data->unk00) || ((BattleActor*)actor)->is_down() ||
                 is_out_of_battle((const BattleObjectB84*)actor))
             {
                 timer++;
             }
             else
             {
-                *timer -= D_1B6688;
+                *timer -= g_frame_ticks;
 
                 if (*timer <= 0.0f)
                 {
@@ -1059,26 +829,26 @@ s32 draw_waves(Battle3A05E0Object17* self)
     s32 vertex_count = self->unka54 * 2 + 2;
     s32 entry_count = self->unka50;
     s32 running_count = 0;
-    Battle3A05E0Entry* entry = self->unka40;
+    BattleWave* entry = self->unka40;
 
     for (s32 i = 0; i < entry_count; i++, entry++)
     {
-        if (entry->unk14 != 0)
+        if (entry->is_running)
         {
             running_count++;
-            advance_wave((BattleMultiWaveModel*)self, i);
+            ((BattleMultiWaveModel*)self)->advance_wave(i);
             s32 index = i * 2;
-            Battle3A05E0Ring* inner = &self->unka3c[index];
-            Battle3A05E0Ring* outer = inner + 1;
-            u32 inner_color = inner->unk44;
-            u32 outer_color = outer->unk44;
+            BattleWaveRing* inner = &self->unka3c[index];
+            BattleWaveRing* outer = inner + 1;
+            u32 inner_color = inner->color;
+            u32 outer_color = outer->color;
             FieldVec4A inner_size;
             set_size(&inner_size, inner);
             FieldVec4A outer_size;
             set_size(&outer_size, outer);
-            vu0_load_vf1(&entry->unk00);
+            vu0_load_vf1(&entry->center);
 
-            if (!entry->unk15)
+            if (!entry->is_local)
             {
                 vu0_sub_xyz_vf1_vf1_vf24();
             }
@@ -1086,7 +856,7 @@ s32 draw_waves(Battle3A05E0Object17* self)
             FieldVec4A center;
             vu0_store_grid_frame_vector(&center);
             swap_yz(&center);
-            vu0_load_ring_frame(&inner_size, &inner->unk20, &outer_size, &outer->unk20, &center);
+            vu0_load_ring_frame(&inner_size, &inner->growth, &outer_size, &outer->growth, &center);
             u32 colors[4] = {inner_color, outer_color, inner_color, outer_color};
             s32 vertex_index = 0;
             s32 last_vertex_pair = vertex_count - 2;
@@ -1343,8 +1113,6 @@ s32 draw_waves(Battle3A05E0Object17* self)
 // TODO: the listed objects made in this file only match with an inline depth of 6; I haven't worked out what the original did.
 #pragma inline_depth(6)
 
-struct Battle3AA650Object;
-
 class Battle3A1210Object3
 {
 public:
@@ -1415,7 +1183,7 @@ void BattleMultiWaveModel::update()
     {
         if (!has_missing_bits(g_battle->status->pause_flags, self->unk834))
         {
-            func_0039B180((Battle39B180Object2*)self);
+            ((BattleBufferedModel*)self)->BattleBufferedModel::update();
             s32 running_count = draw_waves((Battle3A05E0Object17*)self);
 
             if (self->unka55 != 0)
@@ -1433,7 +1201,7 @@ void BattleMultiWaveModel::update()
 
                 float time_offset = self->unk934;
                 float seconds = self->unk930;
-                seconds = 0.016666668f * (D_1B6688 + (seconds + time_offset));
+                seconds = 0.016666668f * (g_frame_ticks + (seconds + time_offset));
                 vu0_load_scaled_pair(self->unk950, self->unk960, seconds, seconds * seconds);
                 vu0_mulaw_xyz_acc_vf1_one_maddax_xyz_acc_vf2_vf4x_maddx_xyz_vf1_vf3_vf5x();
                 vu0_store_grid_frame_vector(&angles);
@@ -1451,10 +1219,10 @@ void BattleMultiWaveModel::update()
 
                 if (self->unka59 != 0)
                 {
-                    self->unka04 = func_0045DAC0(self, self->unk970, self->unk9b0);
+                    self->unka04 = shape_transform_matrices((LibTransform*)self, (LibMatrix44Value*)self->unk970, (LibMatrix44Value*)self->unk9b0);
                 }
 
-                self->unk930 += D_1B6688;
+                self->unk930 += g_frame_ticks;
             }
 
             if (self->unka56 != 0 && running_count == 0)
@@ -1554,7 +1322,7 @@ struct Battle3A1420Object2
     float unk00;
 };
 
-s32 BattleMultiWaveModel::owner_slot08()
+bool BattleMultiWaveModel::owner_slot08()
 {
     Battle3A1420Object* self = (Battle3A1420Object*)this;
     FieldVec4A vector;
@@ -1567,7 +1335,7 @@ s32 BattleMultiWaveModel::owner_slot08()
         self->unk590 = 4;
     }
 
-    if (func_004D6380(self, self->unk83c) == 0)
+    if (((LibModelBase*)self)->LibModelBase::set_resource((LibResourceBuffer*)self->unk83c) == 0)
     {
         return 0;
     }
@@ -1588,14 +1356,14 @@ s32 BattleMultiWaveModel::owner_slot08()
 
     state2 *= self->unka50;
 
-    if (func_00455EB0(state3, 2, state2, 2, 8) == 0)
+    if ((u8)((LibDrawBuffer*)state3)->allocate_storage(2, state2, 2, 8) == 0)
     {
         return 0;
     }
 
     void* value924 = (void*)self->unk924;
 
-    if (value924 != 0 && func_00455040(state3, value924) < 0)
+    if (value924 != 0 && lib_draw_buffer_add_texture((LibDrawBuffer*)state3, (const LibImageResource*)value924) < 0)
     {
         return 0;
     }
@@ -1609,7 +1377,7 @@ s32 BattleMultiWaveModel::owner_slot08()
     {
         clear_vector((LibVector4*)&vector);
         vector2 = self->unk910;
-        func_004CEE30(&vector, &vector2, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&vector, (const LibVector4*)&vector2, 0.0f);
 
         if (self->unka55 == 0)
         {
@@ -1617,7 +1385,7 @@ s32 BattleMultiWaveModel::owner_slot08()
 
             if (self->unka59 != 0)
             {
-                self->unka04 = func_0045DAC0(self, self->unk970, self->unk9b0);
+                self->unka04 = shape_transform_matrices((LibTransform*)self, (LibMatrix44Value*)self->unk970, (LibMatrix44Value*)self->unk9b0);
             }
         }
         else
@@ -1632,7 +1400,7 @@ s32 BattleMultiWaveModel::owner_slot08()
 
     if (self->unka57 != 0)
     {
-        self->unka4c = func_00142F10(func_00100B00(640, 0), D_1F5DD0, 0, 0x10, 0x27);
+        self->unka4c = func_00142F10((s32)operator new[](640, 0), D_1F5DD0, 0, 0x10, 0x27);
 
         if (self->unka4c == 0)
         {
@@ -1661,50 +1429,30 @@ s32 BattleMultiWaveModel::owner_slot08()
     return 1;
 }
 
-struct Battle3A16D0Object
-{
-    u8 unk00[0x14];
-    s8 unk14;
-    u8 unk15[0xB];
-};
-
-struct Battle3A16D0Object3
-{
-    u8 unk00[0xA3C];
-    void* unka3c;
-    Battle3A16D0Object* unka40;
-    float* unka44;
-    float* unka48;
-    u8 unka4c[0x4];
-    s32 unka50;
-    u8 unka54;
-};
-
 /**
  * @brief Reserve the waves and the circle tables they are drawn with.
- * @param self Effect that owns the waves.
  * @param wave_count Number of waves.
  * @return One if the memory could be reserved, zero otherwise.
  */
-s32 allocate_waves(Battle3A16D0Object3* self, s32 wave_count)
+s32 BattleMultiWaveModel::allocate_waves(s32 wave_count)
 {
-    self->unka50 = wave_count;
+    this->wave_count = wave_count;
     s32 ring_count = wave_count * 2;
-    self->unka3c = (void*)func_00142F10((s32) operator new[](ring_count * 0x50 + 0x10, 0), D_3A1970, 0, 0x50, ring_count);
+    rings = new (0) BattleWaveRing[ring_count];
 
-    if (self->unka3c == 0)
+    if (rings == 0)
     {
         return 0;
     }
 
-    self->unka40 = (Battle3A16D0Object*)func_00142F10((s32) operator new[](wave_count * 32 + 0x10, 0), D_3A1960, 0, 0x20, wave_count);
-    Battle3A16D0Object* entry = self->unka40;
+    waves = new (0) BattleWave[wave_count];
+    BattleWave* wave = waves;
 
-    if (entry != 0)
+    if (wave != 0)
     {
-        for (s32 i = 0; i < wave_count; i++, entry++)
+        for (s32 i = 0; i < wave_count; i++, wave++)
         {
-            entry->unk14 = 0;
+            wave->is_running = 0;
         }
     }
     else
@@ -1712,13 +1460,13 @@ s32 allocate_waves(Battle3A16D0Object3* self, s32 wave_count)
         return 0;
     }
 
-    u8 segment_count = self->unka54;
+    u8 segment_count = this->segment_count;
     s32 size = segment_count * 4;
     float* values = (float*)(s32) operator new[](size, 0);
 
     if (values != 0)
     {
-        self->unka44 = values;
+        this->sines = values;
     }
     else
     {
@@ -1729,15 +1477,15 @@ s32 allocate_waves(Battle3A16D0Object3* self, s32 wave_count)
 
     if (values != 0)
     {
-        self->unka48 = values;
+        this->cosines = values;
     }
     else
     {
         return 0;
     }
 
-    float* sines = self->unka44;
-    float* cosines = self->unka48;
+    float* sines = this->sines;
+    float* cosines = this->cosines;
 
     float step = 6.2831855f / segment_count;
     *sines = 0.0f;
@@ -1747,7 +1495,7 @@ s32 allocate_waves(Battle3A16D0Object3* self, s32 wave_count)
     for (s32 i = 1; i < (segment_count & 0xFF); i++)
     {
         FieldVec4A sine_cosine;
-        func_004CC2D0(angle, &sine_cosine);
+        lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&sine_cosine);
         sines++;
         cosines++;
         *sines = sine_cosine.w;
@@ -1756,26 +1504,6 @@ s32 allocate_waves(Battle3A16D0Object3* self, s32 wave_count)
     }
 
     return 1;
-}
-
-/**
- * @brief Return the object that was passed in.
- * @param object Any pointer.
- * @return The same pointer.
- */
-void* func_003A1960(void* object)
-{
-    return object;
-}
-
-/**
- * @brief Return the object that was passed in.
- * @param object Any pointer.
- * @return The same pointer.
- */
-void* func_003A1970(void* object)
-{
-    return object;
 }
 
 /** @brief Destroy the wave model and free its rings, waves and tables. */

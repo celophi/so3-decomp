@@ -25,6 +25,13 @@ public:
 
     virtual void begin_skill(s32 value0);
 
+    /**
+     * @brief Look for an actor near the enemy.
+     * @param search_kind Zero for one of its own side that it touches, one for an opponent within 300 units.
+     * @return The actor, or zero if there is none.
+     */
+    s32 find_actor_near_puppet_golem(s32 search_kind);
+
     s32 variant;
     BattleObjectRef<BattleGeneralAttack> attack;
     BattleObjectRef<BattleEffect> unk2fa4;
@@ -32,13 +39,5 @@ public:
     FieldVec4A attack_position;
     u8 unk2fd0[0x10];
 };
-
-/**
- * @brief Look for an actor near the enemy.
- * @param self Enemy.
- * @param search_kind Zero for one of its own side that it touches, one for an opponent within 300 units.
- * @return The actor, or zero if there is none.
- */
-s32 find_actor_near_puppet_golem(BattlePuppetGolemActor* self, s32 search_kind);
 
 #endif

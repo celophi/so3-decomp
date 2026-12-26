@@ -5,8 +5,8 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
-struct Battle334570Object4;
-struct Battle334570Object5;
+class BattleMechaflyActor;
+class FieldVec4A;
 class BattleEffect;
 class BattleGeneralAttack;
 
@@ -26,22 +26,22 @@ public:
 
     virtual void update_skill_1();
 
+    /**
+     * @brief Hit every opponent near a point.
+     *
+     * Each one can be hit again only after a delay.
+     *
+     * @param center Center of the area.
+     * @param radius Radius of the area.
+     */
+    void hit_actors_near_mechafly_point(FieldVec4A* center, float radius);
+
     s32 variant;
     BattleObjectRef<BattleGeneralAttack> attack;
     BattleObjectRef<BattleEffect> flame_effect;
     s32 sound_handle;
-    u8 hit_delays[0x38];
+    float hit_delays[1];
+    u8 unk2fbc[0x34];
 };
-
-/**
- * @brief Hit every opponent near a point.
- *
- * Each one can be hit again only after a delay.
- *
- * @param self Enemy.
- * @param center Center of the area.
- * @param radius Radius of the area.
- */
-void hit_actors_near_mechafly_point(Battle334570Object4* self, Battle334570Object5* center, float radius);
 
 #endif

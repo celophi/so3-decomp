@@ -76,7 +76,7 @@ extern s16* D_004ECCAC[];
  * @param table Table index, 1 to 10.
  * @return Slot identifier of the sound, or 0 for a bad index.
  */
-s32 func_0042EB50(ResidentSoundEmitter* emitter, s32 table)
+s32 func_0042EB50(LibTransform* emitter, s32 table)
 {
     s16* numbers;
 
@@ -96,7 +96,7 @@ s32 func_0042EB50(ResidentSoundEmitter* emitter, s32 table)
  * @param first Index of the first number to pick from; one of it and the next is picked at random.
  * @return Slot identifier of the sound.
  */
-static inline s32 lib_play_level_voice(ResidentSoundEmitter* emitter, const s16* numbers, s32 first)
+static inline s32 lib_play_level_voice(LibTransform* emitter, const s16* numbers, s32 first)
 {
     return resident_sound_bank_set_play_voice(D_001B6524, numbers[first + resident_random_below(2)], emitter, 0, 0x7F, 0);
 }
@@ -109,7 +109,7 @@ static inline s32 lib_play_level_voice(ResidentSoundEmitter* emitter, const s16*
  * @param entry Grid row, 1 to 10.
  * @return Slot identifier of the sound, or 0 when nothing plays.
  */
-s32 func_0042EBE0(ResidentSoundEmitter* emitter, s32 table, s32 entry)
+s32 func_0042EBE0(LibTransform* emitter, s32 table, s32 entry)
 {
     if (table <= 0 || table > 10)
     {
@@ -185,7 +185,7 @@ s32 func_0042EBE0(ResidentSoundEmitter* emitter, s32 table, s32 entry)
  * @param entry Number in the band and grid row, 1 to 10.
  * @return Slot identifier of the sound, or 0 when nothing plays.
  */
-s32 func_0042EF30(ResidentSoundEmitter* emitter, s32 table, s32 entry)
+s32 func_0042EF30(LibTransform* emitter, s32 table, s32 entry)
 {
     if (table <= 0 || table > 10)
     {
@@ -237,7 +237,7 @@ s32 func_0042EF30(ResidentSoundEmitter* emitter, s32 table, s32 entry)
  * @param table Table index, 1 to 10.
  * @return Slot identifier of the sound, or 0 for a bad index.
  */
-s32 func_0042F0D0(ResidentSoundEmitter* emitter, s32 table)
+s32 func_0042F0D0(LibTransform* emitter, s32 table)
 {
     s16* numbers;
 
@@ -256,7 +256,7 @@ s32 func_0042F0D0(ResidentSoundEmitter* emitter, s32 table)
  * @param table Table index, 1 to 10.
  * @return Slot identifier of the sound, or 0 for a bad index.
  */
-s32 func_0042F160(ResidentSoundEmitter* emitter, s32 table)
+s32 func_0042F160(LibTransform* emitter, s32 table)
 {
     s16* numbers;
 
@@ -282,7 +282,7 @@ s32 func_0042F160(ResidentSoundEmitter* emitter, s32 table)
  * @param owns_buffer Nonzero to free the buffer when the sound ends.
  * @return Slot identifier of the sound, or 0 without a sound bank set.
  */
-s32 func_0042F210(ResidentSoundEmitter* emitter, u8* buffer, s32 owns_buffer)
+s32 func_0042F210(LibTransform* emitter, u8* buffer, s32 owns_buffer)
 {
     if (D_001B6524 == 0)
     {
@@ -393,7 +393,7 @@ s32 func_0042F250(s32 table, s32 amount, s32 value, s32 limit, s32 count)
  * @param owns_buffer Nonzero to free the buffer when the sound ends.
  * @return Slot identifier of the sound, or 0 without a sound bank set.
  */
-s32 func_0042F3E0(ResidentSoundEmitter* emitter, u8* buffer, s32 owns_buffer)
+s32 func_0042F3E0(LibTransform* emitter, u8* buffer, s32 owns_buffer)
 {
     if (D_001B6524 == 0)
     {
@@ -467,7 +467,7 @@ s32 func_0042F420(s32 table, s32 first, s32 second, s32 random, s32 special)
  * @param voice Nonzero to allow a voice line instead of the slot's sound.
  * @return Slot identifier of the sound, or 0 when nothing plays.
  */
-s32 func_0042F550(ResidentSoundEmitter* emitter, s32 slot, s32 event, s32 voice)
+s32 func_0042F550(LibTransform* emitter, s32 slot, s32 event, s32 voice)
 {
     if (D_001B6524 == 0)
     {
@@ -884,7 +884,7 @@ s32 func_0042F550(ResidentSoundEmitter* emitter, s32 slot, s32 event, s32 voice)
  * @param slot Sound bank slot.
  * @return Slot identifier of the sound, or 0 without a sound bank set or while it loads.
  */
-s32 func_00430AA0(ResidentSoundEmitter* emitter, s32 slot)
+s32 func_00430AA0(LibTransform* emitter, s32 slot)
 {
     if (D_001B6524 == 0)
     {
@@ -908,7 +908,7 @@ s32 func_00430AA0(ResidentSoundEmitter* emitter, s32 slot)
  * @param maximum Maximum the drop is measured against.
  * @return Slot identifier of the sound, or 0 when nothing plays.
  */
-s32 func_00430B00(ResidentSoundEmitter* emitter, s32 bank, s32 current, s32 previous, s32 maximum)
+s32 func_00430B00(LibTransform* emitter, s32 bank, s32 current, s32 previous, s32 maximum)
 {
     if (D_001B6524 == 0)
     {
@@ -957,7 +957,7 @@ s32 func_00430B00(ResidentSoundEmitter* emitter, s32 bank, s32 current, s32 prev
  * @param kind Sound kind.
  * @return Slot identifier of the sound, or 0 when nothing plays.
  */
-s32 func_00430CA0(ResidentSoundEmitter* emitter, s32 bank, s32 kind)
+s32 func_00430CA0(LibTransform* emitter, s32 bank, s32 kind)
 {
     if (D_001B6524 == 0)
     {

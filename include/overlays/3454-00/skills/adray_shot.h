@@ -9,6 +9,7 @@
 #include "overlays/3454-00/battle_player_actor.h"
 
 struct Battle2F13A0Object;
+class BattleAdrayCharge;
 
 /** Battle object with vtable D_161A40 in main data. */
 class BattleAdrayShot : public BattleGeneralFlight
@@ -48,19 +49,8 @@ public:
     float spin_z;
     u8 unk53c[0x4];
 
-    union
-    {
-        s32 spin_time;
-        u8 unk540;
-        BattleFlagBits unk540_bits;
-    };
-
-    union
-    {
-        u8 unk544;
-        BattleFlagBits unk544_bits;
-    };
-
+    float spin_time;
+    BattleAdrayCharge* charge;
     s32 charge_pool;
     s32 charge_slot;
     s32 charge_serial;

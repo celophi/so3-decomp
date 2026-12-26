@@ -1,4 +1,3 @@
-#include "overlays/3253-00/skills/aiming_device.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -9,7 +8,7 @@
 #include "overlays/3253-00/characters/player_character.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/effect_global.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/aiming_device_object.h"
 #include "overlays/3253-00/skills/maria.h"
 #include "overlays/3253-00/skills/skill_checks.h"
@@ -244,29 +243,25 @@ static inline void set_origin(Battle2D9A30Object2* target, s32 kind, s32 index)
  * @brief Update Aiming Device: aim with the beam at the target until the marker of the motion, then fire one laser.
  * @param actor Maria.
  */
-void update_aiming_device_skill(BattleMariaActor* self)
+void BattleMariaActor::update_aiming_device_skill()
 {
     s32 marker;
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
     {
-        stop_maria_skill_effects(self);
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat(&self->part_set, 0);
+        stop_maria_skill_effects();
+        ability_active = 1;
+        set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
+        set_motion_repeat(&part_set, 0);
 
-        if (self->sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-            self->sequencer = 0;
-        }
+        release_sequencer(3);
 
-        BattleIndexedData* data = &self->ability_data[find_ability_slot(self, self->ability)];
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(data, 4));
+        BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(data, 4));
 
-        if (self->sequencer == 0)
+        if (sequencer == 0)
         {
             battle_show_debug_text(new (59, D_3E3CA0) BattleDebugText, D_3E3CC0);
         }
@@ -275,9 +270,9 @@ void update_aiming_device_skill(BattleMariaActor* self)
 
         if (effect != 0)
         {
-            effect->model->linked = self->model;
-            set_effect_actors(*effect, self->target, self);
-            set_effect_attack(*effect, 2, self->ability);
+            effect->model->linked = model;
+            effect->set_actors(target, this);
+            effect->set_attack(2, ability);
             bool has_failed = 1;
             effect->unk458[0] = 0;
             effect->ends_itself = 1;
@@ -286,18 +281,18 @@ void update_aiming_device_skill(BattleMariaActor* self)
 
             if (effect->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 1), 0, 0) & 0xFF)
             {
-                void* manager = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 4);
+                BattleEffectManager* manager = g_battle->app->effects;
+                s32 slot = manager->add(effect, 1, 4);
 
                 if (slot >= 0)
                 {
                     effect->set_range(3, 0);
                     has_failed = 0;
-                    effect->unk290 = 4;
-                    effect->unk294 = slot;
-                    self->ability_effect.pool = 4;
-                    self->ability_effect.slot = slot;
-                    self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
+                    effect->pool = 4;
+                    effect->slot = slot;
+                    ability_effect.pool = 4;
+                    ability_effect.slot = slot;
+                    ability_effect.serial = manager->get_serial(4, slot);
                 }
             }
 
@@ -314,64 +309,60 @@ void update_aiming_device_skill(BattleMariaActor* self)
             battle_show_debug_text(new (94, D_3E3CA0) BattleDebugText, D_3E3CE0);
         }
 
-        self->ability_effect.object = effect;
-        self->action_step++;
-        self->skill_timer = 0.0f;
+        ability_effect.object = effect;
+        action_step++;
+        skill_timer = 0.0f;
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&self->part_set) < 8.0f))
+        if (!(battle_get_part_frame(&part_set) < 8.0f))
         {
-            self->action_step++;
-            self->is_aiming = 1;
-            self->aim_flags = 1;
+            action_step++;
+            is_aiming = 1;
+            aim_flags = 1;
         }
 
         break;
     case 2:
         if (g_battle->status->phase >= 6)
         {
-            self->ability_effect.object = 0;
-            self->action_step++;
+            ability_effect.object = 0;
+            action_step++;
             return;
         }
 
-        self->is_aiming = 1;
-        self->aim_flags = 0x11;
+        is_aiming = 1;
+        aim_flags = 0x11;
 
-        if (get_motion_marker(&self->part_set, (float*)&marker))
+        if (get_motion_marker(&part_set, (float*)&marker))
         {
-            battle_actor_turn_to_actor(self, self->target, 0.0f);
-            self->action_step++;
-            create_laser_shot(self, 5, 2, 150.0f, 800.0f, 2000.0f, self->ability, &self->aim_direction);
+            turn_to_actor(target, 0.0f);
+            action_step++;
+            create_laser_shot(5, 2, 150.0f, 800.0f, 2000.0f, ability, &aim_direction);
             FieldVec4A color(0.0f, 255.0f, 255.0f, 128.0f);
-            create_muzzle_flash(self, &color);
-            self->ability_effect.object = 0;
+            create_muzzle_flash(&color);
+            ability_effect.object = 0;
         }
         else
         {
-            self->skill_timer -= g_frame_ticks;
+            skill_timer -= g_frame_ticks;
 
-            if (self->skill_timer <= 0.0f)
+            if (skill_timer <= 0.0f)
             {
-                self->skill_timer = 6.0f;
-                battle_actor_turn_to_actor(self, self->target, 0.1f);
+                skill_timer = 6.0f;
+                turn_to_actor(target, 0.1f);
             }
         }
 
         break;
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            self->ability_effect.object = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
+            ability_active = 0;
+            ability_effect.object = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (self->sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-                self->sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

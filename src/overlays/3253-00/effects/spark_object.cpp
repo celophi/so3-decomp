@@ -2,870 +2,107 @@
 #include "overlays/3253-00/characters/stack_guard.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
-#include "overlays/3454-00/battle_emitters.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_body_parts.h"
-#include "overlays/3253-00/effects/inline_methods.h"
-#include "overlays/3253-00/effects/tail_line_object.h"
+#include "overlays/3454-00/battle_spark_grid.h"
+#include "overlays/3454-00/battle_tail_line_grid.h"
 #include "overlays/3253-00/interface/battle_interface_input.h"
-#include "overlays/3253-00/interface/effect_manager.h"
-
-class Battle39C0E0Object2;
-class Battle3BE670Object2;
-class LibImageModel;
-struct Battle39C3A0Object;
-struct Battle39C420Object7;
-struct Battle3CD610Object2;
-struct Battle3CD610Object3;
-struct Battle3CF430Object3;
-struct Battle3D44C0Object2;
-struct Battle3D5280Object2;
-struct FieldArgumentStore12;
-struct WordNonzeroOwnertext_003906F0;
-
-struct Battle39B420Object
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    float unk20;
-    float unk24;
-    float unk28;
-    float unk2c;
-    FieldVec4A unk30;
-    FieldVec4A unk40;
-    FieldVec4A unk50;
-    FieldVec4A unk60;
-    FieldVec4A unk70;
-    s32 unk80;
-    s32 unk84;
-    s32 unk88;
-    float unk8c;
-    s32 unk90;
-    s32 unk94;
-    s32 unk98;
-    s32 unk9c;
-    s32 unka0;
-    s32 unka4;
-    s32 unka8;
-    s32 unkac;
-    s32 unkb0;
-    s32 unkb4;
-    s32 unkb8;
-    float unkbc;
-    float unkc0;
-    s32 unkc4;
-    s32 unkc8;
-    float unkcc;
-    s32 unkd0;
-    s32 unkd4;
-    float unkd8;
-    s32 unkdc;
-    s32 unke0;
-    s32 unke4;
-    u8 unke8[0x38];
-    s8 unk120;
-    s8 unk121;
-    s8 unk122;
-    s8 unk123;
-    s8 unk124;
-    s8 unk125;
-    s8 unk126;
-    s8 unk127;
-};
+#include "overlays/3454-00/battle_effect_manager.h"
 
 /**
  * @brief Fill in the default settings of a spark emitter.
- * @param self Emitter, not used.
- * @param settings Settings to fill.
+ * @param settings BattleSparkSettings to fill.
  */
-void set_default_spark_settings(s32 self, Battle39B420Object* settings)
+void BattleSparkEmitter::set_default_settings(void* settings)
 {
-    clear_vector((LibVector4*)&settings->unk00);
-    settings->unk88 = 0;
-    settings->unk8c = 1.0f;
-    settings->unk90 = 0;
-    settings->unk94 = 0;
-    settings->unk98 = 2;
-    settings->unk9c = 0;
-    settings->unk80 = 0;
-    settings->unka0 = 0;
-    settings->unk84 = 7;
-    clear_vector((LibVector4*)&settings->unk10);
-    settings->unka4 = 0;
-    settings->unka8 = 0;
-    settings->unkac = 0;
-    settings->unkb0 = 0;
-    clear_vector((LibVector4*)&settings->unk30);
-    clear_vector((LibVector4*)&settings->unk40);
-    settings->unkb4 = 0;
-    settings->unkb8 = 0;
-    clear_vector((LibVector4*)&settings->unk50);
-    clear_vector((LibVector4*)&settings->unk60);
-    clear_vector((LibVector4*)&settings->unk70);
-    settings->unk20 = 128.0f;
-    settings->unk24 = 128.0f;
-    settings->unk28 = 128.0f;
-    settings->unk2c = 128.0f;
-    settings->unkbc = 1.0f;
-    settings->unkc0 = 1.0f;
-    settings->unkc4 = 0;
-    settings->unkc8 = 0;
-    settings->unkd8 = -1.0f;
-    settings->unkd0 = 0;
-    settings->unkd4 = 0;
-    settings->unkcc = 1.0f;
-    settings->unkdc = 100;
-    settings->unke0 = 1;
-    settings->unke4 = 0;
-    settings->unk120 = 0;
-    settings->unk121 = 0;
-    settings->unk122 = 1;
-    settings->unk123 = 0;
-    settings->unk124 = 0;
-    settings->unk125 = 0;
-    settings->unk126 = 0;
-    settings->unk127 = 0;
+    BattleSparkSettings* spark = (BattleSparkSettings*)settings;
+    clear_vector((LibVector4*)&spark->position);
+    spark->emission_flags = 0;
+    spark->emission_rate = 1.0f;
+    spark->offscreen_emission_rate = 0.0f;
+    spark->primitive = 0;
+    spark->blend_mode = 2;
+    spark->start_radius = 0.0f;
+    spark->image_file = 0;
+    spark->image_index = 0;
+    spark->spread_axes = 7;
+    clear_vector((LibVector4*)&spark->position_range);
+    spark->start_delay = 0.0f;
+    spark->velocity_spread = 0.0f;
+    spark->end_mode = 0;
+    spark->end_limit = 0.0f;
+    clear_vector((LibVector4*)&spark->velocity);
+    clear_vector((LibVector4*)&spark->acceleration);
+    spark->alpha_speed = 0.0f;
+    spark->alpha_acceleration = 0.0f;
+    clear_vector((LibVector4*)&spark->spin_speed);
+    clear_vector((LibVector4*)&spark->spin_acceleration);
+    clear_vector((LibVector4*)&spark->spin_spread);
+    spark->color.x = 128.0f;
+    spark->color.y = 128.0f;
+    spark->color.z = 128.0f;
+    spark->color.w = 128.0f;
+    spark->width = 1.0f;
+    spark->height = 1.0f;
+    spark->size_spread = 0.0f;
+    spark->sprite_spin_speed = 0.0f;
+    spark->max_distance = -1.0f;
+    spark->trail_kind = 0;
+    spark->trail_step = 0.0f;
+    spark->point_size = 1.0f;
+    spark->spark_count = 100;
+    spark->trail_length = 1;
+    spark->gravity = 0.0f;
+    spark->has_tail_lines = 0;
+    spark->trail_shrinks = 0;
+    spark->trail_fades = 1;
+    spark->starts_with_full_trail = 0;
+    spark->animates_tiles = 0;
+    spark->scales_with_camera_distance = 0;
+    spark->flies_to_target = 0;
+    spark->effect_pause_mask = 0;
 }
 
-extern u8 D_167480[];
-extern u8 D_167544[];
-extern u8 D_167560[];
-extern u8 D_167624[];
-extern u8 D_167640[];
-extern u8 D_167704[];
-extern u8 D_167720[];
-extern u8 D_1677E4[];
-extern u8 D_167800[];
-extern u8 D_1678C4[];
-extern u8 D_1678E0[];
-extern u8 D_1679A4[];
-extern u8 D_1679C0[];
-extern u8 D_167A84[];
-
-/** Registration state an object keeps after its other data. */
-class Battle39B500Task
-{
-public:
-    Battle39B500Task()
-    {
-        unk00 = -1;
-        unk04 = -1;
-        unk08 = 0;
-        unk0c = 0.0f;
-        unk10 = -1.0f;
-        unk14 = 0;
-    }
-
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    float unk0c;
-    float unk10;
-    s8 unk14;
-    s8 unk15;
-
-    void set_range(s32 value, float value2)
-    {
-        unk08 = value;
-        unk0c = value2;
-    }
-
-    virtual ~Battle39B500Task();
-
-    virtual void func_slot0C();
-};
-
-class Battle39B500ModelBase : public LibImageModel, public Battle39B500Task
-{
-public:
-    Battle39B500ModelBase();
-
-    void set_uv_scale(float value, float value2)
-    {
-        unkb1c = value;
-        unkb18 = value2;
-    }
-
-    void set_blend(s32 value, s32 value2)
-    {
-        unkb0c = value;
-        unkb10 = value2;
-    }
-
-    virtual ~Battle39B500ModelBase();
-
-    s32 unkb0c;
-    s32 unkb10;
-    s32 unkb14;
-    float unkb18;
-    float unkb1c;
-    s32 unkb20;
-    s32 unkb24;
-    s32 unkb28;
-    float unkb2c;
-};
-
-// TODO: The constructor and clear only match when the compiler knows they don't throw; the original probably saw their
-// bodies.
-struct Battle39B500Vector : LibVector4
-{
-    Battle39B500Vector() throw();
-
-    Battle39B500Vector& operator=(const Battle39B500Vector& other)
-    {
-        *(unsigned __int128*)this = *(const unsigned __int128*)&other;
-        return *this;
-    }
-
-    void clear() throw();
-};
-
-/** Settings of the particle effect to create. */
-struct Battle39B500Settings
-{
-    Battle39B500Vector unk00;
-    Battle39B500Vector unk10;
-    Battle39B500Vector unk20;
-    Battle39B500Vector unk30;
-    Battle39B500Vector unk40;
-    FieldVec4A unk50;
-    FieldVec4A unk60;
-    FieldVec4A unk70;
-    s32 unk80;
-    s32 unk84;
-    s32 unk88;
-    float unk8c;
-    float unk90;
-    s32 unk94;
-    s32 unk98;
-    float unk9c;
-    s32 unka0;
-    float unka4;
-    float unka8;
-    s32 unkac;
-    float unkb0;
-    float unkb4;
-    float unkb8;
-    float unkbc;
-    float unkc0;
-    float unkc4;
-    float unkc8;
-    float unkcc;
-    s32 unkd0;
-    float unkd4;
-    float unkd8;
-    s32 unkdc;
-    s32 unke0;
-    float unke4;
-    u8 unke8[0x8];
-    u8 unkf0[0x30];
-    u8 unk120;
-    u8 unk121;
-    u8 unk122;
-    u8 unk123;
-    u8 unk124;
-    u8 unk125;
-    u8 unk126;
-    u8 unk127;
-};
-
-struct Battle39B500Part
-{
-    Battle39B500Part() throw();
-
-    u8 unk00[0x30];
-};
-
-class Battle39B500Model : public Battle39B500ModelBase
-{
-public:
-    Battle39B500Model()
-    {
-        unkb94 = 7;
-        unkb40.clear();
-        unkb90 = 0;
-        unkb9c = 0.0f;
-        unkb98 = 0.0f;
-        unkbb4 = -1;
-        unkbb8 = -1;
-        unkbf0 = 0;
-    }
-
-    void set_unkb9c(float value)
-    {
-        unkb9c = 60.0f * value;
-    }
-
-    virtual ~Battle39B500Model();
-
-    virtual void func_slot0C();
-
-    Battle39B500Vector unkb30;
-    Battle39B500Vector unkb40;
-    Battle39B500Vector unkb50;
-    Battle39B500Vector unkb60;
-    Battle39B500Vector unkb70;
-    Battle39B500Vector unkb80;
-    s32 unkb90;
-    s32 unkb94;
-    float unkb98;
-    float unkb9c;
-    float unkba0;
-    float unkba4;
-    float unkba8;
-    float unkbac;
-    float unkbb0;
-    s32 unkbb4;
-    s32 unkbb8;
-    u8 unkbbc[0x4];
-    Battle39B500Part unkbc0;
-    u8 unkbf0;
-    u8 unkbf1;
-};
-
-/** Particle grid with its cells and trail elements. */
-class BattleSparkGridRoot : public LibClass173A28
-{
-public:
-    BattleSparkGridRoot();
-
-    virtual ~BattleSparkGridRoot();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void resize(s32 cells, s32 columns);
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual s32 func_slotC0();
-
-    u8 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    void* unk14;
-    void* unk18;
-    void* unk1c;
-    void* unk20;
-    void* unk24;
-};
-
-class BattleSparkGridTask : public BattleSparkGridRoot, public Battle39B500Task
-{
-public:
-    BattleSparkGridTask()
-    {
-        unk44 = 0;
-    }
-
-    virtual ~BattleSparkGridTask();
-
-    s32 unk44;
-};
-
-class BattleSparkGridBase : public BattleSparkGridTask
-{
-public:
-    BattleSparkGridBase()
-    {
-        unk9c = 1.0f;
-        BattleSparkGridRoot::unk04 = 1;
-        unka3 = unka4 = unka5 = unka6 = false;
-        unka7 = 0;
-        unka8 = 0;
-    }
-
-    virtual ~BattleSparkGridBase();
-
-    void set_size(float width, float height, float half)
-    {
-        unk80 = width;
-        unk84 = half * height;
-    }
-
-    void set_unk8c(float value)
-    {
-        unk8c = 490.0f * value;
-    }
-
-    void set_shape(float width, float height, const FieldVec4A* angles, const FieldVec4A* speeds)
-    {
-        float half = 0.5f;
-        set_size(width, height, half);
-        set_rotation(angles, speeds, half);
-    }
-
-    void set_unk90(s32 value, float value2)
-    {
-        unk94 = value;
-        unk90 = value2;
-    }
-
-    void set_rotation(const FieldVec4A* angles, const FieldVec4A* speeds, float half)
-    {
-        unk50 = *angles;
-        vu0_load_vf1(speeds);
-        vu0_set_vf2(half);
-
-        if (angles->x != 0.0f || speeds->x != 0.0f)
-        {
-            unka4 = 1;
-        }
-
-        if (angles->y != 0.0f || speeds->y != 0.0f)
-        {
-            unka5 = 1;
-        }
-
-        if (angles->z != 0.0f || speeds->z != 0.0f)
-        {
-            unka6 = 1;
-        }
-
-        vu0_mulx_xyz_vf1_vf1_vf2x();
-
-        if (unka4 || unka5 || unka6)
-        {
-            unka3 = 1;
-        }
-        else
-        {
-            unka3 = 0;
-        }
-
-        vu0_store_grid_frame_vector(&unk60);
-    }
-
-    void set_unk70(const FieldVec4A* value)
-    {
-        unk70 = *value;
-
-        if (value->w != 0.0f)
-        {
-            unka7 = 1;
-        }
-        else
-        {
-            unka7 = 0;
-        }
-    }
-
-    u8 unk48[0x8];
-    FieldVec4A unk50;
-    FieldVec4A unk60;
-    FieldVec4A unk70;
-    float unk80;
-    float unk84;
-    float unk88;
-    float unk8c;
-    float unk90;
-    s32 unk94;
-    float unk98;
-    float unk9c;
-    u8 unka0;
-    u8 unka1;
-    u8 unka2;
-    bool unka3;
-    bool unka4;
-    bool unka5;
-    bool unka6;
-    bool unka7;
-    u8 unka8;
-    u8 unka9;
-    u8 unkaa;
-};
-
-class BattleSparkGrid : public BattleSparkGridBase
-{
-public:
-    BattleSparkGrid()
-    {
-    }
-
-    virtual ~BattleSparkGrid();
-};
-
-/** Particle grid with its cells and trail elements. */
-class BattleSparkTiledGridRoot : public LibClass173A28
-{
-public:
-    BattleSparkTiledGridRoot();
-
-    virtual ~BattleSparkTiledGridRoot();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void resize(s32 cells, s32 columns);
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual s32 func_slotC0();
-
-    u8 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    void* unk14;
-    void* unk18;
-    void* unk1c;
-    void* unk20;
-    void* unk24;
-};
-
-class BattleSparkTiledGridTask : public BattleSparkTiledGridRoot, public Battle39B500Task
-{
-public:
-    BattleSparkTiledGridTask()
-    {
-        unk44 = 0;
-    }
-
-    virtual ~BattleSparkTiledGridTask();
-
-    s32 unk44;
-};
-
-class BattleSparkTiledGridBase : public BattleSparkTiledGridTask
-{
-public:
-    BattleSparkTiledGridBase()
-    {
-        unk9c = 1.0f;
-        BattleSparkTiledGridRoot::unk04 = 1;
-        unka3 = unka4 = unka5 = unka6 = false;
-        unka7 = 0;
-        unka8 = 0;
-    }
-
-    virtual ~BattleSparkTiledGridBase();
-
-    void set_size(float width, float height, float half)
-    {
-        unk80 = width;
-        unk84 = half * height;
-    }
-
-    void set_unk8c(float value)
-    {
-        unk8c = 490.0f * value;
-    }
-
-    void set_shape(float width, float height, const FieldVec4A* angles, const FieldVec4A* speeds)
-    {
-        float half = 0.5f;
-        set_size(width, height, half);
-        set_rotation(angles, speeds, half);
-    }
-
-    void set_unk90(s32 value, float value2)
-    {
-        unk94 = value;
-        unk90 = value2;
-    }
-
-    void set_rotation(const FieldVec4A* angles, const FieldVec4A* speeds, float half)
-    {
-        unk50 = *angles;
-        vu0_load_vf1(speeds);
-        vu0_set_vf2(half);
-
-        if (angles->x != 0.0f || speeds->x != 0.0f)
-        {
-            unka4 = 1;
-        }
-
-        if (angles->y != 0.0f || speeds->y != 0.0f)
-        {
-            unka5 = 1;
-        }
-
-        if (angles->z != 0.0f || speeds->z != 0.0f)
-        {
-            unka6 = 1;
-        }
-
-        vu0_mulx_xyz_vf1_vf1_vf2x();
-
-        if (unka4 || unka5 || unka6)
-        {
-            unka3 = 1;
-        }
-        else
-        {
-            unka3 = 0;
-        }
-
-        vu0_store_grid_frame_vector(&unk60);
-    }
-
-    void set_unk70(const FieldVec4A* value)
-    {
-        unk70 = *value;
-
-        if (value->w != 0.0f)
-        {
-            unka7 = 1;
-        }
-        else
-        {
-            unka7 = 0;
-        }
-    }
-
-    u8 unk48[0x8];
-    FieldVec4A unk50;
-    FieldVec4A unk60;
-    FieldVec4A unk70;
-    float unk80;
-    float unk84;
-    float unk88;
-    float unk8c;
-    float unk90;
-    s32 unk94;
-    float unk98;
-    float unk9c;
-    u8 unka0;
-    u8 unka1;
-    u8 unka2;
-    bool unka3;
-    bool unka4;
-    bool unka5;
-    bool unka6;
-    bool unka7;
-    u8 unka8;
-    u8 unka9;
-    u8 unkaa;
-};
-
-class BattleSparkTiledGridMiddle : public BattleSparkTiledGridBase
-{
-public:
-    virtual ~BattleSparkTiledGridMiddle();
-};
-
-class BattleSparkTiledGrid : public BattleSparkTiledGridMiddle
-{
-public:
-    virtual ~BattleSparkTiledGrid();
-
-    u8 unkb0[0x10];
-};
-
-struct Battle39B500Object4
-{
-    Battle39B500Model* unk00;
-    BattleSparkGrid* unk04;
-    s8 unk08;
-};
-
 /**
- * @brief Create the spark model and its particle grid from the settings and add the model to the effect manager. Sparks with an image use the tiled grid.
- * @param settings Settings of the sparks.
+ * @brief Create the spark model and its grid from the settings and add the model to the effect manager. Sparks with an image use the tiled grid.
+ * @param settings BattleSparkSettings of the sparks.
  * @return One, or zero when something could not be made.
  */
 s32 BattleSparkEmitter::create_model(const void* settings)
 {
-    Battle39B500Object4* self = (Battle39B500Object4*)this;
-    Battle39B500Model* model = new (559, D_3E9DB0) Battle39B500Model;
+    const BattleSparkSettings* spark = (const BattleSparkSettings*)settings;
+    BattleSparkModel* new_model = new (559, D_3E9DB0) BattleSparkModel;
 
-    if (model != 0)
+    if (new_model != 0)
     {
-        if (((const Battle39B500Settings*)settings)->unk80 != 0)
+        if (spark->image_file != 0)
         {
-            self->unk08 = 1;
-            BattleSparkTiledGrid* made_grid = new (564, D_3E9DB0) BattleSparkTiledGrid;
+            has_animated_grid = 1;
+            BattleSparkTiledGrid* new_grid = new (564, D_3E9DB0) BattleSparkTiledGrid;
 
-            if (made_grid != 0)
+            if (new_grid != 0)
             {
-                self->unk04 = (BattleSparkGrid*)made_grid;
+                grid = new_grid;
             }
             else
             {
-                delete model;
-                func_0013DAA0(0);
+                delete new_model;
+                FlushCache(0);
                 return 0;
             }
         }
         else
         {
-            BattleSparkGrid* made_grid = new (576, D_3E9DB0) BattleSparkGrid;
+            BattleSparkGrid* new_grid = new (576, D_3E9DB0) BattleSparkGrid;
 
-            if (made_grid != 0)
+            if (new_grid != 0)
             {
-                self->unk04 = made_grid;
+                grid = new_grid;
             }
             else
             {
-                delete model;
-                func_0013DAA0(0);
+                delete new_model;
+                FlushCache(0);
                 return 0;
             }
         }
@@ -875,759 +112,145 @@ s32 BattleSparkEmitter::create_model(const void* settings)
         return 0;
     }
 
-    BattleSparkGrid* grid = self->unk04;
-    grid->set_range(((const Battle39B500Settings*)settings)->unkac, ((const Battle39B500Settings*)settings)->unkb0);
-    grid->set_shape(((const Battle39B500Settings*)settings)->unkb4, ((const Battle39B500Settings*)settings)->unkb8,
-                    &((const Battle39B500Settings*)settings)->unk50, &((const Battle39B500Settings*)settings)->unk60);
-    grid->set_unk70(&((const Battle39B500Settings*)settings)->unk70);
-    grid->set_unk8c(((const Battle39B500Settings*)settings)->unke4);
-    grid->unk88 = ((const Battle39B500Settings*)settings)->unkd8;
-    grid->set_unk90(((const Battle39B500Settings*)settings)->unkd0, ((const Battle39B500Settings*)settings)->unkd4);
-    grid->unk98 = ((const Battle39B500Settings*)settings)->unkcc;
-    grid->unka0 = ((const Battle39B500Settings*)settings)->unk121;
-    grid->unka1 = ((const Battle39B500Settings*)settings)->unk122;
-    grid->unka2 = ((const Battle39B500Settings*)settings)->unk123;
-    grid->unka8 = ((const Battle39B500Settings*)settings)->unk124;
-    grid->unka9 = ((const Battle39B500Settings*)settings)->unk125;
-    grid->resize(((const Battle39B500Settings*)settings)->unkdc, ((const Battle39B500Settings*)settings)->unke0);
-    grid->unkaa = ((const Battle39B500Settings*)settings)->unk126;
-    grid->Battle39B500Task::unk14 = ((const Battle39B500Settings*)settings)->unk127;
+    BattleSparkGrid* sparks = (BattleSparkGrid*)grid;
+    sparks->set_range(spark->end_mode, spark->end_limit);
+    sparks->set_motion(spark->alpha_speed, spark->alpha_acceleration, &spark->spin_speed, &spark->spin_acceleration);
+    sparks->set_spin_spread(&spark->spin_spread);
+    sparks->set_gravity(spark->gravity);
+    sparks->max_distance = spark->max_distance;
+    sparks->set_trail(spark->trail_kind, spark->trail_step);
+    sparks->point_size = spark->point_size;
+    sparks->trail_shrinks = spark->trail_shrinks;
+    sparks->trail_fades = spark->trail_fades;
+    sparks->starts_with_full_trail = spark->starts_with_full_trail;
+    sparks->animates_tiles = spark->animates_tiles;
+    sparks->scales_with_camera_distance = spark->scales_with_camera_distance;
+    sparks->resize(spark->spark_count, spark->trail_length);
+    sparks->flies_to_target = spark->flies_to_target;
+    sparks->effect_pause_mask = spark->effect_pause_mask;
     s32 slot = -1;
 
-    if (grid->func_slotC0())
+    if (sparks->has_cells())
     {
-        model->set_translation_vector(&((const Battle39B500Settings*)settings)->unk00);
-        model->unkb14 = ((const Battle39B500Settings*)settings)->unk88;
-        model->set_uv_scale(((const Battle39B500Settings*)settings)->unk8c, ((const Battle39B500Settings*)settings)->unk90);
-        model->unkb24 = ((const Battle39B500Settings*)settings)->unk94;
-        model->unkb28 = ((const Battle39B500Settings*)settings)->unk98;
-        model->unkb2c = ((const Battle39B500Settings*)settings)->unk9c;
-        model->set_blend(((const Battle39B500Settings*)settings)->unk80, ((const Battle39B500Settings*)settings)->unka0);
-        model->unkb94 = ((const Battle39B500Settings*)settings)->unk84;
-        model->unkb40 = ((const Battle39B500Settings*)settings)->unk10;
-        set_spark_velocity((Battle39C3A0Object*)model, (FieldVec4A*)&((const Battle39B500Settings*)settings)->unk30,
-                           (void*)&((const Battle39B500Settings*)settings)->unk40, 0);
-        model->unkb70 = ((const Battle39B500Settings*)settings)->unk20;
+        new_model->set_translation_vector((const LibVector4*)&spark->position);
+        new_model->emission_flags = spark->emission_flags;
+        new_model->set_emission_rate(spark->emission_rate, spark->offscreen_emission_rate);
+        new_model->primitive = spark->primitive;
+        new_model->blend_mode = spark->blend_mode;
+        new_model->start_radius = spark->start_radius;
+        new_model->set_image_source(spark->image_file, spark->image_index);
+        new_model->spread_axes = spark->spread_axes;
+        new_model->position_range = spark->position_range;
+        new_model->set_motion(&spark->velocity, &spark->acceleration, 0);
+        new_model->color = spark->color;
         float frames_per_second = 60.0f;
-        model->unkb9c = frames_per_second * -((const Battle39B500Settings*)settings)->unka4;
-        model->unkb98 = ((const Battle39B500Settings*)settings)->unka8;
-        model->unkbf0 = ((const Battle39B500Settings*)settings)->unk120;
-        model->unkbf1 = ((const Battle39B500Settings*)settings)->unk126;
+        new_model->start_age = frames_per_second * -spark->start_delay;
+        new_model->velocity_spread = spark->velocity_spread;
+        new_model->has_tail_lines = spark->has_tail_lines;
+        new_model->flies_to_target = spark->flies_to_target;
 
-        if (((const Battle39B500Settings*)settings)->unk120 != 0)
+        if (spark->has_tail_lines != 0)
         {
-            memcpy(&model->unkbc0, ((const Battle39B500Settings*)settings)->unkf0, 0x30);
+            memcpy(&new_model->tail_line, &spark->tail_line, sizeof(BattleSparkTailSettings));
         }
 
-        model->set_scale(((const Battle39B500Settings*)settings)->unkbc, ((const Battle39B500Settings*)settings)->unkc0,
-                         ((const Battle39B500Settings*)settings)->unkc4);
-        model->unkbac = ((const Battle39B500Settings*)settings)->unkc8;
-        slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, model, 0, 3);
+        new_model->set_scale(spark->width, spark->height, spark->size_spread);
+        new_model->sprite_spin_speed = spark->sprite_spin_speed;
+        slot = g_battle->app->effects->add(new_model, 0, 3);
     }
 
     if (slot >= 0)
     {
-        func_00466A40(model, grid);
-        model->Battle39B500Task::unk00 = 3;
-        model->Battle39B500Task::unk04 = slot;
-        model->func_slot0C();
-        self->unk00 = model;
+        func_00466A40(new_model, sparks);
+        new_model->pool = 3;
+        new_model->slot = slot;
+        new_model->set_up_drawing();
+        model = new_model;
     }
     else
     {
-        delete model;
-        delete grid;
-        self->unk04 = 0;
-        func_0013DAA0(0);
+        delete new_model;
+        delete sparks;
+        grid = 0;
+        FlushCache(0);
         return 0;
     }
 
     return 1;
 }
 
-struct Battle39BC80Object
+/** @brief Destroy a spark emitter and release its model and its grid. */
+BattleSparkEmitter::~BattleSparkEmitter()
 {
-    s32 unk00;
-    u8 unk04[0x3C];
-    s32 unk40;
-};
-
-/**
- * @brief Destroy the base part of a spark grid.
- * @param self Grid part to destroy.
- * @param flags Positive to also free the memory.
- * @return The grid part.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_003954D0(Battle39BC80Object* self, s16 flags)
-{
-    if (self != 0)
+    if (model != 0)
     {
-        self->unk00 = (s32)D_167560;
-        self->unk40 = (s32)D_167624;
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_167640;
-            self->unk40 = (s32)D_167704;
-            func_003CFFB0((Battle3D44C0Object2*)self, 0);
-        }
-
-        if (flags > 0)
-        {
-            func_00446630(self);
-        }
+        lib_image_model_release(model);
+        ((BattleSparkModel*)model)->release();
     }
 
-    return self;
-}
-
-struct Battle39BD10Object
-{
-    s32 unk00;
-    u8 unk04[0x3C];
-    s32 unk40;
-};
-
-/**
- * @brief Destroy the task part of a spark grid.
- * @param self Grid part to destroy.
- * @param flags Positive to also free the memory.
- * @return The grid part.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_00395560(Battle39BD10Object* self, s16 flags)
-{
-    if (self != 0)
+    if (has_animated_grid != 0)
     {
-        self->unk00 = (s32)D_167640;
-        self->unk40 = (s32)D_167704;
-        func_003CFFB0((Battle3D44C0Object2*)self, 0);
-
-        if (flags > 0)
-        {
-            func_00446630(self);
-        }
+        delete (BattleSparkTiledGrid*)grid;
+        grid = 0;
+    }
+    else
+    {
+        delete (BattleSparkGrid*)grid;
+        grid = 0;
     }
 
-    return self;
+    FlushCache(0);
 }
 
-struct Battle39BD80Object
+#pragma push
+#pragma auto_inline on
+/** @brief Construct a spark emitter without a model. */
+BattleSparkEmitter::BattleSparkEmitter()
 {
-    s32 unk00;
-    u8 unk04[0x3C];
-    s32 unk40;
-};
+}
+#pragma pop
 
 /**
- * @brief Destroy the middle part of a tiled spark grid.
- * @param self Grid part to destroy.
- * @param flags Positive to also free the memory.
- * @return The grid part.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_003955D0(Battle39BD80Object* self, s16 flags)
-{
-    if (self != 0)
-    {
-        self->unk00 = (s32)D_167800;
-        self->unk40 = (s32)D_1678C4;
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_1678E0;
-            self->unk40 = (s32)D_1679A4;
-
-            if (self != 0)
-            {
-                self->unk00 = (s32)D_1679C0;
-                self->unk40 = (s32)D_167A84;
-                func_003D0D80((Battle3D5280Object2*)self, 0);
-            }
-        }
-
-        if (flags > 0)
-        {
-            func_00446630(self);
-        }
-    }
-
-    return self;
-}
-
-struct Battle39BE30Object
-{
-    s32 unk00;
-    u8 unk04[0x3C];
-    s32 unk40;
-};
-
-/**
- * @brief Destroy the base part of a tiled spark grid.
- * @param self Grid part to destroy.
- * @param flags Positive to also free the memory.
- * @return The grid part.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_00395680(Battle39BE30Object* self, s16 flags)
-{
-    if (self != 0)
-    {
-        self->unk00 = (s32)D_1678E0;
-        self->unk40 = (s32)D_1679A4;
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_1679C0;
-            self->unk40 = (s32)D_167A84;
-            func_003D0D80((Battle3D5280Object2*)self, 0);
-        }
-
-        if (flags > 0)
-        {
-            func_00446630(self);
-        }
-    }
-
-    return self;
-}
-
-struct Battle39BEC0Object
-{
-    s32 unk00;
-    u8 unk04[0x3C];
-    s32 unk40;
-};
-
-/**
- * @brief Destroy the task part of a tiled spark grid.
- * @param self Grid part to destroy.
- * @param flags Positive to also free the memory.
- * @return The grid part.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_00395710(Battle39BEC0Object* self, s16 flags)
-{
-    if (self != 0)
-    {
-        self->unk00 = (s32)D_1679C0;
-        self->unk40 = (s32)D_167A84;
-        func_003D0D80((Battle3D5280Object2*)self, 0);
-
-        if (flags > 0)
-        {
-            func_00446630(self);
-        }
-    }
-
-    return self;
-}
-
-struct Battle39BF30Object
-{
-    s32 unk00;
-    u8 unk04[0x3C];
-    s32 unk40;
-};
-
-/**
- * @brief Destroy a spark grid.
- * @param self Grid to destroy.
- * @param flags Positive to also free the memory.
- * @return The grid.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_00395780(Battle39BF30Object* self, s16 flags)
-{
-    if (self != 0)
-    {
-        self->unk00 = (s32)D_167480;
-        self->unk40 = (s32)D_167544;
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_167560;
-            self->unk40 = (s32)D_167624;
-
-            if (self != 0)
-            {
-                self->unk00 = (s32)D_167640;
-                self->unk40 = (s32)D_167704;
-                func_003CFFB0((Battle3D44C0Object2*)self, 0);
-            }
-        }
-
-        if (flags > 0)
-        {
-            func_00446630(self);
-        }
-    }
-
-    return self;
-}
-
-/**
- * @brief Keep a scale of the class's own.
- * @param x Scale along X.
- * @param y Scale along Y.
- * @param z Scale along Z.
- */
-void BattleSparkModel::set_scale(float x, float y, float z)
-{
-    unkba0 = x;
-    unkba4 = y;
-    unkba8 = z;
-}
-
-/**
- * @brief Test whether the cells of a spark grid could be allocated.
- * @return Nonzero when the grid has cells.
- */
-s32 BattleSparkGridRoot::func_slotC0()
-{
-    WordNonzeroOwnertext_003906F0* self = (WordNonzeroOwnertext_003906F0*)this;
-    return self->unk14 != 0;
-}
-
-/** @brief Destroy the model. */
-BattleSparkModel::~BattleSparkModel()
-{
-}
-
-/**
- * @brief Return the value that was passed in.
- * @param value Any pointer.
- * @return The same pointer.
- */
-void* func_00395920(void* value)
-{
-    return value;
-}
-
-struct Battle39C0E0Object3
-{
-    s32 unk00;
-    Battle39C0E0Object2* unk04;
-    u8 unk08;
-    u8 unk09[0x3];
-    s32 unk0c;
-};
-
-struct Battle39C0E0ObjectBase
-{
-    u8 unk00[0x18];
-};
-
-class Battle39C0E0Object : public Battle39C0E0ObjectBase
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-};
-
-class Battle39C0E0Object2
-{
-public:
-    virtual void func_slot08(s32 value0);
-};
-
-/**
- * @brief Delete the sparks and their model.
- * @param self Spark effect to work on.
- * @param flags Above zero to free the memory too.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_00395930(Battle39C0E0Object3* self, s16 flags)
-{
-    if (self != 0)
-    {
-        self->unk0c = (s32)D_16E590;
-        void* state = (void*)self->unk00;
-
-        if (state != 0)
-        {
-            lib_image_model_release((LibImageModel*)state);
-            ((Battle39C0E0Object*)(self->unk00 + 0xAF0))->func_slot0C();
-        }
-
-        if (self->unk08 != 0)
-        {
-            Battle39C0E0Object2* target = self->unk04;
-
-            if (target != 0)
-            {
-                target->func_slot08(1);
-            }
-
-            self->unk04 = 0;
-        }
-        else
-        {
-            Battle39C0E0Object2* target2 = self->unk04;
-
-            if (target2 != 0)
-            {
-                target2->func_slot08(1);
-            }
-
-            self->unk04 = 0;
-        }
-
-        FlushCache(0);
-
-        if (self != 0)
-        {
-            self->unk0c = (s32)D_15EDA0;
-        }
-
-        if (flags > 0)
-        {
-            operator delete(self);
-        }
-    }
-
-    return self;
-}
-
-struct Battle39C1D0Object
-{
-    s32 unk00;
-    u8 unk04[0x3C];
-    s32 unk40;
-};
-
-/**
- * @brief Destroy a tiled spark grid.
- * @param self Grid to destroy.
- * @param flags Positive to also free the memory.
- * @return The grid.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_00395A20(Battle39C1D0Object* self, s16 flags)
-{
-    if (self != 0)
-    {
-        self->unk00 = (s32)D_167720;
-        self->unk40 = (s32)D_1677E4;
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_167800;
-            self->unk40 = (s32)D_1678C4;
-
-            if (self != 0)
-            {
-                self->unk00 = (s32)D_1678E0;
-                self->unk40 = (s32)D_1679A4;
-
-                if (self != 0)
-                {
-                    self->unk00 = (s32)D_1679C0;
-                    self->unk40 = (s32)D_167A84;
-                    func_003D0D80((Battle3D5280Object2*)self, 0);
-                }
-            }
-        }
-
-        if (flags > 0)
-        {
-            func_00446630(self);
-        }
-    }
-
-    return self;
-}
-
-/**
- * @brief Create the spark part of an effect without a model.
- * @param self Spark effect to work on.
- */
-void* func_00395AE0(FieldArgumentStore12* self)
-{
-    self->unk0c = D_15EDA0;
-    self->unk00 = 0;
-    self->unk04 = 0;
-    self->unk08 = 0;
-    self->unk0c = D_16E590;
-    return self;
-}
-
-/** @brief End the tail line of the spark, if it has one. */
-inline BattlePoolCell3D64E0::~BattlePoolCell3D64E0()
-{
-    if (unkc8 >= 0)
-    {
-        BattleData_18_c0* tail_lines = g_battle->app->tail_lines;
-        BattlePoolRecord39C2C0* line = (BattlePoolRecord39C2C0*)(((BattleData_18_c0_4*)*(s32*)&tail_lines->unk04)->unk14 + (unkc8 << 7));
-        line->unk7c = 1;
-        line->unk78 = 0;
-        unkc8 = -1;
-    }
-}
-
-struct Battle39C3A0Object
-{
-    u8 unk00[0xA80];
-    Battle3CD610Object2* unka80;
-    u8 unka84[0x88];
-    s32 unkb0c;
-    u8 unkb10[0x40];
-    FieldVec4A unkb50;
-    u8 unkb60[56];
-    float unkb98;
-};
-
-/**
- * @brief Set the motion of new sparks.
- * @param self Spark effect to work on.
- * @param velocity Starting speed.
- * @param acceleration Change of the speed.
+ * @brief Set how new sparks move.
+ * @param new_velocity Velocity at the start.
+ * @param new_acceleration Change of the velocity.
  * @param applies_to_all Nonzero to change the sparks that are alive too.
- * TODO: My guess is that the vectors are speed and acceleration, because the second one is halved.
  */
-void set_spark_velocity(Battle39C3A0Object* self, FieldVec4A* velocity, void* acceleration, s32 applies_to_all)
+void BattleSparkModel::set_motion(const FieldVec4A* new_velocity, const FieldVec4A* new_acceleration, s32 applies_to_all)
 {
-    self->unkb50 = *velocity;
-    vu0_scale_xyz(self->unkb60, acceleration, 0.5f);
+    velocity = *new_velocity;
+    vu0_scale_xyz(&half_acceleration, new_acceleration, 0.5f);
 
     if (applies_to_all != 0)
     {
-        if (self->unkb0c != 0)
+        if (image_file != 0)
         {
-            set_tiled_spark_motion(self->unka80, (s32)velocity, (Battle3CD610Object3*)acceleration, self->unkb98);
+            ((BattleSparkTiledGrid*)reference)->change_velocity(new_velocity, new_acceleration, velocity_spread);
         }
         else
         {
-            set_spark_motion(self->unka80, (s32)velocity, (Battle3CF430Object3*)acceleration, self->unkb98);
+            ((BattleSparkGrid*)reference)->change_velocity(new_velocity, new_acceleration, velocity_spread);
         }
     }
 }
-
-struct Battle39C420Object5
-{
-    u8 unk00[0x20];
-    u8 unk20[2656];
-    Battle39C420Object7* unka80;
-    u8 unka84[0x88];
-    s32 unkb0c;
-    u8 unkb10[0x4];
-    s32 unkb14;
-    float unkb18;
-    float unkb1c;
-    float unkb20;
-    u8 unkb24[0x8];
-    float unkb2c;
-    FieldVec4A unkb30;
-    FieldVec4A unkb40;
-    FieldVec4A unkb50;
-    FieldVec4A unkb60;
-    FieldVec4A unkb70;
-    FieldVec4A unkb80;
-    s32 unkb90;
-    s32 unkb94;
-    float unkb98;
-    float unkb9c;
-    float unkba0;
-    float unkba4;
-    float unkba8;
-    float unkbac;
-    s32 unkbb0;
-    s32 unkbb4;
-    s32 unkbb8;
-    u8 unkbbc[0x4];
-    FieldVec4A unkbc0;
-    u8 unkbd0[0x20];
-    u8 unkbf0;
-    u8 unkbf1;
-};
-
-struct Battle39C420Object7
-{
-    u8 unk00[0xA3];
-    u8 unka3;
-};
-
-struct Battle39C420Object
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    float unk20;
-    float unk24;
-    s32 unk28;
-    u8 unk2c;
-    u8 unk2d;
-    u8 unk2e;
-};
-
-struct Battle39C420Object6
-{
-    u8 unk00[0x20];
-    FieldVec4A unk20;
-    float unk30;
-    s32 unk34;
-    u8 unk38[0x8];
-    s32 unk40;
-    u8 unk44[0xC];
-    FieldVec4A unk50;
-    u8 unk60[16];
-    u8 unk70[16];
-    FieldVec4A unk80;
-    FieldVec4A unk90;
-    FieldVec4A unka0;
-    s32 unkb0;
-    s32 unkb4;
-    float unkb8;
-    float unkbc;
-    float unkc0;
-    float unkc4;
-    s32 unkc8;
-    s32 unkcc;
-    s32 unkd0;
-    s32 unkd4;
-    s8 unkd8;
-    u8 unkd9[0x27];
-    FieldVec4A unk100;
-};
-
-struct Battle39C420Object4
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    float unk20;
-    float unk24;
-    s32 unk28;
-    s8 unk2c;
-    s8 unk2d;
-    u8 unk2e;
-    u8 unk2f[0x1];
-    s32 unk30;
-    s32 unk34;
-    u8 unk38[0x4];
-    float unk3c;
-    float unk40;
-    s32 unk44;
-    u8 unk48[0x8];
-    Battle39C420Object7* unk50;
-    Battle39C420Object5* unk54;
-    s32 unk58;
-    u8 unk5c[0x14];
-};
-
-/**
- * @brief Set the kind.
- * @param target The target.
- * @param kind The kind.
- */
-static inline void set_kind(Battle39C420Object6* target, s32 kind)
-{
-    target->unk40 = kind;
-}
-
-/**
- * @brief Set the rotation and clear the vector after it.
- * @param target The target.
- * @param rotation New rotation.
- */
-static inline void set_rotation(Battle39C420Object6* target, const FieldVec4A& rotation)
-{
-    target->unk90 = rotation;
-    clear_vector((LibVector4*)&target->unka0);
-}
-
-/**
- * @brief Store the vector unit result as the first color and set the second one.
- * @param target The target.
- * @param color Second color.
- */
-static inline void set_colors(Battle39C420Object6* target, const FieldVec4A& color)
-{
-    vu0_store_grid_frame_vector(target->unk70);
-    target->unk80 = color;
-}
-
-/**
- * @brief Set the size.
- * @param target The target.
- * @param width Width.
- * @param height Height.
- */
-static inline void set_size(Battle39C420Object6* target, float width, float height)
-{
-    target->unkb8 = width;
-    target->unkbc = height;
-}
-
-/**
- * @brief Set the angle and its speed.
- * @param target The target.
- * @param angle Angle.
- * @param speed Speed.
- */
-static inline void set_spin(Battle39C420Object6* target, float angle, float speed)
-{
-    target->unkc0 = angle;
-    target->unkc4 = speed;
-}
-
-/**
- * @brief Set the three texture values.
- * @param target The target.
- * @param value First value.
- * @param value2 Second value.
- * @param value3 Third value.
- */
-static inline void set_texture(Battle39C420Object6* target, s32 value, s32 value2, s32 value3)
-{
-    target->unkcc = value;
-    target->unkd0 = value2;
-    target->unkd4 = value3;
-}
-
-struct Battle39C420Object4Init : Battle39C420Object4
-{
-    Battle39C420Object4Init()
-    {
-    }
-
-    ~Battle39C420Object4Init();
-};
-
-struct Battle39C420Object4Made : Battle39C420Object4Init
-{
-    Battle39C420Object4Made()
-    {
-        unk44 = (s32)D_16BB00;
-        unk2c = 0;
-        unk2d = 0;
-        unk2e = 0;
-        unk34 = 0;
-        unk3c = 1.0f;
-        unk40 = 1.0f;
-        unk30 = 0;
-        unk44 = (s32)D_16D690;
-    }
-};
 
 /**
  * @brief Emit the sparks that are due in this frame, each with its own start, velocity, size and spin. They start in a random direction or evenly on a circle,
  * and a tail line can follow each of them.
- * @param self Spark model that emits.
  */
-void emit_sparks(Battle39C420Object5* self)
+void BattleSparkModel::emit_sparks()
 {
     float emission_rate;
     float start_radius;
-    float gravity;
+    float start_age;
     float velocity_spread;
     float spark_width;
     float spark_height;
     float size_spread;
     float spin_speed;
     float angle;
-    Battle39C420Object6* spark;
-    s32 cell_value;
+    BattleSparkCell* spark;
+    s32 cell_flags;
     FieldVec4A color;
     FieldVec4A position_range;
     FieldVec4A velocity;
@@ -1646,7 +269,7 @@ void emit_sparks(Battle39C420Object5* self)
     bool spreads_z;
     bool flies_inward;
     bool spins;
-    bool has_texture_animation;
+    bool flies_to_target;
     bool has_tail_line;
     s32 cell_index;
     s32 turns_to_direction;
@@ -1654,28 +277,28 @@ void emit_sparks(Battle39C420Object5* self)
     float offset_x;
     float offset_y;
     float offset_z;
-    start_radius = self->unkb2c;
-    s32 axis_flags = self->unkb94;
+    start_radius = this->start_radius;
+    s32 axis_flags = spread_axes;
 
-    if (self->unkb0c != 0)
+    if (image_file != 0)
     {
-        turns_to_direction = self->unka80->unka3;
+        turns_to_direction = ((BattleSparkTiledGrid*)reference)->spins;
     }
     else
     {
-        turns_to_direction = self->unka80->unka3;
+        turns_to_direction = ((BattleSparkGrid*)reference)->spins;
     }
 
-    color = self->unkb70;
-    gravity = self->unkb9c;
-    position_range = self->unkb40;
-    velocity = self->unkb50;
-    acceleration = self->unkb60;
-    velocity_spread = self->unkb98;
-    spark_width = self->unkba0;
-    spark_height = self->unkba4;
-    size_spread = self->unkba8;
-    spin_speed = self->unkbac;
+    color = this->color;
+    start_age = this->start_age;
+    position_range = this->position_range;
+    velocity = this->velocity;
+    acceleration = half_acceleration;
+    velocity_spread = this->velocity_spread;
+    spark_width = width;
+    spark_height = height;
+    size_spread = this->size_spread;
+    spin_speed = sprite_spin_speed;
     has_velocity_spread = velocity_spread != 0.0f;
     has_size_spread = size_spread != 0.0f;
     spreads_x = (axis_flags & 1) != 0;
@@ -1684,26 +307,26 @@ void emit_sparks(Battle39C420Object5* self)
     flies_inward = (axis_flags & 8) != 0;
     spins = spin_speed != 0.0f;
     angle = 0.0f;
-    Battle39C420Object* tail_line_settings = (Battle39C420Object*)&self->unkbc0;
+    const BattleSparkTailSettings* tail_settings = &this->tail_line;
     bool emits_ring = 0;
-    has_texture_animation = self->unkbf1 != 0;
-    has_tail_line = self->unkbf0 != 0;
+    flies_to_target = this->flies_to_target != 0;
+    has_tail_line = has_tail_lines != 0;
     spark = 0;
-    cell_value = 0;
-    s32 emission_flags = self->unkb14;
-    emission_rate = self->unkb1c;
+    cell_flags = 0;
+    s32 emission_flags = this->emission_flags;
+    emission_rate = this->emission_rate;
     bool uses_exact_position = 0;
 
     if (emission_flags != 0x80)
     {
-        if (emission_flags & 2 && is_off_screen((g_battle), (const FieldVec4A*)self->unk20) == 1)
+        if (emission_flags & 2 && is_off_screen(g_battle, (const FieldVec4A*)&translation) == 1)
         {
-            emission_rate = self->unkb18;
+            emission_rate = offscreen_emission_rate;
         }
 
         if (!(emission_flags & 1))
         {
-            emission_rate *= D_1B66B4;
+            emission_rate *= g_frame_ticks;
         }
 
         if (emission_flags & 0x40)
@@ -1716,9 +339,9 @@ void emit_sparks(Battle39C420Object5* self)
         emits_ring = 1;
     }
 
-    float emission_count = self->unkb20;
+    float emission_count = this->emission_count;
     float next_emission_count = emission_count + emission_rate;
-    self->unkb20 = next_emission_count;
+    this->emission_count = next_emission_count;
     s32 spark_count = (s32)next_emission_count - (s32)emission_count;
 
     if (emits_ring)
@@ -1769,7 +392,7 @@ void emit_sparks(Battle39C420Object5* self)
         }
         else
         {
-            func_004E6CF0(angle, &sine_and_cosine);
+            lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&sine_and_cosine);
             angle += angle_step;
             ring_direction.x = sine_and_cosine.z;
             ring_direction.y = 0.0f;
@@ -1790,37 +413,37 @@ void emit_sparks(Battle39C420Object5* self)
         }
         else
         {
-            start = self->unkb30;
+            start = exact_position;
         }
 
-        cell_index = func_00463EB0(self, &start, &spark, &cell_value);
+        cell_index = claim_cell((LibVector4*)&start, (LibCommonGridCell**)&spark, &cell_flags);
 
         if (spark != 0)
         {
             if (turns_to_direction != 0)
             {
                 vu0_store_grid_frame_vector(&direction);
-                angles.x = func_00133158(direction.y, direction.z);
-                angles.y = func_00133158(direction.z, direction.x);
-                angles.z = func_00133158(direction.x, direction.y);
+                angles.x = atan2f(direction.y, direction.z);
+                angles.y = atan2f(direction.z, direction.x);
+                angles.z = atan2f(direction.x, direction.y);
             }
             else
             {
                 clear_vector((LibVector4*)&angles);
             }
 
-            set_rotation(spark, angles);
+            spark->set_start_angles(angles);
 
             if (flies_inward)
             {
                 vu0_subw_xyz_vf2_vf0_one_mul_xyz_vf1_vf1_vf2();
             }
 
-            vu0_store_grid_frame_vector(spark->unk60);
+            vu0_store_grid_frame_vector(&spark->direction);
 
-            if (self->unkb0c != 0)
+            if (image_file != 0)
             {
-                clear_vector((LibVector4*)&spark->unk100);
+                clear_vector((LibVector4*)&((BattleTiledSparkCell*)spark)->frame);
             }
 
             vu0_load_vf1(&velocity);
@@ -1834,149 +457,121 @@ void emit_sparks(Battle39C420Object5* self)
                 vu0_battle_step68();
             }
 
-            set_colors(spark, acceleration);
+            spark->set_motion(acceleration);
 
             if (!has_size_spread)
             {
-                set_size(spark, spark_width, spark_height);
+                spark->set_size(spark_width, spark_height);
             }
             else
             {
-                float width = spark_width;
-                float height = spark_height;
+                float this_width = spark_width;
+                float this_height = spark_height;
                 float scale = size_spread - 2.0f * size_spread * battle_random_fraction();
-                width += scale;
-                height += scale;
-                set_size(spark, width, height);
+                this_width += scale;
+                this_height += scale;
+                spark->set_size(this_width, this_height);
             }
 
-            spark->unk20 = color;
-            spark->unk30 = gravity;
-            spark->unk34 = 0;
-            clear_vector((LibVector4*)&spark->unka0);
-            spark->unkd8 = 0;
-            spark->unkb4 = 0;
-            spark->unkb0 = 0;
+            spark->color = color;
+            spark->age = start_age;
+            spark->earlier_age = 0;
+            clear_vector((LibVector4*)&spark->spin);
+            spark->has_trail = 0;
+            spark->last_step_age = 0;
+            spark->distance = 0;
 
-            if (has_texture_animation)
+            if (flies_to_target)
             {
-                spark->unk50 = self->unkb80;
-                set_kind(spark, self->unkb90);
-                set_texture(spark, self->unkbb0, self->unkbb4, self->unkbb8);
+                spark->target_position = target_position;
+                spark->set_target(target);
+                spark->set_arrival_gift(receiver, given_hp, given_mp);
             }
 
             if (spins)
             {
-                set_spin(spark, 6.2831855f * battle_random_fraction(), spin_speed);
+                spark->set_sprite_spin(6.2831855f * battle_random_fraction(), spin_speed);
             }
             else
             {
-                set_spin(spark, 0.0f, 0.0f);
+                spark->set_sprite_spin(0.0f, 0.0f);
             }
 
             s32 tail_line_index = -1;
 
             if (has_tail_line)
             {
-                Battle39C420Object4* tail_line = new (363, D_3E9DB0) Battle39C420Object4Made;
+                BattleSparkTailSource* tail_source = new (363, D_3E9DB0) BattleSparkTailSource;
 
-                if (tail_line != 0)
+                if (tail_source != 0)
                 {
-                    tail_line->unk50 = self->unka80;
-                    tail_line->unk54 = self;
-                    tail_line->unk58 = cell_index;
-                    tail_line->unk00 = tail_line_settings->unk00;
-                    tail_line->unk10 = tail_line_settings->unk10;
-                    tail_line->unk20 = tail_line_settings->unk20;
-                    tail_line->unk24 = tail_line_settings->unk24;
-                    tail_line->unk28 = tail_line_settings->unk28;
-                    tail_line->unk2c = tail_line_settings->unk2c != 0;
-                    tail_line->unk2d = tail_line_settings->unk2d != 0;
-                    tail_line->unk2e = tail_line_settings->unk2e;
-                    tail_line_index = add_tail_line(g_battle->app->tail_lines->unk00, (Battle3BE670Object2*)((s32)tail_line));
+                    tail_source->grid = (BattleSparkTiledGrid*)reference;
+                    tail_source->model = this;
+                    tail_source->cell_index = cell_index;
+                    tail_source->start_color = tail_settings->start_color;
+                    tail_source->end_color = tail_settings->end_color;
+                    tail_source->start_width = tail_settings->start_width;
+                    tail_source->end_width = tail_settings->end_width;
+                    tail_source->point_count = tail_settings->point_count;
+                    tail_source->has_opacity = tail_settings->has_opacity != 0;
+                    tail_source->scales_with_distance = tail_settings->scales_with_distance != 0;
+                    tail_source->pause_mask = tail_settings->pause_mask;
+                    tail_line_index = g_battle->app->tail_lines->get_model()->add_line(tail_source);
                 }
             }
 
-            spark->unkc8 = tail_line_index;
+            spark->tail_line = tail_line_index;
         }
 
         spark_index++;
     }
 }
 
-/**
- * @brief Emit sparks with the stack on the scratchpad.
- * @param self Spark model that emits.
- */
-void emit_sparks_on_scratchpad(void* self)
+/** @brief Emit sparks with the stack on the scratchpad. */
+void BattleSparkModel::emit_sparks_on_scratchpad()
 {
     u32 stack;
     u64* guard = (u64*)SCRATCHPAD_STACK_GUARD_ADDRESS;
     u64 mark = SCRATCHPAD_STACK_GUARD;
     set_scratchpad_guard(guard, mark);
     stack = ee_use_scratchpad_stack();
-    emit_sparks((Battle39C420Object5*)self);
+    emit_sparks();
     ee_restore_stack(stack);
     check_scratchpad_guard(guard, mark, 87, D_3E9DB0, 1102);
 }
 
-/**
- * @brief Emit the sparks of a model if its grid is ready. The scratchpad holds the stack when it is free.
- * @param self Spark model to update.
- */
-void update_spark_emission(LibImageModel* self)
+/** @brief Emit new sparks if the grid is ready. The scratchpad holds the stack when it is free. */
+void BattleSparkModel::update_emission()
 {
-    LibGridBase* grid = self->reference;
+    LibGridBase* grid = reference;
 
     if (grid != 0 && grid->func_slotc0() != 0)
     {
-        if (g_battle->unk2c_bits.bit3 == 0)
+        if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
         {
-            g_battle->unk2c_bits.bit3 = 1;
-            emit_sparks_on_scratchpad(self);
-            g_battle->unk2c_bits.bit3 = 0;
+            g_battle->unk2c_bits.is_scratchpad_in_use = 1;
+            emit_sparks_on_scratchpad();
+            g_battle->unk2c_bits.is_scratchpad_in_use = 0;
             return;
         }
 
-        emit_sparks((Battle39C420Object5*)self);
+        emit_sparks();
     }
 }
 
-struct Battle39CF90Object
+/** @brief Set the primitive, the blending and the image of the sparks. */
+void BattleSparkModel::set_up_drawing()
 {
-    u8 unk00[0x6E];
-    s16 unk6c;
-    u8 unk6e[0xA34];
-    float unkaa4;
-    u8 unkaa8[0x14];
-    s32 unkabc;
-    u8 unkac0[0x1F];
-    s8 unkadf;
-    s8 unkae0;
-    u8 unkae1[0x2B];
-    s32 unkb0c;
-    u32 unkb10;
-    u8 unkb14[0x10];
-    s32 unkb24;
-    s32 unkb28;
-};
+    type_id = 0x5102;
+    set_primitive(primitive, 0, blend_mode, 0.5f);
+    pauses_when_culled = 0;
+    culled_grace_time = 0;
+    blend_bucket = 1;
+    bounds_padding = 50.0f;
+    s32 file = image_file;
 
-/**
- * @brief Set the primitive, blend mode and image of a spark model.
- * @param self Spark model to set up.
- */
-void set_up_spark_model(Battle39CF90Object* self)
-{
-    self->unk6c = 0x5102;
-    ((LibImageModel*)self)->set_primitive(self->unkb24, 0, self->unkb28, 0.5f);
-    self->unkadf = 0;
-    self->unkabc = 0;
-    self->unkae0 = 1;
-    self->unkaa4 = 50.0f;
-    void* image_file = (void*)self->unkb0c;
-
-    if (image_file != 0)
+    if (file != 0)
     {
-        ((LibImageModel*)self)->set_image((LibResourceChunkHeader*)image_file, (s32)self->unkb10);
+        set_image((LibResourceChunkHeader*)file, image_index);
     }
 }

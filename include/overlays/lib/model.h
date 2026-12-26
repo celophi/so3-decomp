@@ -883,7 +883,7 @@ public:
      * @param mesh Resource to draw.
      * @return One.
      */
-    s32 set_resource(LibResourceBuffer* mesh);
+    bool set_resource(LibResourceBuffer* mesh);
 
     /**
      * @brief Draw a draw buffer: own it as the resource and hand it the model's render channels.

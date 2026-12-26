@@ -1266,6 +1266,44 @@ s32 lib_character_set_hp(LibCharacterRecord* record, s32 hp);
  */
 s32 lib_character_set_mp(LibCharacterRecord* record, s32 mp);
 
+s32 lib_character_set_agility(LibCharacterRecord* record, s32 agility);
+
+s32 lib_character_set_base_agility(LibCharacterRecord* record, s32 agility);
+
+s32 lib_character_set_base_attack(LibCharacterRecord* record, s32 attack);
+
+s32 lib_character_set_base_critical_rate(LibCharacterRecord* record, s32 rate);
+
+s32 lib_character_set_base_defense(LibCharacterRecord* record, s32 defense);
+
+s32 lib_character_set_base_hit(LibCharacterRecord* record, s32 hit);
+
+s32 lib_character_set_base_intelligence(LibCharacterRecord* record, s32 intelligence);
+
+s32 lib_character_set_base_knockback_power(LibCharacterRecord* record, s32 power);
+
+s32 lib_character_set_base_knockback_resistance(LibCharacterRecord* record, s32 resistance);
+
+s32 lib_character_set_base_level(LibCharacterRecord* record, s32 level);
+
+s32 lib_character_set_effective_attack(LibCharacterRecord* record, s32 attack);
+
+s32 lib_character_set_effective_critical_rate(LibCharacterRecord* record, s32 rate);
+
+s32 lib_character_set_effective_defense(LibCharacterRecord* record, s32 defense);
+
+s32 lib_character_set_effective_hit(LibCharacterRecord* record, s32 hit);
+
+s32 lib_character_set_effective_intelligence(LibCharacterRecord* record, s32 intelligence);
+
+s32 lib_character_set_effective_knockback_power(LibCharacterRecord* record, s32 power);
+
+s32 lib_character_set_effective_knockback_resistance(LibCharacterRecord* record, s32 resistance);
+
+s32 lib_character_set_experience(LibCharacterRecord* record, s32 experience);
+
+s32 lib_character_set_level(LibCharacterRecord* record, s32 level);
+
 /**
  * @brief Copy a character name.
  * @param name Name buffer.

@@ -253,7 +253,7 @@ static inline bool lib_tooltip_frame_init(EquipTooltipFrame* frame)
  */
 s32 lib_factor_tooltip_init(EquipFactorTooltip* object)
 {
-    lib_container_init(object, 1, 0.0f, 0.0f, 0, 0.0f, 0);
+    lib_container_init(object, 0.0f, 0.0f, 1, 0, 0.0f, 0);
 
     if (!lib_tooltip_frame_init(&object->frame))
     {
@@ -266,7 +266,7 @@ s32 lib_factor_tooltip_init(EquipFactorTooltip* object)
 
     for (s32 i = 0; i < 8; i++, text++)
     {
-        if (!lib_text_init_resource_rectangle(text, 0, 0, 0, 0.0f, 0.0f, 0.0f, 0.0f))
+        if (!lib_text_init_resource_rectangle(text, 0.0f, 0.0f, 0.0f, 0.0f, 0, 0, 0))
         {
             return 0;
         }

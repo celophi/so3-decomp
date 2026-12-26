@@ -25,21 +25,18 @@ void BattleSoldier06Actor::update_special_attack_1()
     switch (action_step)
     {
     case 0:
-        store_model_direction(this);
+        store_model_direction();
         resident_sound_play_at(g_sound, 0x20E, sound_emitter, 0, 0, 0x7F, 0);
         action_step++;
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
-class BattleGeneralAttack;
 struct BattleIndexedData;
 
 class BattleEnemyActor;
-struct BattlePartSet;
-struct Obj27E060;
 
 struct Battle324870Object2;
 
@@ -128,7 +125,7 @@ void BattleSoldier06Actor::update_attack()
 
                 if (this->breath != 0)
                 {
-                    start_breath_sequencer((Battle3B6630Object*)this->breath, (void*)battle_get_indexed_entry(records, breath_entries->unk08));
+                    this->breath->start_breath_sequencer((void*)battle_get_indexed_entry(records, breath_entries->unk08));
                 }
 
                 if (this->breath == 0)
@@ -157,7 +154,7 @@ void BattleSoldier06Actor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -169,8 +166,8 @@ void BattleSoldier06Actor::on_state_change(u8 new_state, u8 previous_state)
 {
     if (previous_state == 13)
     {
-        flag54b = 1;
-        flag54c = 1;
+        unk545_2 = 1;
+        aligns_to_model = 1;
     }
 
     BattleBreathObject* breath = this->breath;
@@ -181,7 +178,7 @@ void BattleSoldier06Actor::on_state_change(u8 new_state, u8 previous_state)
         this->breath = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

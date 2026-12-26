@@ -292,7 +292,7 @@ void LibParticleEmitter::copy_state(const LibParticleEmitter* other)
     source = other->source;
     unk42c = other->unk42c;
     unk499_0 = 1;
-    unk3ec = other->unk3ec;
+    emission_rate = other->emission_rate;
     unk3f0 = other->unk3f0;
     unk3f4 = other->unk3f4;
     unk3f8 = other->unk3f8;
@@ -600,8 +600,8 @@ static inline void emit_cell_velocity(LibParticleEmitter* self, LibEmitterCell* 
         LibVector4 second;
         float angle = emit_random_spread(&self->unk230.x);
         float elevation = emit_random_spread(&self->unk230.z);
-        lib_compute_sine_cosine_pair_degree9(&first, angle);
-        lib_compute_sine_cosine_pair_degree9(&second, elevation);
+        lib_compute_sine_cosine_pair_degree9(angle, &first);
+        lib_compute_sine_cosine_pair_degree9(elevation, &second);
         float speed = emit_random_jitter(&self->unk230.y, &self->unk230.w);
         motion->x = first.w * speed;
         motion->y = speed * (first.z * second.z);
@@ -614,8 +614,8 @@ static inline void emit_cell_velocity(LibParticleEmitter* self, LibEmitterCell* 
         LibVector4 second;
         float angle = 3.1415927f * (2.0f * emit_random_unit());
         float elevation = 3.1415927f * emit_random_unit() - 1.5707964f;
-        lib_compute_sine_cosine_pair_degree9(&first, angle);
-        lib_compute_sine_cosine_pair_degree9(&second, elevation);
+        lib_compute_sine_cosine_pair_degree9(angle, &first);
+        lib_compute_sine_cosine_pair_degree9(elevation, &second);
         float speed = emit_random_jitter(&self->unk230.x, &self->unk240.x);
         motion->x = speed * (first.z * second.z);
         motion->y = second.w * speed;
@@ -649,8 +649,8 @@ static inline void emit_cell_velocity(LibParticleEmitter* self, LibEmitterCell* 
         LibMatrix44Value look;
         float angle = emit_random_spread(&self->unk230.x);
         float elevation = emit_random_spread(&self->unk230.z);
-        lib_compute_sine_cosine_pair_degree9(&first, angle);
-        lib_compute_sine_cosine_pair_degree9(&second, elevation);
+        lib_compute_sine_cosine_pair_degree9(angle, &first);
+        lib_compute_sine_cosine_pair_degree9(elevation, &second);
         float speed = emit_random_jitter(&self->unk230.y, &self->unk230.w);
         motion->x = first.w * speed;
         motion->z = speed * (-first.z * second.z);
@@ -1419,8 +1419,8 @@ void LibParticleEmitter::emit_entries(s32 count, const LibVector4* position_offs
 
                     float angle = 3.1415927f * (2.0f * emit_random_unit());
                     float elevation = 3.1415927f * emit_random_unit();
-                    lib_compute_sine_cosine_pair_degree9(&first, angle);
-                    lib_compute_sine_cosine_pair_degree9(&second, elevation);
+                    lib_compute_sine_cosine_pair_degree9(angle, &first);
+                    lib_compute_sine_cosine_pair_degree9(elevation, &second);
 
                     if (unk220.y != 0.0f)
                     {
@@ -1447,8 +1447,8 @@ void LibParticleEmitter::emit_entries(s32 count, const LibVector4* position_offs
                     radius = 1.0f + unk3f8 * emit_random_unit() - 0.5f * unk3f8;
                     float angle = 3.1415927f * (2.0f * emit_random_unit());
                     float elevation = 3.1415927f * emit_random_unit();
-                    lib_compute_sine_cosine_pair_degree9(&first, angle);
-                    lib_compute_sine_cosine_pair_degree9(&second, elevation);
+                    lib_compute_sine_cosine_pair_degree9(angle, &first);
+                    lib_compute_sine_cosine_pair_degree9(elevation, &second);
 
                     if (unk220.y != 0.0f)
                     {
@@ -1481,7 +1481,7 @@ void LibParticleEmitter::emit_entries(s32 count, const LibVector4* position_offs
                         spread = height * func_004CC070(0.5f * (unk220.x * emit_random_falloff(&unk3f8)));
                     }
 
-                    lib_compute_sine_cosine_pair_degree9(&pair, angle);
+                    lib_compute_sine_cosine_pair_degree9(angle, &pair);
                     position.y = height;
                     position.x = spread * pair.z;
                     position.z = spread * pair.w;
@@ -1502,7 +1502,7 @@ void LibParticleEmitter::emit_entries(s32 count, const LibVector4* position_offs
                         radius = emit_random_falloff(&unk3f8);
                     }
 
-                    lib_compute_sine_cosine_pair_degree9(&pair, 3.1415927f * (2.0f * emit_random_unit()));
+                    lib_compute_sine_cosine_pair_degree9(3.1415927f * (2.0f * emit_random_unit()), &pair);
 
                     if (unk220.y != 0.0f)
                     {
@@ -1526,7 +1526,7 @@ void LibParticleEmitter::emit_entries(s32 count, const LibVector4* position_offs
                     LibVector4 pair;
 
                     radius = 1.0f + unk3f8 * emit_random_unit() - 0.5f * unk3f8;
-                    lib_compute_sine_cosine_pair_degree9(&pair, 3.1415927f * (2.0f * emit_random_unit()));
+                    lib_compute_sine_cosine_pair_degree9(3.1415927f * (2.0f * emit_random_unit()), &pair);
 
                     if (unk220.y != 0.0f)
                     {
@@ -1656,8 +1656,8 @@ void LibParticleEmitter::emit_entries(s32 count, const LibVector4* position_offs
 
                     float angle = 3.1415927f * (2.0f * emit_random_unit());
                     float elevation = 3.1415927f * emit_random_unit();
-                    lib_compute_sine_cosine_pair_degree9(&first, angle);
-                    lib_compute_sine_cosine_pair_degree9(&second, elevation);
+                    lib_compute_sine_cosine_pair_degree9(angle, &first);
+                    lib_compute_sine_cosine_pair_degree9(elevation, &second);
 
                     if (unk220.y != 0.0f)
                     {
@@ -2703,13 +2703,13 @@ void LibParticleEmitter::update()
 
     if (chance >= 100.0f)
     {
-        unk3f4 += unk3ec * g_frame_seconds;
+        unk3f4 += emission_rate * g_frame_seconds;
     }
     else
     {
         float random = resident_random_below(10000);
         float spread = 0.01f * (100.0f - chance) * random;
-        unk3f4 += unk3ec * g_frame_seconds * (0.0001f * spread + 0.01f * unk3f0);
+        unk3f4 += emission_rate * g_frame_seconds * (0.0001f * spread + 0.01f * unk3f0);
     }
 
     if (!(unk3f4 < 1.0f))
@@ -2785,7 +2785,7 @@ LibParticleEmitter::LibParticleEmitter()
     unk3fc = 1.0f;
     unk400 = 0;
     unk3f4 = 0;
-    unk3ec = 0;
+    emission_rate = 0;
     unk3f0 = 0;
     unk230 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     unk250 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);

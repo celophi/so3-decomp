@@ -13,7 +13,7 @@
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/maria.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/system/battle_setup.h"
@@ -29,7 +29,7 @@ void BattleBurstEmissionEffect::update()
 {
     float marker;
     FieldVec4A center;
-    u8 pause_mask = unk2a4;
+    u8 pause_mask = effect_pause_mask;
     BattleStatus* status = g_battle->status;
 
     if (has_missing_bits(status->pause_flags, pause_mask) || status->phase >= 9)
@@ -37,8 +37,8 @@ void BattleBurstEmissionEffect::update()
         return;
     }
 
-    func_003AD2A0((Battle3B2750Object11*)this);
-    update_effect_shape_lines((BattleEffectOwner*)&unk290);
+    BattleEffect::update();
+    ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
 
     switch (state)
     {
@@ -60,7 +60,7 @@ void BattleBurstEmissionEffect::update()
         }
 
         center = position;
-        test_effect_hit((Battle3B5870Object*)&unk290, &center, 0xF, 4);
+        test_effect_hit((Battle3B5870Object*)&pool, &center, 0xF, 4);
 
         if (is_looping == 0)
         {
@@ -91,7 +91,7 @@ void BattleBurstEmissionEffect::update()
 
         break;
     case 3:
-        if (!has_live_particles((Battle3B5CC0Object7*)&unk290))
+        if (!((BattleEffectOwner*)(&pool))->has_live_particles())
         {
             static_cast<BattleEffectOwner&>(*this).release();
             return;
@@ -109,84 +109,68 @@ BattleBurstEmissionEffect::~BattleBurstEmissionEffect()
 {
 }
 
-struct Battle2D5790Object2
-{
-    u8 unk00[0x469];
-    s8 unk479;
-};
-
 /**
  * @brief Stop Burst Emission: end its sounds and tell the burst to end.
- * @param self Maria.
  */
-void stop_burst_emission(BattleMariaActor* self)
+void BattleMariaActor::stop_burst_emission()
 {
-    self->ability_active = 0;
-    BattleSequencer* running_sequencer = self->sequencer;
+    ability_active = 0;
+    BattleSequencer* running_sequencer = this->sequencer;
 
     if (running_sequencer != 0)
     {
-        running_sequencer->signal6 = 1;
+        running_sequencer->signals[6] = 1;
     }
 
-    BattleSequencer* sequencer = self->sequencer;
+    BattleSequencer* sequencer = this->sequencer;
 
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
-        Battle2D5790Object2* effect = (Battle2D5790Object2*)self->ability_effect.object;
+        BattleBurstEmissionEffect* effect = (BattleBurstEmissionEffect*)ability_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->ability_effect.is_registered();
+            bool is_loaded = ability_effect.is_registered();
 
             if (is_loaded != 0)
             {
-                effect->unk479 = 1;
+                effect->is_canceled = 1;
             }
 
-            self->ability_effect.clear();
+            ability_effect.clear();
         }
     }
     else
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 }
 
 /**
  * @brief Update Burst Emission. The firing part repeats as long as the button is pressed again in time and the fury can be paid.
- * @param self Maria.
  */
-void update_burst_emission_skill(BattleMariaActor* self)
+void BattleMariaActor::update_burst_emission_skill()
 {
     float marker;
-    BattleBurstEmissionEffect* current_effect = (BattleBurstEmissionEffect*)self->ability_effect.object;
+    BattleBurstEmissionEffect* current_effect = (BattleBurstEmissionEffect*)ability_effect.object;
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
     {
-        stop_maria_skill_effects(self);
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat(&self->part_set, 0);
-        self->action_step++;
+        stop_maria_skill_effects();
+        ability_active = 1;
+        set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
+        set_motion_repeat(&part_set, 0);
+        action_step++;
 
-        if (self->sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-            self->sequencer = 0;
-        }
+        release_sequencer(3);
 
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(&self->ability_data[find_ability_slot(self, self->ability)], 6));
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&ability_data[find_ability_slot(ability)], 6));
 
-        if (self->sequencer == 0)
+        if (sequencer == 0)
         {
             battle_show_debug_text(new (62, D_3E3950) BattleDebugText, D_3E3970);
         }
@@ -195,14 +179,14 @@ void update_burst_emission_skill(BattleMariaActor* self)
 
         if (effect != 0)
         {
-            set_effect_actors(*effect, self->target, self);
-            set_effect_attack(*effect, 2, self->ability);
+            effect->set_actors(target, this);
+            effect->set_attack(2, ability);
             effect->unk458[0] = 0;
-            FieldVec4A position = self->position;
+            FieldVec4A position = this->position;
             effect->position = position;
-            FieldVec4A rotation = self->rotation;
+            FieldVec4A rotation = this->rotation;
             effect->rotation = rotation;
-            BattleIndexedData* data = &self->ability_data[find_ability_slot(self, self->ability)];
+            BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
             effect->hit_particle_data = battle_get_indexed_entry(data, 3);
             s32 shape_source = battle_get_indexed_entry(data, 1);
             s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(data, 2) - shape_source);
@@ -210,18 +194,18 @@ void update_burst_emission_skill(BattleMariaActor* self)
 
             if (shape_data != 0 && effect->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 2), shape_data, 1) & 0xFF)
             {
-                void* manager = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 2);
+                BattleEffectManager* manager = g_battle->app->effects;
+                s32 slot = manager->add(effect, 1, 2);
 
                 if (slot >= 0)
                 {
                     has_failed = 0;
                     effect->hit_mode = 2;
-                    effect->unk290 = 2;
-                    effect->unk294 = slot;
-                    self->ability_effect.pool = 2;
-                    self->ability_effect.slot = slot;
-                    self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
+                    effect->pool = 2;
+                    effect->slot = slot;
+                    ability_effect.pool = 2;
+                    ability_effect.slot = slot;
+                    ability_effect.serial = manager->get_serial(2, slot);
                 }
             }
 
@@ -233,7 +217,7 @@ void update_burst_emission_skill(BattleMariaActor* self)
             }
         }
 
-        self->ability_effect.object = effect;
+        ability_effect.object = effect;
 
         if (effect == 0)
         {
@@ -243,13 +227,13 @@ void update_burst_emission_skill(BattleMariaActor* self)
         break;
     }
     case 1:
-        get_motion_marker(&self->part_set, &marker);
+        get_motion_marker(&part_set, &marker);
 
         if (!(marker < 1.0f))
         {
-            self->action_step++;
-            self->skill_timer = 0.0f;
-            set_motion_repeat(&self->part_set, 1);
+            action_step++;
+            skill_timer = 0.0f;
+            set_motion_repeat(&part_set, 1);
 
             if (current_effect != 0)
             {
@@ -260,51 +244,47 @@ void update_burst_emission_skill(BattleMariaActor* self)
 
         break;
     case 2:
-        if (self->action_counter2 == 0 && check_chain_input(self, 0x1A, 0, -100) != 0)
+        if (action_counter2 == 0 && check_chain_input(0x1A, 0, -100) != 0)
         {
-            self->action_counter2 = 1;
+            action_counter2 = 1;
         }
 
-        self->skill_timer += g_frame_ticks;
+        skill_timer += g_frame_ticks;
 
-        if (!(self->skill_timer < 4.0f))
+        if (!(skill_timer < 4.0f))
         {
-            self->skill_timer = 0.0f;
+            skill_timer = 0.0f;
 
-            if (self->action_counter2 != 0 && pay_skill_step_fury(self, 0x1A, 0, 1) != 0)
+            if (action_counter2 != 0 && pay_skill_step_fury(0x1A, 0, 1) != 0)
             {
-                self->action_counter2 = 0;
+                action_counter2 = 0;
                 return;
             }
 
-            self->action_step++;
-            set_motion_repeat(&self->part_set, 0);
+            action_step++;
+            set_motion_repeat(&part_set, 0);
 
             if (current_effect != 0)
             {
                 current_effect->is_looping = 0;
                 set_motion_repeat(&current_effect->part_set, 0);
-                self->ability_effect.object = 0;
+                ability_effect.object = 0;
             }
 
-            if (self->sequencer != 0)
+            if (sequencer != 0)
             {
-                self->sequencer->signal7 = 1;
+                sequencer->signals[7] = 1;
             }
         }
 
         break;
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
+            ability_active = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (self->sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-                self->sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

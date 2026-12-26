@@ -2,6 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -19,72 +20,21 @@
 
 /**
  * @brief Let the weapon of the combo fly away the first time this is called.
- * @param self Combo effect.
  */
-void fade_out_dream_combo(BattleEffect* self)
+void BattleEffect::fade_out_dream_combo()
 {
-    if (self->fade_timer == 0.0f)
+    if (fade_timer == 0.0f)
     {
-        attach_dream_combo((Battle2BDF60Object4*)self);
+        attach_dream_combo((Battle2BDF60Object4*)this);
     }
 
-    self->fade_timer += g_frame_ticks;
+    fade_timer += g_frame_ticks;
 }
 
-struct BattlePartSet;
-
-struct Battle270480Object4;
 struct Battle3B5870Object;
 
 extern float D_3E1E90[][2];
 extern u8 D_3E28C8[];
-
-/** One of the two circles of the wave on the ground. */
-struct DreamComboWaveCircle
-{
-    FieldVec4A size;
-    FieldVec4A end_size;
-    u8 unk20[0x10];
-    float start_speed;
-    float end_speed;
-    float alpha;
-    s32 unk3c;
-    u8 unk40[0x4];
-    u32 color;
-    u8 unk48[0x8];
-};
-
-/** Settings of the wave on the ground. */
-struct DreamComboWaveSettings
-{
-    DreamComboWaveCircle circles[2];
-    FieldVec4A position;
-    s32 unkb0;
-    s16 unkb4;
-    s16 unkb6;
-    s32 unkb8;
-    s32 unkbc;
-};
-
-/**
- * @brief Work out how strong a light is at the distance where it is cut off.
- * @param light Light to update.
- */
-static inline void update_cutoff_attenuation(LibLight* light)
-{
-    switch (light->falloff)
-    {
-    case 0:
-    case 1:
-        light->cutoff_attenuation = light->range / light->cutoff_distance;
-        break;
-    case 2:
-        float distance = light->cutoff_distance;
-        float range = light->range;
-        light->cutoff_attenuation = range * range / (distance * distance);
-        break;
-    }
-}
 
 /**
  * @brief Find a place for another light.
@@ -109,41 +59,39 @@ static inline s32 find_free_light(LibLight** lights)
 
 /**
  * @brief Show the impact on the ground for the strikes that reach it, when the hit test found nothing.
- * @param self Combo effect.
  * @param position Position of the strike.
  */
-void miss_with_dream_combo(BattleDreamComboEffect* self, void* position)
+void BattleDreamComboEffect::miss_with_dream_combo(void* position)
 {
-    s32 step = self->unk36d;
+    s32 step = second_step;
 
     if (step == 1 || step == 3 || step == 5)
     {
-        create_dream_combo_impact(self, (FieldVec4A*)position);
-        self->has_new_impact = 1;
-        self->impact_position = *(FieldVec4A*)position;
+        create_dream_combo_impact((FieldVec4A*)position);
+        has_new_impact = 1;
+        impact_position = *(FieldVec4A*)position;
     }
 }
 
 /**
  * @brief Hit an actor and show the impact.
- * @param self Combo effect.
  * @param origin Position the hit comes from.
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_dream_combo(BattleEffect* self, void* origin, void* point, void* hit_actor)
+void BattleEffect::hit_actor_with_dream_combo(void* origin, void* point, void* hit_actor)
 {
-    check_attacker(self->unk338, 488, D_3E2890);
-    check_attack_number(self->attack_kind, 489, D_3E2890);
-    check_attack_number(self->attack_index, 490, D_3E2890);
-    battle_apply_attack_hit(self->unk338, hit_actor, point, self->attack_kind, self->attack_index, origin, 0x100, 0, 0);
-    create_dream_combo_impact((BattleDreamComboEffect*)self, (FieldVec4A*)origin);
+    check_attacker(attacker, 488, D_3E2890);
+    check_attack_number(attack_kind, 489, D_3E2890);
+    check_attack_number(attack_index, 490, D_3E2890);
+    battle_apply_attack_hit(attacker, hit_actor, point, attack_kind, attack_index, origin, 0x100, 0, 0);
+    ((BattleDreamComboEffect*)this)->create_dream_combo_impact((FieldVec4A*)origin);
 }
 
 /** @brief Find the point of the weapon that hits. */
 void BattleDreamComboEffect::on_model_created()
 {
-    hit_node = (LibTransform*)func_4A0B70((u32)model, D_3E28A8);
+    hit_node = (LibTransform*)lib_find_named_entry(model, (const char*)D_3E28A8);
 }
 
 /**
@@ -189,7 +137,7 @@ void attach_dream_combo(Battle2BDF60Object4* object)
             end.z = end_node->transform.m[2][3];
             end.w = 1.0f;
             vu0_subtract_xyz(&direction, &end, &start);
-            func_004EA000(&direction);
+            lib_normalize_vector3((float*)&direction);
             float x = direction.x;
             float z = direction.z;
             direction.x = z;
@@ -206,16 +154,16 @@ void attach_dream_combo(Battle2BDF60Object4* object)
         else
         {
             self->is_finished = 1;
-            stop_effect_emitters(&self->unk290);
+            stop_effect_emitters(&self->pool);
             return;
         }
 
-        start_node->parent_transform = (LibTransform*)self->sound_emitter;
+        start_node->parent_transform = self->sound_emitter;
         self->timer = 0;
         self->holder = 0;
         self->advances_motion = 0;
-        set_model_render_mode((Battle270480Object4*)self, (bool)1);
-        Battle2B7510Object4* emitter = (Battle2B7510Object4*)get_effect_emitter((u8*)&self->unk290, 0);
+        self->set_model_render_mode((bool)1);
+        Battle2B7510Object4* emitter = (Battle2B7510Object4*)get_effect_emitter((u8*)&self->pool, 0);
 
         if (emitter != 0)
         {
@@ -225,19 +173,18 @@ void attach_dream_combo(Battle2BDF60Object4* object)
     else
     {
         self->is_finished = 1;
-        stop_effect_emitters(&self->unk290);
+        stop_effect_emitters(&self->pool);
     }
 }
 
 /**
  * @brief Create the wave on the ground and the light of a strike.
- * @param self Combo effect.
  */
-void create_dream_combo_light(BattleDreamComboEffect* self)
+void BattleDreamComboEffect::create_dream_combo_light()
 {
     FieldVec4A size;
     FieldVec4A end_size;
-    DreamComboWaveSettings settings;
+    BattleMultiWaveSettings settings;
     FieldVec4A position;
 
     if (g_battle->status->phase <= 5)
@@ -246,29 +193,29 @@ void create_dream_combo_light(BattleDreamComboEffect* self)
         clear_vector((LibVector4*)&end_size);
         size.x = size.y = 500.0f;
         end_size.x = end_size.y = 200.0f;
-        settings.circles[0].start_speed = -500.0f;
-        settings.circles[0].end_speed = -300.0f;
-        settings.circles[0].alpha = 150.0f;
-        settings.circles[0].unk3c = 0;
-        settings.circles[0].color = 0x80808080;
-        settings.circles[0].size = size;
-        settings.circles[0].end_size = end_size;
-        settings.circles[1].start_speed = -500.0f;
-        settings.circles[1].end_speed = -300.0f;
-        settings.circles[1].alpha = -50.0f;
-        settings.circles[1].unk3c = 0;
-        settings.circles[1].color = 0x80808080;
-        settings.circles[1].size = size;
-        settings.circles[1].end_size = end_size;
-        settings.position = self->impact_position;
+        settings.rings[0].alpha_speed = -500.0f;
+        settings.rings[0].alpha_acceleration = -300.0f;
+        settings.rings[0].radius = 150.0f;
+        settings.rings[0].height = 0;
+        settings.rings[0].color = 0x80808080;
+        settings.rings[0].velocity = size;
+        settings.rings[0].acceleration = end_size;
+        settings.rings[1].alpha_speed = -500.0f;
+        settings.rings[1].alpha_acceleration = -300.0f;
+        settings.rings[1].radius = -50.0f;
+        settings.rings[1].height = 0;
+        settings.rings[1].color = 0x80808080;
+        settings.rings[1].velocity = size;
+        settings.rings[1].acceleration = end_size;
+        settings.position = impact_position;
         settings.position.y = -7.0f;
-        settings.unkb0 = 0x10;
-        settings.unkb4 = 0x12;
-        settings.unkb6 = 7;
-        settings.unkb8 = 0;
-        settings.unkbc = 0;
-        battle_create_multi_wave((Battle39FAD0Object6*)&settings, 1, 0);
-        s32 index = find_free_light(self->lights);
+        settings.segment_count = 0x10;
+        settings.texture_region = 0x12;
+        settings.texture_setting = 7;
+        settings.end_mode = 0;
+        settings.end_limit = 0;
+        battle_create_multi_wave(&settings, 1, 0);
+        s32 index = find_free_light(lights);
 
         if (index >= 0)
         {
@@ -276,26 +223,23 @@ void create_dream_combo_light(BattleDreamComboEffect* self)
 
             if (light != 0)
             {
-                self->lights[index] = light;
-                position = self->impact_position;
+                lights[index] = light;
+                position = impact_position;
                 position.y -= 30.0f;
                 light->set_translation_vector((LibVector4*)&position);
                 light->kind = 5;
-                light->falloff = 2;
-                update_cutoff_attenuation(light);
+                light->set_falloff(2);
                 light->color.x = 1.0f;
                 light->color.y = 1.0f;
                 light->color.z = 0.5f;
                 light->color.w = 1.0f;
-                light->range = 220.0f;
-                update_cutoff_attenuation(light);
+                light->set_range(220.0f);
                 light->mask = 3;
                 light->unk289 = 1;
                 light->unk288 = 1;
                 light->unk28e = 1;
                 light->has_cutoff = 1;
-                light->cutoff_distance = 550.0f;
-                update_cutoff_attenuation(light);
+                light->set_cutoff_distance(550.0f);
                 g_light_list->append_node(light, -1);
             }
 
@@ -319,10 +263,9 @@ void set_object_type_id(LibTransformOwner* object, u16 type_id)
 
 /**
  * @brief Create the impact of a strike.
- * @param self Combo effect.
  * @param position Position of the impact.
  */
-void create_dream_combo_impact(BattleDreamComboEffect* self, const FieldVec4A* position)
+void BattleDreamComboEffect::create_dream_combo_impact(const FieldVec4A* position)
 {
     if (g_battle->status->phase <= 5)
     {
@@ -332,22 +275,22 @@ void create_dream_combo_impact(BattleDreamComboEffect* self, const FieldVec4A* p
         {
             bool has_failed = 1;
 
-            if (effect->load((void*)self->impact_model_data, self->impact_animation_data, 0, 0))
+            if (effect->load((void*)impact_model_data, impact_animation_data, 0, 0))
             {
                 effect->position = *position;
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, effect, 1, 2);
+                s32 slot = g_battle->app->effects->add(effect, 1, 2);
 
                 if (slot >= 0)
                 {
                     effect->ends_itself = 1;
                     effect->waits_for_particles = 1;
-                    effect->unk298 = 3;
-                    effect->unk29c = 0.0f;
-                    effect->unk290 = 2;
+                    effect->end_mode = 3;
+                    effect->end_limit = 0.0f;
+                    effect->pool = 2;
                     has_failed = 0;
-                    effect->unk294 = slot;
+                    effect->slot = slot;
 
-                    if (allocate_sound_slots((Battle3B5AC0Object2*)&effect->unk290, 1) != 0)
+                    if (((BattleEffectOwner*)(&effect->pool))->allocate_sound_slots(1) != 0)
                     {
                         set_effect_sound(*effect, 0, play_sound_at_emitter(effect->sound_emitter, 0x18C, 0x7F));
                     }
@@ -382,13 +325,13 @@ void BattleDreamComboEffect::update()
     FieldVec4A position;
     FieldVec4A color;
 
-    if (!!has_missing_bits(g_battle->status->pause_flags, unk2a4) || g_battle->status->phase >= 9)
+    if (!!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
-    func_003AD2A0((Battle3B2750Object11*)this);
-    update_effect_shape_lines((BattleEffectOwner*)&unk290);
+    BattleEffect::update();
+    ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
     bool are_lights_gone = 1;
     s32 i = 0;
     float time = timer;
@@ -426,7 +369,7 @@ void BattleDreamComboEffect::update()
 
     if (has_new_impact != 0)
     {
-        create_dream_combo_light(this);
+        create_dream_combo_light();
         has_new_impact = 0;
     }
 
@@ -436,7 +379,7 @@ void BattleDreamComboEffect::update()
         {
             this->position = holder->position;
             rotation = holder->rotation;
-            s32 step = unk36d;
+            s32 step = second_step;
 
             if (step > 0 && step <= 5)
             {
@@ -464,7 +407,7 @@ void BattleDreamComboEffect::update()
                             hit_position = this->position;
                         }
 
-                        test_effect_hit((Battle3B5870Object*)&unk290, &hit_position, 0xF, 4);
+                        test_effect_hit((Battle3B5870Object*)&pool, &hit_position, 0xF, 4);
                         has_tested_hit = 1;
                     }
                 }
@@ -473,7 +416,7 @@ void BattleDreamComboEffect::update()
             if (battle_part_is_finished(&part_set))
             {
                 is_finished = 1;
-                stop_effect_emitters(&unk290);
+                stop_effect_emitters(&pool);
             }
         }
         else
@@ -510,7 +453,7 @@ void BattleDreamComboEffect::update()
             if (fade == 1.0f)
             {
                 is_finished = 1;
-                stop_effect_emitters(&unk290);
+                stop_effect_emitters(&pool);
             }
         }
 
@@ -519,9 +462,9 @@ void BattleDreamComboEffect::update()
         return;
     }
 
-    stop_effect_emitters(&unk290);
+    stop_effect_emitters(&pool);
 
-    if (!has_live_particles((Battle3B5CC0Object7*)&unk290) && are_lights_gone)
+    if (!((BattleEffectOwner*)(&pool))->has_live_particles() && are_lights_gone)
     {
         static_cast<BattleEffectOwner&>(*this).release();
     }
@@ -545,7 +488,7 @@ BattleDreamComboEffect::~BattleDreamComboEffect()
 /** @brief Start without lights and with nothing hit yet. */
 BattleDreamComboEffect::BattleDreamComboEffect()
 {
-    unk36d = 0;
+    second_step = 0;
     has_tested_hit = 0;
     has_new_impact = 0;
     lights[0] = 0;
@@ -556,40 +499,33 @@ BattleDreamComboEffect::BattleDreamComboEffect()
 
 /**
  * @brief Stop the ability and throw its weapon away.
- * @param self Peppita.
  */
-void stop_dream_combo(BattlePeppitaActor* self)
+void BattlePeppitaActor::stop_dream_combo()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
-    }
+    ability_active = 0;
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
-        void* effect = (void*)(s32)self->ability_effect.object;
+        void* effect = (void*)(s32)ability_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->ability_effect.is_registered();
+            bool is_loaded = ability_effect.is_registered();
 
             if (is_loaded != 0)
             {
                 attach_dream_combo((Battle2BDF60Object4*)effect);
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            ability_effect.object = 0;
+            ability_effect.pool = -1;
+            ability_effect.slot = -1;
+            ability_effect.serial = -1;
         }
     }
     else
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 }

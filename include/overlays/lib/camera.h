@@ -206,6 +206,27 @@ public:
     }
 
     /**
+     * @brief Set the box of GS coordinates and distances that the camera draws in.
+     * @param left Smallest X.
+     * @param top Smallest Y.
+     * @param near_distance Smallest distance.
+     * @param right Largest X.
+     * @param bottom Largest Y.
+     * @param far_distance Largest distance.
+     */
+    void set_screen_bounds(float left, float top, float near_distance, float right, float bottom, float far_distance)
+    {
+        screen_min.x = left;
+        screen_min.y = top;
+        screen_min.z = near_distance;
+        screen_min.w = 1.0f;
+        screen_max.x = right;
+        screen_max.y = bottom;
+        screen_max.z = far_distance;
+        screen_max.w = 1.0f;
+    }
+
+    /**
      * @brief Read the configured far and near fog factors.
      * @param far_factor Receives the far fog factor.
      * @param near_factor Receives the near fog factor.

@@ -588,7 +588,7 @@ LibDrawRecord* LibMultilineText::func_004602B0(LibDrawRecord* first, LibDrawReco
     s32 count = 0;
     LibDrawRecord* record = last;
 
-    for (;;)
+    for (;; count++, record--)
     {
         if (record == first)
         {
@@ -624,7 +624,7 @@ LibDrawRecord* LibMultilineText::func_004602B0(LibDrawRecord* first, LibDrawReco
                     joined = true;
                 }
 
-                goto keep;
+                continue;
             }
         }
         else if (code == 11)
@@ -705,7 +705,7 @@ LibDrawRecord* LibMultilineText::func_004602B0(LibDrawRecord* first, LibDrawReco
         {
             next = kind;
             joined = false;
-            goto keep;
+            continue;
         }
 
         if (kind == next)
@@ -715,7 +715,7 @@ LibDrawRecord* LibMultilineText::func_004602B0(LibDrawRecord* first, LibDrawReco
                 return record + 1;
             }
 
-            goto keep;
+            continue;
         }
 
         switch (next)
@@ -725,7 +725,7 @@ LibDrawRecord* LibMultilineText::func_004602B0(LibDrawRecord* first, LibDrawReco
             if (kind == 2 || kind == 3)
             {
                 next = kind;
-                goto keep;
+                continue;
             }
 
             break;
@@ -733,7 +733,7 @@ LibDrawRecord* LibMultilineText::func_004602B0(LibDrawRecord* first, LibDrawReco
             if (kind == 0 || kind == 1)
             {
                 next = kind;
-                goto keep;
+                continue;
             }
 
             break;
@@ -742,14 +742,14 @@ LibDrawRecord* LibMultilineText::func_004602B0(LibDrawRecord* first, LibDrawReco
         case 7:
         case 10:
             next = kind;
-            goto keep;
+            continue;
         case 6:
             switch (kind)
             {
             case 4:
             case 5:
                 next = kind;
-                goto keep;
+                continue;
             case 13:
                 if (unk558 < 2)
                 {
@@ -757,7 +757,7 @@ LibDrawRecord* LibMultilineText::func_004602B0(LibDrawRecord* first, LibDrawReco
                 }
 
                 next = kind;
-                goto keep;
+                continue;
             }
 
             break;
@@ -767,7 +767,7 @@ LibDrawRecord* LibMultilineText::func_004602B0(LibDrawRecord* first, LibDrawReco
             case 4:
             case 7:
                 next = kind;
-                goto keep;
+                continue;
             case 13:
                 if (unk558 < 2)
                 {
@@ -775,7 +775,7 @@ LibDrawRecord* LibMultilineText::func_004602B0(LibDrawRecord* first, LibDrawReco
                 }
 
                 next = kind;
-                goto keep;
+                continue;
             }
 
             break;
@@ -788,25 +788,25 @@ LibDrawRecord* LibMultilineText::func_004602B0(LibDrawRecord* first, LibDrawReco
             if (kind == 2)
             {
                 next = kind;
-                goto keep;
+                continue;
             }
 
             if (kind == 6 && (code == 0x51 || code == 0x7E))
             {
-                goto keep;
+                continue;
             }
 
             break;
         case 14:
             next = kind;
-            goto keep;
+            continue;
         case 16:
             switch (kind)
             {
             case 1:
             case 3:
                 next = kind;
-                goto keep;
+                continue;
             }
 
             break;
@@ -814,7 +814,7 @@ LibDrawRecord* LibMultilineText::func_004602B0(LibDrawRecord* first, LibDrawReco
             if (kind == 16)
             {
                 next = kind;
-                goto keep;
+                continue;
             }
 
             break;
@@ -822,9 +822,6 @@ LibDrawRecord* LibMultilineText::func_004602B0(LibDrawRecord* first, LibDrawReco
 
         return record + 1;
 
-    keep:
-        count++;
-        record--;
     }
 
     return record;

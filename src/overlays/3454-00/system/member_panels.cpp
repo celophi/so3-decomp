@@ -7,17 +7,11 @@
 
 class BattleActor;
 
-struct Battle1FF2D0Object8;
-struct Battle203B70Object2;
 struct Battle204CA0Object8;
-struct Battle204FA0Object3;
 struct Battle204FA0Object4;
 struct Battle205BD0Object15;
 struct Battle205BD0Object4;
 struct Battle205BD0Object5;
-struct Battle205BD0Object7;
-struct Battle290E00Object;
-
 extern s16 D_1B6048[4];
 extern u8 D_1B6050;
 extern u8 D_1B6051;
@@ -183,15 +177,6 @@ void shake_member_panel(BattleStatusPanel* self, void* actor)
     }
 }
 
-struct Battle1FF2D0Object8
-{
-    u8 unk00[0x56];
-    u16 unk56;
-    u16 unk58;
-    u8 unk5a[0x32];
-    BattleData_68_8c* unk8c;
-};
-
 struct Battle1FF2D0Uv
 {
     float s;
@@ -240,9 +225,9 @@ static inline void set_color(u32* out, u32 color, float alpha)
 void draw_member_player_icon(BattleStatusPanel* self, s32 member, s32 buffer, BattleActor* actor)
 {
     s32 offset = self->unk110 * member;
-    Battle1FF2D0Object8* battle = (Battle1FF2D0Object8*)g_battle->status;
-    u16 image_page = battle->unk56;
-    u16 palette_block = battle->unk58;
+    BattleStatus* battle = g_battle->status;
+    u16 image_page = battle->image_address;
+    u16 palette_block = battle->palette_address;
     resident_packet_set_tex0_2((ResidentPacket*)buffer, (((u64)palette_block << 6) & ~0x3FULL) << 31 | 0x8000000621300000ULL);
     resident_packet_set_tex0_2((ResidentPacket*)buffer, (u64)image_page | 0x626C20000ULL | (u64)palette_block << 37 | 0x600000000000000ULL);
     Battle1FF2D0Object2* packet = (Battle1FF2D0Object2*)resident_packet_reserve((ResidentPacket*)buffer, 3);
@@ -250,7 +235,7 @@ void draw_member_player_icon(BattleStatusPanel* self, s32 member, s32 buffer, Ba
     packet->unk08 = self->unk210;
     s32 kind = actor->controller;
     u32 color = D_3DC150[kind];
-    float factor = 1.0f + 0.2f * func_004CC690(self->unk138);
+    float factor = 1.0f + 0.2f * lib_sine_degree9(self->unk138);
     scale_rgb_in_place(color, factor);
     packet->unk10 = 0x256;
     set_color((u32*)((s64*)packet + 3), color, 1.0f);
@@ -268,16 +253,6 @@ void draw_member_player_icon(BattleStatusPanel* self, s32 member, s32 buffer, Ba
                     (s64)0xFFF3ED << 32;
     resident_packet_align_cursor((ResidentPacket*)buffer, (u8*)(s32)packet->unk40);
 }
-
-struct Battle1FF940Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x628];
-    float unk698;
-    u8 unk69c[0x280C];
-    u8 unk2ea8;
-};
 
 /**
  * @brief Project a point with the battle camera's matrix.
@@ -317,9 +292,9 @@ void draw_strategy_sign(BattleStatusPanel* self, s32 index, s32 buffer)
 
     if (state != last)
     {
-        Battle1FF940Object2* unit = (Battle1FF940Object2*)self->unkf0[index];
-        unit->unk2ea8 = state;
-        apply_ally_tactics((Battle28A6E0Object*)unit);
+        BattlePlayerActor* unit = (BattlePlayerActor*)self->unkf0[index];
+        unit->strategy = state;
+        unit->apply_ally_tactics();
         bool changed = false;
 
         if (state != 5 && last == 5)
@@ -413,10 +388,10 @@ void draw_strategy_sign(BattleStatusPanel* self, s32 index, s32 buffer)
     }
 
     BattleState* root = g_battle;
-    Battle1FF940Object2* unit = (Battle1FF940Object2*)self->unkf0[index];
-    FieldVec4A position = unit->unk60;
+    BattlePlayerActor* unit = (BattlePlayerActor*)self->unkf0[index];
+    FieldVec4A position = unit->position;
     FieldVec4A screen;
-    float size = ((Battle1FF940Object2*)self->unkf0[index])->unk698;
+    float size = ((BattlePlayerActor*)self->unkf0[index])->height;
     position.y -= 0.4f * size;
     project_point(&screen, &position, root);
     float offset_x = screen.x - 2048.0f;
@@ -553,7 +528,7 @@ void draw_member_manual_sign(BattleStatusPanel* self, s32 member, s32 buffer)
 
     if (level > 0.0f)
     {
-        float shade = 1.0f + 0.19f * func_004CC690(self->unk13c);
+        float shade = 1.0f + 0.19f * lib_sine_degree9(self->unk13c);
         s32 offset;
         u32 color = (u32)(128.0f * shade) | (u32)(96.0f * shade) << 8 | (u32)(48.0f * shade) << 16 | 0x80000000;
         offset = self->unk110 * member;
@@ -776,8 +751,8 @@ void draw_member_conditions(BattleStatusPanel* self, s32 index, s32 buffer, Batt
             case 1:
                 if (flags & 4)
                 {
-                    offset_x = 40.0f + 2.0f * func_004CC690(self->unk1c4);
-                    offset_y = 53.0f + 2.0f * func_004CC4D0(self->unk1c4);
+                    offset_x = 40.0f + 2.0f * lib_sine_degree9(self->unk1c4);
+                    offset_y = 53.0f + 2.0f * lib_cosine_degree9(self->unk1c4);
                     icon = 0x4B;
                     visible = true;
                 }
@@ -800,7 +775,7 @@ void draw_member_conditions(BattleStatusPanel* self, s32 index, s32 buffer, Batt
                     scale_x = 1.0f;
                     scale_y = 1.0f;
                     offset_x = 10.0f;
-                    offset_y = -6.0f + 3.0f * func_004CC690(self->unk1c4);
+                    offset_y = -6.0f + 3.0f * lib_sine_degree9(self->unk1c4);
                     icon = 0x4F;
                     visible = true;
                 }
@@ -820,7 +795,7 @@ void draw_member_conditions(BattleStatusPanel* self, s32 index, s32 buffer, Batt
             case 5:
                 if (flags & 8)
                 {
-                    scale_x = 0.8f + 0.15f * func_004CC690(self->unk1c4);
+                    scale_x = 0.8f + 0.15f * lib_sine_degree9(self->unk1c4);
                     scale_y = scale_x;
                     offset_x = 66.0f;
                     offset_y = -6.0f;
@@ -863,8 +838,8 @@ void draw_member_conditions(BattleStatusPanel* self, s32 index, s32 buffer, Batt
 
                 if (angle != 0.0f)
                 {
-                    float sine = func_004CC690(angle);
-                    float cosine = func_004CC4D0(angle);
+                    float sine = lib_sine_degree9(angle);
+                    float cosine = lib_cosine_degree9(angle);
                     float center_x = self->unk98 + self->unka8 * (column + (self->unk128 + offset_x));
                     float center_y = self->unk9c + self->unkac * (0.5f * (self->unk12c + offset_y));
 
@@ -968,7 +943,7 @@ void draw_member_numbers(BattleStatusPanel* self, s32 index, s32 buffer)
             {
                 color = 0x802C4490;
             }
-            else if (is_hp_low((Battle290E00Object*)self->unkf0[index]) != 0)
+            else if (self->unkf0[index]->is_hp_low() != 0)
             {
                 color = 0x80207888;
             }
@@ -1038,14 +1013,14 @@ void draw_member_numbers(BattleStatusPanel* self, s32 index, s32 buffer)
 
             if (value <= 30)
             {
-                float factor = 0.9f + 0.22f * func_004CC690(self->unk140);
+                float factor = 0.9f + 0.22f * lib_sine_degree9(self->unk140);
                 scale_rgb_in_place(color, factor);
             }
         }
 
         s8 text[16];
-        func_0010D710(text, value, 0, 0x20);
-        s32 length = func_0013CA60(text);
+        resident_format_decimal((char*)text, value, 0, 0x20);
+        s32 length = strlen((const char*)text);
         float pen = 182.0f;
         const s64* tag = &self->unk208;
 
@@ -1204,7 +1179,7 @@ void draw_member_bars(BattleStatusPanel* self, s32 index, s32 buffer)
 
             if ((float)current <= 30.0f)
             {
-                glow = 0.8f + 0.2f * func_004CC690(self->unk140);
+                glow = 0.8f + 0.2f * lib_sine_degree9(self->unk140);
             }
         }
 
@@ -1279,20 +1254,9 @@ struct Battle203B70Object
     };
     u8 unk2d[0x37];
     s32 unk64;
-    Battle203B70Object2* unk68;
+    BattleStatus* unk68;
     u8 unk6c[0x4];
     s32 unk70;
-};
-
-struct Battle203B70Object2
-{
-    u8 unk00[0x2];
-    u8 unk02;
-    u8 unk03[0x5];
-    u8 unk08;
-    u8 unk09[0x51];
-    u16 unk5a;
-    u16 unk5c;
 };
 
 struct Battle203B70Object3
@@ -1361,9 +1325,9 @@ void draw_member_portrait(BattleStatusPanel* self, s32 member, s32 buffer, LibCh
     s32 offset = self->unk110 * member;
     s32 fallen = character_flags(record);
     fallen &= 1;
-    Battle203B70Object2* battle = ((Battle203B70Object*)g_battle)->unk68;
-    u16 page = battle->unk5a;
-    u16 row = battle->unk5c;
+    BattleStatus* battle = ((Battle203B70Object*)g_battle)->unk68;
+    u16 page = battle->face_image_address;
+    u16 row = battle->face_palette_address;
 
     if (fallen != 0)
     {
@@ -1380,11 +1344,11 @@ void draw_member_portrait(BattleStatusPanel* self, s32 member, s32 buffer, LibCh
     s32 shake_x = 0;
     s32 shake_y = 0;
 
-    if (self->unk228[member] > 0 && !(((Battle203B70Object*)g_battle)->unk68->unk02 & 0x29))
+    if (self->unk228[member] > 0 && !(((Battle203B70Object*)g_battle)->unk68->pause_flags & 0x29))
     {
         s32 range = self->unk228[member] * 8 / 30;
-        shake_x = func_0010CC40(-range, range);
-        shake_y = func_0010CC40(-range, range);
+        shake_x = resident_random_range(-range, range);
+        shake_y = resident_random_range(-range, range);
     }
 
     u32 back_color = 0x60060E18;
@@ -1441,7 +1405,7 @@ void draw_member_portrait(BattleStatusPanel* self, s32 member, s32 buffer, LibCh
     if (((Battle203B70Object*)g_battle)->unk2c_bits.bit7 == 0 &&
         (((Battle203B70Object*)g_battle)->unk70 == actor || (((Battle203B70Object*)g_battle)->unk64 & 9) == 9))
     {
-        level = 0.82f + 0.25f * func_004CC690(self->unk114);
+        level = 0.82f + 0.25f * lib_sine_degree9(self->unk114);
     }
     else
     {
@@ -1649,7 +1613,7 @@ void draw_controlled_member_frame(BattleStatusPanel* self, s32 member, s32 buffe
 
         for (s32 i = 0; i < 2; i++)
         {
-            fade_color_fixed(colors[i], 52.0f + 28.0f * func_004CC690(self->unk130));
+            fade_color_fixed(colors[i], 52.0f + 28.0f * lib_sine_degree9(self->unk130));
         }
 
         Battle2045B0Object2* quad = (Battle2045B0Object2*)packet;
@@ -1874,7 +1838,7 @@ void draw_member_panels(BattleStatusPanel* self)
             draw_member_bars(self, j, (s32)buffer);
             draw_member_numbers(self, j, (s32)buffer);
 
-            if (((Battle204CA0Object4*)g_battle)->unk68->unk07_bits.bit6 != 0 && battle_actor_is_down(self->unkf0[j]) == 0)
+            if (((Battle204CA0Object4*)g_battle)->unk68->unk07_bits.bit6 != 0 && self->unkf0[j]->is_down() == 0)
             {
                 draw_member_escape_sign(self, j, (s32)buffer);
             }
@@ -1896,19 +1860,6 @@ void draw_member_panels(BattleStatusPanel* self)
     self->unkbc[self->unkbf] = 1;
 }
 
-struct Battle204FA0Object
-{
-    u8 unk00[0x18];
-    Battle204FA0Object3* unk18;
-    u8 unk1c[0x3C];
-    float unk58;
-    u8 unk5c[0x8];
-    s32 unk64;
-    Battle204FA0Object4* unk68;
-    u8 unk6c[0x4];
-    s32 unk70;
-};
-
 struct Battle204FA0Object4Bits7
 {
     u8 bit0 : 6;
@@ -1929,33 +1880,27 @@ struct Battle204FA0Object4
     };
 };
 
-struct Battle204FA0Object3
-{
-    u8 unk00[0x90];
-    s32 unk90;
-};
-
 /**
  * @brief Get the battle's record at unk68.
  * @param battle Battle data.
  * @return The record.
  */
-static inline Battle204FA0Object4* get_setup(const Battle204FA0Object* battle)
+static inline Battle204FA0Object4* get_setup(const BattleState* battle)
 {
-    return battle->unk68;
+    return (Battle204FA0Object4*)battle->status;
 }
 
 /**
  * @brief Slide the panels in, keep the bars and icons moving during the battle, and slide the panels out at its end.
  */
-void BattleClass15C500::update()
+void BattleMemberPanels::update()
 {
     BattleStatusPanel* self = (BattleStatusPanel*)this;
-    float time = ((Battle204FA0Object*)g_battle)->unk58;
+    float time = ((BattleState*)g_battle)->frame_ticks;
     s32 frames = time;
-    u8 phase = ((Battle204FA0Object*)g_battle)->unk68->unk01;
+    u8 phase = ((Battle204FA0Object4*)((BattleState*)g_battle)->status)->unk01;
 
-    if (phase >= 6 && !(get_setup(((Battle204FA0Object*)g_battle))->unk07 & 7) && self->unk11c > 0.0f)
+    if (phase >= 6 && !(get_setup(((BattleState*)g_battle))->unk07 & 7) && self->unk11c > 0.0f)
     {
         self->unk11c -= 0.03f * time;
         self->unk120 += 0.18f * time;
@@ -1979,13 +1924,13 @@ void BattleClass15C500::update()
     if (phase >= 9)
     {
         self->unkbe = 0;
-        ((Battle204FA0Object*)g_battle)->unk18->unk90 = 0;
-        func_004D65C0(self);
+        ((BattleState*)g_battle)->app->member_panels = 0;
+        lib_object_detach_owner(self);
         self->func_slot10();
         return;
     }
 
-    if (((Battle204FA0Object*)g_battle)->unk68->unk02 & 0x29)
+    if (((Battle204FA0Object4*)((BattleState*)g_battle)->status)->unk02 & 0x29)
     {
         time = 0.0f;
         frames = 0;
@@ -2069,8 +2014,8 @@ void BattleClass15C500::update()
             break;
         default:
             self->unkbe = 0;
-            ((Battle204FA0Object*)g_battle)->unk18->unk90 = 0;
-            func_004D65C0(self);
+            ((BattleState*)g_battle)->app->member_panels = 0;
+            lib_object_detach_owner(self);
             self->func_slot10();
             return;
         }
@@ -2102,7 +2047,7 @@ void BattleClass15C500::update()
         self->unk1cc = 1.0f;
     }
 
-    if (self->unk10c != ((Battle204FA0Object*)g_battle)->unk70 || self->unk108 != (((Battle204FA0Object*)g_battle)->unk64 & 9))
+    if (self->unk10c != (s32)((BattleState*)g_battle)->shown_target || self->unk108 != (((BattleState*)g_battle)->target_flags & 9))
     {
         self->unk114 = 5.0f;
     }
@@ -2224,7 +2169,7 @@ void BattleClass15C500::update()
         }
     }
 
-    if (((Battle204FA0Object*)g_battle)->unk68->unk07_bits.bit6 && !(get_setup(((Battle204FA0Object*)g_battle))->unk02 & 0x29))
+    if (((Battle204FA0Object4*)((BattleState*)g_battle)->status)->unk07_bits.bit6 && !(get_setup(((BattleState*)g_battle))->unk02 & 0x29))
     {
         switch (self->unk25f)
         {
@@ -2281,7 +2226,7 @@ void BattleClass15C500::update()
 }
 
 /** @brief Destroy the panels. */
-BattleClass15C500::~BattleClass15C500()
+BattleMemberPanels::~BattleMemberPanels()
 {
 }
 
@@ -2381,9 +2326,9 @@ struct Battle205BD0Object3Bits2d
 struct Battle205BD0Object3
 {
     u8 unk00[0x4];
-    BattleData_4* unk04;
+    LibSystemSettings* unk04;
     u8 unk08[0x10];
-    BattleData_18* unk18;
+    BattleApp* unk18;
     u8 unk1c[0x10];
     union
     {
@@ -2409,12 +2354,6 @@ struct Battle205BD0Object5
     Battle205BD0Object15* unk00[1];
 };
 
-struct Battle205BD0Object7
-{
-    u8 unk00[0x78];
-    s32 unk78[11];
-};
-
 struct Battle205BD0Object15
 {
     u8 unk00[0x38];
@@ -2429,18 +2368,18 @@ struct Battle205BD0Object15
  * @param block The block.
  * @return The byte, or zero for a failed checksum.
  */
-static inline s32 get_count(BattleData_4* block)
+static inline s32 get_count(LibSystemSettings* block)
 {
-    if (block->unka4 != func_00457470(block->unka6, &block->unk26, (u8*)&block->unka4 - &block->unk26))
+    if (block->checksum != lib_compute_checksum(block->key, &block->checksum_start, (u8*)&block->checksum - &block->checksum_start))
     {
         return 0;
     }
 
-    return block->unk26;
+    return block->checksum_start;
 }
 
 /** @brief Create the packets, and set the bars of every member from its current HP, MP and fury. */
-BattleClass15C500::BattleClass15C500()
+BattleMemberPanels::BattleMemberPanels()
 {
     Battle205BD0Object9* self = (Battle205BD0Object9*)this;
     type_id = 0x4003;
@@ -2453,7 +2392,7 @@ BattleClass15C500::BattleClass15C500()
     init_flat_quad_tag((GsGifTag*)self->unk1e8);
     init_shaded_sprite_tag((GsGifTag*)((s32)self->unk1f8));
     init_sprite_tag((GsGifTag*)self->unk208);
-    self->unkfc = (Battle205BD0Object4*)((Battle205BD0Object3*)g_battle)->unk18->party_records;
+    self->unkfc = (Battle205BD0Object4*)g_battle->app->party_records;
     self->unk100 = (Battle205BD0Object5*)&((Battle205BD0Object3*)g_battle)->unk18->party_equipment;
     self->unk118 = 1.0f;
     self->unk11c = 1.0f;
@@ -2487,15 +2426,15 @@ BattleClass15C500::BattleClass15C500()
     s32 current;
     s32 maximum;
     LibCharacterRecord* record;
-    Battle205BD0Object7* group;
+    BattleCharacterManager* group;
     count = 0;
-    group = (Battle205BD0Object7*)((Battle205BD0Object3*)g_battle)->unk18->characters;
+    group = g_battle->app->characters;
 
     for (j = 0; j < 3; j++)
     {
         if (self->unkfc->unk00[j]->character_id != 0)
         {
-            self->unkf0[j] = group->unk78[count];
+            self->unkf0[j] = (int)group->actors[count];
 
             for (i = 0; i < 3; i++)
             {

@@ -14,8 +14,7 @@
 #include "overlays/3454-00/battle_model_settings.h"
 #include "overlays/3454-00/battle_object_ref.h"
 
-struct Battle272160Object;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 /**
  * @brief Free storage from the default heap.
@@ -26,14 +25,14 @@ void operator delete(void* object);
 /** One byte of independent flags. */
 struct BattleFlagBits
 {
-    u8 ignores_invincibility : 1;
-    u8 overrides_silent_hit : 1;
-    u8 silent_hit : 1;
-    u8 has_experience_bonus : 1;
-    u8 slows_in_air : 1;
-    u8 is_countered : 1;
-    u8 touches_ground : 1;
-    u8 ignores_gravity : 1;
+    u8 bit0 : 1;
+    u8 bit1 : 1;
+    u8 bit2 : 1;
+    u8 bit3 : 1;
+    u8 bit4 : 1;
+    u8 bit5 : 1;
+    u8 bit6 : 1;
+    u8 bit7 : 1;
 };
 
 /** Scene of one battle model, with vtable D_15E450 in main data. */
@@ -49,9 +48,9 @@ public:
 
     virtual ~BattleScene();
 
-    s8 unkb0;
-    s8 unkb1;
-    s8 unkb2;
+    u8 unkb0;
+    u8 unkb1;
+    u8 unkb2;
 };
 
 /** Listed battle object, with vtable D_15EEF0 in main data. */
@@ -60,12 +59,12 @@ class BattleObject : public LibListObject
 public:
     BattleObject()
     {
-        unk14 = 0;
+        holder = 0;
     }
 
     virtual ~BattleObject();
 
-    Battle272160Object* unk14;
+    BattleObject* holder;
     s32 scene_data;
     u8 unk1c[0x4];
     FieldVec4A unk20;
@@ -101,7 +100,7 @@ public:
 #else
     u8 unk57[0x1];
 #endif
-    ResidentSoundEmitter* sound_emitter;
+    LibTransform* sound_emitter;
 #ifndef SO3_BATTLE_3253
     u8 unk5c[0x4];
 #endif
@@ -113,7 +112,31 @@ public:
     FieldVec4A unkb0;
     u8 unkc0;
     u8 has_part_flag;
-    u8 unkc2[0xE];
+    u8 unkc2[0x2];
+    s32 unkc4;
+    s32 unkc8;
+    s32 unkcc;
+
+    /**
+     * @brief Set the model scale.
+     * @param value New value.
+     */
+    void set_unk7set_model_scale(const FieldVec4A& value)
+    {
+        model_scale = value;
+    }
+
+    /** @brief Delete the model of an object. */
+    void release_battle_model();
+
+    /**
+     * @brief Set how every part of a model is drawn.
+     *
+     * The game uses 2 while a model is see-through and 0 when it is solid.
+     *
+     * @param mode Draw mode.
+     */
+    void set_model_render_mode(u8 mode);
 };
 
 /** Shape of a battle body: attributes, one descriptor and its records. */

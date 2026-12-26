@@ -8,6 +8,8 @@
 class BattleEffect;
 class BattleGeneralAttack;
 
+class FieldVec4A;
+
 /** Battle object with vtable D_15FD60 in main data. */
 class BattleMechaflyActor : public BattleEnemyActor
 {
@@ -24,22 +26,21 @@ public:
 
     virtual void update_skill_1();
 
+    /**
+     * @brief Hit every opponent near a point.
+     *
+     * Each one can be hit again only after a delay.
+     *
+     * @param center Center of the area.
+     * @param radius Radius of the area.
+     */
+    void hit_actors_near_mechafly_point(const FieldVec4A* center, float radius);
+
     s32 variant;
     BattleObjectRef<BattleGeneralAttack> attack;
     BattleObjectRef<BattleEffect> flame_effect;
     s32 sound_handle;
     float hit_delays[14];
 };
-
-/**
- * @brief Hit every opponent near a point.
- *
- * Each one can be hit again only after a delay.
- *
- * @param self Enemy.
- * @param center Center of the area.
- * @param radius Radius of the area.
- */
-void hit_actors_near_mechafly_point(BattleMechaflyActor* self, const FieldVec4A* center, float radius);
 
 #endif

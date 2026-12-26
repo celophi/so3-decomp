@@ -26,6 +26,9 @@ public:
 
     virtual u8 load(void* value0, s32 value1, s32 value2, s32 value3);
 
+    /** @brief End the flight of the shot the first time it is asked to fade. */
+    void fade_out_kikousyou();
+
     u8 hit_point[0x10];
     Battle2E37F0Object* burst;
     void* light;

@@ -104,8 +104,8 @@ void BattleChameleonActor::update_skill_3()
         direction.z = position.z - opponent->position.z;
         direction.w = position.w;
         direction.y = 0.0f;
-        func_004CF5E0(&direction);
-        battle_actor_turn_to(this, &direction, 0.16666667f);
+        lib_normalize_vector3((float*)&direction);
+        turn_to(&direction, 0.16666667f);
     }
 }
 
@@ -121,7 +121,7 @@ void BattleChameleonActor::update_skill_2()
     {
     case 0:
         this->attack.object =
-            ((BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E1B50, 4, (Battle27BF90Object7*)&position,
+            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1B50, 4, (Battle27BF90Object7*)&position,
                                                               (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f));
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -143,7 +143,7 @@ void BattleChameleonActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 class BattleGeneralAttack;
@@ -215,7 +215,7 @@ void BattleChameleonActor::update_skill_1()
 
                 if (this->breath != 0)
                 {
-                    start_breath_sequencer((Battle3B6630Object*)this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)end_timing, 0x23));
+                    this->breath->start_breath_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)end_timing, 0x23));
                 }
             }
 
@@ -245,7 +245,7 @@ void BattleChameleonActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the special attack: make an attack that follows a node of its own model. */
@@ -260,7 +260,7 @@ void BattleChameleonActor::update_special_attack_1()
     {
     case 0:
         this->attack.object =
-            ((BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E1B40, 4, (Battle27BF90Object7*)&position,
+            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1B40, 4, (Battle27BF90Object7*)&position,
                                                               (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f));
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -282,7 +282,7 @@ void BattleChameleonActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
@@ -332,12 +332,12 @@ void BattleChameleonActor::on_state_change(u8 new_state, u8 previous_state)
             if (brief_invincibility_timer < 300.0f)
             {
                 brief_invincibility_timer = 300.0f;
-                unk546_bits.overrides_silent_hit = 0;
+                has_dodge_invincibility = 0;
             }
         }
     }
 
-    reset_enemy_plan_on_state_change(this, new_state, previous_state);
+    reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 #pragma pop
 
@@ -350,7 +350,7 @@ void BattleChameleonActor::update()
     s32 next_action;
     float next_opacity;
 
-    if (unk544_bits.is_countered != 0)
+    if (is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 
@@ -416,7 +416,7 @@ void BattleChameleonActor::update()
                     if (brief_invincibility_timer < 2.0f)
                     {
                         brief_invincibility_timer = 2.0f;
-                        unk546_bits.overrides_silent_hit = 0;
+                        has_dodge_invincibility = 0;
                     }
                 }
 

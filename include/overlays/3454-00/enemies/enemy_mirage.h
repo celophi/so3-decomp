@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
-class Battle2F8B70Object;
+class BattleEnemyMirageActor;
 class BattleActor;
 class BattleEffect;
 class BattleEnemyMirageActor;
@@ -34,6 +34,27 @@ public:
 
     virtual void update_skill_4();
 
+    /** @brief Stop Blazing Cannon: release the sequence and let its effect and attack fade. */
+    void stop_enemy_mirage_blazing_cannon();
+
+    /** @brief Stop a skill: release the sequence and let the effect fade. */
+    void stop_enemy_mirage_skill();
+
+    /**
+     * @brief Go on with a follow-up attack when the target is at least 150 above the ground she stands on.
+     * @return Whether a follow-up attack was started.
+     */
+    u8 try_enemy_mirage_follow_up_attack();
+
+    /** @brief Run a light attack. When the target is high above her she switches to the follow-up attack. */
+    void update_enemy_mirage_light_attack();
+
+    /**
+     * @brief Run the light follow-up attack. When the target is low she mostly falls back to the attack for the middle
+     *        distance.
+     */
+    void update_enemy_mirage_light_follow_up();
+
     BattleEffectHandle<BattleEffect> skill_effect;
     BattleEffectHandle<BattleActor> struck_actor;
     BattleEffectHandle<BattleEffect> cannon_attack;
@@ -47,37 +68,5 @@ public:
     u8 has_hit;
     u8 unk2fe2[0xE];
 };
-
-/**
- * @brief Go on with a follow-up attack when the target is at least 150 above the ground she stands on.
- * @param self Enemy that acts.
- * @return Whether a follow-up attack was started.
- */
-u8 try_enemy_mirage_follow_up_attack(Battle2F8B70Object* self);
-
-/**
- * @brief Run the light follow-up attack. When the target is low she mostly falls back to the attack for the middle
- *        distance.
- * @param self Enemy that acts.
- */
-void update_enemy_mirage_light_follow_up(BattleEnemyMirageActor* self);
-
-/**
- * @brief Run a light attack. When the target is high above her she switches to the follow-up attack.
- * @param self Enemy that acts.
- */
-void update_enemy_mirage_light_attack(BattleEnemyMirageActor* self);
-
-/**
- * @brief Stop Blazing Cannon: release the sequence and let its effect and attack fade.
- * @param self Enemy that acts.
- */
-void stop_enemy_mirage_blazing_cannon(BattleEnemyMirageActor* self);
-
-/**
- * @brief Stop a skill: release the sequence and let the effect fade.
- * @param self Enemy that acts.
- */
-void stop_enemy_mirage_skill(BattleEnemyMirageActor* self);
 
 #endif

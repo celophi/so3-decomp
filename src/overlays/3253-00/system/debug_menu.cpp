@@ -1,5 +1,4 @@
 #include "overlays/3253-00/system/debug_menu.h"
-#include "overlays/3253-00/system/battle_app.h"
 #include "overlays/3253-00/system/inline_methods.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
@@ -54,7 +53,6 @@ extern const char D_3E06C0[];
 extern const char D_3E06F0[];
 extern const char D_3E0708[];
 extern FieldPacketDrawer* g_screen_text;
-extern Battle1E5920Object* D_1B6578;
 
 void func_003F9230(LibShapeLines* lines);
 
@@ -64,15 +62,9 @@ void func_004D91E0(FieldPacketDrawer* text, u32 color, s32 width, s32 height);
 
 void func_004D9980(FieldPacketDrawer* text, u32 x, u32 y);
 
-void func_004F6F40(void* display, u8 red, u8 green, u8 blue, u8 alpha);
-
 s32 func_00460E50(FieldRuntime* runtime, s32 value);
 
-s32 func_0024A6D0(void* pools, s32 kind);
-
 s32 func_0042F230(void* object0, u16 value1, s32 value2, s32 value3, s16* value4, s32 value5);
-
-s32 try_instant_defeat(BattleActor* self, s32 force, float rate);
 
 void award_all_trophies(BattleTrophies* trophies);
 
@@ -158,9 +150,9 @@ static inline s32 pressed_buttons_of(const BattlePads* pads, s32 player)
  * @param settings Settings.
  * @return The setting, or zero for a wrong checksum.
  */
-static inline u8 is_full_active(const BattleData_4* settings)
+static inline u8 is_full_active(const LibSystemSettings* settings)
 {
-    if (settings->unka4 != (lib_compute_checksum(settings->unka6, &settings->unk26, (const u8*)&settings->unka4 - &settings->unk26) & 0xFFFF))
+    if (settings->checksum != (lib_compute_checksum(settings->key, &settings->checksum_start, (const u8*)&settings->checksum - &settings->checksum_start) & 0xFFFF))
     {
         return 0;
     }
@@ -173,13 +165,13 @@ static inline u8 is_full_active(const BattleData_4* settings)
  * @param settings Settings.
  * @param value New setting.
  */
-static inline void set_full_active(BattleData_4* settings, u8 value)
+static inline void set_full_active(LibSystemSettings* settings, u8 value)
 {
-    if (settings->unka4 == (lib_compute_checksum(settings->unka6, &settings->unk26, (const u8*)&settings->unka4 - &settings->unk26) & 0xFFFF))
+    if (settings->checksum == (lib_compute_checksum(settings->key, &settings->checksum_start, (const u8*)&settings->checksum - &settings->checksum_start) & 0xFFFF))
     {
         settings->unk27 = value;
-        settings->unka6 = resident_next_random_word();
-        settings->unka4 = lib_compute_checksum(settings->unka6, &settings->unk26, (const u8*)&settings->unka4 - &settings->unk26);
+        settings->key = resident_next_random_word();
+        settings->checksum = lib_compute_checksum(settings->key, &settings->checksum_start, (const u8*)&settings->checksum - &settings->checksum_start);
     }
 }
 
@@ -272,7 +264,6 @@ void BattleShapeLines::update()
 {
     BattleShapeLinesNode* node = (BattleShapeLinesNode*)&shapes;
     FieldShapeRecord* record;
-
 
     while (true)
     {
@@ -376,7 +367,7 @@ void BattleDebugMenu::open()
     unk4c = 4.5f;
     unk50 = 0;
     unk54 = 0;
-    BattleData_18*& app = g_battle->app;
+    BattleApp*& app = g_battle->app;
     D_3D7D10[0].value = app->stops_enemies;
     D_3D7D10[1].value = app->stops_camera;
     D_3D7D10[2].value = app->has_quick_attacks;
@@ -561,7 +552,7 @@ void BattleDebugMenu::update_character_page()
             {
                 BattleActor* actor = g_battle->app->characters->actors[i];
 
-                if (actor != 0 && side == actor->record->stat_limit_type && !battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor))
+                if (actor != 0 && side == actor->record->stat_limit_type && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
                 {
                     BattleDebugActor* changed = (BattleDebugActor*)actor;
 
@@ -590,7 +581,7 @@ void BattleDebugMenu::update_character_page()
             {
                 BattleActor* actor = g_battle->app->characters->actors[i];
 
-                if (actor != 0 && side == actor->record->stat_limit_type && !battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor))
+                if (actor != 0 && side == actor->record->stat_limit_type && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
                 {
                     s32 new_hp;
                     LibCharacterRecord* record = actor->record;
@@ -615,7 +606,7 @@ void BattleDebugMenu::update_character_page()
             {
                 BattleActor* actor = g_battle->app->characters->actors[i];
 
-                if (actor != 0 && side == actor->record->stat_limit_type && !battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor))
+                if (actor != 0 && side == actor->record->stat_limit_type && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
                 {
                     s32 new_mp;
                     LibCharacterRecord* record = actor->record;
@@ -804,7 +795,7 @@ void BattleDebugMenu::update_color_and_sound_page()
     {
         if (color_line == 3)
         {
-            func_001114E0((s32)g_sound, sound_handle, 0);
+            resident_sound_stop(g_sound, sound_handle, 0);
         }
         else if (color_line >= 4 && color_line < 7)
         {
@@ -812,7 +803,7 @@ void BattleDebugMenu::update_color_and_sound_page()
         }
     }
 
-    func_004F6F40(display, color[0], color[1], color[2], color[3]);
+    display->set_clear_color(color[0], color[1], color[2], color[3]);
     resident_packet_add_rectangle(packet, 240, 128, 410, 300, 0xFFFFFE, color[0] | color[1] << 8 | color[2] << 16 | color[3] << 24);
     float scale_x = g_battle->area_scale_x;
     float scale_y = g_battle->area_scale_y;
@@ -982,7 +973,7 @@ void BattleDebugMenu::draw_information_page()
         x = 380.0f * scale_x;
         y = scale_y * (i * 18 + 294) / 2.0f;
         func_004D9980(g_screen_text, (u32)x, (u32)y);
-        sprintf(text, D_3E05E8, func_0024A6D0(g_battle->app->effects, i));
+        sprintf(text, D_3E05E8, g_battle->app->effects->count_free_slots(i));
         func_004D9590(g_screen_text, text);
     }
 }
@@ -1234,9 +1225,9 @@ void BattleDebugMenu::update()
                     {
                         BattleActor* actor = g_battle->app->characters->actors[i];
 
-                        if (actor != 0 && ((BattleDebugActor*)actor)->side != 0 && !battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor))
+                        if (actor != 0 && ((BattleDebugActor*)actor)->side != 0 && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
                         {
-                            try_instant_defeat(actor, 1, 1.0f);
+                            actor->try_instant_defeat(1, 1.0f);
                         }
                     }
 
@@ -1292,7 +1283,7 @@ void BattleDebugMenu::update()
                 // TODO: My guess is the number of rounds was a constant, the registers need this loop around the items.
                 for (s32 round = 0; round < 1; round++)
                 {
-                    BattleDebugItem* item = ((BattleDebugInventory*)D_1B6578)->items;
+                    BattleDebugItem* item = ((BattleDebugInventory*)g_game_state)->items;
 
                     for (s32 i = 0; i < 750; i++, item++)
                     {
@@ -1313,7 +1304,7 @@ void BattleDebugMenu::update()
                             }
                         }
 
-                        func_0042F230(D_1B6578, id, quality, stamina, factors, 1);
+                        func_0042F230(g_game_state, id, quality, stamina, factors, 1);
                     }
                 }
             }
@@ -1346,7 +1337,7 @@ void BattleDebugMenu::update()
                     }
                     else
                     {
-                        func_00137038((s32)dummy_blocks[i]);
+                        free(dummy_blocks[i]);
                     }
 
                     dummy_blocks[i] = 0;
@@ -1364,7 +1355,7 @@ void BattleDebugMenu::update()
                     {
                         if (g_battle->app->packet_heap != 0)
                         {
-                            void* heap = resident_exchange_allocation_heap((void*)g_battle->app->packet_heap);
+                            void* heap = resident_exchange_allocation_heap(g_battle->app->packet_heap);
                             dummy_blocks[i] = new (332, D_3E06C0) u8[D_3D7D10[i + DEBUG_LINE_FIRST_MEMORY].value << 18];
                             resident_exchange_allocation_heap(heap);
                         }
@@ -1372,7 +1363,7 @@ void BattleDebugMenu::update()
                     else
                     {
                         dummy_blocks[i] =
-                            (void*)allocate_high_block((Battle1DF2F0Object*)g_battle->app, D_3D7D10[i + DEBUG_LINE_FIRST_MEMORY].value << 18, 0x80);
+                            (void*)g_battle->app->allocate_high_block(D_3D7D10[i + DEBUG_LINE_FIRST_MEMORY].value << 18, 0x80);
                     }
                 }
             }
@@ -1436,7 +1427,7 @@ BattleDebugMenu::~BattleDebugMenu()
 
     if (dummy_blocks[2] != 0)
     {
-        func_00137038((s32)dummy_blocks[2]);
+        free(dummy_blocks[2]);
     }
 }
 

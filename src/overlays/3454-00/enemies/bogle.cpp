@@ -73,36 +73,6 @@ public:
     float unkbc;
 };
 
-class Battle343750Object9
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual float func_slot38(s32 value0, s32 value1);
-};
-
 /** @brief Run the long attack, with the files for the kind of the enemy. */
 void BattleBogleActor::update_attack()
 {
@@ -122,9 +92,9 @@ void BattleBogleActor::update_attack()
             switch (action_step)
             {
             case 0:
-                BattleActionTiming* timing = (BattleActionTiming*)((u8*)action_data[action] + 0x28);
+                BattleActionTiming* timing = &action_data[action]->timings[1];
 
-                if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+                if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
                 {
                     FieldVec4A joint_position = position;
 
@@ -144,7 +114,7 @@ void BattleBogleActor::update_attack()
                             joint_position.y = weapon_joint->unkac;
                             joint_position.z = weapon_joint->unkbc;
                             joint_position.w = 1.0f;
-                            joint_position.y = ((Battle343750Object9*)g_battle->app->stage_holder->stage)->func_slot38((s32)&joint_position, 0) - 10.0f;
+                            joint_position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)&joint_position), 0) - 10.0f;
                         }
 
                         attack_files = D_3E1F00;
@@ -157,24 +127,15 @@ void BattleBogleActor::update_attack()
                         break;
                     }
 
-                    this->attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(
-                        this, (Battle27BF90Object6*)attack_files, 4, (Battle27BF90Object7*)&joint_position, (Battle27BF90Object8*)&rotation, (s32)model,
+                    this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)attack_files, 4, (Battle27BF90Object7*)&joint_position, (Battle27BF90Object8*)&rotation, (s32)model,
                         (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
-                    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->attack.pool, this->attack.slot, this->attack.serial) == 0)
-                    {
-                        this->attack.slot = -1;
-                        this->attack.serial = -1;
-                        this->attack.pool = -1;
-                        this->attack.object = 0;
-                    }
-
-                    BattleGeneralAttack* attack = this->attack.object;
+                    BattleGeneralAttack* attack = this->attack.get();
 
                     if (is_other_object(attack, 0) != 0 && can_fight != 0 && kind == 2)
                     {
                         attack->shape_follows_node = 1;
-                        attack->shape_node = (void*)func_00473390(attack->model, D_3E3860);
+                        attack->shape_node = (void*)lib_find_named_entry(attack->model, (const char*)D_3E3860);
                     }
 
                     action_step++;
@@ -182,7 +143,7 @@ void BattleBogleActor::update_attack()
 
                 break;
             default:
-                if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+                if (battle_part_is_finished(&part_set))
                 {
                     this->attack.object = 0;
                 }
@@ -197,20 +158,19 @@ void BattleBogleActor::update_attack()
 
 /**
  * @brief Start a motion. The idle motion is sometimes replaced with a variation.
- * @param self Enemy.
  * @param motion Motion number.
  * @param blend_frames Frames to blend from the last motion.
  * @param is_looping Nonzero to repeat the motion.
  * @param keeps_time Nonzero to keep the time of the last motion.
  */
-void set_bogle_motion(BattleBogleActor* self, s32 motion, bool blend_frames, s32 is_looping, float keeps_time)
+void BattleBogleActor::set_bogle_motion(s32 motion, bool blend_frames, s32 is_looping, float keeps_time)
 {
     bool has_replaced = 0;
 
     switch (motion)
     {
     case 0:
-        if (self->can_fight == 0 && self->kind == 1 && self->is_idle_variation == 0 && func_0010C8E0() <= 0.2f)
+        if (can_fight == 0 && kind == 1 && is_idle_variation == 0 && resident_random_fraction() <= 0.2f)
         {
             motion = 0x12;
             blend_frames = 0;
@@ -221,7 +181,7 @@ void set_bogle_motion(BattleBogleActor* self, s32 motion, bool blend_frames, s32
     case 3:
     case 4:
     case 2:
-        if (self->state == 0xF)
+        if (state == 0xF)
         {
             motion = 0xE8;
             blend_frames = 1;
@@ -230,8 +190,8 @@ void set_bogle_motion(BattleBogleActor* self, s32 motion, bool blend_frames, s32
         break;
     }
 
-    set_actor_motion(self, motion, keeps_time, blend_frames, is_looping);
-    self->is_idle_variation = has_replaced;
+    set_actor_motion(motion, keeps_time, blend_frames, is_looping);
+    is_idle_variation = has_replaced;
 }
 
 /**
@@ -250,7 +210,7 @@ void BattleBogleActor::on_state_change(u8 new_state, u8 previous_state)
         attack.object = 0;
     }
 
-    reset_enemy_plan_on_state_change(this, new_state, previous_state);
+    reset_enemy_plan_on_state_change(new_state, previous_state);
     is_idle_variation = 0;
 }
 
@@ -262,13 +222,13 @@ void BattleBogleActor::update()
 {
     s32 message_id;
 
-    if (unk544_bits.is_countered != 0)
+    if (is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 
         if (status->pause_flags == 0 && status->phase <= 8)
         {
-            if (is_idle_variation != 0 && battle_part_is_finished((BattlePartSet*)part_set.parts))
+            if (is_idle_variation != 0 && battle_part_is_finished(&part_set))
             {
                 set_motion(0, 0.0f, 1, 0);
             }
@@ -307,14 +267,14 @@ void BattleBogleActor::update()
 
                     break;
                 case 0xF:
-                    if (update_escape((Battle291410Object2*)this))
+                    if (update_escape())
                     {
                         LibCharacterRecord* record = this->record;
 
                         if ((s32)record->hp_checksum !=
                             ((s32)record->checksum_salt ^ ((s32)record->encoded_hp ^ (s32)record->encoded_base_hp + (s32)record->encoded_max_hp)))
                         {
-                            func_001E4D40(record, 1);
+                            lib_character_add_flags(record, 1);
                         }
                         else
                         {
@@ -328,12 +288,12 @@ void BattleBogleActor::update()
 
                             if (damage == 0)
                             {
-                                func_001E4D40(record, 1);
+                                lib_character_add_flags(record, 1);
                             }
 
                             if (damage != 0 && ((s32)record->encoded_mp ^ 0x7DE3F7E3) != 0)
                             {
-                                func_001E4C40(record, -2);
+                                lib_character_mask_flags(record, -2);
                             }
 
                             record->encoded_hp = damage ^ 0x7DE3F7E3;

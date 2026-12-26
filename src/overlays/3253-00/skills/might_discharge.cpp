@@ -1,4 +1,4 @@
-#include "overlays/3253-00/skills/might_discharge.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_object.h"
@@ -9,7 +9,7 @@
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/cliff.h"
 #include "overlays/3253-00/skills/might_discharge_object.h"
 #include "overlays/3253-00/skills/skill_checks.h"
@@ -53,68 +53,45 @@ BattleMightDischargeEffect::~BattleMightDischargeEffect()
     }
 }
 
-struct Battle2DE2C0Object
-{
-    u8 unk00[0x50];
-    LibEntryManager* unk50;
-    u8 unk54[0x97];
-    s8 unkeb;
-    u8 unkec[0x1A4];
-    u8 unk290[216];
-    float unk368;
-    u8 unk36c;
-    u8 unk36d[0x1];
-    s8 unk36e;
-    u8 unk36f[0xF1];
-    s32 unk470;
-};
-
 /**
  * @brief Stop Might Discharge early. The effect only fades if the charge is not complete.
- * @param self Actor to work on.
  */
-void stop_cliff_might_discharge(BattleCliffActor* self)
+void BattleCliffActor::stop_cliff_might_discharge()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
-    }
+    ability_active = 0;
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
-        Battle2DE2C0Object* effect = (Battle2DE2C0Object*)self->skill_effect.object;
+        BattleMightDischargeEffect* effect = (BattleMightDischargeEffect*)skill_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->skill_effect.is_registered();
+            bool is_loaded = skill_effect.is_registered();
 
-            if (is_loaded && effect->unk36c == 0)
+            if (is_loaded && effect->state == 0)
             {
                 effect->unk36e = 1;
-                effect->unkeb = 0;
-                stop_effect_emitters(effect->unk290);
+                effect->advances_motion = 0;
+                stop_effect_emitters(&effect->pool);
 
-                if (!(effect->unk368 < 14.0f))
+                if (!(effect->timer < 14.0f))
                 {
-                    effect->unk470 = (s32)lib_find_named_entry(effect->unk50, (char*)D_3E3FC8);
+                    effect->wave_filter = (void*)((s32)lib_find_named_entry((LibEntryManager*)effect->model, (char*)D_3E3FC8));
                 }
 
-                effect->unk368 = 0.0f;
+                effect->timer = 0.0f;
             }
 
-            self->skill_effect.object = 0;
-            self->skill_effect.pool = -1;
-            self->skill_effect.slot = -1;
-            self->skill_effect.serial = -1;
+            skill_effect.object = 0;
+            skill_effect.pool = -1;
+            skill_effect.slot = -1;
+            skill_effect.serial = -1;
         }
     }
     else
     {
-        self->skill_effect.object = 0;
+        skill_effect.object = 0;
     }
 }
 
@@ -123,26 +100,22 @@ void stop_cliff_might_discharge(BattleCliffActor* self)
  * @param self Actor to work on.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void update_cliff_might_discharge(BattleCliffActor* self)
+void BattleCliffActor::update_cliff_might_discharge()
 {
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
     {
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        self->action_step++;
+        ability_active = 1;
+        set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step++;
 
-        if (self->sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-            self->sequencer = 0;
-        }
+        release_sequencer(3);
 
-        BattleIndexedData* data = &self->ability_data[find_ability_slot(self, self->ability)];
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(data, 5));
+        BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(data, 5));
 
-        if (self->sequencer == 0)
+        if (sequencer == 0)
         {
             battle_show_debug_text(new (56, D_3E4060) BattleDebugText, D_3E4080);
         }
@@ -151,11 +124,11 @@ void update_cliff_might_discharge(BattleCliffActor* self)
 
         if (effect != 0)
         {
-            set_effect_actors(*effect, self->target, self);
-            set_effect_attack(*effect, 2, self->ability);
-            FieldVec4A rotation = self->rotation;
+            effect->set_actors(target, this);
+            effect->set_attack(2, ability);
+            FieldVec4A rotation = this->rotation;
             effect->rotation = rotation;
-            FieldVec4A position = self->position;
+            FieldVec4A position = this->position;
             effect->position = position;
             s32 shape_source = battle_get_indexed_entry(data, 2);
             s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(data, 3) - shape_source);
@@ -163,17 +136,17 @@ void update_cliff_might_discharge(BattleCliffActor* self)
 
             if (shape_data != 0 && effect->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 1), shape_data, 1) & 0xFF)
             {
-                void* manager = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 2);
+                BattleEffectManager* manager = g_battle->app->effects;
+                s32 slot = manager->add(effect, 1, 2);
 
                 if (slot >= 0)
                 {
-                    effect->unk290 = 2;
+                    effect->pool = 2;
                     has_failed = 0;
-                    effect->unk294 = slot;
-                    self->skill_effect.pool = 2;
-                    self->skill_effect.slot = slot;
-                    self->skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
+                    effect->slot = slot;
+                    skill_effect.pool = 2;
+                    skill_effect.slot = slot;
+                    skill_effect.serial = manager->get_serial(2, slot);
                 }
             }
 
@@ -190,21 +163,17 @@ void update_cliff_might_discharge(BattleCliffActor* self)
             battle_show_debug_text(new (104, D_3E4060) BattleDebugText, D_3E40A0);
         }
 
-        self->skill_effect.object = effect;
+        skill_effect.object = effect;
         break;
     }
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            self->skill_effect.object = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
+            ability_active = 0;
+            skill_effect.object = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (self->sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-                self->sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

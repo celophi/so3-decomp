@@ -11,258 +11,74 @@
 #include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
-#include "overlays/3253-00/effects/tail_line_object.h"
 #include "overlays/3253-00/enemies/succubus.h"
 #include "overlays/3253-00/skills/sophia_attack_long_effect.h"
+#include "overlays/3454-00/battle_tail_line_grid.h"
 
-class Battle3C8B30Object7;
-class Battle3C8B30Object;
 class Battle3C9480Object7;
 class Battle3C9480Object;
-class Battle3C9A70Object;
-struct Battle270480Object4;
-struct Battle3ADD30Object;
+class BattleFlightState;
 struct Battle3B5870Object;
-struct Battle3C8740Object2;
-struct Battle3C8740Object3;
 struct Battle3C8A10Object2;
 struct Battle3C8A10Object3;
 struct Battle3C8A10Object;
-struct Battle3C8B30Object3;
-struct Battle3C8B30Object5;
-struct Battle3C8B30Object6;
-struct Battle3C8B30Object8;
-struct Battle3C9120Object2;
-struct Battle3C9120Object3;
 struct Battle3C9360Object2;
 struct Battle3C9360Object3;
-struct Battle3C9360Object6;
+struct BattleGeneralFlightModel;
 struct Battle3C9360Object;
 struct Battle3C9480Object3;
 struct Battle3C9480Object5;
 struct Battle3C9480Object6;
-struct Battle3C9480Object8;
-struct Battle3C9A70Object2;
-struct Battle3C9A70Object3;
-struct Battle3C9E80Object4;
-struct Battle3C9E80Object5;
-struct Battle3C9E80Object6;
 struct BattlePartSet;
-struct ResidentSoundEmitter;
 
 /**
  * @brief Count the shot in the battle trophies if it ended without a hit. This happens only once.
- * @param self Flight to work on.
  * TODO: My guess is that the counter is for missed shots. Only Norton's shot raises the flag, and it is cleared in the same way for every flight.
  */
-void count_flight_miss(BattleGeneralFlight* self)
+void BattleGeneralFlight::count_flight_miss()
 {
-    if (self->counts_miss != 0)
+    if (counts_miss != 0)
     {
-        func_00234420(g_battle->status->trophies, (s32)self->unk338);
-        self->counts_miss = 0;
+        func_00234420(g_battle->status->trophies, (s32)attacker);
+        counts_miss = 0;
     }
 }
 
 extern u8 D_15EE20[];
-extern u8 D_1668E0[];
-
-class Battle3C8740Object
-{
-public:
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    float unk20;
-    float unk24;
-    s32 unk28;
-    s8 unk2c;
-    s8 unk2d;
-    s8 unk2e;
-    u8 unk2f[0x1];
-    Battle3C8740Object2* unk30;
-    s32 unk34;
-    s32 unk38;
-    float unk3c;
-    float unk40;
-
-    virtual void func_slot08(s32 value0);
-
-    virtual s32 func_slot0C();
-
-    u8 unk48[0x8];
-    Battle3C8740Object3* unk50;
-};
-
-struct Battle3C8740Object4
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    float unk20;
-    float unk24;
-    s32 unk28;
-    s32 unk2c;
-};
-
-struct Battle3C8740Object2
-{
-    FieldVec4A unk00[1];
-};
-
-struct Battle3C8740Object3
-{
-    u8 unk00[0x4DC];
-    s32 unk4ec;
-};
-
-struct Battle3C8740ObjectLayout
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    float unk20;
-    float unk24;
-    s32 unk28;
-    s8 unk2c;
-    s8 unk2d;
-    s8 unk2e;
-    u8 unk2f[0x1];
-    Battle3C8740Object2* unk30;
-    s32 unk34;
-    s32 unk38;
-    float unk3c;
-    float unk40;
-    s32 unk44;
-    u8 unk48[0x8];
-    Battle3C8740Object3* unk50;
-};
-
-struct Battle3C8740ObjectLayoutInit : Battle3C8740ObjectLayout
-{
-    Battle3C8740ObjectLayoutInit()
-    {
-    }
-
-    ~Battle3C8740ObjectLayoutInit();
-};
-
-struct Battle3C8740ObjectLayoutMade : Battle3C8740ObjectLayoutInit
-{
-    Battle3C8740ObjectLayoutMade()
-    {
-        *(s32*)((u8*)this + 0x44) = (s32)D_16BB00;
-        unk2c = 0;
-        unk2d = 0;
-        unk2e = 0;
-        unk34 = 0;
-        unk3c = 1.0f;
-        unk40 = 1.0f;
-        unk30 = 0;
-        *(s32*)((u8*)this + 0x44) = (s32)D_1668E0;
-    }
-};
 
 /**
- * @brief Make the tail line behind the flight from its settings.
- * @param self Flight.
- * @param settings Colors, widths, length and delay of the line.
+ * @brief Let a tail line follow the flight.
+ * @param settings BattleFlightTailSettings of the line.
  */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void func_003C3CE0(Battle3C8740Object3* self, Battle3C8740Object4* settings)
+void BattleGeneralFlight::create_tail_line(const BattleFlightTailSettings* settings)
 {
-    Battle3C8740Object* source;
-    bool has_positions;
-
-    source = (Battle3C8740Object*)new (748, D_3EA830) Battle3C8740ObjectLayoutMade;
+    BattleFlightTailSource* source = new (748, D_3EA830) BattleFlightTailSource;
 
     if (source != 0)
     {
-        source->unk50 = self;
-        source->unk00 = settings->unk00;
-        source->unk10 = settings->unk10;
-        source->unk20 = settings->unk20;
-        source->unk24 = settings->unk24;
-        source->unk28 = settings->unk28;
+        source->flight = this;
+        source->start_color = settings->start_color;
+        source->end_color = settings->end_color;
+        source->start_width = settings->start_width;
+        source->end_width = settings->end_width;
+        source->point_count = settings->point_count;
 
-        if (settings->unk2c > 0)
+        if (settings->has_delay > 0)
         {
-            source->unk34 = 1;
-            source->unk38 = 0;
-            Battle3C8740Object2* positions = (Battle3C8740Object2*)func_00147180((s32) operator new[](0x30, 91, D_3EA930), D_1FCD80, 0, 0x10, 2);
-
-            if (positions != 0)
+            if (source->set_delay(1))
             {
-                source->unk30 = positions;
-
-                for (s32 i = 0; i < 2; i++)
-                {
-                    positions->unk00[i] = *(FieldVec4A*)((u8*)source->func_slot0C());
-                }
-
-                has_positions = 1;
+                tail_line = g_battle->app->tail_lines->get_model()->add_line(source);
             }
             else
             {
-                has_positions = 0;
-            }
-
-            if (has_positions)
-            {
-                self->unk4ec = add_tail_line(g_battle->app->tail_lines->unk00, (Battle3BE670Object2*)source);
-                return;
-            }
-
-            if (source != 0)
-            {
-                source->func_slot08(1);
+                delete source;
             }
         }
         else
         {
-            self->unk4ec = add_tail_line(g_battle->app->tail_lines->unk00, (Battle3BE670Object2*)source);
+            tail_line = g_battle->app->tail_lines->get_model()->add_line(source);
         }
     }
-}
-
-struct Battle3C8900Object
-{
-    u8 unk00[0x30];
-    s32 unk30;
-    u8 unk34[0x10];
-    s32 unk44;
-};
-
-/**
- * @brief Destroy the tail line source of a flight.
- * @param self Source.
- * @param delete_flag Positive to free the memory too.
- * @return The source.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_003C3EB0(Battle3C8900Object* self, s16 delete_flag)
-{
-    if (self != 0)
-    {
-        self->unk44 = (s32)D_1668E0;
-
-        if (self != 0)
-        {
-            self->unk44 = (s32)D_16BB00;
-            s32 positions = self->unk30;
-
-            if (positions != 0)
-            {
-                operator delete[]((void*)(positions - 0x10));
-            }
-
-            self->unk30 = 0;
-        }
-
-        if (delete_flag > 0)
-        {
-            operator delete(self);
-        }
-    }
-
-    return self;
 }
 
 struct Battle3C8990Object
@@ -296,30 +112,30 @@ struct Battle3C8990Object2
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_flight(Battle3C8990Object* self, s32 origin, Battle3C8990Object2* point, void* hit_actor)
+void hit_actor_with_flight(BattleGeneralFlight* self, s32 origin, Battle3C8990Object2* point, void* hit_actor)
 {
-    if (self->unk4c0 == 0)
+    if (self->homing_mode == 0)
     {
         self->unk3ac = 1;
     }
 
-    self->unk470 = point->unk00;
-    hit_actor_with_effect((Battle3B41F0Object2*)self->unk290, origin, (s32)point, (s32)hit_actor);
+    self->end_position = point->unk00;
+    hit_actor_with_effect((Battle3B41F0Object2*)&self->pool, origin, (s32)point, (s32)hit_actor);
 
-    if (self->unk4fd == 0)
+    if (self->pierces == 0)
     {
-        if (self->unk4f6 != 0)
+        if (self->ends_at_hit != 0)
         {
-            finish_flight((Battle3C8A10Object6*)self);
+            self->finish_flight();
             return;
         }
 
-        self->unk4f8 = 0;
-        self->unk39d = 0;
+        self->can_hit = 0;
+        self->is_finished = 0;
         return;
     }
 
-    self->unk39d = 0;
+    self->is_finished = 0;
 }
 
 struct Battle3C8A10Object6
@@ -364,279 +180,60 @@ struct Battle3C8A10Object3
     s32 unk22c;
 };
 
-struct Battle3C8A10Object4
-{
-    s32 unk00;
-    s8 unk04;
-};
-
-struct Battle3C8A10Object5Base
-{
-    u8 unk00[0x18];
-};
-
-class Battle3C8A10Object5 : public Battle3C8A10Object5Base
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-};
-
 /**
  * @brief End the flight. The body moves out of sight, and its trail and particles fade on their own.
- * @param self Flight to work on.
  */
-void finish_flight(Battle3C8A10Object6* self)
+void BattleGeneralFlight::finish_flight()
 {
     FieldVec4A hidden_position;
-    s32 emitter_count;
-    self->unk39d = 1;
-    self->unk4f8 = 0;
-    self->unk470 = hidden_position = self->unk60;
+    s32 count;
+    is_finished = 1;
+    can_hit = 0;
+    end_position = hidden_position = position;
     hidden_position.y = 10000.0f;
-    self->unk60 = hidden_position;
-    Battle3C8A10Object* emitters = self->unk2e4;
+    position = hidden_position;
+    LibParticleEmitter** emitters = this->emitters;
 
     if (emitters != 0)
     {
-        emitter_count = self->unk399;
+        count = emitter_count;
 
-        for (s32 i = 0; i < emitter_count; i++)
+        for (s32 i = 0; i < count; i++)
         {
-            Battle3C8A10Object2* emitter = emitters->unk00[i];
+            LibParticleEmitter* emitter = emitters[i];
 
             if (emitter != 0)
             {
-                emitter->unk3ec = 0;
+                emitter->emission_rate = 0;
             }
         }
     }
 
-    Battle3C8A10Object3* trail = self->unk4c8;
+    BattleRootParticle* trail = this->trail;
 
     if (trail != 0)
     {
-        trail->unk22c--;
-        self->unk4c8 = 0;
+        trail->user_count--;
+        this->trail = 0;
     }
 
-    s32 tail_index = self->unk4ec;
+    s32 tail_index = tail_line;
 
     if (tail_index >= 0)
     {
-        Battle3C8A10Object4* tail = (Battle3C8A10Object4*)(g_battle->app->tail_lines->unk04->unk14 + (tail_index << 7) + 120);
-        tail->unk04 = 1;
-        tail->unk00 = 0;
-        self->unk4ec = -1;
+        g_battle->app->tail_lines->get_lines()->cells[tail_index].fade_out();
+        tail_line = -1;
     }
 
-    if (self->unk4f5 != 0 && !has_live_particles((Battle3B5CC0Object7*)self->unk290))
+    if (deletes_itself != 0 && !has_live_particles())
     {
-        ((Battle3C8A10Object5*)self->unk290)->func_slot0C();
+        release();
     }
 }
-
-struct Battle3C8B30Object4
-{
-    u8 unk00[0x40];
-    FieldVec4A unk40;
-    u8 unk50[0x10];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    u8 unk90[512];
-    u8 unk290[8];
-    s32 unk298;
-    float unk29c;
-    u8 unk2a0[0x4];
-    u8 unk2a4;
-    u8 unk2a5[0xB];
-    FieldVec4A unk2b0;
-    u8 unk2c0[0x38];
-    u8 unk2f8[60];
-    Battle3C8B30Object5* unk334;
-    s32 unk338;
-    u8 unk33c[0x4];
-    s32 unk340;
-    Battle3C8B30Object6* unk344;
-    s32 unk348;
-    s32 unk34c;
-    u8 unk350[0x18];
-    float unk368;
-    u8 unk36c[0x25];
-    u8 unk39d;
-    u8 unk39e[0x32];
-    BattleShapeLines* shape_lines;
-    u8 unk3c8[0x88];
-    u8 unk460[32];
-    FieldVec4A unk480;
-    FieldVec4A unk490;
-    u8 unk4a0[36];
-    Battle3C8B30Object* unk4c4;
-    Battle3C8B30Object7* unk4c8;
-    s32 unk4cc;
-    float unk4d0;
-    float unk4d4;
-    u8 unk4d8[0x8];
-    float unk4e0;
-    float unk4e4;
-    float unk4e8;
-    u8 unk4ec[0x4];
-    u8 unk4f0;
-    u8 unk4f1;
-    u8 unk4f2[0x2];
-    u8 unk4f4;
-    u8 unk4f5[0x2];
-    u8 unk4f7;
-    u8 unk4f8;
-    u8 unk4f9;
-    u8 unk4fa;
-    u8 unk4fb;
-    u8 unk4fc;
-};
-
-class Battle3C8B30Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual float func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
-struct Battle3C8B30Object5
-{
-    u8 unk00[0x28C];
-    Battle3C8B30Object* unk28c;
-};
-
-struct Battle3C8B30Object6
-{
-    s32 unk00[1];
-};
-
-struct Battle3C8B30Object2
-{
-    Battle3C8B30Object8* unk00;
-};
-
-struct Battle3C8B30Object8
-{
-    u8 unk00[0x22C];
-    float unk22c;
-};
-
-class Battle3C8B30Object7
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C(s32 value0, s32 value1);
-
-    u8 unk04[0x210];
-    Battle3C8B30Object3* unk224;
-};
-
-struct Battle3C8B30Object3
-{
-    u8 unk00[0x270];
-    FieldVec4A unk270;
-};
 
 /** @brief Move the flight on, turn it toward its goal, test for hits and end it when its time, range or distance is reached. */
 void BattleGeneralFlight::update()
 {
-    Battle3C8B30Object4* self = (Battle3C8B30Object4*)this;
     FieldVec4A new_position;
     FieldVec4A goal;
     FieldVec4A direction;
@@ -645,73 +242,73 @@ void BattleGeneralFlight::update()
     FieldVec4A trail_position;
     FieldVec4A distance_vector;
 
-    if (has_missing_bits(g_battle->status->pause_flags, self->unk2a4) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
-    ((BattleGeneralFlight*)self)->BattleEffect::update();
-    battle_update_shape_lines(self->shape_lines);
+    BattleEffect::update();
+    battle_update_shape_lines((BattleShapeLines*)shape_lines);
 
-    if (self->unk39d == 0)
+    if (is_finished == 0)
     {
-        new_position = self->unk60;
+        new_position = position;
 
-        if (self->unk4f1 != 0)
+        if (has_fixed_goal != 0)
         {
-            goal = self->unk480;
+            goal = fixed_goal;
         }
         else
         {
-            Battle3C8B30Object* goal_node = self->unk4c4;
-            goal_node = goal_node == 0 ? self->unk334->unk28c : goal_node;
+            LibTransform* node = goal_node;
+            node = node == 0 ? ((BattleActor*)target)->body_joint : node;
 
-            if (goal_node->unk61 == 0)
+            if (node->matrix_ready == 0)
             {
-                goal_node->func_slot60();
+                node->update_transform_matrix();
             }
 
-            goal.x = goal_node->unk9c;
-            goal.y = goal_node->unkac;
-            goal.z = goal_node->unkbc;
+            goal.x = node->transform.m[0][3];
+            goal.y = node->transform.m[1][3];
+            goal.z = node->transform.m[2][3];
             goal.w = 1.0f;
         }
 
-        direction = self->unk2b0;
+        direction = this->direction;
 
-        if (self->unk4fa != 0)
+        if (is_moving != 0)
         {
-            move_flight((Battle3C9A70Object*)self->unk460, (Battle3C9A70Object2*)&new_position, &goal, (Battle3C9A70Object3*)&direction);
-            self->unk60 = new_position;
-            self->unk2b0 = direction;
+            move(&new_position, &goal, &direction);
+            position = new_position;
+            this->direction = direction;
             clear_vector((LibVector4*)&angles);
             func_004E9850(&angles, &direction, 0.0f);
-            lib_quaternion_from_euler((FieldVec4B*)self->unk90, (float*)&angles);
+            lib_quaternion_from_euler((FieldVec4B*)&rotation, (float*)&angles);
         }
 
-        bool can_hit = 1;
+        bool is_visible = true;
 
-        if (self->unk4f4 == 0)
+        if (is_ending == 0)
         {
-            switch (self->unk298)
+            switch (end_mode)
             {
             case 1:
-                if (!(self->unk4e0 < self->unk29c))
+                if (!(distance < end_limit))
                 {
-                    self->unk4f4 = 1;
-                    set_model_render_mode((Battle270480Object4*)self, 2);
+                    is_ending = 1;
+                    set_model_render_mode(2);
                 }
 
                 break;
             case 2:
-                float time = self->unk368 + g_frame_ticks;
-                self->unk368 = time;
+                float time = timer + g_frame_ticks;
+                timer = time;
 
-                if (!(time < self->unk29c))
+                if (!(time < end_limit))
                 {
-                    self->unk4f4 = 1;
-                    self->unk368 = 0.0f;
-                    set_model_render_mode((Battle270480Object4*)self, 2);
+                    is_ending = 1;
+                    timer = 0.0f;
+                    set_model_render_mode(2);
                 }
 
                 break;
@@ -720,315 +317,183 @@ void BattleGeneralFlight::update()
 
                 float goal_distance = distance_vector.x;
 
-                if (goal_distance <= self->unk29c)
+                if (goal_distance <= end_limit)
                 {
-                    self->unk4f4 = 1;
-                    self->unk368 = 0.0f;
-                    set_model_render_mode((Battle270480Object4*)self, 2);
-                    self->unk60 = goal;
-                    self->unk4fa = 0;
+                    is_ending = 1;
+                    timer = 0.0f;
+                    set_model_render_mode(2);
+                    position = goal;
+                    is_moving = 0;
                 }
 
                 break;
             }
 
-            if (self->unk4f4 != 0)
+            if (is_ending != 0)
             {
-                self->unk34c = (s32)(1.0f / self->unk4e4);
-                void* linked_effect = (void*)self->unk340;
-
-                if (linked_effect != 0)
-                {
-                    schedule_sequencer_release(g_battle->app->sequencers, linked_effect, 0);
-                    self->unk340 = 0;
-                }
+                sound_fade_time = (s32)(1.0f / end_fade_rate);
+                release_sequencer(0);
 
                 s32 sound_index = 0;
 
-                if (self->unk344 != 0)
+                if (sounds != 0)
                 {
-                    while (sound_index < self->unk348)
+                    while (sound_index < sound_count)
                     {
-                        s32 sound = self->unk344->unk00[sound_index];
+                        s32 sound = sounds[sound_index];
 
                         if (sound >= 0)
                         {
-                            resident_sound_stop(g_sound, sound, self->unk34c);
-                            self->unk344->unk00[sound_index] = -1;
+                            resident_sound_stop(g_sound, sound, sound_fade_time);
+                            sounds[sound_index] = -1;
                         }
 
                         sound_index++;
                     }
 
-                    operator delete[](self->unk344);
-                    self->unk344 = 0;
+                    operator delete[](sounds);
+                    sounds = 0;
                 }
             }
         }
         else
         {
-            float fade_time = self->unk368 + g_frame_ticks;
-            self->unk368 = fade_time;
-            float opacity = 1.0f - self->unk4e4 * fade_time;
+            float fade_time = timer + g_frame_ticks;
+            timer = fade_time;
+            float opacity = 1.0f - end_fade_rate * fade_time;
 
             if (opacity < 0.5f)
             {
-                can_hit = 0;
+                is_visible = false;
 
-                if (self->unk4fb != 0)
+                if (counts_miss != 0)
                 {
-                    func_00234420(g_battle->status->trophies, self->unk338);
-                    self->unk4fb = 0;
+                    func_00234420(g_battle->status->trophies, (s32)attacker);
+                    counts_miss = 0;
                 }
 
                 if (opacity <= 0.0f)
                 {
                     opacity = 0.0f;
-                    finish_flight((Battle3C8A10Object6*)self);
+                    finish_flight();
                 }
             }
 
-            faded_color = self->unk40;
+            faded_color = scale;
             faded_color.w = opacity;
-            battle_effect_body_set_color((Battle270810Object6*)self, &faded_color);
-            Battle3C8B30Object2* light = (Battle3C8B30Object2*)self->unk2f8;
-            s32 light_index = 0;
+            battle_effect_body_set_color((Battle270810Object6*)this, &faded_color);
+            LibLight** light = (LibLight**)&lights;
 
-            while (light_index < 4)
+            for (s32 i = 0; i < 4; light++, i++)
             {
-                if (light->unk00 != 0)
+                if (*light != 0)
                 {
-                    light->unk00->unk22c = ee_max(opacity * light->unk00->unk22c, 0.0f);
+                    (*light)->color.w = ee_max(opacity * (*light)->color.w, 0.0f);
                 }
-
-                light++;
-                light_index++;
             }
         }
 
-        if (can_hit && self->unk4f8 != 0)
+        if (is_visible && can_hit != 0)
         {
             if (g_battle->status->phase <= 4)
             {
-                test_effect_hit((Battle3B5870Object*)self->unk290, &new_position, self->unk4f0, 4);
+                test_effect_hit((Battle3B5870Object*)&pool, &new_position, hit_target_flags, 4);
 
-                if (self->unk4f9 != 0 && self->unk4f8 != 0)
+                if (hits_along_path != 0 && can_hit != 0)
                 {
-                    test_effect_line_hit((Battle3B4C50Object*)self->unk290, &new_position, &new_position, self->unk4a0, self->unk4f0, self->unk4e8);
+                    test_effect_line_hit((Battle3B4C50Object*)&pool, &new_position, &new_position, &previous_position, hit_target_flags, hit_line_radius);
                 }
             }
 
-            if (self->unk4c8 != 0)
+            if (trail != 0)
             {
-                float trail_time = self->unk4d4 + g_frame_ticks;
-                self->unk4d4 = trail_time;
+                float elapsed_time = trail_time + g_frame_ticks;
+                trail_time = elapsed_time;
 
-                if (!(trail_time < self->unk4d0))
+                if (!(elapsed_time < trail_interval))
                 {
-                    self->unk4d4 = 0.0f;
-                    trail_position = self->unk60;
+                    trail_time = 0.0f;
+                    trail_position = position;
 
-                    if (self->unk4f7 != 0)
+                    if (sets_trail_unk270 != 0)
                     {
-                        Battle3C8B30Object3* trail_emitter = self->unk4c8->unk224;
+                        LibParticleEmitter* trail_emitter = trail->emitter;
 
                         if (trail_emitter != 0)
                         {
-                            trail_emitter->unk270 = self->unk490;
+                            trail_emitter->unk270 = trail_unk270;
                         }
                     }
 
-                    self->unk4c8->func_slot5C((s32)&trail_position, self->unk4cc);
+                    trail->queue_particle_request(&trail_position, trail_kind);
                 }
             }
         }
     }
     else
     {
-        finish_flight((Battle3C8A10Object6*)self);
+        finish_flight();
     }
 }
 
 /**
  * @brief Load the flight and make its hits silent.
- * @param self Flight.
  * @param model_data Model file.
  * @param animation_data Animation file, or zero.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero to free the shape file with the effect.
  * @return Whether loading worked.
  */
-u8 func_003C4680(BattleSophiaPachinkoShot* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+u8 BattleSophiaPachinkoShot::func_003C4680(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    self->hit_override_flags |= 0x20;
-    return load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data);
+    hit_override_flags |= HIT_IS_SILENT;
+    return load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data);
 }
 
 /**
  * @brief Count the shot in the battle trophies if it ended without a hit. This happens only once.
- * @param self Flight to work on.
  * TODO: My guess is that the counter is for missed shots. Only Norton's shot raises the flag, and it is cleared in the same way for every flight.
  */
-void count_model_flight_miss(BattleGeneralFlightModel* self)
+void BattleGeneralFlightModel::count_model_flight_miss()
 {
-    if (self->counts_miss != 0)
+    if (counts_miss != 0)
     {
-        func_00234420(g_battle->status->trophies, (s32)self->unk338);
-        self->counts_miss = 0;
+        func_00234420(g_battle->status->trophies, (s32)attacker);
+        counts_miss = 0;
     }
 }
 
-class Battle3C9120Object
-{
-public:
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    float unk20;
-    float unk24;
-    s32 unk28;
-    s8 unk2c;
-    s8 unk2d;
-    s8 unk2e;
-    u8 unk2f[0x1];
-    Battle3C9120Object2* unk30;
-    s32 unk34;
-    s32 unk38;
-    float unk3c;
-    float unk40;
-
-    virtual void func_slot08(s32 value0);
-
-    virtual s32 func_slot0C();
-
-    u8 unk48[0x8];
-    Battle3C9120Object3* unk50;
-};
-
-struct Battle3C9120Object4
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    float unk20;
-    float unk24;
-    s32 unk28;
-    s32 unk2c;
-};
-
-struct Battle3C9120Object2
-{
-    FieldVec4A unk00[1];
-};
-
-struct Battle3C9120Object3
-{
-    u8 unk00[0x29C];
-    s32 unk2ac;
-};
-
-struct Battle3C9120ObjectLayout
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    float unk20;
-    float unk24;
-    s32 unk28;
-    s8 unk2c;
-    s8 unk2d;
-    s8 unk2e;
-    u8 unk2f[0x1];
-    Battle3C9120Object2* unk30;
-    s32 unk34;
-    s32 unk38;
-    float unk3c;
-    float unk40;
-    s32 unk44;
-    u8 unk48[0x8];
-    Battle3C9120Object3* unk50;
-};
-
-struct Battle3C9120ObjectLayoutInit : Battle3C9120ObjectLayout
-{
-    Battle3C9120ObjectLayoutInit()
-    {
-    }
-
-    ~Battle3C9120ObjectLayoutInit();
-};
-
-struct Battle3C9120ObjectLayoutMade : Battle3C9120ObjectLayoutInit
-{
-    Battle3C9120ObjectLayoutMade()
-    {
-        *(s32*)((u8*)this + 0x44) = (s32)D_16BB00;
-        unk2c = 0;
-        unk2d = 0;
-        unk2e = 0;
-        unk34 = 0;
-        unk3c = 1.0f;
-        unk40 = 1.0f;
-        unk30 = 0;
-        *(s32*)((u8*)this + 0x44) = (s32)D_1668E0;
-    }
-};
-
 /**
- * @brief Make the tail line behind the flight from its settings.
- * @param self Flight.
- * @param settings Colors, widths, length and delay of the line.
+ * @brief Let a tail line follow the flight.
+ * @param settings BattleFlightTailSettings of the line.
  */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void func_003C46F0(Battle3C9120Object3* self, Battle3C9120Object4* settings)
+void BattleGeneralFlightModel::create_tail_line(const BattleFlightTailSettings* settings)
 {
-    Battle3C9120Object* source;
-    bool has_positions;
-
-    source = (Battle3C9120Object*)new (446, D_3EA830) Battle3C9120ObjectLayoutMade;
+    BattleFlightTailSource* source = new (446, D_3EA830) BattleFlightTailSource;
 
     if (source != 0)
     {
-        source->unk50 = self;
-        source->unk00 = settings->unk00;
-        source->unk10 = settings->unk10;
-        source->unk20 = settings->unk20;
-        source->unk24 = settings->unk24;
-        source->unk28 = settings->unk28;
+        source->flight = this;
+        source->start_color = settings->start_color;
+        source->end_color = settings->end_color;
+        source->start_width = settings->start_width;
+        source->end_width = settings->end_width;
+        source->point_count = settings->point_count;
 
-        if (settings->unk2c > 0)
+        if (settings->has_delay > 0)
         {
-            source->unk34 = 1;
-            source->unk38 = 0;
-            Battle3C9120Object2* positions = (Battle3C9120Object2*)func_00147180((s32) operator new[](0x30, 91, D_3EA930), D_1FCD80, 0, 0x10, 2);
-
-            if (positions != 0)
+            if (source->set_delay(1))
             {
-                source->unk30 = positions;
-
-                for (s32 i = 0; i < 2; i++)
-                {
-                    positions->unk00[i] = *(FieldVec4A*)((u8*)source->func_slot0C());
-                }
-
-                has_positions = 1;
+                tail_line = g_battle->app->tail_lines->get_model()->add_line(source);
             }
             else
             {
-                has_positions = 0;
-            }
-
-            if (has_positions)
-            {
-                self->unk2ac = add_tail_line(g_battle->app->tail_lines->unk00, (Battle3BE670Object2*)source);
-                return;
-            }
-
-            if (source != 0)
-            {
-                source->func_slot08(1);
+                delete source;
             }
         }
         else
         {
-            self->unk2ac = add_tail_line(g_battle->app->tail_lines->unk00, (Battle3BE670Object2*)source);
+            tail_line = g_battle->app->tail_lines->get_model()->add_line(source);
         }
     }
 }
@@ -1052,11 +517,6 @@ struct Battle3C92E0Object
     u8 unk2bd;
 };
 
-struct Battle3C92E0Object2
-{
-    FieldVec4A unk00;
-};
-
 /**
  * @brief Hit an actor, then end the flight, stop hitting, or fly on if the flight pierces.
  * @param self Flight to work on.
@@ -1064,30 +524,30 @@ struct Battle3C92E0Object2
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_model_flight(Battle3C92E0Object* self, s32 origin, Battle3C92E0Object2* point, void* hit_actor)
+void hit_actor_with_model_flight(BattleGeneralFlightModel* self, s32 origin, FieldVec4A* point, void* hit_actor)
 {
-    if (self->unk280 == 0)
+    if (self->homing_mode == 0)
     {
-        self->unk1ec = 1;
+        self->unk3ac = 1;
     }
 
-    self->unk230 = point->unk00;
-    hit_actor_with_effect((Battle3B41F0Object2*)self->unkd0, origin, (s32)point, (s32)hit_actor);
+    self->end_position = (*point);
+    hit_actor_with_effect((Battle3B41F0Object2*)&self->pool, origin, (s32)point, (s32)hit_actor);
 
-    if (self->unk2bd == 0)
+    if (self->pierces == 0)
     {
-        if (self->unk2b6 != 0)
+        if (self->ends_at_hit != 0)
         {
-            finish_model_flight((Battle3C9360Object6*)self);
+            self->finish_model_flight();
             return;
         }
 
-        self->unk2b8 = 0;
-        self->unk1dd = 0;
+        self->can_hit = 0;
+        self->is_finished = 0;
         return;
     }
 
-    self->unk1dd = 0;
+    self->is_finished = 0;
 }
 
 struct Battle3C9360Object6
@@ -1132,76 +592,54 @@ struct Battle3C9360Object3
     s32 unk22c;
 };
 
-struct Battle3C9360Object4
-{
-    s32 unk00;
-    s8 unk04;
-};
-
-struct Battle3C9360Object5Base
-{
-    u8 unk00[0x18];
-};
-
-class Battle3C9360Object5 : public Battle3C9360Object5Base
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-};
-
 /**
  * @brief End the flight. The body moves out of sight, and its trail and particles fade on their own.
- * @param self Flight to work on.
  */
-void finish_model_flight(Battle3C9360Object6* self)
+void BattleGeneralFlightModel::finish_model_flight()
 {
     FieldVec4A hidden_position;
-    s32 emitter_count;
-    self->unk1dd = 1;
-    self->unk2b8 = 0;
-    self->unk230 = hidden_position = self->unk60;
+    s32 count;
+    is_finished = 1;
+    can_hit = 0;
+    end_position = hidden_position = position;
     hidden_position.y = 10000.0f;
-    self->unk60 = hidden_position;
-    Battle3C9360Object* emitters = self->unk124;
+    position = hidden_position;
+    LibParticleEmitter** emitters = this->emitters;
 
     if (emitters != 0)
     {
-        emitter_count = self->unk1d9;
+        count = emitter_count;
 
-        for (s32 i = 0; i < emitter_count; i++)
+        for (s32 i = 0; i < count; i++)
         {
-            Battle3C9360Object2* emitter = emitters->unk00[i];
+            LibParticleEmitter* emitter = emitters[i];
 
             if (emitter != 0)
             {
-                emitter->unk3ec = 0;
+                emitter->emission_rate = 0;
             }
         }
     }
 
-    Battle3C9360Object3* trail = self->unk288;
+    BattleRootParticle* trail = this->trail;
 
     if (trail != 0)
     {
-        trail->unk22c--;
-        self->unk288 = 0;
+        trail->user_count--;
+        this->trail = 0;
     }
 
-    emitter_count = self->unk2ac;
+    s32 tail_index = tail_line;
 
-    if (emitter_count >= 0)
+    if (tail_index >= 0)
     {
-        Battle3C9360Object4* tail = (Battle3C9360Object4*)(g_battle->app->tail_lines->unk04->unk14 + (emitter_count << 7) + 120);
-        tail->unk04 = 1;
-        tail->unk00 = 0;
-        self->unk2ac = -1;
+        g_battle->app->tail_lines->get_lines()->cells[tail_index].fade_out();
+        tail_line = -1;
     }
 
-    if (self->unk2b5 != 0 && !has_live_particles((Battle3B5CC0Object7*)self->unkd0))
+    if (deletes_itself != 0 && !has_live_particles())
     {
-        ((Battle3C9360Object5*)self->unkd0)->func_slot0C();
+        release();
     }
 }
 
@@ -1333,17 +771,6 @@ struct Battle3C9480Object6
     s32 unk00[1];
 };
 
-struct Battle3C9480Object2
-{
-    Battle3C9480Object8* unk00;
-};
-
-struct Battle3C9480Object8
-{
-    u8 unk00[0x22C];
-    float unk22c;
-};
-
 class Battle3C9480Object7
 {
 public:
@@ -1404,7 +831,6 @@ struct Battle3C9480Object3
 /** @brief Move the flight on, turn it toward its goal, test for hits and end it when its time, range or distance is reached. */
 void BattleGeneralFlightModel::update()
 {
-    Battle3C9480Object4* self = (Battle3C9480Object4*)this;
     FieldVec4A new_position;
     FieldVec4A goal;
     FieldVec4A direction;
@@ -1412,220 +838,209 @@ void BattleGeneralFlightModel::update()
     FieldVec4A faded_color;
     FieldVec4A trail_position;
 
-    if (has_missing_bits(g_battle->status->pause_flags, self->unke4) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
-    ((BattleGeneralFlightModel*)self)->BattleModelEffect::update();
-    battle_update_shape_lines(self->shape_lines);
+    BattleModelEffect::update();
+    battle_update_shape_lines((BattleShapeLines*)shape_lines);
 
-    if (self->unk1dd == 0)
+    if (is_finished == 0)
     {
-        new_position = self->unk60;
+        new_position = position;
 
-        if (self->unk2b1 != 0)
+        if (has_fixed_goal != 0)
         {
-            goal = self->unk240;
+            goal = fixed_goal;
         }
         else
         {
-            Battle3C9480Object* goal_node = self->unk284;
-            goal_node = goal_node == 0 ? self->unk174->unk28c : goal_node;
+            LibTransform* node = goal_node;
+            node = node == 0 ? ((BattleActor*)target)->body_joint : node;
 
-            if (goal_node->unk61 == 0)
+            if (node->matrix_ready == 0)
             {
-                goal_node->func_slot60();
+                node->update_transform_matrix();
             }
 
-            goal.x = goal_node->unk9c;
-            goal.y = goal_node->unkac;
-            goal.z = goal_node->unkbc;
+            goal.x = node->transform.m[0][3];
+            goal.y = node->transform.m[1][3];
+            goal.z = node->transform.m[2][3];
             goal.w = 1.0f;
         }
 
-        direction = self->unkf0;
+        direction = this->direction;
 
-        if (self->unk2ba != 0)
+        if (is_moving != 0)
         {
-            move_flight((Battle3C9A70Object*)self->unk220, (Battle3C9A70Object2*)&new_position, &goal, (Battle3C9A70Object3*)&direction);
-            self->unk60 = new_position;
-            self->unkf0 = direction;
+            move(&new_position, &goal, &direction);
+            position = new_position;
+            this->direction = direction;
             clear_vector((LibVector4*)&angles);
             func_004E9850(&angles, &direction, 0.0f);
-            lib_quaternion_from_euler((FieldVec4B*)self->unk90, (float*)&angles);
+            lib_quaternion_from_euler((FieldVec4B*)&rotation, (float*)&angles);
         }
 
-        bool can_hit = 1;
+        bool is_visible = true;
 
-        if (self->unk2b4 == 0)
+        if (is_ending == 0)
         {
-            switch (self->unkd8)
+            switch (end_mode)
             {
             case 1:
-                if (!(self->unk2a0 < self->unkdc))
+                if (!(distance < end_limit))
                 {
-                    self->unk2b4 = 1;
-                    self->unk1a8 = 0.0f;
-                    set_model_render_mode((Battle270480Object4*)self, 2);
+                    is_ending = 1;
+                    timer = 0.0f;
+                    set_model_render_mode(2);
                 }
 
                 break;
             case 2:
-                float time = self->unk1a8 + g_frame_ticks;
-                self->unk1a8 = time;
+                float time = timer + g_frame_ticks;
+                timer = time;
 
-                if (!(time < self->unkdc))
+                if (!(time < end_limit))
                 {
-                    self->unk2b4 = 1;
-                    self->unk1a8 = 0.0f;
-                    set_model_render_mode((Battle270480Object4*)self, 2);
+                    is_ending = 1;
+                    timer = 0.0f;
+                    set_model_render_mode(2);
                 }
 
                 break;
             case 3:
 
-                if (vector_distance(&new_position, &goal) <= self->unkdc)
+                if (vector_distance(&new_position, &goal) <= end_limit)
                 {
-                    self->unk2b4 = 1;
-                    self->unk1a8 = 0.0f;
-                    set_model_render_mode((Battle270480Object4*)self, 2);
-                    self->unk60 = goal;
-                    self->unk2ba = 0;
+                    is_ending = 1;
+                    timer = 0.0f;
+                    set_model_render_mode(2);
+                    position = goal;
+                    is_moving = 0;
                 }
 
                 break;
             }
 
-            if (self->unk2b4 != 0)
+            if (is_ending != 0)
             {
-                self->unk18c = (s32)(1.0f / self->unk2a4);
-                void* linked_effect = (void*)self->unk180;
-
-                if (linked_effect != 0)
-                {
-                    schedule_sequencer_release(g_battle->app->sequencers, linked_effect, 0);
-                    self->unk180 = 0;
-                }
+                sound_fade_time = (s32)(1.0f / end_fade_rate);
+                release_sequencer(0);
 
                 s32 sound_index = 0;
 
-                if (self->unk184 != 0)
+                if (sounds != 0)
                 {
-                    while (sound_index < self->unk188)
+                    while (sound_index < sound_count)
                     {
-                        s32 sound = self->unk184->unk00[sound_index];
+                        s32 sound = sounds[sound_index];
 
                         if (sound >= 0)
                         {
-                            resident_sound_stop(g_sound, sound, self->unk18c);
-                            self->unk184->unk00[sound_index] = -1;
+                            resident_sound_stop(g_sound, sound, sound_fade_time);
+                            sounds[sound_index] = -1;
                         }
 
                         sound_index++;
                     }
 
-                    operator delete[](self->unk184);
-                    self->unk184 = 0;
+                    operator delete[](sounds);
+                    sounds = 0;
                 }
             }
         }
         else
         {
-            float fade_time = self->unk1a8 + g_frame_ticks;
-            self->unk1a8 = fade_time;
-            float opacity = 1.0f - self->unk2a4 * fade_time;
+            float fade_time = timer + g_frame_ticks;
+            timer = fade_time;
+            float opacity = 1.0f - end_fade_rate * fade_time;
 
             if (opacity < 0.5f)
             {
-                can_hit = 0;
+                is_visible = false;
 
-                if (self->unk2bb != 0)
+                if (counts_miss != 0)
                 {
-                    func_00234420(g_battle->status->trophies, self->unk178);
-                    self->unk2bb = 0;
+                    func_00234420(g_battle->status->trophies, (s32)attacker);
+                    counts_miss = 0;
                 }
 
                 if (opacity <= 0.0f)
                 {
                     opacity = 0.0f;
-                    finish_model_flight((Battle3C9360Object6*)self);
+                    finish_model_flight();
                 }
             }
 
-            faded_color = self->unk40;
+            faded_color = scale;
             faded_color.w = opacity;
-            battle_effect_body_set_color((Battle270810Object6*)self, &faded_color);
-            Battle3C9480Object2* light = (Battle3C9480Object2*)self->unk138;
-            s32 light_index = 0;
+            battle_effect_body_set_color((Battle270810Object6*)this, &faded_color);
+            LibLight** light = (LibLight**)&lights;
 
-            while (light_index < 4)
+            for (s32 i = 0; i < 4; light++, i++)
             {
-                if (light->unk00 != 0)
+                if (*light != 0)
                 {
-                    light->unk00->unk22c = ee_max(opacity * light->unk00->unk22c, 0.0f);
+                    (*light)->color.w = ee_max(opacity * (*light)->color.w, 0.0f);
                 }
-
-                light++;
-                light_index++;
             }
         }
 
-        if (can_hit && self->unk2b8 != 0)
+        if (is_visible && can_hit != 0)
         {
             if (g_battle->status->phase <= 4)
             {
-                test_effect_hit((Battle3B5870Object*)self->unkd0, &new_position, self->unk2b0, 4);
+                test_effect_hit((Battle3B5870Object*)&pool, &new_position, hit_target_flags, 4);
 
-                if (self->unk2b9 != 0 && self->unk2b8 != 0)
+                if (hits_along_path != 0 && can_hit != 0)
                 {
-                    test_effect_line_hit((Battle3B4C50Object*)self->unkd0, &new_position, &new_position, self->unk260, self->unk2b0, self->unk2a8);
+                    test_effect_line_hit((Battle3B4C50Object*)&pool, &new_position, &new_position, &previous_position, hit_target_flags, hit_line_radius);
                 }
             }
 
-            if (self->unk288 != 0)
+            if (trail != 0)
             {
-                float trail_time = self->unk294 + g_frame_ticks;
-                self->unk294 = trail_time;
+                float elapsed_time = trail_time + g_frame_ticks;
+                trail_time = elapsed_time;
 
-                if (!(trail_time < self->unk290))
+                if (!(elapsed_time < trail_interval))
                 {
-                    self->unk294 = 0.0f;
-                    trail_position = self->unk60;
+                    trail_time = 0.0f;
+                    trail_position = position;
 
-                    if (self->unk2b7 != 0)
+                    if (sets_trail_unk270 != 0)
                     {
-                        Battle3C9480Object3* trail_emitter = self->unk288->unk224;
+                        LibParticleEmitter* trail_emitter = trail->emitter;
 
                         if (trail_emitter != 0)
                         {
-                            trail_emitter->unk270 = self->unk250;
+                            trail_emitter->unk270 = trail_unk270;
                         }
                     }
 
-                    self->unk288->func_slot5C((s32)&trail_position, self->unk28c);
+                    trail->queue_particle_request(&trail_position, trail_kind);
                 }
             }
         }
     }
     else
     {
-        finish_model_flight((Battle3C9360Object6*)self);
+        finish_model_flight();
     }
 }
 
 /**
  * @brief Load the flight and make its hits silent.
- * @param self Flight.
  * @param model_data Model file.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero to free the shape file with the effect.
  * @return Whether loading worked.
  */
-u8 func_003C5010(BattleSuccubusShot* self, void* model_data, s32 shape_data, s32 owns_shape_data)
+u8 BattleSuccubusShot::func_003C5010(void* model_data, s32 shape_data, s32 owns_shape_data)
 {
-    self->hit_override_flags |= 0x20;
-    return load_model_effect((Battle3B3C00Object2*)self, model_data, shape_data, owns_shape_data);
+    hit_override_flags |= HIT_IS_SILENT;
+    return load_model_effect((Battle3B3C00Object2*)this, model_data, shape_data, owns_shape_data);
 }
 
 class Battle3C9A70Object
@@ -1651,58 +1066,47 @@ public:
     virtual float func_slot10(s32 value0, s32 value1, s32 value2);
 };
 
-struct Battle3C9A70Object2
-{
-    FieldVec4A unk00;
-};
-
-struct Battle3C9A70Object3
-{
-    FieldVec4A unk00;
-};
-
 /**
  * @brief Turn a flight by its homing mode and move it on for this frame, with its acceleration.
  *
  * Mode 1 turns sideways and up at two speeds, mode 2 turns at one speed that can change, mode 3 turns by a
  * random angle now and then. Other modes are left to the flight's own function.
  *
- * @param self Flight state.
  * @param position Position, updated.
  * @param goal Point it flies to.
  * @param direction Direction, updated.
  */
-void move_flight(Battle3C9A70Object* self, Battle3C9A70Object2* position, void* goal, Battle3C9A70Object3* direction)
+void BattleFlightState::move(FieldVec4A* position, const FieldVec4A* goal, FieldVec4A* direction)
 {
     FieldVec4A turn_settings;
-    FieldVec4A homing_settings;
+    FieldVec4A direct_settings;
     FieldVec4A scatter_settings;
-    FieldVec4A speed;
+    FieldVec4A new_speed;
     FieldVec4A new_direction;
-    self->unk40 = position->unk00;
+    previous_position = (*position);
 
-    if (self->unk93 != 0)
+    if (is_homing != 0)
     {
-        float homing_time = self->unk7c + D_1B66B4;
-        self->unk7c = homing_time;
+        float new_homing_time = homing_time + g_frame_ticks;
+        homing_time = new_homing_time;
 
-        if (!(homing_time < self->unk78))
+        if (!(new_homing_time < homing_duration))
         {
-            self->unk93 = 0;
+            is_homing = 0;
         }
 
-        switch (self->unk60)
+        switch (homing_mode)
         {
-        case 1:
-            turn_settings = self->unk50;
-            float turn = turn_settings.x * D_1B66B4;
-            float lift = turn_settings.y * D_1B66B4;
-            new_direction = direction->unk00;
+        case HOMING_YAW_AND_PITCH:
+            turn_settings = homing_settings;
+            float turn = turn_settings.x * g_frame_ticks;
+            float lift = turn_settings.y * g_frame_ticks;
+            new_direction = (*direction);
             turn_yaw_toward(position, goal, &new_direction, turn);
             new_direction.y = turn_pitch_toward(position, goal, direction, lift);
-            func_004EA000(&new_direction);
-            direction->unk00 = new_direction;
-            turn_settings.x += turn_settings.z * D_1B66B4;
+            lib_normalize_vector3((float*)&new_direction);
+            (*direction) = new_direction;
+            turn_settings.x += turn_settings.z * g_frame_ticks;
 
             if (!(turn_settings.z < 0.0f))
             {
@@ -1715,62 +1119,62 @@ void move_flight(Battle3C9A70Object* self, Battle3C9A70Object2* position, void* 
                 turn_settings.x = ee_max(falling_yaw_speed, turn_settings.w);
             }
 
-            self->unk50 = turn_settings;
+            homing_settings = turn_settings;
             break;
-        case 2:
-            homing_settings = self->unk50;
-            turn_direction_toward(position, goal, (Battle3ADD30Object*)direction, homing_settings.x * D_1B66B4, 0);
-            homing_settings.x += homing_settings.y * D_1B66B4;
+        case HOMING_DIRECT:
+            direct_settings = homing_settings;
+            turn_direction_toward(position, goal, direction, direct_settings.x * g_frame_ticks, 0);
+            direct_settings.x += direct_settings.y * g_frame_ticks;
 
-            if (!(homing_settings.y < 0.0f))
+            if (!(direct_settings.y < 0.0f))
             {
-                float turn_speed = homing_settings.x;
-                homing_settings.x = ee_min(turn_speed, homing_settings.z);
+                float turn_speed = direct_settings.x;
+                direct_settings.x = ee_min(turn_speed, direct_settings.z);
             }
             else
             {
-                float falling_turn_speed = homing_settings.x;
-                homing_settings.x = ee_max(falling_turn_speed, homing_settings.z);
+                float falling_turn_speed = direct_settings.x;
+                direct_settings.x = ee_max(falling_turn_speed, direct_settings.z);
             }
 
-            self->unk50 = homing_settings;
+            homing_settings = direct_settings;
             break;
-        case 3:
-            scatter_settings = self->unk50;
-            float scatter_time = scatter_settings.w + D_1B66B4;
+        case HOMING_SCATTER:
+            scatter_settings = homing_settings;
+            float scatter_time = scatter_settings.w + g_frame_ticks;
             scatter_settings.w = scatter_time;
 
             if (!(scatter_time < scatter_settings.z))
             {
                 scatter_settings.w = scatter_time - scatter_settings.z;
-                turn_direction_toward(position, goal, (Battle3ADD30Object*)direction,
-                                      scatter_settings.x + D_1B66B4 * ((scatter_settings.y - scatter_settings.x) * battle_random_fraction()), 1);
+                turn_direction_toward(position, goal, direction,
+                                      scatter_settings.x + g_frame_ticks * ((scatter_settings.y - scatter_settings.x) * battle_random_fraction()), 1);
             }
 
-            self->unk50 = scatter_settings;
+            homing_settings = scatter_settings;
             break;
         default:
-            self->func_slot10((s32)position, (s32)goal, (s32)direction);
+            update_homing(position, goal, direction);
             break;
         }
     }
 
-    speed = self->unk00;
-    self->unk80 += speed.x * D_1B66B4;
-    vu0_move_accelerated_xyz(position, direction, &speed, D_1B66B4);
+    new_speed = speed;
+    distance += new_speed.x * g_frame_ticks;
+    vu0_move_accelerated_xyz(position, direction, &new_speed, g_frame_ticks);
 
-    if (!(speed.y < 0.0f))
+    if (!(new_speed.y < 0.0f))
     {
-        float raised_speed = speed.x;
-        speed.x = ee_min(raised_speed, speed.z);
+        float raised_speed = new_speed.x;
+        new_speed.x = ee_min(raised_speed, new_speed.z);
     }
     else
     {
-        float lowered_speed = speed.x;
-        speed.x = ee_max(lowered_speed, speed.z);
+        float lowered_speed = new_speed.x;
+        new_speed.x = ee_max(lowered_speed, new_speed.z);
     }
 
-    self->unk00 = speed;
+    speed = new_speed;
 }
 
 struct Battle3C9DF0Object
@@ -1801,33 +1205,27 @@ struct Battle3C9DF0Object
     s32 unka0;
 };
 
-/**
- * @brief Set the flight defaults: no homing, no trail and no tail line.
- * @param self Flight to work on.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_003C53C0(Battle3C9DF0Object* self)
+/** @brief Start without homing, trail or tail line. */
+BattleFlightState::BattleFlightState()
 {
-    self->unka0 = (s32)D_15EE20;
-    self->unk68 = 0;
-    self->unk64 = 0;
-    self->unk74 = 0;
-    self->unk7c = 0;
-    self->unk80 = 0;
-    self->unk84 = 0x3D088889;
-    self->unk8c = -1;
-    self->unk90 = 0xF;
-    self->unk91 = 0;
-    self->unk94 = 0;
-    self->unk95 = 0;
-    self->unk96 = 1;
-    self->unk97 = 0;
-    self->unk98 = 1;
-    self->unk99 = 0;
-    self->unk9a = 1;
-    self->unk9b = 0;
-    self->unk9d = 0;
-    return self;
+    trail = 0;
+    goal_node = 0;
+    trail_time = 0.0f;
+    homing_time = 0.0f;
+    distance = 0.0f;
+    end_fade_rate = 0.033333335f;
+    tail_line = -1;
+    hit_target_flags = 0xF;
+    has_fixed_goal = 0;
+    is_ending = 0;
+    deletes_itself = 0;
+    ends_at_hit = 1;
+    sets_trail_unk270 = 0;
+    can_hit = 1;
+    hits_along_path = 0;
+    is_moving = 1;
+    counts_miss = 0;
+    pierces = 0;
 }
 
 /**
@@ -1842,60 +1240,11 @@ void func_003C5430(u8* self)
     }
 }
 
-struct Battle3C9E80Object8
-{
-    u8 unk00[0x5C];
-    ResidentSoundEmitter* unk58;
-    FieldVec4A unk60;
-    u8 unk70[0x180];
-    u8 unk1f0[160];
-    u8 unk290[20];
-    u8 unk2a4;
-    u8 unk2a5[0x3F];
-    Battle3C9E80Object5* unk2e4;
-    u8 unk2e8[0x5C];
-    Battle3C9E80Object4* unk344;
-    s32 unk348;
-    u8 unk34c[0x20];
-    u8 unk36c;
-    u8 unk36d[0x20];
-    u8 unk399;
-    u8 unk38e[0x36];
-    BattleShapeLines* shape_lines;
-    u8 unk3c8[0x88];
-};
-
-struct Battle3C9E80Object4
-{
-    s32 unk00[1];
-};
-
-struct Battle3C9E80Object5
-{
-    Battle3C9E80Object6* unk00[1];
-};
-
-struct Battle3C9E80Object6
-{
-    u8 unk00[0x3EC];
-    s32 unk3ec;
-};
-
-class Battle3C9E80Object7
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-};
-
 /** @brief Play the sound, hit everything around at frame 12 of the animation, and end with it. */
-void BattleClass1702F0::update()
+void BattleFlightExplosion::update()
 {
-    Battle3C9E80Object8* self = (Battle3C9E80Object8*)this;
-    u8 ignored_pauses = self->unk2a4;
+    BattleFlightExplosion* self = (BattleFlightExplosion*)this;
+    u8 ignored_pauses = self->effect_pause_mask;
     BattleStatus* status = g_battle->status;
 
     if (has_missing_bits(status->pause_flags, ignored_pauses) || status->phase >= 9)
@@ -1904,49 +1253,49 @@ void BattleClass1702F0::update()
     }
 
     BattleEffect::update();
-    battle_update_shape_lines(self->shape_lines);
+    battle_update_shape_lines((BattleShapeLines*)self->shape_lines);
 
-    switch (self->unk36c)
+    switch (self->state)
     {
     case 0:
-        s32 sound_index = find_free_sound(self->unk344, self->unk348);
+        s32 sound_index = find_free_sound(self->sounds, self->sound_count);
 
         if (sound_index >= 0)
         {
-            s32 sound = resident_sound_play_at(g_sound, 382, self->unk58, 0, 0, 0x7F, 0);
+            s32 sound = resident_sound_play_at(g_sound, 382, self->sound_emitter, 0, 0, 0x7F, 0);
 
-            set_effect_sound(self->unk344, self->unk348, sound_index, sound);
+            set_effect_sound(self->sounds, self->sound_count, sound_index, sound);
         }
 
-        self->unk36c++;
+        self->state++;
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 12.0f))
+        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 12.0f))
         {
-            self->unk36c++;
+            self->state++;
 
             if (g_battle->status->phase <= 4)
             {
-                FieldVec4A hit_origin = self->unk60;
-                test_effect_hit((Battle3B5870Object*)self->unk290, &hit_origin, 3, 4);
+                FieldVec4A hit_origin = self->position;
+                test_effect_hit((Battle3B5870Object*)&self->pool, &hit_origin, 3, 4);
             }
         }
 
         break;
     case 2:
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (battle_part_is_finished((BattlePartSet*)&self->part_set))
         {
-            reset_parts(self->unk2e4, self->unk399);
-            self->unk36c++;
+            stop_emitters(self->emitters, self->emitter_count);
+            self->state++;
         }
 
         break;
     default:
-        if (!has_live_particles((Battle3B5CC0Object7*)self->unk290))
+        if (!((BattleEffectOwner*)(&self->pool))->has_live_particles())
         {
-            if (!has_playing_sound(self->unk344, self->unk348))
+            if (!has_playing_sound(self->sounds, self->sound_count))
             {
-                ((Battle3C9E80Object7*)self->unk290)->func_slot0C();
+                ((BattleModelSettings*)&self->pool)->release();
             }
         }
 

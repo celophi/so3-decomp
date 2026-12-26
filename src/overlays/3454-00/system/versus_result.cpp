@@ -1,8 +1,7 @@
 #include "overlays/3454-00/system/versus_result.h"
 #include "overlays/3454-00/interface/battle_interface_input.h"
 #include "overlays/3454-00/system/packet_helpers.h"
-#include "overlays/3454-00/interface/background_decompress.h"
-#include "overlays/3454-00/system/battle_app.h"
+#include "overlays/3454-00/battle_decompressor.h"
 #include "overlays/3454-00/system/screen_pass.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
@@ -59,7 +58,7 @@ void load_versus_result_texture(void* object)
     Battle1F6660Object3* packed_image;
     Battle1F6660Object5* banner = (Battle1F6660Object5*)object;
     u8 step = banner->unke1;
-    void* decompressor = (void*)(s32)g_battle->app->decompressor;
+    BattleDecompressor* decompressor = g_battle->app->decompressor;
 
     switch (step)
     {
@@ -94,21 +93,21 @@ void load_versus_result_texture(void* object)
 
             s32 image_size = packed_image->unk08 + 0x80;
 
-            if (D_1B6684 != 0)
+            if (g_field_allocation_heap != 0)
             {
-                allocation = func_001135B0(D_1B6684, image_size);
+                allocation = (s32)resident_heap_allocate_top((ResidentHeap*)g_field_allocation_heap, image_size);
             }
 
             if (allocation == 0)
             {
-                allocation = allocate_low_block((Battle1DF530Object*)g_battle->app, image_size, 0x80);
+                allocation = g_battle->app->allocate_low_block(image_size, 0x80);
             }
 
             if (allocation != 0)
             {
                 banner->unke8 = (void*)allocation;
                 banner->unke4 = (void*)((allocation + 0x7F) & ~0x7F);
-                banner->unkec = queue_decompression((Battle257BE0Object3*)decompressor, (s32)packed_image, (s32)banner->unke4, 0, 1);
+                banner->unkec = decompressor->queue_request((s32)packed_image, (s32)banner->unke4, 0, 1);
                 banner->unke1++;
                 return;
             }
@@ -120,9 +119,9 @@ void load_versus_result_texture(void* object)
         banner->unke1 = 0xFF;
         break;
     case 1:
-        if (get_decompression_state((s32)decompressor, banner->unkec) == 0)
+        if (decompressor->get_request_state(banner->unkec) == 0)
         {
-            take_decompressed_data((s32)decompressor, banner->unkec);
+            decompressor->take_data(banner->unkec);
             BattleStatus* status = g_battle->status;
             upload_battle_texture((s32)banner->unke4, (s32)banner->unke8, 0x2C, (u16)status->image_address, (u16)status->palette_address, 0x100, 0, 0, 0, 0x200,
                                   0);
@@ -200,88 +199,52 @@ void show_versus_winner(Battle1F6880Object* self, s32 result_kind)
     }
 }
 
-struct Battle1F6910Object
-{
-    u8 unk00[0xB8];
-    s32 unkb8;
-    u8 unkbc[0x24];
-    s8 unke0;
-    u8 unke1[0x1F];
-    s32 unk100;
-    s32 unk104;
-    s32 unk108;
-    float unk10c;
-    s32 unk110;
-    s32 unk114;
-    s32 unk118;
-    s32 unk11c;
-};
-
 /**
  * @brief Start showing how a versus battle ended.
- * @param self Versus result.
  * @param result_kind Zero when one side is beaten, one when the time is over.
  */
-void start_versus_result(Battle1F6910Object* self, s32 result_kind)
+void BattleVersusResult::start_versus_result(s32 result_kind)
 {
-    self->unke0 = 0;
-    self->unkb8 = 0;
-    self->unk100 = result_kind;
-    self->unk108 = 0;
-    self->unk10c = -18.0f;
-    self->unk110 = 0x3FD9999A;
-    self->unk114 = 0x3FD9999A;
-    self->unk118 = 0;
+    step = 0;
+    opacity = 0.0f;
+    this->result_kind = result_kind;
+    offset_x = 0.0f;
+    offset_y = -18.0f;
+    scale_x = 1.7f;
+    scale_y = 1.7f;
+    slide_x = 0.0f;
 
     if (result_kind == 0)
     {
-        self->unk104 = 0x3D;
-        self->unk11c = 0x80788068;
+        image_index = 0x3D;
+        second_color = 0x80788068;
         return;
     }
 
-    self->unk104 = 60;
-    self->unk11c = 0x80102C80;
+    image_index = 60;
+    second_color = 0x80102C80;
 }
-
-struct Battle1F6980ImageTable
-{
-    u8 unk00[0x4];
-    BattleImageRegion* unk04;
-};
-
-struct Battle1F6980Texture
-{
-    u8 unk00[0x56];
-    u16 unk56;
-    u16 unk58;
-    u8 unk5a[0x32];
-    Battle1F6980ImageTable* unk8c;
-    u8 unk90[0x4];
-    Battle1F6980ImageTable* unk94;
-};
 
 /**
  * @brief Draw one image of the versus result: first plain, then again shifted by six pixels in a second color.
- * @param self Versus result.
  * @param packet_address Packet to add to.
  * @param offset_x Horizontal offset in pixels.
  */
-void draw_versus_result_image(BattleVersusResult* self, s32 packet_address, float offset_x)
+void BattleVersusResult::draw_versus_result_image(s32 packet_address, float offset_x)
 {
-    u16 image_address = ((Battle1F6980Texture*)g_battle->status)->unk56;
-    u16 palette_address = ((Battle1F6980Texture*)g_battle->status)->unk58;
+    u16 image_address = g_battle->status->image_address;
+    u16 palette_address = g_battle->status->palette_address;
     resident_packet_set_tex0_2((ResidentPacket*)packet_address, (((u64)palette_address << 6) & ~0x3FULL) << 31 | 0x8000000621300000ULL);
     resident_packet_set_tex0_2((ResidentPacket*)packet_address, (u64)image_address | 0x626C20000ULL | (u64)palette_address << 37 | (u64)7 << 56);
-    offset_x += self->slide_x;
+    offset_x += slide_x;
     s64* cursor = (s64*)resident_packet_reserve((ResidentPacket*)packet_address, 0xC);
-    float opacity = self->opacity;
-    float scale_x = self->area_scale_x;
-    float scale_y = self->area_scale_y;
-    float x = (float)self->viewport_left + (320.0f + (self->offset_x + offset_x)) * scale_x;
-    float y = (float)self->viewport_top + 0.5f * (224.0f + self->offset_y) * scale_y;
-    cursor[0] = self->sprite_tag;
-    cursor[1] = self->unkf8;
+    float opacity = this->opacity;
+    float scale_x = area_scale_x;
+    float scale_y = area_scale_y;
+    float x = (float)viewport_left + (320.0f + (this->offset_x + offset_x)) * scale_x;
+    float y = (float)viewport_top + 0.5f * (224.0f + offset_y) * scale_y;
+    cursor[0] = sprite_tag;
+    cursor[1] = unkf8;
     cursor[2] = 0x256;
     u32* color = (u32*)(cursor + 3);
     set_color(color, make_color(opacity, 0x808080));
@@ -289,17 +252,17 @@ void draw_versus_result_image(BattleVersusResult* self, s32 packet_address, floa
     {
         BattleImageRegion* image;
 
-        if (self->shows_winner != 0)
+        if (shows_winner != 0)
         {
-            image = &((Battle1F6980Texture*)g_battle->status)->unk94->unk04[self->image_index];
+            image = &((BattleImageRegion*)g_battle->status->versus_image_table->unk04)[image_index];
         }
         else
         {
-            image = &((Battle1F6980Texture*)g_battle->status)->unk8c->unk04[self->image_index];
+            image = &((BattleImageRegion*)g_battle->status->image_table->unk04)[image_index];
         }
 
-        float width = self->scale_x * ((float)(u32)image->width * scale_x);
-        float height = self->scale_y * (0.5f * (float)(u32)image->height * scale_y);
+        float width = this->scale_x * ((float)(u32)image->width * scale_x);
+        float height = this->scale_y * (0.5f * (float)(u32)image->height * scale_y);
         float left = x - 0.5f * width;
         float top = y - 0.5f * height;
         float* uv = (float*)(cursor + 4);
@@ -311,33 +274,33 @@ void draw_versus_result_image(BattleVersusResult* self, s32 packet_address, floa
         resident_packet_align_cursor((ResidentPacket*)packet_address, (u8*)(s32)(cursor + 8));
     }
 
-    u16 image_address2 = ((Battle1F6980Texture*)g_battle->status)->unk56;
-    u16 palette_address2 = ((Battle1F6980Texture*)g_battle->status)->unk58;
+    u16 image_address2 = g_battle->status->image_address;
+    u16 palette_address2 = g_battle->status->palette_address;
     resident_packet_set_tex0_2((ResidentPacket*)packet_address, (((u64)palette_address2 << 6) & ~0x3FULL) << 31 | 0x8000000621300000ULL);
     resident_packet_set_tex0_2((ResidentPacket*)packet_address, (u64)image_address2 | 0x626C20000ULL | (u64)palette_address2 << 37);
     cursor = (s64*)resident_packet_reserve((ResidentPacket*)packet_address, 0xC);
     x -= 6.0f;
     y -= 6.0f;
-    cursor[0] = self->sprite_tag;
-    cursor[1] = self->unkf8;
+    cursor[0] = sprite_tag;
+    cursor[1] = unkf8;
     cursor[2] = 0x256;
     u32* color2 = (u32*)(cursor + 3);
-    set_color(color2, scale_alpha(self->second_color, opacity));
+    set_color(color2, scale_alpha(second_color, opacity));
 
     {
         BattleImageRegion* image;
 
-        if (self->shows_winner != 0)
+        if (shows_winner != 0)
         {
-            image = &((Battle1F6980Texture*)g_battle->status)->unk94->unk04[self->image_index];
+            image = &((BattleImageRegion*)g_battle->status->versus_image_table->unk04)[image_index];
         }
         else
         {
-            image = &((Battle1F6980Texture*)g_battle->status)->unk8c->unk04[self->image_index];
+            image = &((BattleImageRegion*)g_battle->status->image_table->unk04)[image_index];
         }
 
-        float width = self->scale_x * ((float)(u32)image->width * scale_x);
-        float height = self->scale_y * (0.5f * (float)(u32)image->height * scale_y);
+        float width = this->scale_x * ((float)(u32)image->width * scale_x);
+        float height = this->scale_y * (0.5f * (float)(u32)image->height * scale_y);
         float left = x - 0.5f * width;
         float top = y - 0.5f * height;
         float* uv = (float*)(cursor + 4);
@@ -407,7 +370,7 @@ void build_versus_result_packet(Battle1F7220Object4* self)
         {
         case 0:
         case 1:
-            draw_versus_result_image((BattleVersusResult*)self, (s32)packet, 0.0f);
+            ((BattleVersusResult*)self)->draw_versus_result_image((s32)packet, 0.0f);
             break;
         }
     }
@@ -417,14 +380,14 @@ void build_versus_result_packet(Battle1F7220Object4* self)
 
         if (result_kind2 == 3)
         {
-            draw_versus_result_image((BattleVersusResult*)self, (s32)packet, 0.0f);
+            ((BattleVersusResult*)self)->draw_versus_result_image((s32)packet, 0.0f);
         }
         else
         {
             self->unk104 = D_1B6068[result_kind2];
-            draw_versus_result_image((BattleVersusResult*)self, (s32)packet, ((Battle1F7220Object2*)D_3DC1A0)[self->unk100].unk00);
+            ((BattleVersusResult*)self)->draw_versus_result_image((s32)packet, ((Battle1F7220Object2*)D_3DC1A0)[self->unk100].unk00);
             self->unk104 = 1;
-            draw_versus_result_image((BattleVersusResult*)self, (s32)packet, ((Battle1F7220Object3*)D_3DC1A4)[self->unk100].unk00);
+            ((BattleVersusResult*)self)->draw_versus_result_image((s32)packet, ((Battle1F7220Object3*)D_3DC1A4)[self->unk100].unk00);
         }
     }
 
@@ -444,7 +407,7 @@ void BattleVersusResult::update()
     if (phase >= 9)
     {
         is_closing = 1;
-        goto block_34;
+        goto check_closing;
     }
 
     if (!(status->pause_flags & 9))
@@ -480,17 +443,8 @@ void BattleVersusResult::update()
         case 2:
             break;
         case 3:
-            if (is_texture_ready == 0)
+            if (is_texture_ready != 0 || texture_step == 0xFF)
             {
-                if (texture_step == 0xFF)
-                {
-                    goto block_16;
-                }
-            }
-            else
-            {
-            block_16:
-
                 if (result_kind == 3)
                 {
                     play_announcer_voice((Battle220840Object*)g_battle, 3);
@@ -549,13 +503,13 @@ void BattleVersusResult::update()
             break;
         }
 
-    block_34:
+    check_closing:
 
         if (is_closing != 0)
         {
             operator delete(texture_allocation);
             texture_allocation = 0;
-            unkbe = 0;
+            is_packet_ready = 0;
             lib_object_detach_owner(this);
             destroy();
             return;
@@ -570,64 +524,40 @@ void BattleVersusResult::update()
     if (!(this->opacity <= 0.0f))
     {
         build_versus_result_packet((Battle1F7220Object4*)this);
-        unkbe = 1;
+        is_packet_ready = 1;
         return;
     }
 
-    unkbe = 0;
+    is_packet_ready = 0;
 }
 
 /**
  * @brief Create the packets of the versus result and set up their GIF tag.
- * @param self Versus result.
  * @return One, or zero when a packet cannot be created.
  */
-s32 set_up_versus_result(BattleVersusResult* self)
+s32 BattleVersusResult::set_up_versus_result()
 {
-    if (!create_packets(self->packets, 0x6C))
+    if (!create_packets(packets, 0x6C))
     {
         return 0;
     }
 
-    self->unkbe = 1;
-    init_sprite_tag((GsGifTag*)&self->sprite_tag);
+    is_packet_ready = 1;
+    init_sprite_tag((GsGifTag*)&sprite_tag);
     return 1;
 }
-
-struct Battle1F77A0Object
-{
-    s32 unk00;
-    u8 unk04[0x61];
-    s8 unk65;
-    u8 unk66[0x6];
-    s16 unk6c;
-    u8 unk6e[0x4A];
-    s32 unkb8;
-    u8 unkbc[0x14];
-    s32 unkd0;
-    u8 unkd4[0xC];
-    s8 unke0;
-    s8 unke1;
-    s8 unke2;
-    u8 unke3[0x1D];
-    s32 unk100;
-    u8 unk104[0x1C];
-    s8 unk120;
-    s8 unk121;
-    s8 unk122;
-};
 
 /** @brief Start in the first step with nothing shown and no texture loaded. */
 BattleVersusResult::BattleVersusResult() : BattleScreenCallbackPass(1)
 {
-    Battle1F77A0Object* self = (Battle1F77A0Object*)this;
+    BattleVersusResult* self = this;
     type_id = 0x4018;
-    self->unke0 = 0;
-    self->unke1 = 0;
-    self->unke2 = 0;
-    self->unkb8 = 0;
-    self->unk100 = 0;
-    self->unk120 = 0;
-    self->unk121 = 0;
-    self->unk122 = 0;
+    self->step = 0;
+    self->texture_step = 0;
+    self->texture_retry_count = 0;
+    self->opacity = 0.0f;
+    self->result_kind = 0;
+    self->is_closing = 0;
+    self->is_texture_ready = 0;
+    self->shows_winner = 0;
 }

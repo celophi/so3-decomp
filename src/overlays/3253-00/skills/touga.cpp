@@ -1,4 +1,5 @@
-#include "overlays/3253-00/skills/touga.h"
+#include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_flight.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -11,8 +12,7 @@
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_flight_object.h"
-#include "overlays/3253-00/effects/root_particle_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/nel.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/skills/touga_object.h"
@@ -39,44 +39,39 @@ BattleTougaKunai::~BattleTougaKunai()
         particles = 0;
     }
 
-    if (unk2d4 != 0)
+    if (sound_emitter != 0)
     {
         resident_sound_stop(g_sound, sound, 0);
-        (unk2d4)->func_slot10();
-        unk2d4 = 0;
+        (sound_emitter)->destroy();
+        sound_emitter = 0;
     }
 }
 
 /**
  * @brief Update Touga: at frame 36 throw three ice daggers in a fan. They share one particle object.
- * @param self Nel.
  */
-void update_touga_skill(BattleNelActor* self)
+void BattleNelActor::update_touga_skill()
 {
     if (g_battle->status->phase >= 6)
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
     {
-        stop_nel_skill_effects(self);
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        self->action_step++;
+        stop_nel_skill_effects();
+        ability_active = 1;
+        set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step++;
 
-        if (self->sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-            self->sequencer = 0;
-        }
+        release_sequencer(3);
 
-        BattleIndexedData* data = &self->ability_data[find_ability_slot(self, self->ability)];
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(data, 7));
+        BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(data, 7));
 
-        if (self->sequencer == 0)
+        if (sequencer == 0)
         {
             battle_show_debug_text(new (71, D_3E3660) BattleDebugText, D_3E3670);
         }
@@ -85,19 +80,19 @@ void update_touga_skill(BattleNelActor* self)
 
         if (effect != 0)
         {
-            set_effect_actors(*effect, self->target, self);
-            effect->model->linked = self->model;
+            effect->set_actors(this->target, this);
+            effect->model->linked = model;
             effect->unk458[0] = 0;
-            FieldVec4A position = self->position;
+            FieldVec4A position = this->position;
             effect->position = position;
-            FieldVec4A rotation = self->rotation;
+            FieldVec4A rotation = this->rotation;
             effect->rotation = rotation;
             bool has_failed = 1;
 
             if (effect->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 1), 0, 0) & 0xFF)
             {
-                void* manager = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 4);
+                BattleEffectManager* manager = g_battle->app->effects;
+                s32 slot = manager->add(effect, 1, 4);
 
                 if (slot >= 0)
                 {
@@ -105,11 +100,11 @@ void update_touga_skill(BattleNelActor* self)
                     effect->ends_itself = 1;
                     effect->waits_for_particles = 1;
                     effect->set_range(3, 0);
-                    effect->unk290 = 4;
-                    effect->unk294 = slot;
-                    self->ability_effect.pool = 4;
-                    self->ability_effect.slot = slot;
-                    self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
+                    effect->pool = 4;
+                    effect->slot = slot;
+                    ability_effect.pool = 4;
+                    ability_effect.slot = slot;
+                    ability_effect.serial = manager->get_serial(4, slot);
                 }
             }
 
@@ -121,7 +116,7 @@ void update_touga_skill(BattleNelActor* self)
             }
         }
 
-        self->ability_effect.object = effect;
+        ability_effect.object = effect;
 
         if (effect == 0)
         {
@@ -131,15 +126,10 @@ void update_touga_skill(BattleNelActor* self)
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&self->part_set) < 36.0f))
+        if (!(battle_get_part_frame(&part_set) < 36.0f))
         {
-            BattleIndexedData* data = &self->ability_data[find_ability_slot(self, self->ability)];
-            BattleRootParticleObject* particles = (BattleRootParticleObject*)operator new(sizeof(BattleRootParticleObject), 129, D_3E3660);
-
-            if (particles != 0)
-            {
-                particles = (BattleRootParticleObject*)func_00397050((Battle39D770Object2*)particles, 3);
-            }
+            BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
+            BattleRootParticleObject* particles = new (129, D_3E3660) BattleRootParticleObject(3);
 
             if (particles != 0)
             {
@@ -147,7 +137,7 @@ void update_touga_skill(BattleNelActor* self)
 
                 if (particles->load((void*)battle_get_indexed_entry(data, 4), 0, 0) & 0xFF)
                 {
-                    s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, particles, 1, 0);
+                    s32 slot = g_battle->app->effects->add(particles, 1, 0);
 
                     if (slot >= 0)
                     {
@@ -156,8 +146,8 @@ void update_touga_skill(BattleNelActor* self)
                         particles->light_brightness = 0.8f;
                         particles->light_fade_rate = 0.04f;
                         particles->light_radius = 200.0f;
-                        particles->unk290 = 0;
-                        particles->unk294 = slot;
+                        particles->pool = 0;
+                        particles->slot = slot;
                         has_failed = 0;
                     }
                 }
@@ -175,19 +165,19 @@ void update_touga_skill(BattleNelActor* self)
                 battle_show_debug_text(new (148, D_3E3660) BattleDebugText, D_3E3698);
             }
 
-            self->ability_effect.object = 0;
-            self->action_step++;
+            ability_effect.object = 0;
+            action_step++;
             FieldVec4A hand_position;
             FieldVec4A direction;
-            func_004E7600(&self->rotation, &direction);
-            hand_position = self->position;
+            func_004E7600(&this->rotation, &direction);
+            hand_position = this->position;
             hand_position.x += 50.0f * direction.x;
-            hand_position.y -= 0.5f * self->height;
+            hand_position.y -= 0.5f * height;
             hand_position.z += 50.0f * direction.z;
-            BattleActor* target = self->target;
+            BattleActor* target = this->target;
             FieldVec4A goal = target->position;
             goal.y -= 0.65f * target->height;
-            turn_direction_by_yaw_pitch(&hand_position, &goal, (Battle3AE190Object*)&direction, 0.0f, 1.0471976f);
+            turn_direction_by_yaw_pitch(&hand_position, &goal, &direction, 0.0f, 1.0471976f);
             FieldVec4A zero;
             clear_vector((LibVector4*)&zero);
             float angle = battle_get_angle_between(&zero, &direction, 0) - 0.2617994f;
@@ -202,26 +192,26 @@ void update_touga_skill(BattleNelActor* self)
 
                 if (kunai != 0)
                 {
-                    set_effect_actors(*kunai, target, self);
-                    set_effect_attack(*kunai, 2, self->ability);
-                    get_flight_settings(kunai)->homing_mode = 0;
-                    get_flight_settings(kunai)->homing_time = 0;
-                    get_flight_settings(kunai)->unk95 = 1;
+                    kunai->set_actors(target, this);
+                    kunai->set_attack(2, ability);
+                    kunai->homing_mode = 0;
+                    kunai->homing_duration = 0;
+                    kunai->deletes_itself = 1;
                     kunai->set_range(1, 800.0f);
-                    get_flight_settings(kunai)->speed = speed;
+                    kunai->speed = speed;
                     kunai->position = hand_position;
                     FieldVec4A sine_cosine;
-                    func_004E6CF0(angle, &sine_cosine);
+                    lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&sine_cosine);
                     FieldVec4A kunai_direction;
                     clear_vector((LibVector4*)&kunai_direction);
                     kunai_direction.x = sine_cosine.z;
                     kunai_direction.z = sine_cosine.w;
-                    func_004EA000(&kunai_direction);
-                    turn_direction_by_yaw_pitch(&hand_position, &goal, (Battle3AE190Object*)&kunai_direction, 0.0f, 0.5235988f);
+                    lib_normalize_vector3((float*)&kunai_direction);
+                    turn_direction_by_yaw_pitch(&hand_position, &goal, &kunai_direction, 0.0f, 0.5235988f);
                     FieldVec4A angles;
                     clear_vector((LibVector4*)&angles);
                     func_004E9850(&angles, &kunai_direction, 0.0f);
-                    func_004E8EE0(&kunai->rotation, &angles);
+                    lib_quaternion_from_euler((FieldVec4B*)&kunai->rotation, (const float*)&angles);
                     kunai->direction = kunai_direction;
                     kunai->takes_rotation_direction = 0;
                     s32 shape_data = battle_copy_aligned(shape_source, shape_size);
@@ -229,7 +219,7 @@ void update_touga_skill(BattleNelActor* self)
 
                     if (shape_data != 0 && kunai->load((void*)battle_get_indexed_entry(data, 2), shape_data, 1) & 0xFF)
                     {
-                        s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, kunai, 1, 2);
+                        s32 slot = g_battle->app->effects->add(kunai, 1, 2);
 
                         if (slot >= 0)
                         {
@@ -239,11 +229,11 @@ void update_touga_skill(BattleNelActor* self)
                                 kunai->particles->user_count++;
                             }
 
-                            get_flight_settings(kunai)->unk88 = 20.0f;
-                            get_flight_settings(kunai)->unk99 = 1;
+                            kunai->hit_line_radius = 20.0f;
+                            kunai->hits_along_path = 1;
                             kunai->hit_mode = 1;
-                            kunai->unk290 = 2;
-                            kunai->unk294 = slot;
+                            kunai->pool = 2;
+                            kunai->slot = slot;
                             has_failed = 0;
                             kunai_count++;
                         }
@@ -273,16 +263,12 @@ void update_touga_skill(BattleNelActor* self)
 
         break;
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
+            ability_active = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (self->sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-                self->sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

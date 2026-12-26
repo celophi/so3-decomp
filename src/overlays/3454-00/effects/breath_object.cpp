@@ -1,7 +1,7 @@
 #include "overlays/3454-00/effects/breath_object.h"
 #include "overlays/3454-00/interface/battle_interface_input.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/characters/character_damage.h"
 #include "overlays/3454-00/characters/character_element.h"
 #include "overlays/3454-00/characters/character_element3.h"
@@ -10,182 +10,8 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
-
-class Battle3B6750Object3;
-class BattleActor;
-class LibImageModel;
-
-struct Battle243E90Object3;
-class Battle295C00Object2;
-class Battle3ACD10Object2;
-struct Battle3ADD30Object;
-struct Battle3B6750Object2;
-class Battle3B6750Object4;
-struct Battle3B6750Object5;
-struct Battle3B6750Object7;
-struct Battle3B6750Object8;
-struct Battle3B6B80Object8;
-struct Battle3B6B80Settings;
-class Battle3B7710Object3;
-struct Battle3B7850Object3;
-struct Battle3B79D0Object3;
-struct Battle3B79D0Object4;
-struct Battle3B7A90Object2;
-struct Battle3B7BF0Object11;
-struct Battle3B7BF0Object6;
-struct Battle3B9A40Object;
-struct BattleObjectB84;
-
-extern u8 D_16CD40[];
-extern u8 D_16CE04[];
-extern u8 D_16CE20[];
-extern u8 D_16CEE4[];
-extern u8 D_16F6D0[];
-extern u8 D_16F794[];
-extern u8 D_16F7B0[];
-extern u8 D_16F850[];
-extern u8 D_16F860[];
-extern u8 D_16F878[];
-extern u8 D_16F898[];
-
-void func_003D3510(s32 value0, s32 value1);
-
-float func_004CCBE0(void* object0, void* object1);
-
-class Battle3B62B0Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual s32 func_slot64();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
-struct Battle3B62B0Object2
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    FieldVec4A unk20;
-    u8 unk30[0xF4];
-    s32 unk124;
-};
-
-class Battle3B62B0Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual s32 func_slot48(s32 value0);
-
-    s32 unk04;
-    s32 unk08;
-    u8 unk0c[0x2];
-    s8 unk0e;
-    s8 unk0f;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    float unk1c;
-    s32 unk20;
-    float unk24;
-    s32 unk28;
-    s8 unk2c;
-    s8 unk2d;
-    s8 unk2e;
-    u8 unk2f[0x1];
-    s32 unk30;
-    s32 unk34;
-    s8 unk38;
-    u8 unk39[0x3];
-    s32 unk3c;
-    s32 unk40;
-    Battle3B62B0Object3* unk44;
-    s32 unk48;
-    u8 unk4c[0x11];
-    s8 unk5d;
-};
+#include "overlays/3454-00/battle_breath_grid.h"
+#include "overlays/3454-00/battle_model_inlines.h"
 
 /**
  * @brief Create a breath that leaves a node of the caster and add it to the effect manager.
@@ -197,28 +23,27 @@ public:
  * @param distance How far the hit center is moved.
  * @return The breath, or null when it could not be made.
  */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 BattleBreathObject* battle_create_breath(void* owner, void* settings, s32 node, u8 start_mode, u16 uses_vertical_axis, float distance)
 {
     FieldVec4A direction;
     FieldVec4A node_axis;
     FieldVec4A facing;
-    Battle3B62B0Object* made;
-    Battle3B62B0Object* breath;
+    BattleBreathObject* made;
+    BattleBreathObject* breath;
     bool has_failed;
     s32 slot;
-    Battle3B62B0Object2* settings_view = (Battle3B62B0Object2*)settings;
-    Battle3B62B0Object3* node_view = (Battle3B62B0Object3*)node;
+    BattleBreathSettings* breath_settings = (BattleBreathSettings*)settings;
+    LibTransform* joint = (LibTransform*)node;
 
-    if (node_view->unk61 == 0)
+    if (!joint->matrix_ready)
     {
-        node_view->func_slot60();
+        joint->update_transform_matrix();
     }
 
-    settings_view->unk00.x = node_view->unk9c;
-    settings_view->unk00.y = node_view->unkac;
-    settings_view->unk00.z = node_view->unkbc;
-    settings_view->unk00.w = 1.0f;
+    breath_settings->position.x = joint->transform.m[0][3];
+    breath_settings->position.y = joint->transform.m[1][3];
+    breath_settings->position.z = joint->transform.m[2][3];
+    breath_settings->position.w = 1.0f;
     clear_vector((LibVector4*)&node_axis);
 
     if (!(uses_vertical_axis & 0xFF))
@@ -230,24 +55,24 @@ BattleBreathObject* battle_create_breath(void* owner, void* settings, s32 node, 
         node_axis.y = -1.0f;
     }
 
-    vu0_dot_matrix_rows((void*)node_view->func_slot64(), &node_axis, &direction);
-    settings_view->unk10 = direction;
+    vu0_dot_matrix_rows((void*)joint->get_transform_matrix(), &node_axis, &direction);
+    breath_settings->direction = direction;
 
     switch (start_mode)
     {
     case 0:
-        settings_view->unk20 = settings_view->unk00;
+        breath_settings->hit_center = breath_settings->position;
         break;
     case 1:
-        func_004CCBE0((void*)(settings_view->unk124 + 0x90), &facing);
-        vu0_move_along_xyz(&settings_view->unk20, settings_view, &facing, distance);
+        ((FieldVec4B*)((s32)breath_settings->attacker + 0x90))->lib_quaternion_inverse_z_direction(&facing);
+        vu0_move_along_xyz(&breath_settings->hit_center, breath_settings, &facing, distance);
         break;
     default:
-        vu0_move_along_xyz(&settings_view->unk20, settings_view, &settings_view->unk10, distance);
+        vu0_move_along_xyz(&breath_settings->hit_center, breath_settings, &breath_settings->direction, distance);
         break;
     }
 
-    made = (Battle3B62B0Object*)new (0) BattleBreathObject;
+    made = new (0) BattleBreathObject;
 
     breath = made;
 
@@ -255,29 +80,29 @@ BattleBreathObject* battle_create_breath(void* owner, void* settings, s32 node, 
     {
         has_failed = 1;
 
-        if (breath->func_slot48((s32)settings_view) != 0)
+        if (breath->create_model(breath_settings) != 0)
         {
-            slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, breath, 1, 2);
+            slot = g_battle->app->effects->add(breath, 1, 2);
 
             if (slot >= 0)
             {
-                breath->unk44 = node_view;
-                breath->unk5d = uses_vertical_axis;
+                breath->node = joint;
+                breath->uses_vertical_axis = uses_vertical_axis;
                 has_failed = 0;
-                breath->unk14 = 2;
-                breath->unk18 = slot;
+                breath->pool = 2;
+                breath->slot = slot;
             }
         }
 
         if (has_failed)
         {
-            breath->func_slot10();
+            breath->destroy();
             breath = 0;
             FlushCache(0);
         }
     }
 
-    return (BattleBreathObject*)breath;
+    return breath;
 }
 
 /** @brief Stop a breath. Its last particles still fly on. */
@@ -288,378 +113,152 @@ void BattleBreathObject::stop()
 
     if (sequencer != 0)
     {
-        sequencer->signal7 = 1;
-        BattleSequencer* released_sequencer = this->sequencer;
-
-        if (released_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, released_sequencer, 20);
-            this->sequencer = 0;
-        }
+        sequencer->signals[7] = 1;
+        release_sequencer(20);
     }
 }
 
-struct Battle3B6630Object
-{
-    u8 unk00[0x40];
-    s32 unk40;
-    Battle3ACD10Object2* unk44;
-};
-
 /**
  * @brief Start a sequence at the node the breath comes from.
- * @param self Breath to work on.
  * @param data Sequence data.
  */
-void start_breath_sequencer(Battle3B6630Object* self, void* data)
+void BattleBreathObject::start_breath_sequencer(void* data)
 {
-    self->unk40 = (s32)start_transform_sequencer(self->unk44, data, 0);
+    sequencer = start_transform_sequencer(node, data, 0);
 }
 
-struct Battle3B6660Object
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    u8 unk20[0x10];
-    FieldVec4A unk30;
-    FieldVec4A unk40;
-    FieldVec4A unk50;
-    FieldVec4A unk60;
-    FieldVec4A unk70;
-    FieldVec4A unk80;
-    s32 unk90;
-    s32 unk94;
-    s8 unk98;
-    s8 unk99;
-    s8 unk9a;
-    s8 unk9b;
-    s8 unk9c;
-    s8 unk9d;
-    u8 unk9e[0x2];
-    float unka0;
-    float unka4;
-    float unka8;
-    float unkac;
-    float unkb0;
-    float unkb4;
-    s32 unkb8;
-    s32 unkbc;
-    s32 unkc0;
-    float unkc4;
-    s32 unkc8;
-    u8 unkcc[0x4];
-    s32 unkd0;
-    s32 unkd4;
-    s32 unkd8;
-    s32 unkdc;
-    float unke0;
-    s32 unke4;
-    s32 unke8;
-    s32 unkec;
-    s32 unkf0;
-    s32 unkf4;
-    u8 unkf8[0x8];
-    float unk100;
-    s32 unk104;
-    s32 unk108;
-    s32 unk10c;
-    s32 unk110;
-    s32 unk114;
-    s32 unk118;
-    s32 unk11c;
-    s32 unk120;
-    u8 unk124[0xD];
-    s8 unk131;
-    s8 unk132;
-    u8 unk133[0x7];
-    s8 unk13a;
-};
-
+/**
+ * @brief Fill in the default settings of a breath.
+ * @param settings BattleBreathSettings to fill.
+ */
 void BattleBreathObject::set_default_settings(void* settings)
 {
-    Battle3B6660Object* object = (Battle3B6660Object*)settings;
-    clear_vector((LibVector4*)&object->unk00);
-    clear_vector((LibVector4*)&object->unk10);
-    clear_vector((LibVector4*)&object->unk30);
-    clear_vector((LibVector4*)&object->unk40);
-    clear_vector((LibVector4*)&object->unk50);
-    clear_vector((LibVector4*)&object->unk60);
-    clear_vector((LibVector4*)&object->unk70);
-    clear_vector((LibVector4*)&object->unk80);
-    object->unka0 = 1.0f;
-    object->unka4 = 0.0f;
-    object->unka8 = object->unka0;
-    object->unkac = object->unka4;
-    object->unkb0 = object->unka0;
-    object->unkb4 = object->unka4;
-    object->unk90 = 0;
-    object->unk94 = 0;
-    object->unk98 = 0;
-    object->unk99 = 1;
-    object->unk9a = 0;
-    object->unk9b = 1;
-    object->unk9c = 0;
-    object->unk9d = 1;
-    object->unkb8 = 0;
-    object->unkbc = 0;
-    object->unkc0 = 0;
-    object->unkc4 = 1.0f;
-    object->unkc8 = 0;
-    object->unkd0 = 2;
-    object->unkd4 = 0;
-    object->unkd8 = 0;
-    object->unkdc = 0;
-    object->unke0 = 200.0f;
-    object->unke4 = 0;
-    object->unke8 = 0;
-    object->unkec = 0;
-    object->unkf0 = 0;
-    object->unkf4 = 0;
-    object->unk100 = 128.0f;
-    object->unk104 = 0;
-    object->unk108 = 0;
-    object->unk10c = 0;
-    object->unk114 = 0;
-    object->unk118 = 0;
-    object->unk11c = 0;
-    object->unk120 = 0;
-    object->unk110 = 100;
-    object->unk131 = 0;
-    object->unk132 = 0;
-    object->unk13a = 0;
+    BattleBreathSettings* breath = (BattleBreathSettings*)settings;
+    clear_vector((LibVector4*)&breath->position);
+    clear_vector((LibVector4*)&breath->direction);
+    clear_vector((LibVector4*)&breath->motion);
+    clear_vector((LibVector4*)&breath->second_motion);
+    clear_vector((LibVector4*)&breath->third_motion);
+    clear_vector((LibVector4*)&breath->first_color);
+    clear_vector((LibVector4*)&breath->second_color);
+    clear_vector((LibVector4*)&breath->third_color);
+    breath->start_size = 1.0f;
+    breath->start_size_rate = 0.0f;
+    breath->middle_size = breath->start_size;
+    breath->middle_size_time = breath->start_size_rate;
+    breath->end_size = breath->start_size;
+    breath->end_size_time = breath->start_size_rate;
+    breath->images.second_time = 0;
+    breath->images.third_time = 0;
+    breath->images.first.first = 0;
+    breath->images.first.count = 1;
+    breath->images.second.first = 0;
+    breath->images.second.count = 1;
+    breath->images.third.first = 0;
+    breath->images.third.count = 1;
+    breath->image_file = 0;
+    breath->image_index = 0;
+    breath->emission_flags = 0;
+    breath->emission_rate = 1.0f;
+    breath->offscreen_emission_rate = 0;
+    breath->blend_mode = 2;
+    breath->start_radius = 0;
+    breath->end_mode = 0;
+    breath->end_limit = 0;
+    breath->length = 200.0f;
+    breath->spread = 0;
+    breath->speed_spread = 0;
+    breath->ground_distance = 0;
+    breath->spin_speed = 0;
+    breath->spin_spread = 0;
+    breath->opacity = 128.0f;
+    breath->fade_in_time = 0;
+    breath->fade_out_time = 0;
+    breath->fade_start = 0;
+    breath->hit_reach = 0;
+    breath->hit_interval = 0;
+    breath->particles_per_hit = 0;
+    breath->hit_radius = 0;
+    breath->particle_count = 100;
+    breath->bounce_mode = 0;
+    breath->unk132 = 0;
+    breath->has_light = 0;
 }
-
-struct Battle3B6750Object
-{
-    u8 unk00[0x18];
-    Battle3B6750Object7* unk18;
-    u8 unk1c[0x4C];
-    Battle3B6750Object8* unk68;
-};
-
-struct Battle3B6750Object8
-{
-    u8 unk00[0x1];
-    u8 unk01;
-    u8 unk02;
-};
-
-class Battle3B6750Object6
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual float func_slot1C();
-
-    virtual s32 func_slot20();
-
-    virtual void func_slot24();
-
-    u8 unk04[0x18];
-    float unk1c;
-    float unk20;
-    float unk24;
-    float unk28;
-    u8 unk2c;
-    u8 unk2d[0x1];
-    u8 unk2e;
-    u8 unk2f[0x1];
-    Battle3B6750Object5* unk30;
-    u8 unk34[0xC];
-    Battle3B6750Object2* unk40;
-    Battle3B6750Object4* unk44;
-    Battle3B6750Object3* unk48;
-    float unk4c;
-    float unk50;
-    float unk54;
-    float unk58;
-    u8 unk5c;
-    u8 unk5d;
-};
-
-struct Battle3B6750Object2
-{
-    u8 unk00[0x1FB];
-    s8 unk1fb;
-};
-
-struct Battle3B6750Object7
-{
-    u8 unk00[0xB8];
-    void* unkb8;
-};
-
-class Battle3B6750Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    u8 unk04[0x228];
-    float unk22c;
-};
-
-class Battle3B6750Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual s32 func_slot64();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
-struct Battle3B6750Object5
-{
-    u8 unk00[0x20];
-    u8 unk20[2848];
-    FieldVec4A unkb40;
-    FieldVec4A unkb50;
-};
 
 /** @brief Update a breath: fade its light in and out, follow the node, emit at its interval, and release it once it has ended and no particle is left. */
 void BattleBreathObject::update()
 {
-    Battle3B6750Object6* self = (Battle3B6750Object6*)this;
     FieldVec4A node_position;
     FieldVec4A direction;
     FieldVec4A node_axis;
     FieldVec4A offset;
     float level;
 
-    if (!has_missing_bits(((Battle3B6750Object*)g_battle)->unk68->unk02, self->unk2c))
+    if (!has_missing_bits(g_battle->status->pause_flags, pause_mask))
     {
-        if (((Battle3B6750Object*)g_battle)->unk68->unk01 >= 5)
+        if (g_battle->status->phase >= 5)
         {
-            Battle3B6750Object2* sequencer = self->unk40;
+            BattleSequencer* active_sequencer = sequencer;
 
-            if (sequencer != 0)
+            if (active_sequencer != 0)
             {
-                sequencer->unk1fb = 1;
-                Battle3B6750Object2* released_sequencer = self->unk40;
-
-                if (released_sequencer != 0)
-                {
-                    schedule_sequencer_release(((Battle3B6750Object*)g_battle)->unk18->unkb8, released_sequencer, 20);
-                    self->unk40 = 0;
-                }
+                active_sequencer->signals[7] = 1;
+                release_sequencer(20);
             }
 
-            if (self->unk5c <= 1)
+            if (light_phase <= 1)
             {
-                self->unk5c = 100;
-                self->unk58 = 0.0f;
+                light_phase = 100;
+                light_time = 0.0f;
             }
         }
 
-        if (self->unk48 != 0)
+        if (light != 0)
         {
-            switch (self->unk5c)
+            switch (light_phase)
             {
             case 0:
-                self->unk58 += D_1B6688;
-                level = self->unk50 * self->unk58;
+                light_time += g_frame_ticks;
+                level = light_fade_in_rate * light_time;
 
-                if (!(level < self->unk4c))
+                if (!(level < light_intensity))
                 {
-                    level = self->unk4c;
-                    self->unk5c++;
+                    level = light_intensity;
+                    light_phase++;
                 }
 
-                self->unk48->unk22c = level;
+                light->color.w = level;
 
-                if (self->unk2e != 0)
+                if (is_ending != 0)
                 {
-                    self->unk5c = 2;
-                    self->unk58 = 0.0f;
-                    self->unk4c = level;
+                    light_phase = 2;
+                    light_time = 0.0f;
+                    light_intensity = level;
                 }
 
                 break;
             case 1:
-                if (self->unk2e != 0)
+                if (is_ending != 0)
                 {
-                    self->unk5c = 2;
-                    self->unk58 = 0.0f;
+                    light_phase = 2;
+                    light_time = 0.0f;
                 }
 
                 break;
             default:
-                self->unk58 += D_1B6688;
-                float brightness = self->unk4c * (1.0f - self->unk54 * self->unk58);
+                light_time += g_frame_ticks;
+                float brightness = light_intensity * (1.0f - light_fade_out_rate * light_time);
                 brightness = ee_max(brightness, 0.0f);
-                self->unk48->unk22c = brightness;
+                light->color.w = brightness;
 
                 if (brightness <= 0.0f)
                 {
-                    Battle3B6750Object3* old_light = self->unk48;
+                    LibLight* old_light = light;
 
                     if (old_light != 0)
                     {
-                        old_light->func_slot10();
-                        self->unk48 = 0;
+                        old_light->destroy();
+                        light = 0;
                     }
                 }
 
@@ -667,22 +266,22 @@ void BattleBreathObject::update()
             }
         }
 
-        Battle3B6750Object4* node = self->unk44;
+        LibTransform* joint = node;
 
-        if (node != 0)
+        if (joint != 0)
         {
-            if (node->unk61 == 0)
+            if (!joint->matrix_ready)
             {
-                node->func_slot60();
+                joint->update_transform_matrix();
             }
 
-            node_position.x = node->unk9c;
-            node_position.y = node->unkac;
-            node_position.z = node->unkbc;
+            node_position.x = joint->transform.m[0][3];
+            node_position.y = joint->transform.m[1][3];
+            node_position.z = joint->transform.m[2][3];
             node_position.w = 1.0f;
             clear_vector((LibVector4*)&node_axis);
 
-            if (self->unk5d == 0)
+            if (uses_vertical_axis == 0)
             {
                 node_axis.x = 1.0f;
             }
@@ -691,710 +290,79 @@ void BattleBreathObject::update()
                 node_axis.y = -1.0f;
             }
 
-            vu0_dot_matrix_rows((void*)node->func_slot64(), &node_axis, &direction);
-            func_004CF5E0(&direction);
-            Battle3B6750Object5* breath_model = self->unk30;
-            vu0_difference_xyz_vf1(&offset, breath_model->unk20, &node_position);
-            breath_model->unkb40 = offset;
-            Battle3B6750Object5* breath_model2 = self->unk30;
-            breath_model2->unkb50 = direction;
+            vu0_dot_matrix_rows((void*)joint->get_transform_matrix(), &node_axis, &direction);
+            lib_normalize_vector3((float*)&direction);
+            BattleBreathModel* breath_model = (BattleBreathModel*)model;
+            vu0_difference_xyz_vf1(&offset, &breath_model->translation, &node_position);
+            breath_model->node_offset = offset;
+            BattleBreathModel* breath_model2 = (BattleBreathModel*)model;
+            breath_model2->direction = direction;
         }
 
-        if (!has_missing_bits(((Battle3B6750Object*)g_battle)->unk68->unk02, self->unk2c))
+        if (!has_missing_bits(g_battle->status->pause_flags, pause_mask))
         {
-            if (self->unk2e == 0)
+            if (is_ending == 0)
             {
-                if (((Battle3B6750Object*)g_battle)->unk68->unk01 < 5)
+                if (g_battle->status->phase < 5)
                 {
-                    level = self->unk28 - D_1B6688;
-                    self->unk28 = level;
+                    level = interval_timer - g_frame_ticks;
+                    interval_timer = level;
 
                     if (level <= 0.0f)
                     {
-                        self->unk28 = level + self->unk24;
-                        self->func_slot1C();
+                        interval_timer = level + interval;
+                        emit();
                     }
 
-                    if (!(self->unk1c < 0.0f))
+                    if (!(lifetime < 0.0f))
                     {
-                        float age = self->unk20 + D_1B6688;
-                        self->unk20 = age;
+                        float new_age = age + g_frame_ticks;
+                        age = new_age;
 
-                        if (!(age < self->unk1c))
+                        if (!(new_age < lifetime))
                         {
-                            self->unk2e = 1;
+                            is_ending = 1;
                         }
                     }
                 }
                 else
                 {
-                    self->unk2e = 1;
+                    is_ending = 1;
                 }
             }
-            else if (self->func_slot20() != 0)
+            else if (has_finished())
             {
-                self->func_slot24();
+                release();
             }
         }
     }
 }
 
-/** Registration state an object keeps after its other data. */
-class Battle3B6B80Task
-{
-public:
-    Battle3B6B80Task()
-    {
-    unk00 = -1;
-    unk04 = -1;
-    unk08 = 0;
-    unk0c = 0.0f;
-    unk10 = -1.0f;
-    unk14 = 0;
-    unk15 = 0;
-    }
-
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    float unk0c;
-    float unk10;
-    s8 unk14;
-    s8 unk15;
-
-    virtual ~Battle3B6B80Task();
-
-    virtual void func_slot0C();
-};
-class Battle3B6B80Model : public LibClass173A28
-{
-public:
-    Battle3B6B80Model();
-
-    virtual ~Battle3B6B80Model();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(Battle3B6B80Settings* settings);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual void func_slotC8();
-
-    virtual void func_slotCC();
-
-    virtual void func_slotD0();
-
-    virtual void func_slotD4();
-
-    virtual void func_slotD8();
-
-    virtual void func_slotDC();
-
-    virtual void func_slotE0();
-
-    virtual void func_slotE4();
-
-    virtual void func_slotE8();
-
-    virtual void func_slotEC();
-
-    virtual void func_slotF0();
-
-    virtual void func_slotF4();
-
-    virtual void func_slotF8();
-
-    u8 unk04[0x66];
-    u16 unk6a;
-    u8 unk6c[0xA84];
-    s32 unkaf0;
-    s32 unkaf4;
-    u8 unkaf8[0x14];
-    s32 unkb0c;
-    s32 unkb10;
-    s32 unkb14;
-    float unkb18;
-    float unkb1c;
-    u8 unkb20[0x4];
-    s32 unkb24;
-    s32 unkb28;
-    float unkb2c;
-    FieldVec4A unkb30;
-    u8 unkb40[0x10];
-    FieldVec4A unkb50;
-    float unkb60;
-    float unkb64;
-    u8 unkb68[0x4];
-    float unkb6c;
-    float unkb70;
-    float unkb74;
-    float unkb78;
-    u8 unkb7c[0x4];
-    s32 unkb80;
-    float unkb84;
-    u8 unkb88[0x1];
-    s8 unkb89;
-    s8 unkb8a;
-    s8 unkb8b;
-    s8 unkb8c;
-    s8 unkb8d;
-    s8 unkb8e;
-    u8 unkb8f;
-
-    void set_scales(float first, float second)
-    {
-    unkb1c = first;
-    unkb18 = second;
-    }
-
-    void set_images(s32 first, s32 second)
-    {
-    unkb0c = first;
-    unkb10 = second;
-    }
-
-    void set_velocity(const FieldVec4A& velocity, float speed)
-    {
-    unkb50 = velocity;
-    unkb60 = speed;
-
-    if (speed != 0.0f)
-    {
-        unkb89 = 1;
-    }
-    }
-
-    void set_spin(const FieldVec4A& spin, float speed)
-    {
-    unkb30 = spin;
-    unkb64 = speed;
-
-    if (speed != 0.0f)
-    {
-        unkb8a = 1;
-    }
-    }
-
-    void set_growth(float start, float speed)
-    {
-    unkb6c = start;
-    unkb70 = speed;
-
-    if (speed != 0.0f)
-    {
-        unkb8b = 1;
-    }
-    }
-
-    void set_fades(float in, float out)
-    {
-    unkb74 = in;
-    unkb78 = out;
-
-    if (in != 0.0f)
-    {
-        unkb8c = 1;
-    }
-
-    if (out != 0.0f)
-    {
-        unkb8d = 1;
-    }
-    }
-
-    void set_frames(s32 count, float rate)
-    {
-    unkb80 = count;
-    unkb84 = rate;
-
-    if (count > 0)
-    {
-        unkb8e = 1;
-    }
-    }
-};
-/** Particle grid with its cells and trail elements. */
-class BattleBreathGridRoot : public LibClass173A28
-{
-public:
-    BattleBreathGridRoot();
-
-    virtual ~BattleBreathGridRoot();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void resize(s32 cells, s32 columns);
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual s32 func_slotC0();
-
-    u8 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    void* unk14;
-    void* unk18;
-    void* unk1c;
-    void* unk20;
-    void* unk24;
-};
-class BattleBreathGridTask : public BattleBreathGridRoot, public Battle3B6B80Task
-{
-public:
-    BattleBreathGridTask()
-    {
-    unk44 = 0;
-    }
-
-    virtual ~BattleBreathGridTask();
-
-    s32 unk44;
-};
-class BattleBreathGridBase : public BattleBreathGridTask
-{
-public:
-    BattleBreathGridBase()
-    {
-    unk48 = 0;
-    unk4c = 0;
-    unk50 = 0;
-    }
-
-    virtual ~BattleBreathGridBase();
-
-    s32 unk48;
-    s32 unk4c;
-    s8 unk50;
-    u8 unk51[0xF];
-};
-class BattleBreathGrid : public BattleBreathGridBase
-{
-public:
-    BattleBreathGrid()
-    {
-    BattleBreathGridRoot::unk04 = 1;
-    unk179 = 0;
-    unk17a = 1;
-    unk17c = 0;
-    }
-
-    virtual ~BattleBreathGrid();
-
-    FieldVec4A unk60;
-    FieldVec4A unk70;
-    FieldVec4A unk80;
-    FieldVec4A unk90;
-    FieldVec4A unka0;
-    FieldVec4A unkb0;
-    float unkc0;
-    float unkc4;
-    float unkc8;
-    float unkcc;
-    float unkd0;
-    float unkd4;
-    float unkd8;
-    float unkdc;
-    u8 unke0;
-    u8 unke1;
-    u8 unke2;
-    u8 unke3;
-    u8 unke4;
-    u8 unke5;
-    u16 unke6;
-    float unke8;
-    float unkec;
-    float unkf0;
-    float unkf4;
-    float unkf8;
-    float unkfc;
-    float unk100;
-    s32 unk104;
-    s32 unk108;
-    s32 unk10c;
-    u8 unk110[0x69];
-    s8 unk179;
-    s8 unk17a;
-    u8 unk17b;
-    s8 unk17c;
-    u8 unk17d[0x3];
-
-    void set_motion(const FieldVec4A& motion, float speed, float limit)
-    {
-    unk60 = motion;
-    unkfc = speed;
-    unk100 = limit;
-
-    if (speed != 0.0f)
-    {
-        unk179 = 1;
-
-        if (speed < 0.0f)
-        {
-            unk17a = 0;
-        }
-    }
-    }
-
-    void set_sources(s32 first, s32 second, s32 third)
-    {
-    unk104 = first;
-    unk108 = second;
-    unk10c = third;
-    }
-
-    void set_draw_order(s32 order, float depth)
-    {
-    Battle3B6B80Task::unk08 = order;
-    Battle3B6B80Task::unk0c = depth;
-    }
-
-    void set_lifetime(float lifetime, float fade_in, float fade_out)
-    {
-    unkec = lifetime;
-    unkf0 = lifetime / fade_in;
-    unkf4 = lifetime / fade_out;
-    }
-};
-struct Battle3B6B80Object6
-{
-    u8 unk00[0x24];
-    float unk24;
-    u8 unk28[0x8];
-    Battle3B6B80Model* unk30;
-    BattleBreathGrid* unk34;
-    s8 unk38;
-    u8 unk39[0xF];
-    LibLight* unk48;
-    float unk4c;
-    float unk50;
-    float unk54;
-    s32 unk58;
-    s8 unk5c;
-};
-struct Battle3B6B80Settings
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    FieldVec4A unk20;
-    FieldVec4A unk30;
-    FieldVec4A unk40;
-    FieldVec4A unk50;
-    FieldVec4A unk60;
-    FieldVec4A unk70;
-    FieldVec4A unk80;
-    float unk90;
-    float unk94;
-    u8 unk98;
-    u8 unk99;
-    u8 unk9a;
-    u8 unk9b;
-    u8 unk9c;
-    u8 unk9d;
-    u16 unk9e;
-    float unka0;
-    float unka4;
-    float unka8;
-    float unkac;
-    float unkb0;
-    float unkb4;
-    s32 unkb8;
-    s32 unkbc;
-    s32 unkc0;
-    float unkc4;
-    float unkc8;
-    float unkcc;
-    s32 unkd0;
-    float unkd4;
-    s32 unkd8;
-    float unkdc;
-    float unke0;
-    float unke4;
-    float unke8;
-    float unkec;
-    float unkf0;
-    float unkf4;
-    float unkf8;
-    float unkfc;
-    float unk100;
-    float unk104;
-    float unk108;
-    float unk10c;
-    s32 unk110;
-    float unk114;
-    float unk118;
-    s32 unk11c;
-    float unk120;
-    s32 unk124;
-    s32 unk128;
-    s32 unk12c;
-    u8 unk130;
-    u8 unk131;
-    u8 unk132;
-    u8 unk133[0x7];
-    u8 unk13a;
-    u8 unk13b;
-    float unk13c;
-    float unk140;
-    float unk144;
-    float unk148;
-    float unk14c;
-    FieldVec4A unk150;
-};
-struct Battle3B6B80Object3
-{
-    u8 unk00[0x18];
-    Battle3B6B80Object8* unk18;
-};
-struct Battle3B6B80Object8
-{
-    u8 unk00[0xB4];
-    void* unkb4;
-};
-class Battle3B6B80Object5
-{
-public:
-    u8 unk00[0x10];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24(void* value0, s32 value1);
-};
-
 /**
- * @brief Set the color of a light, with no fourth component.
- * @param light The light.
- * @param color New color.
+ * @brief Create the breath model, its particle grid and its light from the settings and add them to their lists.
+ * @param settings BattleBreathSettings of the breath.
+ * @return One, or zero when something could not be made.
  */
-static inline void set_light_color(LibLight* light, const FieldVec4A& color)
+s32 BattleBreathObject::create_model(const void* settings)
 {
-    FieldVec4A copy = *(FieldVec4A*)& light->color = color;
-    light->color.w = 0.0f;
-}
-
-/**
- * @brief Set how a light fades with distance and refresh its attenuation.
- */
-static inline void update_attenuation(LibLight* light)
-{
-    switch (light->falloff)
-    {
-    case 0:
-    case 1:
-        light->cutoff_attenuation = light->range / light->cutoff_distance;
-        break;
-    case 2:
-        light->cutoff_attenuation = light->range * light->range / (light->cutoff_distance * light->cutoff_distance);
-        break;
-    }
-}
-
-s32 BattleBreathObject::create_model(const void* value)
-{
-    Battle3B6B80Object6* self = (Battle3B6B80Object6*)this;
-    Battle3B6B80Settings* settings = (Battle3B6B80Settings*)value;
+    const BattleBreathSettings* breath = (const BattleBreathSettings*)settings;
     FieldVec4A position;
     FieldVec4A direction;
-    Battle3B6B80Model* model = new (0) Battle3B6B80Model;
+    BattleBreathModel* new_model = new (0) BattleBreathModel;
 
-    if (model != 0)
+    if (new_model != 0)
     {
-        self->unk38 = 1;
+        has_animated_grid = 1;
         BattleBreathGrid* new_grid = new (0) BattleBreathGrid;
 
         if (new_grid != 0)
         {
-            self->unk34 = new_grid;
+            grid = new_grid;
         }
         else
         {
-            delete model;
-            func_00121FE0(0);
+            delete new_model;
+            FlushCache(0);
             return 0;
         }
     }
@@ -1403,339 +371,188 @@ s32 BattleBreathObject::create_model(const void* value)
         return 0;
     }
 
-    self->unk24 = settings->unkcc;
-    BattleBreathGrid* grid = self->unk34;
+    interval = breath->interval;
+    BattleBreathGrid* particles = (BattleBreathGrid*)grid;
 
-    if (settings->unk114 != 0.0f)
+    if (breath->hit_reach != 0.0f)
     {
-        collect_breath_targets((Battle3B79D0Object4*)grid, settings->unk130);
-        grid->set_motion(settings->unk20, settings->unk114, settings->unk118);
-        grid->set_sources(settings->unk124, settings->unk128, settings->unk12c);
+        particles->collect_targets(breath->target_side);
+        particles->set_hit_area(breath->hit_center, breath->hit_reach, breath->hit_interval);
+        particles->set_attack(breath->attacker, breath->attack_kind, breath->attack_index);
     }
 
-    grid->set_draw_order(settings->unkd8, settings->unkdc);
-    grid->unk70 = settings->unk40;
-    grid->unk80 = settings->unk50;
-    grid->unkc0 = settings->unka0;
-    grid->unkc4 = settings->unka4;
-    grid->unkc8 = settings->unka8;
-    grid->unkcc = settings->unkac;
-    grid->unkd0 = settings->unkb0;
-    grid->unkd4 = settings->unkb4;
-    grid->unkc4 = 1.0f / settings->unkac;
-    float scale = settings->unkb4 - settings->unkac;
+    particles->set_range(breath->end_mode, breath->end_limit);
+    particles->second_motion = breath->second_motion;
+    particles->third_motion = breath->third_motion;
+    particles->start_size = breath->start_size;
+    particles->start_size_rate = breath->start_size_rate;
+    particles->middle_size = breath->middle_size;
+    particles->middle_size_time = breath->middle_size_time;
+    particles->end_size = breath->end_size;
+    particles->end_size_rate = breath->end_size_time;
+    particles->start_size_rate = 1.0f / breath->middle_size_time;
+    float scale = breath->end_size_time - breath->middle_size_time;
 
     if (scale == 0.0f)
     {
         scale = 1.0f;
     }
 
-    grid->unkd4 = 1.0f / scale;
-    grid->unkd8 = settings->unk90;
-    grid->unkdc = settings->unk94;
-    grid->unke0 = settings->unk98;
-    grid->unke1 = settings->unk99;
-    grid->unke2 = settings->unk9a;
-    grid->unke3 = settings->unk9b;
-    grid->unke4 = settings->unk9c;
-    grid->unke5 = settings->unk9d;
-    grid->unke6 = settings->unk9e;
-    grid->unk90 = settings->unk60;
-    grid->unka0 = settings->unk70;
-    grid->unkb0 = settings->unk80;
-    grid->unk90.w = 1.0f / settings->unk70.w;
-    float scale2 = settings->unk80.w - settings->unk70.w;
+    particles->end_size_rate = 1.0f / scale;
+    particles->images.second_time = breath->images.second_time;
+    particles->images.third_time = breath->images.third_time;
+    particles->images.first.first = breath->images.first.first;
+    particles->images.first.count = breath->images.first.count;
+    particles->images.second.first = breath->images.second.first;
+    particles->images.second.count = breath->images.second.count;
+    particles->images.third.first = breath->images.third.first;
+    particles->images.third.count = breath->images.third.count;
+    particles->images.unk0e = breath->images.unk0e;
+    particles->first_color = breath->first_color;
+    particles->second_color = breath->second_color;
+    particles->third_color = breath->third_color;
+    particles->first_color.w = 1.0f / breath->second_color.w;
+    float scale2 = breath->third_color.w - breath->second_color.w;
 
     if (scale2 == 0.0f)
     {
         scale2 = 1.0f;
     }
 
-    grid->unkb0.w = 1.0f / scale2;
-    grid->unk17b = settings->unk131;
-    grid->unke8 = settings->unkec;
-    grid->set_lifetime(settings->unk100, settings->unk104, settings->unk108);
-    grid->resize(settings->unk110, 1);
-    float field10c = settings->unk10c;
+    particles->third_color.w = 1.0f / scale2;
+    particles->bounce_mode = breath->bounce_mode;
+    particles->ground_distance = breath->ground_distance;
+    particles->set_opacity(breath->opacity, breath->fade_in_time, breath->fade_out_time);
+    particles->resize(breath->particle_count, 1);
+    float fade_start = breath->fade_start;
 
-    if (field10c <= 0.0f)
+    if (fade_start <= 0.0f)
     {
-        calculate_breath_fade_start(grid, &settings->unk30, &settings->unk10, settings->unke0);
+        particles->calculate_fade_start(&breath->motion, &breath->direction, breath->length);
     }
     else
     {
-        grid->unkf8 = field10c;
+        particles->fade_start = fade_start;
     }
 
     s32 slot = -1;
 
-    if (grid->func_slotC0() != 0)
+    if (particles->has_cells() != 0)
     {
-        model->func_slot20(settings);
-        model->unkb14 = settings->unkc0;
-        model->set_scales(settings->unkc4, settings->unkc8);
-        model->unkb24 = 3;
-        model->unkb28 = settings->unkd0;
-        model->unkb2c = settings->unkd4;
-        model->set_images(settings->unkb8, settings->unkbc);
-        model->set_velocity(settings->unk10, settings->unke4);
-        model->set_spin(settings->unk30, settings->unke8);
-        model->set_growth(settings->unkf0, settings->unkf4);
-        model->set_fades(settings->unkf8, settings->unkfc);
-        model->set_frames(settings->unk11c, settings->unk120);
+        new_model->set_translation_vector((const LibVector4*)&breath->position);
+        new_model->emission_flags = breath->emission_flags;
+        new_model->set_emission_rate(breath->emission_rate, breath->offscreen_emission_rate);
+        new_model->primitive = 3;
+        new_model->blend_mode = breath->blend_mode;
+        new_model->start_radius = breath->start_radius;
+        new_model->set_image_source(breath->image_file, breath->image_index);
+        new_model->set_direction(breath->direction, breath->spread);
+        new_model->set_motion(breath->motion, breath->speed_spread);
+        new_model->set_spin(breath->spin_speed, breath->spin_spread);
+        new_model->set_variation(breath->size_spread, breath->angle_range);
+        new_model->set_hits(breath->particles_per_hit, breath->hit_radius);
 
-        if (settings->unk132 != 0)
+        if (breath->unk132 != 0)
         {
-            model->unk6a |= 0x1000;
+            new_model->draw_flags |= 0x1000;
         }
 
-        slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, model, 0, 3);
+        slot = g_battle->app->effects->add(new_model, 0, 3);
     }
 
     if (slot >= 0)
     {
-        func_0046B480(model, grid);
-        model->unkaf0 = 3;
-        model->unkaf4 = slot;
-        model->func_slotF8();
-        self->unk30 = model;
+        lib_image_model_hold(new_model, (LibGridBase*)particles);
+        new_model->pool = 3;
+        new_model->slot = slot;
+        new_model->set_up_drawing();
+        model = new_model;
     }
     else
     {
-        delete model;
-        delete grid;
-        self->unk34 = 0;
-        func_00121FE0(0);
+        delete new_model;
+        delete particles;
+        grid = 0;
+        FlushCache(0);
         return 0;
     }
 
-    if (settings->unk13a != 0)
+    if (breath->has_light != 0)
     {
-        LibLight* light = new (0) LibLight;
+        LibLight* new_light = new (0) LibLight;
 
-        if (light != 0)
+        if (new_light != 0)
         {
-            self->unk48 = light;
-            self->unk4c = settings->unk13c;
-            self->unk50 = settings->unk13c / settings->unk140;
-            self->unk54 = 1.0f / settings->unk144;
-            self->unk58 = 0;
-            self->unk5c = 0;
+            light = new_light;
+            light_intensity = breath->light_intensity;
+            light_fade_in_rate = breath->light_intensity / breath->light_fade_in_time;
+            light_fade_out_rate = 1.0f / breath->light_fade_out_time;
+            light_time = 0;
+            light_phase = 0;
 
-            switch (settings->unk13b)
+            switch (breath->light_place)
             {
             case 0:
-                position = settings->unk00;
+                position = breath->position;
                 break;
             case 1:
-                func_004CCBE0((void*)(settings->unk124 + 0x90), &direction);
-                vu0_move_along_xyz(&position, settings, &direction, settings->unk14c);
+                ((FieldVec4B*)((s32)breath->attacker + 0x90))->lib_quaternion_inverse_z_direction(&direction);
+                vu0_move_along_xyz(&position, breath, &direction, breath->light_distance);
                 break;
             default:
-                vu0_move_along_xyz(&position, settings, &settings->unk10, settings->unk14c);
+                vu0_move_along_xyz(&position, breath, &breath->direction, breath->light_distance);
                 break;
             }
 
-            light->set_translation_vector((const LibVector4*)&position);
-            float range = settings->unk148;
-            light->kind = 5;
-            light->falloff = 2;
-            update_attenuation(light);
-            set_light_color(light, settings->unk150);
-            light->range = range;
-            update_attenuation(light);
-            light->mask = 3;
-            light->unk289 = 1;
-            light->unk288 = 1;
-            light->unk28e = 1;
-            light->has_cutoff = 1;
-            light->cutoff_distance = 2.5f * range;
-            update_attenuation(light);
-            g_light_list->append_node(light, -1);
+            new_light->set_translation_vector((const LibVector4*)&position);
+            float range = breath->light_range;
+            new_light->kind = 5;
+            new_light->set_falloff(2);
+            set_light_color(new_light, breath->light_color);
+            new_light->color.w = 0.0f;
+            new_light->set_range(range);
+            new_light->mask = 3;
+            new_light->unk289 = 1;
+            new_light->unk288 = 1;
+            new_light->unk28e = 1;
+            new_light->has_cutoff = 1;
+            new_light->set_cutoff_distance(2.5f * range);
+            g_light_list->append_node(new_light, -1);
         }
     }
 
     return 1;
 }
 
-struct Battle3B7530Object
-{
-    s32 unk00;
-    u8 unk04[0x3C];
-    s32 unk40;
-};
-
-/**
- * @brief Destroy the base part of a breath grid.
- * @param self Grid part to destroy.
- * @param flags Positive to also free the memory.
- * @return The grid part.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_003B7530(Battle3B7530Object* self, s16 flags)
-{
-    if (self != 0)
-    {
-        self->unk00 = (s32)D_16CD40;
-        self->unk40 = (s32)D_16CE04;
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_16CE20;
-            self->unk40 = (s32)D_16CEE4;
-            func_003D3510((s32)self, 0);
-        }
-
-        if (flags > 0)
-        {
-            func_004350C0(self);
-        }
-    }
-
-    return self;
-}
-
-struct Battle3B75C0Object
-{
-    s32 unk00;
-    u8 unk04[0x3C];
-    s32 unk40;
-};
-
-/**
- * @brief Destroy the task part of a breath grid.
- * @param self Grid part to destroy.
- * @param flags Positive to also free the memory.
- * @return The grid part.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_003B75C0(Battle3B75C0Object* self, s16 flags)
-{
-    if (self != 0)
-    {
-        self->unk00 = (s32)D_16CE20;
-        self->unk40 = (s32)D_16CEE4;
-        func_003D3510((s32)self, 0);
-
-        if (flags > 0)
-        {
-            func_004350C0(self);
-        }
-    }
-
-    return self;
-}
-
-/**
- * @brief Test whether the cells of a breath grid could be allocated.
- * @return One when the grid has cells.
- */
-s32 BattleBreathGridRoot::func_slotC0()
-{
-    u8* self = (u8*)this;
-    return *(u32*)(self + 0x14) != 0;
-}
-
-BattleBreathModel::~BattleBreathModel()
-{
-}
-
-struct Battle3B7710Object4
-{
-    s32 unk00;
-    u8 unk04[0x2C];
-    s32 unk30;
-    Battle3B7710Object3* unk34;
-    u8 unk38[0x4];
-    s32 unk3c;
-    u8 unk40[0x8];
-    Battle3B6750Object3* unk48;
-};
-
-struct Battle3B7710Object2Base
-{
-    u8 unk00[0x18];
-};
-
-class Battle3B7710Object2 : public Battle3B7710Object2Base
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-};
-
-class Battle3B7710Object3
-{
-public:
-    virtual void func_slot08(s32 value0);
-};
-
 /** @brief Destroy the breath with its light, model and grid. */
 BattleBreathObject::~BattleBreathObject()
 {
-    Battle3B6750Object3* light = this->light;
+    LibLight* old_light = light;
 
-    if (light != 0)
+    if (old_light != 0)
     {
-        light->func_slot10();
-        this->light = 0;
+        old_light->destroy();
+        light = 0;
     }
 
-    LibImageModel* breath_model = model;
+    BattleBreathModel* breath_model = (BattleBreathModel*)model;
 
     if (breath_model != 0)
     {
         lib_image_model_release(breath_model);
-        ((Battle3B7710Object2*)((u8*)model + 0xAF0))->func_slot0C();
+        ((BattleBreathModel*)model)->release();
     }
 
-    Battle3B7710Object3* grid = (Battle3B7710Object3*)this->grid;
-
-    if (grid != 0)
-    {
-        grid->func_slot08(1);
-    }
-
-    this->grid = 0;
+    delete grid;
+    grid = 0;
     FlushCache(0);
 }
 
-struct Battle3B7850Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x8C];
-    float unkfc;
-    u8 unk100[0x18];
-    u8 unk118[96];
-    u8 unk178;
-    u8 unk179[0x1];
-    u8 unk17a;
-};
-
-struct Battle3B7850Object
-{
-    Battle3B7850Object3* unk00;
-    float unk04;
-    s8 unk08;
-    u8 unk09[0x3];
-};
-
-struct Battle3B7850Object3
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-};
-
 /**
  * @brief Mark the targets that the breath may hit in this frame.
- * @param self Breath grid with the targets.
  * @return One when there is such a target.
  */
-u8 choose_breath_victims(Battle3B7850Object2* self)
+u8 BattleBreathGrid::choose_victims()
 {
     FieldVec4A center;
     FieldVec4A offset;
@@ -1745,31 +562,31 @@ u8 choose_breath_victims(Battle3B7850Object2* self)
         return 0;
     }
 
-    float reach = self->unkfc;
-    Battle3B7850Object* victim = (Battle3B7850Object*)self->unk118;
+    float reach = hit_reach;
+    BattleBreathTarget* victim = targets;
     u8 victim_count;
     bool has_victim = 0;
-    center = self->unk60;
-    victim_count = self->unk178;
-    u32 has_reach = self->unk17a;
+    center = hit_center;
+    victim_count = target_count;
+    u32 has_reach = has_hit_reach;
     s32 i = 0;
 
     while (i < (victim_count & 0xFF))
     {
-        float time_left = victim->unk04;
+        float time_left = victim->time_left;
         bool can_be_hit = 0;
 
         if (time_left <= 0.0f)
         {
-            if (!battle_actor_is_down((BattleActor*)victim->unk00) && !is_out_of_battle((const BattleObjectB84*)victim->unk00))
+            if (!victim->actor->is_down() && !is_out_of_battle((const BattleObjectB84*)victim->actor))
             {
                 if (has_reach != 0)
                 {
-                    offset = victim->unk00->unk60;
+                    offset = victim->actor->position;
                     offset.x -= center.x;
                     offset.z -= center.z;
                     float distance = ee_sqrt(offset.x * offset.x + offset.z * offset.z);
-                    distance -= victim->unk00->unk520;
+                    distance -= victim->actor->radius;
 
                     if (distance <= reach)
                     {
@@ -1786,10 +603,10 @@ u8 choose_breath_victims(Battle3B7850Object2* self)
         }
         else
         {
-            victim->unk04 = time_left - g_frame_ticks;
+            victim->time_left = time_left - g_frame_ticks;
         }
 
-        victim->unk08 = can_be_hit;
+        victim->can_be_hit = can_be_hit;
         victim++;
         i++;
     }
@@ -1797,104 +614,53 @@ u8 choose_breath_victims(Battle3B7850Object2* self)
     return has_victim;
 }
 
-struct Battle3B79D0Object4
-{
-    u8 unk00[0x104];
-    void* unk104;
-    u8 unk108[0x10];
-    u8 unk118[96];
-    s8 unk178;
-};
-
-struct Battle3B79D0Object
-{
-    s32 unk00;
-    s32 unk04;
-    u8 unk08[0x4];
-};
-
-struct Battle3B79D0Object3
-{
-    u8 unk00[0x78];
-    s32 unk78[1];
-};
-
 /**
  * @brief Collect the actors of a side as targets of the breath.
- * @param self Breath grid that keeps the targets.
  * @param side Side to hit, seen from the attacker.
  */
-void collect_breath_targets(Battle3B79D0Object4* self, u8 side)
+void BattleBreathGrid::collect_targets(u8 side)
 {
-    Battle3B79D0Object* victim = (Battle3B79D0Object*)self->unk118;
+    BattleBreathTarget* victim = targets;
     s32 victim_count = 0;
     s32 i;
-    Battle3B79D0Object3* actors = (Battle3B79D0Object3*)g_battle->app->characters;
+    BattleCharacterManager* actors = (BattleCharacterManager*)g_battle->app->characters;
 
     for (i = 0; i < 0xB; i++)
     {
-        void* actor = (void*)actors->unk78[i];
+        void* actor = (void*)(int)actors->actors[i];
 
-        if (actor != 0 && side == (battle_get_side((BattleActor*)actor, self->unk104) & 0xFF))
+        if (actor != 0 && side == (battle_get_side((BattleActor*)actor, (void*)attacker) & 0xFF))
         {
-            victim->unk00 = (s32)actor;
-            victim->unk04 = 0;
+            victim->actor = (BattleActor*)actor;
+            victim->time_left = 0;
             victim_count = (victim_count + 1) & 0xFF;
             victim++;
         }
     }
 
-    self->unk178 = victim_count;
+    target_count = victim_count;
 }
 
-struct Battle3B7A90Object
-{
-    u8 unk00[0x20];
-    FieldVec4A unk20;
-};
-
-struct Battle3B7A90Object2
-{
-    u8 unk00[0xC];
-    s32 unk0c;
-    u8 unk10[0x4];
-    s32 unk14;
-    u8 unk18[0x20];
-    u8 unk38;
-    u8 unk39[0x57];
-    FieldVec4A unk90;
-    u8 unka0[0x20];
-};
-
-struct Battle3B7A90Object3
-{
-    u8 unk00[0xC];
-    s32 unk0c;
-    u8 unk10[0x4];
-    Battle3B7A90Object2* unk14;
-    u8 unk18[0x2C];
-    s32 unk44;
-};
-
 /**
- * @brief Fill in angle, size and picture of every live breath particle of a batch.
- * @param self Grid to read.
- * @param limit Largest number of particles to fill.
- * @param vertex Vertices to fill.
+ * @brief Fill in angle, size and image of every live breath particle of a batch.
+ * @param capacity Largest number of particles to fill.
+ * @param output BattleParticleVertex records to fill.
+ * @param preserve_row_vector Not used.
  */
-void fill_breath_sizes(Battle3B7A90Object3* self, s32 limit, Battle3B7A90Object* vertex)
+void BattleBreathGrid::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
 {
-    s32 index = self->unk44;
-    s32 cell_count = self->unk0c;
+    BattleParticleVertex* vertex = (BattleParticleVertex*)output;
+    s32 index = cursor;
+    s32 end_index = cell_count;
     s32 vertex_count = 0;
-    Battle3B7A90Object2* cell = self->unk14 + index;
+    BattleBreathCell* cell = cells + index;
 
-    while (vertex_count < limit && index < cell_count)
+    while (vertex_count < capacity && index < end_index)
     {
-        if (cell->unk38 != 0)
+        if (cell->is_drawn != 0)
         {
             vertex_count++;
-            vertex->unk20 = cell->unk90;
+            vertex->size = cell->sprite;
             vertex++;
         }
 
@@ -1903,86 +669,31 @@ void fill_breath_sizes(Battle3B7A90Object3* self, s32 limit, Battle3B7A90Object*
     }
 }
 
-class Battle3B7B00Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    u8 unk04[0x8];
-    s32 unk0c;
-    u8 unk10[0x4];
-    s32 unk14;
-    u8 unk18[0x2C];
-    s32 unk44;
-};
-
-struct Battle3B7B00Object
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    u8 unk20[0x10];
-};
-
-struct Battle3B7B00Object2
-{
-    u8 unk00[0x10];
-    FieldVec4A unk10;
-    u8 unk20[24];
-    u8 unk38;
-    u8 unk39[0x87];
-};
-
-struct Battle3B7B00Object3
-{
-    FieldVec4A unk00;
-};
-
 /**
  * @brief Write position and color of every live breath particle.
- * @param self Grid to read.
- * @param limit Largest number of vertices to write.
- * @param vertices Vertices to write.
+ * @param capacity Largest number of vertices to write.
+ * @param output Receives BattleParticleVertex records.
  * @return Number of vertices written.
  */
-s32 fill_breath_vertices(Battle3B7B00Object4* self, s32 limit, Battle3B7B00Object* vertices)
+s32 BattleBreathGrid::fill_batch(s32 capacity, void* output)
 {
-    s32 index = self->unk44;
-    s32 cell_count = self->unk0c;
-    self->func_slot30();
+    BattleParticleVertex* vertex = (BattleParticleVertex*)output;
+    s32 index = cursor;
+    s32 end_index = cell_count;
+    get_live_cells();
     s32 vertex_count = 0;
-    Battle3B7B00Object* vertex = vertices;
-    Battle3B7B00Object2* cell = (Battle3B7B00Object2*)(self->unk14 + index * 0xC0);
+    BattleBreathCell* cell = &cells[index];
 
-    while (vertex_count < limit && index < cell_count)
+    while (vertex_count < capacity && index < end_index)
     {
-        if (cell->unk38 != 0)
+        if (cell->is_drawn != 0)
         {
-            const FieldVec4A* position = &cell->unk10;
+            const FieldVec4A* position = &cell->position;
             vu0_load_vf1(position);
             vertex_count++;
-            vertex->unk00 = *position;
-            Battle3B7B00Object3* color = (Battle3B7B00Object3*)cell->unk20;
-            vertex->unk10 = color->unk00;
+            vertex->position = *position;
+            const FieldVec4A* color = &cell->color;
+            vertex->color = *color;
             vertex++;
             vu0_extend_bounds_vf1();
         }
@@ -1991,144 +702,15 @@ s32 fill_breath_vertices(Battle3B7B00Object4* self, s32 limit, Battle3B7B00Objec
         cell++;
     }
 
-    self->unk44 = index;
+    cursor = index;
     return vertex_count;
 }
 
-/**
- * @brief Get the set of cells that are in use.
- * @param self Grid to read.
- * @return The bit set.
- */
-u32 get_live_breath_cells(u8* self)
+/** Size of a phase of the breath, with the rate or the age that goes with it. */
+struct BattleBreathSizeStep
 {
-    return *(u32*)(self + 0x1C);
-}
-
-struct Battle3B7BF0Pair
-{
-    float unk00;
-    float unk04;
-};
-
-struct Battle3B7BF0FrameRange
-{
-    u8 base;
-    u8 count;
-};
-
-struct Battle3B7BF0Frames
-{
-    float unk00;
-    float unk04;
-    Battle3B7BF0FrameRange unk08;
-    Battle3B7BF0FrameRange unk0a;
-    Battle3B7BF0FrameRange unk0c;
-};
-
-struct Battle3B7BF0View
-{
-    u8 unk00[0x20];
-    FieldVec4A unk20;
-};
-
-struct Battle3B7BF0Object9
-{
-    BattleActor* unk00;
-    float unk04;
-    u8 unk08;
-    u8 unk09[0x3];
-};
-
-struct Battle3B7BF0Object12
-{
-    u8 unk00[0xC];
-    s32 unk0c;
-    u8 unk10[0x4];
-    Battle3B7BF0Object6* unk14;
-    u8 unk18[0x4];
-    BattleSlotMask* unk1c;
-    u8 unk20[0x1C];
-    u8 unk3c;
-    u8 unk3d[0x7];
-    s32 unk44;
-    u8 unk48[0x28];
-    FieldVec4A unk70;
-    FieldVec4A unk80;
-    FieldVec4A unk90;
-    FieldVec4A unka0;
-    FieldVec4A unkb0;
-    float unkc0;
-    float unkc4;
-    float unkc8;
-    float unkcc;
-    float unkd0;
-    float unkd4;
-    Battle3B7BF0Frames unkd8;
-    float unke8;
-    float unkec;
-    float unkf0;
-    float unkf4;
-    float unkf8;
-    u8 unkfc[0x4];
-    float unk100;
-    Battle3B7BF0Object11* unk104;
-    s32 unk108;
-    s32 unk10c;
-    s32 unk110;
-    s32 unk114;
-    Battle3B7BF0Object9 unk118[8];
-    u8 unk178;
-    u8 unk179;
-    u8 unk17a[0x1];
-    u8 unk17b;
-};
-
-struct Battle3B7BF0Object6
-{
-    u8 unk00[0x10];
-    FieldVec4A unk10;
-    FieldVec4A unk20;
-    float unk30;
-    u8 unk34[0x4];
-    s8 unk38;
-    u8 unk39[0x37];
-    u8 unk70[16];
-    FieldVec4A unk80;
-    float unk90;
-    float unk94;
-    float unk98;
-    s32 unk9c;
-    float unka0;
-    float unka4;
-    float unka8;
-    u8 unkac;
-    u8 unkad;
-    u8 unkae;
-    u8 unkaf;
-    u8 unkb0;
-    u8 unkb1;
-    u8 unkb2[0xE];
-};
-
-struct Battle3B7BF0Object11Bits543
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 5;
-};
-
-struct Battle3B7BF0Object11
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4D3];
-    union
-    {
-    u8 unk543;
-    Battle3B7BF0Object11Bits543 unk543_bits;
-    };
+    float size;
+    float rate;
 };
 
 /**
@@ -2137,11 +719,11 @@ struct Battle3B7BF0Object11
  * @param range The number of frames.
  * @return The frame.
  */
-static inline s32 pick_frame(const Battle3B7BF0FrameRange* range)
+static inline s32 pick_frame(const BattleBreathImageRange* range)
 {
-    s32 frame = range->base;
+    s32 frame = range->first;
     frame += (s32)((float)(u32)range->count * battle_random_fraction());
-    s32 end = range->base + range->count;
+    s32 end = range->first + range->count;
     return ee_movn(frame, end - 1, frame >= end);
 }
 
@@ -2151,12 +733,12 @@ static inline s32 pick_frame(const Battle3B7BF0FrameRange* range)
  * @param axis The third color.
  * @param view The view with the origin.
  */
-static inline void load_axes(Battle3B7BF0Object12* self, const FieldVec4A* axis, const Battle3B7BF0View* view)
+static inline void load_axes(const BattleBreathGrid* self, const FieldVec4A* axis, const LibTransform* view)
 {
-    const void* first = &self->unk90;
-    const void* second = &self->unka0;
+    const void* first = &self->first_color;
+    const void* second = &self->second_color;
     const void* third = axis;
-    const void* origin = &view->unk20;
+    const void* origin = &view->translation;
     vu0_light_load_axis(first, second, third);
     vu0_load_vf25(origin);
 }
@@ -2194,40 +776,39 @@ static inline float reciprocal(s32 value)
 /**
  * @brief Advance all breath particles. Speed, color, size and picture change in up to three phases. Particles slide on the ground or end there, and those that
  * can hit are tested against the marked targets.
- * @param self Grid to advance.
  * @param model Breath model that owns the grid.
  */
-void advance_breath_particles(Battle3B7BF0Object12* self, Battle3B7BF0View* model)
+void BattleBreathGrid::update(void* model)
 {
-    self->unk44 = 0;
+    cursor = 0;
 
-    if (has_missing_bits(g_battle->status->pause_flags, self->unk3c))
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         return;
     }
 
     s32 index = 0;
-    s32 count = self->unk0c;
-    FieldVec4A second_motion = self->unk70;
-    FieldVec4A third_motion = self->unk80;
-    FieldVec4A last_color = self->unkb0;
-    load_axes(self, &last_color, model);
-    float first_color_rate = self->unk90.w;
-    float second_color_start = self->unka0.w;
-    Battle3B7BF0Pair start;
-    Battle3B7BF0Pair middle;
-    Battle3B7BF0Pair end;
-    start.unk00 = self->unkc0;
-    start.unk04 = self->unkc4;
-    middle.unk00 = self->unkc8;
-    middle.unk04 = self->unkcc;
-    end.unk00 = self->unkd0;
-    end.unk04 = self->unkd4;
-    Battle3B7BF0Frames frames = self->unkd8;
-    float opacity = self->unkec;
-    float fade_in = self->unkf0;
-    float fade_out = self->unkf4;
-    float fade_start = self->unkf8;
+    s32 count = cell_count;
+    FieldVec4A second_phase = second_motion;
+    FieldVec4A third_phase = third_motion;
+    FieldVec4A last_color = third_color;
+    load_axes(this, &last_color, (LibTransform*)model);
+    float first_color_rate = first_color.w;
+    float second_color_start = second_color.w;
+    BattleBreathSizeStep start;
+    BattleBreathSizeStep middle;
+    BattleBreathSizeStep end;
+    start.size = start_size;
+    start.rate = start_size_rate;
+    middle.size = middle_size;
+    middle.rate = middle_size_time;
+    end.size = end_size;
+    end.rate = end_size_rate;
+    BattleBreathImages particle_images = images;
+    float full_alpha = opacity;
+    float fade_in = fade_in_rate;
+    float fade_out = fade_out_rate;
+    float fade_time = fade_start;
 
     LibHeightGridTransform* ground_object = g_battle->app->stage_holder->stage->height_grid;
     LibMatrix44Value world_to_local;
@@ -2257,23 +838,23 @@ void advance_breath_particles(Battle3B7BF0Object12* self, Battle3B7BF0View* mode
     float min_z = grid->min_z;
     float max_x = grid->max_x;
     float max_z = grid->max_z;
-    float columns = reciprocal(grid->cell_width);
-    float rows = reciprocal(grid->cell_depth);
+    float columns_per_unit = reciprocal(grid->cell_width);
+    float rows_per_unit = reciprocal(grid->cell_depth);
     s32 stride = grid->stride;
     BattleState* battle = g_battle;
     float max_height = battle->ground_max_y;
     float ground = battle->ground_y;
-    float ground_distance = self->unke8;
+    float clearance = ground_distance;
     bool ends_on_ground = 0;
 
-    if (ground_distance < 0.0f)
+    if (clearance < 0.0f)
     {
-        ground_distance = -ground_distance;
+        clearance = -clearance;
         ends_on_ground = 1;
     }
 
-    s32 step_count = D_1B6688;
-    float last_step = D_1B6688 - step_count;
+    s32 step_count = g_frame_ticks;
+    float last_step = g_frame_ticks - step_count;
     bool has_part_step = 0;
 
     if (last_step != 0.0f)
@@ -2283,44 +864,44 @@ void advance_breath_particles(Battle3B7BF0Object12* self, Battle3B7BF0View* mode
     }
 
     s32 victim_count;
-    u8 can_hit = self->unk179;
+    u8 can_hit = hits_targets;
 
     if (can_hit)
     {
-        can_hit = choose_breath_victims((Battle3B7850Object2*)self);
-        victim_count = self->unk178;
+        can_hit = choose_victims();
+        victim_count = target_count;
     }
 
-    u8 bounce_mode = self->unk17b;
-    float elapsed = D_1B6688;
-    Battle3B7BF0Object6* particle = self->unk14;
+    u8 bounce = bounce_mode;
+    float elapsed = g_frame_ticks;
+    BattleBreathCell* particle = cells;
 
     while (index < count)
     {
-        if (is_slot_used(self->unk1c, index))
+        if (live_cells->test(index))
         {
-            float age = particle->unk30;
+            float age = particle->age;
             float alpha;
 
-            switch (particle->unkaf)
+            switch (particle->fade_phase)
             {
             case 0:
                 alpha = fade_in * age;
 
-                if (!(alpha < opacity))
+                if (!(alpha < full_alpha))
                 {
-                    alpha = opacity;
-                    particle->unkaf = 2;
+                    alpha = full_alpha;
+                    particle->fade_phase = 2;
                 }
 
                 break;
             case 1:
-                alpha = opacity - fade_out * (age - fade_start);
+                alpha = full_alpha - fade_out * (age - fade_time);
 
                 if (alpha <= 0.0f)
                 {
-                    particle->unk38 = 0;
-                    clear_slot_used(self->unk1c, index);
+                    particle->is_drawn = 0;
+                    live_cells->clear_bit(index);
                     index++;
                     particle++;
                     continue;
@@ -2328,11 +909,11 @@ void advance_breath_particles(Battle3B7BF0Object12* self, Battle3B7BF0View* mode
 
                 break;
             default:
-                alpha = opacity;
+                alpha = full_alpha;
 
-                if (!(age < fade_start))
+                if (!(age < fade_time))
                 {
-                    particle->unkaf = 1;
+                    particle->fade_phase = 1;
                 }
 
                 break;
@@ -2340,14 +921,14 @@ void advance_breath_particles(Battle3B7BF0Object12* self, Battle3B7BF0View* mode
 
             FieldVec4A color;
 
-            switch (particle->unkae)
+            switch (particle->color_phase)
             {
             case 0:
                 float blend = first_color_rate * age;
 
                 if (!(blend < 1.0f))
                 {
-                    particle->unkae = 1;
+                    particle->color_phase = 1;
                     blend = 1.0f;
                 }
 
@@ -2360,7 +941,7 @@ void advance_breath_particles(Battle3B7BF0Object12* self, Battle3B7BF0View* mode
 
                 if (!(blend2 < 1.0f))
                 {
-                    particle->unkae = 2;
+                    particle->color_phase = 2;
                     blend2 = 1.0f;
                 }
 
@@ -2372,11 +953,11 @@ void advance_breath_particles(Battle3B7BF0Object12* self, Battle3B7BF0View* mode
                 color = last_color;
                 break;
             case 3:
-                color = self->unk90;
-                particle->unkae = 4;
+                color = first_color;
+                particle->color_phase = 4;
                 break;
             default:
-                color = particle->unk20;
+                color = particle->color;
                 color.x *= 0.98f;
                 color.y *= 0.98f;
                 color.z *= 0.98f;
@@ -2384,35 +965,35 @@ void advance_breath_particles(Battle3B7BF0Object12* self, Battle3B7BF0View* mode
             }
 
             color.w = alpha;
-            const void* from = &particle->unk10;
-            const void* speed = particle->unk70;
-            FieldVec4A* particle_color = &particle->unk20;
+            const void* from = &particle->position;
+            const void* speed = &particle->direction;
+            FieldVec4A* particle_color = &particle->color;
             *particle_color = color;
             vu0_load_bounds_vf1_vf2(from, speed);
-            u8 kind = particle->unkac;
+            u8 kind = particle->motion_phase;
             u8 motion_phase = kind;
 
             for (s32 i = 0; i < step_count; i++)
             {
-                FieldVec4A motion = particle->unk80;
+                FieldVec4A motion = particle->motion;
 
                 switch (motion_phase)
                 {
                 case 0:
-                    if (!(age < second_motion.w))
+                    if (!(age < second_phase.w))
                     {
-                        particle->unkac = 1;
+                        particle->motion_phase = 1;
                         motion_phase = 1;
-                        *(s64*)&motion.z = *(s64*)&second_motion;
+                        *(s64*)&motion.z = *(s64*)&second_phase;
                     }
 
                     break;
                 case 1:
-                    if (!(age < third_motion.w))
+                    if (!(age < third_phase.w))
                     {
-                        particle->unkac = 2;
+                        particle->motion_phase = 2;
                         motion_phase = 2;
-                        *(s64*)&motion.z = *(s64*)&third_motion;
+                        *(s64*)&motion.z = *(s64*)&third_phase;
                     }
 
                     break;
@@ -2422,20 +1003,20 @@ void advance_breath_particles(Battle3B7BF0Object12* self, Battle3B7BF0View* mode
                 {
                     motion.x += motion.z;
                     motion.y += motion.w;
-                    particle->unk80 = motion;
+                    particle->motion = motion;
                 }
                 else
                 {
                     motion.x += motion.z * last_step;
                     motion.y += motion.w * last_step;
-                    particle->unk80 = motion;
+                    particle->motion = motion;
                     motion.x *= last_step;
                     motion.y *= last_step;
                 }
 
                 if (motion.y < 0.0f)
                 {
-                    if (bounce_mode == 1)
+                    if (bounce == 1)
                     {
                         FieldVec4A direction;
                         vu0_store_decoded_quaternion_second(&direction);
@@ -2446,7 +1027,7 @@ void advance_breath_particles(Battle3B7BF0Object12* self, Battle3B7BF0View* mode
                             vu0_load_vf2(&direction);
                         }
                     }
-                    else if (bounce_mode == 2)
+                    else if (bounce == 2)
                     {
                         FieldVec4A direction;
                         vu0_store_decoded_quaternion_second(&direction);
@@ -2476,8 +1057,8 @@ void advance_breath_particles(Battle3B7BF0Object12* self, Battle3B7BF0View* mode
 
                 if (!(local.x < min_x) && local.x < max_x && !(local.z < min_z) && local.z < max_z)
                 {
-                    s32 column = columns * (local.x - min_x);
-                    s32 row = rows * (local.z - min_z);
+                    s32 column = columns_per_unit * (local.x - min_x);
+                    s32 row = rows_per_unit * (local.z - min_z);
                     s16 sample = heights[column + row * stride];
 
                     if (sample != LIB_HEIGHT_GRID_HOLE)
@@ -2494,7 +1075,7 @@ void advance_breath_particles(Battle3B7BF0Object12* self, Battle3B7BF0View* mode
                     height = 0.0f;
                 }
 
-                height -= ground_distance;
+                height -= clearance;
 
                 if (!(world.y <= height))
                 {
@@ -2502,11 +1083,8 @@ void advance_breath_particles(Battle3B7BF0Object12* self, Battle3B7BF0View* mode
 
                     if (ends_on_ground)
                     {
-                        particle->unk38 = 0;
-                        u32 word = (u32)index >> 6;
-                        BattleSlotMask* mask = self->unk1c;
-                        u32 bit = index & 63;
-                        mask->words[word] &= ~((u64)1 << bit);
+                        particle->is_drawn = 0;
+                        live_cells->clear_bit(index);
                         index++;
                         particle++;
                         continue;
@@ -2514,110 +1092,110 @@ void advance_breath_particles(Battle3B7BF0Object12* self, Battle3B7BF0View* mode
                 }
             }
 
-            particle->unk10 = position;
+            particle->position = position;
 
-            switch (particle->unkad)
+            switch (particle->size_phase)
             {
             case 0:
-                float ratio = start.unk04 * age;
+                float ratio = start.rate * age;
 
                 if (!(ratio < 1.0f))
                 {
-                    particle->unkad = 1;
+                    particle->size_phase = 1;
                     ratio = 1.0f;
                 }
 
-                float scale = start.unk00 * (1.0f - ratio) + middle.unk00 * ratio;
-                scale *= particle->unka0;
-                particle->unk94 = particle->unk98 = scale;
+                float scale = start.size * (1.0f - ratio) + middle.size * ratio;
+                scale *= particle->size_scale;
+                particle->parts.width = particle->parts.height = scale;
                 break;
             case 1:
-                float ratio2 = end.unk04 * (age - middle.unk04);
+                float ratio2 = end.rate * (age - middle.rate);
 
                 if (!(ratio2 < 1.0f))
                 {
                     ratio2 = 1.0f;
-                    particle->unkad = 2;
+                    particle->size_phase = 2;
                 }
 
-                float scale2 = middle.unk00 * (1.0f - ratio2) + end.unk00 * ratio2;
-                scale2 *= particle->unka0;
-                particle->unk94 = particle->unk98 = scale2;
+                float scale2 = middle.size * (1.0f - ratio2) + end.size * ratio2;
+                scale2 *= particle->size_scale;
+                particle->parts.width = particle->parts.height = scale2;
                 break;
             }
 
-            particle->unk90 += particle->unka4 * D_1B6688;
+            particle->parts.angle += particle->spin_speed * g_frame_ticks;
 
-            switch (particle->unkb0)
+            switch (particle->image_phase)
             {
             case 0:
-                particle->unkb0 = 1;
-                particle->unk9c = pick_frame(&frames.unk08);
+                particle->image_phase = 1;
+                particle->parts.image = pick_frame(&particle_images.first);
                 break;
             case 1:
-                if (!(age < frames.unk00))
+                if (!(age < particle_images.second_time))
                 {
-                    particle->unkb0 = 2;
-                    particle->unk9c = pick_frame(&frames.unk0a);
+                    particle->image_phase = 2;
+                    particle->parts.image = pick_frame(&particle_images.second);
                 }
 
                 break;
             case 2:
-                if (!(age < frames.unk04))
+                if (!(age < particle_images.third_time))
                 {
-                    particle->unkb0 = 3;
-                    particle->unk9c = pick_frame(&frames.unk0c);
+                    particle->image_phase = 3;
+                    particle->parts.image = pick_frame(&particle_images.third);
                 }
 
                 break;
             }
 
-            if (can_hit && particle->unkb1)
+            if (can_hit && particle->can_hit)
             {
                 FieldVec4A center;
                 FieldVec4A offset;
                 FieldVec4A origin;
-                vu0_load_vf1(&particle->unk10);
-                float radius = particle->unka8;
+                vu0_load_vf1(&particle->position);
+                float radius = particle->hit_radius;
                 vu0_store_world_point(&center);
-                Battle3B7BF0Object9* victim = self->unk118;
+                BattleBreathTarget* victim = targets;
 
                 for (s32 i = 0; i < victim_count; i++)
                 {
-                    if (victim->unk08)
+                    if (victim->can_be_hit)
                     {
-                        offset = victim->unk00->position;
+                        offset = victim->actor->position;
                         offset.x -= center.x;
                         offset.z -= center.z;
 
                         float distance = ee_sqrt(offset.x * offset.x + offset.z * offset.z);
-                        distance -= body_radius(victim->unk00);
+                        distance -= body_radius(victim->actor);
 
                         if (distance <= radius)
                         {
-                            float height = victim->unk00->height;
+                            float height = victim->actor->height;
 
                             if ((!(offset.y < center.y) && offset.y - height <= center.y + radius) ||
                                 (!(center.y <= offset.y) && center.y - radius <= offset.y))
                             {
-                                victim->unk04 = self->unk100;
-                                victim->unk08 = 0;
-                                Battle3B7BF0Object11* attacker = self->unk104;
-                                attacker->unk543_bits.bit1 = 1;
-                                attacker->unk543_bits.bit2 = 1;
+                                victim->time_left = hit_interval;
+                                victim->can_be_hit = 0;
+                                BattleActor* user = attacker;
+                                user->overrides_silent_hit = 1;
+                                user->silent_hit = 1;
 
-                                if (self->unk108 >= 0)
+                                if (attack_kind >= 0)
                                 {
-                                    battle_apply_attack_hit(attacker, victim->unk00, &center, self->unk108, self->unk10c, 0, 0x100, 0, 0);
+                                    battle_apply_attack_hit(user, victim->actor, &center, attack_kind, attack_index, 0, 0x100, 0, 0);
                                 }
                                 else
                                 {
-                                    origin = attacker->unk60;
-                                    apply_item_hit((Battle295C00Object2*)attacker, victim->unk00, 0x40, self->unk110, self->unk114, &origin, &center);
+                                    origin = user->position;
+                                    user->apply_item_hit(victim->actor, 0x40, item_damage, item_mp_damage, &origin, &center);
                                 }
 
-                                attacker->unk543_bits.bit1 = false;
-                                load_axes(self, &last_color, model);
+                                user->overrides_silent_hit = false;
+                                load_axes(this, &last_color, (LibTransform*)model);
                             }
                         }
                     }
@@ -2626,7 +1204,7 @@ void advance_breath_particles(Battle3B7BF0Object12* self, Battle3B7BF0View* mode
                 }
             }
 
-            particle->unk30 = age + elapsed;
+            particle->age = age + elapsed;
         }
 
         index++;
@@ -2636,12 +1214,11 @@ void advance_breath_particles(Battle3B7BF0Object12* self, Battle3B7BF0View* mode
 
 /**
  * @brief Find the time a breath needs to reach its length. The particles start to fade then.
- * @param self Grid that receives the time.
  * @param speed Horizontal and vertical speed, followed by their change per tick.
  * @param direction Direction of the breath.
  * @param reach Length of the breath.
  */
-void calculate_breath_fade_start(BattleBreathGrid* self, const FieldVec4A* speed, const FieldVec4A* direction, float reach)
+void BattleBreathGrid::calculate_fade_start(const FieldVec4A* speed, const FieldVec4A* direction, float reach)
 {
     FieldVec4A first_motion = *speed;
     first_motion.z = speed->x;
@@ -2661,7 +1238,7 @@ void calculate_breath_fade_start(BattleBreathGrid* self, const FieldVec4A* speed
 
         if (!(distance.x < reach))
         {
-            self->unkf8 = time;
+            fade_start = time;
             break;
         }
 
@@ -2670,244 +1247,94 @@ void calculate_breath_fade_start(BattleBreathGrid* self, const FieldVec4A* speed
 }
 
 /**
- * @brief Reallocate the pool's cells and bit set for a new size.
- * @param self Pool.
- * @param cell_count Cell count.
- * @param columns Column count to record; the pool has no rows.
+ * @brief Make room for another number of particles. They have no trail points.
+ * @param new_cell_count Particle count.
+ * @param new_columns Points per particle.
  */
-void resize_breath_grid(BattlePool<BattlePoolCell3B8FD0>* self, s32 cell_count, s32 columns)
+void BattleBreathGrid::resize(s32 new_cell_count, s32 new_columns)
 {
-    resize_pool_cells(self, cell_count, columns);
+    resize_without_rows(new_cell_count, new_columns);
 }
 
-BattlePoolCell3B8FD0::BattlePoolCell3B8FD0()
-{
-}
-
-BattlePoolCell3B8FD0::~BattlePoolCell3B8FD0()
+BattleBreathCell::BattleBreathCell()
 {
 }
 
-struct Battle3B90B0Object
+BattleBreathCell::~BattleBreathCell()
 {
-    s32 unk00;
-    u8 unk04[0x3C];
-    s32 unk40;
-    u8 unk44[0xC0];
-    s32 unk104;
-    u8 unk108[0x74];
-    u8 unk17c;
-    u8 unk17d;
-};
+}
 
-/**
- * @brief Destroy a breath grid. A breath that hit nobody counts as a miss for the trophies.
- * @param self Grid to destroy.
- * @param flags Positive to also free the memory.
- * @return The grid.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_003B90B0(Battle3B90B0Object* self, s16 flags)
+/** @brief Destroy the grid. A breath that hit nobody counts as a miss for the trophies. */
+BattleBreathGrid::~BattleBreathGrid()
 {
-    if (self != 0)
+    if (counts_misses != 0 && has_hit == 0)
     {
-        self->unk00 = (s32)D_16F6D0;
-        self->unk40 = (s32)D_16F794;
+        BattleTrophies* trophies = g_battle->status->trophies;
 
-        if (self->unk17c != 0 && self->unk17d == 0)
+        if (trophies != 0)
         {
-            BattleTrophies* trophies = g_battle->status->trophies;
-
-            if (trophies != 0)
-            {
-                func_00234420(trophies, self->unk104);
-            }
-
-            self->unk17c = 0;
+            func_00234420(trophies, (s32)attacker);
         }
 
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_16CD40;
-            self->unk40 = (s32)D_16CE04;
-
-            if (self != 0)
-            {
-                self->unk00 = (s32)D_16CE20;
-                self->unk40 = (s32)D_16CEE4;
-                func_003D3510((s32)self, 0);
-            }
-        }
-
-        if (flags > 0)
-        {
-            func_004350C0(self);
-        }
+        counts_misses = 0;
     }
-
-    return self;
-}
-
-struct Battle3B91A0Object2
-{
-    u8 unk00[0x20];
-    u8 unk20[2804];
-    s32 unkb14;
-    float unkb18;
-    float unkb1c;
-    float unkb20;
-    u8 unkb24[0x8];
-    float unkb2c;
-    FieldVec4A unkb30;
-    u8 unkb40[16];
-    FieldVec4A unkb50;
-    float unkb60;
-    float unkb64;
-    u8 unkb68[0x4];
-    float unkb6c;
-    float unkb70;
-    float unkb74;
-    float unkb78;
-    s32 unkb7c;
-    s32 unkb80;
-    float unkb84;
-    u8 unkb88;
-    u8 unkb89;
-    u8 unkb8a;
-    u8 unkb8b;
-    u8 unkb8c;
-    u8 unkb8d;
-    u8 unkb8e;
-};
-
-struct Battle3B91A0Object3
-{
-    u8 unk00[0x30];
-    s32 unk30;
-    s32 unk34;
-    s8 unk38;
-    u8 unk39[0x27];
-    FieldVec4A unk60;
-    FieldVec4A unk70;
-    FieldVec4A unk80;
-    FieldVec4A unk90;
-    float unka0;
-    float unka4;
-    float unka8;
-    s8 unkac;
-    s8 unkad;
-    u8 unkae;
-    s8 unkaf;
-    s8 unkb0;
-    s8 unkb1;
-};
-
-/**
- * @brief Start a particle with its age, turn and states cleared.
- * @param target The particle.
- */
-static inline void reset_states(Battle3B91A0Object3* target)
-{
-    target->unk30 = 0;
-    target->unk34 = 0;
-    clear_vector((LibVector4*)&target->unk90);
-    target->unka0 = 1.0f;
-    target->unkac = 0;
-    target->unkad = 0;
-    target->unkae = 0;
-    target->unkaf = 0;
-    target->unkb0 = 0;
-    target->unkb1 = 0;
-    target->unk38 = 1;
-}
-
-/**
- * @brief Let a particle hit actors.
- * @param target The particle.
- * @param radius The radius of the hit.
- */
-static inline void set_hit(Battle3B91A0Object3* target, float radius)
-{
-    target->unka8 = radius;
-    target->unkb1 = 1;
-}
-
-/**
- * @brief Set the kind of a particle.
- * @param target The particle.
- * @param kind The kind.
- */
-static inline void set_kind(Battle3B91A0Object3* target, u8 kind)
-{
-    target->unkae = kind;
-}
-
-/**
- * @brief Set the angle of a particle.
- * @param target The particle.
- * @param angle The angle.
- */
-static inline void set_angle(Battle3B91A0Object3* target, float angle)
-{
-    target->unk90.x = angle;
 }
 
 /**
  * @brief Emit the breath particles that are due in this frame. Only every few of them can hit, which keeps the hit test cheap.
- * @param self Breath model that emits.
  */
-void emit_breath_particles(Battle3B91A0Object2* self)
+void BattleBreathModel::emit_particles()
 {
-    Battle3B91A0Object3* particle = 0;
+    BattleBreathCell* particle = 0;
     s32 cell_index = 0;
-    float emission_rate = self->unkb1c;
+    float emitted = emission_rate;
 
-    if (self->unkb14 & 2 && is_off_screen((BattleState*)((*(s32*)&g_battle)), (const FieldVec4A*)((s32)self->unk20)) == 1)
+    if (emission_flags & 2 && is_off_screen(g_battle, (const FieldVec4A*)&translation) == 1)
     {
-        emission_rate = self->unkb18;
+        emitted = offscreen_emission_rate;
     }
 
-    if (!(self->unkb14 & 1))
+    if (!(emission_flags & 1))
     {
-        emission_rate *= D_1B6688;
+        emitted *= g_frame_ticks;
     }
 
-    float emission_count = self->unkb20;
-    float next_emission_count = emission_count + emission_rate;
-    self->unkb20 = next_emission_count;
-    s32 count = (s32)next_emission_count - (s32)emission_count;
-    u8 has_spread = self->unkb89;
-    u8 has_speed_spread = self->unkb8a;
-    u8 has_spin_spread = self->unkb8b;
-    u8 has_size_spread = self->unkb8c;
-    u8 has_random_angle = self->unkb8d;
-    u8 can_hit = self->unkb8e;
-    float start_distance = self->unkb2c;
-    float spread_angle = self->unkb60;
-    float speed_spread = self->unkb64;
-    float spin_spread = self->unkb70;
-    float size_spread = self->unkb74;
-    float angle_range = self->unkb78;
+    float old_emission_count = emission_count;
+    float next_emission_count = old_emission_count + emitted;
+    emission_count = next_emission_count;
+    s32 count = (s32)next_emission_count - (s32)old_emission_count;
+    u8 use_spread = has_spread;
+    u8 use_speed_spread = has_speed_spread;
+    u8 use_spin_spread = has_spin_spread;
+    u8 use_size_spread = has_size_spread;
+    u8 use_random_angle = has_random_angle;
+    u8 makes_hits = can_hit;
+    float start_distance = start_radius;
+    float spread_angle = spread;
+    float speed_range = speed_spread;
+    float spin_range = spin_spread;
+    float size_range = size_spread;
+    float largest_angle = angle_range;
     float radius;
     s32 hit_interval;
-    s32 hit_counter;
+    s32 counter;
 
-    if (can_hit)
+    if (makes_hits)
     {
-        radius = self->unkb84;
-        hit_interval = self->unkb80;
-        hit_counter = self->unkb7c;
+        radius = hit_radius;
+        hit_interval = particles_per_hit;
+        counter = hit_counter;
     }
 
-    FieldVec4A axis = self->unkb50;
-    FieldVec4A motion = self->unkb30;
-    vu0_load_grid_color_limit(self->unkb40);
+    FieldVec4A axis = direction;
+    FieldVec4A start_motion = motion;
+    vu0_load_grid_color_limit(&node_offset);
 
     for (s32 i = 0; i < count; i++)
     {
-        FieldVec4A direction = axis;
+        FieldVec4A particle_direction = axis;
 
-        if (has_spread)
+        if (use_spread)
         {
             FieldVec4A random;
             float* component = &random.x;
@@ -2924,238 +1351,133 @@ void emit_breath_particles(Battle3B91A0Object2* self)
             {
                 FieldVec4A origin;
                 clear_vector((LibVector4*)&origin);
-                turn_direction_toward(&origin, &random, (Battle3ADD30Object*)&direction, spread_angle * battle_random_fraction(), 0);
+                turn_direction_toward(&origin, &random, &particle_direction, spread_angle * battle_random_fraction(), 0);
             }
             else
             {
-                direction = random;
-                func_004CF5E0(&direction);
+                particle_direction = random;
+                lib_normalize_vector3((float*)&particle_direction);
             }
         }
 
         FieldVec4A position;
         float step = start_distance * battle_random_fraction();
-        vu0_move_vf29_along_xyz(&position, &direction, step);
-        func_00468900(self, &position, &particle, &cell_index);
+        vu0_move_vf29_along_xyz(&position, &particle_direction, step);
+        claim_cell((const LibVector4*)&position, (LibCommonGridCell**)&particle, &cell_index);
 
         if (particle != 0)
         {
-            clear_vector((LibVector4*)&particle->unk60);
-            particle->unk70 = direction;
-            reset_states(particle);
-            set_kind(particle, self->unkb88);
-            FieldVec4A motion_now = motion;
+            clear_vector((LibVector4*)&particle->frame);
+            particle->direction = particle_direction;
+            particle->reset();
+            particle->set_color_phase(color_phase);
+            FieldVec4A motion_now = start_motion;
 
-            if (has_speed_spread)
+            if (use_speed_spread)
             {
-                float range = motion_now.x * speed_spread;
+                float range = motion_now.x * speed_range;
                 motion_now.x += 0.5f * range - range * battle_random_fraction();
-                range = motion_now.y * speed_spread;
+                range = motion_now.y * speed_range;
                 motion_now.y += 0.5f * range - range * battle_random_fraction();
             }
 
-            particle->unk80 = motion_now;
-            float spin = self->unkb6c;
+            particle->motion = motion_now;
+            float spin = spin_speed;
 
-            if (direction.x < 0.0f)
+            if (particle_direction.x < 0.0f)
             {
                 spin = -spin;
             }
 
-            if (has_spin_spread)
+            if (use_spin_spread)
             {
-                float range = spin * spin_spread;
+                float range = spin * spin_range;
                 spin += 0.5f * range - range * battle_random_fraction();
             }
 
-            particle->unka4 = spin;
+            particle->spin_speed = spin;
 
-            if (has_random_angle)
+            if (use_random_angle)
             {
-                set_angle(particle, angle_range * battle_random_fraction());
+                particle->set_angle(largest_angle * battle_random_fraction());
             }
 
-            if (has_size_spread)
+            if (use_size_spread)
             {
-                particle->unka0 = 1.0f + size_spread * battle_random_fraction();
+                particle->size_scale = 1.0f + size_range * battle_random_fraction();
             }
 
-            if (can_hit)
+            if (makes_hits)
             {
-                hit_counter++;
+                counter++;
 
-                if (hit_counter >= hit_interval)
+                if (counter >= hit_interval)
                 {
-                    hit_counter = 0;
-                    set_hit(particle, radius);
+                    counter = 0;
+                    particle->set_hit(radius);
                 }
             }
         }
     }
 
-    if (can_hit)
+    if (makes_hits)
     {
-        self->unkb7c = hit_counter;
+        hit_counter = counter;
     }
 }
 
-/**
- * @brief Emit breath particles with the stack on the scratchpad.
- * @param self Breath model that emits.
- */
-void emit_breath_on_scratchpad(void* self)
+/** @brief Emit the particles with the stack on the scratchpad. */
+void BattleBreathModel::emit_particles_on_scratchpad()
 {
     u32 stack = ee_use_scratchpad_stack();
-    emit_breath_particles((Battle3B91A0Object2*)self);
+    emit_particles();
     ee_restore_stack(stack);
 }
 
-/**
- * @brief Emit the particles of a breath if its grid is ready. The scratchpad holds the stack when it is free.
- * @param self Breath model to update.
- */
-void update_breath_emission(BattleBreathModel* self)
+/** @brief Emit the particles if the grid is ready. The scratchpad holds the stack when it is free. */
+void BattleBreathModel::update_emission()
 {
-    LibGridBase* grid = self->reference;
+    LibGridBase* grid = reference;
 
     if (grid != 0 && grid->func_slotc0() != 0)
     {
-        if (g_battle->unk2c_bits.bit3 == 0)
+        if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
         {
-            g_battle->unk2c_bits.bit3 = 1;
-            emit_breath_on_scratchpad(self);
-            g_battle->unk2c_bits.bit3 = 0;
+            g_battle->unk2c_bits.is_scratchpad_in_use = 1;
+            emit_particles_on_scratchpad();
+            g_battle->unk2c_bits.is_scratchpad_in_use = 0;
             return;
         }
 
-        emit_breath_particles((Battle3B91A0Object2*)self);
+        emit_particles();
     }
 }
 
-struct Battle3B99D0Object
+/** @brief Set the primitive, blend mode and image of the model. */
+void BattleBreathModel::set_up_drawing()
 {
-    u8 unk00[0x6C];
-    s16 unk6c;
-    u8 unk6e[0xA36];
-    float unkaa4;
-    u8 unkaa8[0x14];
-    s32 unkabc;
-    u8 unkac0[0x1F];
-    s8 unkadf;
-    s8 unkae0;
-    u8 unkae1[0x2B];
-    void* unkb0c;
-    s32 unkb10;
-    u8 unkb14[0x10];
-    s32 unkb24;
-    s32 unkb28;
-};
-
-/**
- * @brief Set the primitive, blend mode and image of a breath model.
- * @param self Breath model to set up.
- */
-void set_up_breath_model(Battle3B99D0Object* self)
-{
-    self->unk6c = 0x5105;
-    func_00468E50(self, self->unkb24, 0, self->unkb28, 0.5f);
-    self->unkadf = 0;
-    self->unkabc = 0;
-    self->unkae0 = 1;
-    self->unkaa4 = 50.0f;
-    func_0046AE20(self, self->unkb0c, (void*)self->unkb10);
+    type_id = 0x5105;
+    set_primitive(primitive, 0, blend_mode, 0.5f);
+    pauses_when_culled = 0;
+    culled_grace_time = 0.0f;
+    blend_bucket = 1;
+    bounds_padding = 50.0f;
+    set_image((LibResourceChunkHeader*)get_image_file(), image_index);
 }
 
-struct Battle3B9A40Object
+/** @brief Start without spread, spin and hits. */
+BattleBreathModel::BattleBreathModel()
 {
-    s32 unk00;
-    u8 unk04[0x59C];
-    s32 unk5a0;
-    u8 unk5a4[0x4];
-    s32 unk5a8;
-    s32 unk5ac;
-    u8 unk5b0[0x540];
-    s32 unkaf0;
-    s32 unkaf4;
-    s32 unkaf8;
-    s32 unkafc;
-    float unkb00;
-    s8 unkb04;
-    s8 unkb05;
-    u8 unkb06[0x2];
-    s32 unkb08;
-    s32 unkb0c;
-    s32 unkb10;
-    s32 unkb14;
-    s32 unkb18;
-    float unkb1c;
-    s32 unkb20;
-    s32 unkb24;
-    s32 unkb28;
-    s32 unkb2c;
-    u8 unkb30[0x10];
-    FieldVec4A unkb40;
-    u8 unkb50[0x24];
-    s32 unkb74;
-    s32 unkb78;
-    s32 unkb7c;
-    u8 unkb80[0x8];
-    s8 unkb88;
-    s8 unkb89;
-    s8 unkb8a;
-    s8 unkb8b;
-    s8 unkb8c;
-    s8 unkb8d;
-    s8 unkb8e;
-};
-
-/**
- * @brief Construct a breath model without spread, spin and hits.
- * @param self Breath model to construct.
- * @return The breath model.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_003B9A40(Battle3B9A40Object* self)
-{
-    func_0046B620(self);
-    self->unkb08 = (s32)D_16F670;
-    self->unkaf0 = -1;
-    self->unkaf4 = -1;
-    self->unkaf8 = 0;
-    self->unkafc = 0;
-    self->unkb00 = -1.0f;
-    self->unkb04 = 0;
-    self->unkb05 = 0;
-    self->unk00 = (s32)D_16DD20;
-    self->unk5a0 = (s32)D_16DDC0;
-    self->unk5a8 = (s32)D_16DDD0;
-    self->unk5ac = (s32)D_16DDE8;
-    self->unkb08 = (s32)D_16DE08;
-    self->unkb14 = 0;
-    self->unkb18 = 0;
-    self->unkb1c = 1.0f;
-    self->unkb20 = 0;
-    self->unkb24 = 0;
-    self->unkb28 = 2;
-    self->unkb2c = 0;
-    self->unkb0c = 0;
-    self->unkb10 = 0;
-    self->unk00 = (s32)D_16F7B0;
-    self->unk5a0 = (s32)D_16F850;
-    self->unk5a8 = (s32)D_16F860;
-    self->unk5ac = (s32)D_16F878;
-    self->unkb08 = (s32)D_16F898;
-    clear_vector((LibVector4*)&self->unkb40);
-    self->unkb40.w = 1.0f;
-    self->unkb74 = 0;
-    self->unkb78 = 0;
-    self->unkb7c = 0;
-    self->unkb88 = 0;
-    self->unkb89 = 0;
-    self->unkb8a = 0;
-    self->unkb8b = 0;
-    self->unkb8c = 0;
-    self->unkb8d = 0;
-    self->unkb8e = 0;
-    return self;
+    clear_vector((LibVector4*)&node_offset);
+    node_offset.w = 1.0f;
+    size_spread = 0;
+    angle_range = 0;
+    hit_counter = 0;
+    color_phase = 0;
+    has_spread = 0;
+    has_speed_spread = 0;
+    has_spin_spread = 0;
+    has_size_spread = 0;
+    has_random_angle = 0;
+    can_hit = 0;
 }

@@ -6,8 +6,7 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
 
-struct Battle34C1A0Object6;
-
+class BattleFireCorpseActor;
 /** Battle object with vtable D_1683E0 in main data. */
 class BattleFireCorpseMissile : public BattleGeneralFlightModel
 {
@@ -62,6 +61,6 @@ public:
  * @param self Enemy that acts.
  * @param curve 0 to fly straight, 1 and 2 to bend to a side.
  */
-void launch_fire_corpse_missile(Battle34C1A0Object6* self, s32 curve);
+void launch_fire_corpse_missile(BattleFireCorpseActor* self, s32 curve);
 
 #endif

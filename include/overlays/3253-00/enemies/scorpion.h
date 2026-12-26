@@ -6,7 +6,7 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 
 struct Battle352EF0Object5;
-struct Battle353110Object3;
+class BattleScorpionActor;
 class BattleModelEffect;
 
 /** Battle object with vtable D_1633E0 in main data. */
@@ -25,6 +25,9 @@ public:
 
     virtual void update_skill_2();
 
+    /** @brief Start the effect and the sound at the tail node, if they are not running yet. */
+    void start_scorpion_tail_effect();
+
     s32 hit_actors;
     u8 unk2f94[0x8];
     s32 hit_count;
@@ -39,7 +42,5 @@ public:
  * @param self Enemy that acts.
  */
 void hit_actors_near_scorpion_tail(Battle352EF0Object5* self);
-
-void start_scorpion_tail_effect(Battle353110Object3* self);
 
 #endif

@@ -6,12 +6,6 @@
 class BattleRogerActor;
 
 /**
- * @brief Tell the fish, the ball and the bee to leave, and forget them.
- * @param self Roger.
- */
-void end_tri_funnel(BattleRogerActor* self);
-
-/**
  * @brief Update the ability that sends out the fish, the ball and the bee. They stay for 5 to 12 seconds, depending on the level.
  * @param actor Roger.
  */

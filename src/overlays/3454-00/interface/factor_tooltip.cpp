@@ -1,4 +1,3 @@
-#include "overlays/3454-00/interface/factor_tooltip.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 
@@ -58,32 +57,29 @@ void EquipTooltipFrame::draw()
 
 /**
  * @brief Show the tooltip with up to eight texts, once the cursor has rested long enough.
- * @param self Tooltip.
  * @param texts Text numbers, zero after the last one.
  * @param x Horizontal position.
  * @param y Vertical position.
  * @param delay Ticks to wait.
  */
-void show_factor_tooltip(BattleFactorTooltip* self, Battle226F00Object8* texts, float x, float y, float delay)
+void BattleFactorTooltip::show_factor_tooltip(const u16* texts, float x, float y, float delay)
 {
-    if (texts->unk0 > 0 && self->visible == 0)
+    if (texts[0] > 0 && visible == 0)
     {
-        self->position_z += g_field_runtime->rate;
+        rest_time += g_field_runtime->rate;
 
-        if (!(self->position_z < delay))
+        if (!(rest_time < delay))
         {
-            self->position_x = x;
-            self->position_y = y;
-            self->factor_ids[0] = texts->unk0;
-            self->factor_ids[1] = texts->unk2;
-            self->factor_ids[2] = texts->unk4;
-            self->factor_ids[3] = texts->unk6;
-            self->factor_ids[4] = texts->unk8;
-            self->factor_ids[5] = texts->unka;
-            self->factor_ids[6] = texts->unkc;
-            self->factor_ids[7] = texts->unke;
-            self->state = 1;
-            self->visible = 1;
+            position_x = x;
+            position_y = y;
+
+            for (s32 i = 0; i < 8; i++)
+            {
+                this->texts[i] = texts[i];
+            }
+
+            state = 1;
+            visible = 1;
         }
     }
 }
@@ -108,9 +104,9 @@ void BattleFactorTooltip::update_state()
 
         for (s32 i = 0; i < 8; i++, text++)
         {
-            if (factor_ids[i])
+            if (texts[i])
             {
-                lib_text_set_resource(text, slot, factor_ids[i], 0);
+                lib_text_set_resource(text, slot, texts[i], 0);
                 text->enabled = 1;
                 LibTextExtent* extent = lib_text_measure_bounds(text);
 
@@ -179,61 +175,25 @@ void BattleFactorTooltip::update_state()
 }
 #pragma pop
 
-struct Battle229210Object2
-{
-    u8 unk00[0x8C];
-    s16 unk8c;
-    u8 unk8e[0x3D];
-    s8 unkcb;
-    u8 unkcc[0x24];
-    s32 unkf0;
-    u8 unkf4[57];
-    s8 unk12d;
-    u8 unk12e[0x6];
-    u8 unk134[16];
-    u8 unk144[2216];
-    s32 unk9ec;
-    u8 unk9f0[0x10];
-    s8 unka00;
-};
-
-struct Battle229210Object
-{
-    u8 unk00[0x18];
-    float unk18;
-    float unk1c;
-    u8 unk20[0x60];
-    s32 unk80;
-    s32 unk84;
-    u8 unk88[0x4];
-    s32 unk8c;
-    u8 unk90[0x4];
-    s32 unk94;
-    u8 unk98[0x61];
-    s8 unkf9;
-    u8 unkfa[0x1A];
-};
-
 /**
  * @brief Set the tooltip up with its frame and eight empty texts.
- * @param self Tooltip.
  * @param windows Menu windows that own the tooltip.
  * @return One on success, else zero.
  */
-s32 init_factor_tooltip(Battle229210Object2* self, void* windows)
+s32 BattleFactorTooltip::init_factor_tooltip(BattleMenuWindows* windows)
 {
     bool is_frame_ready;
-    self->unkf0 = (s32)windows;
-    lib_container_init((LibContainer*)self, 5, 0, 0, 0.0f, 0.0f, 0.0f);
-    self->unk8c = 0x7FF2;
+    this->windows = windows;
+    lib_container_init(this, 0, 0, 5, 0.0f, 0.0f, 0.0f);
+    type_id = 0x7FF2;
 
-    if (lib_allocate_drawing_storage((LibStorageBlock0C*)self->unk134, 0x12) == 0)
+    if (lib_allocate_drawing_storage(&frame.storage, 0x12) == 0)
     {
         is_frame_ready = 0;
     }
     else
     {
-        self->unk12d = 1;
+        frame.active = 1;
         is_frame_ready = 1;
     }
 
@@ -242,33 +202,33 @@ s32 init_factor_tooltip(Battle229210Object2* self, void* windows)
         return 0;
     }
 
-    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unkf4);
-    Battle229210Object* text = (Battle229210Object*)self->unk144;
+    lib_container_attach_widget(this, &frame);
+    LibTextWidget* text = factor_texts;
     float y = 6.0f;
     s32 index = 0;
 
     do
     {
-        if (lib_text_init_resource_rectangle((LibTextWidget*)text, 0, 0, 0, 0.0f, 0.0f, 0.0f, 0.0f) == 0)
+        if (lib_text_init_resource_rectangle(text, 0.0f, 0.0f, 0.0f, 0.0f, 0, 0, 0) == 0)
         {
             return 0;
         }
 
-        text->unk18 = 6.0f;
-        text->unk1c = y;
-        text->unk8c = 0x3FEAAAAB;
-        text->unk94 = 0;
-        text->unk84 = 0x3F6AAAAB;
-        text->unk80 = 0x3F6AAAAB;
+        text->rect.x = 6.0f;
+        text->rect.y = y;
+        text->unk8c = 1.8333334f;
+        text->tint = 0;
+        text->draw_scale_y = 0.9166667f;
+        text->draw_scale = 0.9166667f;
         text->unkf9 = 0;
-        lib_container_attach_widget((LibContainer*)self, (LibWidget*)text);
+        lib_container_attach_widget(this, text);
         text++;
         y += 23.833334f;
         index++;
     } while (index < 8);
 
-    self->unk9ec = 0;
-    self->unka00 = 0;
-    self->unkcb = 0;
+    rest_time = 0.0f;
+    state = 0;
+    visible = 0;
     return 1;
 }

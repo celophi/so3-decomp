@@ -2,7 +2,6 @@
 #include "overlays/3253-00/characters/character_movement.h"
 #include "overlays/3253-00/interface/battle_camp.h"
 #include "overlays/3253-00/characters/character_element.h"
-#include "overlays/3253-00/system/battle_app.h"
 #include "overlays/3253-00/characters/player_character.h"
 #include "overlays/3253-00/characters/character_element3.h"
 #include "overlays/3253-00/outside_functions.h"
@@ -10,21 +9,17 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_player_actor.h"
+#include "overlays/3454-00/battle_packets.h"
 
 class BattleActor;
 
 class BattleEnemyActor;
 class BattlePlayerActor;
 
-struct Battle1DF530Object;
 struct Battle220D50Object7;
-class Battle2210E0Object2;
-struct Battle2210E0Object3;
 struct Battle2212A0Object;
 struct Battle2217B0Object;
 struct Battle221920Object;
-struct Battle274730Object5;
-struct Battle290CB0Object;
 
 extern u8 D_159070[];
 
@@ -68,7 +63,7 @@ void allocate_menu_texture_buffer(Battle220C30Object* self)
         return;
     }
 
-    ResidentHeap* packet_heap = reinterpret_cast<ResidentHeap*>(g_battle->app->packet_heap);
+    ResidentHeap* packet_heap = g_battle->app->packet_heap;
 
     if (packet_heap != 0)
     {
@@ -84,7 +79,7 @@ void allocate_menu_texture_buffer(Battle220C30Object* self)
 
     if (buffer == 0)
     {
-        s32 low_block = allocate_low_block((Battle1DF530Object*)g_battle->app, 0x31DBC, 0x80);
+        s32 low_block = g_battle->app->allocate_low_block(0x31DBC, 0x80);
 
         if (low_block != 0)
         {
@@ -148,7 +143,7 @@ void start_escape(Battle2212A0Object* self)
     {
         actor = (BattleActor*)*(s32*)((u8*)characters + i * 4 + 120);
 
-        if (actor != 0 && !battle_actor_is_down(actor))
+        if (actor != 0 && !actor->is_down())
         {
             if (actor->is_enemy == 0)
             {
@@ -218,9 +213,9 @@ void start_escape(Battle2212A0Object* self)
     {
         member = (BattleActor*)*(s32*)((u8*)characters + 120);
 
-        if (member != 0 && !battle_actor_is_down(member) && member->is_enemy != 1)
+        if (member != 0 && !member->is_down() && member->is_enemy != 1)
         {
-            escape_delay = 30.0f * func_0010D3B0() + base_delay * member->walk_speed;
+            escape_delay = 30.0f * resident_random_fraction() + base_delay * member->walk_speed;
 
             if (escape_delay < 20.0f)
             {
@@ -238,122 +233,14 @@ void start_escape(Battle2212A0Object* self)
     ((Battle220D50Object7*)g_battle->status)->unk07_bits.bit6 = 1;
 }
 
-struct Battle2210E0Object3
-{
-    u8 unk00[0x78];
-    Battle2210E0Object2* unk78[47];
-    s32 unk134;
-};
-
-class Battle2210E0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual s32 func_slotB4();
-
-    u8 unk04[0x563];
-    u8 unk55e;
-    u8 unk55f[0x6C];
-    s32 unk5cc;
-    u8 unk5d0[0x5AC];
-    LibCharacterRecord* unkb84;
-    u8 unkb88[0x169];
-    s8 unkce2;
-};
-
 /**
  * @brief Return the record of a character.
  * @param target Character.
  * @return Character record.
  */
-static inline LibCharacterRecord* record_of(Battle2210E0Object2* target)
+static inline LibCharacterRecord* record_of(BattlePlayerActor* target)
 {
-    return target->unkb84;
+    return target->record;
 }
 
 /**
@@ -366,42 +253,36 @@ void update_blocked_commands(Battle2212A0Object* self)
     s32 party_count;
     s32 i;
     u8 blocked;
-    Battle2210E0Object2* member;
-    Battle2210E0Object3* characters;
-    characters = (Battle2210E0Object3*)g_battle->app->characters;
-    party_count = characters->unk134;
+    BattlePlayerActor* member;
+    BattleCharacterManager* characters;
+    characters = g_battle->app->characters;
+    party_count = characters->party_count;
 
     for (i = 0; i < party_count; i++)
     {
-        member = characters->unk78[i];
-        u8 current_state = member->unk55e;
+        member = (BattlePlayerActor*)characters->actors[i];
+        u8 current_state = member->state;
         blocked = 0;
 
-        if ((current_state != 0 && current_state != 4) || battle_actor_is_down((BattleActor*)member) || character_flags(record_of(member)) & 0x36 ||
-            member->unk5cc & 1 || 0.0625f * record_of(member)->scaled_fury <= 0.0f)
+        if ((current_state != 0 && current_state != 4) || member->is_down() || character_flags(record_of(member)) & 0x36 ||
+            member->disable_flags & 1 || 0.0625f * record_of(member)->scaled_fury <= 0.0f)
         {
             blocked |= 0xF;
         }
 
-        if (can_enemy_cast((BattleEnemyActor*)(Battle290CB0Object*)member) == 0 || func_00297650((BattlePlayerActor*)member))
+        if (((BattleEnemyActor*)member)->can_enemy_cast() == 0 || member->func_00297650())
         {
             blocked |= 1;
         }
 
-        if (member->func_slotB4() == 0)
+        if (member->has_tactical_skill() == 0)
         {
             blocked |= 8;
         }
 
-        member->unkce2 = blocked;
+        member->disabled_menu_commands = blocked;
     }
 }
-
-struct Battle221250Object2
-{
-    u8 unk00[0x20];
-    BattleMenuWindows* unk20;
-};
 
 struct Battle221250ObjectBase
 {
@@ -433,10 +314,10 @@ public:
  * @param self Menu control.
  * @param text_slot Resource slot of the battle texts.
  */
-void create_menu_windows(Battle221250Object2* self, s32 text_slot)
+void create_menu_windows(BattleMenuControl* self, s32 text_slot)
 {
-    init_menu_windows(self->unk20, text_slot, 0xFFF861, 1);
-    ((Battle221250Object*)g_update_list)->func_slot24((s32)self->unk20, -1);
+    self->windows->init_menu_windows(text_slot, 0xFFF861, 1);
+    ((Battle221250Object*)g_update_list)->func_slot24((s32)(BattleMenuWindows*)self->windows, -1);
 }
 
 struct Battle2212A0Menu
@@ -470,11 +351,11 @@ struct Battle2212A0Menu
 
     void open(s32 flags)
     {
-        func_0043AC10(unk1338, 320.0f, 170.0f);
+        ((LibCallbackTransform*)unk1338)->set_position(320.0f, 170.0f);
         unk1364 = 1;
         unk135c = 1;
         unk1360 = 0;
-        g_battle->app->kernel->unkf4_bits.can_switch_member = 0;
+        g_battle->app->kernel->can_switch_member = 0;
         unk139b = flags;
         unk13a1 = 0;
         unk13a2 = 0;
@@ -491,10 +372,6 @@ struct Battle2212A0Object
     u8 unk1c[0x4];
     Battle2212A0Menu* unk20;
 };
-
-void start_cast_on_target(BattleActor* self, s32 value, s32 value2);
-
-void queue_notice(void* self, s32 value, s32 value2, s32 value3);
 
 /**
  * @brief Return a character of the list.
@@ -574,14 +451,14 @@ void update_menu_control(Battle2212A0Object* self)
                 {
                     BattleActor* actor = get_actor(g_battle->get_unk18()->characters, g_battle->status->controlled_member);
 
-                    if (prepare_item_use((Battle274730Object5*)actor, menu->unk137c) != 0)
+                    if (((BattlePlayerActor*)actor)->prepare_item_use(menu->unk137c) != 0)
                     {
                         g_battle->status->unk07_bits.commands_on_cooldown |= 1;
                         battle_actor_set_state((Battle2A0720Object4*)actor, 9);
                     }
                     else
                     {
-                        resident_sound_play(((ResidentSound*)D_1B6624), 3, 0, 0, 0x7F, 0x40, 0);
+                        resident_sound_play((g_sound), 3, 0, 0, 0x7F, 0x40, 0);
                     }
 
                     break;
@@ -593,8 +470,8 @@ void update_menu_control(Battle2212A0Object* self)
                     s32 ignored;
                     s32 ignored2;
                     s32 ignored3;
-                    func_004093B0((void*)actor->get_equipment(), actor->record->character_id, menu->unk136c, &skill, &ignored2, &ignored, &ignored3, 0);
-                    start_cast_on_target(actor, g_battle->app->kernel->item_target, skill);
+                    ((LibCharacterEquipment*)actor->get_equipment())->get_skill_mastery(actor->record->character_id, menu->unk136c, &skill, &ignored2, &ignored, &ignored3, 0);
+                    actor->start_cast_on_target(g_battle->app->kernel->item_target, skill);
                     break;
                 }
                 case 3:
@@ -609,7 +486,7 @@ void update_menu_control(Battle2212A0Object* self)
                     }
                     else if (choice == 1)
                     {
-                        queue_notice(g_battle->app->notices, g_battle->app->kernel->item_target, 1, -1);
+                        g_battle->app->notices->queue_notice(g_battle->app->kernel->item_target, 1, -1);
                     }
 
                     if (choice == 0 || choice == 1)

@@ -6,16 +6,14 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_actor.h"
 
-struct Battle3AC3F0Object5;
-struct Battle3AC5F0Object5;
-struct Battle3ACB90Object2;
+class BattleActor;
 struct Battle3ACC50Object;
-struct Battle3ACC50Object2;
-class Battle3ACD10Object2;
+class BattleActor;
+class LibTransform;
 struct Battle3AD110Object2;
-struct Battle3AD460Object;
-struct Battle3AD460Object2;
-struct Battle3AE190Object;
+class BattleEffectBody;
+class BattleActor;
+class FieldVec4A;
 class BattleActor;
 class BattleEnemyActor;
 class BattleSequencer;
@@ -32,72 +30,25 @@ static inline u8 get_actor_side(const BattleActor* actor)
     return actor->is_enemy;
 }
 
-/** Particles of an emitter: one entry of flags for each. */
-struct BattleEmitterCells
-{
-    u8 unk00[0x4];
-    s32 count;
-    s64* cells;
-};
-
-/** View of the particle pool of an emitter. */
-class BattleEmitterPool
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual BattleEmitterCells* func_slot30();
-};
-
-struct BattleEmitterParticles
-{
-    u8 unk00[0xA80];
-    BattleEmitterPool* pool;
-};
-
-struct BattleEmitterView
-{
-    u8 unk00[0x3E4];
-    BattleEmitterParticles* particles;
-};
-
 /**
  * @brief Report whether an emitter still shows particles.
  * @param emitter Emitter to test, or null.
  * @return True if a particle is alive.
  */
-static inline bool has_emitter_particles(BattleEmitterView* emitter)
+static inline bool has_emitter_particles(LibParticleEmitter* emitter)
 {
     if (emitter != 0)
     {
-        BattleEmitterCells* cells = emitter->particles->pool->func_slot30();
+        LibGridBitset* live_cells = emitter->source->reference->get_live_cells();
 
-        if (cells != 0)
+        if (live_cells != 0)
         {
-            s32 count = cells->count;
-            s64* cell = cells->cells;
+            s32 count = live_cells->words;
+            u64* bits = live_cells->bits;
 
-            for (s32 i = 0; i < count; cell++, i++)
+            for (s32 i = 0; i < count; bits++, i++)
             {
-                if (*cell != 0)
+                if (*bits != 0)
                 {
                     return true;
                 }
@@ -141,7 +92,7 @@ float battle_get_angle_between(FieldVec4A* start, FieldVec4A* end, u8 is_vertica
  * @param max_angle Largest turn in radians.
  * @return Sine of the new pitch, which is the height of the direction.
  */
-float turn_pitch_toward(void* start, void* goal, void* direction, float max_angle);
+float turn_pitch_toward(const void* start, const void* goal, const void* direction, float max_angle);
 
 /**
  * @brief Turn a direction around the up axis toward a goal. It takes the shorter way.
@@ -150,7 +101,7 @@ float turn_pitch_toward(void* start, void* goal, void* direction, float max_angl
  * @param direction Direction to turn.
  * @param max_angle Largest turn in radians.
  */
-void turn_yaw_toward(void* start, void* goal, FieldVec4A* direction, float max_angle);
+void turn_yaw_toward(const void* start, const void* goal, FieldVec4A* direction, float max_angle);
 
 /**
  * @brief Turn a direction toward a goal with separate limits for sideways and up.
@@ -160,7 +111,7 @@ void turn_yaw_toward(void* start, void* goal, FieldVec4A* direction, float max_a
  * @param yaw_step Largest sideways turn.
  * @param pitch_step Largest turn up or down.
  */
-void turn_direction_by_yaw_pitch(void* self, void* goal, Battle3AE190Object* direction, float yaw_step, float pitch_step);
+void turn_direction_by_yaw_pitch(void* self, void* goal, FieldVec4A* direction, float yaw_step, float pitch_step);
 
 /**
  * @brief Start a sequence at a transform.
@@ -169,15 +120,7 @@ void turn_direction_by_yaw_pitch(void* self, void* goal, Battle3AE190Object* dir
  * @param owns_transform Nonzero to delete the transform with the sequence.
  * @return The sequencer, or null if it could not start.
  */
-BattleSequencer* start_transform_sequencer(Battle3ACD10Object2* self, void* data, s32 owns_transform);
-
-/**
- * @brief Start a sequence at an actor.
- * @param self Actor to work on.
- * @param data Sequence data.
- * @return The sequencer, or null if it could not start.
- */
-void* start_actor_sequencer(BattleEnemyActor* self, void* data);
+BattleSequencer* start_transform_sequencer(LibTransform* self, void* data, s32 owns_transform);
 
 /**
  * @brief Create a sequencer for an actor and add it to the sequencer manager.
@@ -227,7 +170,7 @@ float cast_battle_ray(void* self, void* direction, void* hit_point, s32 hits_act
  * @param other Object to look at.
  * @return Angle in radians.
  */
-float battle_get_angle_to(Battle3AD460Object* self, Battle3AD460Object2* other);
+float battle_get_angle_to(BattleEffectBody* self, BattleActor* other);
 
 /**
  * @brief Find the point that is closest to a position.
@@ -276,7 +219,7 @@ u8 is_actor_in_range(FieldVec4A* self, BattleActor* actor, float range);
  * @param height_range Largest height difference.
  * @return One if the actor is in range, zero otherwise.
  */
-u8 is_actor_in_cylinder(FieldVec4A* self, Battle3ACB90Object2* actor, float range, float height_range);
+u8 is_actor_in_cylinder(FieldVec4A* self, BattleActor* actor, float range, float height_range);
 
 /**
  * @brief Test whether a point is within a distance of an actor. The actor counts as an upright cylinder.
@@ -285,6 +228,6 @@ u8 is_actor_in_cylinder(FieldVec4A* self, Battle3ACB90Object2* actor, float rang
  * @param distance Largest distance from the cylinder.
  * @return One when the point is near the actor.
  */
-u8 battle_point_near_actor(Battle3ACC50Object* point, Battle3ACC50Object2* actor, float distance);
+u8 battle_point_near_actor(Battle3ACC50Object* point, BattleActor* actor, float distance);
 
 #endif

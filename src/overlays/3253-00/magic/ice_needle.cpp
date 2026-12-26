@@ -1,4 +1,3 @@
-#include "overlays/3253-00/magic/ice_needle.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_body_parts.h"
@@ -6,21 +5,14 @@
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
-#include "overlays/3253-00/effects/root_particle_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/magic/fire_bolt_object.h"
 #include "overlays/3253-00/magic/ice_needle_object.h"
-#include "overlays/3253-00/magic/magic_start_effect.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3454-00/battle_root_particle.h"
 
 class BattleEffect;
 struct BattleIndexedData;
-
-class Battle387B00Object2;
-class Battle387B00Object3;
-class Battle388210Object2;
-struct Battle39DE90Object;
-class Battle3ACD10Object2;
 
 float func_004E7600(void* object0, void* object1);
 
@@ -28,163 +20,6 @@ float func_004E7600(void* object0, void* object1);
 BattleIceNeedleEffect::~BattleIceNeedleEffect()
 {
 }
-
-/** Script of Ice Needle, which keeps the way of the first needle for the ones after it. */
-struct Battle387B00Script
-{
-    u8 unk00[0x1E0];
-    FieldVec4A first_direction;
-};
-
-class Battle387B00Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual u8 func_slot50(s32 value0, s32 value1, s32 value2);
-};
-
-class Battle387B00Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual u8 func_slot50(s32 value0, s32 value1, s32 value2);
-};
-
-class Battle387B00Object7
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
-struct Battle387B00Object10
-{
-    u8 unk00[0x8];
-    float unk08;
-    float unk0c;
-};
 
 /**
  * @brief Store where the effect manager keeps an effect.
@@ -200,57 +35,49 @@ static inline void set_slot(BattleMagicScriptEffect* slot, s32 value, s32 kind)
 
 /**
  * @brief Shoot the next needle. The first one flies straight at the target and brings the particles for all; the others stray a little.
- * @param self Spell script.
  */
-void create_ice_needle(BattleMagicScript* self)
+void BattleMagicScript::create_ice_needle()
 {
     FieldVec4A position;
     FieldVec4A angles;
     FieldVec4A direction;
-    Battle387B00Object10 sine_cosine;
+    FieldVec4A sine_cosine;
     FieldVec4A goal;
 
     if (g_battle->status->phase <= 5)
     {
-        u8 needle_index = self->step_count;
-        BattleIndexedData* data = &self->data;
+        u8 needle_index = step_count;
+        BattleIndexedData* files = &data;
 
         if (needle_index == 0)
         {
-            Battle387B00Object2* allocated_tail = (Battle387B00Object2*)operator new(0x220, 224, D_3E89F8);
-
-            if (allocated_tail != 0)
-            {
-                allocated_tail = (Battle387B00Object2*)func_003977C0((Battle39DE90Object*)allocated_tail);
-            }
-
-            Battle387B00Object2* tail = allocated_tail;
+            BattleRootParticle* tail = new (224, D_3E89F8) BattleRootParticle;
 
             if (tail != 0)
             {
                 bool tail_failed = 1;
 
-                if (tail->func_slot50(battle_get_indexed_entry(data, 2), 0, 0) & 0xFF)
+                if (tail->load((void*)battle_get_indexed_entry(files, 2), 0, 0) & 0xFF)
                 {
-                    s32 tail_slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), tail, 1, 2);
+                    s32 tail_slot = g_battle->app->effects->add(tail, 1, 2);
 
                     if (tail_slot >= 0)
                     {
-                        self->effects[11].slot = tail_slot;
+                        effects[11].slot = tail_slot;
                         tail_failed = 0;
-                        self->effects[11].pool = 2;
+                        effects[11].pool = 2;
                     }
                 }
 
                 if (tail_failed)
                 {
-                    tail->func_slot10();
+                    tail->destroy();
                     tail = 0;
                     FlushCache(0);
                 }
             }
 
-            self->effects[11].effect = (BattleEffect*)tail;
+            effects[11].effect = (BattleEffect*)tail;
 
             if (tail == 0)
             {
@@ -260,40 +87,33 @@ void create_ice_needle(BattleMagicScript* self)
 
         if (!(needle_index & 0xFF))
         {
-            Battle387B00Object3* allocated_hit = (Battle387B00Object3*)operator new(0x220, 250, D_3E89F8);
-
-            if (allocated_hit != 0)
-            {
-                allocated_hit = (Battle387B00Object3*)func_003977C0((Battle39DE90Object*)allocated_hit);
-            }
-
-            Battle387B00Object3* hit_particles = allocated_hit;
+            BattleRootParticle* hit_particles = new (250, D_3E89F8) BattleRootParticle;
 
             if (hit_particles != 0)
             {
                 bool hit_failed = 1;
 
-                if (hit_particles->func_slot50(battle_get_indexed_entry(data, 3), 0, 0) & 0xFF)
+                if (hit_particles->load((void*)battle_get_indexed_entry(files, 3), 0, 0) & 0xFF)
                 {
-                    s32 hit_slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), hit_particles, 1, 0);
+                    s32 hit_slot = g_battle->app->effects->add(hit_particles, 1, 0);
 
                     if (hit_slot >= 0)
                     {
-                        self->effects[10].slot = hit_slot;
+                        effects[10].slot = hit_slot;
                         hit_failed = 0;
-                        self->effects[10].pool = 0;
+                        effects[10].pool = 0;
                     }
                 }
 
                 if (hit_failed)
                 {
-                    hit_particles->func_slot10();
+                    hit_particles->destroy();
                     hit_particles = 0;
                     FlushCache(0);
                 }
             }
 
-            self->effects[10].effect = (BattleEffect*)hit_particles;
+            effects[10].effect = (BattleEffect*)hit_particles;
 
             if (hit_particles == 0)
             {
@@ -305,46 +125,45 @@ void create_ice_needle(BattleMagicScript* self)
 
         if (needle != 0)
         {
-            BattleActorBody* target_actor = (BattleActorBody*)self->targets[0];
+            BattleActor* target_actor = targets[0];
             needle->target = target_actor;
-            needle->unk338 = self->caster;
+            needle->attacker = caster;
             static_cast<BattleEffectOwner&>(*needle).link_owner();
-            needle->attack_kind = 0;
-            needle->attack_index = 5;
-            Battle387B00Object7* hand = (Battle387B00Object7*)self->caster->control_joint2;
+            needle->set_attack(0, SPELL_ICE_NEEDLE);
+            LibTransform* hand = (LibTransform*)caster->control_joint2;
 
             if (hand == 0)
             {
                 func_115C20(286, D_3E89F8, 0x18A88, 0, 0, 0, 0);
             }
 
-            if (hand->unk61 == 0)
+            if (hand->matrix_ready == 0)
             {
-                hand->func_slot60();
+                hand->update_transform_matrix();
             }
 
-            position.x = hand->unk9c;
-            position.y = hand->unkac;
-            position.z = hand->unkbc;
+            position.x = hand->transform.m[0][3];
+            position.y = hand->transform.m[1][3];
+            position.z = hand->transform.m[2][3];
             position.w = 1.0f;
             clear_vector((LibVector4*)&angles);
 
             if (needle_index & 0xFF)
             {
-                direction = ((Battle387B00Script*)self)->first_direction;
+                direction = directions[0];
                 float yaw = battle_get_angle_between(&angles, &direction, 0);
                 yaw += 0.017453292f * (15.0f - 30.0f * battle_random_fraction());
-                func_004E6CF0(yaw, &sine_cosine);
-                direction.x = sine_cosine.unk08;
-                direction.z = sine_cosine.unk0c;
+                lib_compute_sine_cosine_pair_degree9(yaw, (LibVector4*)&sine_cosine);
+                direction.x = sine_cosine.z;
+                direction.z = sine_cosine.w;
                 float pitch = battle_get_angle_between(&angles, &direction, 1);
                 pitch += 0.017453292f * (5.0f - 10.0f * battle_random_fraction());
                 direction.y = func_004E70B0(pitch);
-                func_004EA000(&direction);
+                lib_normalize_vector3((float*)&direction);
             }
             else
             {
-                func_004E7600(((u8*)&self->caster->rotation), &direction);
+                func_004E7600(((u8*)&caster->rotation), &direction);
                 goal = target_actor->position;
                 float distance = vector_distance(&position, &goal);
                 goal.x = position.x + direction.x * distance;
@@ -353,29 +172,28 @@ void create_ice_needle(BattleMagicScript* self)
                 goal.z = position.z + direction.z * distance;
                 void* out = &direction;
                 vu0_subtract_xyz(out, &goal, &position);
-                func_004EA000(&direction);
-                ((Battle387B00Script*)self)->first_direction = direction;
+                lib_normalize_vector3((float*)&direction);
+                directions[0] = direction;
             }
 
             func_004E9850(&angles, &direction, 0.0f);
-            func_004E8EE0(&needle->rotation, &angles);
+            lib_quaternion_from_euler((FieldVec4B*)&needle->rotation, (const float*)&angles);
             vu0_move_along_xyz(&position, &position, &direction, 20.0f);
             needle->position = position;
-            s32 shape_data = battle_get_indexed_entry(data, 1);
-            shape_data = battle_copy_aligned(shape_data, battle_get_indexed_entry(data, 2) - shape_data);
+            s32 shape_data = battle_get_indexed_entry(files, 1);
+            shape_data = battle_copy_aligned(shape_data, battle_get_indexed_entry(files, 2) - shape_data);
             bool has_failed = true;
 
-            if (needle->load((void*)battle_get_indexed_entry(data, 0), shape_data, 1) & 0xFF)
+            if (needle->load((void*)battle_get_indexed_entry(files, 0), shape_data, 1) & 0xFF)
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), needle, 1, 2);
+                s32 slot = g_battle->app->effects->add(needle, 1, 2);
 
                 if (slot >= 0)
                 {
-                    needle->tail_line = self->effects[11].effect;
-                    set_slot(&self->effects[needle_index & 0xFF], slot, 2);
+                    needle->tail_line = (Battle387660Object3*)effects[11].effect;
+                    set_slot(&effects[needle_index & 0xFF], slot, 2);
                     has_failed = false;
-                    start_model_effect_sequencer((BattleFireBoltEffect*)needle,
-                                                 (void*)battle_get_indexed_entry(data, 4), 1);
+                    ((BattleFireBoltEffect*)needle)->start_model_effect_sequencer((void*)battle_get_indexed_entry(files, 4), 1);
                 }
             }
 
@@ -387,7 +205,7 @@ void create_ice_needle(BattleMagicScript* self)
             }
         }
 
-        self->effects[needle_index & 0xFF].effect = (BattleEffect*)needle;
+        effects[needle_index & 0xFF].effect = (BattleEffect*)needle;
 
         if (needle == 0)
         {
@@ -397,89 +215,20 @@ void create_ice_needle(BattleMagicScript* self)
     }
 }
 
-void create_ice_needle(Battle387B00Object9* self);
-
-class Battle388210Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C(void* value0, s32 value1);
-};
-
-class Battle388210Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-};
-
 /**
  * @brief Run the spell Ice Needles: shoot 5 to 10 needles by the level of the spell, show where they break and end when all are gone.
- * @param self Spell script.
  */
-void update_ice_needle_spell(BattleMagicScript* self)
+void BattleMagicScript::update_ice_needle_spell()
 {
     if (g_battle->status->pause_flags == 0)
     {
-        switch (self->step)
+        switch (step)
         {
         case 0:
-            create_magic_start_rings(self, 1.0f);
-            self->sequencer = 0;
-            self->step = 1;
-            s32 level = self->caster->get_ability_mastery(5);
+            create_magic_start_rings(1.0f);
+            sequencer = 0;
+            step = 1;
+            s32 level = caster->get_ability_mastery(SPELL_ICE_NEEDLE);
 
             if (level < 0)
             {
@@ -489,36 +238,36 @@ void update_ice_needle_spell(BattleMagicScript* self)
             switch (level)
             {
             case 0:
-                self->shot_total = 0;
+                shot_total = 0;
                 break;
             case 3:
             case 2:
             case 1:
-                self->shot_total = 5;
+                shot_total = 5;
                 break;
             case 7:
             case 6:
             case 5:
             case 4:
-                self->shot_total = 7;
+                shot_total = 7;
                 break;
             default:
-                self->shot_total = 10;
+                shot_total = 10;
                 break;
             }
         case 1:
-            s32 needle_count = self->shot_total;
+            s32 needle_count = shot_total;
 
-            if (self->step_count < needle_count)
+            if (step_count < needle_count)
             {
-                float delay = self->second_timer - g_frame_ticks;
-                self->second_timer = delay;
+                float delay = second_timer - g_frame_ticks;
+                second_timer = delay;
 
                 if (delay <= 0.0f)
                 {
-                    create_ice_needle(self);
-                    self->step_count++;
-                    self->second_timer = 5.0f;
+                    create_ice_needle();
+                    step_count++;
+                    second_timer = 5.0f;
                 }
             }
 
@@ -526,46 +275,41 @@ void update_ice_needle_spell(BattleMagicScript* self)
 
             for (s32 index = 0; index < needle_count; index++)
             {
-                BattleIceNeedleEffect* needle = (BattleIceNeedleEffect*)self->effects[index].effect;
+                BattleIceNeedleEffect* needle = (BattleIceNeedleEffect*)effects[index].effect;
 
                 if (needle != 0)
                 {
                     if (needle->is_finished != 0)
                     {
-                        battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->effects[index].pool, self->effects[index].slot);
-                        self->effects[index].effect = 0;
+                        g_battle->app->effects->remove(effects[index].pool, effects[index].slot);
+                        effects[index].effect = 0;
 
                         if (needle->has_broken != 0 && g_battle->status->phase < 6)
                         {
-                            Battle388210Object2* hit_particles = (Battle388210Object2*)self->effects[10].effect;
+                            BattleRootParticle* hit_particles = (BattleRootParticle*)effects[10].effect;
 
                             if (hit_particles != 0)
                             {
-                                hit_particles->func_slot5C(&needle->hit_position, 4);
+                                hit_particles->queue_particle_request(&needle->hit_position, 4);
                             }
 
-                            Battle388210Object3* hit_place = (Battle388210Object3*)operator new(0x210, 140, D_3E89F8);
-
-                            if (hit_place != 0)
-                            {
-                                hit_place = (Battle388210Object3*)func_004DD1F0(hit_place);
-                            }
+                            LibTransform* hit_place = new (140, D_3E89F8) LibTransform;
 
                             if (hit_place != 0)
                             {
                                 FieldVec4A position = needle->position;
-                                hit_place->func_slot20(&position);
-                                void* sequencer = start_transform_sequencer((Battle3ACD10Object2*)hit_place,
-                                                                            (void*)battle_get_indexed_entry(&self->data, 5), 1);
+                                hit_place->set_translation_vector((const LibVector4*)&position);
+                                BattleSequencer* hit_sequencer = (BattleSequencer*)start_transform_sequencer(hit_place,
+                                                                            (void*)battle_get_indexed_entry(&data, 5), 1);
 
-                                if (sequencer == 0)
+                                if (hit_sequencer == 0)
                                 {
                                     battle_show_debug_text(new (146, D_3E89F8) BattleDebugText, D_3E8A70);
                                 }
 
-                                if (sequencer != 0)
+                                if (hit_sequencer != 0)
                                 {
-                                    schedule_sequencer_release(g_battle->app->sequencers, sequencer, 20);
+                                    g_battle->app->sequencers->schedule_release(hit_sequencer, 20);
                                 }
                             }
                         }
@@ -577,57 +321,57 @@ void update_ice_needle_spell(BattleMagicScript* self)
                 }
             }
 
-            if ((all_finished && self->step_count >= needle_count) || g_battle->status->phase >= 6)
+            if ((all_finished && step_count >= needle_count) || g_battle->status->phase >= 6)
             {
-                self->step = 2;
+                step = 2;
             }
 
             break;
         case 2:
-            if (!(self->step_delay < 120.0f))
+            if (!(step_delay < 120.0f))
             {
-                self->step = 3;
+                step = 3;
 
-                if (self->effects[10].effect != 0)
+                if (effects[10].effect != 0)
                 {
-                    battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->effects[10].pool, self->effects[10].slot);
-                    self->effects[10].effect = 0;
+                    g_battle->app->effects->remove(effects[10].pool, effects[10].slot);
+                    effects[10].effect = 0;
                 }
 
-                if (self->effects[11].effect != 0)
+                if (effects[11].effect != 0)
                 {
-                    battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->effects[11].pool, self->effects[11].slot);
-                    self->effects[11].effect = 0;
+                    g_battle->app->effects->remove(effects[11].pool, effects[11].slot);
+                    effects[11].effect = 0;
                 }
             }
 
-            self->step_delay += g_frame_ticks;
+            step_delay += g_frame_ticks;
             break;
         case 3:
-            if (self->unkd6_bits.overrides_silent_hit != 0)
+            if (state.is_caster_free != 0)
             {
-                self->unkd6_bits.slows_in_air = 1;
-                self->file_index = 0;
-                self->unkd6_bits.ignores_invincibility = 0;
+                state.is_finished = 1;
+                file_data = 0;
+                state.is_running = 0;
             }
 
             break;
         default:
-            self->step = 3;
+            step = 3;
             break;
         }
 
-        if (self->unkd6_bits.overrides_silent_hit == 0)
+        if (state.is_caster_free == 0)
         {
-            float time = self->timer;
+            float time = timer;
             time += g_frame_ticks;
 
             if (!(time < 60.0f))
             {
-                self->unkd6_bits.overrides_silent_hit = 1;
+                state.is_caster_free = 1;
             }
 
-            self->timer = time;
+            timer = time;
         }
     }
 }

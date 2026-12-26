@@ -324,7 +324,7 @@ void set_hit_counter_digits(Battle1FD660Object2* self, s32 value)
         value = 1;
     }
 
-    func_0010E1E0(text, value, 0, 0x20);
+    resident_format_decimal(text, value, 0, 0x20);
     s32 count = (s32)strlen(text);
     self->unk10c = count;
     u16 width = 0;
@@ -378,7 +378,7 @@ public:
 /**
  * @brief Slide the counter in from two hits on, animate each new hit, and slide it out when no hit follows in time.
  */
-void BattleClass15C230::update()
+void BattleHitCounter::update()
 {
     Battle1FD960Object2* self = (Battle1FD960Object2*)this;
     float frames = g_battle->frame_ticks;
@@ -463,7 +463,7 @@ void BattleClass15C230::update()
             break;
         default:
             self->unkbe = 0;
-            func_004D7EB0(self);
+            resident_thread_wakeup(self);
             self->func_slot10();
             return;
         }
@@ -594,9 +594,9 @@ struct Battle1FDF60Object
 };
 
 /** @brief Create the packets and place the counter outside of the screen. */
-BattleClass15C230::BattleClass15C230() : BattleScreenCallbackPass(1)
+BattleHitCounter::BattleHitCounter() : BattleScreenCallbackPass(1)
 {
-    BattleClass15C230* self = this;
+    BattleHitCounter* self = this;
     type_id = 0x400B;
     self->step = 0;
     self->unke1 = 0;

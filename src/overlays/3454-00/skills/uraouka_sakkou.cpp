@@ -16,33 +16,25 @@
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
 #include "overlays/3454-00/effects/status_effect.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/skills/nel.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-struct Battle2D0B70Object
-{
-    u8 unk00[0x60];
-    u8 unk60[48];
-    FieldVec4A unk90;
-};
-
 /**
  * @brief Turn the attack like its owner and put it on the ground at one of the listed distances.
- * @param self Attack to place.
  * @param index Distance to use.
  */
-void place_uraouka_sakkou(BattleGeneralAttack* self, s32 index)
+void BattleGeneralAttack::place_uraouka_sakkou(s32 index)
 {
     FieldVec4A direction;
     FieldVec4A new_position;
-    Battle2D0B70Object* caster = (Battle2D0B70Object*)self->unk338;
-    self->rotation = caster->unk90;
-    func_004CCBE0(&self->rotation, &direction);
-    self->direction = direction;
-    vu0_move_against_xyz(&new_position, caster->unk60, &direction, D_3E0460[index]);
+    BattleActor* caster = (BattleActor*)attacker;
+    rotation = caster->rotation;
+    ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
+    this->direction = direction;
+    vu0_move_against_xyz(&new_position, &caster->position, &direction, D_3E0460[index]);
     new_position.y = get_ground_height(&new_position);
-    self->position = new_position;
+    position = new_position;
 }
 
 struct Battle2D0C20Object
@@ -62,7 +54,7 @@ struct Battle2D0C20Object
  */
 void start_uraouka_sakkou_strikes(Battle2D0C20Object* self)
 {
-    start_effect_sequencer((BattleGeneralAttack*)self, self->unk604, 0);
+    ((BattleGeneralAttack*)self)->start_effect_sequencer(self->unk604, 0);
     set_motion_repeat((BattlePartSet*)self->unk1f0, 0);
     battle_set_part_frame((BattlePartSet*)self->unk1f0, 61.0f);
     self->unk350 = 15.0f;
@@ -76,51 +68,51 @@ void BattleUraoukaSakkouEffect::update()
 {
     s32 marker;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
-        func_003C83D0((Battle3C83D0Object6*)this);
+        BattleGeneralAttack::update();
 
-        switch (unk36f)
+        switch (third_step)
         {
         case 0:
             if (get_motion_marker(&part_set, (float*)&marker))
             {
                 set_motion_repeat(&part_set, 1);
-                unk36f = 1;
+                third_step = 1;
                 return;
             }
 
             break;
         case 1:
-            BattleActor* caster = (BattleActor*)unk338;
+            BattleActor* caster = (BattleActor*)attacker;
             FieldVec4A caster_position = caster->position;
             position = caster_position;
             FieldVec4A caster_rotation = caster->rotation;
             rotation = caster_rotation;
             break;
         case 2:
-            if (!(battle_get_part_frame(&part_set) <= unk4d0))
+            if (!(battle_get_part_frame(&part_set) <= windows[2].end_frame))
             {
                 hit_interval = 6.0f;
-                unk36f = 3;
+                third_step = 3;
                 return;
             }
 
             break;
         case 3:
-            if (!(battle_get_part_frame(&part_set) <= unk4f8))
+            if (!(battle_get_part_frame(&part_set) <= windows[3].end_frame))
             {
                 hit_interval = 20.0f;
-                unk36f = 4;
+                third_step = 4;
                 return;
             }
 
             break;
         case 4:
-            if (!(battle_get_part_frame(&part_set) <= unk570))
+            if (!(battle_get_part_frame(&part_set) <= windows[6].end_frame))
             {
                 hit_interval = 8.0f;
-                unk36f = 5;
+                third_step = 5;
             }
 
             break;
@@ -130,49 +122,41 @@ void BattleUraoukaSakkouEffect::update()
 
 /**
  * @brief Stop Uraouka Sakkou: end its sounds and fade the attack out.
- * @param self Nel.
  */
-void stop_uraouka_sakkou(BattleNelActor* self)
+void BattleNelActor::stop_uraouka_sakkou()
 {
-    self->ability_active = 0;
-    BattleSequencer* running_sequencer = self->sequencer;
+    ability_active = 0;
+    BattleSequencer* running_sequencer = this->sequencer;
 
     if (running_sequencer != 0)
     {
-        running_sequencer->signal6 = 1;
+        running_sequencer->signals[6] = 1;
     }
 
-    BattleSequencer* sequencer = self->sequencer;
+    BattleSequencer* sequencer = this->sequencer;
 
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
-        Battle2BF720Object2* effect = (Battle2BF720Object2*)self->ability_effect.object;
+        BattleEffect* effect = ability_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->ability_effect.is_registered();
+            bool is_loaded = ability_effect.is_registered();
 
             if (is_loaded != 0)
             {
-                effect->unk3a9 = 1;
-                effect->unk360 = 0x3D124925;
+                effect->is_fading = 1;
+                effect->fade_rate = 0.035714287f;
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            ability_effect.clear();
         }
     }
     else
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 }
 
@@ -181,236 +165,6 @@ class BattleGeneralAttack;
 struct BattleIndexedData;
 
 struct BattlePartSet;
-class BattlePlayerActor;
-struct IndexedRecordTableOwnertext_003C1A40;
-
-class Battle2D0EB0Object2;
-struct Battle2D0EB0Object5;
-
-float func_004CCBE0(void* object0, void* object1);
-
-struct Battle2D0EB0Object11
-{
-    u8 unk00[0x8];
-};
-
-class Battle2D0EB0Object7
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual u8 func_slotC8();
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x150];
-    u8 unk1f0[816];
-    float unk520;
-    u8 unk524[0x4C];
-    u8 unk570;
-    u8 unk571;
-    u8 unk572[0x616];
-    void* unkb88;
-    u8 unkb8c[0x2C];
-    BattleSequencer* unkbb8;
-    u8 unkbbc[0x115];
-    s8 unkcd1;
-    u8 unkcd2[0xD];
-    u8 unkcdf;
-    u8 unkce0[0xC4];
-    Battle2D0EB0Object11 unkda4[1059];
-    u8 unk2ebc[0x4];
-    Battle2D0EB0Object2* unk2ec0;
-    s16 unk2ec4;
-    s16 unk2ec6;
-    s32 unk2ec8;
-    BattleActor* unk2ecc;
-    u8 unk2ed0[0x60];
-    FieldVec4A unk2f30;
-    float unk2f40;
-    float unk2f44;
-    float unk2f48;
-};
-
-class Battle2D0EB0Object2
-{
-public:
-    virtual void func_slot08(s32 value0);
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x4C];
-    void* unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x150];
-    u8 unk1f0[160];
-    s32 unk290;
-    s32 unk294;
-    u8 unk298[0x10];
-    s32 unk2a8;
-    u8 unk2ac[0x88];
-    s32 unk334;
-    Battle2D0EB0Object7* unk338;
-    s32 unk33c;
-    u8 unk340[0x10];
-    float unk350;
-    u8 unk354[0x4];
-    s32 unk358;
-    s32 unk35c;
-    s32 unk360;
-    u8 unk364[0xB];
-    s8 unk36f;
-    u8 unk370[0x24];
-    float unk394;
-    u8 unk398[0x1];
-    s8 unk399;
-    u8 unk39a[0xF];
-    s8 unk3a9;
-    s8 unk3aa;
-    u8 unk3ab[0x259];
-    void* unk604;
-};
-
-struct Battle2D0EB0Object5
-{
-    u8 unk00[0x78];
-    s32 unk78[1];
-};
 
 struct Battle2D0EB0Object6
 {
@@ -431,9 +185,8 @@ struct Battle2D0EB0Object8
  *
  * Nel runs at the target and gets faster. When an opponent is near she starts a row of strikes and turns to it before each of them, else the skill ends.
  *
- * @param self Nel.
  */
-void update_uraouka_sakkou_skill(Battle2D0EB0Object7* self)
+void BattleNelActor::update_uraouka_sakkou_skill()
 {
     s32 marker;
     FieldVec4A start_position;
@@ -452,209 +205,196 @@ void update_uraouka_sakkou_skill(Battle2D0EB0Object7* self)
 
     if (g_battle->status->phase >= 6)
     {
-        self->unk2ec0 = 0;
+        ability_effect.object = 0;
     }
 
-    if (self->unk571 != 0)
+    if (action_counter2 != 0)
     {
-        float delay = self->unk2f48 - D_1B6688;
-        self->unk2f48 = delay;
+        float delay = unk2f48 - g_frame_ticks;
+        unk2f48 = delay;
 
         if (delay <= 0.0f)
         {
-            Battle2D0EB0Object2* waiting_effect = self->unk2ec0;
+            BattleUraoukaSakkouEffect* waiting_effect = (BattleUraoukaSakkouEffect*)ability_effect.object;
 
             if (waiting_effect != 0)
             {
-                bool is_waiting_effect_loaded =
-                    battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), (s32)self->unk2ec6, (s32)self->unk2ec4, self->unk2ec8);
+                bool is_waiting_effect_loaded = ability_effect.is_registered();
 
                 if (is_waiting_effect_loaded)
                 {
-                    place_uraouka_sakkou((BattleGeneralAttack*)waiting_effect, (self->unk571 - 1));
+                    ((BattleGeneralAttack*)waiting_effect)->place_uraouka_sakkou((action_counter2 - 1));
                 }
                 else
                 {
-                    self->unk2ec0 = 0;
+                    ability_effect.object = 0;
                 }
             }
 
-            self->unk571 = 0;
+            action_counter2 = 0;
         }
     }
 
-    u8 step = self->unk570;
+    u8 step = action_step;
 
     switch (step)
     {
     case 0:
-        stop_nel_skill_effects((BattleNelActor*)self);
-        self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
-        self->unk570++;
-        BattleSequencer* old_sequencer = self->unkbb8;
+        stop_nel_skill_effects();
+        ability_active = 1;
+        set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step++;
+        release_sequencer(3);
 
-        if (old_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            self->unkbb8 = 0;
-        }
-
-        void* ability_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
-        self->unkbb8 = battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)5));
-        Battle2D0EB0Object2* made = (Battle2D0EB0Object2*)new (0) BattleUraoukaSakkouEffect;
-        Battle2D0EB0Object2* effect = made;
+        void* ability_data = &this->ability_data[find_ability_slot(this->ability)];
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)5));
+        BattleUraoukaSakkouEffect* made = new (0) BattleUraoukaSakkouEffect;
+        BattleUraoukaSakkouEffect* effect = made;
 
         if (effect != 0)
         {
-            effect->unk334 = (s32)self->unkb88;
-            effect->unk338 = self;
-            ((Battle2B2F50Object2*)&effect->unk290)->func_slot2C();
-            s32 ability = self->unkcdf;
-            effect->unk358 = 2;
-            effect->unk35c = ability;
-            effect->unk399 = 10;
-            start_position = self->unk60;
-            effect->unk60 = start_position;
-            start_rotation = self->unk90;
-            effect->unk90 = start_rotation;
+            effect->set_actors(target, this);
+            s32 ability = this->ability;
+            effect->set_attack(2, ability);
+            effect->emitter_count = 10;
+            start_position = position;
+            effect->position = start_position;
+            start_rotation = rotation;
+            effect->rotation = start_rotation;
             s32 shape_source = battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)1);
             s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)2) - shape_source);
             has_failed = 1;
 
             if (shape_data != 0)
             {
-                u8 is_effect_ready = effect->func_slot54(battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)0),
+                u8 is_effect_ready = effect->load((void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)0),
                                                          battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)2), shape_data, 1);
 
                 if (is_effect_ready)
                 {
-                    void* manager = g_battle->app->effects;
-                    s32 effect_slot = battle_add_effect((Battle243E90Object3*)manager, effect, (s32)1, (s32)2);
+                    BattleEffectManager* manager = g_battle->app->effects;
+                    s32 effect_slot = manager->add(effect, (s32)1, (s32)2);
 
                     if (effect_slot >= 0)
                     {
-                        effect->unk394 = from_sixteenths(self->func_slotC8());
-                        effect->unk604 = (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)6);
-                        effect->unk290 = 2;
+                        effect->power_rate = from_sixteenths(get_chain_bonus());
+                        effect->strike_sequence = (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)6);
+                        effect->pool = 2;
                         has_failed = 0;
-                        effect->unk294 = effect_slot;
-                        effect->unk3aa = 1;
-                        effect->unk33c = func_00473390(effect->unk50, D_3E0B60);
-                        add_attack_window((Battle3C8390Object2*)effect, 4, 67.0f, 77.0f);
-                        add_attack_window((Battle3C8390Object2*)effect, 4, 88.0f, 97.0f);
-                        third_window = add_attack_window((Battle3C8390Object2*)effect, 4, 112.0f, 125.0f);
-                        s32 fourth_window = add_attack_window((Battle3C8390Object2*)effect, 4, 146.0f, 170.0f);
-                        s32 fifth_window = add_attack_window((Battle3C8390Object2*)effect, 4, 188.0f, 204.0f);
-                        s32 sixth_window = add_attack_window((Battle3C8390Object2*)effect, 4, 215.0f, 226.0f);
-                        s32 seventh_window = add_attack_window((Battle3C8390Object2*)effect, 4, 265.0f, 270.0f);
-                        s32 last_window = add_attack_window((Battle3C8390Object2*)effect, 4, 300.0f, 350.0f);
-                        set_all_attack_windows_resistance((Battle3C8150Object2*)effect, 0x20);
-                        set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)effect, third_window, 40.0f, 0.0f);
-                        set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)effect, fourth_window, 17.0f, 15.0f);
-                        set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)effect, fourth_window, 0xFF);
-                        set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)effect, fifth_window, 38.0f, 45.0f);
-                        set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)effect, fifth_window, 0xFF);
-                        set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)effect, sixth_window, 32.0f, 45.0f);
-                        set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)effect, sixth_window, 0xFF);
-                        set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)effect, seventh_window, 50.0f, 40.0f);
-                        set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)effect, seventh_window, 0xFF);
-                        set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)effect, last_window, 10.0f, 10.0f);
-                        set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)effect, last_window, 0xFF);
-                        self->unk2ec6 = 2;
-                        self->unk2ec4 = effect_slot;
-                        self->unk2ec8 = battle_get_effect_serial((Battle243E00Object2*)manager, (s32)2, effect_slot);
+                        effect->slot = effect_slot;
+                        effect->shape_follows_node = 1;
+                        effect->shape_node = (void*)lib_find_named_entry((const LibEntryManager*)effect->model, (const char*)D_3E0B60);
+                        effect->add_window(4, 67.0f, 77.0f);
+                        effect->add_window(4, 88.0f, 97.0f);
+                        third_window = effect->add_window(4, 112.0f, 125.0f);
+                        s32 fourth_window = effect->add_window(4, 146.0f, 170.0f);
+                        s32 fifth_window = effect->add_window(4, 188.0f, 204.0f);
+                        s32 sixth_window = effect->add_window(4, 215.0f, 226.0f);
+                        s32 seventh_window = effect->add_window(4, 265.0f, 270.0f);
+                        s32 last_window = effect->add_window(4, 300.0f, 350.0f);
+                        effect->set_all_windows_resistance(0x20);
+                        effect->set_window_knockback(third_window, 40.0f, 0.0f);
+                        effect->set_window_knockback(fourth_window, 17.0f, 15.0f);
+                        effect->set_window_down_chance(fourth_window, 0xFF);
+                        effect->set_window_knockback(fifth_window, 38.0f, 45.0f);
+                        effect->set_window_down_chance(fifth_window, 0xFF);
+                        effect->set_window_knockback(sixth_window, 32.0f, 45.0f);
+                        effect->set_window_down_chance(sixth_window, 0xFF);
+                        effect->set_window_knockback(seventh_window, 50.0f, 40.0f);
+                        effect->set_window_down_chance(seventh_window, 0xFF);
+                        effect->set_window_knockback(last_window, 10.0f, 10.0f);
+                        effect->set_window_down_chance(last_window, 0xFF);
+                        ability_effect.pool = 2;
+                        ability_effect.slot = effect_slot;
+                        ability_effect.serial = manager->get_serial((s32)2, effect_slot);
                     }
                 }
             }
 
             if (has_failed)
             {
-                if (effect != 0)
-                {
-                    effect->func_slot08(1);
-                }
+                delete effect;
 
                 effect = 0;
-                func_00121FE0(0);
+                FlushCache(0);
             }
         }
 
-        self->unk2ec0 = effect;
+        ability_effect.object = (BattleEffect*)effect;
         break;
     case 1:
-        if (get_motion_marker((BattlePartSet*)self->unk1f0, (float*)&marker))
+        if (get_motion_marker(&part_set, (float*)&marker))
         {
-            set_motion_repeat((BattlePartSet*)self->unk1f0, (u8)1);
-            self->unk2f40 = 30.0f;
-            self->unk2f44 = 0.08726646f;
-            self->unk570++;
-            func_004CCBE0(&self->unk90, &run_direction);
+            set_motion_repeat(&part_set, (u8)1);
+            unk2f40 = 30.0f;
+            unk2f44 = 0.08726646f;
+            action_step++;
+            ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction((FieldVec4A*)&run_direction);
             vu0_scale_xyz(&movement, &run_direction, 30.0f);
-            knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&movement, 0, 1);
-            self->unk2f30 = self->unk60;
+            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&movement, 0, 1);
+            previous_run_position = position;
         }
 
         break;
     case 2:
-        float speed = self->unk2f40;
-        speed += 0.5f * D_1B6688;
+        float speed = unk2f40;
+        speed += 0.5f * g_frame_ticks;
         speed = ee_min(speed, 40.0f);
-        self->unk2f40 = speed;
-        float turn_rate = self->unk2f44;
-        turn_rate += 0.004363323f * D_1B6688;
+        unk2f40 = speed;
+        float turn_rate = unk2f44;
+        turn_rate += 0.004363323f * g_frame_ticks;
         turn_rate = ee_min(turn_rate, 0.43633232f);
-        self->unk2f44 = turn_rate;
-        func_004CCBE0(&self->unk90, &direction);
-        turn_direction_by_yaw_pitch(&self->unk60, (void*)((s32)self->unkb88 + 0x60), (Battle3AE190Object*)&direction, turn_rate, 0.0f);
+        unk2f44 = turn_rate;
+        ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
+        turn_direction_by_yaw_pitch(&position, (void*)((s32)target + 0x60), (FieldVec4A*)&direction, turn_rate, 0.0f);
         clear_vector((LibVector4*)&angles);
-        func_004CEE30(&angles, &direction, 0.0f);
-        func_004CE4C0(&self->unk90, &angles);
+        lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
+        lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&angles);
         vu0_scale_xyz(&run_movement, &direction, speed);
-        knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&run_movement, 0, 1);
-        func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->unkf0), (Battle3BCBE0Object3*)&self->unk60, 2, self->unk520);
-        Battle2D0EB0Object2* run_effect = self->unk2ec0;
-        bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), (s32)self->unk2ec6, (s32)self->unk2ec4, self->unk2ec8);
+        knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&run_movement, 0, 1);
+        func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)&position, 2, radius);
+        BattleUraoukaSakkouEffect* run_effect = (BattleUraoukaSakkouEffect*)ability_effect.object;
+        bool is_loaded = ability_effect.is_registered();
 
         if (!is_loaded)
         {
-            self->unk2ec0 = 0;
+            ability_effect.object = 0;
             run_effect = 0;
         }
 
         bool has_run_ended = 0;
-        front_position = self->unk60;
+        front_position = position;
         search_center = front_position;
         front_position.x += 100.0f * direction.x;
         front_position.z += 100.0f * direction.z;
         bool has_found_actor = 0;
 
-        if (battle_actor_is_down((BattleActor*)self->unkb88) || is_out_of_battle((const BattleObjectB84*)self->unkb88))
+        if (((BattleActor*)target)->is_down() || is_out_of_battle((const BattleObjectB84*)target))
         {
             has_run_ended = 1;
         }
         else
         {
-            Battle2D0EB0Object5* characters = (Battle2D0EB0Object5*)g_battle->app->characters;
-            s32 side = battle_get_side((BattleActor*)self->unkb88, self) & 0xFF;
+            BattleCharacterManager* characters = (BattleCharacterManager*)g_battle->app->characters;
+            s32 side = battle_get_side((BattleActor*)target, this) & 0xFF;
             s32 index = 0;
 
             while (index < 0xB)
             {
-                void* actor = (void*)characters->unk78[index];
+                void* actor = (void*)(int)characters->actors[index];
 
-                if (actor != 0 && (side & 0xFF) == (battle_get_side((BattleActor*)actor, self) & 0xFF) && !battle_actor_is_down((BattleActor*)actor) &&
+                if (actor != 0 && (side & 0xFF) == (battle_get_side((BattleActor*)actor, this) & 0xFF) && !((BattleActor*)actor)->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)actor) && is_actor_in_range(&search_center, (BattleActor*)actor, 200.0f) != 0)
                 {
                     if (run_effect != 0)
                     {
-                        run_effect->unk334 = (s32)actor;
+                        run_effect->target = actor;
                     }
 
-                    self->unk571 = 1;
-                    self->unk2ecc = (BattleActor*)actor;
-                    battle_actor_turn_to_actor((BattleActor*)self, (BattleActor*)actor, (float)0.05f);
-                    self->unk2f48 = 3.0f;
+                    action_counter2 = 1;
+                    strike_target = (BattleActor*)actor;
+                    turn_to_actor((BattleActor*)actor, (float)0.05f);
+                    unk2f48 = 3.0f;
                     has_found_actor = has_run_ended = 1;
                     break;
                 }
@@ -664,8 +404,8 @@ void update_uraouka_sakkou_skill(Battle2D0EB0Object7* self)
 
             if (!has_found_actor)
             {
-                previous_position = self->unk2f30;
-                self->unk2f30 = front_position;
+                previous_position = previous_run_position;
+                previous_run_position = front_position;
 
                 if (vector_distance(&previous_position, &front_position) < 15.0f)
                 {
@@ -677,51 +417,45 @@ void update_uraouka_sakkou_skill(Battle2D0EB0Object7* self)
         if (has_run_ended)
         {
             clear_vector((LibVector4*)&no_movement);
-            knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&no_movement, 0, 1);
-            skip_motion_movement((BattlePartSet*)self->unk1f0);
-            set_motion_repeat((BattlePartSet*)self->unk1f0, (u8)0);
+            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&no_movement, 0, 1);
+            skip_motion_movement(&part_set);
+            set_motion_repeat(&part_set, (u8)0);
 
             if (has_found_actor)
             {
-                battle_set_part_frame((BattlePartSet*)self->unk1f0, (float)61.0f);
+                battle_set_part_frame(&part_set, (float)61.0f);
 
                 if (run_effect != 0)
                 {
-                    start_effect_sequencer((BattleGeneralAttack*)run_effect, run_effect->unk604, (s32)0);
-                    set_motion_repeat((BattlePartSet*)run_effect->unk1f0, (u8)0);
-                    battle_set_part_frame((BattlePartSet*)run_effect->unk1f0, (float)61.0f);
-                    run_effect->unk350 = 15.0f;
-                    run_effect->unk36f = 2;
+                    ((BattleGeneralAttack*)run_effect)->start_effect_sequencer(run_effect->strike_sequence, (s32)0);
+                    set_motion_repeat(&run_effect->part_set, (u8)0);
+                    battle_set_part_frame(&run_effect->part_set, (float)61.0f);
+                    run_effect->hit_interval = 15.0f;
+                    run_effect->third_step = 2;
                 }
             }
             else
             {
-                battle_actor_set_state((Battle2A0720Object4*)self, 0);
-                self->unkcd1 = 0;
-                BattleSequencer* stopped_sequencer = self->unkbb8;
-
-                if (stopped_sequencer != 0)
-                {
-                    schedule_sequencer_release(g_battle->app->sequencers, stopped_sequencer, 3);
-                    self->unkbb8 = 0;
-                }
+                battle_actor_set_state((Battle2A0720Object4*)this, 0);
+                ability_active = 0;
+                release_sequencer(3);
 
                 if (run_effect != 0)
                 {
-                    run_effect->unk3a9 = 1;
-                    run_effect->unk360 = 0x3D124925;
-                    self->unk2ec0 = 0;
+                    run_effect->is_fading = 1;
+                    run_effect->fade_rate = 0.035714287f;
+                    ability_effect.object = 0;
                 }
             }
 
-            BattleSequencer* looping_sequencer = self->unkbb8;
+            BattleSequencer* looping_sequencer = sequencer;
 
             if (looping_sequencer != 0)
             {
-                looping_sequencer->signal7 = 1;
+                looping_sequencer->signals[7] = 1;
             }
 
-            self->unk570++;
+            action_step++;
             return;
         }
 
@@ -734,28 +468,22 @@ void update_uraouka_sakkou_skill(Battle2D0EB0Object7* self)
         Battle2D0EB0Object6* strike_entry = &D_3E0420[strike];
         float limit = strike_entry->unk00;
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < limit))
+        if (!(battle_get_part_frame(&part_set) < limit))
         {
-            battle_actor_turn_to_actor((BattleActor*)self, self->unk2ecc, strike_entry->unk08);
-            self->unk2f48 = strike_entry->unk04;
-            self->unk570++;
-            self->unk571 = strike + 1;
+            turn_to_actor((BattleActor*)strike_target, strike_entry->unk08);
+            unk2f48 = strike_entry->unk04;
+            action_step++;
+            action_counter2 = strike + 1;
             return;
         }
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (battle_part_is_finished(&part_set))
         {
-            self->unkcd1 = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            BattleSequencer* last_sequencer = self->unkbb8;
-
-            if (last_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                self->unkbb8 = 0;
-            }
+            ability_active = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
+            release_sequencer(3);
         }
 
         break;

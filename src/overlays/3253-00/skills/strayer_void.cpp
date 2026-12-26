@@ -21,7 +21,7 @@
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/fate_enchant_weapon.h"
 #include "overlays/3253-00/skills/fayt.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
@@ -42,8 +42,6 @@ void BattleStrayerVoidEffect::on_model_created()
 
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
-float func_004E8EE0(void* object0, const void* object1);
-
 /**
  * @brief Update the field of strikes.
  *
@@ -59,9 +57,9 @@ void BattleStrayerVoidEffect::update()
     FieldVec4A hit_point;
     FieldVec4A offset;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
-        func_003C38B0((Battle3C83D0Object6*)this);
+        BattleGeneralAttack::update();
         s32 i = 0;
 
         while (i < 2)
@@ -70,7 +68,7 @@ void BattleStrayerVoidEffect::update()
 
             if (aura != 0)
             {
-                float scroll_time = scroll_times[i] + D_1B66B4;
+                float scroll_time = scroll_times[i] + g_frame_ticks;
                 float phase = scroll_time * D_1B6100[i];
 
                 if (!(phase <= 1.0f))
@@ -100,7 +98,7 @@ void BattleStrayerVoidEffect::update()
         if (node != 0)
         {
             func_004CDA40(&angles, spin_rotation);
-            float angle = angles.y + 0.12566371f * D_1B66B4;
+            float angle = angles.y + 0.12566371f * g_frame_ticks;
             angles.y = angle;
 
             if (!(angle < 6.2831855f))
@@ -108,16 +106,16 @@ void BattleStrayerVoidEffect::update()
                 angles.y = angle - 6.2831855f;
             }
 
-            func_004E8EE0(spin_rotation, &angles);
+            lib_quaternion_from_euler((FieldVec4B*)spin_rotation, (const float*)&angles);
         }
 
-        switch (unk36f)
+        switch (third_step)
         {
         case 0:
             if (get_motion_marker(&part_set, (float*)&marker))
             {
                 set_motion_repeat(&part_set, 1);
-                unk36f++;
+                third_step++;
                 return;
             }
 
@@ -136,7 +134,7 @@ void BattleStrayerVoidEffect::update()
                 {
                     BattleActor* target = characters->actors[j];
 
-                    if (target != 0 && side == get_actor_side(target) && !battle_actor_is_down(target) && !is_out_of_battle((const BattleObjectB84*)target) &&
+                    if (target != 0 && side == get_actor_side(target) && !target->is_down() && !is_out_of_battle((const BattleObjectB84*)target) &&
                         is_actor_in_range(&position, target, 1000.0f))
                     {
                         if (*hit_timer <= 0.0f && (resident_next_random_word() & 0xFF) <= 0x19)
@@ -148,21 +146,21 @@ void BattleStrayerVoidEffect::update()
                             hit_point.y -= 0.3f * height;
                             vu0_subtract_xyz(&offset, &hit_origin, &hit_point);
                             offset.y = 0.0f;
-                            func_004EA000(&offset);
+                            lib_normalize_vector3((float*)&offset);
                             float reach = target->radius;
                             float distance = 1.15f;
                             distance *= reach;
                             hit_point.x += offset.x * distance;
                             hit_point.z += offset.z * distance;
-                            ((BattleActor*)unk338)->unk543_bits.overrides_silent_hit = 1;
-                            ((BattleActor*)unk338)->unk543_bits.silent_hit = 1;
-                            battle_apply_attack_hit((BattleActor*)unk338, target, &hit_point, attack_kind, attack_index, &hit_origin, 0x1A, 0, 0);
-                            ((BattleActor*)unk338)->unk543_bits.overrides_silent_hit = 0;
+                            ((BattleActor*)attacker)->overrides_silent_hit = 1;
+                            ((BattleActor*)attacker)->silent_hit = 1;
+                            battle_apply_attack_hit((BattleActor*)attacker, target, &hit_point, attack_kind, attack_index, &hit_origin, 0x1A, 0, 0);
+                            ((BattleActor*)attacker)->overrides_silent_hit = 0;
                         }
 
-                        if (!get_actor_disable_flags(target))
+                        if (!target->get_actor_disable_flags())
                         {
-                            func_002AFE70(target);
+                            target->func_002AFE70();
                         }
                     }
 
@@ -173,7 +171,7 @@ void BattleStrayerVoidEffect::update()
 
             if (is_ending)
             {
-                unk36f++;
+                third_step++;
             }
 
             break;
@@ -181,48 +179,35 @@ void BattleStrayerVoidEffect::update()
     }
 }
 
-void set_model_render_mode(Battle270480Object4* self, u8 value);
-
 /**
  * @brief Stop the ability, fade its effect out and make Fayt visible again.
- * @param self Fayt.
  */
-void stop_strayer_void(BattleFaytActor* self)
+void BattleFaytActor::stop_strayer_void()
 {
-    self->ability_active = 0;
-    BattleSequencer* sequencer = self->sequencer;
+    ability_active = 0;
+    BattleSequencer* sequencer = this->sequencer;
 
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 0x3);
-        self->sequencer = 0;
-    }
+    release_sequencer(0x3);
 
     if (g_battle->status->phase <= 5)
     {
-        self->ability_effect.release(0.035714287f);
+        ability_effect.release(0.035714287f);
     }
     else
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 
-    set_model_render_mode((Battle270480Object4*)self, 0);
-    FieldVec4A color = self->scale;
+    set_model_render_mode(0);
+    FieldVec4A color = scale;
     color.w = 1.0f;
-    battle_effect_body_set_color((Battle270810Object6*)self, &color);
+    battle_effect_body_set_color((Battle270810Object6*)this, &color);
 }
 
-class Battle2B2050Object;
 class BattleActor;
 struct BattleIndexedData;
 
-struct BattlePartSet;
-class BattlePlayerActor;
-
-struct Battle270480Object4;
 class Battle2B6A60Object3;
-struct Battle2B6A60Object6;
 class Battle2B6A60Object7;
 
 float func_004E7600(void* object0, void* object1);
@@ -350,7 +335,7 @@ class Battle2B6A60Object8
         float unk758;
         u8 unk75c[0x2D0];
         u8 unka30[344];
-        Battle2B6A60Object6* unkb88;
+        BattleActor* unkb88;
         u8 unkb8c[0x2C];
         BattleSequencer* unkbb8;
         u8 unkbbc[0x125];
@@ -427,7 +412,7 @@ class Battle2B6A60Object3
         u8 unk298[0x10];
         s32 unk2a8;
         u8 unk2ac[0x88];
-        Battle2B6A60Object6* unk334;
+        BattleActor* unk334;
         Battle2B6A60Object8* unk338;
         s32 unk33c;
         u8 unk340[0x10];
@@ -448,16 +433,6 @@ class Battle2B6A60Object3
         u8 unk610[0x4];
         s8 unk614;
         u8 unk609_old[0x17];
-};
-
-struct Battle2B6A60Object6
-{
-    u8 unk00[0x60];
-    u8 unk60[48];
-    u8 unk90[508];
-    Battle2B2050Object* unk28c;
-    u8 unk290[0x290];
-    float unk520;
 };
 
 class Battle2B6A60Object7
@@ -530,16 +505,6 @@ static inline float attack_range(const Battle2B6A60Object8* actor)
 }
 
 /**
- * @brief Get the radius of an actor's body.
- * @param actor Actor to read.
- * @return Radius.
- */
-static inline float body_radius(const Battle2B6A60Object6* actor)
-{
-    return actor->unk520;
-}
-
-/**
  * @brief Store which attack an effect belongs to.
  * @param effect Effect to change.
  * @param kind Kind of the attack.
@@ -556,9 +521,8 @@ static inline void set_origin(Battle2B6A60Object3* effect, s32 kind, s32 index)
  *
  * The first part can be kept up with the button and fury. Then Fayt fades away, appears again beside his target and strikes once more.
  *
- * @param self Fayt.
  */
-void update_strayer_void_skill(BattleFaytActor* self)
+void BattleFaytActor::update_strayer_void_skill()
 {
     s32 marker;
     FieldVec4A position;
@@ -573,26 +537,22 @@ void update_strayer_void_skill(BattleFaytActor* self)
     FieldVec4A effect_position;
     FieldVec4A color2;
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        end_enchant_weapon(self);
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        self->action_step++;
-        self->unk2ee8 = 0;
-        BattleIndexedData* record = &self->ability_data[find_ability_slot(self, self->ability)];
-        BattleSequencer* sequencer = self->sequencer;
+        end_enchant_weapon();
+        ability_active = 1;
+        set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step++;
+        unk2ee8 = 0;
+        BattleIndexedData* record = &ability_data[find_ability_slot(this->ability)];
+        BattleSequencer* sequencer = this->sequencer;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            self->sequencer = 0;
-        }
+        release_sequencer(3);
 
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(record, 7));
+        this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(record, 7));
 
-        if (self->sequencer == 0)
+        if (this->sequencer == 0)
         {
             battle_show_debug_text(new (65, D_3E23C0) BattleDebugText, D_3E23D0);
         }
@@ -601,18 +561,15 @@ void update_strayer_void_skill(BattleFaytActor* self)
 
         if (effect != 0)
         {
-            effect->target = self->target;
-            effect->unk338 = self;
-            static_cast<BattleEffectOwner&>(*effect).link_owner();
-            s32 ability = self->ability;
-            effect->attack_kind = 2;
-            effect->attack_index = ability;
-            position = self->position;
+            effect->set_actors(target, this);
+            s32 ability = this->ability;
+            effect->set_attack(2, ability);
+            position = this->position;
             effect->position = position;
-            rotation = self->rotation;
+            rotation = this->rotation;
             effect->rotation = rotation;
             effect->emitter_count = 0xD;
-            BattleIndexedData* record2 = &self->ability_data[find_ability_slot(self, self->ability)];
+            BattleIndexedData* record2 = &ability_data[find_ability_slot(this->ability)];
             s32 source = battle_get_indexed_entry(record2, 3);
             s32 copy = battle_copy_aligned(source, battle_get_indexed_entry(record2, 4) - source);
             bool has_failed = 1;
@@ -621,20 +578,20 @@ void update_strayer_void_skill(BattleFaytActor* self)
             {
                 if (effect->load((void*)battle_get_indexed_entry(record2, 2), battle_get_indexed_entry(record2, 4), copy, 1) & 0xFF)
                 {
-                    void* manager = g_battle->app->effects;
-                    s32 slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 2);
+                    BattleEffectManager* manager = g_battle->app->effects;
+                    s32 slot = manager->add(effect, 1, 2);
 
                     if (slot >= 0)
                     {
                         effect->hit_mode = 2;
                         effect->hit_interval = 20.0f;
-                        effect->unk290 = 2;
-                        effect->unk294 = slot;
+                        effect->pool = 2;
+                        effect->slot = slot;
                         has_failed = 0;
-                        self->unk2ee8 = 1;
-                        self->ability_effect.pool = 2;
-                        self->ability_effect.slot = slot;
-                        self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
+                        unk2ee8 = 1;
+                        ability_effect.pool = 2;
+                        ability_effect.slot = slot;
+                        ability_effect.serial = manager->get_serial(2, slot);
                     }
                 }
             }
@@ -647,7 +604,7 @@ void update_strayer_void_skill(BattleFaytActor* self)
             }
         }
 
-        self->ability_effect.object = (BattleGeneralAttack*)effect;
+        ability_effect.object = effect;
 
         if (effect == 0)
         {
@@ -656,31 +613,31 @@ void update_strayer_void_skill(BattleFaytActor* self)
 
         break;
     case 1:
-        if (get_motion_marker(&self->part_set, (float*)&marker))
+        if (get_motion_marker(&part_set, (float*)&marker))
         {
-            self->action_step++;
-            set_motion_repeat(&self->part_set, (u8)1);
-            self->strayer_void_timer = 0.0f;
+            action_step++;
+            set_motion_repeat(&part_set, (u8)1);
+            strayer_void_timer = 0.0f;
         }
 
         break;
     case 2:
-        if (self->action_counter2 == 0 && check_chain_input(self, 0x1A, 0, -100) != 0)
+        if (action_counter2 == 0 && check_chain_input(0x1A, 0, -100) != 0)
         {
-            self->action_counter2 = 1;
+            action_counter2 = 1;
         }
 
         bool has_ended = 0;
-        float timer = self->strayer_void_timer + D_1B66B4;
-        self->strayer_void_timer = timer;
+        float timer = strayer_void_timer + g_frame_ticks;
+        strayer_void_timer = timer;
 
         if (!(timer < 4.0f))
         {
-            self->strayer_void_timer = 0.0f;
+            strayer_void_timer = 0.0f;
 
-            if (self->action_counter2 != 0 && pay_skill_step_fury(self, 0x1A, 0, 1) != 0)
+            if (action_counter2 != 0 && pay_skill_step_fury(0x1A, 0, 1) != 0)
             {
-                self->action_counter2 = 0;
+                action_counter2 = 0;
             }
             else
             {
@@ -690,15 +647,14 @@ void update_strayer_void_skill(BattleFaytActor* self)
 
         if (g_battle->status->phase <= 5 && has_ended)
         {
-            set_motion_repeat(&self->part_set, (u8)0);
-            set_motion_hold(&self->part_set, (u8)1);
-            battle_set_part_frame(&self->part_set, (float)128.0f);
-            BattleStrayerVoidEffect* effect2 = (BattleStrayerVoidEffect*)self->ability_effect.object;
+            set_motion_repeat(&part_set, (u8)0);
+            set_motion_hold(&part_set, (u8)1);
+            battle_set_part_frame(&part_set, (float)128.0f);
+            BattleStrayerVoidEffect* effect2 = (BattleStrayerVoidEffect*)ability_effect.object;
 
             if (effect2 != 0)
             {
-                bool alive = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->ability_effect.pool, self->ability_effect.slot,
-                                                     self->ability_effect.serial);
+                bool alive = ability_effect.is_registered();
 
                 if (alive)
                 {
@@ -708,22 +664,22 @@ void update_strayer_void_skill(BattleFaytActor* self)
                 }
                 else
                 {
-                    self->ability_effect.object = 0;
+                    ability_effect.object = 0;
                 }
             }
 
-            self->action_step++;
-            BattleSequencer* last_sequencer = self->sequencer;
+            action_step++;
+            BattleSequencer* last_sequencer = this->sequencer;
 
             if (last_sequencer != 0)
             {
-                last_sequencer->signal7 = 1;
-                BattleSequencer* sequencer3 = self->sequencer;
+                last_sequencer->signals[7] = 1;
+                BattleSequencer* sequencer3 = this->sequencer;
 
                 if (sequencer3 != 0)
                 {
-                    schedule_sequencer_release(g_battle->app->sequencers, sequencer3, 20);
-                    self->sequencer = 0;
+                    g_battle->app->sequencers->schedule_release(sequencer3, 20);
+                    this->sequencer = 0;
                     return;
                 }
             }
@@ -731,29 +687,28 @@ void update_strayer_void_skill(BattleFaytActor* self)
 
         break;
     case 3:
-        float frame = battle_get_part_frame(&self->part_set);
+        float frame = battle_get_part_frame(&part_set);
 
         if (!(frame < 146.0f))
         {
-            set_model_render_mode((Battle270480Object4*)self, 2);
-            color = self->scale;
+            set_model_render_mode(2);
+            color = scale;
             float frames_left = 151.0f - frame;
             frames_left = ee_max(frames_left, 0.0f);
             color.w = 0.2f * frames_left;
-            battle_effect_body_set_color((Battle270810Object6*)self, &color);
+            battle_effect_body_set_color((Battle270810Object6*)this, &color);
         }
 
-        if (is_motion_held(&self->part_set) != 0)
+        if (is_motion_held(&part_set) != 0)
         {
-            battle_set_part_frame(&self->part_set, (float)154.0f);
-            set_motion_hold(&self->part_set, (u8)0);
-            resume_motion(&self->part_set);
-            BattleStrayerVoidEffect* effect3 = (BattleStrayerVoidEffect*)self->ability_effect.object;
+            battle_set_part_frame(&part_set, (float)154.0f);
+            set_motion_hold(&part_set, (u8)0);
+            resume_motion(&part_set);
+            BattleStrayerVoidEffect* effect3 = (BattleStrayerVoidEffect*)ability_effect.object;
 
             if (effect3 != 0)
             {
-                bool alive = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->ability_effect.pool, self->ability_effect.slot,
-                                                     self->ability_effect.serial);
+                bool alive = ability_effect.is_registered();
 
                 if (alive)
                 {
@@ -763,37 +718,37 @@ void update_strayer_void_skill(BattleFaytActor* self)
                     set_motion_hold(&effect3->part_set, (u8)0);
                     resume_motion(&effect3->part_set);
                     effect3->hit_interval = 100.0f;
-                    add_attack_window((Battle3C8390Object2*)effect3, 4, (float)170.0f, (float)184.0f);
+                    effect3->add_window(4, (float)170.0f, (float)184.0f);
                 }
 
-                self->ability_effect.object = 0;
+                ability_effect.object = 0;
             }
 
-            self->action_step++;
-            self->strayer_void_timer = 0.0f;
-            float saved_reach = self->max_reach;
+            action_step++;
+            strayer_void_timer = 0.0f;
+            float saved_reach = max_reach;
 
-            if (self->unk2ee8 != 0)
+            if (unk2ee8 != 0)
             {
-                self->max_reach = 300.0f;
+                max_reach = 300.0f;
             }
             else
             {
-                self->max_reach = 150.0f;
+                max_reach = 150.0f;
             }
 
-            u8 has_place = find_reachable_place(self, &place, 1);
-            self->max_reach = saved_reach;
+            u8 has_place = find_reachable_place(&place, 1);
+            max_reach = saved_reach;
 
             if (has_place)
             {
-                skip_motion_movement(&self->part_set);
-                vu0_difference_xyz_vf1(&direction, &place, &self->target->position);
+                skip_motion_movement(&part_set);
+                vu0_difference_xyz_vf1(&direction, &place, &target->position);
                 clear_vector((LibVector4*)&angles);
                 func_004E9850(&angles, &direction, 0.0f);
-                func_004E8EE0(&new_rotation, &angles);
-                self->position = place;
-                self->rotation = new_rotation;
+                lib_quaternion_from_euler((FieldVec4B*)&new_rotation, (const float*)&angles);
+                this->position = place;
+                this->rotation = new_rotation;
 
                 if (effect3 != 0)
                 {
@@ -801,11 +756,11 @@ void update_strayer_void_skill(BattleFaytActor* self)
                     effect3->rotation = new_rotation;
                 }
 
-                LibTransform* transform = (LibTransform*)self->sound_emitter;
+                LibTransform* transform = sound_emitter;
                 transform->set_translation_vector((LibVector4*)&place);
                 transform->update_transform_matrix();
                 mark_transpose_current(transform);
-                BattleIndexedData* record3 = &self->ability_data[find_ability_slot(self, self->ability)];
+                BattleIndexedData* record3 = &ability_data[find_ability_slot(this->ability)];
                 BattleEffect* warp = new (262, D_3E23C0) BattleEffect;
 
                 if (warp != 0)
@@ -813,25 +768,23 @@ void update_strayer_void_skill(BattleFaytActor* self)
                     effect_position = place;
                     effect_position.y -= 150.0f;
                     warp->position = effect_position;
-                    warp->target = self;
-                    warp->unk338 = self;
-                    static_cast<BattleEffectOwner&>(*warp).link_owner();
+                    warp->set_actors(this, this);
                     warp->has_filters = 1;
                     bool has_failed = 1;
 
                     if (warp->load((void*)battle_get_indexed_entry(record3, 0), battle_get_indexed_entry(record3, 1), 0, 0) & 0xFF)
                     {
-                        s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, warp, 1, 2);
+                        s32 slot = g_battle->app->effects->add(warp, 1, 2);
 
                         if (slot >= 0)
                         {
                             warp->ends_itself = 1;
                             warp->waits_for_particles = 1;
-                            warp->unk298 = 3;
-                            warp->unk29c = 0;
-                            warp->unk290 = 2;
+                            warp->end_mode = 3;
+                            warp->end_limit = 0;
+                            warp->pool = 2;
                             has_failed = 0;
-                            warp->unk294 = slot;
+                            warp->slot = slot;
                         }
                     }
 
@@ -848,9 +801,9 @@ void update_strayer_void_skill(BattleFaytActor* self)
                     battle_show_debug_text(new (293, D_3E23C0) BattleDebugText, D_3E2410);
                 }
 
-                self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(record3, 8));
+                this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(record3, 8));
 
-                if (self->sequencer == 0)
+                if (this->sequencer == 0)
                 {
                     battle_show_debug_text(new (298, D_3E23C0) BattleDebugText, D_3E2430);
                 }
@@ -859,38 +812,32 @@ void update_strayer_void_skill(BattleFaytActor* self)
 
         break;
     case 4:
-        float timer2 = self->strayer_void_timer + D_1B66B4;
-        self->strayer_void_timer = timer2;
+        float timer2 = strayer_void_timer + g_frame_ticks;
+        strayer_void_timer = timer2;
 
         if (!(timer2 < 5.0f))
         {
-            set_model_render_mode((Battle270480Object4*)self, 0);
+            set_model_render_mode(0);
             timer2 = 5.0f;
-            self->action_step++;
+            action_step++;
         }
 
         float height = 0.2f * timer2;
-        color2 = self->scale;
+        color2 = scale;
         color2.w = height;
-        battle_effect_body_set_color((Battle270810Object6*)self, &color2);
+        battle_effect_body_set_color((Battle270810Object6*)this, &color2);
         break;
     default:
-        if (self->unk2ee8 == 0)
+        if (unk2ee8 == 0)
         {
-            update_player_action(self);
+            update_player_action();
         }
 
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            BattleSequencer* sequencer4 = self->sequencer;
-
-            if (sequencer4 != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer4, 3);
-                self->sequencer = 0;
-            }
+            ability_active = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
+            release_sequencer(3);
         }
 
         break;

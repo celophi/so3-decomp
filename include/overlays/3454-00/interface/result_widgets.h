@@ -4,7 +4,7 @@
 #include "types.h"
 
 struct Battle22F9C0Object;
-struct Battle230080Object;
+class BattleResultFrame;
 struct Battle230080Object2;
 struct Battle230080Object3;
 
@@ -29,6 +29,6 @@ bool init_bonus_label(Battle22F9C0Object* self, float x, float y, s32 depth, s32
  * @param y Vertical position.
  * @return Nonzero on success, 0 without memory.
  */
-s32 init_growing_quad(Battle230080Object* self, Battle230080Object2* corners, Battle230080Object3* colors, s32 starts_hidden, float x, float y);
+s32 init_growing_quad(BattleResultFrame* self, Battle230080Object2* corners, Battle230080Object3* colors, s32 starts_hidden, float x, float y);
 
 #endif

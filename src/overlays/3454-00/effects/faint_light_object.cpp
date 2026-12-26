@@ -2,30 +2,19 @@
 #include "overlays/3454-00/outside_functions.h"
 
 struct Battle3AA8D0Object;
-class Battle3AAD70Object;
-class Battle3AADD0Object;
-class Battle3AADD0Object3;
-
-struct Battle3AA650Object
-{
-    u8 unk00[0x34];
-    u32 unk34;
-    u32 unk38;
-};
 
 /**
  * @brief Get one channel of the first or second color of a faint light.
- * @param self Light to work on.
  * @param channel Color and channel to read, one bit each.
  * @return Value of the channel.
  */
-u8 get_faint_light_channel(Battle3AA650Object* self, u8 channel)
+u8 BattleFaintLightModelEntry::get_faint_light_channel(u8 channel)
 {
     u8 result = 0;
 
     if (channel & 1)
     {
-        u32 color = self->unk34;
+        u32 color = center_color;
 
         if (channel & 0x10)
         {
@@ -46,7 +35,7 @@ u8 get_faint_light_channel(Battle3AA650Object* self, u8 channel)
     }
     else if (channel & 2)
     {
-        u32 color = self->unk38;
+        u32 color = edge_color;
 
         if (channel & 0x10)
         {
@@ -69,28 +58,18 @@ u8 get_faint_light_channel(Battle3AA650Object* self, u8 channel)
     return result;
 }
 
-struct Battle3AA760Object
-{
-    u8 unk00[0x34];
-    s32 unk34;
-    s32 unk38;
-    u8 unk3c[0x1];
-    s8 unk3d;
-};
-
 /**
  * @brief Replace the chosen channels in one or both colors of a faint light.
- * @param self Light to work on.
  * @param color New color.
  * @param channels Which colors and which channels to replace, one bit each.
  */
-void set_faint_light_channels(Battle3AA760Object* self, s32 color, u8 channels)
+void BattleFaintLightModelEntry::set_faint_light_channels(s32 color, u8 channels)
 {
     s32 mask = channels;
 
     if (mask & 1)
     {
-        s32 first_color = self->unk34;
+        s32 first_color = center_color;
 
         if (mask & 0x10)
         {
@@ -112,12 +91,12 @@ void set_faint_light_channels(Battle3AA760Object* self, s32 color, u8 channels)
             first_color = (first_color & 0xFFFFFF) | (color & 0xFF000000);
         }
 
-        self->unk34 = first_color;
+        center_color = first_color;
     }
 
     if (mask & 2)
     {
-        s32 second_color = self->unk38;
+        s32 second_color = edge_color;
 
         if (mask & 0x10)
         {
@@ -139,10 +118,10 @@ void set_faint_light_channels(Battle3AA760Object* self, s32 color, u8 channels)
             second_color = (second_color & 0xFFFFFF) | (color & 0xFF000000);
         }
 
-        self->unk38 = second_color;
+        edge_color = second_color;
     }
 
-    self->unk3d = 1;
+    has_new_color = 1;
 }
 
 /**
@@ -231,7 +210,7 @@ u32 get_faint_light_color(u8* light, u8 channel)
 
     if (item != 0)
     {
-        return get_faint_light_channel((Battle3AA650Object*)item, channel);
+        return ((BattleFaintLightModelEntry*)item)->get_faint_light_channel(channel);
     }
 
     return 0;
@@ -249,7 +228,7 @@ void set_faint_light_color(u8* light, s32 color, u8 channels)
 
     if (item != 0)
     {
-        set_faint_light_channels((Battle3AA760Object*)item, color, channels);
+        ((BattleFaintLightModelEntry*)item)->set_faint_light_channels(color, channels);
     }
 }
 
@@ -276,7 +255,7 @@ void BattleFaintLightModel::update()
 
     if ((*(u16*)(object + 0x6A) & 1) == 0)
     {
-        func_0039B180((Battle39B180Object2*)object);
+        BattleBufferedModel::update();
     }
 }
 
@@ -445,7 +424,7 @@ public:
     s32 unk958;
 };
 
-s32 BattleFaintLightModel::owner_slot08()
+bool BattleFaintLightModel::owner_slot08()
 {
     Battle3AAA40Object* self = (Battle3AAA40Object*)this;
     u8 state;
@@ -478,8 +457,8 @@ s32 BattleFaintLightModel::owner_slot08()
 
     ((LibModelEntry*)self->unk920)->attach((class LibModel*)self, g_update_list);
     void* value920 = self->unk920;
-    set_faint_light_channels((Battle3AA760Object*)value920, self->unk954, 0xF1);
-    set_faint_light_channels((Battle3AA760Object*)value920, self->unk958, 0xF2);
+    ((BattleFaintLightModelEntry*)value920)->set_faint_light_channels(self->unk954, 0xF1);
+    ((BattleFaintLightModelEntry*)value920)->set_faint_light_channels(self->unk958, 0xF2);
     self->unk949 = 1;
     self->unk6a |= 0x380;
     return 1;

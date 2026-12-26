@@ -6,8 +6,7 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 
 class BattleBreathObject;
-struct Battle350760Object4;
-
+class BattleTarantulaActor;
 /** Battle object with vtable D_162EE0 in main data. */
 class BattleTarantulaActor : public BattleEnemyActor
 {
@@ -26,17 +25,16 @@ public:
 
     virtual void update_special_attack_1();
 
+    /**
+     * @brief Shoot one shot out of the tarantula, turned by an angle from where it faces, with a tail line.
+     * @param angle Angle to turn by.
+     * @param unused Unused.
+     */
+    void shoot_tarantula_thread(float angle, s16 unused);
+
     BattleBreathObject* breath;
     s32 variant;
     u8 unk2f98[0x8];
 };
-
-/**
- * @brief Shoot one shot out of the tarantula, turned by an angle from where it faces, with a tail line.
- * @param self Enemy that acts.
- * @param angle Angle to turn by.
- * @param unused Unused.
- */
-void shoot_tarantula_thread(Battle350760Object4* self, float angle, s16 unused);
 
 #endif

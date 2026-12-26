@@ -28,6 +28,16 @@ public:
 
     virtual void update_skill_3();
 
+    /**
+     * @brief Handle a state change: let the effect or the attack of the old action fade.
+     * @param new_state State it enters.
+     * @param previous_state State it leaves.
+     */
+    void handle_machine03_state_change(s32 new_state, u8 previous_state);
+
+    /** @brief Shoot one bullet from the muzzle. */
+    void shoot_machine03_bullet();
+
     BattleObjectRef<BattleEffect> effect;
     BattleObjectRef<BattleGeneralAttack> attack;
 };
@@ -38,11 +48,5 @@ public:
  * @param joint Joint of the machine.
  */
 void create_machine03_shock_wave(Battle3580E0Object3* self, s32 joint);
-
-/**
- * @brief Shoot one bullet from the muzzle.
- * @param self Enemy that acts.
- */
-void shoot_machine03_bullet(BattleMachine03Actor* self);
 
 #endif

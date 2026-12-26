@@ -1310,7 +1310,7 @@ void* create_party_actor(void* self, s32 character_id)
     {
     case 1:
     {
-        void* memory = (void*)func_00100AC0(0x2F50, 0);
+        void* memory = operator new(0x2F50, 0);
 
         if (memory != 0)
         {
@@ -1322,7 +1322,7 @@ void* create_party_actor(void* self, s32 character_id)
     }
     case 2:
     {
-        void* memory = (void*)func_00100AC0(0x2F10, 0);
+        void* memory = operator new(0x2F10, 0);
 
         if (memory != 0)
         {
@@ -1334,7 +1334,7 @@ void* create_party_actor(void* self, s32 character_id)
     }
     case 3:
     {
-        void* memory = (void*)func_00100AC0(0x2F90, 0);
+        void* memory = operator new(0x2F90, 0);
 
         if (memory != 0)
         {
@@ -1346,7 +1346,7 @@ void* create_party_actor(void* self, s32 character_id)
     }
     case 4:
     {
-        void* memory = (void*)func_00100AC0(0x2F10, 0);
+        void* memory = operator new(0x2F10, 0);
 
         if (memory != 0)
         {
@@ -1358,7 +1358,7 @@ void* create_party_actor(void* self, s32 character_id)
     }
     case 5:
     {
-        void* memory = (void*)func_00100AC0(0x2F60, 0);
+        void* memory = operator new(0x2F60, 0);
 
         if (memory != 0)
         {
@@ -1370,7 +1370,7 @@ void* create_party_actor(void* self, s32 character_id)
     }
     case 6:
     {
-        void* memory = (void*)func_00100AC0(0x2F40, 0);
+        void* memory = operator new(0x2F40, 0);
 
         if (memory != 0)
         {
@@ -1382,7 +1382,7 @@ void* create_party_actor(void* self, s32 character_id)
     }
     case 7:
     {
-        void* memory = (void*)func_00100AC0(0x2FF0, 0);
+        void* memory = operator new(0x2FF0, 0);
 
         if (memory != 0)
         {
@@ -1394,7 +1394,7 @@ void* create_party_actor(void* self, s32 character_id)
     }
     case 8:
     {
-        void* memory = (void*)func_00100AC0(0x2F30, 0);
+        void* memory = operator new(0x2F30, 0);
 
         if (memory != 0)
         {
@@ -1406,7 +1406,7 @@ void* create_party_actor(void* self, s32 character_id)
     }
     case 9:
     {
-        void* memory = (void*)func_00100AC0(0x2F70, 0);
+        void* memory = operator new(0x2F70, 0);
 
         if (memory != 0)
         {
@@ -1418,7 +1418,7 @@ void* create_party_actor(void* self, s32 character_id)
     }
     case 10:
     {
-        void* memory = (void*)func_00100AC0(0x2F10, 0);
+        void* memory = operator new(0x2F10, 0);
 
         if (memory != 0)
         {

@@ -281,7 +281,7 @@ lib_text_measure_bounds__FP13LibTextWidget = 0x004C69B0; // type:func absolute:T
 
 lib_list_indicator_init = 0x0041A930; // type:func absolute:True allow_duplicated:True
 lib_object_detach_owner = 0x004D65C0; // type:func absolute:True
-lib_text_init_resource_rectangle__FP13LibTextWidgetiiUcffff = 0x004C7FE0; // type:func absolute:True allow_duplicated:True
+lib_text_init_resource_rectangle__FP13LibTextWidgetffffiiUc = 0x004C7FE0; // type:func absolute:True allow_duplicated:True
 lib_release_resource_slot__FPvi = 0x00465430; // type:func absolute:True
 lib_multiline_text_init_resource_rectangle = 0x00461720; // type:func absolute:True
 lib_numeric_widget_init_rectangle = 0x00464D90; // type:func absolute:True

@@ -8,11 +8,7 @@
 class BattleActor;
 
 struct Battle2601B0Object;
-struct Battle2601B0Object3;
-struct Battle260420Object2;
 struct Battle260420Object3;
-struct Battle260870Object;
-
 extern u32 D_1B6058[2];
 extern s16 D_1B6060[4];
 
@@ -50,15 +46,6 @@ struct Battle25F980Object
     float unk118;
     u8 unk11c[0x4];
     float unk120;
-};
-
-struct Battle25F980Texture
-{
-    u8 unk00[0x54];
-    u16 unk56;
-    u16 unk58;
-    u8 unk5a[0x2C];
-    BattleData_68_8c* unk8c;
 };
 
 struct Battle25F980Vertex
@@ -124,12 +111,12 @@ void draw_technique_name(Battle25F980Object* self)
     buffer->unk08 = buffer->unk00 + 0x40;
     buffer->unk0c = buffer->unk08;
     buffer->unk15 = 1;
-    func_001225D0(buffer, g_normal_blend_alpha[0]);
-    u16 page = ((Battle25F980Texture*)g_battle->status)->unk56;
-    u16 block = ((Battle25F980Texture*)g_battle->status)->unk58;
+    resident_packet_set_alpha_2((ResidentPacket*)buffer, g_normal_blend_alpha[0]);
+    u16 page = ((BattleStatus*)g_battle->status)->image_address;
+    u16 block = ((BattleStatus*)g_battle->status)->palette_address;
     load_battle_palette(reinterpret_cast<ResidentPacket*>(buffer), block);
-    func_001222F0(buffer, (s64)page | 0x626C20000LL | (s64)block << 37);
-    Battle25F980Packet* packet = (Battle25F980Packet*)func_001231C0(buffer, 9);
+    resident_packet_set_tex0_2((ResidentPacket*)buffer, (s64)page | 0x626C20000LL | (s64)block << 37);
+    Battle25F980Packet* packet = (Battle25F980Packet*)resident_packet_reserve((ResidentPacket*)buffer, 9);
     scale_x = self->unka8;
     scale_y = self->unkac;
     alpha = self->unkb8;
@@ -197,22 +184,10 @@ void draw_technique_name(Battle25F980Object* self)
     s32 right = x + image_width;
     s32 bottom = y + image_height;
     packet->unkf8 = (s64)(right << 4) | (s64)(bottom << 4) << 16 | (s64)0xFFF3E3 << 32;
-    func_00123130(buffer, packet->unk100);
+    resident_packet_align_cursor((ResidentPacket*)buffer, packet->unk100);
     self->unkbc[self->unkbf] = 1;
 }
 #pragma pop
-
-struct Battle2601B0Object3
-{
-    u8 unk00[0x108];
-    BattleActor* unk108;
-    Battle2601B0Object* unk10c;
-    s32 unk110;
-    s32 unk114;
-    float unk118;
-    u8 unk11c[0x4];
-    float unk120;
-};
 
 struct Battle2601B0Object
 {
@@ -235,11 +210,11 @@ struct Battle2601B0Object
  * @param self Technique name panel.
  * @return Nonzero on success.
  */
-s32 set_up_technique_name(Battle2601B0Object3* self)
+s32 set_up_technique_name(BattleTechniqueName* self)
 {
     s32 texts;
     s32 name_id;
-    Battle2601B0Object* label = self->unk10c;
+    Battle2601B0Object* label = (Battle2601B0Object*)self->label;
 
     if (self->unk108 == 0)
     {
@@ -293,12 +268,12 @@ s32 set_up_technique_name(Battle2601B0Object3* self)
 
     if (extent != 0)
     {
-        self->unk118 = extent->width;
+        self->text_width = extent->width;
     }
 
-    self->unk120 = 0;
+    self->slide_offset = 0;
 
-    label->unk1c = self->unk120 - 0.5f * self->unk118;
+    label->unk1c = self->slide_offset - 0.5f * self->text_width;
     label->unk20 = -192.0f;
     label->unk40 = 1;
     label->unk2c = 0;
@@ -355,14 +330,6 @@ void show_technique_name(Battle2603B0Object* self, void* actor, s32 number, s32 
     }
 }
 
-struct Battle260420Object
-{
-    u8 unk00[0x58];
-    float unk58;
-    u8 unk5c[0xC];
-    Battle260420Object2* unk68;
-};
-
 class Battle260420Object4
 {
 public:
@@ -389,13 +356,6 @@ public:
     u8 unk129;
 };
 
-struct Battle260420Object2
-{
-    u8 unk00[0x1];
-    u8 unk01;
-    u8 unk02;
-};
-
 struct Battle260420Object3
 {
     u8 unk00[0x1C];
@@ -412,25 +372,25 @@ struct Battle260420Object3
 void BattleTechniqueName::update()
 {
     Battle260420Object4* self = (Battle260420Object4*)this;
-    float ticks = ((Battle260420Object*)g_battle)->unk58;
+    float ticks = ((BattleState*)g_battle)->frame_ticks;
     s32 whole_ticks = ticks;
 
-    if (self->unk129 != 0 || ((Battle260420Object*)g_battle)->unk68->unk01 >= 7)
+    if (self->unk129 != 0 || ((BattleState*)g_battle)->status->phase >= 7)
     {
         self->unkbe = 0;
-        func_004D7EB0(self);
+        resident_thread_wakeup(self);
         self->func_slot10();
         return;
     }
 
-    if (!(((Battle260420Object*)g_battle)->unk68->unk02 & 0x29))
+    if (!(((BattleState*)g_battle)->status->pause_flags & 0x29))
     {
         switch (self->unke0)
         {
         case 0:
             break;
         case 1:
-            if (set_up_technique_name((Battle2601B0Object3*)self) != 0)
+            if (set_up_technique_name((BattleTechniqueName*)self) != 0)
             {
                 self->unk120 = -128.0f;
                 self->unk124 = 26.0f;
@@ -572,26 +532,11 @@ BattleTechniqueName::~BattleTechniqueName()
     }
 }
 
-struct Battle260870Object
-{
-    s32 unk00;
-    u8 unk04[0x3C];
-    s8 unk40;
-    s8 unk41;
-    u8 unk42[0x42];
-    s32 unk84;
-    s32 unk88;
-    s32 unk8c;
-    u8 unk90[0x88];
-};
-
-s32 func_00100E70(u32 size, s32 line, const char* file);
-
 /** @brief Construct the panel and create its text label. */
 BattleTechniqueName::BattleTechniqueName()
 {
     type_id = 0x400D;
-    create_screen_packets(this, 0x40);
+    create_screen_packets(0x40);
     opacity = 0.0f;
     step = 0;
     unke1 = 0;
@@ -599,24 +544,24 @@ BattleTechniqueName::BattleTechniqueName()
     unke3 = 0;
     init_shaded_quad_tag(&unke8);
     init_sprite_tag(&unkf8);
-    Battle260870Object* new_label = (Battle260870Object*)new (68, D_3E1288) LibTextWidget;
+    LibTextWidget* new_label = new (68, D_3E1288) LibTextWidget;
 
     if (new_label != 0)
     {
-        func_00498670(new_label, 0.0f, -292.0f, 0.0f, 0.0f, g_battle->status->technique_names, 1, 1);
-        new_label->unk88 = 0x3F6AAAAB;
-        new_label->unk84 = 0x3F6AAAAB;
-        new_label->unk40 = 1;
-        new_label->unk8c = 0xBF800000;
-        new_label->unk40 = 1;
-        new_label->unk41 = 0;
-        func_00496760(g_battle->app->back_layer, new_label);
+        lib_text_init_resource_rectangle(new_label, 0.0f, -292.0f, 0.0f, 0.0f, g_battle->status->technique_names, 1, 1);
+        new_label->draw_scale_y = 0.9166667f;
+        new_label->draw_scale = 0.9166667f;
+        new_label->needs_redraw = 1;
+        new_label->unk88 = -1.0f;
+        new_label->needs_redraw = 1;
+        new_label->enabled = 0;
+        lib_container_attach_widget(g_battle->app->layers[LAYER_BACK], new_label);
     }
 
     text_width = 0;
     shown_time = 0;
     slide_offset = 0;
-    label = (LibListObject*)new_label;
+    label = new_label;
     closes_after_name = 0;
     is_finished = 0;
 }

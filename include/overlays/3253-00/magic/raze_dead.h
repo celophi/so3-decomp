@@ -21,6 +21,4 @@ public:
     virtual void update();
 };
 
-void create_raze_dead_effect(BattleMagicScript* self);
-
 #endif

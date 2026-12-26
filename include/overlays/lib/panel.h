@@ -100,7 +100,7 @@ public:
 #ifndef SO3_FIELD_1070
         type_id = 0x6FF1;
 #endif
-        lib_container_init(this, 5, x, y, 0, z, 0);
+        lib_container_init(this, x, y, 5, 0, z, 0);
     }
 
     /**
@@ -115,7 +115,7 @@ public:
 #ifndef SO3_FIELD_1070
         type_id = 0x6FF1;
 #endif
-        lib_container_init(this, code, x, y, 0, z, 0);
+        lib_container_init(this, x, y, code, 0, z, 0);
     }
 
     /**
@@ -132,7 +132,7 @@ public:
 #ifndef SO3_FIELD_1070
         type_id = 0x6FF1;
 #endif
-        lib_container_init(this, code, x, y, first, z, second);
+        lib_container_init(this, x, y, code, first, z, second);
     }
 
     /** @brief Destroy the container. */

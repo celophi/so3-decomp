@@ -46,8 +46,6 @@ struct Battle1FAC70Owner
     u8 unk114;
 };
 
-s32 func_0013CA60(void* object0);
-
 /**
  * @brief Put an alpha value into a colour.
  * @param alpha Alpha.
@@ -156,7 +154,7 @@ void draw_versus_timer(Battle1FAC70Owner* self)
 
             if (self->unk114 == 0)
             {
-                func_00112400(D_1B65F8, 0xE, 0, 0, 0x7F, 0x40, 0x2AF8);
+                resident_sound_play(g_sound, 0xE, 0, 0, 0x7F, 0x40, 0x2AF8);
                 self->unk114 = 1;
             }
         }
@@ -199,7 +197,7 @@ void draw_versus_timer(Battle1FAC70Owner* self)
                 sprintf(text, (const char*)D_3DF648, (s32)(time / 60.0f));
             }
 
-            s32 count = func_0013CA60(text);
+            s32 count = strlen(text);
 
             for (s32 j = 0; j < count; j++)
             {
@@ -308,7 +306,7 @@ void BattleVersusTimer::update()
 
             break;
         default:
-            unkbe = 0;
+            is_packet_ready = 0;
             lib_object_detach_owner(this);
             destroy();
             return;
@@ -318,11 +316,11 @@ void BattleVersusTimer::update()
     if (!(opacity <= 0.0f))
     {
         draw_versus_timer((Battle1FAC70Owner*)this);
-        unkbe = 1;
+        is_packet_ready = 1;
         return;
     }
 
-    unkbe = 0;
+    is_packet_ready = 0;
 }
 
 struct Battle1FBBC0Object
@@ -341,6 +339,39 @@ struct Battle1FBBC0Object2
 };
 
 /**
+ * @brief Allocate the timer's two draw packets.
+ * @param self Versus timer.
+ * @return Whether there was enough memory.
+ */
+inline bool allocate_timer_packets(BattleVersusTimer* self)
+{
+    Battle1FBBC0Object* slot = (Battle1FBBC0Object*)self->packets;
+
+    for (s32 index = 0; index < 2; index++, slot++)
+    {
+        Battle1FBBC0Object2* packet = (Battle1FBBC0Object2*)operator new(0x1C, 0);
+
+        if ((bool)(packet != 0))
+        {
+            packet->unk18 = (s32)D_15BC90;
+            packet->unk04 = 0;
+            packet->unk15 = 0;
+            resident_packet_allocate((ResidentPacket*)packet, 0x7C);
+        }
+
+        slot->unk00 = packet;
+
+        if (slot->unk00 == 0)
+        {
+            return false;
+        }
+    }
+
+    FlushCache(0);
+    return true;
+}
+
+/**
  * @brief Create the packets and place the timer outside of the screen.
  * @param self Versus timer.
  * @return One, or zero when a packet could not be allocated.
@@ -349,90 +380,32 @@ struct Battle1FBBC0Object2
 #pragma push
 #pragma opt_loop_invariants off
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-s32 set_up_versus_timer(BattleVersusTimer* self)
+s32 BattleVersusTimer::set_up_versus_timer()
 {
-    Battle1FBBC0Object* slot;
-    s32 index;
-    bool created;
-    index = 0;
-    slot = (Battle1FBBC0Object*)self->packets;
-loop_1:
-    Battle1FBBC0Object2* packet = (Battle1FBBC0Object2*)operator new(0x1C, 0);
-
-    if ((bool)(packet != 0))
-    {
-        packet->unk18 = (s32)D_15BC90;
-        packet->unk04 = 0;
-        packet->unk15 = 0;
-        resident_packet_allocate((ResidentPacket*)packet, 0x7C);
-    }
-
-    slot->unk00 = packet;
-
-    if (slot->unk00 == 0)
-    {
-        created = 0;
-    }
-    else
-    {
-        index++;
-        slot++;
-
-        if (index >= 2)
-        {
-            FlushCache(0);
-            created = 1;
-        }
-        else
-        {
-            goto loop_1;
-        }
-    }
-
-    if (!created)
+    if (!allocate_timer_packets(this))
     {
         return 0;
     }
 
-    self->unkbe = 1;
-    init_shaded_quad_tag((GsGifTag*)self->shaded_quad_tag);
-    init_sprite_tag((GsGifTag*)self->sprite_tag);
-    self->x = 290.0f;
-    self->y = 105.0f;
-    self->slide_x = 159.0f;
+    is_packet_ready = 1;
+    init_shaded_quad_tag((GsGifTag*)shaded_quad_tag);
+    init_sprite_tag((GsGifTag*)sprite_tag);
+    x = 290.0f;
+    y = 105.0f;
+    slide_x = 159.0f;
     return 1;
 }
 #pragma pop
 
-struct Battle1FBCC0Object
-{
-    s32 unk00;
-    u8 unk04[0x61];
-    s8 unk65;
-    u8 unk66[0x6];
-    s16 unk6c;
-    u8 unk6e[0x4A];
-    s32 unkb8;
-    u8 unkbc[0x14];
-    s32 unkd0;
-    u8 unkd4[0xC];
-    s8 unke0;
-    s8 unke1;
-    s8 unke2;
-    s8 unke3;
-    u8 unke4[0x30];
-    s8 unk114;
-};
-
 /** @brief Start hidden. */
 BattleVersusTimer::BattleVersusTimer() : BattleScreenCallbackPass(1)
 {
-    Battle1FBCC0Object* self = (Battle1FBCC0Object*)this;
+    BattleVersusTimer* self = this;
     type_id = 0x4017;
-    self->unke0 = 0;
+    self->step = 0;
     self->unke1 = 0;
     self->unke2 = 0;
     self->unke3 = 0;
-    self->unkb8 = 0;
-    self->unk114 = 0;
+    self->opacity = 0.0f;
+    self->has_ticked = 0;
 }

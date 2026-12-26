@@ -1701,7 +1701,7 @@ void FieldActionPrompt::create_widgets()
 
             if (item_labels[0])
             {
-                if (lib_text_init_resource_rectangle(item_labels[0], text_slot, 0x20, 0, 12.0f + position->x, 8.0f + position->y, 352.0f, 48.0f))
+                if (lib_text_init_resource_rectangle(item_labels[0], 12.0f + position->x, 8.0f + position->y, 352.0f, 48.0f, text_slot, 0x20, 0))
                 {
                     LibDrawWidget* widget = item_labels[0];
                     widget->draw_scale = 0.6f;
@@ -1746,7 +1746,7 @@ void FieldActionPrompt::create_widgets()
 
             if (item_labels[1])
             {
-                if (lib_text_init_resource_rectangle(item_labels[1], text_slot, 0x21, 0, 12.0f + position->x, 8.0f + position->y, 352.0f, 48.0f))
+                if (lib_text_init_resource_rectangle(item_labels[1], 12.0f + position->x, 8.0f + position->y, 352.0f, 48.0f, text_slot, 0x21, 0))
                 {
                     LibDrawWidget* widget = item_labels[1];
                     widget->draw_scale = 0.9f;
@@ -1786,7 +1786,7 @@ void FieldActionPrompt::create_widgets()
 
         if (item_labels[0])
         {
-            if (lib_text_init_resource_rectangle(item_labels[0], text_slot, 0x22, 0, 20.0f + position->x, 8.0f + position->y, 352.0f, 48.0f))
+            if (lib_text_init_resource_rectangle(item_labels[0], 20.0f + position->x, 8.0f + position->y, 352.0f, 48.0f, text_slot, 0x22, 0))
             {
                 LibDrawWidget* widget = item_labels[0];
                 widget->draw_scale = 0.55f;
@@ -1880,7 +1880,7 @@ FieldActionPrompt::FieldActionPrompt()
         text_slot = lib_load_resource_slot(g_field_runtime, (void*)RESIDENT_ALIGN_RESOURCE(data));
         title_text = new (94, D_334B10) LibTextWidget;
 
-        if (title_text && lib_text_init_resource_rectangle(title_text, text_slot, 1, 0, 16.0f, 56.0f, 352.0f, 48.0f))
+        if (title_text && lib_text_init_resource_rectangle(title_text, 16.0f, 56.0f, 352.0f, 48.0f, text_slot, 1, 0))
         {
             lib_container_attach_widget(container, title_text);
             create_widgets();

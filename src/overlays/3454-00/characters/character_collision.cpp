@@ -1,4 +1,5 @@
 #include "overlays/3454-00/characters/character_collision.h"
+#include "overlays/3454-00/battle_data.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -12,7 +13,7 @@
 /** @brief Advance the motion and place the model of the body. */
 void BattleActorBody::update()
 {
-    ((BattleEffectBody*)((Battle2AE610Object3*)this))->BattleEffectBody::update();
+    ((BattleEffectBody*)this)->BattleEffectBody::update();
 }
 #pragma pop
 
@@ -23,6 +24,20 @@ void BattleActorBody::release_effects()
 
 #include "overlays/lib/shape.h"
 #include "overlays/lib/vector_inlines.h"
+
+class Battle26FE50Object;
+
+/** Box with the sphere around it and its half size. */
+struct BattleBoxBounds
+{
+    void set_box(const FieldVec4A* min, const FieldVec4A* max);
+
+    FieldVec4B min;
+    FieldVec4B max;
+    FieldVec4B sphere;
+    FieldVec4B half_size;
+};
+
 /** Spheres of one body part. */
 struct Battle26FB60Object
 {
@@ -32,21 +47,13 @@ struct Battle26FB60Object
     u8 unk74[0xC];
 };
 
-/** Built-in collision shape: header, one descriptor and its sphere records. */
-struct Battle26FB60Object2
-{
-    FieldShapeAttributes unk00;
-    FieldShapeDescriptor unk30;
-    FieldShapeRecord unk50[3];
-};
-
 struct Battle26FB60Object7
 {
     u8 unk00[0x58];
     LibTransformOwner* unk58;
     u8 unk5c[0x264];
-    Battle26FB60Object2 unk2c0;
-    Battle26FB60Object2 unk370;
+    BattleBodyShape unk2c0;
+    BattleBodyShape unk370;
     Battle26FB60Object unk420[2];
 };
 
@@ -127,15 +134,15 @@ void build_body_shapes(Battle26FB60Object7* self)
     {
         if (i == 0)
         {
-            attributes = &self->unk2c0.unk00;
-            records = self->unk2c0.unk50;
-            shape = &self->unk2c0.unk30;
+            attributes = &self->unk2c0.data;
+            records = self->unk2c0.records;
+            shape = &self->unk2c0.descriptor;
         }
         else
         {
-            attributes = &self->unk370.unk00;
-            records = self->unk370.unk50;
-            shape = &self->unk370.unk30;
+            attributes = &self->unk370.data;
+            records = self->unk370.records;
+            shape = &self->unk370.descriptor;
         }
 
         Battle26FB60Object* part = &self->unk420[i];
@@ -283,11 +290,11 @@ void set_up_body_shapes(Battle26FE50Object2* self, void* shape_data, s32 buffer)
             self->unk3a4 = self->unk58;
         }
 
-        s32 bounds = self->unk290->unk00;
+        FieldVec4A* bounds = (FieldVec4A*)self->unk290->unk00;
 
         for (s32 i = 0; i < 2; i++)
         {
-            func_0026FF90((void*)(s32)&self->unk420[i], (void*)(bounds + 0x10), (void*)(bounds + 0x20));
+            ((BattleBoxBounds*)&self->unk420[i])->set_box(&bounds[1], &bounds[2]);
             set_body_spheres(&self->unk420[i], self, i);
         }
 
@@ -297,21 +304,8 @@ void set_up_body_shapes(Battle26FE50Object2* self, void* shape_data, s32 buffer)
 
 struct Battle250170Object;
 class Battle2700B0Object;
-class Battle2703A0Object;
-
 extern u8 D_15F5C0[];
 extern u8 D_15F9B0[];
-
-/** Box with the sphere around it and its half size. */
-struct BattleBoxBounds
-{
-    void set_box(const FieldVec4A* min, const FieldVec4A* max);
-
-    FieldVec4B min;
-    FieldVec4B max;
-    FieldVec4B sphere;
-    FieldVec4B half_size;
-};
 
 /**
  * @brief Set a box's sphere: the scaled sum of its corners, with the length of the scaled half diagonal as w.
@@ -429,7 +423,7 @@ void* destroy_actor_body(Battle2700B0Object2* self, s16 should_free)
             if (self != 0)
             {
                 self->unk00 = (s32)D_15F5F0;
-                release_battle_model((BattleModelObject*)self);
+                ((BattleModelObject*)self)->release_battle_model();
 
                 if (self != 0)
                 {

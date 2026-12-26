@@ -3,6 +3,7 @@
 
 #include "main/resident_data.h"
 #include "main/sound.h"
+#include "overlays/lib/emission.h"
 
 /**
  * @brief Find a slot of an object's sound list for a new sound; a slot whose sound has ended is emptied first.
@@ -64,55 +65,55 @@ template <class List> static inline bool has_playing_sound(List* const& sounds, 
 }
 
 /**
- * @brief Clear the byte at 0x3EC of every part an object is made of.
- * @param list The parts, or null.
- * @param part_count Number of parts.
+ * @brief Stop every emitter of an effect from emitting. Particles that are alive stay.
+ * @param list The emitters, or null.
+ * @param emitter_count Number of emitters.
  */
-template <class List> static inline void reset_parts(List* const& list, const u8& part_count)
+static inline void stop_emitters(LibParticleEmitter** const& list, const u8& emitter_count)
 {
     s32 count;
-    List* parts;
+    LibParticleEmitter** emitters;
     s32 i;
-    parts = list;
+    emitters = list;
 
-    if (parts != 0)
+    if (emitters != 0)
     {
-        count = part_count;
+        count = emitter_count;
 
         for (i = 0; i < count; i++)
         {
-            if (parts->unk00[i] != 0)
+            if (emitters[i] != 0)
             {
-                parts->unk00[i]->unk3ec = 0;
+                emitters[i]->emission_rate = 0.0f;
             }
         }
     }
 }
 
 /**
- * @brief Clear the byte at 0x3EC of every part of a list, walking the list with a pointer.
- * @param list The parts, or null.
- * @param part_count Number of parts.
+ * @brief Stop every emitter of an effect from emitting, walking the list with a pointer.
+ * @param list The emitters, or null.
+ * @param emitter_count Number of emitters.
  */
-template <class List> static inline void reset_each_part(List* const& list, const u8& part_count)
+static inline void stop_each_emitter(LibParticleEmitter** const& list, const u8& emitter_count)
 {
     s32 count;
-    List* parts;
+    LibParticleEmitter** emitter;
     s32 i;
-    parts = list;
+    emitter = list;
 
-    if (parts != 0)
+    if (emitter != 0)
     {
-        count = part_count;
+        count = emitter_count;
 
         for (i = 0; i < count; i++)
         {
-            if (parts->unk00[0] != 0)
+            if (*emitter != 0)
             {
-                parts->unk00[0]->unk3ec = 0;
+                (*emitter)->emission_rate = 0.0f;
             }
 
-            parts = (List*)((u8*)parts + 4);
+            emitter++;
         }
     }
 }

@@ -24,6 +24,12 @@ public:
 
     virtual void update_special_attack_1();
 
+    /**
+     * @brief Run the current attack: create it with the files of the light or the heavy attack.
+     * @param unused Not used.
+     */
+    void update_lenneth_attack(s32 unused);
+
     BattleObjectRef<BattleGeneralAttack> attack;
 };
 

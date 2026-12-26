@@ -1,63 +1,43 @@
 #include "overlays/3253-00/interface/battle_interface_input.h"
-
-struct Battle220A60Object;
+#include "overlays/1067-00/field_runtime.h"
 
 extern const char D_3E0B70[];
 
-struct Battle220790Object4
-{
-    s16 unk00;
-    u8 unk02[0xC2];
-};
-
-struct Battle220790Object5
-{
-    u8 unk00[0x20];
-    u8 unk20[0xF4];
-};
-
-struct Battle220790Object2
-{
-    u8 unk00[0xA7E8];
-    Battle220790Object4 unka7e8[10];
-    Battle220790Object5 unkaf90[10];
-};
-
 /**
- * @brief Find the equipment values of a character: first among the ten party records, then among the ten records of
- *        the field values.
- * @param battle Battle state, not used.
+ * @brief Find the name of a character: first among the ten party records, then among the ten records of the field
+ *        values.
  * @param character_id Character to look for.
- * @return Values inside the character's equipment record, or 0 when there is no such character.
+ * @return Name inside the character's equipment record, or null after an error message when there is no such
+ *         character.
  */
-void* func_002276E0(void* battle, s32 character_id)
+char* BattleCharacterNames::get_character_name(s32 character_id)
 {
-    BattleState* root = g_battle;
-    Battle220790Object5* party_equipment = (Battle220790Object5*)root->party_equipment;
-    Battle220790Object4* party_records = (Battle220790Object4*)root->party_records;
+    BattleState* battle = g_battle;
+    LibCharacterEquipment* equipment = battle->party_equipment;
+    LibCharacterRecord* records = battle->party_records;
 
     for (s32 i = 0; i < 10; i++)
     {
-        if (character_id == party_records[i].unk00)
+        if (character_id == records[i].character_id)
         {
-            party_equipment += i;
-            return party_equipment->unk20;
+            equipment += i;
+            return equipment->character_name;
         }
     }
 
-    s32 j;
-    Battle220790Object5* field_equipment;
-    Battle220790Object4* field_records;
-    Battle220790Object2* field_values = root->field_values;
-    field_records = field_values->unka7e8;
-    field_equipment = field_values->unkaf90;
+    s32 i;
+    LibCharacterEquipment* reserve_equipment;
+    LibCharacterRecord* reserve_records;
+    FieldRuntimeValues* field_values = battle->field_values;
+    reserve_records = field_values->reserve_records;
+    reserve_equipment = field_values->reserve_equipment;
 
-    for (j = 0; j < 10; j++)
+    for (i = 0; i < 10; i++)
     {
-        if (character_id == field_records[j].unk00)
+        if (character_id == reserve_records[i].character_id)
         {
-            field_equipment += j;
-            return field_equipment->unk20;
+            reserve_equipment += i;
+            return reserve_equipment->character_name;
         }
     }
 
@@ -107,7 +87,7 @@ s32 is_off_screen(BattleState* battle, const FieldVec4A* position)
     float y = battle->viewport_height;
     vu0_set_vf20_vf21_vf22_vf23_vf30(near_width, x, height, y, 2048.0f);
     vu0_div_q_vf20x_vf21x();
-    vu0_load_matrix(battle->app->screen_matrix);
+    vu0_load_matrix(&battle->app->screen_matrix);
     vu0_load_position_vf5(position);
     vu0_link_wait_q();
     vu0_addq_x_vf31_vf0_q();
@@ -126,72 +106,36 @@ s32 is_off_screen(BattleState* battle, const FieldVec4A* position)
     return 0;
 }
 
-struct Battle220A60Object2
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    BattleData_18* unk18;
-    s32 unk1c;
-    s32 unk20;
-    s32 unk24;
-    s32 unk28;
-    u8 unk2c[0x14];
-    float unk40;
-    u8 unk44[4];
-    u8 unk48[4];
-    float unk4c;
-    float unk50;
-};
-
-struct Battle220A60Object
-{
-    u8 unk00[0x3C6C];
-    s16 unk3c6c;
-    s16 unk3c6e;
-};
-
-s32 memset_guess(void* object0, s32 value1, s32 value2);
-
 /**
- * @brief Fill the shared battle state: controllers, the viewport of the display, and the system settings and party
+ * @brief Fill the shared battle state: the pads, the viewport of the display, and the system settings and party
  *        records of the resident data.
- * @param self Battle state.
- * @param app Battle application, which holds the controllers and the display.
+ * @param app Battle app, which holds the pads and the display.
  */
-void init_battle_data(Battle220A60Object2* self, BattleData_18* app)
+void BattleState::init(BattleApp* app)
 {
-    memset_guess(self, 0, 120);
-    self->unk18 = app;
-    self->unk00 = app->pads;
-    Battle220A60Object* display = (Battle220A60Object*)self->unk18->display;
-    self->unk40 = 1.3333334f * (1.0714285f * display->unk3c6e) / display->unk3c6c;
-    self->unk1c = 0x800 - display->unk3c6c / 2;
-    self->unk20 = 0x800 - display->unk3c6e / 2;
-    self->unk24 = 0x800 + display->unk3c6c / 2;
-    self->unk28 = 0x800 + display->unk3c6e / 2;
-    ((LibDisplay*)display)->get_area_scale((float*)self->unk44, (float*)self->unk48);
-    self->unk4c = self->unk24 - self->unk1c;
-    self->unk50 = self->unk28 - self->unk20;
-    s32 entries = (s32)resident_get_entry_table(resident_get_system());
-    self->unk04 = resident_find_entry((void*)entries, 1);
-    self->unk08 = resident_find_entry((void*)entries, 2);
-    self->unk0c = resident_find_entry((void*)entries, 3);
-    self->unk10 = resident_find_entry((void*)entries, 7);
-    self->unk14 = resident_find_entry((void*)entries, 4);
+    memset(this, 0, sizeof(*this));
+    this->app = app;
+    pads = app->pads;
+    LibDisplay* display = this->app->display;
+    aspect_ratio = 1.3333334f * (1.0714285f * display->display_area.height) / display->display_area.width;
+    viewport_left = 0x800 - display->display_area.width / 2;
+    viewport_top = 0x800 - display->display_area.height / 2;
+    viewport_right = 0x800 + display->display_area.width / 2;
+    viewport_bottom = 0x800 + display->display_area.height / 2;
+    display->get_area_scale(&area_scale_x, &area_scale_y);
+    viewport_width = viewport_right - viewport_left;
+    viewport_height = viewport_bottom - viewport_top;
+    ResidentEntryTable* entries = resident_get_entry_table(resident_get_system());
+    settings = (LibSystemSettings*)resident_find_entry(entries, 1);
+    party_records = (LibCharacterRecord*)resident_find_entry(entries, 2);
+    party_equipment = (LibCharacterEquipment*)resident_find_entry(entries, 3);
+    bonus_values = (LibProtectedValues*)resident_find_entry(entries, 7);
+    field_values = (FieldRuntimeValues*)resident_find_entry(entries, 4);
 }
 
-/**
- * @brief Construct the shared battle state with the frame time of the current frame.
- * @param self Battle state.
- * @return The battle state.
- */
-void* construct_battle_data(BattleState* self)
+/** @brief Start with the frame time of the current frame. */
+BattleState::BattleState()
 {
-    self->frame_ticks = g_frame_ticks;
-    self->frame_step = g_frame_ticks;
-    return self;
+    frame_ticks = g_frame_ticks;
+    frame_step = g_frame_ticks;
 }

@@ -5,8 +5,8 @@
 #include "overlays/3454-00/battle_records.h"
 
 class BattleSetup;
-struct BattleData_18;
-struct Battle1EE5A0Actor;
+class BattleApp;
+class BattleActor;
 struct BattleIndexedData;
 struct CachedDescriptorF2520;
 struct BattleIndexedDataBlock;
@@ -101,7 +101,7 @@ void update_battle_setup(BattleSetup* self);
  * @param self Battle setup; unused.
  * @param enemy Enemy.
  */
-void scale_enemy_for_difficulty(void* self, Battle1EE5A0Actor* enemy);
+void scale_enemy_for_difficulty(void* self, BattleActor* enemy);
 
 /**
  * @brief Get the first word that belongs to an entry in the table of a file of indexed data.

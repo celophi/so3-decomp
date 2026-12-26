@@ -1,6 +1,7 @@
 #include "overlays/3454-00/effects/sphere_object.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
+#include "overlays/3454-00/effects/change_clut_object.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -58,16 +59,8 @@ void BattleSphereModelEntry::func_slot10(LibEntryOutput* output, s32 index)
     Battle39A370Object* position = (Battle39A370Object*)batch->vectors;
     Battle39A370Object2* color = (Battle39A370Object2*)batch->colors;
 
-    if (position == 0)
+    if (position != 0 || color != 0)
     {
-        if (color != 0)
-        {
-            goto block_3;
-        }
-    }
-    else
-    {
-    block_3:
         s32 count = batch->count;
         float radius = self->radius;
         s32 vertex_color = self->color;
@@ -226,7 +219,7 @@ void BattleSphereModel::update()
         }
     }
 
-    func_0039B180((Battle39B180Object2*)self);
+    BattleBufferedModel::update();
 }
 
 struct BattleIndexedData;
@@ -238,36 +231,12 @@ struct Battle39B340Object;
 
 extern u8 D_16E340[];
 
-s32 func_00100B00(u32 value0, s32 value1);
-
-struct Battle39A550Object11
-{
-    u8 unk00[0x83C];
-    u8 unk83c[232];
-    s32 unk924;
-    u8 unk928[0x10];
-    s32 unk938;
-    s32 unk93c;
-    s32 unk940;
-    u8 unk944;
-    u8 unk945;
-    u8 unk946;
-    u8 unk947;
-    u8 unk948;
-    u8 unk949[0xF];
-    float unk958;
-    s32 unk95c;
-    u8 unk960;
-    u8 unk961;
-    u8 unk962;
-};
-
 /**
  * @brief Build the triangle strips of a sphere, one for each ring from pole to pole.
  * @param self Sphere to build.
  * @return One, or zero when memory or the draw buffer ran out.
  */
-u8 build_sphere_strips(Battle39A550Object11* self)
+u8 build_sphere_strips(BattleSphereModel* self)
 {
     FieldVec4A* upper_ring;
     FieldVec4A* lower_ring;
@@ -282,14 +251,14 @@ u8 build_sphere_strips(Battle39A550Object11* self)
     FieldVec4A* equator;
     FieldVec4A* ring_points;
     u8 ring_count;
-    buffer = (LibDrawBuffer*)self->unk83c;
-    u8 side_count = self->unk960;
-    texture = (void*)self->unk924;
-    ring_count = self->unk962;
+    buffer = (LibDrawBuffer*)&self->draw_buffer;
+    u8 side_count = self->side_count;
+    texture = (void*)(s32)self->texture;
+    ring_count = self->ring_count;
     s32 bytes_per_cell = texture != 0 ? 300 : 250;
     s32 cell_count = side_count * ring_count;
 
-    if (func_00455EB0(buffer, 1, cell_count * bytes_per_cell, 2, 8) == 0)
+    if ((u8)buffer->allocate_storage(1, cell_count * bytes_per_cell, 2, 8) == 0)
     {
         return 0;
     }
@@ -303,12 +272,12 @@ u8 build_sphere_strips(Battle39A550Object11* self)
     LibDrawSettings settings;
     init_quad_settings(&settings);
 
-    if (self->unk938 != 0)
+    if (self->blend_mode != 0)
     {
         settings.prim |= 0x40;
     }
 
-    settings.blend_mode = self->unk938;
+    settings.blend_mode = self->blend_mode;
     settings.unk06 = self->unk948;
     settings.unk05 = 1;
     u8* setting_bytes = &settings.unk19;
@@ -323,14 +292,14 @@ u8 build_sphere_strips(Battle39A550Object11* self)
 
     lib_draw_buffer_apply_settings(buffer, &settings);
     s32 circle_count = side_count & 0xFF;
-    equator = (FieldVec4A*)func_00142F10(func_00100B00(circle_count * 0x10 + 0x10, 0), D_1F5DD0, 0, 0x10, circle_count);
+    equator = (FieldVec4A*)func_00142F10((s32)operator new[](circle_count * 0x10 + 0x10, 0), D_1F5DD0, 0, 0x10, circle_count);
 
     if (equator == 0)
     {
         return 0;
     }
 
-    float radius = self->unk958;
+    float radius = self->radius;
     float bottom = -radius;
     float step = 6.2831855f / side_count;
     float angle = 0.0f;
@@ -338,7 +307,7 @@ u8 build_sphere_strips(Battle39A550Object11* self)
     for (s32 i = 0; i < side_count; i++)
     {
         FieldVec4A direction;
-        func_004CC2D0(angle, &direction);
+        lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&direction);
         FieldVec4A position;
         clear_vector((LibVector4*)&position);
         position.w = 1.0f;
@@ -349,7 +318,7 @@ u8 build_sphere_strips(Battle39A550Object11* self)
     }
 
     s32 strip_count = (side_count * 2) & 0xFF;
-    ring_points = (FieldVec4A*)func_00142F10(func_00100B00(strip_count * 0x10 + 0x10, 0), D_1F5DD0, 0, 0x10, strip_count);
+    ring_points = (FieldVec4A*)func_00142F10((s32)operator new[](strip_count * 0x10 + 0x10, 0), D_1F5DD0, 0, 0x10, strip_count);
 
     if (ring_points == 0)
     {
@@ -363,19 +332,19 @@ u8 build_sphere_strips(Battle39A550Object11* self)
     FieldVec4A normal;
     clear_vector((LibVector4*)&normal);
     normal.z = 1.0f;
-    u32 first = self->unk93c;
-    u32 last = self->unk940;
+    u32 first = self->uv_start;
+    u32 last = self->uv_end;
     float ring_angle = ring_step;
     u32 texcoords[4] = {(last & 0xFFFF) | (first & 0xFFFF0000), first, last, (first & 0xFFFF) | (last & 0xFFFF0000)};
     vertex_count = (strip_count & 0xFF) + 2;
-    color = self->unk95c;
+    color = self->color;
 
     for (ring = 0; ring < ring_count; ring++)
     {
         vertex_index = 0;
         column = 0;
         FieldVec4A direction;
-        func_004CC2D0(ring_angle, &direction);
+        lib_compute_sine_cosine_pair_degree9(ring_angle, (LibVector4*)&direction);
         float width = direction.w;
         ring_angle += ring_step;
         float height = bottom * direction.z;
@@ -490,12 +459,12 @@ u8 build_sphere_strips(Battle39A550Object11* self)
 
     if (equator != 0)
     {
-        func_00100BE0((void*)((s32)equator - 0x10));
+        operator delete[]((void*)((s32)equator - 0x10));
     }
 
     if (ring_points != 0)
     {
-        func_00100BE0((void*)((s32)ring_points - 0x10));
+        operator delete[]((void*)((s32)ring_points - 0x10));
     }
 
     lib_draw_buffer_end(buffer, 1, 100.0f + radius, 0);
@@ -560,7 +529,7 @@ struct Battle39ADB0ObjectMade : Battle39ADB0ObjectInit
 };
 
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-s32 BattleSphereModel::owner_slot08()
+bool BattleSphereModel::owner_slot08()
 {
     Battle39ADB0Object2* self = (Battle39ADB0Object2*)this;
     self->unk59d_bits.bit1 = 1;
@@ -576,7 +545,7 @@ s32 BattleSphereModel::owner_slot08()
         return 0;
     }
 
-    if (!(build_sphere_strips((Battle39A550Object11*)self) & 0xFF))
+    if (!(build_sphere_strips((BattleSphereModel*)self) & 0xFF))
     {
         return 0;
     }
@@ -650,7 +619,7 @@ void set_shared_texture(Battle39B040Object2* self, s16 region, s32 texture_setti
 {
     Battle39B040Object3 file;
     Battle39B040Object4 regions;
-    self->unk924 = *(s32*)&((BattleData_18_e4_0*)*(s32*)&(g_battle->app->clut_changer)->unk00)->unk220;
+    self->unk924 = g_battle->app->effect_textures->model->texture;
     set_indexed_data((CachedDescriptorF2520*)&file, (BattleIndexedDataBlock*)g_battle->status->common_file);
     ((LibChunkData*)&regions)->func_00456D60((LibResourceChunkHeader*)battle_get_indexed_entry((BattleIndexedData*)&file, 3));
     Battle39B040Object* entry = (Battle39B040Object*)(regions.unk04 + region * 0x10);
@@ -666,150 +635,34 @@ void set_shared_texture(Battle39B040Object2* self, s16 region, s32 texture_setti
     self->unk946 = entry->unk0c;
 }
 
-struct Battle39B100Object
-{
-    u8 unk00[0x924];
-    s32 unk924;
-    u8 unk928[0x14];
-    s32 unk93c;
-    s32 unk940;
-    u8 unk944[0x2];
-    s8 unk946;
-};
-
 /**
  * @brief Set the texture of a ring or sphere effect.
- * @param self Effect that draws the texture.
  * @param texture Texture to draw.
  * @param first_texcoord Texture coordinate of the first corner.
  * @param last_texcoord Texture coordinate of the last corner.
  * @param texture_setting Setting drawn with the texture.
  */
-void set_effect_texture(Battle39B100Object* self, s32 texture, s32 first_texcoord, s32 last_texcoord, s8 texture_setting)
+void BattleBufferedModel::set_effect_texture(s32 texture, s32 first_texcoord, s32 last_texcoord, s8 texture_setting)
 {
-    self->unk924 = texture;
-    self->unk93c = first_texcoord;
-    self->unk940 = last_texcoord;
-    self->unk946 = texture_setting;
+    this->texture = (void*)texture;
+    uv_start = first_texcoord;
+    uv_end = last_texcoord;
+    unk946 = texture_setting;
 }
 
-struct Battle39B120ObjectBits59d
+bool BattleBufferedModel::owner_slot08()
 {
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 6;
-};
+    BattleBufferedModel* self = this;
+    self->sets_alpha_bit = 1;
+    self->header_dirty = 1;
 
-struct Battle39B120Object
-{
-    u8 unk00[0x590];
-    s32 unk590;
-    u8 unk594[0x9];
-    union
+    if (self->light_mask == 0)
     {
-    u8 unk59d;
-    Battle39B120ObjectBits59d unk59d_bits;
-    };
-    u8 unk59e[0x29E];
-    u8 unk83c[1];
-};
-
-s32 BattleBufferedModel::owner_slot08()
-{
-    Battle39B120Object* self = (Battle39B120Object*)this;
-    self->unk59d_bits.bit1 = 1;
-    self->unk59d_bits.bit0 = 1;
-
-    if (self->unk590 == 0)
-    {
-        self->unk590 = 4;
+        self->light_mask = 4;
     }
 
-    ((LibModelBase*)self)->set_resource((LibResourceBuffer*)self->unk83c);
+    ((LibModelBase*)self)->set_resource(&self->draw_buffer);
 }
-
-class Battle39B180Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    u8 unk04[0x55C];
-    u8 unk560[16];
-    FieldVec4A unk570;
-    u8 unk580[0x2B4];
-    u8 unk834;
-    u8 unk835[0xF3];
-    float unk928;
-    u8 unk92c[0x1D];
-    u8 unk949;
-    u8 unk94a;
-};
 
 struct Battle39B180Object
 {
@@ -819,22 +672,22 @@ struct Battle39B180Object
 /** @brief Update the model and fade it out once the battle is over, unless it is told not to fade. */
 void BattleBufferedModel::update()
 {
-    Battle39B180Object2* self = (Battle39B180Object2*)this;
+    BattleBufferedModel* self = (BattleBufferedModel*)this;
 
     if (self->unk949 != 0)
     {
         ((LibModel*)self)->LibModel::update();
     }
 
-    if (!has_missing_bits(g_battle->status->pause_flags, self->unk834) && g_battle->status->phase >= 6 && self->unk94a != 0)
+    if (!has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask) && g_battle->status->phase >= 6 && self->fades_after_battle != 0)
     {
-        self->unk928 += g_frame_ticks;
-        float alpha = ee_max(1.0f - 0.035714287f * self->unk928, 0.0f);
-        Battle39B180Object* color = (Battle39B180Object*)self->unk560;
+        self->fade_time += g_frame_ticks;
+        float alpha = ee_max(1.0f - 0.035714287f * self->fade_time, 0.0f);
+        Battle39B180Object* color = (Battle39B180Object*)&self->base_color_factor;
         FieldVec4A faded_color = color->unk00;
         faded_color.w = alpha;
-        self->unk570 = faded_color;
-        self->func_slot8C();
+        *(FieldVec4A*)&self->color_modulation = faded_color;
+        self->update_combined_color_factor();
     }
 }
 
@@ -884,7 +737,7 @@ BattleBufferedModel::BattleBufferedModel()
     bounds_radius = 500.0f;
     elapsed_time = 0;
     time_offset = 0;
-    unk938 = 2;
+    blend_mode = 2;
     unk944 = 0;
     unk945 = 0;
     unk947 = 0;

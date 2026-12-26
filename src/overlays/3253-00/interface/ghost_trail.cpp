@@ -15,7 +15,6 @@ class Battle259500Object6;
 class Battle259500Object7;
 struct Battle259840Object;
 class Battle2598D0Object;
-class Battle259990Object5;
 struct Battle259990Object6;
 class Battle259B40Object2;
 class Battle259CB0Object;
@@ -28,14 +27,6 @@ struct BattleResetFields69020;
 
 extern u8 D_15A080[];
 extern u8 D_15A0B0[];
-
-void func_00469720(void* object0, s32 value1);
-
-void func_00469780(void* object0, void* object1);
-
-void func_0046A290(s32 value0, s32 value1, s32 value2, float value3);
-
-void func_0046A4D0(void* object0, u8 value1, u8 value2);
 
 s32 func_0046A800(void* object0);
 
@@ -433,15 +424,7 @@ struct Battle259990Object6
     FieldVec4A unk330[28];
     s8 unk4f0[32];
     s32 unk510;
-    Battle259990Object5* unk514[2];
-};
-
-class Battle259990Object5
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C(s32 value0);
+    LibVectorCurveTrack* unk514[2];
 };
 
 /**
@@ -485,11 +468,11 @@ s32 construct_trail_shape(Battle259990Object6* self)
 
     for (s32 k = 0; k < 2; k++)
     {
-        Battle259990Object5* curve = (Battle259990Object5*)func_00269040(D_1B66A0);
+        LibVectorCurveTrack* curve = (LibVectorCurveTrack*)func_00269040(D_1B66A0);
 
         if (curve != 0)
         {
-            curve->func_slot0C(10);
+            curve->allocate_keys(10);
             reset_trail_state((BattleResetFields69020*)curve);
             // TODO: the unsigned address stops the loop from stepping a pointer; plain indexing does not match.
             ((Battle259990Object6*)((u32)self + k * 4))->unk514[0] = curve;
@@ -544,20 +527,6 @@ struct Battle259B40Object3
     Battle259500Object3* unk2c;
     u8 unk30[0x10];
     u8 unk40[1];
-};
-
-struct Battle259B40Object
-{
-    u8 unk00[0x54];
-    float unk54;
-
-    float get_unk54() const
-    {
-        return unk54;
-    }
-
-    u8 unk58[0x10];
-    BattleStatus* unk68;
 };
 
 class Battle259B40Object2
@@ -659,14 +628,14 @@ void update_ghost_trail(Battle259B40Object3* self)
 {
     FieldVec4A color;
 
-    float frame_step = ((Battle259B40Object*)g_battle)->get_unk54();
+    float frame_step = ((BattleState*)g_battle)->get_frame_step();
 
     if (self->unk19 == 0)
     {
         float opacity = self->unk20;
         float strength = self->unk1c;
 
-        if (((Battle259B40Object*)g_battle)->unk68->phase >= 6)
+        if (((BattleState*)g_battle)->status->phase >= 6)
         {
             opacity -= 0.07f * frame_step;
 
@@ -703,7 +672,7 @@ void update_ghost_trail(Battle259B40Object3* self)
         self->unk1c = strength;
     }
 
-    if (((Battle259B40Object*)g_battle)->unk68->pause_flags != 0)
+    if (((BattleState*)g_battle)->status->pause_flags != 0)
     {
         self->unk19 = 1;
         return;
@@ -971,8 +940,6 @@ struct Battle259E20Object12
 
 extern FieldVec4A D_51DE50;
 
-s32 func_00100E70(u32 size, s32 line, const char* file);
-
 /**
  * @brief Append a vertex to a mesh.
  * @param mesh Mesh to change.
@@ -1009,7 +976,7 @@ u8 set_up_ghost_trail(Battle259E20Object10* self, float radius)
     s32 uv_start;
     s32 uv_end;
     Battle259E20Object3* shape;
-    Battle259E20Object* new_mesh = (Battle259E20Object*)func_00100E70(0xD0, 113, D_3E1258);
+    Battle259E20Object* new_mesh = (Battle259E20Object*)operator new(0xD0, 113, D_3E1258);
 
     if (new_mesh != 0)
     {
@@ -1017,7 +984,7 @@ u8 set_up_ghost_trail(Battle259E20Object10* self, float radius)
     }
 
     self->unk24 = new_mesh;
-    Battle259E20Object2* new_model = (Battle259E20Object2*)func_00100E70(0x820, 114, D_3E1258);
+    Battle259E20Object2* new_model = (Battle259E20Object2*)operator new(0x820, 114, D_3E1258);
 
     if (new_model != 0)
     {
@@ -1025,7 +992,7 @@ u8 set_up_ghost_trail(Battle259E20Object10* self, float radius)
     }
 
     self->unk28 = new_model;
-    Battle259E20Object3* new_shape = (Battle259E20Object3*)func_00100E70(0x520, 115, D_3E1258);
+    Battle259E20Object3* new_shape = (Battle259E20Object3*)operator new(0x520, 115, D_3E1258);
 
     if (new_shape != 0)
     {
@@ -1045,9 +1012,9 @@ u8 set_up_ghost_trail(Battle259E20Object10* self, float radius)
         return 0;
     }
 
-    void* texture = (void*)get_effect_texture(g_battle->app->clut_changer);
-    func_00469640(mesh, texture);
-    func_0046A4D0(mesh, 5, 1);
+    void* texture = (void*)g_battle->app->effect_textures->get_texture();
+    lib_draw_buffer_add_texture((LibDrawBuffer*)mesh, (const LibImageResource*)texture);
+    lib_draw_buffer_begin((LibDrawBuffer*)mesh, 5, 1);
     draw_settings.unk00 = 0xC;
     draw_settings.unk03 = 0;
     draw_settings.unk02 = 0;
@@ -1075,7 +1042,7 @@ u8 set_up_ghost_trail(Battle259E20Object10* self, float radius)
         draw_settings.unk04 = 7;
     }
 
-    func_00469780(mesh, &draw_settings);
+    lib_draw_buffer_apply_settings((LibDrawBuffer*)mesh, (LibDrawSettings*)&draw_settings);
     clear_vector((LibVector4*)&origin);
     origin.w = 1.0f;
     s32 mark_index = 0;
@@ -1108,7 +1075,7 @@ u8 set_up_ghost_trail(Battle259E20Object10* self, float radius)
             next_edge_alpha = 0;
         }
 
-        func_00469720(mesh, 4);
+        lib_draw_buffer_begin_primitive((LibDrawBuffer*)mesh, 4);
 
         if (texture != 0)
         {
@@ -1130,7 +1097,7 @@ u8 set_up_ghost_trail(Battle259E20Object10* self, float radius)
     }
 
     self->unk70 = (s32)texture;
-    func_0046A290((s32)mesh, 1, 0, radius);
+    lib_draw_buffer_end((LibDrawBuffer*)mesh, 1, radius, 0);
     self->unk28->func_slot20((s32)&origin);
     Battle259E20Object2* placed_model = self->unk28;
     placed_model->unk1d0 = 0;
@@ -1152,7 +1119,7 @@ u8 set_up_ghost_trail(Battle259E20Object10* self, float radius)
     lit_model->unk59d_bits.bit1 = 1;
     lit_model->unk59d_bits.bit0 = 1;
     func_004D7CE0(self->unk28, self->unk24);
-    func_004789B0(self->unk2c, self->unk28, ((void*)g_update_list));
+    ((LibModelEntry*)self->unk2c)->attach((LibModel*)self->unk28, (LibUpdateList*)((void*)g_update_list));
     func_004D0710(self->unk28);
     return 1;
 }
@@ -1179,14 +1146,6 @@ void release_ghost_trail(Battle25A600Object* self)
     resident_enqueue_object(g_resident_release_queues, self);
 }
 
-struct Battle25A650Object3
-{
-    s32 unk00;
-    u8 unk04[0x24];
-    Battle25A650Object* unk28;
-    Battle25A650Object2* unk2c;
-};
-
 class Battle25A650Object
 {
 public:
@@ -1210,19 +1169,19 @@ public:
  * @return The object.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* destroy_ghost_trail(Battle25A650Object3* self, s16 delete_flag)
+void* destroy_ghost_trail(LibRenderDataRecord* self, s16 delete_flag)
 {
     if (self != 0)
     {
-        self->unk00 = (s32)D_15A0B0;
-        Battle25A650Object* model = self->unk28;
+        self->next_offset = (s32)D_15A0B0;
+        Battle25A650Object* model = (Battle25A650Object*)self->data;
 
         if (model != 0)
         {
             ((LibModelBase*)model)->release_resource();
         }
 
-        Battle25A650Object2* shape = self->unk2c;
+        Battle25A650Object2* shape = (Battle25A650Object2*)self->unk2c;
 
         if (shape != 0)
         {
@@ -1230,28 +1189,28 @@ void* destroy_ghost_trail(Battle25A650Object3* self, s16 delete_flag)
         }
 
         self->unk2c = 0;
-        Battle25A650Object* released_model = self->unk28;
+        Battle25A650Object* released_model = (Battle25A650Object*)self->data;
 
         if (released_model != 0)
         {
             released_model->func_slot10();
-            self->unk28 = 0;
+            self->data = 0;
         }
 
         FlushCache(0);
 
         if (self != 0)
         {
-            self->unk00 = (s32)D_157610;
+            self->next_offset = (s32)D_157610;
             lib_object_detach_owner(self);
 
             if (self != 0)
             {
-                self->unk00 = (s32)D_157600;
+                self->next_offset = (s32)D_157600;
 
                 if (self != 0)
                 {
-                    self->unk00 = (s32)D_1575F0;
+                    self->next_offset = (s32)D_1575F0;
                 }
             }
         }

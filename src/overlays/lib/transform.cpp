@@ -524,9 +524,9 @@ void lib_rebuild_offset_transform(LibTransform* object)
 /** @brief Stop the object being a sound target if it is one, then destroy the transform owner. */
 LibTransform::~LibTransform()
 {
-    if (unk20e_4)
+    if (has_sound)
     {
-        resident_sound_clear_target(g_sound, reinterpret_cast<ResidentSoundEmitter*>(this));
+        resident_sound_clear_target(g_sound, reinterpret_cast<LibTransform*>(this));
     }
 }
 #pragma pop
@@ -545,7 +545,7 @@ LibTransform::LibTransform()
     unk20e_1 = 0;
     inverse_current = 0;
     max_scale_current = 0;
-    unk20e_4 = 0;
+    has_sound = 0;
     type_id = 2;
     *reinterpret_cast<unsigned __int128*>(&offset_translation) = 0;
     offset_translation.w = 1.0f;

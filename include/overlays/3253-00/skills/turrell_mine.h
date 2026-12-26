@@ -16,22 +16,4 @@ public:
     virtual void update();
 };
 
-/**
- * @brief Stop the ability and let its setup effect finish.
- * @param self Roger.
- */
-void stop_turrell_mine(BattleRogerActor* self);
-
-/**
- * @brief Drop the mines one after the other while Roger moves, and end the ability three seconds after the last one.
- * @param self Roger.
- */
-void drop_turrell_mines(BattleRogerActor* self);
-
-/**
- * @brief Update the ability that prepares the mines. The level decides how many there are and how fast they are dropped.
- * @param self Roger.
- */
-void update_turrell_mine_skill(BattleRogerActor* self);
-
 #endif

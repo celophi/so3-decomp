@@ -6,7 +6,7 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 
 class BattleEffect;
-struct BattleEmitterNode;
+class LibParticleEmitter;
 struct Battle32B480Object4;
 
 /** Battle object with vtable D_15F270 in main data. */
@@ -28,7 +28,7 @@ public:
     virtual void update_skill_1();
 
     s32 variant;
-    BattleEmitterNode* emitter_nodes[3];
+    LibParticleEmitter* emitter_nodes[3];
     BattleObjectRef<BattleEffect> skill_effect;
     float hit_delays[11];
     u8 unk2fdc[0x4];

@@ -6,9 +6,9 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
 
-struct Battle340FF0Object5;
+class BattleGiantBatActor;
 struct Battle340FF0Object6;
-struct Battle340FF0Object7;
+class FieldVec4A;
 struct Battle340FF0Object8;
 struct Battle3414C0Object4;
 
@@ -31,6 +31,30 @@ public:
     virtual void update_skill_1();
 
     virtual void update_special_attack_1();
+
+    /**
+     * @brief Start a motion. The idle motion is sometimes replaced with a variation.
+     * @param motion Motion number.
+     * @param blend_frames Frames to blend from the last motion.
+     * @param is_looping Nonzero to repeat the motion.
+     * @param keeps_time Nonzero to keep the time of the last motion.
+     */
+    void set_giant_bat_motion(s32 motion, float blend_frames, bool is_looping, s32 keeps_time);
+
+    /**
+     * @brief Turn an actor to an angle.
+     * @param angle Angle to face.
+     * @param ticks Time to turn, 0 to turn at once.
+     */
+    void turn_actor_to_angle(float angle, float ticks);
+
+    /**
+     * @brief Dive at the target.
+     * @param settings Times and height of the dive.
+     * @param faces_away Nonzero to dive with the back to the target.
+     * TODO: My guess is that faces_away turns the bat around.
+     */
+    void update_giant_bat_dive(Battle3414C0Object4* settings, s32 faces_away);
 
     s32 variant;
     float wave_interval;
@@ -67,16 +91,7 @@ public:
  * @param direction Direction of the wave.
  * @param duration Life time in ticks.
  */
-void shoot_giant_bat_sound_wave(Battle340FF0Object5* self, Battle340FF0Object6* files, Battle340FF0Object7* position, Battle340FF0Object8* direction,
+void shoot_giant_bat_sound_wave(BattleGiantBatActor* self, Battle340FF0Object6* files, FieldVec4A* position, Battle340FF0Object8* direction,
                                 float duration);
-
-/**
- * @brief Dive at the target.
- * @param self Enemy.
- * @param settings Times and height of the dive.
- * @param faces_away Nonzero to dive with the back to the target.
- * TODO: My guess is that faces_away turns the bat around.
- */
-void update_giant_bat_dive(BattleGiantBatActor* self, Battle3414C0Object4* settings, s32 faces_away);
 
 #endif

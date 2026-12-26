@@ -3,7 +3,14 @@
 
 #include "types.h"
 #include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_data.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_sequencer_manager.h"
+#include "overlays/3454-00/battle_tint.h"
+
+struct BattleTintTexture;
+
+struct Battle3A8F80Object10;
 
 struct Battle292CD0Object;
 class Battle293FB0Object;
@@ -56,7 +63,18 @@ public:
     FieldShapeResource unk2a4;
     BattleBodyShape body_spheres;
     BattleBodyShape ground_spheres;
-    u8 shape_spheres[0x100];
+    u8 shape_spheres[0x58];
+    s8 unk478;
+    u8 unk479[0x7];
+    FieldVec4A unk480;
+    float unk490;
+    float unk494;
+    u8 unk498[0x4];
+    s32 unk49c;
+    s8 unk4a0;
+    u8 unk4a1[0x3];
+    s32 unk4a4;
+    u8 unk4a8[0x78];
     float radius;
     u8 collision_flags;
     u8 unk525[0x3];
@@ -73,74 +91,83 @@ public:
     u8 unk534[0xC];
 #endif
 
-    union
-    {
-        u8 unk540;
-        BattleFlagBits unk540_bits;
-    };
+    u8 is_looking_at_target : 1;
+    u8 unk540_1 : 1;
+    u8 can_appear : 1;
+    u8 has_appeared : 1;
+    u8 are_effects_released : 1;
+    u8 has_left_battle : 1;
+    u8 resists_status_effects : 1;
+    u8 has_skills : 1;
 
-    union
-    {
-        u8 unk541;
-        BattleFlagBits unk541_bits;
-    };
+    u8 has_played_escape_voice : 1;
+    u8 is_defeat_handled : 1;
+    u8 tracks_with_head : 1;
+    u8 has_experience_bonus : 1;
+    u8 has_aura : 1;
+    u8 unk541_5 : 1;
+    u8 overrides_knockback : 1;
+    u8 overrides_hit_sound : 1;
 
-    union
-    {
-        u8 unk542;
-        BattleFlagBits unk542_bits;
-    };
+    u8 overrides_knockback_power : 1;
+    u8 overrides_knockback_resistance : 1;
+    u8 overrides_down_chance : 1;
+    u8 suppresses_hits : 1;
+    u8 renews_disable_2 : 1;
+    u8 is_changing_equipment : 1;
+    u8 renews_disable_4 : 1;
+    u8 is_updating_conditions : 1;
 
-    union
-    {
-        u8 unk543;
-        BattleFlagBits unk543_bits;
-    };
+    u8 unk543_0 : 1;
+    u8 overrides_silent_hit : 1;
+    u8 silent_hit : 1;
+    u8 skips_push_turn : 1;
+    u8 has_attack_connected : 1;
+    u8 is_countered : 1;
+    u8 has_neck_joint : 1;
+    u8 is_strengthened : 1;
 
-    union
-    {
-        u8 unk544;
-        BattleFlagBits unk544_bits;
-    };
+    u8 was_strengthened : 1;
+    u8 has_petrify_tint : 1;
+    u8 has_poison_tint : 1;
+    u8 has_freeze_tint : 1;
 
 #ifdef SO3_BATTLE_3253
-    u8 flag545;
-
-    u8 flag546;
-
-    u8 flag547;
-
-    u8 flag548;
-
-    u8 flag549;
-
-    u8 flag54a;
-
-    u8 flag54b;
-
-    u8 flag54c;
-
-    u8 flag54d;
-
-    u8 flag54e;
-
-    u8 flag54f;
-
-    u8 flag550;
+    u8 slows_in_air;
+    u8 is_ready;
+    u8 touches_ground;
+    u8 ignores_gravity;
+    u8 skips_state_update;
+    u8 has_vanished;
+    u8 unk545_2;
+    u8 aligns_to_model;
+    u8 is_landing;
+    u8 fades_when_blocking_view;
+    u8 snaps_to_standing;
+    u8 was_restarted;
 #else
-    union
-    {
-        u8 unk545;
-        BattleFlagBits unk545_bits;
-    };
-#endif
+    u8 slows_in_air : 1;
+    u8 is_ready : 1;
+    u8 touches_ground : 1;
+    u8 ignores_gravity : 1;
 
-#ifndef SO3_BATTLE_3253
-    union
-    {
-        u8 unk546;
-        BattleFlagBits unk546_bits;
-    };
+    u8 skips_state_update : 1;
+    u8 has_vanished : 1;
+    u8 unk545_2 : 1;
+    u8 aligns_to_model : 1;
+    u8 is_landing : 1;
+    u8 fades_when_blocking_view : 1;
+    u8 snaps_to_standing : 1;
+    u8 was_restarted : 1;
+
+    u8 ignores_invincibility : 1;
+    u8 has_dodge_invincibility : 1;
+    u8 unk546_2 : 1;
+    u8 unk546_3 : 1;
+    u8 unk546_4 : 1;
+    u8 unk546_5 : 1;
+    u8 unk546_6 : 1;
+    u8 unk546_7 : 1;
 #endif
 
     union
@@ -203,7 +230,7 @@ public:
     s16 voice_set;
     s16 cast_slot;
     s16 blocking_actor_count;
-    u8 unk58a[0x2];
+    s16 unk58a;
     s16 attack_hit_sound;
     s16 regeneration_count;
     s16 attack_boost;
@@ -227,13 +254,13 @@ public:
     s32 hit_sound;
     void* knockback_power;
     void* knockback_resistance;
-    s32 unk5c8;
+    s32 down_chance;
     s32 disable_flags;
     s32 attack_bonus;
     s32 defense_bonus;
     s32 agility_bonus;
     s32 hit_bonus;
-    s32 unk5e0;
+    s32 intelligence_factors;
     s32 stamina_bonus;
     s32 luck_bonus;
     s32 item_effect_flags;
@@ -248,13 +275,7 @@ public:
     s32 unk610;
     s32 unk614;
     u8 unk618[0x14];
-    float hit_timers;
-    s32 unk630;
-    s32 unk634;
-    s32 unk638;
-    s32 unk63c;
-    float unk640;
-    u8 unk644[0x14];
+    float hit_timers[11];
     float eyelid_weight;
     float motion_speed;
     float run_input_rate;
@@ -326,9 +347,14 @@ public:
     s32 delayed_damage_head;
     s32 delayed_damage_tail;
 #ifdef SO3_BATTLE_3253
-    u8 delayed_damage[0x284];
+    u8 delayed_damage[0xE0];
+    u32 unk85c;
+    u8 unk860;
+    u8 unk861[0x19F];
 #else
-    u8 delayed_damage[0x288];
+    u8 delayed_damage[0xA8];
+    BattleTintTexture* unk820[1];
+    u8 unk824[0x1DC];
 #endif
     FieldVec4A turn_target_rotation;
     FieldVec4A turn_start_rotation;
@@ -340,6 +366,57 @@ public:
     FieldVec4A look_direction;
     FieldVec4A model_direction;
     FieldVec4A dodge_velocity;
+
+    /**
+     * @brief Return the height.
+     * @return Current value.
+     */
+    float get_height() const
+    {
+        return height;
+    }
+
+    /**
+     * @brief Return the status resistance.
+     * @return Current value.
+     */
+    u8 get_status_resistance() const
+    {
+        return status_resistance;
+    }
+
+    /**
+     * @brief Return the radius.
+     * @return Current value.
+     */
+    float get_radius() const
+    {
+        return radius;
+    }
+};
+
+struct Battle2901D0Object2;
+struct Battle2901D0Object3;
+struct Battle290620Object2;
+struct Battle2952E0Object4;
+struct Battle29D5B0Object6;
+struct Battle29D5B0Object7;
+struct Battle2A8B40Object8;
+struct Battle2A91D0Object7;
+class FieldVec4A;
+class BattleMagicCharge;
+
+/** @brief What a computer-controlled actor has learned about one action of one opponent. */
+struct BattleThreatMemory
+{
+    float range;
+    float hit_time;
+    s32 damage;
+    float dodge_time;
+    u8 failed_dodges;
+    u8 heavy_dodge_bonus;
+    u8 light_dodge_bonus;
+    u8 unk13[0x1];
 };
 
 /** Battle effect body with 0xCD0 bytes of character state, with vtable D_15F8D0 in main data. */
@@ -453,6 +530,19 @@ public:
 
     virtual void refresh_equipment();
 
+    /**
+     * @brief Forget the sequencer and let it end after a delay.
+     * @param delay Time in ticks.
+     */
+    void release_sequencer(s32 delay)
+    {
+        if (sequencer != 0)
+        {
+            g_battle->app->sequencers->schedule_release(sequencer, delay);
+            sequencer = 0;
+        }
+    }
+
     void* path;
     float path_radius;
     float path_angle;
@@ -471,20 +561,24 @@ public:
     FieldVec4A path_target;
     FieldVec4A path_start;
     s32 unkb10;
-    u8 unkb14[0xC];
+    s32 unkb14;
+    float unkb18;
+    float unkb1c;
     s32 ground_path;
-    u8 unkb24[0x20];
-    s32 tint_palette_count;
-    void* unkb48;
-    s32 unkb4c[14];
+    s32 unkb24;
+    s32 unkb28;
+    float unkb2c;
+    FieldVec4A unkb30;
+    void* unkb40;
+    BattleTintTexture tint_textures[8];
     LibCharacterRecord* record;
     BattleActor* target;
     void* item_thief;
     Battle2A1CA0Object2* eyelid_shape;
     s32 face_shape;
     Battle2A1CA0Object4* mouth_shape;
-    void* aura_effect;
-    s32 cast_effect;
+    Battle3A8F80Object10* aura_effect;
+    BattleMagicCharge* cast_effect;
     Battle3BC5C0Object4* stun_effect;
     Battle2944F0Object* paralysis_effect;
     Battle293FB0Object* confusion_effect;
@@ -524,6 +618,598 @@ public:
 #else
     u8 unkcb4[0xC];
 #endif
+
+    /**
+     * @brief Return the target.
+     * @return Current value.
+     */
+    BattleActor* get_target() const
+    {
+        return target;
+    }
+
+    /**
+     * @brief Return the record.
+     * @return Current value.
+     */
+    LibCharacterRecord* get_record()
+    {
+        return record;
+    }
+
+    /**
+     * @brief Let the aura of an actor with full fury answer a hit.
+     *
+     * A light hit is stopped and the attacker is struck back by the aura. A heavy hit breaks through and costs the actor
+     * fury.
+     *
+     * @param hit Place of the hit, or null.
+     * @param attacker Actor that hit it.
+     * @param damage HP damage of the hit.
+     * @param mp_damage MP damage of the hit.
+     * @param heavy True if the hit breaks the aura.
+     * @return 1 if the aura stopped the hit, otherwise 0.
+     */
+    s32 answer_hit_with_aura(FieldVec4A* hit, BattleActor* attacker, s32 damage, s32 mp_damage, bool heavy);
+
+    /**
+     * @brief Take HP and MP from an actor and make it react.
+     * @param hp_damage HP damage.
+     * @param mp_damage MP damage.
+     * @param flags 1 for HP damage, 2 for MP damage.
+     * @param velocity Knockback velocity, or null.
+     * @param reaction Kind of the reaction, 0 for none.
+     * @param hit Place of the hit, or null.
+     * @param shows_effect Nonzero to show the hit effect.
+     * @param shows_number Nonzero to apply the amounts and show them.
+     */
+    void apply_damage(s32 hp_damage, s32 mp_damage, s32 flags, FieldVec4A* velocity, s32 reaction, FieldVec4A* hit, s32 shows_effect, u8 shows_number);
+
+    /**
+     * @brief Apply the effect of a thrown item to an actor.
+     * @param target Actor that is hit.
+     * @param kind Kind of the item.
+     * @param damage HP damage.
+     * @param mp_damage MP damage.
+     * @param origin Place to push away from, or null.
+     * @param center Center of the effect.
+     */
+    void apply_item_hit(BattleActor* target, s32 kind, s32 damage, s32 mp_damage, FieldVec4A* origin, const FieldVec4A* center);
+
+    /**
+     * @brief Return whether an actor is out of action.
+     *
+     * Members of the party also count while they are petrified. Without an actor or a record the answer is 1.
+     *
+     * @return 1 if it is, otherwise 0.
+     */
+    u8 is_down();
+
+    /**
+     * @brief Turn an actor to a direction.
+     * @param direction Direction to face.
+     * @param ticks Time to turn, 0 to turn at once.
+     */
+    void turn_to(void* direction, float ticks);
+
+    /**
+     * @brief Turn an actor toward another one.
+     * @param target Actor to face.
+     * @param ticks Time to turn, 0 to turn at once.
+     */
+    void turn_to_actor(BattleActor* target, float ticks);
+
+    /**
+     * @brief Take fury from an actor. The rest stays between zero and the maximum.
+     * @param amount Fury to take; nothing happens for zero and less.
+     */
+    void use_fury(float amount);
+
+    /** @brief Set the colors of the tint palettes of an actor to a point between the old and the new tint. */
+    void blend_tint();
+
+    /**
+     * @brief Calculate the HP and MP damage of a hit.
+     *
+     * Attack minus defense is scaled by the factors. A random part is added, and luck can raise it for the party.
+     *
+     * @param target Actor that is hit.
+     * @param hp_damage Receives the HP damage, or null.
+     * @param mp_damage Receives the MP damage, or null.
+     * @param hp_factor HP factor in 1/256, or fixed damage.
+     * @param mp_factor MP factor in 1/256, or fixed damage.
+     * @param uses_stats Nonzero to use attack and defense, zero to take the factors as damage.
+     * @param unused Not used.
+     */
+    void calculate_damage(BattleActor* target, Battle29D5B0Object6* hp_damage, Battle29D5B0Object7* mp_damage, s32 hp_factor, s32 mp_factor, s32 uses_stats, s32 unused);
+
+    /**
+     * @brief Return whether an actor has the fury for an ability.
+     * @param ability Ability number.
+     * @param cost_out Receives the scaled fury cost, or null.
+     * @return Nonzero if it can be paid.
+     */
+    s32 can_pay_ability_fury(s32 ability, void* cost_out);
+
+    /**
+     * @brief Read the HP and MP cost of an ability and test whether an actor can pay both.
+     *
+     * The costs are zero while the timers for free abilities run. The actor must have more than the cost.
+     *
+     * @param ability Ability number.
+     * @param hp_cost_out Receives the HP cost, or null.
+     * @param mp_cost_out Receives the MP cost, or null.
+     * @return 1 if both can be paid, otherwise 0.
+     */
+    s32 can_pay_ability_points(s32 ability, Battle2901D0Object2* hp_cost_out, Battle2901D0Object3* mp_cost_out);
+
+    /**
+     * @brief Scale a fury cost by an actor's abilities and test it.
+     * @param cost Output scaled cost, or null.
+     * @param amount Base cost.
+     * @param rate Factor for the cost.
+     * @return 1 if the actor has enough fury, otherwise 0.
+     */
+    s32 can_pay_fury(Battle290620Object2* cost, float amount, float rate);
+
+    /**
+     * @brief Choose the opponent an actor attacks.
+     *
+     * An actor that lures attacks is picked most of the time. Else it is the nearest, sometimes the one with the least HP,
+     * or one that nobody else attacks.
+     *
+     * @param spread_chance Chance out of 255 to leave out the targets of others.
+     * @return Chosen actor, or 0.
+     */
+    s32 choose_attack_target(u32 spread_chance);
+
+    /**
+     * @brief Choose a random reachable place near an actor.
+     * @param range Largest distance on each axis beyond 100.
+     * @return 1 if one was found, otherwise 0.
+     */
+    s32 choose_random_destination(float range);
+
+    /** @brief Forget which targets an attack has already hit. */
+    void clear_actor_attack_hits();
+
+    void confuse_actor();
+
+    /** @brief Copy the palettes of every texture of an actor's model, and make gray versions for tinting. */
+    void create_tint_palettes();
+
+    /**
+     * @brief End confusion.
+     * @param quiet Nonzero to skip the checks and the sound.
+     */
+    void cure_confusion(s32 quiet);
+
+    /**
+     * @brief End paralysis.
+     * @param quiet Nonzero to skip the checks and the sound.
+     */
+    void cure_paralysis(s32 quiet);
+
+    /** @brief End petrification and fade its tint out. */
+    void cure_petrification();
+
+    /**
+     * @brief End poison.
+     * @param quiet Nonzero to skip the checks and the sound.
+     */
+    void cure_poison(s32 quiet);
+
+    /** @brief End silence, with a sound if the actor had it. */
+    void cure_silence();
+
+    /**
+     * @brief Decide whether an attack lands or is avoided.
+     *
+     * It always lands on a target that cannot act, has no fury or full fury, or is hit from behind. Otherwise hit and
+     * agility decide.
+     *
+     * @param target Actor that is attacked.
+     * @param origin Place the attack comes from, or null for the attacker.
+     * @return Nonzero if it lands.
+     */
+    u8 does_attack_land(Battle2952E0Object4* target, FieldVec4A* origin);
+
+    /**
+     * @brief End freezing.
+     * @param shatter Nonzero to break the ice.
+     * @param quiet Nonzero to skip the checks and the sound.
+     */
+    void end_freeze(s32 shatter, s32 quiet);
+
+    /**
+     * @brief End stunning.
+     * @param quiet Nonzero to skip the checks and the sound.
+     */
+    void end_stun(s32 quiet);
+
+    /**
+     * @brief Fill the bonus battle gauge, and choose the bonus when it is full.
+     * @param amount Amount to add.
+     * @param bonus Bonus number, or negative for a random one.
+     */
+    void fill_bonus_gauge(s32 amount, s32 bonus);
+
+    /**
+     * @brief Find a free place for an actor around a center.
+     * @param position Output place.
+     * @param on_ground Nonzero to put it on the ground.
+     * @param mode 2 to also keep away from the other actors.
+     * @param center Offset of the center, or 0.
+     * @param use_scratchpad Nonzero to run on the scratchpad.
+     * @param radius Distance between the tested rings.
+     */
+    void find_free_place(void* position, s8 on_ground, s32 mode, s32 center, s32 use_scratchpad, float radius);
+
+    /**
+     * @brief Find a place an actor can reach near its target.
+     * @param position Output place.
+     * @param use_scratchpad Nonzero to run on the scratchpad.
+     * @return Nonzero if one was found.
+     */
+    u8 find_reachable_place(void* position, s32 use_scratchpad);
+
+    /**
+     * @brief Find a free place in reach of the target, or test the stored destination if there is no target.
+     *
+     * The places around the target are tried from the actor's side outward.
+     *
+     */
+    void find_reachable_place_now();
+
+    /**
+     * @brief Look left and right of a blocked direction for one that is free.
+     * @param shape Ground shape of the actor.
+     * @param obstacle Shape in the way.
+     * @param position Position before the movement.
+     * @param movement Blocked movement.
+     * @param slide_out Receives the free movement.
+     * @param hits Receives the actors that are touched.
+     * @return 1 if a free direction was found, otherwise 0.
+     */
+    s32 find_way_around(s32 shape, s32 obstacle, FieldVec4A* position, Battle2A8B40Object8* movement, FieldVec4A* slide_out, Battle2A91D0Object7* hits);
+
+    /** @brief Free the palettes that were made for tinting. */
+    void free_tint_palettes();
+
+    /**
+     * @brief Try to freeze an actor.
+     * @param force Nonzero to skip the resistance.
+     */
+    void freeze_actor(s32 force);
+
+    /** @brief Disable an actor with the third disable flag. */
+    void func_002AA980();
+
+    /**
+     * @brief Report whether a player controls the actor.
+     * @return True for a player, false for the computer.
+     * TODO: My guess is that the other control kind is the computer, because versus battles compare it with that one value only.
+     */
+    bool func_003AC860();
+
+    /**
+     * @brief Return the flags that keep an actor from acting.
+     * @return Flags, or 0 if it can act.
+     */
+    u8 get_actor_disable_flags();
+
+    /**
+     * @brief Choose the dying effect for a boss by its enemy kind, or by its radius.
+     * @return Number of the effect file, 0 for the largest boss to 3 for the smallest, or 4 for the effect with noise.
+     */
+    s32 get_dying_effect_kind();
+
+    /**
+     * @brief Derive the ability mastery of an enemy from its level.
+     * @return Mastery from 1 to 10.
+     */
+    s32 get_enemy_ability_mastery();
+
+    /**
+     * @brief Return the free distance between two actors.
+     * @param target Second actor, or null.
+     * @return Distance without the radii, or the largest float.
+     */
+    float get_gap_between_actors(BattleActor* target);
+
+    /**
+     * @brief Return whether an actor cannot be hit at the moment.
+     * @return Nonzero if it cannot.
+     */
+    s32 is_actor_invincible();
+
+    /**
+     * @brief Return whether a target stands behind an enemy and in the range of a special attack.
+     * @param target Target actor.
+     * @return Whether it does.
+     * TODO: My guess is that this is behind the enemy, because the target lies against its direction.
+     */
+    bool is_behind_in_reach(BattleActor* target);
+
+    /**
+     * @brief Return whether an actor has less than 30 percent of its HP.
+     * @return 1 if it has, or without an actor.
+     */
+    s32 is_hp_low();
+
+    /**
+     * @brief List the members of the own side, sorted by their relationship with a character.
+     * @param members Receives the actors, up to 11.
+     * @return Number of actors.
+     */
+    s32 list_party_by_relationship(BattleActor** members);
+
+    /**
+     * @brief Repeat some sections of the current motion.
+     * @param count Times to repeat.
+     * @param first Section to start at.
+     * @param last Section to end at.
+     * @param hold Nonzero to stop at the end.
+     */
+    void loop_motion_section(s32 count, s32 first, s32 last, s32 hold);
+
+    void paralyze_actor(bool force);
+
+    /**
+     * @brief Take the HP, MP and fury cost of an ability and count its use.
+     * @param ability Ability number.
+     */
+    void pay_ability_costs(s32 ability);
+
+    /**
+     * @brief Play the voice of an actor that attacks.
+     * @param strength Strength of the attack.
+     */
+    void play_attack_voice(s32 strength);
+
+    /**
+     * @brief Play a voice from loaded data for an actor that can speak.
+     * @param data Voice data.
+     * @return Sound handle, or -1.
+     */
+    s32 play_battle_end_voice(s32 data);
+
+    /**
+     * @brief Play a voice from loaded data for a caster that is up.
+     * @param data Voice data.
+     * @return Sound handle, or -1.
+     */
+    s32 play_cast_voice(s32 data);
+
+    /**
+     * @brief Play the voice of an actor that takes damage.
+     * @param damage HP damage.
+     */
+    void play_damage_voice(s32 damage);
+
+    /**
+     * @brief Let a character say its line about a friend who was defeated, if it has one.
+     * @param defeated Defeated character.
+     * @return 1 if a voice was played, otherwise 0.
+     */
+    s32 play_defeat_reply_voice(BattleActor* defeated);
+
+    /**
+     * @brief Play a voice from loaded data for an actor in the battle, even a defeated one.
+     * @param data Voice data.
+     * @return Sound handle, or -1.
+     */
+    s32 play_dying_voice(s32 data);
+
+    /**
+     * @brief Play a line of the queue at the end of the battle.
+     * @param data Voice data.
+     * @return Sound handle, or -1.
+     */
+    s32 play_end_queue_line(void* data);
+
+    /** @brief Play the voice of a character that escapes. */
+    void play_escape_voice();
+
+    /** @brief Let a character react to a defeated friend with a line that fits everyone. */
+    void play_general_reply_voice();
+
+    /**
+     * @brief Play what one character says to another.
+     * @param listener Character spoken to.
+     */
+    void play_line_to_actor(BattleActor* listener);
+
+    /**
+     * @brief Play a line of the queue at the start of the battle.
+     * @param data Voice data.
+     * @return Sound handle, or -1.
+     */
+    s32 play_start_queue_line(void* data);
+
+    /**
+     * @brief Play the voice an actor's voice set has for an event.
+     * @param event Event number.
+     * @param allows_character_lines Nonzero to let the lines of its character be used as well.
+     */
+    void play_voice_set_line(s32 event, s32 allows_character_lines);
+
+    void poison_actor(s32 force);
+
+    void recover_fury();
+
+    /**
+     * @brief Set the action an actor performs and the reach that belongs to it.
+     * @param action Action number; values from 0x24 are ignored.
+     */
+    void set_actor_action(u8 action);
+
+    /**
+     * @brief Play a motion of an actor.
+     * @param motion Motion number.
+     * @param blend_frames Frames to blend over.
+     * @param is_looping True to repeat it.
+     * @param keeps_time Nonzero to go on at the frame the old motion had reached.
+     */
+    void set_actor_motion(s32 motion, float blend_frames, bool is_looping, s32 keeps_time);
+
+    /** @brief Fit the speed of the fall motion to the time until the actor lands. */
+    void set_fall_motion_speed();
+
+    /**
+     * @brief Try to silence an actor for some time.
+     *
+     * It never works in a versus battle.
+     *
+     * @param force Nonzero to skip the resistance.
+     * @param duration_rate Factor for the duration.
+     */
+    void silence_actor(s32 force, float duration_rate);
+
+    /**
+     * @brief Disable an actor and spin it around.
+     * @param turns Turns to make.
+     * @param speed Speed of the spin.
+     */
+    void spin_actor(float turns, float speed);
+
+    /** @brief Put a party member that enters the battle defeated on the ground, and let the actor appear. */
+    void start_actor_downed();
+
+    void start_added_attack(BattleActor* target, const FieldVec4A* position, s32 hit_kind, s32 action, s32 hp_damage, s32 mp_damage);
+
+    /**
+     * @brief Start to cast a spell on a target, unless attacks are banned.
+     * @param target Target actor.
+     * @param ability Ability number of the spell.
+     */
+    void start_cast_on_target(BattleActor* target, s32 ability);
+
+    /**
+     * @brief Start to tint the model of an actor for a condition, or to remove a tint.
+     *
+     * A stronger condition that still lasts keeps its tint.
+     *
+     * @param tint 0 for petrified, 1 for frozen, 2 for poisoned, 3 and more to end one.
+     * @param duration Time the change takes.
+     * TODO: My guess is that the three tints belong to these conditions, from the character flags that are tested.
+     */
+    void start_condition_tint(u8 tint, float duration);
+
+    /**
+     * @brief Start the counterattack that the factors of an actor give when it is hit.
+     *
+     * The weaker one returns a quarter of the damage, the stronger one all of it.
+     *
+     * @param attacker Actor to strike back at.
+     * @param hp_damage HP damage of the hit.
+     * @param mp_damage MP damage of the hit.
+     */
+    void start_counter_attack(BattleActor* attacker, s32 hp_damage, s32 mp_damage);
+
+    /**
+     * @brief Give an actor the lasting effect of an item.
+     *
+     * These are resistances and boosts, abilities without cost, a countdown to defeat, or a ban on attacks.
+     *
+     * @param factor Factor of the item.
+     */
+    void start_item_effect(s32 factor);
+
+    /** @brief Store the direction the actor's model faces. */
+    void store_model_direction();
+
+    /**
+     * @brief Try to stun an actor.
+     * @param force True to skip the resistance.
+     * @param scripted True if a script asks for it.
+     */
+    void stun_actor(bool force, bool scripted);
+
+    /**
+     * @brief Test a movement of an actor against the ground and the other actors.
+     * @param movement Movement to test.
+     * @param only_tests Nonzero to test only, 0 to also correct the movement.
+     * @param uses_scratchpad Nonzero to run on the scratchpad.
+     * @return 0 if the way is free, 1 for an actor in the way, 2 for the ground.
+     */
+    s32 test_movement(void* movement, s8 only_tests, s32 uses_scratchpad);
+
+    /**
+     * @brief Try to defeat an actor at once with the dark circle spell.
+     *
+     * The chance depends on the mastery of the spell, on the levels and on the intelligence of both actors.
+     *
+     * @param attacker Actor that cast the spell.
+     * @return 1 if the target was defeated, otherwise 0.
+     */
+    u8 try_dark_circle_defeat(BattleActor* attacker);
+
+    /**
+     * @brief Try to defeat an actor at once.
+     * @param force Nonzero to skip the resistance.
+     * @param rate Factor for the experience.
+     * @return Nonzero if the actor lost all HP.
+     */
+    s32 try_instant_defeat(s32 force, float rate);
+
+    /**
+     * @brief Give an actor without HP or MP the chance to stay in the battle.
+     *
+     * An accessory that revives is used up for it. Otherwise luck, fury and the equipment decide, and 1 HP and MP are
+     * left.
+     *
+     * @return 1 if it survived, otherwise 0.
+     */
+    s32 try_survive_defeat();
+
+    /**
+     * @brief Let an actor leave the battle: turn it around, wait, and fade it out.
+     * @return Nonzero once it is gone.
+     */
+    u8 update_escape();
+
+    /** @brief Let an actor blink, and move its mouth with the voices it plays. */
+    void update_face();
+
+    /**
+     * @brief Turn the head of an actor toward its target or the nearest actor, a little in every frame.
+     *
+     * The head looks ahead when the target is too near, too far or behind. In two battles everyone looks at the enemy.
+     *
+     */
+    void update_head_tracking();
+
+    /**
+     * @brief Advance the reaction of an actor to a hit.
+     * @return Nonzero once it is over.
+     */
+    u8 update_hit_reaction();
+
+    /**
+     * @brief Test the hits of the current action until its motion ends, then start the next state.
+     * @return 1 while the motion runs, 0 once it has ended.
+     */
+    s32 update_player_action();
+
+    /**
+     * @brief Compare how much room there is on both sides of an actor.
+     * @param side_direction Receives the direction of the chosen side, or null.
+     * @param angle Angle between the facing direction and each side.
+     * @return One for the right side, zero for the left one.
+     */
+    s32 choose_zigzag_side(FieldVec4A* side_direction, float angle);
+
+    /**
+     * @brief Give no value for an actor.
+     * @return Always 0.
+     *
+     * TODO: My guess is that it is a virtual method, because nothing in the overlay calls it directly.
+     */
+    s32 func_002A2DF0();
+
+    /** @brief Disable an actor with the third disable flag. */
+    void func_002AFE70();
 };
 
 class LibTransform;
@@ -532,17 +1218,11 @@ struct BattleIndexedData;
 /** First 0x24 bytes of BattleTriFunnelState: its data ahead of the vtable pointer. */
 struct BattleTriFunnelStateData
 {
-#ifdef SO3_BATTLE_3253
     u8 departure_point[0x10];
     BattleIndexedData* record;
     LibTransform* weapon_node;
     float attack_timer;
     float duration;
-#else
-    u8 unk00[0x18];
-    float attack_timer;
-    u8 unk1c[0x4];
-#endif
     u8 is_ending;
     u8 unk21[0x3];
 };

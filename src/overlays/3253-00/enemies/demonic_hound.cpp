@@ -16,9 +16,7 @@
 #include "overlays/3253-00/effects/breath_object.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
-struct ResidentSoundEmitter;
-struct Battle353700Object4;
-class Battle353700Object5;
+class LibTransform;
 extern u8 D_3E5318[];
 
 struct Battle353700Object2
@@ -30,81 +28,6 @@ struct Battle353700Object2
     u8 unk524[0xE4];
     s32 unk600[1];
     u8 unk60c_old[0x14];
-};
-
-struct Battle353700Object3
-{
-    u8 unk00[0x78];
-    Battle353700Object4* unk78[1];
-};
-
-struct Battle353700Object4
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x21C];
-    Battle353700Object5* unk28c;
-    u8 unk290[0x290];
-    float unk520;
-};
-
-class Battle353700Object5
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
 };
 
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
@@ -119,10 +42,10 @@ float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 v
 void hit_actors_around_demonic_hound(void* hound, s32 hit_kind, s32 action, float margin)
 {
     float radius;
-    Battle353700Object3* characters;
+    BattleCharacterManager* characters;
     s32 i;
-    Battle353700Object4* actor;
-    Battle353700Object5* node;
+    BattleActor* actor;
+    LibTransform* node;
     FieldVec4A center;
     FieldVec4A contact;
     FieldVec4A node_position;
@@ -131,61 +54,55 @@ void hit_actors_around_demonic_hound(void* hound, s32 hit_kind, s32 action, floa
     radius = margin + self->unk520;
     BattleState* battle = g_battle;
     center = self->unk60;
-    characters = (Battle353700Object3*)battle->app->characters;
-    i = 0;
+    characters = battle->app->characters;
 
-    while (i < 0xB)
+    for (i = 0; i < 0xB; i++)
     {
-        actor = characters->unk78[i];
+        actor = characters->actors[i];
 
-        if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0)
+        if (actor != 0 && actor->is_enemy == 0)
         {
             bool is_enabled = 1;
 
-            if (self->unk600[i] == 0)
+            if (self->unk600[i] != 0)
             {
-                if (is_enabled && !battle_actor_is_down((BattleActor*)actor) && !is_out_of_battle((const BattleObjectB84*)actor))
-                {
-                    contact = actor->unk60;
-                    subtract_xyz(&contact, &contact, &center);
-
-                    float distance = vector_length(&contact);
-                    distance -= radius + actor->unk520;
-
-                    if (distance < 0.0f)
-                    {
-                        func_004EA000(&contact);
-                        float actor_radius = actor->unk520;
-                        contact.x *= actor_radius;
-                        contact.y *= actor_radius;
-                        contact.z *= actor_radius;
-                        contact.w *= actor_radius;
-                        unused_copy = contact;
-                        node = actor->unk28c;
-
-                        if (node->unk61 == 0)
-                        {
-                            node->func_slot60();
-                        }
-
-                        node_position.x = node->unk9c;
-                        node_position.y = node->unkac;
-                        node_position.z = node->unkbc;
-                        node_position.w = 1.0f;
-                        add_xyz(&contact, &contact, &node_position);
-                        battle_apply_attack_hit(self, actor, &contact, hit_kind, action, 0, 0x100, 0, 0);
-                        self->unk600[i]++;
-                    }
-                }
-
-                goto block_11;
+                break;
             }
 
-            break;
-        }
+            if (is_enabled && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
+            {
+                contact = actor->position;
+                subtract_xyz(&contact, &contact, &center);
 
-    block_11:
-        i++;
+                float distance = vector_length(&contact);
+                distance -= radius + actor->radius;
+
+                if (distance < 0.0f)
+                {
+                    lib_normalize_vector3((float*)&contact);
+                    float actor_radius = actor->radius;
+                    contact.x *= actor_radius;
+                    contact.y *= actor_radius;
+                    contact.z *= actor_radius;
+                    contact.w *= actor_radius;
+                    unused_copy = contact;
+                    node = actor->body_joint;
+
+                    if (node->matrix_ready == 0)
+                    {
+                        node->update_transform_matrix();
+                    }
+
+                    node_position.x = node->transform.m[0][3];
+                    node_position.y = node->transform.m[1][3];
+                    node_position.z = node->transform.m[2][3];
+                    node_position.w = 1.0f;
+                    add_xyz(&contact, &contact, &node_position);
+                    battle_apply_attack_hit(self, actor, &contact, hit_kind, action, 0, 0x100, 0, 0);
+                    self->unk600[i]++;
+                }
+            }
+        }
     }
 }
 
@@ -223,9 +140,9 @@ void BattleDemonicHoundActor::update_skill_4()
             position.y = node->transform.m[1][3];
             position.z = node->transform.m[2][3];
             position.w = 1.0f;
-            effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E5318, (Battle27BD10Object4*)&position, 0, 0,
+            effect.object = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E5318, (FieldVec4A*)&position, 0, 0,
                                                                      (Battle27BD10Object6*)&effect.slot, 1.0f);
-            resident_sound_play_at(g_sound, 0x1E6, (ResidentSoundEmitter*)node, 0, 0, 0x7F, 0);
+            resident_sound_play_at(g_sound, 0x1E6, (LibTransform*)node, 0, 0, 0x7F, 0);
             action_step++;
         }
 
@@ -249,7 +166,7 @@ void BattleDemonicHoundActor::update_skill_4()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 class BattleActor;
@@ -258,7 +175,6 @@ class BattleGeneralAttack;
 struct BattleIndexedData;
 
 class BattleEnemyActor;
-struct Obj27E060;
 
 extern u8 D_3E5330[];
 extern const char D_3E7BE0[];
@@ -324,7 +240,7 @@ void BattleDemonicHoundActor::update_skill_3()
 
             if (this->breath != 0)
             {
-                start_breath_sequencer((Battle3B6630Object*)this->breath, (void*)battle_get_indexed_entry(records, 0x1D));
+                this->breath->start_breath_sequencer((void*)battle_get_indexed_entry(records, 0x1D));
             }
 
             if (this->breath == 0)
@@ -355,7 +271,7 @@ void BattleDemonicHoundActor::update_skill_3()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run skill 2: make an attack that follows a node, with a sound for each of its two swings. */
@@ -370,7 +286,7 @@ void BattleDemonicHoundActor::update_skill_2()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E5340, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5340, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         action_step++;
@@ -393,7 +309,7 @@ void BattleDemonicHoundActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run skill 1: make an attack that follows a node, with a sound when the hit window opens. */
@@ -410,7 +326,7 @@ void BattleDemonicHoundActor::update_skill_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E5330, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5330, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         action_step++;
@@ -430,7 +346,7 @@ void BattleDemonicHoundActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -466,7 +382,7 @@ void BattleDemonicHoundActor::on_state_change(u8 new_state, u8 previous_state)
         this->attack.object = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

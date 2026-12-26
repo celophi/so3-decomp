@@ -56,18 +56,25 @@ public:
 
     virtual void update_special_attack_1();
 
+    /**
+     * @brief Drop a sticky wave next to the spider and let it hit during the attack window.
+     * @param offset Offset from the spider.
+     */
+    void create_huge_spider_sticky_wave(FieldVec4A* offset);
+
+    /**
+     * @brief Drop sticky waves in random places 1.5 to 2.5 meters around the spider.
+     * @param count Number of waves.
+     * @param only_behind Zero for all directions, anything else for one half circle.
+     */
+    void scatter_huge_spider_sticky_waves(s32 count, s32 only_behind);
+
+    /**
+     * @brief Shoot a net at the target from the spider's body.
+     * @param plays_sound Nonzero to play the sound of the shot.
+     */
+    void shoot_huge_spider_net(s32 plays_sound);
+
 };
-
-void create_huge_spider_sticky_wave(BattleHugeSpiderActor* self, FieldVec4A* offset);
-
-/**
- * @brief Drop sticky waves in random places 1.5 to 2.5 meters around the spider.
- * @param self Enemy that acts.
- * @param count Number of waves.
- * @param only_behind Zero for all directions, anything else for one half circle.
- */
-void scatter_huge_spider_sticky_waves(BattleHugeSpiderActor* self, s32 count, s32 only_behind);
-
-void shoot_huge_spider_net(BattleHugeSpiderActor* self, s32 plays_sound);
 
 #endif

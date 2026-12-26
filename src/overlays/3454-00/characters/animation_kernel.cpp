@@ -18,29 +18,11 @@ class Battle2B0020Object;
 extern u8 D_15ED00[];
 extern u8 D_15F9E8[];
 
-s32 func_004B43C0(void* value0, s32 value1, float value2);
-
-s32 func_004B4550(void* value0, s32 value1, float value2);
-
 void func_004C0370(void* object0, s16 value1);
 
 void func_004C04A0(void* object0);
 
-void func_004C2CD0(void* object0);
-
 void func_004C2E60(void* object0);
-
-struct Battle2AF950Object3
-{
-    u8 unk00[0xC];
-    Battle2AF950Object2* unk0c;
-    u8 unk10[0x48];
-    Battle2AF950Object* unk58;
-    u8 unk5c[0x48];
-    s32 unka4;
-    u8 unka8[0x164];
-    s8 unk20c;
-};
 
 class Battle2AF950Object
 {
@@ -94,13 +76,12 @@ struct Battle2AF950Object2
 
 /**
  * @brief Read the start and end times of a motion's sections from its section track.
- * @param self Motion to set up.
  */
-void load_motion_sections(Battle2AF950Object3* self)
+void BattleBodyPart::load_motion_sections()
 {
     float time;
     s32 type;
-    Battle2AF950Object* track = self->unk58;
+    Battle2AF950Object* track = (Battle2AF950Object*)channels[2];
 
     if (track != 0)
     {
@@ -111,8 +92,8 @@ void load_motion_sections(Battle2AF950Object3* self)
         key_count = (s16)track->func_slot54();
         section_count = key_count / 2;
 
-        self->unk0c = (Battle2AF950Object2*)operator new[](section_count * 8, 0);
-        section = self->unk0c;
+        sections = (s32)((Battle2AF950Object2*)operator new[](section_count * 8, 0));
+        section = (Battle2AF950Object2*)sections;
 
         for (key_index = 0; key_index < key_count; key_index++)
         {
@@ -130,56 +111,45 @@ void load_motion_sections(Battle2AF950Object3* self)
             }
         }
 
-        self->unka4 = section_count;
+        this->section_count = section_count;
     }
 
-    self->unk20c = 1;
+    has_sections = 1;
 }
 
 /**
  * @brief Put a motion back to its start.
- * @param self Motion to reset.
  * @param is_blending Nonzero to leave the pose to the blend.
  */
-void reset_battle_motion(BattleBodyPart* self, s32 is_blending)
+void BattleBodyPart::reset_battle_motion(s32 is_blending)
 {
-    self->frame = 0.0f;
-    self->wrapped_frame = 0;
-    self->marker = 0.0f;
-    clear_vector((LibVector4*)&self->movement);
-    self->is_looping = 1;
-    self->is_finished = 0;
-    self->holds_at_section_end = 0;
-    self->unk201 = 1;
-    self->sets_height = 0;
-    self->repeats_section = 0;
-    self->holds_at_section_end = 0;
-    self->skips_movement = 0;
-    self->is_at_section_end = 0;
-    self->is_at_section_end = 0;
-    self->is_held = 0;
-    self->play_mode = 2;
+    frame = 0.0f;
+    wrapped_frame = 0;
+    marker = 0.0f;
+    clear_vector((LibVector4*)&movement);
+    is_looping = 1;
+    is_finished = 0;
+    holds_at_section_end = 0;
+    unk201 = 1;
+    sets_height = 0;
+    repeats_section = 0;
+    holds_at_section_end = 0;
+    skips_movement = 0;
+    is_at_section_end = 0;
+    is_at_section_end = 0;
+    is_held = 0;
+    play_mode = 2;
 
-    if (self->has_sections == 0)
+    if (has_sections == 0)
     {
-        load_motion_sections((Battle2AF950Object3*)self);
+        load_motion_sections();
     }
 
     if (is_blending == 0)
     {
-        lib_animation_apply((LibAnimation*)self->unkb0, 0, 0.0f);
+        lib_animation_apply((LibAnimation*)unkb0, 0, 0.0f);
     }
 }
-
-struct Battle2AFB00Object11
-{
-    FieldVec4A unk00;
-};
-
-struct Battle2AFB00Object12
-{
-    FieldVec4A unk00;
-};
 
 struct Battle2AFB00Object10
 {
@@ -515,7 +485,7 @@ static inline float evaluated(Battle2AFB00Object7* curve, float time)
  * @param turn_out Receives the rotation, or null.
  * @param speed Speed factor.
  */
-void update_battle_motion(Battle2AFB00Object10* self, Battle2AFB00Object11* movement_out, Battle2AFB00Object12* turn_out, float speed)
+void update_battle_motion(Battle2AFB00Object10* self, FieldVec4A* movement_out, FieldVec4A* turn_out, float speed)
 {
     float rate;
     float marker_value;
@@ -526,14 +496,14 @@ void update_battle_motion(Battle2AFB00Object10* self, Battle2AFB00Object11* move
 
     if (movement_out != 0)
     {
-        clear_vector((LibVector4*)&movement_out->unk00);
-        movement_out->unk00.w = 1.0f;
+        clear_vector((LibVector4*)movement_out);
+        (*movement_out).w = 1.0f;
     }
 
     if (turn_out != 0)
     {
-        clear_vector((LibVector4*)&turn_out->unk00);
-        turn_out->unk00.w = 1.0f;
+        clear_vector((LibVector4*)turn_out);
+        (*turn_out).w = 1.0f;
     }
 
     if (g_battle->status->pause_flags & 0x2B || (self->unk203 != 0 && self->unk202 == 0) || self->unk204 != 0)
@@ -638,17 +608,17 @@ void update_battle_motion(Battle2AFB00Object10* self, Battle2AFB00Object11* move
 
     if (self->unk20a != 0)
     {
-        func_004B4550(self->unkb0, 0, frame);
+        lib_animation_apply_frame((LibAnimation*)self->unkb0, frame, 0);
     }
     else
     {
         if (self->unk205 != 0)
         {
-            is_applied = func_004B4550(self->unkb0, self->unk200, frame);
+            is_applied = lib_animation_apply_frame((LibAnimation*)self->unkb0, frame, self->unk200);
         }
         else
         {
-            is_applied = func_004B43C0(self->unkb0, self->unk200, frame);
+            is_applied = lib_animation_apply((LibAnimation*)self->unkb0, frame, self->unk200);
         }
 
         if (is_applied > 0 && frame < self->unk9c)
@@ -665,8 +635,8 @@ void update_battle_motion(Battle2AFB00Object10* self, Battle2AFB00Object11* move
             if (self->unk202 != 0)
             {
                 frame = wrapped;
-                func_004B43C0(self->unkb0, 2, wrapped);
-                func_004C2CD0(self->unk120);
+                lib_animation_apply((LibAnimation*)self->unkb0, wrapped, 2);
+                lib_target_add_channel_pose((LibAnimationTarget*)self->unk120);
                 self->unk98 = 0.0f;
             }
         }
@@ -746,12 +716,12 @@ void update_battle_motion(Battle2AFB00Object10* self, Battle2AFB00Object11* move
 
             if (movement_out != 0)
             {
-                movement_out->unk00 = self->unk1f0;
+                (*movement_out) = self->unk1f0;
             }
 
             if (turn_out != 0)
             {
-                turn_out->unk00 = *direction;
+                (*turn_out) = *direction;
             }
         }
         else
@@ -814,7 +784,7 @@ void* destroy_motion(Battle2B0020Object2* self, s16 flags)
             }
 
             self->unk08 = 0;
-            func_004BDD10(self->unkb0);
+            lib_animation_release_channels((LibAnimation*)self->unkb0);
         }
 
         void* state = &self->unk120;
@@ -862,42 +832,6 @@ void* destroy_motion(Battle2B0020Object2* self, s16 flags)
     return self;
 }
 
-struct Battle2B0140Object3
-{
-    u8 unk00[0x4];
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    u8 unk10[64];
-    u8 unk50[64];
-    s32 unk90;
-    s32 unk94;
-    s32 unk98;
-    s32 unk9c;
-    u8 unka0[0x4];
-    s32 unka4;
-    u8 unka8[0x8];
-    u8 unkb0[112];
-    u8 unk120[208];
-    FieldVec4A unk1f0;
-    u8 unk200[0x1];
-    s8 unk201;
-    s8 unk202;
-    s8 unk203;
-    s8 unk204;
-    s8 unk205;
-    s8 unk206;
-    s8 unk207;
-    s8 unk208;
-    s8 unk209;
-    s8 unk20a;
-    s8 unk20b;
-    s8 unk20c;
-    s8 unk20d;
-    u8 unk20e[0x2];
-    s32 unk210;
-};
-
 struct Battle2B0140Object
 {
     s32 unk00;
@@ -914,19 +848,19 @@ struct Battle2B0140Object2
  * @return The motion.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* construct_motion(Battle2B0140Object3* self)
+void* construct_motion(BattleBodyPart* self)
 {
-    self->unk210 = (s32)D_15F9E8;
+    self->unk210 = (void*)((s32)D_15F9E8);
     func_004C04A0(self->unkb0);
     func_004C2E60(self->unk120);
-    self->unk90 = 0;
-    Battle2B0140Object* target2 = (Battle2B0140Object*)self->unk10;
-    self->unk94 = 0;
-    Battle2B0140Object2* target = (Battle2B0140Object2*)self->unk50;
-    self->unk98 = 0;
-    self->unk9c = 0;
-    self->unka4 = 0;
-    clear_vector((LibVector4*)&self->unk1f0);
+    self->frame = 0.0f;
+    Battle2B0140Object* target2 = (Battle2B0140Object*)self->channel_nodes;
+    self->wrapped_frame = 0;
+    Battle2B0140Object2* target = (Battle2B0140Object2*)self->channels;
+    self->marker = 0.0f;
+    self->end_frame = 0;
+    self->section_count = 0;
+    clear_vector((LibVector4*)&self->movement);
 
     for (s32 i = 0; i < 0x10; i++)
     {
@@ -936,23 +870,23 @@ void* construct_motion(Battle2B0140Object3* self)
         target2++;
     }
 
-    self->unk04 = 0;
-    self->unk08 = 0;
-    self->unk0c = 0;
-    self->unk202 = 1;
-    self->unk203 = 0;
-    self->unk204 = 0;
+    self->root_node = 0;
+    self->blend_time = 0;
+    self->sections = 0;
+    self->is_looping = 1;
+    self->is_finished = 0;
+    self->is_held = 0;
     self->unk201 = 1;
-    self->unk205 = 0;
-    self->unk206 = 0;
-    self->unk207 = 0;
-    self->unk208 = 0;
-    self->unk209 = 0;
-    self->unk20a = 0;
-    self->unk20b = 0;
-    self->unk20c = 0;
-    self->unk20d = 0;
-    self->unk207 = 0;
+    self->is_blending = 0;
+    self->sets_height = 0;
+    self->is_at_section_end = 0;
+    self->repeats_section = 0;
+    self->holds_at_section_end = 0;
+    self->ignores_sections = 0;
+    self->skips_movement = 0;
+    self->has_sections = 0;
+    self->is_loaded = 0;
+    self->is_at_section_end = 0;
     return self;
 }
 

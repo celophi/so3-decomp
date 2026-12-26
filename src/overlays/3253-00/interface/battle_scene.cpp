@@ -195,7 +195,7 @@ struct Battle23DFD0ObjectMade : Battle23DFD0ObjectInit
     Battle23DFD0ObjectMade()
     {
         unk00 = (s32)D_15D700;
-        func_004EA970(unk210);
+        ((LibMatrix44Value*)unk210)->set_identity();
         unk250 = 0;
         unk6c = 0x4000;
     }

@@ -5,17 +5,6 @@
 #include "overlays/3253-00/skills/skill_inlines.h"
 
 class LibTransform;
-struct ResidentSoundEmitter;
-struct Battle270480Object4;
-struct Battle2D1AA0Object4;
-struct Battle2D1AA0Object5;
-
-struct Battle2D1AA0Object2
-{
-    u8 unk00[0x27C];
-    float unk27c;
-};
-
 class Battle2D1AA0Object3
 {
     public:
@@ -66,21 +55,9 @@ class Battle2D1AA0Object3
         u8 unk04[0x1CD];
         s8 unk1dd;
         u8 unk1de[0x42];
-        Battle2D1AA0Object4* unk224;
+        LibParticleEmitter* unk224;
         u8 unk228[0x4];
         s32 unk22c;
-};
-
-struct Battle2D1AA0Object4
-{
-    u8 unk00[0x3E4];
-    Battle2D1AA0Object5* unk3e4;
-};
-
-struct Battle2D1AA0Object5
-{
-    u8 unk00[0xA80];
-    Battle2B8150Object5* unka80;
 };
 
 /**
@@ -92,7 +69,7 @@ void BattleTougaKunai::update()
     FieldVec4A new_color;
     float opacity;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         last_position = position;
         bool stops_particles = 0;
@@ -100,36 +77,36 @@ void BattleTougaKunai::update()
         if (g_battle->status->phase >= 6)
         {
             stops_particles = 1;
-            unk4f4[0] = 1;
+            is_ending = 1;
             is_finished = 1;
         }
 
         BattleGeneralFlightModel::update();
 
-        if (unk4f4[0] == 0)
+        if (is_ending == 0)
         {
             if (!(distance < 1000.0f))
             {
-                unk4f4[0] = 1;
-                set_model_render_mode((Battle270480Object4*)this, 2);
-                *(float*)unk4e4 = 0.05f;
+                is_ending = 1;
+                set_model_render_mode(2);
+                end_fade_rate = 0.05f;
             }
         }
         else if (is_finished == 0)
         {
             s32 count;
-            Battle2D1AA0Object2** emitter_list = (Battle2D1AA0Object2**)emitters;
+            LibParticleEmitter** emitter_list = (LibParticleEmitter**)emitters;
             count = emitter_count;
 
             if (emitter_list != 0)
             {
                 for (s32 index = 0; index < count; index++)
                 {
-                    Battle2D1AA0Object2* emitter = emitter_list[index];
+                    LibParticleEmitter* emitter = emitter_list[index];
 
-                    if (emitter != 0 && (opacity = emitter->unk27c * scale.w, emitter->unk27c = opacity, opacity <= 24.0f))
+                    if (emitter != 0 && (opacity = emitter->unk270.w * scale.w, emitter->unk270.w = opacity, opacity <= 24.0f))
                     {
-                        stop_effect_emitters(&unk290);
+                        stop_effect_emitters(&pool);
                         stops_particles = 1;
                         is_finished = 1;
                         break;
@@ -144,14 +121,13 @@ void BattleTougaKunai::update()
 
             if (burst != 0)
             {
-                Battle2D1AA0Object4* particle_emitter = burst->unk224;
+                LibParticleEmitter* particle_emitter = burst->unk224;
 
                 if (stops_particles && particle_emitter != 0)
                 {
-                    Battle2D1AA0Object5* emitter_data = particle_emitter->unk3e4;
-                    Battle2B8150Object5* grid = emitter_data->unka80;
-                    grid->unk4c = 1;
-                    grid->unk30 = 0;
+                    LibGridEmitter* grid = (LibGridEmitter*)particle_emitter->source->reference;
+                    grid->emission_kind = 1;
+                    grid->emission_value = 0;
                 }
 
                 burst->func_slot5C(&last_position, 4);
@@ -168,8 +144,8 @@ void BattleTougaKunai::update()
                 if (sound_place != 0)
                 {
                     sound_place->set_translation_vector((const LibVector4*)&last_position);
-                    sound = resident_sound_play_at(g_sound, 0x1A8, (ResidentSoundEmitter*)sound_place, 0, 0, 0x7F, 0);
-                    unk2d4 = (Battle2B8150Object6*)sound_place;
+                    sound = resident_sound_play_at(g_sound, 0x1A8, (LibTransform*)sound_place, 0, 0, 0x7F, 0);
+                    sound_emitter = (LibTransform*)sound_place;
                 }
 
                 new_color = scale;

@@ -1,139 +1,87 @@
-#include "overlays/3454-00/interface/background_decompress.h"
-#include "overlays/3454-00/system/battle_app.h"
+#include "overlays/3454-00/battle_decompressor.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 
-struct Battle257730Object2;
-struct Battle257A30Object2;
-struct Battle257D70Object2;
-
-extern u8 D_15E9E0[];
-
-s32 func_001012A0(s32 value0);
-
-s32 func_00105680(s32 value0, void* value1, s32 value2);
-
-void func_00105770(s32 value0, void* value1, void* value2, s32 value3, s32 value4);
-
-struct Battle257730Object5
+enum
 {
-    u8 unk00[0x2C];
+    LINES_PER_FRAME = 525,
+    LINES_PER_FIELD = 262,
+    SLOW_FRAME_LIMIT = 10,
+    LAST_SERIAL = 0x7FFFFF6B
 };
 
-struct Battle257730Object4
-{
-    s32 unk00;
-    u8 unk04[0x10];
-    Battle257730Object5 unk14[48];
-    s32 unk854;
-    s32 unk858;
-};
-
-struct Battle257730ObjectBits0
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 bit4 : 2;
-    u8 bit6 : 2;
-};
-
-struct Battle257730Object
-{
-    union
-    {
-    u8 unk00;
-    Battle257730ObjectBits0 unk00_bits;
-    };
-    u8 unk01[0x3];
-    Battle257730Object2* unk04;
-    s32 unk08;
-    u8 unk0c[0x4];
-    u8 unk10[1];
-};
-
-struct Battle257730Object2
-{
-    u8 unk00[0x8];
-    s32 unk08;
-};
-
-/**
- * @brief Decode queued files in the time left of the current field. The time is extended when little has been done for ten frames.
- * @param self Decompressor.
- */
-void update_decompressor(Battle257730Object4* self)
+/** @brief Decode queued data in the time left of the current field. The time is extended when little has been done for ten frames. */
+void BattleDecompressor::update()
 {
     u32 limit;
-    s32 interlaced = *((u8*)func_0010D8E0() + 0x15C84);
+    s32 waits_for_frame = *((u8*)resident_get_system() + 0x15C84);
 
-    if (interlaced != 0)
+    if (waits_for_frame != 0)
     {
-        limit = (TIMER0_COUNT / 0x20D + 1) * 0x20D - 0x12;
+        limit = (TIMER0_COUNT / LINES_PER_FRAME + 1) * LINES_PER_FRAME - 18;
     }
     else
     {
-        limit = (TIMER0_COUNT / 0x106 + 1) * 0x106 - 9;
+        limit = (TIMER0_COUNT / LINES_PER_FIELD + 1) * LINES_PER_FIELD - 9;
     }
 
     TIMER0_COUNT;
     s32 decoded_size = 0;
 
-    if (self->unk858 >= 10)
+    if (slow_frames >= SLOW_FRAME_LIMIT)
     {
-        if (interlaced != 0)
+        if (waits_for_frame != 0)
         {
-            limit += 0x20D;
+            limit += LINES_PER_FRAME;
         }
         else
         {
-            limit += 0x106;
+            limit += LINES_PER_FIELD;
         }
     }
 
-    if (self->unk854 == -1)
+    if (current_request == -1)
     {
-        choose_next_decompression((Battle257A30Object2*)self);
+        choose_next_request();
     }
 
     while (true)
     {
-        if (TIMER0_COUNT >= limit || self->unk854 == -1)
+        if (TIMER0_COUNT >= limit || current_request == -1)
         {
             break;
         }
 
-        s32 decoder = func_001012A0(func_0010D8E0());
-        Battle257730Object* request = (Battle257730Object*)&self->unk14[self->unk854];
+        ResidentDecodeObject* decoder = (ResidentDecodeObject*)resident_system_get_unk1398d((ResidentSystem*)resident_get_system());
+        BattleDecompressionRequest* request = &requests[current_request];
 
-        if (request->unk00_bits.bit6 == 0)
+        if (request->is_started == 0)
         {
-            Battle257730Object2* source = request->unk04;
+            ResidentResourceHeader* source = request->source;
 
-            if (request->unk08 == 0)
+            if (request->data == 0)
             {
-                request->unk08 = allocate_low_block((Battle1DF530Object*)(g_battle->app), source->unk08, 0x80);
-                func_00121FE0(0);
-                request->unk00_bits.bit2 = 1;
+                request->data = g_battle->app->allocate_low_block(source->decoded_size, 0x80);
+                FlushCache(0);
+                request->owns_data = 1;
 
-                if (request->unk08 == 0)
+                if (request->data == 0)
                 {
-                    if (request->unk00_bits.bit3 == 0)
+                    if (request->waits_for_memory == 0)
                     {
-                        request->unk00_bits.bit1 = 1;
-                        self->unk854 = -1;
+                        request->is_finished = 1;
+                        current_request = -1;
                     }
 
                     continue;
                 }
             }
 
-            func_00105770(decoder, request->unk10, source, request->unk08, 0);
-            request->unk00_bits.bit6++;
+            resident_start_stream_decode(decoder, &request->stream, source, (u8*)request->data, 0);
+            request->is_started++;
         }
 
-        s32 rate = interlaced != 0 ? 0x440 : 0x880;
+        s32 rate = waits_for_frame != 0 ? 0x440 : 0x880;
         s32 size = rate * (limit - TIMER0_COUNT - 1);
 
         if (size <= 0)
@@ -141,74 +89,40 @@ void update_decompressor(Battle257730Object4* self)
             size = rate;
         }
 
-        if (func_00105680(decoder, request->unk10, size) != 0)
+        if (resident_continue_stream_decode(decoder, &request->stream, size) != 0)
         {
-            request->unk00_bits.bit1 = 1;
-            choose_next_decompression((Battle257A30Object2*)self);
+            request->is_finished = 1;
+            choose_next_request();
         }
 
         decoded_size += size;
     }
 
-    if (self->unk854 != -1 && decoded_size <= 0x4400)
+    if (current_request != -1 && decoded_size <= 0x4400)
     {
-        self->unk858++;
-        return;
+        slow_frames++;
     }
-
-    self->unk858 = 0;
+    else
+    {
+        slow_frames = 0;
+    }
 }
 
-struct Battle257A30Object2
+/** @brief Choose the unfinished request to decode next: lowest priority number first, then the oldest. */
+void BattleDecompressor::choose_next_request()
 {
-    u8 unk00[0x14];
-    u8 unk14[2112];
-    s32 unk854;
-};
-
-struct Battle257A30ObjectBits0
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 2;
-    u8 bit4 : 2;
-    u8 bit6 : 2;
-};
-
-struct Battle257A30Object
-{
-    union
+    for (s32 priority = 0; priority < PRIORITY_COUNT; priority++)
     {
-    u8 unk00;
-    Battle257A30ObjectBits0 unk00_bits;
-    };
-    u8 unk01[0xB];
-    u32 unk0c;
-    u8 unk10[0x1C];
-};
-
-/**
- * @brief Choose the unfinished request to decode next: lowest priority number first, then the oldest.
- * @param self Decompressor.
- */
-void choose_next_decompression(Battle257A30Object2* self)
-{
-    s32 priority = 0;
-
-    do
-    {
-        Battle257A30Object* request = (Battle257A30Object*)self->unk14;
+        BattleDecompressionRequest* request = requests;
         s32 index = 0;
         s32 best_index = -1;
-        u32 lowest_serial = 0x7FFFFF6C;
+        u32 lowest_serial = LAST_SERIAL + 1;
 
-        do
+        for (; index < REQUEST_COUNT; index++)
         {
-            s32 flags = request->unk00;
-
-            if (request->unk00_bits.bit4 == priority && flags & 1 && request->unk00_bits.bit1 == 0)
+            if (request->priority == priority && request->is_used && request->is_finished == 0)
             {
-                u32 serial = request->unk0c;
+                u32 serial = request->serial;
 
                 if (serial < lowest_serial)
                 {
@@ -217,388 +131,127 @@ void choose_next_decompression(Battle257A30Object2* self)
                 }
             }
 
-            index++;
             request++;
-        } while (index < 0x30);
+        }
 
         if (best_index >= 0)
         {
-            self->unk854 = best_index;
+            current_request = best_index;
             return;
         }
+    }
 
-        priority++;
-    } while (priority < 3);
-
-    self->unk854 = -1;
+    current_request = -1;
 }
-
-struct Battle257AD0ObjectBits0
-{
-    u8 bit0 : 1;
-    u8 bit1 : 7;
-};
-
-struct Battle257AD0Object
-{
-    union
-    {
-    u8 unk00;
-    Battle257AD0ObjectBits0 unk00_bits;
-    };
-    u8 unk01[0x7];
-    s32 unk08;
-};
 
 /**
  * @brief Take the data out of a finished request and mark the request as unused.
+ * @param index Request number.
  * @return Data, or 0 for a bad number.
  */
-s32 take_decompressed_data(s32 value, s32 value2)
+s32 BattleDecompressor::take_data(s32 index)
 {
-    if (value2 > 0x2F || value2 < 0)
-    {
-        return 0;
-    }
-
-    Battle257AD0Object* target = (Battle257AD0Object*)(value + value2 * 0x2C + 20);
-    target->unk00_bits.bit0 = 0;
-    s32 value8 = target->unk08;
-    target->unk08 = 0;
-    return value8;
+    return remove_data(index);
 }
 
-struct Battle257B30ObjectBits0
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 5;
-};
-
-struct Battle257B30Object
-{
-    union
-    {
-    u8 unk00;
-    Battle257B30ObjectBits0 unk00_bits;
-    };
-    u8 unk01[0x7];
-    s32 unk08;
-};
-
 /**
- * @brief Return the state of a decompression request.
- * @return 0 if ready, 1 for a bad number, 2 if unused, 3 if not finished, 4 if its data is missing.
+ * @brief Return the state of a request.
+ * @param index Request number.
+ * @return One of the RequestState values.
  */
-s32 get_decompression_state(s32 value, s32 value2)
+s32 BattleDecompressor::get_request_state(s32 index)
 {
-    if (value2 >= 0x30 || value2 < 0)
-    {
-        return 1;
-    }
-
-    s32 state = value + value2 * 0x2C;
-    Battle257B30Object* target = (Battle257B30Object*)(state + 20);
-
-    if (!(target->unk00 & 1))
-    {
-        return 2;
-    }
-
-    if (target->unk00_bits.bit1 == 0)
-    {
-        return 3;
-    }
-
-    if (target->unk00_bits.bit2 != 0 && target->unk08 == 0)
-    {
-        return 4;
-    }
-
-    return 0;
-}
-
-struct Battle257BE0Object4
-{
-    u8 unk00[0x2C];
-};
-
-struct Battle257BE0Object3
-{
-    Battle257BE0Object4 unk00[1];
-    u8 unk2c[0x830];
-    u32 unk85c;
-};
-
-struct Battle257BE0Object
-{
-    u8 unk00;
-    u8 unk01[0x2B];
-};
-
-struct Battle257BE0Object2Bits0
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 bit4 : 2;
-    u8 bit6 : 2;
-};
-
-struct Battle257BE0Object2
-{
-    union
-    {
-    u8 unk00;
-    Battle257BE0Object2Bits0 unk00_bits;
-    };
-    u8 unk01[0x3];
-    s32 unk04;
-    s32 unk08;
-    u32 unk0c;
-};
-
-/**
- * @brief Find the first unused entry.
- * @param self Owner of the entries.
- * @return Entry number, or -1 if all are used.
- */
-static inline s32 find_free_entry(Battle257BE0Object3* self)
-{
-    Battle257BE0Object* entry = (Battle257BE0Object*)((s32)self + 20);
-
-    for (s32 i = 0; i < 0x30; i++)
-    {
-        if (!(entry->unk00 & 1))
-        {
-            return i;
-        }
-
-        entry++;
-    }
-
-    return -1;
+    return find_request_state(index);
 }
 
 /**
  * @brief Queue data to be decoded in the background.
- * @param self Decompressor.
+ * @param source Packed data.
+ * @param destination Where to unpack it, or 0 to have a buffer allocated.
+ * @param waits_for_memory Nonzero to try again when no buffer can be allocated, zero to give up.
+ * @param priority Priority, 0 to 2; 0 comes first.
  * @return Request number, or -1 if all are used.
  */
-s32 queue_decompression(Battle257BE0Object3* self, s32 value, s32 value2, s32 value3, s32 value4)
+s32 BattleDecompressor::queue_request(u32 source, s32 destination, s32 waits_for_memory, s32 priority)
 {
-    Battle257BE0Object2* target2;
-    s32 state = find_free_entry(self);
+    s32 index = find_free_request();
 
-    if (state == -1)
+    if (index == -1)
     {
         return -1;
     }
 
-    target2 = (Battle257BE0Object2*)((s32)&self->unk00[state] + 20);
-    target2->unk00_bits.bit0 = 1;
-    target2->unk00_bits.bit1 = 0;
-    target2->unk00_bits.bit2 = 0;
-    target2->unk00_bits.bit3 = value3;
-    target2->unk00_bits.bit4 = value4;
-    target2->unk00_bits.bit6 = 0;
-    target2->unk04 = value;
-    target2->unk08 = value2;
-    self->unk85c++;
+    BattleDecompressionRequest* request = &requests[index];
+    request->is_used = 1;
+    request->is_finished = 0;
+    request->owns_data = 0;
+    request->waits_for_memory = waits_for_memory;
+    request->priority = priority;
+    request->is_started = 0;
+    request->source = (ResidentResourceHeader*)source;
+    request->data = destination;
+    last_serial++;
 
-    if (!((s64)self->unk85c < 0x7FFFFF6B))
+    if ((s64)last_serial >= LAST_SERIAL)
     {
-        renumber_decompressions((Battle257D70Object2*)self);
+        renumber_requests();
     }
 
-    target2->unk0c = self->unk85c;
-    return state;
+    request->serial = last_serial;
+    return index;
 }
 
-struct Battle257D70Object2
+/** @brief Number the requests from 0 again in their old order, before the serial numbers run out. */
+void BattleDecompressor::renumber_requests()
 {
-    u8 unk00[0x14];
-    u8 unk14[2120];
-    u32 unk85c;
-};
+    last_serial = 0;
+    u32 previous_serial = 0;
 
-struct Battle257D70Object
-{
-    u8 unk00;
-    u8 unk01[0xB];
-    u32 unk0c;
-    u8 unk10[0x1C];
-};
-
-/**
- * @brief Number the requests from 0 again in their old order, before the serial numbers run out.
- * @param self Decompressor.
- */
-void renumber_decompressions(Battle257D70Object2* self)
-{
-    self->unk85c = 0;
-    u32 last_serial = 0;
-
-    for (s32 i = 0; i < 0x30; i++)
+    for (s32 i = 0; i < REQUEST_COUNT; i++)
     {
-        Battle257D70Object* oldest = 0;
-        Battle257D70Object* request = (Battle257D70Object*)self->unk14;
-        u32 lowest_serial = 0x30;
-        s32 index = 0;
+        BattleDecompressionRequest* oldest = 0;
+        BattleDecompressionRequest* request = requests;
+        // TODO: My guess is that this should start at the highest serial number; the original starts at the request count.
+        u32 lowest_serial = REQUEST_COUNT;
 
-        do
+        for (s32 index = 0; index < REQUEST_COUNT; index++)
         {
-            if (request->unk00 & 1)
+            if (request->is_used)
             {
-                u32 serial = request->unk0c;
+                u32 serial = request->serial;
 
-                if (serial <= lowest_serial && last_serial < serial)
+                if (serial <= lowest_serial && previous_serial < serial)
                 {
                     lowest_serial = serial;
                     oldest = request;
                 }
             }
 
-            index++;
             request++;
-        } while (index < 0x30);
+        }
 
         if (oldest != 0)
         {
-            u32 new_serial = self->unk85c;
-            last_serial = oldest->unk0c;
-            self->unk85c = new_serial + 1;
-            oldest->unk0c = new_serial;
+            previous_serial = oldest->serial;
+            oldest->serial = last_serial++;
         }
     }
 }
 
-struct Battle257E10Object3
+/** @brief Free the buffers the decompressor has allocated and take it off its list. */
+BattleDecompressor::~BattleDecompressor()
 {
-    u8 unk00[0x2C];
-};
-
-struct Battle257E10Object2
-{
-    s32 unk00;
-    u8 unk04[0x10];
-    Battle257E10Object3 unk14[1];
-};
-
-struct Battle257E10ObjectBits0
-{
-    u8 bit0 : 2;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 bit4 : 4;
-};
-
-struct Battle257E10Object
-{
-    union
+    for (s32 i = 0; i < REQUEST_COUNT; i++)
     {
-    u8 unk00;
-    Battle257E10ObjectBits0 unk00_bits;
-    };
-    u8 unk01[0x7];
-    s32 unk08;
-};
-
-/**
- * @brief Free the buffers the decompressor has allocated and take it off its list.
- * @param self Decompressor.
- * @param delete_flag Above zero to free the memory too.
- * @return The object.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* destroy_decompressor(Battle257E10Object2* self, s16 delete_flag)
-{
-    if (self != 0)
-    {
-        self->unk00 = (s32)D_15E9E0;
-
-        for (s32 i = 0; i < 0x30; i++)
-        {
-            Battle257E10Object* entry = (Battle257E10Object*)&self->unk14[i];
-            Battle257E10Object* request = entry;
-
-            if (entry->unk00_bits.bit2 != 0)
-            {
-                s32 data = request->unk08;
-
-                if (data != 0)
-                {
-                    free((void*)data);
-                    FlushCache(0);
-                    request->unk08 = 0;
-                    entry->unk00_bits.bit2 = 0;
-                    entry->unk00_bits.bit3 = 0;
-                }
-            }
-        }
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_15BE60;
-            lib_object_detach_owner(self);
-
-            if (self != 0)
-            {
-                self->unk00 = (s32)D_15BE50;
-
-                if (self != 0)
-                {
-                    self->unk00 = (s32)D_15BE40;
-                }
-            }
-        }
-
-        if (delete_flag > 0)
-        {
-            operator delete(self);
-        }
+        free_data(i);
     }
-
-    return self;
 }
 
-struct Battle257F40Object
+/** @brief Create the decompressor without requests. */
+BattleDecompressor::BattleDecompressor()
 {
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    u8 unk0c[0x2];
-    s8 unk0e;
-    s8 unk0f;
-    s32 unk10;
-    u8 unk14[2112];
-    s32 unk854;
-    s32 unk858;
-    s32 unk85c;
-};
-
-/**
- * @brief Create the decompressor without requests.
- * @param self Decompressor.
- * @return The object.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* construct_decompressor(Battle257F40Object* self)
-{
-    self->unk00 = (s32)D_15BE40;
-    self->unk00 = (s32)D_15BE50;
-    self->unk04 = 0;
-    self->unk08 = 0;
-    self->unk00 = (s32)D_15BE60;
-    self->unk0e = 0;
-    self->unk0f = 0;
-    self->unk10 = 0;
-    self->unk00 = (s32)D_15E9E0;
-    memset(self->unk14, 0, 0x840);
-    self->unk854 = -1;
-    self->unk85c = 0;
-    self->unk858 = 0;
-    return self;
+    memset(requests, 0, sizeof(requests));
+    current_request = -1;
+    last_serial = 0;
+    slow_frames = 0;
 }

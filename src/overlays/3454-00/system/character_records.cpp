@@ -1096,18 +1096,6 @@ s16 lib_character_set_character_id(void* record, s16 character_id)
     return fields[0];
 }
 
-struct Battle1E5920Object
-{
-    u8 unk00[0x11722];
-    u16 unk11722;
-};
-
-struct Battle1E5920Object5
-{
-    u8 unk00[0xD0];
-    Battle1E5920Object10* unkd0;
-};
-
 struct Battle1E5920Object10
 {
     u8 unk00[0x1C];
@@ -1140,14 +1128,14 @@ struct Battle1E5920Object9
  *        order.
  * @param self Battle setup.
  */
-void copy_party_records(Battle1E5920Object5* self)
+void copy_party_records(BattleSetup* self)
 {
     s32 order[3];
     s32 copy_kinds[2];
     Battle1E5920Object8* records;
     Battle1E5920Object9* equipment;
-    u16 random_seed = D_1B64F8->unk11722;
-    void* spare = (void*)func_00100B00(((random_seed & 0xFFFF) + func_0011DF70(func_001012D0(func_0010D8E0()))) % 0x52u + 0x10, 0);
+    u16 random_seed = g_game_state->unsellable_count;
+    void* spare = operator new[](((random_seed & 0xFFFF) + (s32)resident_input_get_seconds((const ResidentInputSystem*)(s32)resident_system_get_input((ResidentSystem*)(s32)resident_get_system()))) % 0x52u + 0x10, 0);
     s32* member_order = order;
     s32 shuffle = 0;
     records = (Battle1E5920Object8*)g_battle->party_records;
@@ -1158,7 +1146,7 @@ void copy_party_records(Battle1E5920Object5* self)
 
     for (; shuffle < 30; shuffle++)
     {
-        s32 other = func_0010CAA0(3);
+        s32 other = resident_random_below(3);
         s32 swapped = order[0];
         order[0] = order[other];
         order[other] = swapped;
@@ -1181,7 +1169,7 @@ void copy_party_records(Battle1E5920Object5* self)
 
         if ((resident_next_random_word() & 0xFFF) <= 0x5BA && spare != 0)
         {
-            func_00100B40(spare);
+            operator delete(spare);
             spare = 0;
         }
 
@@ -1189,55 +1177,45 @@ void copy_party_records(Battle1E5920Object5* self)
         {
             if (copy_kinds[copy_index] == 0)
             {
-                self->unkd0->unk1c[member] = func_00100AC0(0xC4, 0);
-                memcpy((void*)self->unkd0->unk1c[member], &records->unk00[member], 0xC4);
+                ((Battle1E5920Object10*)self->app)->unk1c[member] = (s32)operator new(0xC4, 0);
+                memcpy(self->app->party_records[member], &records->unk00[member], 0xC4);
             }
             else
             {
-                self->unkd0->unk28[member] = func_00100AC0(0x114, 0);
-                memcpy((void*)self->unkd0->unk28[member], &equipment->unk00[member], 0x114);
+                ((Battle1E5920Object10*)self->app)->unk28[member] = (s32)operator new(0x114, 0);
+                memcpy(self->app->party_equipment[member], &equipment->unk00[member], 0x114);
             }
         }
     }
 
     if (spare != 0)
     {
-        func_00100B40(spare);
+        operator delete(spare);
     }
 }
-
-struct Battle1E5B90ObjectBits541
-{
-    u8 bit0 : 2;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 bit5 : 3;
-};
-
-struct Battle1E5B90ObjectBits543
-{
-    u8 bit0 : 6;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
 
 struct Battle1E5B90Object
 {
     u8 unk00[0x520];
     float unk520;
     u8 unk524[0x1D];
-    union
-    {
-    u8 unk541;
-    Battle1E5B90ObjectBits541 unk541_bits;
-    };
+    u8 has_played_escape_voice : 1;
+    u8 is_defeat_handled : 1;
+    u8 tracks_with_head : 1;
+    u8 has_experience_bonus : 1;
+    u8 has_aura : 1;
+    u8 unk541_5 : 1;
+    u8 overrides_knockback : 1;
+    u8 overrides_hit_sound : 1;
     u8 unk542[0x1];
-    union
-    {
-    u8 unk543;
-    Battle1E5B90ObjectBits543 unk543_bits;
-    };
+    u8 unk543_0 : 1;
+    u8 overrides_silent_hit : 1;
+    u8 silent_hit : 1;
+    u8 skips_push_turn : 1;
+    u8 has_attack_connected : 1;
+    u8 is_countered : 1;
+    u8 has_neck_joint : 1;
+    u8 is_strengthened : 1;
     u8 unk544[0x10];
     u8 unk554;
     u8 unk555;
@@ -1312,18 +1290,6 @@ struct Battle1E5B90Object
     s16 unk2f80;
 };
 
-struct Battle1E5B90Settings
-{
-    u8 unk00[0x26];
-    u8 unk26[2];
-    u8 unk28;
-    u8 unk29[0x7B];
-    u16 unka4;
-    u16 unka6;
-};
-
-u16 func_00457470(u16 value0, const void* object1, s32 value2);
-
 /**
  * @brief Set a character's base critical rate if its checksum is right.
  * @param record Character record.
@@ -1392,14 +1358,14 @@ static inline void store_character_level(LibCharacterRecord* record, s32 level)
  */
 static inline u8 read_difficulty(const BattleState* world)
 {
-    const Battle1E5B90Settings* settings = (const Battle1E5B90Settings*)world->settings;
+    const LibSystemSettings* settings = (const LibSystemSettings*)world->settings;
 
-    if (settings->unka4 != (func_00457470(settings->unka6, settings->unk26, (s32)&settings->unka4 - (s32)settings->unk26) & 0xFFFF))
+    if (settings->checksum != (lib_compute_checksum(settings->key, &settings->checksum_start, (s32)&settings->checksum - (s32)&settings->checksum_start) & 0xFFFF))
     {
         return 0;
     }
 
-    return settings->unk28;
+    return settings->difficulty;
 }
 
 /**
@@ -1414,18 +1380,18 @@ void read_actor_settings(void* self, Battle1E5B90Object* actor, const u8* source
 {
     LibCharacterRecord* record = actor->unkb84;
     const u8* data = source;
-    actor->unk541_bits.bit4 = 1;
+    actor->has_aura = 1;
     actor->unk698 = *(const u16*)data;
     data += 2;
     actor->unk57c = *data++;
 
     if (*data != 0)
     {
-        actor->unk543_bits.bit6 = 0;
+        actor->has_neck_joint = 0;
     }
     else
     {
-        actor->unk543_bits.bit6 = 1;
+        actor->has_neck_joint = 1;
     }
 
     data++;
@@ -1444,13 +1410,13 @@ void read_actor_settings(void* self, Battle1E5B90Object* actor, const u8* source
 
     if (yaw_angle <= 0.0f && pitch_angle <= 0.0f)
     {
-        actor->unk541_bits.bit2 = 0;
+        actor->tracks_with_head = 0;
     }
     else
     {
         actor->unk690 = 1.5707964f - 0.017453292f * yaw_angle;
         actor->unk694 = 1.5707964f - 0.017453292f * pitch_angle;
-        actor->unk541_bits.bit2 = 1;
+        actor->tracks_with_head = 1;
     }
 
     actor->unk760 = 2.0f * *data++;
@@ -1490,7 +1456,7 @@ void read_actor_settings(void* self, Battle1E5B90Object* actor, const u8* source
     raise_effective_critical_rate(record, setting);
     raise_critical_rate(record, setting);
     data++;
-    actor->unk541_bits.bit4 = *data++;
+    actor->has_aura = *data++;
     actor->unkf0d = *data++;
     setting = *(const s32*)data;
     actor->unkd14 = setting ^ (actor->unkcc8 & 0x83410F5C);
@@ -1616,7 +1582,7 @@ void read_actor_settings(void* self, Battle1E5B90Object* actor, const u8* source
     actor->unk2f7c = *data++;
     actor->unk2f7e = *data++;
     actor->unk2f80 = *data++;
-    apply_enemy_difficulty((Battle28EC90Object2*)actor);
+    ((BattleEnemyActor*)actor)->apply_enemy_difficulty();
 
     s32 character_id = record->character_id;
 

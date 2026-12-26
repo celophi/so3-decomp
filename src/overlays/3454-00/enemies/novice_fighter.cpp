@@ -26,20 +26,20 @@ void BattleNoviceFighterActor::update_special_attack_1()
     switch (action_step)
     {
     case 0:
-        store_model_direction(this);
+        store_model_direction();
         action_step++;
         break;
     default:
         if (battle_part_is_finished(&part_set))
         {
-            unk545_bits.silent_hit = 1;
-            unk545_bits.has_experience_bonus = 1;
+            unk545_2 = 1;
+            aligns_to_model = 1;
         }
 
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run skill 1: attack in a time window. The upper half of the variant cannot use it. */
@@ -56,26 +56,16 @@ void BattleNoviceFighterActor::update_skill_1()
     case 0:
         BattleActionData* timing = action_data[action];
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->timings[2].start_frame))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->timings[2].start_frame))
         {
             attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E24F0, 4, (Battle27BF90Object7*)&position,
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E24F0, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 20.0f);
 
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, attack.pool, attack.slot, attack.serial) == 0)
-            {
-                attack.slot = -1;
-                attack.serial = -1;
-                attack.pool = -1;
-                attack.object = 0;
-            }
-
-            if (is_other_object((void*)attack.object, 0) != 0)
+            if (is_other_object((void*)attack.get(), 0) != 0)
             {
                 BattleActionTiming* range = (BattleActionTiming*)&timing->timings[1].shape_mask;
-                set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack.object,
-                                        add_attack_window((Battle3C8390Object2*)attack.object, 8, (float)(u32)range->start_frame, (float)(u32)range->end_frame),
-                                        timing->hit_sound);
+                attack.object->set_window_sound(attack.object->add_window(8, (float)(u32)range->start_frame, (float)(u32)range->end_frame), timing->hit_sound);
             }
 
             resident_sound_play_at(g_sound, 0x209, sound_emitter, 0, 0, 0x7F, -0x1900);
@@ -84,7 +74,7 @@ void BattleNoviceFighterActor::update_skill_1()
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (battle_part_is_finished(&part_set))
         {
             attack.object = 0;
         }
@@ -92,7 +82,7 @@ void BattleNoviceFighterActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -111,7 +101,7 @@ void BattleNoviceFighterActor::on_state_change(u8 new_state, u8 previous_state)
         attack.object = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

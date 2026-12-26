@@ -1,9 +1,11 @@
 #include "overlays/3253-00/effects/range_display_effect.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/effects/multi_wave_object.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
+#include "overlays/3253-00/effects/change_clut_object.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_body_parts.h"
 
@@ -14,8 +16,6 @@ struct Battle39F2E0Object6;
 struct Battle39F2E0Object7;
 struct Battle39F5E0Object11;
 struct Battle39F8A0Object2;
-struct Battle39FE80Object2;
-struct Battle3A16D0Object3;
 struct BattleIndexedData;
 struct BattleIndexedDataBlock;
 
@@ -62,29 +62,6 @@ struct Battle39F2E0Object7
     u8 unk14;
     s8 unk15;
     u8 unk16[0xA];
-};
-
-struct Battle39F2E0Object2
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    float unk3c;
-    u8 unk40[0x4];
-    s32 unk44;
-    u8 unk48[0x8];
-    FieldVec4A unk50;
-    FieldVec4A unk60;
-    u8 unk70[0x10];
-    float unk80;
-    float unk84;
-    float unk88;
-    float unk8c;
-    u8 unk90[0x4];
-    s32 unk94;
 };
 
 struct Battle39F2E0Object3
@@ -192,7 +169,7 @@ void update_range_display(Battle39F2E0Object4* self)
                     Battle39F2E0Object7* wave = reset_entry(waves, wave_index);
                     wave->unk0 = waves->unk20;
                     wave->unk15 = 0;
-                    Battle39F2E0Object2* ring = (Battle39F2E0Object2*)reset_wave_ring((Battle39FE80Object2*)waves, wave_index);
+                    BattleWaveRing* ring = ((BattleMultiWaveModel*)waves)->reset_wave_ring(wave_index);
                     float radius = self->unk4c;
                     float width;
 
@@ -207,16 +184,16 @@ void update_range_display(Battle39F2E0Object4* self)
 
                     float speed = self->unk50;
                     s32 color = (self->unk54 & 0xFFFFFF) | 0x60000000;
-                    ring->unk30 = -300.0f * speed;
-                    ring->unk34 = -100.0f * speed;
-                    ring->unk38 = radius;
-                    ring->unk3c = 25.0f + width;
-                    ring->unk44 = color;
-                    ring->unk80 = ring->unk30;
-                    ring->unk84 = ring->unk34;
-                    ring->unk88 = radius;
-                    ring->unk8c = 25.0f + -1.0f * width;
-                    ring->unk94 = color;
+                    ring->alpha_speed = -300.0f * speed;
+                    ring->alpha_acceleration = -100.0f * speed;
+                    ring->radius = radius;
+                    ring->height = 25.0f + width;
+                    ring->color = color;
+                    ring[1].alpha_speed = ring->alpha_speed;
+                    ring[1].alpha_acceleration = ring->alpha_acceleration;
+                    ring[1].radius = radius;
+                    ring[1].height = 25.0f + -1.0f * width;
+                    ring[1].color = color;
                     float size = width * speed;
                     FieldVec4A velocity;
                     clear_vector((LibVector4*)&velocity);
@@ -224,10 +201,10 @@ void update_range_display(Battle39F2E0Object4* self)
                     FieldVec4A acceleration;
                     clear_vector((LibVector4*)&acceleration);
                     acceleration.z = -5.5f * size;
-                    ring->unk00 = velocity;
-                    ring->unk10 = acceleration;
-                    ring->unk50 = velocity;
-                    ring->unk60 = acceleration;
+                    ring->velocity = velocity;
+                    ring->acceleration = acceleration;
+                    ring[1].velocity = velocity;
+                    ring[1].acceleration = acceleration;
                     show_entry(waves, wave_index);
                 }
             }
@@ -576,7 +553,7 @@ s32 create_range_display_models(void* display)
     Battle39F5E0Object6 layout;
     FieldVec4A position;
     Battle39F5E0Object4* self = (Battle39F5E0Object4*)display;
-    void* circle_memory = (void*)func_00100E70(0x980, 106, D_3E9E40);
+    void* circle_memory = operator new(0x980, 106, D_3E9E40);
 
     if (circle_memory != 0)
     {
@@ -608,7 +585,7 @@ s32 create_range_display_models(void* display)
 
         if (circle->func_slot108(ring_count) != 0)
         {
-            s32 circle_slot = battle_add_effect_entry(g_battle->app->effects, circle, 0, 2);
+            s32 circle_slot = g_battle->app->effects->add_without_leak_check(circle, 0, 2);
 
             if (circle_slot >= 0)
             {
@@ -623,7 +600,7 @@ s32 create_range_display_models(void* display)
         {
             circle->func_slot10();
             circle = 0;
-            func_0013DAA0(0);
+            FlushCache(0);
         }
     }
 
@@ -632,7 +609,7 @@ s32 create_range_display_models(void* display)
         battle_show_debug_text(new (139, D_3E9E40) BattleDebugText, D_3E9E60);
     }
 
-    void* waves_memory = (void*)func_00100E70(0xA60, 145, D_3E9E40);
+    void* waves_memory = operator new(0xA60, 145, D_3E9E40);
 
     if (waves_memory != 0)
     {
@@ -646,9 +623,9 @@ s32 create_range_display_models(void* display)
         bool are_waves_added = 0;
         waves->unka54 = self->unk60;
 
-        if (allocate_waves((Battle3A16D0Object3*)waves, 2) != 0)
+        if (((BattleMultiWaveModel*)waves)->allocate_waves(2) != 0)
         {
-            s32 texture = (s32)g_battle->app->clut_changer->unk00->unk220;
+            s32 texture = g_battle->app->effect_textures->model->texture;
             set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)(g_battle->status->common_file));
             func_00456D60(&layout, (void*)battle_get_indexed_entry((BattleIndexedData*)&file_list, 3));
             s32 uv_end = layout.unk04->unk1c4;
@@ -665,7 +642,7 @@ s32 create_range_display_models(void* display)
 
             if (waves->func_slot108() != 0)
             {
-                s32 waves_slot = battle_add_effect_entry(g_battle->app->effects, waves, 0, 2);
+                s32 waves_slot = g_battle->app->effects->add_without_leak_check(waves, 0, 2);
 
                 if (waves_slot >= 0)
                 {
@@ -681,7 +658,7 @@ s32 create_range_display_models(void* display)
         {
             waves->func_slot10();
             waves = 0;
-            func_0013DAA0(0);
+            FlushCache(0);
         }
     }
 

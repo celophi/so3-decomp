@@ -48,6 +48,19 @@ public:
 
     virtual void start_special_in_reach();
 
+    /**
+     * @brief Begin a skill if it fits: some need the chimera in the air, others on the ground.
+     * @param announces Nonzero to show the name of the skill.
+     * @param unused Unused.
+     */
+    void begin_chimera_skill(s32 announces, s32 unused);
+
+    /**
+     * @brief Start the special attack when a character is in reach, but only on the ground.
+     * @return Whether it was started.
+     */
+    s32 start_chimera_special_in_reach();
+
     s32 variant;
     BattleBreathObject* breath;
     BattleObjectRef<BattleGeneralAttack> attack;

@@ -932,10 +932,10 @@ s32 TacticsExitConfirmWindow::create_widgets(u32 associated, float x, float y,
         return 0;
     }
 
-    lib_text_init_resource_rectangle(first, associated, TACTICS_MSG_YES, 0, 110.0f, 132.0f, 0.0f, 0.0f);
-    lib_text_init_resource_rectangle(second, associated, TACTICS_MSG_NO, 0, 110.0f, 168.0f, 0.0f, 0.0f);
-    lib_text_init_resource_rectangle(heading, associated, text_key, 0, 24.0f, 64.0f, 0.0f, 0.0f);
-    lib_text_init_resource_rectangle(notice, associated, TACTICS_MSG_CONFIRM_EXIT, 0, 0.0f, 8.0f, 290.0f, 40.0f);
+    lib_text_init_resource_rectangle(first, 110.0f, 132.0f, 0.0f, 0.0f, associated, TACTICS_MSG_YES, 0);
+    lib_text_init_resource_rectangle(second, 110.0f, 168.0f, 0.0f, 0.0f, associated, TACTICS_MSG_NO, 0);
+    lib_text_init_resource_rectangle(heading, 24.0f, 64.0f, 0.0f, 0.0f, associated, text_key, 0);
+    lib_text_init_resource_rectangle(notice, 0.0f, 8.0f, 290.0f, 40.0f, associated, TACTICS_MSG_CONFIRM_EXIT, 0);
     notice->set_horizontal_align(1);
     lib_container_attach_widget(window_container, first);
     lib_container_attach_widget(window_container, second);
@@ -1064,7 +1064,7 @@ s32 TacticsLeaderWindow::create_widgets(u32 associated)
     lib_container_attach_widget(window_container, title_panel);
     append_panel_widget_node(&panels, title_panel);
     LibTextWidget* title = new (0) LibTextWidget;
-    lib_text_init_resource_rectangle(title, associated, TACTICS_MSG_SET_LEADER_TITLE, 1, 42.0f, 8.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(title, 42.0f, 8.0f, 0.0f, 0.0f, associated, TACTICS_MSG_SET_LEADER_TITLE, 1);
     lib_container_attach_widget(window_container, title);
 
     if (record_selection == 0)
@@ -1469,14 +1469,13 @@ s32 TacticsFormationWindow::create_widgets(u32 associated)
     for (s32 index = 0; index < 10; index++)
     {
         LibTextWidget* display = new (0) LibTextWidget;
-        lib_text_init_resource_rectangle(display, associated, TACTICS_MSG_FORMATION_NAME_BASE + index, 0,
-            24.0f, 24.0f + 28.0f * index, 0.0f, 0.0f);
+        lib_text_init_resource_rectangle(display, 24.0f, 24.0f + 28.0f * index, 0.0f, 0.0f, associated, TACTICS_MSG_FORMATION_NAME_BASE + index, 0);
         lib_container_attach_widget(window_container, display);
         append_text_widget_node(&texts, display);
     }
 
     title = new (0) LibTextWidget;
-    lib_text_init_resource_rectangle(title, associated, TACTICS_MSG_FORMATION_HELP_BASE, 0, 256.0f, 16.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(title, 256.0f, 16.0f, 0.0f, 0.0f, associated, TACTICS_MSG_FORMATION_HELP_BASE, 0);
     lib_container_attach_widget(window_container, title);
     grid = new (0) FieldGridSelector;
     grid->set_grid_dimensions(1, 10);
@@ -1499,7 +1498,7 @@ s32 TacticsFormationWindow::create_widgets(u32 associated)
     lib_indexed_resource_init(resource_widget, 32.0f, 348.0f, 0x22);
     lib_container_attach_widget(window_container, resource_widget);
     LibTextWidget* resource_heading = new (0) LibTextWidget;
-    lib_text_init_resource_rectangle(resource_heading, associated, TACTICS_MSG_SET_LEADER, 0, 72.0f, 352.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(resource_heading, 72.0f, 352.0f, 0.0f, 0.0f, associated, TACTICS_MSG_SET_LEADER, 0);
     lib_container_attach_widget(window_container, resource_heading);
     u8 saved_entry = g_menu_runtime->state->leader_character_id;
     u16 resource_index = 0;
@@ -2765,12 +2764,12 @@ s32 TacticsStrategyWindow::create_widgets(u32 associated)
     keys[3] = TACTICS_MSG_DUMMY;
     keys[4] = TACTICS_MSG_DUMMY;
     keys[5] = TACTICS_MSG_DUMMY;
-    lib_text_init_resource_rectangle(text[0], associated, keys[0], 0, 28.0f, 60.0f, 0.0f, 0.0f);
-    lib_text_init_resource_rectangle(text[1], associated, keys[1], 0, 28.0f, 90.0f, 0.0f, 0.0f);
-    lib_text_init_resource_rectangle(text[2], associated, keys[2], 0, 28.0f, 120.0f, 0.0f, 0.0f);
-    lib_text_init_resource_rectangle(text[3], associated, keys[3], 0, 28.0f, 150.0f, 0.0f, 0.0f);
-    lib_text_init_resource_rectangle(text[4], associated, keys[4], 0, 28.0f, 180.0f, 0.0f, 0.0f);
-    lib_text_init_resource_rectangle(text[5], associated, keys[5], 0, 28.0f, 210.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(text[0], 28.0f, 60.0f, 0.0f, 0.0f, associated, keys[0], 0);
+    lib_text_init_resource_rectangle(text[1], 28.0f, 90.0f, 0.0f, 0.0f, associated, keys[1], 0);
+    lib_text_init_resource_rectangle(text[2], 28.0f, 120.0f, 0.0f, 0.0f, associated, keys[2], 0);
+    lib_text_init_resource_rectangle(text[3], 28.0f, 150.0f, 0.0f, 0.0f, associated, keys[3], 0);
+    lib_text_init_resource_rectangle(text[4], 28.0f, 180.0f, 0.0f, 0.0f, associated, keys[4], 0);
+    lib_text_init_resource_rectangle(text[5], 28.0f, 210.0f, 0.0f, 0.0f, associated, keys[5], 0);
     lib_container_attach_widget(window_container, text[0]);
     lib_container_attach_widget(window_container, text[1]);
     lib_container_attach_widget(window_container, text[2]);
@@ -2783,7 +2782,7 @@ s32 TacticsStrategyWindow::create_widgets(u32 associated)
     append_text_widget_node(&texts, text[3]);
     append_text_widget_node(&texts, text[4]);
     append_text_widget_node(&texts, text[5]);
-    lib_text_init_resource_rectangle(title, associated, TACTICS_MSG_TACTICS_MENU, 1, 0.0f, 12.0f, 364.0f, 48.0f);
+    lib_text_init_resource_rectangle(title, 0.0f, 12.0f, 364.0f, 48.0f, associated, TACTICS_MSG_TACTICS_MENU, 1);
     title->horizontal_align = 1;
     title->needs_redraw = 1;
     lib_container_attach_widget(window_container, title);
@@ -3164,7 +3163,7 @@ s32 TacticsChangeWindow::create_widgets(u32 associated)
             return 0;
         }
 
-        lib_text_init_resource_rectangle(empty, source, TACTICS_MSG_EMPTY_ROW, 0, 16.0f, 16.0f, 0.0f, 0.0f);
+        lib_text_init_resource_rectangle(empty, 16.0f, 16.0f, 0.0f, 0.0f, source, TACTICS_MSG_EMPTY_ROW, 0);
 
         if (index < 3)
         {
@@ -3213,14 +3212,14 @@ s32 TacticsChangeWindow::create_widgets(u32 associated)
             lib_container_attach_widget(window_container, display);
             u32 text_key = get_strategy_text_key(character_id, index);
             TacticsPresetPosition* preset = set_strategy_text_position(this, index);
-            lib_text_init_resource_rectangle(text, source, text_key, 0, preset->x, preset->y, 0.0f, 0.0f);
+            lib_text_init_resource_rectangle(text, preset->x, preset->y, 0.0f, 0.0f, source, text_key, 0);
             text->unk88 = -1.0f;
             text->needs_redraw = 1;
             text->set_scale(0.7f, 0.7f);
         }
         else
         {
-            lib_text_init_resource_rectangle(text, source, TACTICS_MSG_DUMMY, 0, 0.0f, 0.0f, 0.0f, 0.0f);
+            lib_text_init_resource_rectangle(text, 0.0f, 0.0f, 0.0f, 0.0f, source, TACTICS_MSG_DUMMY, 0);
             text->visible = 0;
             label->visible = 0;
             empty->visible = 1;
@@ -3249,11 +3248,11 @@ s32 TacticsChangeWindow::create_widgets(u32 associated)
         return 0;
     }
 
-    lib_text_init_resource_rectangle(first_title, source, TACTICS_MSG_LEFT_COLUMN_TITLE, 1, 16.0f, 16.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(first_title, 16.0f, 16.0f, 0.0f, 0.0f, source, TACTICS_MSG_LEFT_COLUMN_TITLE, 1);
     set_widget_rectangle(first_title, 16.0f, -20.0f, 304.0f, 16.0f);
     first_title->set_horizontal_align(0);
     first_title->set_tint(0x288080);
-    lib_text_init_resource_rectangle(second_title, source, TACTICS_MSG_RIGHT_COLUMN_TITLE, 1, 16.0f, 16.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(second_title, 16.0f, 16.0f, 0.0f, 0.0f, source, TACTICS_MSG_RIGHT_COLUMN_TITLE, 1);
     set_widget_rectangle(second_title, 320.0f, -20.0f, 304.0f, 16.0f);
     second_title->set_horizontal_align(0);
     second_title->set_tint(0x288080);
@@ -3330,26 +3329,26 @@ s32 TacticsHelpWindow::create_widgets(u32 associated)
     LibTextWidget* heading = new (0) LibTextWidget;
     LibTextWidget* label = new (0) LibTextWidget;
     LibTextWidget* hint = new (0) LibTextWidget;
-    lib_text_init_resource_rectangle(heading, resource_source, TACTICS_MSG_TITLE, 0, 16.0f, 10.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(heading, 16.0f, 10.0f, 0.0f, 0.0f, resource_source, TACTICS_MSG_TITLE, 0);
     lib_container_attach_widget(window_container, heading);
     append_text_widget_node(&texts, heading);
 
     switch (g_menu_runtime->callbacks->tactics_mode_flags & 0xF)
     {
     case 1:
-        lib_text_init_resource_rectangle(label, resource_source, TACTICS_MSG_CHANGE_TACTICS, 0, 80.0f, 6.0f, 0.0f, 0.0f);
-        lib_text_init_resource_rectangle(hint, resource_source, TACTICS_MSG_STRATEGY_HINT, 0, 36.0f, 40.0f, 0.0f, 0.0f);
+        lib_text_init_resource_rectangle(label, 80.0f, 6.0f, 0.0f, 0.0f, resource_source, TACTICS_MSG_CHANGE_TACTICS, 0);
+        lib_text_init_resource_rectangle(hint, 36.0f, 40.0f, 0.0f, 0.0f, resource_source, TACTICS_MSG_STRATEGY_HINT, 0);
         break;
     case 2:
-        lib_text_init_resource_rectangle(label, resource_source, TACTICS_MSG_REPLACE, 0, 80.0f, 6.0f, 0.0f, 0.0f);
-        lib_text_init_resource_rectangle(hint, resource_source, TACTICS_MSG_REPLACEMENT_HINT, 0, 36.0f, 40.0f, 0.0f, 0.0f);
+        lib_text_init_resource_rectangle(label, 80.0f, 6.0f, 0.0f, 0.0f, resource_source, TACTICS_MSG_REPLACE, 0);
+        lib_text_init_resource_rectangle(hint, 36.0f, 40.0f, 0.0f, 0.0f, resource_source, TACTICS_MSG_REPLACEMENT_HINT, 0);
         break;
     case 4:
-        lib_text_init_resource_rectangle(label, resource_source, TACTICS_MSG_FORMATION, 0, 80.0f, 6.0f, 0.0f, 0.0f);
-        lib_text_init_resource_rectangle(hint, resource_source, TACTICS_MSG_FORMATION_HINT, 0, 36.0f, 40.0f, 0.0f, 0.0f);
+        lib_text_init_resource_rectangle(label, 80.0f, 6.0f, 0.0f, 0.0f, resource_source, TACTICS_MSG_FORMATION, 0);
+        lib_text_init_resource_rectangle(hint, 36.0f, 40.0f, 0.0f, 0.0f, resource_source, TACTICS_MSG_FORMATION_HINT, 0);
         break;
     default:
-        lib_text_init_resource_rectangle(hint, resource_source, TACTICS_MSG_DEFAULT_HINT, 0, 36.0f, 40.0f, 0.0f, 0.0f);
+        lib_text_init_resource_rectangle(hint, 36.0f, 40.0f, 0.0f, 0.0f, resource_source, TACTICS_MSG_DEFAULT_HINT, 0);
         break;
     }
 
@@ -3374,7 +3373,7 @@ s32 TacticsHelpWindow::create_widgets(u32 associated)
     lib_scissor_init_rectangle(clip, clip_x, 0.0f, clip_width, 56.0f);
     lib_container_attach_widget(window_container, clip);
     append_clip_widget_node(&scissors, clip);
-    lib_text_init_resource_rectangle(text, resource_source, TACTICS_MSG_CHANGE_TACTICS_HELP, 0, initial_text_x, 6.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(text, initial_text_x, 6.0f, 0.0f, 0.0f, resource_source, TACTICS_MSG_CHANGE_TACTICS_HELP, 0);
     lib_container_attach_widget(window_container, text);
     append_text_widget_node(&texts, text);
     lib_scissor_init_reset(reset_clip, 1);

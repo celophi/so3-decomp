@@ -67,10 +67,18 @@ public:
 
     virtual void start_skill(s32 value0, s32 value1);
 
+    /**
+     * @brief Start a skill. Binding Field is refused while the last field is still there.
+     * @param action Action number of the skill.
+     * @param target Target of the skill.
+     * @param unused Not used.
+     */
+    void start_iseria_queen_skill(s32 action, s32 target, s32 unused);
+
     u8 unk2f90[0x4];
     BattleObjectRef<BattleGeneralAttack> attack;
     BattleObjectRef<BattleEffect> star_effect;
-    s32 skill_sequencer;
+    BattleSequencer* skill_sequencer;
     s32 star_nodes[2][12];
     float star_glow_times[12];
     float star_hit_delays[12];

@@ -6,776 +6,505 @@
 #include "main/resident_data.h"
 #include "overlays/lib/emission.h"
 #include "overlays/1067-00/grid_effect.h"
+#include "overlays/3454-00/battle_allocation.h"
 #include "overlays/3454-00/battle_checks.h"
 #include "overlays/3454-00/battle_data.h"
+#include "overlays/3454-00/battle_grid_bitset.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_vu0_steps.h"
-#include "overlays/3454-00/battle_tail_line.h"
-#ifdef SO3_BATTLE_3253
-#include "overlays/3253-00/battle_debug.h"
-#endif
 
-/** Bit set of a pool's live cells, with vtable D_15D3A0 after its data. */
-class BattleGridBitset
-{
-public:
-    /** @brief Start empty, with no words. */
-    BattleGridBitset() : bits(0), borrowed(0)
-    {
-    }
-
-    /**
-     * @brief Allocate word storage for a bit count.
-     * @param count Number of bits.
-     */
-    BattleGridBitset(u32 count)
-    {
-        bits = 0;
-        borrowed = 0;
-        resize(count);
-    }
-
-    /**
-     * @brief Replace the word storage with room for a bit count.
-     * @param count Number of bits.
-     */
-    void resize(u32 count)
-    {
-        if (!borrowed)
-        {
-            delete[] bits;
-        }
-
-        this->count = count;
-        words = (count + 63) >> 6;
-#ifdef SO3_BATTLE_3253
-        bits = new (52, D_3E08B8) u64[words];
-#else
-        bits = new (0) u64[words];
-#endif
-        borrowed = 0;
-    }
-
-    /**
-     * @brief Clear one bit.
-     * @param index Bit to clear.
-     */
-    void clear_bit(s32 index)
-    {
-        u32 word = (u32)index >> 6;
-        u32 bit = index & 63;
-        bits[word] &= ~((u64)1 << bit);
-    }
-
-    /** @brief Clear every word. */
-    void clear()
-    {
-        s32 total = words;
-
-        for (s32 i = 0; i < total; i++)
-        {
-            bits[i] = 0;
-        }
-    }
-
-    s32 count;
-    s32 words;
-    u64* bits;
-    bool borrowed;
-
-    /** @brief Free the words unless they're borrowed. */
-    virtual ~BattleGridBitset();
-};
+class BattleActor;
 
 /** First 0x40 bytes of a pool cell, with vtable D_16DCD8. */
-class BattlePoolCellBase : public FieldGridElement
+class BattleParticleCell : public FieldGridElement
 {
 public:
-    BattlePoolCellBase()
+    enum
     {
-        unk30 = 0;
-        unk34 = 0;
-        unk38 = 0;
+        FEATURES = 1
+    };
+
+    BattleParticleCell()
+    {
+        age = 0.0f;
+        earlier_age = 0.0f;
+        is_drawn = 0;
     }
 
-    virtual ~BattlePoolCellBase()
+    virtual ~BattleParticleCell()
     {
     }
 
-    u8 unk04[0x2C];
-    s32 unk30;
-    s32 unk34;
-    u8 unk38;
+    u8 unk04[0xC];
+    FieldVec4A position;
+    FieldVec4A color;
+    float age;
+    float earlier_age;
+    u8 is_drawn;
     u8 unk39[0x7];
 };
 
 /** 0x40-byte element of a pool's rows, with vtable D_16DD08. */
-class BattlePoolRowElement : public FieldGridElement
+class BattleTrailPoint : public FieldGridElement
 {
 public:
-    BattlePoolRowElement();
+    BattleTrailPoint();
 
-    virtual ~BattlePoolRowElement();
+    virtual ~BattleTrailPoint();
 
-    u8 unk04[0x3C];
+    /**
+     * @brief Get the position.
+     * @return The position itself.
+     */
+    FieldVec4A& get_position()
+    {
+        return position;
+    }
+
+    /**
+     * @brief Get the color.
+     * @return The color itself.
+     */
+    FieldVec4A& get_color()
+    {
+        return color;
+    }
+
+    /**
+     * @brief Get the size.
+     * @return The size itself.
+     */
+    FieldVec4A& get_size()
+    {
+        return size;
+    }
+
+    u8 unk04[0xC];
+    FieldVec4A position;
+    FieldVec4A color;
+    FieldVec4A size;
 };
 
-/** 0xF0-byte pool cell, with vtable D_16DCC8. */
-class BattlePoolCell16DCC8 : public BattlePoolCellBase, public FieldGridFrameMotion
+#pragma push
+#pragma inline_depth(7)
+/** Particle cells with their trail points and the bit set of the cells in use; Cell is the class of the particles. */
+template <class Cell> class BattlePool : public FieldGrid
 {
 public:
-    BattlePoolCell16DCC8();
+    /** @brief Start without memory for cells. */
+    BattlePool();
 
-    virtual ~BattlePoolCell16DCC8();
+    /** @brief Free the cells, their bit set and their trail points. */
+    virtual ~BattlePool();
 
-    u8 unk70[0x80];
-};
-
-/** 0xC0-byte pool cell, with vtable D_16D478. */
-class BattlePoolCell3A5B50 : public BattlePoolCellBase, public FieldGridFrameMotion
-{
-public:
-    BattlePoolCell3A5B50();
-
-    virtual ~BattlePoolCell3A5B50();
-
-    u8 unk70[0x50];
-};
-
-/** 0xC0-byte pool cell, with vtable D_16CD28. */
-class BattlePoolCell3B8FD0 : public BattlePoolCellBase, public FieldGridFrameMotion
-{
-public:
-    BattlePoolCell3B8FD0();
-
-    virtual ~BattlePoolCell3B8FD0();
-
-    u8 unk70[0x50];
-};
-
-/** 0x80-byte pool cell owning the object at unk70, with vtable D_16CB48. */
-class BattlePoolCell3BE550 : public BattlePoolCellBase, public FieldGridFrameMotion
-{
-public:
-    BattlePoolCell3BE550();
-
-    virtual ~BattlePoolCell3BE550();
-
-    BattleTailLineSource* unk70;
-    u8 unk74[0xC];
-};
-
-/** 0x80-byte record that a pool cell gives back when it is destroyed. */
-struct BattlePoolRecord39C2C0
-{
-    u8 unk00[0x78];
-    s32 unk78;
-    s8 unk7c;
-    u8 unk7d[0x3];
-};
-
-/** 0xE0-byte pool cell, with vtable D_16E5B0. */
-class BattlePoolCell3D64E0 : public BattlePoolCellBase
-{
-public:
-    BattlePoolCell3D64E0()
+    /**
+     * @brief Get a cell.
+     * @param index Cell index.
+     * @return The cell.
+     */
+    virtual void* row_at(s32 index)
     {
-        unk40 = 0;
-        unkc8 = -1;
-        unkd8 = 0;
+        return &cells[index];
     }
 
-    /** @brief Give the record at unkc8 back. */
-    virtual ~BattlePoolCell3D64E0();
-
-    s32 unk40;
-    u8 unk44[0x84];
-    s32 unkc8;
-    u8 unkcc[0xC];
-    u8 unkd8;
-    u8 unkd9[0x7];
-};
-
-/** 0x110-byte pool cell, with vtable D_1703D0. */
-class BattlePoolCell3D5120 : public BattlePoolCell3D64E0
-{
-public:
-    BattlePoolCell3D5120();
-
-    virtual ~BattlePoolCell3D5120();
-
-    u8 unke0[0x30];
-};
-
-/** 0x90-byte pool cell, with vtable D_1703C0. */
-class BattlePoolCell3D58C0 : public BattlePoolCellBase
-{
-public:
-    BattlePoolCell3D58C0()
+    /**
+     * @brief Get one of the trail points of a cell.
+     * @param row Cell index.
+     * @param column Index of the point behind the cell itself.
+     * @return The point.
+     */
+    virtual void* cell_at(s32 row, s32 column)
     {
+        return &rows[row * (columns - 1) + column];
     }
 
-    virtual ~BattlePoolCell3D58C0()
+    /**
+     * @brief Get the bit set of the cells in use.
+     * @return The bit set.
+     */
+    virtual FieldGridBitset* get_live_cells()
     {
+        return (FieldGridBitset*)live_cells;
     }
 
-    u8 unk40[0x50];
-};
-
-/** 0xC0-byte pool cell, with vtable D_1703B0. */
-class BattlePoolCell3D5FE0 : public BattlePoolCell3D58C0
-{
-public:
-    BattlePoolCell3D5FE0();
-
-    virtual ~BattlePoolCell3D5FE0();
-
-    u8 unk90[0x30];
-};
-
-/** Storage every battle particle pool shares; Cell is the pool's own cell class. */
-template <class Cell> struct BattlePool
-{
-    u8 unk00[0xC];
-    s32 cell_count;
-    s32 columns;
-    Cell* cells;
-    Cell* cell_storage;
-    BattleGridBitset* live_cells;
-    BattlePoolRowElement* rows;
-    BattlePoolRowElement* row_storage;
-};
-
-/**
- * @brief Reallocate a pool's cells and bit set for a new size; the pool has no rows.
- * @param pool Pool to resize.
- * @param cell_count Cell count.
- * @param columns Column count to record.
- */
-template <class Cell> inline void resize_pool_cells(BattlePool<Cell>* pool, s32 cell_count, s32 columns)
-{
-    pool->cells = 0;
-    pool->rows = 0;
-    delete[] pool->cell_storage;
-    pool->cell_storage = new (0) Cell[cell_count + 2];
-
-    if (pool->cell_storage == 0)
+    /**
+     * @brief Get how many cells the pool has room for.
+     * @return Cell count.
+     */
+    virtual s32 get_cell_count()
     {
-        return;
+        return cell_count;
     }
 
-    delete pool->live_cells;
-
-    if (g_field_allocation_heap != 0)
+    /**
+     * @brief Get how many points each cell has, with the cell itself.
+     * @return Point count.
+     */
+    virtual s32 get_columns()
     {
-        void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        pool->live_cells = new (0) BattleGridBitset(cell_count);
-        resident_exchange_allocation_heap(heap);
-    }
-    else
-    {
-        pool->live_cells = new (0) BattleGridBitset(cell_count);
+        return columns;
     }
 
-    if (pool->live_cells == 0)
+    /**
+     * @brief Tell which features the cells have.
+     * @return Feature bits.
+     */
+    virtual u32 feature_mask()
     {
-        delete[] pool->cell_storage;
-        pool->cell_storage = 0;
-        return;
+        return Cell::FEATURES;
     }
 
-    if (pool->live_cells->bits == 0)
+    /**
+     * @brief Get the particle size.
+     * @return Particle size.
+     */
+    virtual float get_particle_size()
     {
-        delete[] pool->cell_storage;
-        pool->cell_storage = 0;
-        delete pool->live_cells;
-        pool->live_cells = 0;
-        return;
+        return 1.0f;
     }
 
-    delete[] pool->row_storage;
-    pool->row_storage = 0;
-
-    if (pool->cell_storage != 0)
+    /**
+     * @brief Make room for another number of cells and trail points. A single column needs no trail points.
+     * @param new_cell_count Cell count.
+     * @param new_columns Points per cell, with the cell itself.
+     */
+    virtual void resize(s32 new_cell_count, s32 new_columns)
     {
-        pool->cells = pool->cell_storage + 1;
-    }
+        cells = 0;
+        rows = 0;
+        delete[] cell_storage;
+        cell_storage = BATTLE_NEW(236, D_3EA860) Cell[new_cell_count + 2];
 
-    pool->cell_count = cell_count;
-    pool->columns = columns;
-    pool->live_cells->clear();
-}
-
-/**
- * @brief Reallocate a pool's cells, bit set and rows for a new size; every cell gets a full row.
- * @param pool Pool to resize.
- * @param cell_count Cell count.
- * @param columns Row elements per cell.
- */
-template <class Cell> inline void resize_pool_full_rows(BattlePool<Cell>* pool, s32 cell_count, s32 columns)
-{
-    pool->cells = 0;
-    pool->rows = 0;
-    delete[] pool->cell_storage;
-    pool->cell_storage = new (0) Cell[cell_count + 2];
-
-    if (pool->cell_storage == 0)
-    {
-        return;
-    }
-
-    delete pool->live_cells;
-
-    if (g_field_allocation_heap != 0)
-    {
-        void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        pool->live_cells = new (0) BattleGridBitset(cell_count);
-        resident_exchange_allocation_heap(heap);
-    }
-    else
-    {
-        pool->live_cells = new (0) BattleGridBitset(cell_count);
-    }
-
-    if (pool->live_cells == 0)
-    {
-        delete[] pool->cell_storage;
-        pool->cell_storage = 0;
-        return;
-    }
-
-    if (pool->live_cells->bits == 0)
-    {
-        delete[] pool->cell_storage;
-        pool->cell_storage = 0;
-        delete pool->live_cells;
-        pool->live_cells = 0;
-        return;
-    }
-
-    delete[] pool->row_storage;
-    pool->row_storage = new (0) BattlePoolRowElement[cell_count * columns + 2];
-
-    if (pool->row_storage == 0)
-    {
-        delete[] pool->cell_storage;
-        pool->cell_storage = 0;
-        delete pool->live_cells;
-        pool->live_cells = 0;
-        return;
-    }
-
-    if (pool->cell_storage != 0)
-    {
-        pool->cells = pool->cell_storage + 1;
-    }
-
-    if (pool->row_storage != 0)
-    {
-        pool->rows = pool->row_storage + 1;
-    }
-
-    pool->cell_count = cell_count;
-    pool->columns = columns;
-    pool->live_cells->clear();
-}
-
-/**
- * @brief Reallocate a pool's cells, bit set and rows for a new size; a single column needs no rows.
- * @param pool Pool to resize.
- * @param cell_count Cell count.
- * @param columns Row elements per cell plus one.
- */
-template <class Cell> inline void resize_pool(BattlePool<Cell>* pool, s32 cell_count, s32 columns)
-{
-    pool->cells = 0;
-    pool->rows = 0;
-    delete[] pool->cell_storage;
-    pool->cell_storage = new (0) Cell[cell_count + 2];
-
-    if (pool->cell_storage == 0)
-    {
-        return;
-    }
-
-    delete pool->live_cells;
-
-    if (g_field_allocation_heap != 0)
-    {
-        void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        pool->live_cells = new (0) BattleGridBitset(cell_count);
-
-        if (pool->live_cells == 0)
+        if (cell_storage == 0)
         {
-            delete[] pool->cell_storage;
-            pool->cell_storage = 0;
-            resident_exchange_allocation_heap(heap);
             return;
         }
 
-        if (pool->live_cells->bits == 0)
+        delete live_cells;
+
+        if (g_field_allocation_heap != 0)
         {
-            delete[] pool->cell_storage;
-            pool->cell_storage = 0;
-            delete pool->live_cells;
-            pool->live_cells = 0;
-            resident_exchange_allocation_heap(heap);
-            return;
-        }
+            void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
+            live_cells = BATTLE_NEW(243, D_3EA860) BattleGridBitset(new_cell_count);
 
-        resident_exchange_allocation_heap(heap);
-    }
-    else
-    {
-        pool->live_cells = new (0) BattleGridBitset(cell_count);
-
-        if (pool->live_cells == 0)
-        {
-            delete[] pool->cell_storage;
-            pool->cell_storage = 0;
-            return;
-        }
-
-        if (pool->live_cells->bits == 0)
-        {
-            delete[] pool->cell_storage;
-            pool->cell_storage = 0;
-            delete pool->live_cells;
-            pool->live_cells = 0;
-            return;
-        }
-    }
-
-    if (columns > 1)
-    {
-        delete[] pool->row_storage;
-        pool->row_storage = new (0) BattlePoolRowElement[cell_count * (columns - 1) + 2];
-
-        if (pool->row_storage == 0)
-        {
-            delete[] pool->cell_storage;
-            pool->cell_storage = 0;
-            delete pool->live_cells;
-            pool->live_cells = 0;
-            return;
-        }
-    }
-    else
-    {
-        delete[] pool->row_storage;
-        pool->row_storage = 0;
-    }
-
-    if (pool->cell_storage != 0)
-    {
-        pool->cells = pool->cell_storage + 1;
-    }
-
-    if (pool->row_storage != 0)
-    {
-        pool->rows = pool->row_storage + 1;
-    }
-
-    pool->cell_count = cell_count;
-    pool->columns = columns;
-    pool->live_cells->clear();
-}
-
-/** Pool whose cells play a frame animation. */
-template <class Cell> struct BattleAnimatedPool
-{
-    u8 unk00[0xC];
-    s32 cell_count;
-    s32 columns;
-    Cell* cells;
-    Cell* cell_storage;
-    BattleGridBitset* live_cells;
-    BattlePoolRowElement* sub_elements;
-    BattlePoolRowElement* row_storage;
-    u8 unk28[0x14];
-    u8 pause_mask;
-    u8 unk3d[0x7];
-    s32 cursor;
-    FieldGridFrameHeader* frame_header;
-    FieldGridFrameRecord* frame_records;
-    u8 skip_frame_playback;
-};
-
-/**
- * @brief Advance a pool's live cells into an output batch, without moving them while the pool's group is paused. The
- *        frame time stays stopped when a paused pool has no animation.
- * @param pool Pool to advance.
- * @param capacity Output budget, counted in steps of the column count.
- * @param output FieldGridOutputRecord records, each cell written at the start of its row.
- * @param preserve_row_vector Nonzero to keep the first row element's vector.
- */
-template <class Cell> inline void advance_battle_pool(BattleAnimatedPool<Cell>* pool, s32 capacity, void* output, s32 preserve_row_vector)
-{
-    float saved_seconds = g_frame_seconds;
-
-    if (has_missing_bits(g_battle->status->pause_flags, pool->pause_mask))
-    {
-        g_frame_seconds = 0.0f;
-    }
-
-    if (pool->frame_header == 0)
-    {
-        return;
-    }
-
-    FieldGridOutputRecord* record = static_cast<FieldGridOutputRecord*>(output);
-    s32 columns = pool->columns;
-    s32 index = pool->cursor;
-    s32 cell_count = pool->cell_count;
-    u64* words = pool->live_cells->bits;
-    u64 mask = (u64)1 << (index & 63);
-    s32 word_index = index >> 6;
-    u64 active_word = words[word_index++];
-
-    if (pool->skip_frame_playback != 0)
-    {
-        s32 consumed = 0;
-        vu0_set_grid_frame_delta(g_frame_seconds);
-
-        if (columns == 1)
-        {
-            while (consumed < capacity && index < cell_count)
+            if (live_cells == 0)
             {
-                u64 active = active_word & mask;
-                mask <<= 1;
+                delete[] cell_storage;
+                cell_storage = 0;
+                resident_exchange_allocation_heap(heap);
+                return;
+            }
 
-                if (mask == 0)
-                {
-                    mask = 1;
-                    active_word = words[word_index++];
-                }
+            if (live_cells->bits == 0)
+            {
+                delete[] cell_storage;
+                cell_storage = 0;
+                delete live_cells;
+                live_cells = 0;
+                resident_exchange_allocation_heap(heap);
+                return;
+            }
 
-                if (active == 0)
-                {
-                    index++;
-                    continue;
-                }
+            resident_exchange_allocation_heap(heap);
+        }
+        else
+        {
+            live_cells = BATTLE_NEW(261, D_3EA860) BattleGridBitset(new_cell_count);
 
-                FieldGridFrameMotion* state = &pool->cells[index];
-                vu0_load_grid_frame_vectors(&state->value, &state->rate);
-                index++;
-                ee_prefetch(&pool->cells[index]);
-                vu0_advance_grid_frame_vector();
-                consumed += columns;
-                vu0_store_grid_frame_vector(&record->frame_vector);
-                vu0_store_grid_frame_vector(&state->value);
-                record += columns;
+            if (live_cells == 0)
+            {
+                delete[] cell_storage;
+                cell_storage = 0;
+                return;
+            }
+
+            if (live_cells->bits == 0)
+            {
+                delete[] cell_storage;
+                cell_storage = 0;
+                delete live_cells;
+                live_cells = 0;
+                return;
+            }
+        }
+
+        if (new_columns > 1)
+        {
+            delete[] row_storage;
+            row_storage = BATTLE_NEW(278, D_3EA860) BattleTrailPoint[new_cell_count * (new_columns - 1) + 2];
+
+            if (row_storage == 0)
+            {
+                delete[] cell_storage;
+                cell_storage = 0;
+                delete live_cells;
+                live_cells = 0;
+                return;
             }
         }
         else
         {
-            while (consumed < capacity && index < cell_count)
-            {
-                u64 active = active_word & mask;
-                mask <<= 1;
-
-                if (mask == 0)
-                {
-                    mask = 1;
-                    active_word = words[word_index++];
-                }
-
-                if (active == 0)
-                {
-                    index++;
-                    continue;
-                }
-
-                FieldGridFrameMotion* state = &pool->cells[index];
-
-                if (pool->sub_elements != 0)
-                {
-                    FieldGridFrameVector* previous = &reinterpret_cast<FieldGridSubElementData*>(pool->sub_elements)[index * (columns - 1)].frame_vector;
-
-                    if (preserve_row_vector == 0)
-                    {
-                        previous->packed = state->value.packed;
-                    }
-
-                    previous->components.frame_index = 0;
-                }
-
-                vu0_load_grid_frame_vectors(&state->value, &state->rate);
-                index++;
-                ee_prefetch(&pool->cells[index]);
-                vu0_mulx_w_vf1_vf0_vf0x();
-                vu0_advance_grid_frame_vector();
-                consumed += columns;
-                vu0_store_grid_frame_vector(&record->frame_vector);
-                vu0_store_grid_frame_vector(&state->value);
-                record += columns;
-            }
+            delete[] row_storage;
+            row_storage = 0;
         }
-    }
-    else
-    {
-        s32 consumed = 0;
-        s32 frame_count = pool->frame_header->frame_count;
-        s32 loop_mode = pool->frame_header->loop_mode;
-        float frame_seconds = 1.0f / 60.0f;
-        vu0_set_grid_frame_delta(g_frame_seconds);
 
-        if (columns == 1)
+        if (cell_storage != 0)
         {
-            while (consumed < capacity && index < cell_count)
-            {
-                u64 active = active_word & mask;
-                mask <<= 1;
+            cells = cell_storage + 1;
+        }
 
-                if (mask == 0)
-                {
-                    mask = 1;
-                    active_word = words[word_index++];
-                }
+        if (row_storage != 0)
+        {
+            rows = row_storage + 1;
+        }
 
-                if (active == 0)
-                {
-                    index++;
-                    continue;
-                }
+        cell_count = new_cell_count;
+        columns = new_columns;
+        live_cells->clear();
+    }
 
-                FieldGridFrameMotion* state = &pool->cells[index];
-                FieldGridFrameState* frame = &state->frame;
-                frame->remaining_time -= g_frame_seconds;
-                s32 frame_index = frame->frame_index;
-                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+    virtual void func_slot5C() = 0;
 
-                while (frame->remaining_time <= 0.0f)
-                {
-                    frame_index += frame->reverse != 0 ? -1 : 1;
+    virtual u8 func_slot60() = 0;
 
-                    if (frame_index >= frame_count)
-                    {
-                        switch (loop_mode)
-                        {
-                        case FIELD_GRID_FRAME_WRAP:
-                            frame_index = 0;
-                            break;
+    virtual void func_slot64() = 0;
 
-                        case FIELD_GRID_FRAME_PING_PONG:
-                            frame->reverse = 1;
-                            frame_index--;
-                            break;
+    virtual void func_slot68() = 0;
 
-                        case FIELD_GRID_FRAME_HOLD_LAST:
-                            frame_index--;
-                            break;
-                        }
+    virtual s32 func_slot6C() = 0;
 
-                        frame->boundary_count++;
-                    }
-                    else if (frame_index < 0)
-                    {
-                        frame->reverse = 0;
-                        frame_index = 0;
-                        frame->boundary_count++;
-                    }
+    virtual void func_slot70() = 0;
 
-                    frame->frame_index = frame_index;
-                    frame->remaining_time += frame_seconds * pool->frame_records[frame_index].duration_frames;
-                }
+    virtual float func_slot74() = 0;
 
-                index++;
-                ee_prefetch(&pool->cells[index]);
-                vu0_advance_grid_frame_vector();
-                consumed += columns;
-                vu0_store_grid_frame_vector(&record->frame_vector);
-                record->frame_vector.components.frame_index = frame_index;
-                vu0_store_grid_frame_vector(&state->value);
-                record += columns;
-            }
+    virtual void func_slot78() = 0;
+
+    virtual void func_slot7C(void* object) = 0;
+
+    virtual s32 func_slot80() = 0;
+
+    virtual void func_slot84() = 0;
+
+    virtual void func_slot88() = 0;
+
+    virtual void func_slot8C(void* object) = 0;
+
+    virtual s32 func_slot90() = 0;
+
+    virtual void func_slot94() = 0;
+
+    virtual void func_slot98() = 0;
+
+    virtual void func_slot9C() = 0;
+
+    virtual void func_slotA0(void* value) = 0;
+
+    virtual void func_slotA4(void* links) = 0;
+
+    virtual s32 func_slotA8() = 0;
+
+    virtual void func_slotAC(void* links) = 0;
+
+    virtual s32 func_slotB0() = 0;
+
+    /**
+     * @brief Take the size of another grid and make room for as many cells.
+     * @param source Grid to copy the size from.
+     */
+    virtual void copy_settings(const FieldGrid* source)
+    {
+        cell_count = source->cell_count;
+        columns = source->columns;
+        resize(cell_count, columns);
+    }
+
+    virtual void func_slotB8(float value) = 0;
+
+    virtual float func_slotBC() = 0;
+
+    /**
+     * @brief Tell whether the pool has memory for its cells.
+     * @return Whether it has.
+     */
+    virtual s32 has_cells()
+    {
+        return cells != 0;
+    }
+
+    /**
+     * @brief Make room for another number of cells without trail points.
+     * @param new_cell_count Cell count.
+     * @param new_columns Points per cell to remember.
+     * @param file Source file of the allocations, in the debug build.
+     * @param cells_line Source line that allocates the cells.
+     * @param heap_bits_line Source line that allocates the bit set from the field heap.
+     * @param bits_line Source line that allocates the bit set from the default heap.
+     */
+#ifdef SO3_BATTLE_3253
+    void resize_without_rows(s32 new_cell_count, s32 new_columns, const char* file, s32 cells_line, s32 heap_bits_line,
+                             s32 bits_line)
+#else
+    void resize_without_rows(s32 new_cell_count, s32 new_columns)
+#endif
+    {
+        cells = 0;
+        rows = 0;
+        delete[] cell_storage;
+        cell_storage = BATTLE_NEW(cells_line, file) Cell[new_cell_count + 2];
+
+        if (cell_storage == 0)
+        {
+            return;
+        }
+
+        delete live_cells;
+
+        if (g_field_allocation_heap != 0)
+        {
+            void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
+            live_cells = BATTLE_NEW(heap_bits_line, file) BattleGridBitset(new_cell_count);
+            resident_exchange_allocation_heap(heap);
         }
         else
         {
-            while (consumed < capacity && index < cell_count)
-            {
-                u64 active = active_word & mask;
-                mask <<= 1;
-
-                if (mask == 0)
-                {
-                    mask = 1;
-                    active_word = words[word_index++];
-                }
-
-                if (active == 0)
-                {
-                    index++;
-                    continue;
-                }
-
-                FieldGridFrameMotion* state = &pool->cells[index];
-                FieldGridFrameState* frame = &state->frame;
-                frame->remaining_time -= g_frame_seconds;
-                s32 frame_index = frame->frame_index;
-
-                if (pool->sub_elements != 0)
-                {
-                    FieldGridFrameVector* previous = &reinterpret_cast<FieldGridSubElementData*>(pool->sub_elements)[index * (columns - 1)].frame_vector;
-
-                    if (preserve_row_vector == 0)
-                    {
-                        previous->packed = state->value.packed;
-                    }
-
-                    previous->components.frame_index = frame_index;
-                }
-
-                vu0_load_grid_frame_vectors(&state->value, &state->rate);
-
-                while (frame->remaining_time <= 0.0f)
-                {
-                    frame_index += frame->reverse != 0 ? -1 : 1;
-
-                    if (frame_index >= frame_count)
-                    {
-                        switch (loop_mode)
-                        {
-                        case FIELD_GRID_FRAME_WRAP:
-                            frame_index = 0;
-                            break;
-
-                        case FIELD_GRID_FRAME_PING_PONG:
-                            frame->reverse = 1;
-                            frame_index--;
-                            break;
-
-                        case FIELD_GRID_FRAME_HOLD_LAST:
-                            frame_index--;
-                            break;
-                        }
-
-                        frame->boundary_count++;
-                    }
-                    else if (frame_index < 0)
-                    {
-                        frame->reverse = 0;
-                        frame_index = 0;
-                        frame->boundary_count++;
-                    }
-
-                    frame->frame_index = frame_index;
-                    frame->remaining_time += frame_seconds * pool->frame_records[frame_index].duration_frames;
-                }
-
-                index++;
-                ee_prefetch(&pool->cells[index]);
-                vu0_advance_grid_frame_vector();
-                consumed += columns;
-                vu0_store_grid_frame_vector(&record->frame_vector);
-                record->frame_vector.components.frame_index = frame_index;
-                vu0_store_grid_frame_vector(&state->value);
-                record += columns;
-            }
+            live_cells = BATTLE_NEW(bits_line, file) BattleGridBitset(new_cell_count);
         }
+
+        if (live_cells == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            return;
+        }
+
+        if (live_cells->bits == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete live_cells;
+            live_cells = 0;
+            return;
+        }
+
+        delete[] row_storage;
+        row_storage = 0;
+
+        if (cell_storage != 0)
+        {
+            cells = cell_storage + 1;
+        }
+
+        cell_count = new_cell_count;
+        columns = new_columns;
+        live_cells->clear();
     }
 
-    g_frame_seconds = saved_seconds;
+    /**
+     * @brief Make room for another number of cells. Every cell gets as many trail points as there are columns.
+     * @param new_cell_count Cell count.
+     * @param new_columns Trail points per cell.
+     * @param file Source file of the allocations, in the debug build.
+     * @param cells_line Source line that allocates the cells.
+     * @param heap_bits_line Source line that allocates the bit set from the field heap.
+     * @param bits_line Source line that allocates the bit set from the default heap.
+     * @param rows_line Source line that allocates the trail points.
+     */
+#ifdef SO3_BATTLE_3253
+    void resize_with_full_rows(s32 new_cell_count, s32 new_columns, const char* file, s32 cells_line, s32 heap_bits_line,
+                               s32 bits_line, s32 rows_line)
+#else
+    void resize_with_full_rows(s32 new_cell_count, s32 new_columns)
+#endif
+    {
+        cells = 0;
+        rows = 0;
+        delete[] cell_storage;
+        cell_storage = BATTLE_NEW(cells_line, file) Cell[new_cell_count + 2];
+
+        if (cell_storage == 0)
+        {
+            return;
+        }
+
+        delete live_cells;
+
+        if (g_field_allocation_heap != 0)
+        {
+            void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
+            live_cells = BATTLE_NEW(heap_bits_line, file) BattleGridBitset(new_cell_count);
+            resident_exchange_allocation_heap(heap);
+        }
+        else
+        {
+            live_cells = BATTLE_NEW(bits_line, file) BattleGridBitset(new_cell_count);
+        }
+
+        if (live_cells == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            return;
+        }
+
+        if (live_cells->bits == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete live_cells;
+            live_cells = 0;
+            return;
+        }
+
+        delete[] row_storage;
+        row_storage = BATTLE_NEW(rows_line, file) BattleTrailPoint[new_cell_count * new_columns + 2];
+
+        if (row_storage == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete live_cells;
+            live_cells = 0;
+            return;
+        }
+
+        if (cell_storage != 0)
+        {
+            cells = cell_storage + 1;
+        }
+
+        if (row_storage != 0)
+        {
+            rows = row_storage + 1;
+        }
+
+        cell_count = new_cell_count;
+        columns = new_columns;
+        live_cells->clear();
+    }
+
+    Cell* cells;
+    Cell* cell_storage;
+    BattleGridBitset* live_cells;
+    BattleTrailPoint* rows;
+    BattleTrailPoint* row_storage;
+};
+
+template <class Cell> BattlePool<Cell>::~BattlePool()
+{
+    delete[] cell_storage;
+    delete live_cells;
+    delete[] row_storage;
 }
+
+template <class Cell> BattlePool<Cell>::BattlePool()
+{
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    live_cells = 0;
+    rows = 0;
+    row_storage = 0;
+}
+#pragma pop
 
 #endif

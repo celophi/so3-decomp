@@ -371,7 +371,6 @@ FieldVec4A FieldMotionNode::advance(void* arg, bool flag8, bool flag9, float ste
     }
     else
     {
-
         if (0.0f != increment)
         {
             this->frame += increment;

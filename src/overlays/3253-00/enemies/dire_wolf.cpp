@@ -56,7 +56,7 @@ void BattleDireWolfActor::update_skill_2()
         this->action_timer = action_timer;
         break;
     case 2:
-        float ticks = action_value + D_1B66B4;
+        float ticks = action_value + g_frame_ticks;
         action_value = ticks;
 
         if (!(ticks < 60.0f))
@@ -76,9 +76,9 @@ void BattleDireWolfActor::update_skill_2()
             direction.z = brightness;
             vu0_dot_matrix_rows((void*)((s32)sound_emitter + 0x90), &direction, &direction);
             velocity = direction;
-            get_direction_between_nodes(this, (Battle27C5C0Object*)sound_emitter, (Battle27C5C0Object2*)target->sound_emitter, &direction);
+            get_direction_between_nodes(this, sound_emitter, target->sound_emitter, &direction);
             direction.y = 0.0f;
-            battle_actor_turn_to(this, &direction, 0.3f);
+            turn_to(&direction, 0.3f);
         }
 
         break;
@@ -110,19 +110,15 @@ void BattleDireWolfActor::update_skill_2()
     }
 }
 
-class BattleActor;
 class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
-struct Obj27E060;
 
 struct Battle329610Object4;
 struct Battle329610Object7;
-struct Battle3C9480Object4;
 
 extern u8 D_3E62D0[];
 extern u8 D_3E62E0[];
@@ -174,7 +170,7 @@ void BattleDireWolfActor::update_skill_1()
     switch (action_step)
     {
     case 0:
-        loop_motion_section(this, 2, 1, 1, 0);
+        loop_motion_section(2, 1, 1, 0);
         action_step++;
         break;
     case 1:
@@ -200,7 +196,7 @@ void BattleDireWolfActor::update_skill_1()
 
             if (this->breath != 0)
             {
-                start_breath_sequencer((Battle3B6630Object*)this->breath, (void*)battle_get_indexed_entry(records, 0x1C));
+                this->breath->start_breath_sequencer((void*)battle_get_indexed_entry(records, 0x1C));
                 ((Battle329610Object7*)this->breath->model)->unkb88 = 3;
             }
 
@@ -251,7 +247,7 @@ void BattleDireWolfActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the special attack: fade out, attack the place where the target stood and fade in. */
@@ -279,8 +275,7 @@ void BattleDireWolfActor::update_special_attack_1()
         if (action_timer <= 0.0f)
         {
             action_timer = 0.0f;
-            BattleGeneralAttack* attack = (BattleGeneralAttack*)battle_enemy_create_attack(
-                this, (Battle27BF90Object6*)D_3E62D0, 4, (Battle27BF90Object7*)&attack_position, (Battle27BF90Object8*)&rotation, 0, 0, 30.0f);
+            BattleGeneralAttack* attack = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E62D0, 4, (Battle27BF90Object7*)&attack_position, (Battle27BF90Object8*)&rotation, 0, 0, 30.0f);
 
             if (attack != 0)
             {
@@ -355,12 +350,12 @@ void BattleDireWolfActor::update_attack()
         switch (action_step)
         {
         case 0:
-            unk542_bits.has_experience_bonus = 1;
+            suppresses_hits = 1;
 
             if (battle_part_is_finished(&part_set))
             {
                 set_motion(0x29, 0.0f, 0, 0);
-                unk542_bits.has_experience_bonus = 0;
+                suppresses_hits = 0;
                 action_step++;
             }
 
@@ -380,7 +375,7 @@ void BattleDireWolfActor::update_attack()
             if (has_hit & 0xFF || battle_part_is_finished(&part_set))
             {
                 set_motion(0x2A, 0.0f, 0, 0);
-                unk542_bits.has_experience_bonus = 1;
+                suppresses_hits = 1;
                 action_step++;
             }
 
@@ -413,22 +408,22 @@ void BattleDireWolfActor::update_attack()
 
         if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
         {
-            get_direction_between_nodes(this, (Battle27C5C0Object*)sound_emitter, (Battle27C5C0Object2*)target->sound_emitter, &direction);
+            get_direction_between_nodes(this, (LibTransform*)sound_emitter, (LibTransform*)target->sound_emitter, &direction);
             direction.y = 0.0f;
-            battle_actor_turn_to(this, &direction, 0.5f);
+            turn_to(&direction, 0.5f);
             clear_vector((LibVector4*)&position);
             clear_vector((LibVector4*)&rotation);
             rotation.w = 1.0f;
             mouth_effect.object =
-                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E62E0, (Battle27BD10Object4*)&position,
-                                                         (Battle27BD10Object5*)&rotation, (s32)model, (Battle27BD10Object6*)&mouth_effect.slot, -1.0f);
+                (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E62E0, (FieldVec4A*)&position,
+                                                         (FieldVec4A*)&rotation, (s32)model, (Battle27BD10Object6*)&mouth_effect.slot, -1.0f);
             BattleEffect* effect = mouth_effect.get();
 
             if (is_other_object(effect, 0) != 0)
             {
                 LibTransform* joint = (LibTransform*)control_joint3;
                 ((LibTransform*)effect->sound_emitter)->parent_transform = joint;
-                resident_sound_play_at(g_sound, 0x1D6, (ResidentSoundEmitter*)joint, 0, 0, 0x7F, 0);
+                resident_sound_play_at(g_sound, 0x1D6, (LibTransform*)joint, 0, 0, 0x7F, 0);
             }
 
             action_step++;
@@ -454,7 +449,7 @@ void BattleDireWolfActor::update_attack()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -502,7 +497,7 @@ void BattleDireWolfActor::on_state_change(u8 new_state, u8 previous_state)
         mouth_effect.object = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

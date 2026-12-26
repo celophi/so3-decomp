@@ -226,16 +226,13 @@ bool LibWidgetAggregate::handle_list_input()
 }
 
 /**
- * @brief Read the result of a running selection from the pad and record the chosen entry.
- * @return Positive when an entry was chosen, negative when the selection was cancelled, otherwise zero.
+ * @brief Look for a newly pressed choice button.
+ * @param result Receives 1 for confirm, 2 or 3 for the extra buttons and -1 for cancel; unchanged when none is pressed.
  */
-s32 LibWidgetAggregate::poll_choice()
+inline void LibWidgetAggregate::poll_choice_buttons(s32& result)
 {
-    // TODO: a goto is the only way I've found to leave the loop from inside the switch without an extra test.
-    s32 result = 0;
-    this->selected_entry = this->cursor_cell + this->top_row * this->columns + 1;
-    u32 mask = this->choice_buttons;
-    u16 pressed = g_field_runtime->inputs[this->pad_port].pressed;
+    u32 mask = choice_buttons;
+    u16 pressed = g_field_runtime->inputs[pad_port].pressed;
 
     for (s32 i = 0; i < 4; i++, mask >>= 1)
     {
@@ -247,42 +244,49 @@ s32 LibWidgetAggregate::poll_choice()
                 if (pressed & g_field_runtime->button_map->buttons[1])
                 {
                     result = -1;
-                    goto done;
+                    return;
                 }
 
                 break;
-
             case 1:
                 if (pressed & g_field_runtime->button_map->buttons[0])
                 {
                     result = 1;
-                    goto done;
+                    return;
                 }
 
                 break;
-
             case 2:
                 if (pressed & g_field_runtime->button_map->buttons[2])
                 {
                     result = 2;
-                    goto done;
+                    return;
                 }
 
                 break;
-
             case 3:
                 if (pressed & g_field_runtime->button_map->buttons[3])
                 {
                     result = 3;
-                    goto done;
+                    return;
                 }
 
                 break;
             }
         }
     }
+}
 
-done:
+/**
+ * @brief Read the result of a running selection from the pad and record the chosen entry.
+ * @return Positive when an entry was chosen, negative when the selection was cancelled, otherwise zero.
+ */
+s32 LibWidgetAggregate::poll_choice()
+{
+    s32 result = 0;
+    this->selected_entry = this->cursor_cell + this->top_row * this->columns + 1;
+    poll_choice_buttons(result);
+
     if (result < 0)
     {
         this->chosen_entry = 0;

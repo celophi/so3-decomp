@@ -8,10 +8,10 @@
 class Battle3461A0Object4;
 class BattleBreathObject;
 class BattleDragonZombieActor;
-struct Battle345970Object3;
+class BattleDragonZombieActor;
 struct Battle345970Object4;
 struct Battle345B10Object3;
-struct Battle345B10Object4;
+class FieldVec4A;
 struct Battle345B10Object5;
 struct Battle345B10Object6;
 
@@ -35,6 +35,8 @@ public:
 
     virtual void update_skill_2();
 
+    void shoot_dragon_zombie_flight(Battle345B10Object3* files, FieldVec4A* position, Battle345B10Object5* direction, Battle345B10Object6* rotation, float duration);
+
     s32 variant;
     Battle3461A0Object4* shot_node;
     BattleBreathObject* breath;
@@ -46,8 +48,6 @@ public:
  * @param self Enemy.
  * @param attacker Actor that hit the enemy.
  */
-void splash_dragon_zombie_attacker(Battle345970Object3* self, Battle345970Object4* attacker);
-
-void shoot_dragon_zombie_flight(BattleDragonZombieActor* self, Battle345B10Object3* files, Battle345B10Object4* position, Battle345B10Object5* direction, Battle345B10Object6* rotation, float duration);
+void splash_dragon_zombie_attacker(BattleDragonZombieActor* self, Battle345970Object4* attacker);
 
 #endif

@@ -2,20 +2,19 @@
 #define SO3_OVERLAYS_3454_00_EFFECTS_EFFECT_GLOBAL_H
 
 #include "types.h"
+#include "overlays/3454-00/battle_effect_settings.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
-struct Battle3AC3F0Object5;
-struct Battle3AC5F0Object5;
 struct Battle3ACB90Object2;
 struct Battle3ACC50Object;
-struct Battle3ACC50Object2;
-class Battle3ACD10Object2;
-struct Battle3AD010Object4;
+class BattleActor;
+class LibTransform;
+class LibParticleEmitter;
 struct Battle3AD110Object2;
-struct Battle3AD460Object;
-struct Battle3AD460Object2;
-struct Battle3AE190Object;
+class BattleEffectBody;
+class BattleActor;
+class FieldVec4A;
 class BattleActor;
 class BattleEnemyActor;
 class BattleSequencer;
@@ -55,7 +54,7 @@ float battle_get_angle_between(FieldVec4A* start, FieldVec4A* end, u8 is_vertica
  * @param max_angle Largest turn in radians.
  * @return Sine of the new pitch, which is the height of the direction.
  */
-float turn_pitch_toward(void* start, void* goal, void* direction, float max_angle);
+float turn_pitch_toward(const void* start, const void* goal, const void* direction, float max_angle);
 
 /**
  * @brief Turn a direction around the up axis toward a goal. It takes the shorter way.
@@ -64,7 +63,7 @@ float turn_pitch_toward(void* start, void* goal, void* direction, float max_angl
  * @param direction Direction to turn.
  * @param max_angle Largest turn in radians.
  */
-void turn_yaw_toward(void* start, void* goal, FieldVec4A* direction, float max_angle);
+void turn_yaw_toward(const void* start, const void* goal, FieldVec4A* direction, float max_angle);
 
 /**
  * @brief Turn a direction toward a goal with separate limits for sideways and up.
@@ -74,7 +73,7 @@ void turn_yaw_toward(void* start, void* goal, FieldVec4A* direction, float max_a
  * @param yaw_step Largest sideways turn.
  * @param pitch_step Largest turn up or down.
  */
-void turn_direction_by_yaw_pitch(void* self, void* goal, Battle3AE190Object* direction, float yaw_step, float pitch_step);
+void turn_direction_by_yaw_pitch(void* self, void* goal, FieldVec4A* direction, float yaw_step, float pitch_step);
 
 /**
  * @brief Start a sequence at a transform.
@@ -83,15 +82,7 @@ void turn_direction_by_yaw_pitch(void* self, void* goal, Battle3AE190Object* dir
  * @param owns_transform Nonzero to delete the transform with the sequence.
  * @return The sequencer, or null if it could not start.
  */
-BattleSequencer* start_transform_sequencer(Battle3ACD10Object2* self, void* data, s32 owns_transform);
-
-/**
- * @brief Start a sequence at an actor.
- * @param self Actor to work on.
- * @param data Sequence data.
- * @return The sequencer, or null if it could not start.
- */
-void* start_actor_sequencer(BattleEnemyActor* self, void* data);
+BattleSequencer* start_transform_sequencer(LibTransform* self, void* data, s32 owns_transform);
 
 /**
  * @brief Create a sequencer for an actor and add it to the sequencer manager.
@@ -106,7 +97,7 @@ BattleSequencer* battle_start_sequencer(void* actor, void* data);
  * @param self Emitter to test, or null.
  * @return One if a particle is alive, zero otherwise.
  */
-s32 has_emitter_particles(Battle3AD010Object4* self);
+s32 has_emitter_particles(LibParticleEmitter* self);
 
 /**
  * @brief Copy data into a new block. The copy starts at the first address in the block that is a multiple of 128.
@@ -148,7 +139,7 @@ float cast_battle_ray(void* self, void* direction, void* hit_point, s32 hits_act
  * @param other Object to look at.
  * @return Angle in radians.
  */
-float battle_get_angle_to(Battle3AD460Object* self, Battle3AD460Object2* other);
+float battle_get_angle_to(BattleEffectBody* self, BattleActor* other);
 
 /**
  * @brief Find the point that is closest to a position.
@@ -159,28 +150,6 @@ float battle_get_angle_to(Battle3AD460Object* self, Battle3AD460Object2* other);
  * @return Index of the point.
  */
 s32 find_nearest_point(void* self, void* points, s32 count, void* distance);
-
-/**
- * @brief Create an effect, load it and add it to the effect manager. The slot, pool and serial number are written back to the settings.
- * @param self Settings of the new object. They also receive its slot.
- * @return The effect, or null if it could not be made.
- */
-void* create_effect_from_settings(Battle3AC3F0Object5* self);
-
-/**
- * @brief Create a general attack, load it and add it to the effect manager. The slot, pool and serial number are written back to the settings.
- * @param self Settings of the new object. They also receive its slot.
- * @return The attack, or zero if it could not be made.
- */
-s32 create_attack_from_settings(Battle3AC5F0Object5* self);
-
-/**
- * @brief Report whether a player controls the actor.
- * @param self Actor to work on.
- * @return True for a player, false for the computer.
- * TODO: My guess is that the other control kind is the computer, because versus battles compare it with that one value only.
- */
-bool func_003AC860(BattleActor* self);
 
 /**
  * @brief Find out on which side of an actor there is more room.
@@ -217,6 +186,6 @@ u8 is_actor_in_cylinder(FieldVec4A* self, Battle3ACB90Object2* actor, float rang
  * @param distance Largest distance from the cylinder.
  * @return One when the point is near the actor.
  */
-u8 battle_point_near_actor(Battle3ACC50Object* point, Battle3ACC50Object2* actor, float distance);
+u8 battle_point_near_actor(Battle3ACC50Object* point, BattleActor* actor, float distance);
 
 #endif

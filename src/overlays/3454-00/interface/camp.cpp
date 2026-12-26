@@ -2,7 +2,6 @@
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/interface/battle_camp.h"
 #include "overlays/3454-00/characters/character_element.h"
-#include "overlays/3454-00/system/battle_app.h"
 #include "overlays/3454-00/characters/player_character.h"
 #include "overlays/3454-00/characters/character_element3.h"
 #include "overlays/3454-00/outside_functions.h"
@@ -10,21 +9,16 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_player_actor.h"
+#include "overlays/3454-00/battle_packets.h"
 
 class BattleActor;
 
 class BattleEnemyActor;
 class BattlePlayerActor;
 
-struct Battle1DF530Object;
 struct Battle220D50Object7;
-class Battle2210E0Object2;
-struct Battle2210E0Object3;
 struct Battle2212A0Object;
-struct Battle2217B0Object;
 struct Battle221920Object;
-struct Battle274730Object5;
-struct Battle290CB0Object;
 
 extern u8 D_15DA70[];
 
@@ -66,11 +60,11 @@ void allocate_menu_texture_buffer(Battle220C30Object* self)
         return;
     }
 
-    s32 packet_heap = g_battle->app->packet_heap;
+    ResidentHeap* packet_heap = g_battle->app->packet_heap;
 
     if (packet_heap != 0)
     {
-        buffer = (s32)resident_heap_allocate((void*)packet_heap, 0x455C8);
+        buffer = (s32)resident_heap_allocate(packet_heap, 0x455C8);
 
         if (buffer != 0)
         {
@@ -82,7 +76,7 @@ void allocate_menu_texture_buffer(Battle220C30Object* self)
 
     if (buffer == 0)
     {
-        s32 low_block = allocate_low_block((Battle1DF530Object*)g_battle->app, 0x45548, 0x80);
+        s32 low_block = g_battle->app->allocate_low_block(0x45548, 0x80);
 
         if (low_block != 0)
         {
@@ -147,7 +141,7 @@ void start_escape(Battle2212A0Object* self)
     {
         actor = (BattleActor*)*(s32*)((u8*)characters + i * 4 + 120);
 
-        if (actor != 0 && !battle_actor_is_down(actor))
+        if (actor != 0 && !actor->is_down())
         {
             if (!(battle_get_side(actor, 0) & 0xFF))
             {
@@ -217,21 +211,21 @@ void start_escape(Battle2212A0Object* self)
     {
         member = (BattleActor*)*(s32*)((u8*)characters + 120);
 
-        if (member != 0 && !battle_actor_is_down(member) && (battle_get_side(member, 0) & 0xFF) != 1)
+        if (member != 0 && !member->is_down() && (battle_get_side(member, 0) & 0xFF) != 1)
         {
             walk_speed = member->walk_speed;
 
             if (walk_speed <= 0.9f)
             {
-                escape_delay = base_delay + (70.0f + 60.0f * func_0010C8E0());
+                escape_delay = base_delay + (70.0f + 60.0f * resident_random_fraction());
             }
             else if (walk_speed <= 1.05f)
             {
-                escape_delay = base_delay + (25.0f + 45.0f * func_0010C8E0());
+                escape_delay = base_delay + (25.0f + 45.0f * resident_random_fraction());
             }
             else
             {
-                escape_delay = base_delay + 20.0f * func_0010C8E0();
+                escape_delay = base_delay + 20.0f * resident_random_fraction();
             }
 
             if (escape_delay < 15.0f)
@@ -249,122 +243,14 @@ void start_escape(Battle2212A0Object* self)
     ((Battle220D50Object7*)g_battle->status)->unk07_bits.bit6 = 1;
 }
 
-struct Battle2210E0Object3
-{
-    u8 unk00[0x78];
-    Battle2210E0Object2* unk78[47];
-    s32 unk134;
-};
-
-class Battle2210E0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual s32 func_slotB4();
-
-    u8 unk04[0x55A];
-    u8 unk55e;
-    u8 unk55f[0x6D];
-    s32 unk5cc;
-    u8 unk5d0[0x5B4];
-    LibCharacterRecord* unkb84;
-    u8 unkb88[0x15A];
-    s8 unkce2;
-};
-
 /**
  * @brief Return the record of a character.
  * @param target Character.
  * @return Character record.
  */
-static inline LibCharacterRecord* record_of(Battle2210E0Object2* target)
+static inline LibCharacterRecord* record_of(BattlePlayerActor* target)
 {
-    return target->unkb84;
+    return target->record;
 }
 
 /**
@@ -377,42 +263,36 @@ void update_blocked_commands(Battle2212A0Object* self)
     s32 party_count;
     s32 i;
     u8 blocked;
-    Battle2210E0Object2* member;
-    Battle2210E0Object3* characters;
-    characters = (Battle2210E0Object3*)g_battle->app->characters;
-    party_count = characters->unk134;
+    BattlePlayerActor* member;
+    BattleCharacterManager* characters;
+    characters = (BattleCharacterManager*)g_battle->app->characters;
+    party_count = characters->party_count;
 
     for (i = 0; i < party_count; i++)
     {
-        member = characters->unk78[i];
-        u8 current_state = member->unk55e;
+        member = (BattlePlayerActor*)characters->actors[i];
+        u8 current_state = member->state;
         blocked = 0;
 
-        if ((current_state != 0 && current_state != 4) || battle_actor_is_down((BattleActor*)member) || character_flags(record_of(member)) & 0x36 ||
-            member->unk5cc & 1 || 0.0625f * record_of(member)->scaled_fury <= 0.0f)
+        if ((current_state != 0 && current_state != 4) || member->is_down() || character_flags(record_of(member)) & 0x36 ||
+            member->disable_flags & 1 || 0.0625f * record_of(member)->scaled_fury <= 0.0f)
         {
             blocked |= 0xF;
         }
 
-        if (can_enemy_cast((BattleEnemyActor*)(Battle290CB0Object*)member) == 0 || func_00290C00((BattlePlayerActor*)member))
+        if (((BattleEnemyActor*)member)->can_enemy_cast() == 0 || member->func_00290C00())
         {
             blocked |= 1;
         }
 
-        if (member->func_slotB4() == 0)
+        if (member->has_tactical_skill() == 0)
         {
             blocked |= 8;
         }
 
-        member->unkce2 = blocked;
+        member->disabled_menu_commands = blocked;
     }
 }
-
-struct Battle221250Object2
-{
-    u8 unk00[0x20];
-    BattleMenuWindows* unk20;
-};
 
 struct Battle221250ObjectBase
 {
@@ -444,10 +324,10 @@ public:
  * @param self Menu control.
  * @param text_slot Resource slot of the battle texts.
  */
-void create_menu_windows(Battle221250Object2* self, s32 text_slot)
+void create_menu_windows(BattleMenuControl* self, s32 text_slot)
 {
-    init_menu_windows(self->unk20, text_slot, 0xFFF861, 1);
-    ((Battle221250Object*)g_update_list)->func_slot24((s32)self->unk20, -1);
+    self->windows->init_menu_windows(text_slot, 0xFFF861, 1);
+    ((Battle221250Object*)g_update_list)->func_slot24((s32)self->windows, -1);
 }
 
 struct Battle2212A0Menu
@@ -481,11 +361,11 @@ struct Battle2212A0Menu
 
     void open(s32 flags)
     {
-    func_0044B190(unk1338, 320.0f, 170.0f);
+    ((LibCallbackTransform*)unk1338)->set_position(320.0f, 170.0f);
     unk1364 = 1;
     unk135c = 1;
     unk1360 = 0;
-    g_battle->app->kernel->unkf4_bits.can_switch_member = 0;
+    g_battle->app->kernel->can_switch_member = 0;
     unk139b = flags;
     unk13a1 = 0;
     unk13a2 = 0;
@@ -502,10 +382,6 @@ struct Battle2212A0Object
     u8 unk1c[0x4];
     Battle2212A0Menu* unk20;
 };
-
-void start_cast_on_target(BattleActor* self, s32 value, s32 value2);
-
-void queue_notice(void* self, s32 value, s32 value2, s32 value3);
 
 /**
  * @brief Return a character of the list.
@@ -585,14 +461,14 @@ void update_menu_control(Battle2212A0Object* self)
                 {
                     BattleActor* actor = get_actor(g_battle->get_unk18()->characters, g_battle->status->controlled_member);
 
-                    if (prepare_item_use((Battle274730Object5*)actor, menu->unk137c) != 0)
+                    if (((BattlePlayerActor*)actor)->prepare_item_use(menu->unk137c) != 0)
                     {
                         g_battle->status->unk07_bits.commands_on_cooldown |= 1;
                         battle_actor_set_state((Battle2A0720Object4*)actor, 9);
                     }
                     else
                     {
-                        resident_sound_play(((ResidentSound*)D_1B65F8), 3, 0, 0, 0x7F, 0x40, 0);
+                        resident_sound_play((g_sound), 3, 0, 0, 0x7F, 0x40, 0);
                     }
 
                     break;
@@ -604,8 +480,8 @@ void update_menu_control(Battle2212A0Object* self)
                     s32 ignored;
                     s32 ignored2;
                     s32 ignored3;
-                    func_00408EA0((void*)actor->get_equipment(), actor->record->character_id, menu->unk136c, &skill, &ignored2, &ignored, &ignored3, 0);
-                    start_cast_on_target(actor, g_battle->app->kernel->item_target, skill);
+                    ((LibCharacterEquipment*)actor->get_equipment())->get_skill_mastery(actor->record->character_id, menu->unk136c, &skill, &ignored2, &ignored, &ignored3, 0);
+                    actor->start_cast_on_target(g_battle->app->kernel->item_targets[0], skill);
                     break;
                 }
                 case 3:
@@ -646,7 +522,7 @@ void update_menu_control(Battle2212A0Object* self)
                     }
                     else if (choice == 1)
                     {
-                        queue_notice(g_battle->app->notices, g_battle->app->kernel->item_target, 1, -1);
+                        g_battle->app->notices->queue_notice(g_battle->app->kernel->item_targets[0], 1, -1);
                     }
 
                     if (choice == 0 || choice == 1)
@@ -674,110 +550,61 @@ void update_menu_control(Battle2212A0Object* self)
 }
 #pragma pop
 
-struct Battle2217B0Object2
-{
-    s32 unk00;
-    u8 unk04[0x14];
-    void* unk18;
-    u8 unk1c[0x4];
-    Battle2217B0Object* unk20;
-};
-
-struct Battle2217B0Object
-{
-    u8 unk00[0x1338];
-    s32 unk1338;
-    s32 unk133c;
-    s32 unk1340;
-    s32 unk1344;
-    s32 unk1348;
-    s32 unk134c;
-};
-
 /**
  * @brief Destroy the menu control with its windows and its texture buffer.
- * @param self Menu control, may be null.
  * @param free_memory Above zero to free the memory as well.
- * @return The menu control.
  */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-s32 destroy_menu_control(Battle2217B0Object2* self, s16 free_memory)
+BattleMenuControl::~BattleMenuControl()
 {
-    if (self != 0)
+    BattleMenuControl* self = (BattleMenuControl*)this;
+    lib_object_detach_owner(self->windows);
+    BattleMenuWindows* windows = self->windows;
+    void* commands = (void*)(s32)windows->commands;
+
+    if (commands != 0)
     {
-        self->unk00 = (s32)D_15DA70;
-        lib_object_detach_owner(self->unk20);
-        Battle2217B0Object* windows = self->unk20;
-        void* commands = (void*)windows->unk1338;
-
-        if (commands != 0)
-        {
-            lib_callback_transform_detach((LibCallbackTransform*)commands);
-        }
-
-        s32 list = windows->unk133c;
-
-        if (list != 0)
-        {
-            lib_callback_transform_detach((LibCallbackTransform*)((list + 0x20)));
-        }
-
-        s32 tactical_window = windows->unk1340;
-
-        if (tactical_window != 0)
-        {
-            lib_callback_transform_detach((LibCallbackTransform*)((tactical_window + 0x20)));
-        }
-
-        s32 equipment_list = windows->unk1344;
-
-        if (equipment_list != 0)
-        {
-            lib_callback_transform_detach((LibCallbackTransform*)((equipment_list + 0x20)));
-        }
-
-        s32 item_list = windows->unk1348;
-
-        if (item_list != 0)
-        {
-            lib_callback_transform_detach((LibCallbackTransform*)((item_list + 0x20)));
-        }
-
-        s32 tooltip = windows->unk134c;
-
-        if (tooltip != 0)
-        {
-            lib_callback_transform_detach((LibCallbackTransform*)((tooltip + 0x20)));
-        }
-
-        resident_enqueue_object(g_resident_release_queues, self->unk20);
-        operator delete(self->unk18);
-        self->unk18 = 0;
-        g_battle->status->requested_pause_flags &= ~2;
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_15BE60;
-            lib_object_detach_owner(self);
-
-            if (self != 0)
-            {
-                self->unk00 = (s32)D_15BE50;
-
-                if (self != 0)
-                {
-                    self->unk00 = (s32)D_15BE40;
-                }
-            }
-        }
-
-        if (free_memory > 0)
-        {
-            operator delete(self);
-        }
+        lib_callback_transform_detach((LibCallbackTransform*)commands);
     }
 
-    return (s32)self;
+    s32 list = (s32)windows->text_list;
+
+    if (list != 0)
+    {
+        lib_callback_transform_detach((LibCallbackTransform*)((list + 0x20)));
+    }
+
+    s32 tactical_window = (s32)windows->tactical_window;
+
+    if (tactical_window != 0)
+    {
+        lib_callback_transform_detach((LibCallbackTransform*)((tactical_window + 0x20)));
+    }
+
+    s32 equipment_list = (s32)windows->equipment_list;
+
+    if (equipment_list != 0)
+    {
+        lib_callback_transform_detach((LibCallbackTransform*)((equipment_list + 0x20)));
+    }
+
+    s32 item_list = (s32)windows->item_list;
+
+    if (item_list != 0)
+    {
+        lib_callback_transform_detach((LibCallbackTransform*)((item_list + 0x20)));
+    }
+
+    s32 tooltip = (s32)windows->factor_tooltip;
+
+    if (tooltip != 0)
+    {
+        lib_callback_transform_detach((LibCallbackTransform*)((tooltip + 0x20)));
+    }
+
+    resident_enqueue_object(g_resident_release_queues, self->windows);
+    operator delete(self->unk18);
+    self->unk18 = 0;
+    g_battle->status->requested_pause_flags &= ~2;
 }
 
 struct Battle221920Object2
@@ -839,23 +666,10 @@ struct Battle221920ObjectMade : Battle221920ObjectInit
     }
 };
 
-/**
- * @brief Construct the menu control and its windows object, with the menu closed.
- * @param self Menu control.
- * @return The menu control.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* construct_menu_control(Battle221920Object2* self)
+/** @brief Construct the menu control and its windows object, with the menu closed. */
+BattleMenuControl::BattleMenuControl()
 {
-    self->unk00 = (s32)D_15BE40;
-    self->unk00 = (s32)D_15BE50;
-    self->unk04 = 0;
-    self->unk08 = 0;
-    self->unk00 = (s32)D_15BE60;
-    self->unk0e = 0;
-    self->unk0f = 0;
-    self->unk10 = 0;
-    self->unk00 = (s32)D_15DA70;
+    Battle221920Object2* self = (Battle221920Object2*)this;
     self->unk14 = 0;
     self->unk15 = 0;
     self->unk16 = 0;
@@ -865,6 +679,5 @@ void* construct_menu_control(Battle221920Object2* self)
     self->unk20 = windows;
     self->unk1c = 0;
     self->unk18 = 0;
-    return self;
 }
 #pragma pop

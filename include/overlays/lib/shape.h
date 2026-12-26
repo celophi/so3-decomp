@@ -79,7 +79,7 @@ void set_shape_test_records(void* first, void* second);
  * @param end Aligned segment end.
  * @return One when the segment touches a record, otherwise zero.
  */
-s32 shape_hits_segment(FieldShapeDescriptor* shape, const LibVector4* start, const LibVector4* end);
+bool shape_hits_segment(FieldShapeDescriptor* shape, const LibVector4* start, const LibVector4* end);
 
 /**
  * @brief Clip a ray's fraction interval against one slab plane.
@@ -140,7 +140,7 @@ s32 shape_hits_ray(FieldShapeDescriptor* shape, const LibVector4* ray);
  * @param arg1 Second argument passed to the test.
  * @return The test result.
  */
-s32 collision_hits_segment(void* object, void* arg0, void* arg1);
+bool collision_hits_segment(void* object, void* arg0, void* arg1);
 
 /** Run the two argument shape test on the referenced descriptor at offset 0x30. */
 s32 collision_hits_ray(void* object, void* query);
@@ -408,5 +408,15 @@ public:
         }
     }
 };
+
+/**
+ * @brief Work out where the last recorded hit touched.
+ *
+ * Ray hits are clipped again and segment hits use the recorded fractions; other hits take, on each axis, the middle
+ * of the overlap between the two shapes' moved boxes.
+ * @param points Receives the contact points.
+ * @return How many points were stored.
+ */
+s32 shape_hit_contact_points(LibVector4* points);
 
 #endif

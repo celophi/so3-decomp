@@ -1,57 +1,16 @@
 #include "overlays/3253-00/characters/counter_aura_hit_mark.h"
 #include "overlays/3253-00/effects/change_clut_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_emitters.h"
+#include "overlays/3454-00/battle_spark_settings.h"
 
 struct BattleIndexedData;
 
 struct BattleIndexedDataBlock;
-
-struct Battle2735B0Params;
-
-struct Battle2735B0Params
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    FieldVec4A unk20;
-    float unk30;
-    float unk34;
-    float unk38;
-    u8 unk3c[0x4];
-    float unk40;
-    float unk44;
-    float unk48;
-    u8 unk4c[0x34];
-    s32 unk80;
-    u8 unk84[0x4];
-    s32 unk88;
-    float unk8c;
-    float unk90;
-    s32 unk94;
-    u8 unk98[0x4];
-    float unk9c;
-    s32 unka0;
-    u8 unka4[0x4];
-    float unka8;
-    u8 unkac[0x8];
-    float unkb4;
-    float unkb8;
-    float unkbc;
-    float unkc0;
-    float unkc4;
-    u8 unkc8[0x8];
-    s32 unkd0;
-    float unkd4;
-    u8 unkd8[0x4];
-    s32 unkdc;
-    s32 unke0;
-    float unke4;
-    u8 unke8[0x48];
-};
 
 class Battle2735B0Emitter
 {
@@ -60,9 +19,9 @@ public:
 
     virtual void func_slot08();
 
-    virtual s32 func_slot0C(Battle2735B0Params* params);
+    virtual s32 func_slot0C(BattleSparkSettings* params);
 
-    virtual void func_slot10(Battle2735B0Params* params);
+    virtual void func_slot10(BattleSparkSettings* params);
 };
 
 struct Battle2735B0Files
@@ -139,39 +98,39 @@ void create_element_hit_mark(void* self, s32 element, const FieldVec4A* position
 
         if (task != 0)
         {
-            Battle2735B0Params params;
+            BattleSparkSettings params;
             ((Battle2735B0Emitter*)&task->model)->func_slot10(&params);
-            params.unk00 = *position;
-            params.unk20 = color;
-            params.unk88 = 3;
-            params.unk8c = 10.0f;
-            params.unk90 = 5.0f;
-            params.unk94 = 3;
-            params.unk9c = 10.0f;
-            params.unk80 = get_effect_texture(g_battle->app->clut_changer);
-            params.unka0 = 0x24;
-            params.unka8 = 0.2f;
-            params.unk30 = 300.0f;
-            params.unk34 = 300.0f;
-            params.unk38 = 300.0f;
-            params.unk40 = -120.0f;
-            params.unk44 = -120.0f;
-            params.unk48 = -120.0f;
-            params.unkb4 = -30.0f;
-            params.unkb8 = -500.0f;
-            params.unkbc = 1.2f;
-            params.unkc0 = 1.2f;
-            params.unkc4 = 0.7f;
-            params.unkd0 = 3;
-            params.unkd4 = 1.0f;
-            params.unkdc = 50;
-            params.unke0 = 1;
+            params.position = *position;
+            params.color = color;
+            params.emission_flags = 3;
+            params.emission_rate = 10.0f;
+            params.offscreen_emission_rate = 5.0f;
+            params.primitive = 3;
+            params.start_radius = 10.0f;
+            params.image_file = g_battle->app->effect_textures->get_texture();
+            params.image_index = 0x24;
+            params.velocity_spread = 0.2f;
+            params.velocity.x = 300.0f;
+            params.velocity.y = 300.0f;
+            params.velocity.z = 300.0f;
+            params.acceleration.x = -120.0f;
+            params.acceleration.y = -120.0f;
+            params.acceleration.z = -120.0f;
+            params.alpha_speed = -30.0f;
+            params.alpha_acceleration = -500.0f;
+            params.width = 1.2f;
+            params.height = 1.2f;
+            params.size_spread = 0.7f;
+            params.trail_kind = 3;
+            params.trail_step = 1.0f;
+            params.spark_count = 50;
+            params.trail_length = 1;
             task->lifetime = 5.0f;
             bool failed = true;
 
             if (((Battle2735B0Emitter*)&task->model)->func_slot0C(&params) != 0)
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), task, 1, 2);
+                s32 slot = g_battle->app->effects->add(task, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -185,7 +144,7 @@ void create_element_hit_mark(void* self, s32 element, const FieldVec4A* position
             {
                 task->destroy();
                 task = 0;
-                func_0013DAA0(0);
+                FlushCache(0);
             }
         }
 
@@ -200,42 +159,42 @@ void create_element_hit_mark(void* self, s32 element, const FieldVec4A* position
 
         if (task != 0)
         {
-            Battle2735B0Params params;
+            BattleSparkSettings params;
             ((Battle2735B0Emitter*)&task->model)->func_slot10(&params);
-            params.unk00 = *position;
-            params.unk10.x = 0.0f;
-            params.unk10.y = -1.0f;
-            params.unk10.z = 0.0f;
-            params.unk20 = color;
-            params.unk88 = 3;
-            params.unk8c = 8.0f;
-            params.unk90 = 4.0f;
-            params.unk94 = 3;
-            params.unk9c = 10.0f;
-            params.unk80 = get_effect_texture(g_battle->app->clut_changer);
-            params.unka0 = 0x24;
-            params.unka8 = 0.75f;
-            params.unk30 = 200.0f;
-            params.unk34 = 100.0f;
-            params.unk38 = 200.0f;
-            params.unk40 = -80.0f;
-            params.unk44 = -20.0f;
-            params.unk48 = -80.0f;
-            params.unkb4 = -100.0f;
-            params.unkb8 = -50.0f;
-            params.unkbc = 1.2f;
-            params.unkc0 = 1.2f;
-            params.unkc4 = 0.5f;
-            params.unkd0 = 3;
-            params.unkd4 = 1.0f;
-            params.unkdc = 40;
-            params.unke0 = 1;
+            params.position = *position;
+            params.position_range.x = 0.0f;
+            params.position_range.y = -1.0f;
+            params.position_range.z = 0.0f;
+            params.color = color;
+            params.emission_flags = 3;
+            params.emission_rate = 8.0f;
+            params.offscreen_emission_rate = 4.0f;
+            params.primitive = 3;
+            params.start_radius = 10.0f;
+            params.image_file = g_battle->app->effect_textures->get_texture();
+            params.image_index = 0x24;
+            params.velocity_spread = 0.75f;
+            params.velocity.x = 200.0f;
+            params.velocity.y = 100.0f;
+            params.velocity.z = 200.0f;
+            params.acceleration.x = -80.0f;
+            params.acceleration.y = -20.0f;
+            params.acceleration.z = -80.0f;
+            params.alpha_speed = -100.0f;
+            params.alpha_acceleration = -50.0f;
+            params.width = 1.2f;
+            params.height = 1.2f;
+            params.size_spread = 0.5f;
+            params.trail_kind = 3;
+            params.trail_step = 1.0f;
+            params.spark_count = 40;
+            params.trail_length = 1;
             task->lifetime = 5.0f;
             bool failed = true;
 
             if (((Battle2735B0Emitter*)&task->model)->func_slot0C(&params) != 0)
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), task, 1, 2);
+                s32 slot = g_battle->app->effects->add(task, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -249,7 +208,7 @@ void create_element_hit_mark(void* self, s32 element, const FieldVec4A* position
             {
                 task->destroy();
                 task = 0;
-                func_0013DAA0(0);
+                FlushCache(0);
             }
         }
 

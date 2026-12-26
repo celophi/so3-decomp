@@ -1269,7 +1269,7 @@ void lib_compute_sine_cosine_pair(float angle, LibVector4* output)
  * @param output Aligned vector receiving cosine in z and sine in w; x and y retain shared polynomial coefficients.
  * @param angle Angle in radians.
  */
-void lib_compute_sine_cosine_pair_degree9(LibVector4* output, float angle)
+void lib_compute_sine_cosine_pair_degree9(float angle, LibVector4* output)
 {
     D_0050CC80.phase.angle = angle;
     vu0_sincos_load_degree9(&D_0050CC80);

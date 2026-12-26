@@ -1,54 +1,48 @@
-#include "overlays/3253-00/magic/healing.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
-#include "overlays/3253-00/interface/effect_manager.h"
-#include "overlays/3253-00/magic/magic_start_effect.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
 /**
  * @brief Apply Healing to the first target and show the particles around it, scaled to its size.
- * @param self Spell script.
  */
-void create_healing_effect(BattleMagicScript* self)
+void BattleMagicScript::create_healing_effect()
 {
     FieldVec4A position;
     FieldVec4A particle_size;
     FieldVec4A spread;
     FieldVec4A color;
-    BattleActorBody* target_actor = (BattleActorBody*)self->targets[0];
+    BattleActorBody* target_actor = (BattleActorBody*)targets[0];
     position = target_actor->position;
-    battle_apply_attack_hit((void*)self->caster, target_actor, &position, 0, 18, 0, 0x100, 0, 0);
+    battle_apply_attack_hit((void*)caster, target_actor, &position, 0, 18, 0, 0x100, 0, 0);
     BattleModelEffect* effect = new (118, D_3E8AB0) BattleModelEffect;
 
     if (effect != 0)
     {
-        effect->target = target_actor;
-        effect->unk338 = target_actor;
-        static_cast<BattleEffectOwner&>(*effect).link_owner();
-        effect->attack_kind = 0;
-        effect->attack_index = 20;
+        effect->set_actors(target_actor, target_actor);
+        effect->set_attack(0, 20);
         effect->position = position;
         bool has_failed = true;
         effect->follows_owner_position = 1;
         effect->follows_owner_rotation = 0;
 
-        if (effect->load((void*)battle_get_indexed_entry(&self->data, 0), 0, 0) & 0xFF)
+        if (effect->load((void*)battle_get_indexed_entry(&data, 0), 0, 0) & 0xFF)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), effect, 1, 2);
+            s32 slot = g_battle->app->effects->add(effect, 1, 2);
 
             if (slot >= 0)
             {
                 effect->ends_itself = 1;
                 effect->waits_for_particles = 1;
                 has_failed = false;
-                effect->unk298 = 1;
-                effect->unk29c = 1.0f;
-                effect->unk290 = 2;
-                effect->unk294 = slot;
-                Battle3773A0Object* emitter = (Battle3773A0Object*)get_effect_emitter((u8*)&effect->unk290, 0);
+                effect->end_mode = 1;
+                effect->end_limit = 1.0f;
+                effect->pool = 2;
+                effect->slot = slot;
+                Battle3773A0Object* emitter = (Battle3773A0Object*)get_effect_emitter((u8*)&effect->pool, 0);
 
                 if (emitter != 0)
                 {
@@ -84,63 +78,52 @@ void create_healing_effect(BattleMagicScript* self)
         battle_show_debug_text(new (165, D_3E8AB0) BattleDebugText, D_3E8AC0);
     }
 
-    self->sequencer = battle_start_sequencer(self->caster, (void*)battle_get_indexed_entry(&self->data, 1));
+    sequencer = battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, 1));
 
-    if (self->sequencer == 0)
+    if (sequencer == 0)
     {
         battle_show_debug_text(new (169, D_3E8AB0) BattleDebugText, D_3E8AE0);
     }
 }
 
-void create_healing_effect(BattleMagicScript* self);
-
 /**
  * @brief Run the spell Healing. The caster is free after 60 ticks and the spell ends after 240.
- * @param self Spell script.
  */
-void update_healing_spell(BattleMagicScript* self)
+void BattleMagicScript::update_healing_spell()
 {
     BattleStatus* status = g_battle->status;
 
     if (status->pause_flags == 0)
     {
-        switch (self->step)
+        switch (step)
         {
         case 0:
-            create_magic_start_rings(self, 1.0f);
-            create_healing_effect(self);
-            self->step = 1;
+            create_magic_start_rings(1.0f);
+            create_healing_effect();
+            step = 1;
             break;
         case 1:
-            if (self->timer < 60.0f)
+            if (!(timer < 60.0f) || status->phase >= 6)
             {
-                if (status->phase >= 6)
-                {
-                    goto block_10;
-                }
-            }
-            else
-            {
-            block_10:
-                self->unkd6_bits.overrides_silent_hit = 1;
-                self->step = 2;
+                state.is_caster_free = 1;
+                step = 2;
             }
 
             break;
         case 2:
-            if (!(self->timer < 240.0f))
+            if (!(timer < 240.0f))
             {
-                self->unkd6_bits.slows_in_air = 1;
-                self->file_index = 0;
-                self->unkd6_bits.ignores_invincibility = 0;
+                state.is_finished = 1;
+                file_data = 0;
+                state.is_running = 0;
             }
 
             break;
         default:
-            self->step = 2;
+            step = 2;
             break;
         }
 
-        self->timer += g_frame_ticks;
+        timer += g_frame_ticks;
     }
 }

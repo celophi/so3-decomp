@@ -11,7 +11,8 @@ struct FieldLoaderCommand
 {
     u32 buffer_address;
     u8 kind;
-    u8 option;
+    u8 option : 1;
+    u8 unk05_1_7 : 7;
     u8 unk06[2];
 };
 

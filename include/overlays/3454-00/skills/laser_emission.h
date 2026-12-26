@@ -8,7 +8,7 @@
 
 struct Battle2D85C0Object;
 struct Battle2D89B0Object;
-class Battle2D8AD0Object4;
+class BattleMariaActor;
 class BattleEffect;
 class BattleMariaActor;
 
@@ -31,6 +31,17 @@ public:
 
     virtual void on_hit_actor();
 
+    /** @brief Fade out the beam and its three extra nodes. */
+    void fade_out_laser_emission();
+
+    /**
+     * @brief Hit an actor with four times the normal power.
+     * @param origin Point the hit comes from.
+     * @param contact_point Point of contact.
+     * @param actor Actor that was hit.
+     */
+    void hit_actor_with_laser_emission(void* origin, void* contact_point, void* actor);
+
     void* beam_start_node;
     void* beam_end_node;
     void* fade_nodes[3];
@@ -44,17 +55,5 @@ public:
 void cancel_laser_emission(Battle2D85C0Object* self);
 
 void* func_002D89B0(Battle2D89B0Object* self);
-
-/**
- * @brief Stop Laser Emission: release its sounds and end the beam quickly if it has just started.
- * @param self Maria.
- */
-void stop_laser_emission(BattleMariaActor* self);
-
-/**
- * @brief Update Laser Emission: create the beam at Maria's place and wait for the end of the motion.
- * @param self Maria.
- */
-void update_laser_emission_skill(Battle2D8AD0Object4* self);
 
 #endif

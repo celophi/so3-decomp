@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
-class Battle2D07E0Object4;
+class BattleNelActor;
 class BattleNelActor;
 
 /** Battle object with vtable D_160930 in main data. */
@@ -31,6 +31,9 @@ public:
 
     virtual void on_hit_actor();
 
+    /** @brief Let the whirlwind end. */
+    void fade_out_fujin();
+
     void* wind_model;
     void* second_wind_model;
     s32 spin_node;
@@ -43,17 +46,5 @@ public:
     u8 releases_itself;
     u8 unk482[0xE];
 };
-
-/**
- * @brief Remove the whirlwind once it has finished and end the ability. When the battle is over it is faded out.
- * @param self Nel.
- */
-void update_active_fujin(BattleNelActor* self);
-
-/**
- * @brief Update Fujin: create the whirlwind around Nel. Its time grows with the level of the ability.
- * @param self Nel.
- */
-void update_fujin_skill(Battle2D07E0Object4* self);
 
 #endif

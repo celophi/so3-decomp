@@ -12,10 +12,9 @@ struct Battle3C92E0Object;
 struct Battle3C92E0Object2;
 struct Battle3C9360Object6;
 struct Battle3C9A30Object;
-struct Battle3C9A30Object2;
+class FieldVec4A;
 class Battle3C9A70Object;
-struct Battle3C9A70Object2;
-struct Battle3C9A70Object3;
+class FieldVec4A;
 struct Battle3C9DF0Object;
 class BattleGeneralFlight;
 class BattleGeneralFlightModel;
@@ -23,24 +22,27 @@ class BattleSophiaPachinkoShot;
 class BattleSuccubusShot;
 
 /** Battle object with vtable D_1702F0 in main data. */
-class BattleClass1702F0 : public BattleEffect
+class BattleFlightExplosion : public BattleEffect
 {
 public:
-    virtual ~BattleClass1702F0();
+    virtual ~BattleFlightExplosion();
 
     virtual void update();
 
     virtual void fade_out();
 
     virtual u8 load(void* value0, s32 value1, s32 value2, s32 value3);
-};
 
-/**
- * @brief Count the shot in the battle trophies if it ended without a hit. This happens only once.
- * @param self Flight to work on.
- * TODO: My guess is that the counter is for missed shots. Only Norton's shot raises the flag, and it is cleared in the same way for every flight.
- */
-void count_flight_miss(BattleGeneralFlight* self);
+    /**
+     * @brief Load the effect and make room for one sound.
+     * @param model_data Model file.
+     * @param animation_data Animation file, or zero.
+     * @param shape_data Hit shape file, or zero.
+     * @param owns_shape_data Nonzero to free the shape file with the effect.
+     * @return Whether loading worked.
+     */
+    s32 func_003CA170(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
+};
 
 /**
  * @brief Hit an actor, then end the flight, stop hitting, or fly on if the flight pierces.
@@ -58,24 +60,6 @@ void hit_actor_with_flight(Battle3C8990Object* self, s32 origin, Battle3C8990Obj
 void finish_flight(Battle3C8A10Object6* self);
 
 /**
- * @brief Load the flight and make its hits silent.
- * @param self Flight.
- * @param model_data Model file.
- * @param animation_data Animation file, or zero.
- * @param shape_data Hit shape file, or zero.
- * @param owns_shape_data Nonzero to free the shape file with the effect.
- * @return Whether loading worked.
- */
-u8 func_003C90A0(BattleSophiaPachinkoShot* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
-
-/**
- * @brief Count the shot in the battle trophies if it ended without a hit. This happens only once.
- * @param self Flight to work on.
- * TODO: My guess is that the counter is for missed shots. Only Norton's shot raises the flag, and it is cleared in the same way for every flight.
- */
-void count_model_flight_miss(BattleGeneralFlightModel* self);
-
-/**
  * @brief Hit an actor, then end the flight, stop hitting, or fly on if the flight pierces.
  * @param self Flight to work on.
  * @param origin Position the hit comes from.
@@ -91,23 +75,13 @@ void hit_actor_with_model_flight(Battle3C92E0Object* self, s32 origin, Battle3C9
 void finish_model_flight(Battle3C9360Object6* self);
 
 /**
- * @brief Load the flight and make its hits silent.
- * @param self Flight.
- * @param model_data Model file.
- * @param shape_data Hit shape file, or zero.
- * @param owns_shape_data Nonzero to free the shape file with the effect.
- * @return Whether loading worked.
- */
-u8 func_003C9A00(BattleSuccubusShot* self, void* model_data, s32 shape_data, s32 owns_shape_data);
-
-/**
  * @brief Choose how the flight turns toward its goal.
  * @param self Flight to work on.
  * @param mode Zero for a straight line, one for separate turns around and up, two for a direct turn, three for random steps.
  * @param settings Turn speeds of the mode, or null to keep them.
  * @param duration Time after which the flight stops turning, or zero for no limit.
  */
-void set_flight_homing(Battle3C9A30Object* self, s32 mode, Battle3C9A30Object2* settings, float duration);
+void set_flight_homing(Battle3C9A30Object* self, s32 mode, FieldVec4A* settings, float duration);
 
 /**
  * @brief Turn a flight by its homing mode and move it on for this frame, with its acceleration.
@@ -120,7 +94,7 @@ void set_flight_homing(Battle3C9A30Object* self, s32 mode, Battle3C9A30Object2* 
  * @param goal Point it flies to.
  * @param direction Direction, updated.
  */
-void move_flight(Battle3C9A70Object* self, Battle3C9A70Object2* position, void* goal, Battle3C9A70Object3* direction);
+void move_flight(Battle3C9A70Object* self, FieldVec4A* position, void* goal, FieldVec4A* direction);
 
 void* func_003C9DF0(Battle3C9DF0Object* self);
 

@@ -7,19 +7,16 @@
 #include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
-#include "overlays/3454-00/interface/effect_manager.h"
-#include "overlays/3454-00/magic/magic_start_effect.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
 class BattleActor;
 class BattleEffect;
 
-struct Battle3B5900Object2;
-
 /** @brief Keep the effect at its target and finish it with its animation. */
 void BattleReflectionEffect::update()
 {
-    u8 pause_mask = unk2a4;
+    u8 pause_mask = effect_pause_mask;
     BattleStatus* status = g_battle->status;
 
     if (has_missing_bits(status->pause_flags, pause_mask) || status->phase >= 9)
@@ -28,7 +25,7 @@ void BattleReflectionEffect::update()
     }
 
     position = ((BattleActor*)this->target)->position;
-    func_003B2750((Battle3B2750Object11*)this);
+    BattleEffect::update();
 
     if (battle_part_is_finished(&part_set))
     {
@@ -40,24 +37,23 @@ void BattleReflectionEffect::update()
 
 /**
  * @brief Load the effect and scale it to the size of its target.
- * @param self Effect to work on.
  * @param model_data Model file.
  * @param animation_data Animation file.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero if the effect frees the hit shape.
  * @return One if the effect was loaded, zero otherwise.
  */
-s32 load_reflection(BattleReflectionEffect* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleReflectionEffect::load_reflection(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
     FieldVec4A scale;
 
-    if (!(load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
 
-    get_target_scale((Battle3B5900Object2*)&self->unk290, &scale, 0);
-    self->model_scale = scale;
+    ((BattleEffectOwner*)(&pool))->get_target_scale(&scale, 0);
+    model_scale = scale;
     return 1;
 }
 
@@ -68,33 +64,31 @@ BattleReflectionEffect::~BattleReflectionEffect()
 
 /**
  * @brief Start the effect of Reflection on every target and apply the spell to it.
- * @param self Spell script.
  */
-void create_reflection_effects(BattleMagicScript* self)
+void BattleMagicScript::create_reflection_effects()
 {
-    for (s32 index = 0; index < self->target_count; index++)
+    for (s32 index = 0; index < target_count; index++)
     {
-        BattleModelObject* target_actor = self->targets[index];
+        BattleModelObject* target_actor = targets[index];
         BattleReflectionEffect* effect = new (0) BattleReflectionEffect;
 
         if (effect != 0)
         {
             effect->target = target_actor;
-            effect->unk338 = self->caster;
+            effect->attacker = caster;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
-            effect->attack_kind = 0;
-            effect->attack_index = 0x1A;
+            effect->set_attack(0, 0x1A);
             bool has_failed = true;
 
-            if (effect->load((void*)battle_get_indexed_entry(&self->data, 0), battle_get_indexed_entry(&self->data, 1), 0, 0) & 0xFF)
+            if (effect->load((void*)battle_get_indexed_entry(&data, 0), battle_get_indexed_entry(&data, 1), 0, 0) & 0xFF)
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, effect, 1, 2);
+                s32 slot = g_battle->app->effects->add(effect, 1, 2);
 
                 if (slot >= 0)
                 {
-                    self->effects[index].slot = slot;
+                    effects[index].slot = slot;
                     has_failed = false;
-                    self->effects[index].pool = 2;
+                    effects[index].pool = 2;
                 }
             }
 
@@ -106,42 +100,41 @@ void create_reflection_effects(BattleMagicScript* self)
             }
         }
 
-        self->effects[index].effect = effect;
-        battle_apply_attack_hit((void*)self->caster, target_actor, &target_actor->position, 0, 0x1A, 0, 0x100, 0, 0);
+        effects[index].effect = effect;
+        battle_apply_attack_hit((void*)caster, target_actor, &target_actor->position, 0, 0x1A, 0, 0x100, 0, 0);
     }
 
-    self->sequencer = battle_start_sequencer(self->caster, (void*)battle_get_indexed_entry(&self->data, 2));
+    sequencer = battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, 2));
 }
 
 /**
  * @brief Run the spell Reflection. It ends when the effects of all targets are over; the caster is free after 60 ticks.
- * @param self Spell script.
  */
-void update_reflection_spell(BattleMagicScript* self)
+void BattleMagicScript::update_reflection_spell()
 {
     if (g_battle->status->pause_flags == 0)
     {
-        switch (self->step)
+        switch (step)
         {
         case 0:
-            create_magic_start_rings(self, 0, 1.0f);
-            create_reflection_effects(self);
-            self->step = 1;
+            create_magic_start_rings(0, 1.0f);
+            create_reflection_effects();
+            step = 1;
             break;
         case 1:
             s32 all_finished = 1;
             all_finished &= 0xFF;
 
-            for (s32 index = 0; index < self->target_count; index++)
+            for (s32 index = 0; index < target_count; index++)
             {
-                BattleEffect* effect = self->effects[index].effect;
+                BattleEffect* effect = effects[index].effect;
 
                 if (effect != 0)
                 {
                     if (effect->is_finished != 0)
                     {
-                        battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->effects[index].pool, self->effects[index].slot);
-                        self->effects[index].effect = 0;
+                        g_battle->app->effects->remove(effects[index].pool, effects[index].slot);
+                        effects[index].effect = 0;
                     }
                     else
                     {
@@ -152,35 +145,35 @@ void update_reflection_spell(BattleMagicScript* self)
 
             if (all_finished != 0)
             {
-                self->step = 2;
+                step = 2;
             }
 
             break;
         case 2:
-            if (self->unkd6_bits.overrides_silent_hit != 0)
+            if (state.is_caster_free != 0)
             {
-                self->unkd6_bits.slows_in_air = 1;
-                self->file_index = 0;
-                self->unkd6_bits.ignores_invincibility = 0;
+                state.is_finished = 1;
+                file_data = 0;
+                state.is_running = 0;
             }
 
             break;
         default:
-            self->step = 2;
+            step = 2;
             break;
         }
 
-        if (self->unkd6_bits.overrides_silent_hit == 0)
+        if (state.is_caster_free == 0)
         {
-            float time = self->timer;
+            float time = timer;
             time += g_frame_ticks;
 
             if (!(time < 60.0f))
             {
-                self->unkd6_bits.overrides_silent_hit = 1;
+                state.is_caster_free = 1;
             }
 
-            self->timer = time;
+            timer = time;
         }
     }
 }

@@ -6,6 +6,7 @@
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_player_actor.h"
+#include "overlays/3454-00/battle_spark_settings.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_damage.h"
 #include "overlays/3253-00/characters/character_element.h"
@@ -111,70 +112,70 @@ struct MakousenDrainRequest
 
 /**
  * @brief Create the particle emitter of the effect. It also shows what is drained from the victims.
- * @param self Effect to work on.
  */
-void create_makousen_particles(BattleMakousenEffect* self)
+void BattleMakousenEffect::create_makousen_particles()
 {
     BattleSparkEmitter* emitter = create_spark_emitter(304, D_3E46E0);
 
     if (emitter != 0)
     {
-        MakousenParticleParams params;
+        BattleSparkSettings params;
         emitter->set_default_settings(&params);
-        params.position = self->position;
+        params.position = position;
         params.position.y -= 150.0f;
-        self->particle_position = params.position;
-        params.unk14 = -0.5f;
-        params.unk88 = 0x40;
-        params.unk20 = 112.0f;
-        params.unk24 = 80.0f;
-        params.unk28 = 128.0f;
-        params.unk2c = 128.0f;
-        params.unk8c = 1.0f;
-        params.unk94 = 3;
-        params.unk9c = 0;
-        params.texture = get_effect_texture(g_battle->app->clut_changer);
-        params.unka0 = 0xB;
-        params.unk30 = 10.0f;
-        params.unk34 = 0.2f;
-        params.unk38 = 30.0f;
-        params.unk50 = 0.008726646f;
-        params.unk54 = 0.0038397243f;
-        params.unk58 = 0.48869219f;
-        params.unkb4 = 50.0f;
-        params.unkb8 = 300.0f;
-        params.unkbc = 2.5f;
-        params.unkc0 = 2.5f;
-        params.unkd0 = 3;
-        params.unkd4 = 1.0f;
-        params.unkdc = 30;
-        params.unke0 = 1;
-        params.unkf0 = 80.0f;
-        params.unkf4 = 80.0f;
-        params.unkf8 = 128.0f;
-        params.unkfc = 96.0f;
-        params.unk100 = 80.0f;
-        params.unk104 = 80.0f;
-        params.unk108 = 128.0f;
-        params.unk10c = 0;
-        params.unk110 = 3.0f;
-        params.unk114 = 2.0f;
-        params.unk118 = 20;
-        params.unk11c = 1;
-        params.unk11d = 0;
-        params.unk11e = 0;
-        params.unk120 = 1;
-        params.unk126 = 1;
+        particle_position = params.position;
+        params.position_range.y = -0.5f;
+        params.emission_flags = 0x40;
+        params.color.x = 112.0f;
+        params.color.y = 80.0f;
+        params.color.z = 128.0f;
+        params.color.w = 128.0f;
+        params.emission_rate = 1.0f;
+        params.primitive = 3;
+        params.start_radius = 0;
+        params.image_file = g_battle->app->effect_textures->get_texture();
+        params.image_index = 0xB;
+        params.velocity.x = 10.0f;
+        params.velocity.y = 0.2f;
+        params.velocity.z = 30.0f;
+        params.spin_speed.x = 0.008726646f;
+        params.spin_speed.y = 0.0038397243f;
+        params.spin_speed.z = 0.48869219f;
+        params.alpha_speed = 50.0f;
+        params.alpha_acceleration = 300.0f;
+        params.width = 2.5f;
+        params.height = 2.5f;
+        params.trail_kind = 3;
+        params.trail_step = 1.0f;
+        params.spark_count = 30;
+        params.trail_length = 1;
+        params.tail_line.start_color.x = 80.0f;
+        params.tail_line.start_color.y = 80.0f;
+        params.tail_line.start_color.z = 128.0f;
+        params.tail_line.start_color.w = 96.0f;
+        params.tail_line.end_color.x = 80.0f;
+        params.tail_line.end_color.y = 80.0f;
+        params.tail_line.end_color.z = 128.0f;
+        params.tail_line.end_color.w = 0;
+        params.tail_line.start_width = 3.0f;
+        params.tail_line.end_width = 2.0f;
+        params.tail_line.point_count = 20;
+        params.tail_line.has_opacity = 1;
+        params.tail_line.scales_with_distance = 0;
+        params.tail_line.pause_mask = 0;
+        params.has_tail_lines = 1;
+        params.flies_to_target = 1;
 
         if (emitter->create_model(&params) == 0)
         {
             delete emitter;
+
             emitter = 0;
             FlushCache(0);
         }
     }
 
-    self->emitter = emitter;
+    this->emitter = emitter;
 
     if (emitter == 0)
     {
@@ -207,7 +208,7 @@ static inline void emit_drained_points(BattleSparkEmitter* emitter, const FieldV
 /** @brief Update the effect. It damages actors in reach at random and gives the lost HP and MP to its owner. */
 void BattleMakousenEffect::update()
 {
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         BattleEffect::update();
 
@@ -235,7 +236,7 @@ void BattleMakousenEffect::update()
             if (!(battle_get_part_frame(&part_set) < 60.0f))
             {
                 state = 1;
-                create_makousen_particles(this);
+                create_makousen_particles();
             }
 
             break;
@@ -254,12 +255,12 @@ void BattleMakousenEffect::update()
                 {
                     victim->delay -= g_frame_ticks;
 
-                    if (victim->delay <= 0.0f && (func_0010DA50() & 0xFF) < 8u)
+                    if (victim->delay <= 0.0f && (resident_next_random_word() & 0xFF) < 8u)
                     {
                         victim->delay = 40.0f;
                         BattleActor* actor = victim->actor;
 
-                        if (!battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor))
+                        if (!actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
                         {
                             FieldVec4A offset = actor->position;
                             offset.x -= center.x;
@@ -287,7 +288,7 @@ void BattleMakousenEffect::update()
                                 dz *= inverse_distance;
                                 hit_position.x += dx * radius;
                                 hit_position.z += dz * radius;
-                                battle_apply_attack_hit(unk338, actor, &hit_position, attack_kind, attack_index, &center, 0x100, 0, 0);
+                                battle_apply_attack_hit(attacker, actor, &hit_position, attack_kind, attack_index, &center, 0x100, 0, 0);
                                 s32 hp_gain = actor->last_hp_damage;
 
                                 if (hp_gain > 0)
@@ -312,12 +313,12 @@ void BattleMakousenEffect::update()
 
                                 if (emitter != 0)
                                 {
-                                    emit_drained_points(emitter, drain_position, zero_vector, unk338, hp_gain, mp_gain);
+                                    emit_drained_points(emitter, drain_position, zero_vector, attacker, hp_gain, mp_gain);
                                 }
                                 else
                                 {
-                                    lose_hp((BattleActor*)unk338, hp_gain, 1);
-                                    lose_mp((BattleActor*)unk338, mp_gain, 1);
+                                    lose_hp((BattleActor*)attacker, hp_gain, 1);
+                                    lose_mp((BattleActor*)attacker, mp_gain, 1);
                                 }
                             }
                         }
@@ -351,7 +352,7 @@ void BattleMakousenEffect::update()
                 has_ended = 1;
             }
 
-            if (battle_part_is_finished(&part_set) && !has_live_particles((Battle3B5CC0Object7*)&unk290) && has_ended)
+            if (battle_part_is_finished(&part_set) && !((BattleEffectOwner*)(&pool))->has_live_particles() && has_ended)
             {
                 static_cast<BattleEffectOwner&>(*this).release();
             }
@@ -366,22 +367,21 @@ void BattleMakousenEffect::update()
 
 /**
  * @brief Load the effect and list all actors it can drain.
- * @param self Effect to work on.
  * @param model_data Model file.
  * @param animation_data Animation file, or zero.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero to free the shape file with the effect.
  * @return Whether loading worked.
  */
-s32 load_makousen_effect(BattleMakousenEffect* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleMakousenEffect::load_makousen_effect(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
 
-    bool side = get_side((BattleActor*)self->unk338) == 0;
-    MakousenVictim* victim = self->victims;
+    bool side = get_side((BattleActor*)attacker) == 0;
+    MakousenVictim* victim = victims;
     s32 count = 0;
     s32 i;
     BattleCharacterManager* characters = g_battle->app->characters;
@@ -399,7 +399,7 @@ s32 load_makousen_effect(BattleMakousenEffect* self, void* model_data, s32 anima
         }
     }
 
-    self->victim_count = count;
+    victim_count = count;
     return 1;
 }
 
@@ -412,41 +412,34 @@ BattleMakousenEffect::~BattleMakousenEffect()
 
 /**
  * @brief Stop Makousen early and fade out its effect.
- * @param self Actor to work on.
  */
-void stop_albel_makousen(BattleAlbelActor* self)
+void BattleAlbelActor::stop_albel_makousen()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
-    }
+    ability_active = 0;
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 6)
     {
-        Battle2BF720Object2* effect = (Battle2BF720Object2*)self->skill_effect.object;
+        BattleEffect* effect = skill_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->skill_effect.is_registered();
+            bool is_loaded = skill_effect.is_registered();
 
             if (is_loaded != 0)
             {
-                effect->unk3a9 = 1;
-                effect->unk360 = 0x3D124925;
+                effect->is_fading = 1;
+                effect->fade_rate = 0.035714287f;
             }
 
-            self->skill_effect.object = 0;
-            self->skill_effect.pool = -1;
-            self->skill_effect.slot = -1;
-            self->skill_effect.serial = -1;
+            skill_effect.object = 0;
+            skill_effect.pool = -1;
+            skill_effect.slot = -1;
+            skill_effect.serial = -1;
         }
     }
     else
     {
-        self->skill_effect.object = 0;
+        skill_effect.object = 0;
     }
 }

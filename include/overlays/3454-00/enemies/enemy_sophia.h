@@ -33,6 +33,17 @@ public:
 
     virtual void update_skill_6();
 
+    /**
+     * @brief Release the sequence of the skill and end the cast effect.
+     * @param fades Nonzero to let the effect fade, zero to let it finish on its own.
+     */
+    void end_enemy_sophia_cast_effect(u8 fades);
+
+    /** @brief Run the heavy attack for the close distance: one attack whose shape follows a node of its model. */
+    void update_enemy_sophia_close_heavy_attack();
+
+    void update_enemy_sophia_slingshot_attack();
+
     BattleEffectHandle<BattleEffect> magic_effect;
     BattleEffectHandle<BattleEffect> unk2f9c;
     BattleEffectHandle<BattleEffect> unk2fa8;
@@ -41,20 +52,5 @@ public:
     BattleEffectHandle<BattleEffect> slingshot_charge;
     u8 unk2fd8[0x8];
 };
-
-/**
- * @brief Run the heavy attack for the close distance: one attack whose shape follows a node of its model.
- * @param self Enemy that acts.
- */
-void update_enemy_sophia_close_heavy_attack(BattleEnemySophiaActor* self);
-
-void update_enemy_sophia_slingshot_attack(BattleEnemySophiaActor* self);
-
-/**
- * @brief Release the sequence of the skill and end the cast effect.
- * @param self Enemy that acts.
- * @param fades Nonzero to let the effect fade, zero to let it finish on its own.
- */
-void end_enemy_sophia_cast_effect(BattleEnemySophiaActor* self, u8 fades);
 
 #endif

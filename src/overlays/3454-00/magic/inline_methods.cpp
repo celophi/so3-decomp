@@ -3,17 +3,12 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_tail_line.h"
 #include "overlays/3454-00/effects/shock_wave_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
-#include "overlays/3454-00/magic/acid_rain.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/magic/cure_condition.h"
 #include "overlays/3454-00/magic/item_effect_object.h"
 #include "overlays/3454-00/magic/item_effects_sub.h"
-#include "overlays/3454-00/magic/magic_start_effect.h"
-
-class LibTransform;
 
 struct Battle26F900Object;
-struct Battle394A00Object2;
 struct Battle396210Object;
 
 extern u8 D_16BC70[];
@@ -22,46 +17,11 @@ void* func_0026F900(Battle26F900Object* self, s16 value);
 
 void func_4A8E30(void* object, s32 flags);
 
-struct Battle394A00Object3Bitsd6
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 2;
-    u8 bit4 : 1;
-    u8 bit5 : 3;
-};
-
-struct Battle394A00Object3
-{
-    u8 unk00[0x14];
-    u8 unk14;
-    u8 unk15[0x3];
-    float unk18;
-    u8 unk1c[0x34];
-    s32 unk50;
-    u8 unk54[0x82];
-    union
-    {
-    u8 unkd6;
-    Battle394A00Object3Bitsd6 unkd6_bits;
-    };
-    u8 unkd7[0x9];
-    Battle394A00Object2* unke0;
-    s16 unke4;
-    s16 unke6;
-};
-
-struct Battle394A00Object2
-{
-    u8 unk00[0x1DD];
-    u8 unk1dd;
-};
-
-static inline u8 is_finished(const Battle394A00Object2* object)
+static inline u8 is_effect_finished(const BattleModelEffect* object)
 {
     if (object != 0)
     {
-        return object->unk1dd;
+        return object->is_finished;
     }
 
     return 1;
@@ -69,125 +29,58 @@ static inline u8 is_finished(const Battle394A00Object2* object)
 
 /**
  * @brief Run the spell Acid Rain. It ends when the effect is over; the caster is free after 60 ticks.
- * @param self Spell script.
  */
-void update_acid_rain_spell(Battle394A00Object3* self)
+void BattleMagicScript::update_acid_rain_spell()
 {
     if (g_battle->status->pause_flags == 0)
     {
-
-        switch (self->unk14)
+        switch (step)
         {
         case 0:
-            create_magic_start_rings((BattleMagicScript*)self, 0, 1.0f);
-            create_acid_rain((Battle394850Object4*)self);
-            self->unk14 = 1;
+            create_magic_start_rings(0, 1.0f);
+            create_acid_rain();
+            step = 1;
             break;
         case 1:
-            if (is_finished(self->unke0))
+            if (is_effect_finished((const BattleModelEffect*)effects[0].effect))
             {
-                self->unk14 = 2;
+                step = 2;
 
-                if (self->unke0 != 0)
+                if (effects[0].effect != 0)
                 {
-                    battle_remove_effect((Battle2440D0Object3*)(g_battle->app->effects), self->unke6, self->unke4);
-                    self->unke0 = 0;
+                    g_battle->app->effects->remove(effects[0].pool, effects[0].slot);
+                    effects[0].effect = 0;
                 }
             }
 
             break;
         case 2:
-            if (self->unkd6_bits.bit1 != 0)
+            if (state.is_caster_free != 0)
             {
-                self->unkd6_bits.bit4 = 1;
-                self->unk50 = 0;
-                self->unkd6_bits.bit0 = 0;
+                state.is_finished = 1;
+                file_data = 0;
+                state.is_running = 0;
             }
 
             break;
         default:
-            self->unk14 = 2;
+            step = 2;
             break;
         }
 
-        if (self->unkd6_bits.bit1 == 0)
+        if (state.is_caster_free == 0)
         {
-            float time = self->unk18;
-            time += D_1B6688;
+            float time = timer;
+            time += g_frame_ticks;
 
             if (!(time < 60.0f))
             {
-                self->unkd6_bits.bit1 = 1;
+                state.is_caster_free = 1;
             }
 
-            self->unk18 = time;
+            timer = time;
         }
     }
-}
-
-/**
- * @brief Free the array of the settings, and the settings themselves when asked.
- * @param object Settings to destroy.
- * @param count Above zero to free the memory too.
- * @return The same pointer.
- */
-void* func_00394B70(void* object, s16 count)
-{
-    AllocationOwner00394B70* settings = (AllocationOwner00394B70*)object;
-
-    if (settings != 0)
-    {
-        settings->vtable = D_16BAE0;
-
-        if (settings != 0)
-        {
-            settings->vtable = D_16BB00;
-
-            if (settings->allocation != 0)
-            {
-                operator delete[]((u8*)settings->allocation - 0x10);
-            }
-
-            settings->allocation = 0;
-        }
-
-        if (count > 0)
-        {
-            operator delete(object);
-        }
-    }
-
-    return object;
-}
-
-/**
- * @brief Get the place of the node that the line follows.
- * @return Position kept in the settings.
- */
-void* BattleObjectTailSource::get_position()
-{
-    LibTransform* node = (LibTransform*)followed_object;
-
-    if (!node->matrix_ready)
-    {
-        node->update_transform_matrix();
-    }
-
-    BattleModelObject* node_model = (BattleModelObject*)followed_object;
-    position.x = node_model->rotation.w;
-    position.y = node_model->velocity.w;
-    position.z = node_model->unkb0.w;
-    position.w = 1.0f;
-    return &position.x;
-}
-
-/**
- * @brief Keep a tail line that follows an object fully visible.
- * @return Always one.
- */
-float BattleObjectTailSource::get_opacity()
-{
-    return 1.0f;
 }
 
 struct Battle394C80Object

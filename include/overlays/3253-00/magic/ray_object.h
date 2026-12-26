@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
-class Battle3832B0Object;
+class BattleLaserEmitter;
 class BattleMultiWaveModel;
 class BattleSphereModel;
 class BattleRayBullet;
@@ -30,12 +30,30 @@ public:
 
     virtual u8 load(void* value0, s32 value1, s32 value2, s32 value3);
 
+    /** @brief Burst the bullet in sparks and a shock wave. */
+    void create_ray_bullet_burst();
+
+    /** @brief Fade the bullet out without a burst. */
+    void fade_out_ray_bullet();
+
+    /**
+     * @brief Load the bullet and work out a speed from the way to the place above its target.
+     * @param model_data Model file.
+     * @param animation_data Animation file.
+     * @param shape_data Hit shape file, or zero.
+     * @param owns_shape_data Nonzero if the bullet frees the hit shape.
+     * @return One if the bullet was loaded, zero otherwise.
+     */
+    s32 load_ray_bullet(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
+
     FieldVec4A goal;
     float turn_speed;
     float speed;
     u8 skips_burst;
     u8 unk479[0x7];
 };
+
+class BattleActor;
 
 /** Battle object with vtable D_165F70 in main data. */
 class BattleRaySkyCircle : public BattleEffect
@@ -77,20 +95,38 @@ public:
         return position;
     }
 
+    /** @brief Skip to the fading state and stop the motion once the animation is over. */
+    void fade_out_ray_sky_circle();
+
+    /**
+     * @brief Hit an actor at three quarters of its height.
+     * @param origin Place where the hit comes from.
+     * @param emitter Not used.
+     * @param target Actor that was hit.
+     */
+    void hit_actor_with_ray(void* origin, s32 emitter, BattleActor* target);
+
+    /**
+     * @brief Load the circle 1200 above its target and make the objects that draw its lasers and its waves.
+     * @param model_data Model file.
+     * @param animation_data Animation file.
+     * @param shape_data Hit shape file, or zero.
+     * @param owns_shape_data Nonzero if the effect frees the hit shape.
+     * @return One if the effect was loaded, zero otherwise.
+     */
+    s32 load_ray_sky_circle(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
+
+    /** @brief Let spheres burst on the ground below the circle, one for every tick that has passed, and start a wave with each. */
+    void start_ray_explosions();
+
     Battle382E70Object2* dark_light;
     BattleMultiWaveModel* waves;
-    Battle3832B0Object* lasers;
+    BattleLaserEmitter* lasers;
     s32 laser_texture;
     BattleSphereModel* spheres[6];
     float explosion_timer;
     u8 pattern_index;
     u8 are_spheres_gone;
 };
-
-/**
- * @brief Burst the bullet in sparks and a shock wave.
- * @param self Bullet to work on.
- */
-void create_ray_bullet_burst(BattleRayBullet* self);
 
 #endif

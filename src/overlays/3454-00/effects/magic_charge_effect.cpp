@@ -1,6 +1,8 @@
 #include "overlays/3454-00/effects/magic_charge_effect.h"
 #include "overlays/3454-00/outside_functions.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
+#include "overlays/3454-00/effects/change_clut_object.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_body_parts.h"
@@ -9,15 +11,20 @@
 #include "overlays/3454-00/characters/character_element3.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3454-00/effects/spark_object.h"
-#include "overlays/3454-00/effects/tail_line_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/battle_spark_settings.h"
+#include "overlays/3454-00/battle_tail_line_grid.h"
+
+class Battle3A1B60Object;
+struct Battle3A1B60Object3;
+class Battle3A1B60Object4;
 
 struct Battle3A1B60Object2
 {
     u8 unk00[0x2C];
     Battle3A1B60Object* unk2c;
-    s32 unk30;
+    BattleSequencer* unk30;
     u8 unk34[0x10];
     Battle3A1B60Object3* unk44;
     u8 unk48[0x1D];
@@ -115,11 +122,11 @@ void end_magic_charge(Battle3A1B60Object2* self)
 {
     FieldVec4A position;
     self->unk65 = 3;
-    void* sequencer = (void*)self->unk30;
+    BattleSequencer* sequencer = self->unk30;
 
     if (sequencer != 0)
     {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+        g_battle->app->sequencers->schedule_release(sequencer, 3);
         self->unk30 = 0;
     }
 
@@ -145,31 +152,21 @@ struct BattleIndexedData;
 
 struct BattleIndexedDataBlock;
 
-struct Battle262920Object;
-struct Battle2631D0Object2;
-struct Battle2631D0Object3;
 struct Battle3A1D70Object10;
 struct Battle3A1D70Object2;
 class Battle3A1D70Object3;
 class Battle3A1D70Object4;
 class Battle3A1D70Object5;
 class Battle3A1D70Object6;
-class Battle3A1D70Object7;
 class Battle3A1D70Object8;
 class Battle3A1D70Object9;
 class Battle3A2630Object;
-class Battle3A2630Object10;
-class Battle3A2630Object11;
 struct Battle3A2630Object19;
-class Battle3A2630Object3;
-class Battle3A2630Object4;
-class Battle3A2630Object5;
 struct Battle3A2630Object6;
 class Battle3A2630Object7;
 class Battle3A3200Object;
 class Battle3A3200Object6;
 struct Battle3A3200Object8;
-class Battle3A3460Object;
 
 extern u8 D_16E370[];
 extern u8 D_16E424[];
@@ -181,7 +178,6 @@ extern u8 D_16EF48[];
 extern u8 D_16F240[];
 extern u8 D_16F2F4[];
 extern u8 D_16F338[];
-extern Battle3A2630Object11* D_1B6624;
 
 void* func_0039B340(Battle39B340Object* self);
 
@@ -198,109 +194,56 @@ struct Battle3A1C20Object2
     u8 unk66;
 };
 
-struct Battle3A1C20Object
-{
-    float unk00;
-    float unk04;
-    float unk08;
-    float unk0c;
-    float unk10;
-    float unk14;
-    float unk18;
-    s32 unk1c;
-    float unk20;
-    float unk24;
-    s32 unk28;
-    s8 unk2c;
-    s8 unk2d;
-    s8 unk2e;
-    u8 unk2f[0x1];
-    s32 unk30;
-    s32 unk34;
-    u8 unk38[0x4];
-    float unk3c;
-    float unk40;
-    s32 unk44;
-    u8 unk48[0x8];
-    s32 unk50;
-    u8 unk54[0xC];
-};
-
-struct Battle3A1C20ObjectInit : Battle3A1C20Object
-{
-    Battle3A1C20ObjectInit()
-    {
-    }
-
-    ~Battle3A1C20ObjectInit();
-};
-
-struct Battle3A1C20ObjectMade : Battle3A1C20ObjectInit
-{
-    Battle3A1C20ObjectMade()
-    {
-    unk44 = (s32)D_16BB00;
-    unk2c = 0;
-    unk2d = 0;
-    unk2e = 0;
-    unk34 = 0;
-    unk3c = 1.0f;
-    unk40 = 1.0f;
-    unk30 = 0;
-    unk44 = (s32)D_16D650;
-    }
-};
-
 /**
  * @brief Start the release phase of the magic charge effect.
  * @param self Charge effect to work on.
  */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 void release_magic_charge(Battle3A1C20Object2* self)
 {
-    Battle3A1C20Object* line;
+    BattleChargeTailSource* line;
     self->unk65 = 2;
 
     if (self->unk66 != 0 && self->unk34 != 0)
     {
-        BattleData_18_c0* tail_pool = g_battle->app->tail_lines;
+        BattleTailLineEmitter* tail_pool = g_battle->app->tail_lines;
 
         if (tail_pool != 0)
         {
-            line = new (0) Battle3A1C20ObjectMade;
+            // TODO: The cast through void* is only here for the registers; my guess is that a helper made the source.
+            line = (BattleChargeTailSource*)(void*)new (0) BattleChargeTailSource;
 
             if (line != 0)
             {
-                line->unk50 = self->unk34;
+                line->sphere = (LibModel*)self->unk34;
                 void* actor = (void*)self->unk28;
 
                 if (battle_get_side((BattleActor*)actor, actor) == 0)
                 {
-                    line->unk00 = 32.0f;
-                    line->unk04 = 32.0f;
-                    line->unk08 = 128.0f;
-                    line->unk0c = 128.0f;
-                    line->unk10 = 32.0f;
-                    line->unk14 = 32.0f;
-                    line->unk18 = 128.0f;
-                    line->unk1c = 0;
+                    line->start_color.x = 32.0f;
+                    line->start_color.y = 32.0f;
+                    line->start_color.z = 128.0f;
+                    line->start_color.w = 128.0f;
+                    line->end_color.x = 32.0f;
+                    line->end_color.y = 32.0f;
+                    line->end_color.z = 128.0f;
+                    line->end_color.w = 0;
                 }
                 else
                 {
-                    line->unk00 = 128.0f;
-                    line->unk04 = 32.0f;
-                    line->unk08 = 32.0f;
-                    line->unk0c = 128.0f;
-                    line->unk10 = 128.0f;
-                    line->unk14 = 32.0f;
-                    line->unk18 = 32.0f;
-                    line->unk1c = 0;
+                    line->start_color.x = 128.0f;
+                    line->start_color.y = 32.0f;
+                    line->start_color.z = 32.0f;
+                    line->start_color.w = 128.0f;
+                    line->end_color.x = 128.0f;
+                    line->end_color.y = 32.0f;
+                    line->end_color.z = 32.0f;
+                    line->end_color.w = 0;
                 }
 
-                line->unk20 = 15.0f;
-                line->unk24 = 3.0f;
-                line->unk28 = 0x12;
-                self->unk60 = add_tail_line(tail_pool->unk00, (Battle3BE670Object2*)line);
+                line->start_width = 15.0f;
+                line->end_width = 3.0f;
+                line->point_count = 0x12;
+                self->unk60 = tail_pool->get_model()->add_line(line);
             }
         }
     }
@@ -330,7 +273,7 @@ public:
     Battle3A1D70Object5* unk38;
     Battle3A1D70Object8* unk3c[2];
     Battle3A1D70Object3* unk44;
-    Battle3A1D70Object7* unk48;
+    LibLight* unk48;
     u8 unk4c[0x4];
     float unk50;
     float unk54;
@@ -347,27 +290,6 @@ struct Battle3A1D70Object2
     u8 unk00[0x1FA];
     s8 unk1fa;
     s8 unk1fb;
-};
-
-class Battle3A1D70Object7
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-
-    u8 unk04[0x228];
-    float unk22c;
 };
 
 class Battle3A1D70Object3
@@ -816,22 +738,6 @@ public:
     u8 unk820[1];
 };
 
-struct Battle3A1D70Object17
-{
-    float unk00;
-    float unk04;
-    float unk08;
-    u8 unk0c[0x4];
-};
-
-struct Battle3A1D70Object18
-{
-    float unk00;
-    float unk04;
-    float unk08;
-    u8 unk0c[0x4];
-};
-
 struct Battle3A1D70Object10
 {
     u8 unk00[0x50];
@@ -843,12 +749,6 @@ struct Battle3A1D70Object10
     bool unka4;
     bool unka5;
     bool unka6;
-};
-
-struct Battle3A1D70Object12
-{
-    s32 unk00;
-    s8 unk04;
 };
 
 class Battle3A1D70Object13
@@ -881,27 +781,18 @@ public:
     virtual void func_slot0C();
 };
 
-struct Battle3A1D70Object22
-{
-    u8 unk00[0x78];
-    Battle3A1D70Object12 unk78;
-};
-
-float func_004CE4C0(void* object0, const void* object1);
-
 /**
- * @brief Restart an entry of the effect table.
- * @param list Holder of the table.
- * @param index Index of the entry.
+ * @brief Start to fade a tail line out.
+ * @param tail_lines Tail lines of the battle, or null.
+ * @param index Index of the line.
  */
-static inline void restart_entry(BattleData_18_c0* list, s32 index)
+static inline void fade_out_tail_line(BattleTailLineEmitter* tail_lines, s32 index)
 {
-    if (list != 0)
+    if (tail_lines != 0)
     {
-        BattleData_18_c0_4* table = list->unk04;
-        Battle3A1D70Object22* entry = &((Battle3A1D70Object22*)table->unk14)[index];
-        entry->unk78.unk04 = 1;
-        entry->unk78.unk00 = 0;
+        BattleTailLineGrid* lines = (BattleTailLineGrid*)tail_lines->grid;
+        BattleTailLineCell* line = &lines->cells[index];
+        line->fade_out();
     }
 }
 
@@ -957,8 +848,8 @@ static inline void set_turn(Battle3A1D70Object10* target, FieldVec4A* value, flo
 void update_magic_charge(Battle3A1D70Object16* self, s32 unused, s32 unused2)
 {
     FieldVec4A position;
-    Battle3A1D70Object17 spark_velocity;
-    Battle3A1D70Object18 spark_acceleration;
+    FieldVec4A spark_velocity;
+    FieldVec4A spark_acceleration;
     FieldVec4A spin_range;
     FieldVec4A scale_vector;
     FieldVec4A faded_color;
@@ -989,8 +880,8 @@ void update_magic_charge(Battle3A1D70Object16* self, s32 unused, s32 unused2)
             {
                 float brightness = 0.083333336f * self->unk58;
                 brightness = ee_min(brightness, 1.0f);
-                self->unk58 += D_1B6688;
-                self->unk48->unk22c = brightness;
+                self->unk58 += g_frame_ticks;
+                self->unk48->color.w = brightness;
 
                 if (!(brightness < 1.0f))
                 {
@@ -999,7 +890,7 @@ void update_magic_charge(Battle3A1D70Object16* self, s32 unused, s32 unused2)
                 }
             }
 
-            self->unk50 += self->unk5c * D_1B6688;
+            self->unk50 += self->unk5c * g_frame_ticks;
             float new_scale = self->unk50;
             new_scale = ee_min(new_scale, 1.0f);
             self->unk50 = new_scale;
@@ -1039,11 +930,11 @@ void update_magic_charge(Battle3A1D70Object16* self, s32 unused, s32 unused2)
                     orb->func_slot20(&position);
                 }
 
-                Battle3A1D70Object7* light = self->unk48;
+                LibLight* light = self->unk48;
 
                 if (light != 0)
                 {
-                    light->func_slot20(&position);
+                    light->set_translation_vector((const LibVector4*)&position);
                 }
 
                 s32 ring_index = 0;
@@ -1072,13 +963,13 @@ void update_magic_charge(Battle3A1D70Object16* self, s32 unused, s32 unused2)
                 spark_model->unkb18 = 15.0f;
                 spark_model->unkb2c = 0;
                 spark_model->unkb98 = 2.0f;
-                spark_velocity.unk00 = 800.0f;
-                spark_velocity.unk04 = 800.0f;
-                spark_velocity.unk08 = 800.0f;
-                spark_acceleration.unk00 = -500.0f;
-                spark_acceleration.unk04 = -500.0f;
-                spark_acceleration.unk08 = -500.0f;
-                set_spark_velocity((Battle39C3A0Object*)spark_model, (FieldVec4A*)&spark_velocity, &spark_acceleration, 0);
+                spark_velocity.x = 800.0f;
+                spark_velocity.y = 800.0f;
+                spark_velocity.z = 800.0f;
+                spark_acceleration.x = -500.0f;
+                spark_acceleration.y = -500.0f;
+                spark_acceleration.z = -500.0f;
+                ((BattleSparkModel*)spark_model)->set_motion(&spark_velocity, &spark_acceleration, 0);
                 Battle3A1D70Object10* spark_grid = spark_model->unka80;
                 clear_vector((LibVector4*)&spin_range);
                 set_turn(spark_grid, &spin_range, 0.5f);
@@ -1096,7 +987,7 @@ void update_magic_charge(Battle3A1D70Object16* self, s32 unused, s32 unused2)
 
             if (self->unk60 >= 0)
             {
-                restart_entry(g_battle->app->tail_lines, self->unk60);
+                fade_out_tail_line(g_battle->app->tail_lines, self->unk60);
 
                 self->unk60 = -1;
             }
@@ -1107,23 +998,23 @@ void update_magic_charge(Battle3A1D70Object16* self, s32 unused, s32 unused2)
             {
                 float brightness2 = 1.0f - 0.125f * self->unk58;
                 brightness2 = ee_max(brightness2, 0.0f);
-                self->unk58 += D_1B6688;
-                self->unk48->unk22c = brightness2;
+                self->unk58 += g_frame_ticks;
+                self->unk48->color.w = brightness2;
 
                 if (brightness2 <= 0.0f)
                 {
-                    Battle3A1D70Object7* old_light = self->unk48;
+                    LibLight* old_light = self->unk48;
 
                     if (old_light != 0)
                     {
-                        old_light->func_slot10();
+                        old_light->destroy();
                         self->unk48 = 0;
                     }
                 }
             }
 
             bool is_faded = 0;
-            s32 ticks = (s32)D_1B6688;
+            s32 ticks = (s32)g_frame_ticks;
 
             for (s32 i = 0; i < ticks; i++)
             {
@@ -1135,7 +1026,7 @@ void update_magic_charge(Battle3A1D70Object16* self, s32 unused, s32 unused2)
             scale_vector.y = scale;
             scale_vector.z = scale;
             float new_alpha = self->unk54;
-            new_alpha -= 0.125f * D_1B6688;
+            new_alpha -= 0.125f * g_frame_ticks;
             float alpha = new_alpha;
             alpha = ee_max(alpha, 0.0f);
             self->unk54 = alpha;
@@ -1242,7 +1133,7 @@ void update_magic_charge(Battle3A1D70Object16* self, s32 unused, s32 unused2)
                 old_angles = angles;
                 turned_angles.x += 0.02617994f;
                 turned_angles.z += 0.05235988f;
-                func_004CE4C0(matrix, &turned_angles);
+                lib_quaternion_from_euler((FieldVec4B*)matrix, (const float*)&turned_angles);
             }
 
             s32 ring_index3 = 0;
@@ -1268,11 +1159,11 @@ struct Battle3A2630Object12
     s32 unk28;
     Battle3A2630Object* unk2c;
     u8 unk30[0x4];
-    Battle3A2630Object4* unk34;
-    Battle3A2630Object5* unk38;
+    BattleSphereModel* unk34;
+    BattleDiscModel* unk38;
     Battle3A2630Object7* unk3c[2];
-    Battle3A2630Object3* unk44;
-    Battle3A2630Object10* unk48;
+    BattleSparkEmitter* unk44;
+    LibLight* unk48;
     u8 unk4c[0xC];
     s32 unk58;
     u8 unk5c[0x8];
@@ -1340,195 +1231,6 @@ public:
     float unkbc;
 };
 
-class Battle3A2630Object3
-{
-public:
-    s32 unk00;
-    s32 unk04;
-    s8 unk08;
-    u8 unk09[0x3];
-
-    virtual void func_slot08(s32 value0);
-
-    virtual s32 func_slot0C(void* value0);
-
-    virtual void func_slot10(void* value0);
-};
-
-struct Battle3A2630Object4Bits59d
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 6;
-};
-
-class Battle3A2630Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44(void* value0);
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual void func_slotC8();
-
-    virtual void func_slotCC();
-
-    virtual void func_slotD0();
-
-    virtual void func_slotD4();
-
-    virtual void func_slotD8();
-
-    virtual void func_slotDC();
-
-    virtual void func_slotE0();
-
-    virtual void func_slotE4();
-
-    virtual void func_slotE8();
-
-    virtual void func_slotEC();
-
-    virtual void func_slotF0();
-
-    virtual void func_slotF4();
-
-    virtual void func_slotF8();
-
-    virtual void func_slotFC();
-
-    virtual void func_slot100();
-
-    virtual void func_slot104();
-
-    virtual s32 func_slot108();
-
-    u8 unk04[0x68];
-    s16 unk6c;
-    u8 unk6e[0x52F];
-    union
-    {
-    u8 unk59d;
-    Battle3A2630Object4Bits59d unk59d_bits;
-    };
-    u8 unk59e[0xA2];
-    s32 unk640;
-    u8 unk644[0x1DC];
-    s32 unk820;
-    s32 unk824;
-    u8 unk828[0x10];
-    s32 unk838;
-    u8 unk83c[0xE8];
-    s32 unk924;
-    u8 unk928[0x10];
-    s32 unk938;
-    s32 unk93c;
-    s32 unk940;
-    u8 unk944[0x2];
-    s8 unk946;
-    u8 unk947[0x3];
-    s8 unk94a;
-    u8 unk94b[0xD];
-    float unk958;
-    s32 unk95c;
-    s8 unk960;
-    s8 unk961;
-    s8 unk962;
-    s8 unk963;
-};
-
 struct Battle3A2630Object14
 {
     u8 unk00[0x4];
@@ -1540,163 +1242,6 @@ struct Battle3A2630Object19
     u8 unk00[0x260];
     s32 unk260;
     s32 unk264;
-};
-
-class Battle3A2630Object5
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44(void* value0);
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual void func_slotC8();
-
-    virtual void func_slotCC();
-
-    virtual void func_slotD0();
-
-    virtual void func_slotD4();
-
-    virtual void func_slotD8();
-
-    virtual void func_slotDC();
-
-    virtual void func_slotE0();
-
-    virtual void func_slotE4();
-
-    virtual void func_slotE8();
-
-    virtual void func_slotEC();
-
-    virtual void func_slotF0();
-
-    virtual void func_slotF4();
-
-    virtual void func_slotF8();
-
-    virtual void func_slotFC();
-
-    virtual void func_slot100();
-
-    virtual void func_slot104();
-
-    virtual s32 func_slot108();
-
-    u8 unk04[0x68];
-    s16 unk6c;
-    u8 unk6e[0x5D2];
-    s32 unk640;
-    u8 unk644[0x1DC];
-    s32 unk820;
-    s32 unk824;
-    u8 unk828[0x10];
-    s32 unk838;
-    u8 unk83c[0xE4];
-    Battle3A2630Object6* unk920;
-    u8 unk924[0x14];
-    s32 unk938;
-    u8 unk93c[0xB];
-    s8 unk947;
-    u8 unk948[0x2];
-    s8 unk94a;
-    u8 unk94b[0x5];
-    float unk950;
-    s32 unk954;
-    s32 unk958;
-    s32 unk95c;
 };
 
 struct Battle3A2630Object6
@@ -1873,142 +1418,10 @@ public:
     u8 unka00[1];
 };
 
-struct Battle3A2630Object8
-{
-    u8 unk00[0x10];
-    u8 unk10[32];
-    float unk30;
-    float unk34;
-};
-
-struct Battle3A2630Object9
-{
-    FieldVec4A unk00;
-    u8 unk10[32];
-    float unk30;
-    float unk34;
-};
-
-class Battle3A2630Object10
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-
-    u8 unk04[0x21C];
-    float unk220;
-    float unk224;
-    float unk228;
-    s32 unk22c;
-    u8 unk230[16];
-    u8 unk240[16];
-    u8 unk250[16];
-    float unk260;
-    s32 unk264;
-    float unk268;
-    u8 unk26c[0x8];
-    s32 unk274;
-    float unk278;
-    float unk27c;
-    float unk280;
-    u8 unk284[0x4];
-    s8 unk288;
-    s8 unk289;
-    s8 unk28a;
-    u8 unk28b;
-    s8 unk28c;
-    s8 unk28d;
-    s8 unk28e;
-    s8 unk28f;
-    s8 unk290;
-    s8 unk291;
-    u8 unk292[0x2];
-    s32 unk294;
-    s32 unk298;
-};
-
-class Battle3A2630Object11
-{
-public:
-    u8 unk00[0x10];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24(void* value0, s32 value1);
-};
-
 struct Battle3A2630Object13
 {
     u8 unk00[0x8];
 };
-struct Battle3A2630Params
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    float unk20;
-    float unk24;
-    float unk28;
-    float unk2c;
-    float unk30;
-    float unk34;
-    float unk38;
-    u8 unk3c[0x4];
-    float unk40;
-    float unk44;
-    float unk48;
-    u8 unk4c[0x4];
-    float unk50;
-    float unk54;
-    u8 unk58[0x28];
-    s32 unk80;
-    u8 unk84[0x4];
-    s32 unk88;
-    float unk8c;
-    float unk90;
-    s32 unk94;
-    u8 unk98[0x4];
-    float unk9c;
-    s32 unka0;
-    u8 unka4[0x4];
-    float unka8;
-    u8 unkac[0x8];
-    float unkb4;
-    float unkb8;
-    float unkbc;
-    float unkc0;
-    u8 unkc4[0xC];
-    s32 unkd0;
-    float unkd4;
-    float unkd8;
-    s32 unkdc;
-    s32 unke0;
-    float unke4;
-    u8 unke8[0x48];
-};
-
 struct Battle3A2630Object5Layout
 {
     s32 unk00;
@@ -2158,7 +1571,7 @@ static inline bool is_player_side(void* object)
  */
 static inline Battle3A2630Object7* create_spinning_part()
 {
-    s32 part = func_00100AC0(0xAC0, 0);
+    s32 part = (s32)operator new(0xAC0, 0);
 
     if (part != 0)
     {
@@ -2178,7 +1591,7 @@ s32 create_magic_charge_parts(Battle3A2630Object12* self)
     Battle3A2630Object13 file_list;
     Battle3A2630Object14 layout;
     Battle3A2630Object* node = self->unk2c;
-    s32 texture = (int)g_battle->app->clut_changer->unk00->unk220;
+    s32 texture = g_battle->app->effect_textures->model->texture;
 
     if (node->unk61 == 0)
     {
@@ -2191,160 +1604,157 @@ s32 create_magic_charge_parts(Battle3A2630Object12* self)
     position.z = node->unkbc;
     position.w = 1.0f;
     s32 is_player = is_player_side((void*)self->unk28);
-    Battle3A2630Object3* emitter = (Battle3A2630Object3*)new (0) BattleSparkEmitter;
+    BattleSparkEmitter* emitter = new (0) BattleSparkEmitter;
 
     if (emitter != 0)
     {
-        Battle3A2630Params params;
-        emitter->func_slot10(&params);
-        params.unk00 = position;
-        params.unk80 = texture;
-        params.unk88 = 2;
-        params.unk8c = 0.8f;
-        params.unk90 = 0.4f;
-        params.unk94 = 3;
-        params.unk9c = 200.0f;
+        BattleSparkSettings params;
+        emitter->set_default_settings(&params);
+        params.position = position;
+        params.image_file = texture;
+        params.emission_flags = 2;
+        params.emission_rate = 0.8f;
+        params.offscreen_emission_rate = 0.4f;
+        params.primitive = 3;
+        params.start_radius = 200.0f;
 
         if (is_player != 0)
         {
-            params.unka0 = 4;
+            params.image_index = 4;
         }
         else
         {
-            params.unka0 = 0xD;
+            params.image_index = 0xD;
         }
 
-        params.unk30 = -400.0f;
-        params.unk34 = -400.0f;
-        params.unk38 = -400.0f;
-        params.unk40 = -50.0f;
-        params.unk44 = -50.0f;
-        params.unk48 = -50.0f;
-        params.unkb4 = -200.0f;
-        params.unkb8 = -350.0f;
-        params.unkbc = 2.0f;
-        params.unkc0 = 2.0f;
-        params.unk50 = -1.5707964f;
-        params.unk54 = 2.5132742f;
-        params.unkd8 = 188.0f;
-        params.unkd0 = 3;
-        params.unkd4 = 0.5f;
-        params.unkdc = 40;
-        params.unke0 = 3;
+        params.velocity.x = -400.0f;
+        params.velocity.y = -400.0f;
+        params.velocity.z = -400.0f;
+        params.acceleration.x = -50.0f;
+        params.acceleration.y = -50.0f;
+        params.acceleration.z = -50.0f;
+        params.alpha_speed = -200.0f;
+        params.alpha_acceleration = -350.0f;
+        params.width = 2.0f;
+        params.height = 2.0f;
+        params.spin_speed.x = -1.5707964f;
+        params.spin_speed.y = 2.5132742f;
+        params.max_distance = 188.0f;
+        params.trail_kind = 3;
+        params.trail_step = 0.5f;
+        params.spark_count = 40;
+        params.trail_length = 3;
 
-        if (emitter->func_slot0C(&params) != 0)
+        if (emitter->create_model(&params) != 0)
         {
             self->unk44 = emitter;
         }
         else
         {
-            if (emitter != 0)
-            {
-                emitter->func_slot08(1);
-            }
+            delete emitter;
 
-            func_00121FE0(0);
+            FlushCache(0);
         }
     }
 
     FieldVec4A rotation;
     clear_vector((LibVector4*)&rotation);
-    Battle3A2630Object4* orb = (Battle3A2630Object4*)new (0) Battle3A2630Object4LayoutMade;
+    BattleSphereModel* orb = (BattleSphereModel*)new (0) Battle3A2630Object4LayoutMade;
 
     if (orb != 0)
     {
-        orb->func_slot44(&rotation);
-        orb->func_slot20(&position);
-        orb->unk938 = 2;
+        orb->set_scale_vector((const LibVector4*)&rotation);
+        orb->set_translation_vector((const LibVector4*)&position);
+        orb->blend_mode = 2;
 
         if (is_player != 0)
         {
-            orb->unk958 = 22.0f;
-            orb->unk95c = 0x40A0A0A0;
+            orb->radius = 22.0f;
+            orb->color = 0x40A0A0A0;
         }
         else
         {
-            orb->unk958 = 22.0f;
-            orb->unk95c = 0xA05018A0;
+            orb->radius = 22.0f;
+            orb->color = 0xA05018A0;
         }
 
-        orb->unk960 = 10;
+        orb->side_count = 10;
         orb->unk961 = 5;
-        orb->unk962 = 5;
-        orb->unk924 = (int)g_battle->app->clut_changer->unk00->unk220;
+        orb->ring_count = 5;
+        orb->texture = (void*)(g_battle->app->effect_textures->model->texture);
         set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
         func_00456D60(&layout, (void*)battle_get_indexed_entry((BattleIndexedData*)&file_list, 3));
         Battle3A2630Object19* layout_view = layout.unk04;
-        orb->unk93c = layout_view->unk260;
-        orb->unk940 = layout_view->unk264;
+        orb->uv_start = layout_view->unk260;
+        orb->uv_end = layout_view->unk264;
         orb->unk946 = 7;
-        orb->unk59d_bits.bit1 = 0;
-        orb->unk59d_bits.bit0 = 1;
+        orb->sets_alpha_bit = 0;
+        orb->header_dirty = 1;
         bool is_added = 0;
 
-        if (orb->func_slot108() != 0)
+        if (orb->owner_slot08())
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, orb, 0, 2);
+            s32 slot = g_battle->app->effects->add(orb, 0, 2);
 
             if (slot >= 0)
             {
-                orb->unk94a = 0;
-                orb->unk820 = 2;
+                orb->fades_after_battle = 0;
+                orb->pool = 2;
                 is_added = 1;
-                orb->unk824 = slot;
+                orb->slot = slot;
                 self->unk34 = orb;
             }
         }
 
         if (!is_added)
         {
-            orb->func_slot10();
-            func_00121FE0(0);
+            orb->destroy();
+            FlushCache(0);
         }
     }
 
-    Battle3A2630Object5* glow = (Battle3A2630Object5*)new (0) Battle3A2630Object5LayoutMade2;
+    BattleDiscModel* glow = (BattleDiscModel*)new (0) Battle3A2630Object5LayoutMade2;
 
     if (glow != 0)
     {
-        glow->func_slot44(&rotation);
-        glow->func_slot20(&position);
+        glow->set_scale_vector((const LibVector4*)&rotation);
+        glow->set_translation_vector((const LibVector4*)&position);
 
         if (is_player != 0)
         {
-            glow->unk950 = 80.0f;
-            glow->unk954 = 0x80FFB060;
-            glow->unk958 = 0;
+            glow->radius = 80.0f;
+            glow->center_color = 0x80FFB060;
+            glow->edge_color = 0;
         }
         else
         {
-            glow->unk950 = 80.0f;
-            glow->unk954 = 0x8060B0FF;
-            glow->unk958 = 0;
+            glow->radius = 80.0f;
+            glow->center_color = 0x8060B0FF;
+            glow->edge_color = 0;
         }
 
-        glow->unk938 = 1;
-        glow->unk95c = 0xC;
+        glow->blend_mode = 1;
+        glow->segment_count = 0xC;
         bool is_added = 0;
 
-        if (glow->func_slot108() != 0)
+        if (glow->owner_slot08())
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, glow, 0, 2);
+            s32 slot = g_battle->app->effects->add(glow, 0, 2);
 
             if (slot >= 0)
             {
-                glow->unk94a = 0;
-                glow->unk820 = 2;
+                glow->fades_after_battle = 0;
+                glow->pool = 2;
                 is_added = 1;
-                glow->unk824 = slot;
+                glow->slot = slot;
                 self->unk38 = glow;
             }
         }
 
         if (!is_added)
         {
-            glow->func_slot10();
-            func_00121FE0(0);
+            glow->destroy();
+            FlushCache(0);
         }
     }
 
@@ -2365,23 +1775,19 @@ s32 create_magic_charge_parts(Battle3A2630Object12* self)
             ring->unk958 = 0x5060FFB0;
             ring->unk954 = 80.0f;
             ring->unk95c = 33.0f;
-            Battle3A2630Object8* outer = (Battle3A2630Object8*)&ring->unk970;
+            BattleWaveMotion* outer = (BattleWaveMotion*)&ring->unk970;
             ring->unk964 = 0;
             ring->unk960 = 0;
             ring->unk968 = 0;
             ring->unk828 = 1;
             ring->unk82c = 1000.0f;
             ring->unk970 = scale;
-            vu0_scale_xyz(outer->unk10, &scale, 0.5f);
-            Battle3A2630Object9* inner = (Battle3A2630Object9*)&ring->unk9b0;
-            outer->unk30 = 0.0f;
-            outer->unk34 = 0.0f;
-            outer->unk34 *= 0.5f;
-            inner->unk00 = scale;
-            vu0_scale_xyz(inner->unk10, &scale, 0.5f);
-            inner->unk30 = 0.0f;
-            inner->unk34 = 0.0f;
-            inner->unk34 *= 0.5f;
+            vu0_scale_xyz(&outer->acceleration, &scale, 0.5f);
+            BattleWaveMotion* inner = (BattleWaveMotion*)&ring->unk9b0;
+            outer->alpha_speed = 0.0f;
+            outer->alpha_acceleration = 0.0f;
+            outer->alpha_acceleration *= 0.5f;
+            inner->set(scale, scale, 0.0f, 0.0f);
 
             if (i == 0)
             {
@@ -2414,7 +1820,7 @@ s32 create_magic_charge_parts(Battle3A2630Object12* self)
                 ring->unk910 = direction;
             }
 
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, ring, 0, 2);
+            s32 slot = g_battle->app->effects->add(ring, 0, 2);
 
             if (slot >= 0)
             {
@@ -2427,87 +1833,48 @@ s32 create_magic_charge_parts(Battle3A2630Object12* self)
             else
             {
                 ring->func_slot10();
-                func_00121FE0(0);
+                FlushCache(0);
             }
         }
     }
 
     if (self->unk67 != 0)
     {
-        Battle3A2630Object10* light = (Battle3A2630Object10*)new (0) LibLight;
+        LibLight* light = (LibLight*)new (0) LibLight;
 
         if (light != 0)
         {
             self->unk48 = light;
             self->unk58 = 0;
             self->unk64 = 0;
-            light->func_slot20(&position);
-            light->unk294 = 5;
-            light->unk28b = 2;
-
-            switch (light->unk28b)
-            {
-            case 0:
-            case 1:
-                light->unk280 = light->unk268 / light->unk27c;
-                break;
-            case 2:
-                float range = light->unk268;
-                float cutoff = light->unk27c;
-                light->unk280 = range * range / (cutoff * cutoff);
-                break;
-            }
+            light->set_translation_vector((const LibVector4*)&position);
+            light->kind = 5;
+            light->set_falloff(2);
 
             if (is_player != 0)
             {
-                light->unk220 = 0.1254902f;
-                light->unk224 = 0.2509804f;
-                light->unk228 = 1.0f;
+                light->color.x = 0.1254902f;
+                light->color.y = 0.2509804f;
+                light->color.z = 1.0f;
             }
             else
             {
-                light->unk220 = 1.0f;
-                light->unk224 = 0.2509804f;
-                light->unk228 = 0.1254902f;
+                light->color.x = 1.0f;
+                light->color.y = 0.2509804f;
+                light->color.z = 0.1254902f;
             }
 
-            light->unk22c = 0;
-            light->unk268 = 200.0f;
+            light->color.w = 0.0f;
+            light->set_range(200.0f);
 
-            switch (light->unk28b)
-            {
-            case 0:
-            case 1:
-                light->unk280 = light->unk268 / light->unk27c;
-                break;
-            case 2:
-                float range = light->unk268;
-                float cutoff = light->unk27c;
-                light->unk280 = range * range / (cutoff * cutoff);
-                break;
-            }
-
-            light->unk298 = 3;
+            light->mask = 3;
             light->unk289 = 1;
             light->unk288 = 1;
             light->unk28e = 1;
-            light->unk28d = 1;
-            light->unk27c = 500.0f;
+            light->has_cutoff = 1;
+            light->set_cutoff_distance(500.0f);
 
-            switch (light->unk28b)
-            {
-            case 0:
-            case 1:
-                light->unk280 = light->unk268 / light->unk27c;
-                break;
-            case 2:
-                float range = light->unk268;
-                float cutoff = light->unk27c;
-                light->unk280 = range * range / (cutoff * cutoff);
-                break;
-            }
-
-            D_1B6624->func_slot24(light, -1);
+            ((LibLightList*)g_light_list)->append_node(light, -1);
         }
     }
 
@@ -2554,12 +1921,6 @@ public:
     virtual void func_slot0C();
 };
 
-struct Battle3A3200Object3
-{
-    s32 unk00;
-    s8 unk04;
-};
-
 struct Battle3A3200Object4Base
 {
     u8 unk00[0x18];
@@ -2601,128 +1962,71 @@ struct Battle3A3200Object8
     s32 unk00[1];
 };
 
-/**
- * @brief Destroy a magic charge with all its parts and stop its sounds.
- * @param self Charge effect to destroy.
- * @param flags Positive to also free the memory.
- * @return The charge effect.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_003A3200(Battle3A3200Object7* self, s16 flags)
+/** @brief Destroy a magic charge with all its parts and stop its sounds. */
+BattleMagicCharge::~BattleMagicCharge()
 {
-    if (self != 0)
-    {
-        self->unk00 = (s32)D_16E9D0;
-        Battle3A3200Object* emitter = self->unk44;
+    Battle3A3200Object7* self = (Battle3A3200Object7*)this;
+    Battle3A3200Object* emitter = self->unk44;
 
+    if (emitter != 0)
+    {
         if (emitter != 0)
         {
-            if (emitter != 0)
+            emitter->func_slot08(1);
+        }
+
+        self->unk44 = 0;
+    }
+
+    s32 orb = self->unk34;
+
+    if (orb != 0)
+    {
+        ((Battle3A3200Object2*)(orb + 0x820))->func_slot0C();
+        self->unk34 = 0;
+        s32 tail_line_index = self->unk60;
+
+        if (tail_line_index >= 0)
+        {
+            BattleTailLineEmitter* tail_lines = g_battle->app->tail_lines;
+
+            if (tail_lines != 0)
             {
-                emitter->func_slot08(1);
+                tail_lines->get_lines()->cells[tail_line_index].fade_out();
             }
 
-            self->unk44 = 0;
-        }
-
-        s32 orb = self->unk34;
-
-        if (orb != 0)
-        {
-            ((Battle3A3200Object2*)(orb + 0x820))->func_slot0C();
-            self->unk34 = 0;
-            s32 tail_line_index = self->unk60;
-
-            if (tail_line_index >= 0)
-            {
-                BattleData_18_c0* tail_lines = g_battle->app->tail_lines;
-
-                if (tail_lines != 0)
-                {
-                    Battle3A3200Object3* tail_line =
-                        (Battle3A3200Object3*)(((BattleData_18_c0_4*)*(s32*)&tail_lines->unk04)->unk14 + (tail_line_index << 7) + 120);
-                    tail_line->unk04 = 1;
-                    tail_line->unk00 = 0;
-                }
-
-                self->unk60 = -1;
-            }
-        }
-
-        s32 glow = self->unk38;
-
-        if (glow != 0)
-        {
-            ((Battle3A3200Object4*)(glow + 0x820))->func_slot0C();
-            self->unk38 = 0;
-        }
-
-        for (s32 i = 0; i < 2; i++)
-        {
-            s32 ring = self->unk3c[i];
-
-            if (ring != 0)
-            {
-                ((Battle3A3200Object5*)(ring + 0x820))->func_slot0C();
-                self->unk3c[i] = 0;
-            }
-        }
-
-        Battle3A3200Object6* light = self->unk48;
-
-        if (light != 0)
-        {
-            light->func_slot10();
-            self->unk48 = 0;
-        }
-
-        FlushCache(0);
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_15ED70;
-
-            if (self->unk1c != 0)
-            {
-                for (s32 j = 0; j < self->unk20; j++)
-                {
-                    s32 sound = self->unk1c->unk00[j];
-
-                    if (sound >= 0 && resident_sound_is_active(g_sound, sound) != 0)
-                    {
-                        resident_sound_stop(g_sound, sound, 0);
-                        self->unk1c->unk00[j] = -1;
-                    }
-                }
-
-                operator delete[](self->unk1c);
-                self->unk1c = 0;
-            }
-
-            if (self != 0)
-            {
-                self->unk00 = (s32)D_15BE60;
-                lib_object_detach_owner(self);
-
-                if (self != 0)
-                {
-                    self->unk00 = (s32)D_15BE50;
-
-                    if (self != 0)
-                    {
-                        self->unk00 = (s32)D_15BE40;
-                    }
-                }
-            }
-        }
-
-        if (flags > 0)
-        {
-            operator delete(self);
+            self->unk60 = -1;
         }
     }
 
-    return self;
+    s32 glow = self->unk38;
+
+    if (glow != 0)
+    {
+        ((Battle3A3200Object4*)(glow + 0x820))->func_slot0C();
+        self->unk38 = 0;
+    }
+
+    for (s32 i = 0; i < 2; i++)
+    {
+        s32 ring = self->unk3c[i];
+
+        if (ring != 0)
+        {
+            ((Battle3A3200Object5*)(ring + 0x820))->func_slot0C();
+            self->unk3c[i] = 0;
+        }
+    }
+
+    Battle3A3200Object6* light = self->unk48;
+
+    if (light != 0)
+    {
+        light->func_slot10();
+        self->unk48 = 0;
+    }
+
+    FlushCache(0);
 }
 
 struct Battle3A3460Object2
@@ -2743,7 +2047,7 @@ struct Battle3A3460Object2
     u8 unk26[0x2];
     BattleActor* unk28;
     s32 unk2c;
-    Battle3A3460Object* unk30;
+    BattleSequencer* unk30;
     s32 unk34;
     s32 unk38;
     s32 unk3c;
@@ -2762,45 +2066,44 @@ struct Battle3A3460Object2
     s8 unk67;
 };
 
-struct Battle3A3460ObjectBase
+/**
+ * @brief Create the sequencer of a magic charge and add it to the sequencer manager.
+ * @param actor Actor the commands work on.
+ * @param data Sequence data. Null creates nothing.
+ * @return The sequencer, or null when there is no data or no free slot.
+ */
+static inline BattleSequencer* start_charge_sequencer(BattleActor* actor, void* data)
 {
-    u8 unk00[0x8];
-    BattleActor* unk08;
-    u8 unk0c[0x1F4];
-};
+    if (data == 0)
+    {
+        return 0;
+    }
 
-class Battle3A3460Object : public Battle3A3460ObjectBase
-{
-public:
-    virtual void func_slot08();
+    BattleSequencer* sequencer = new (0) BattleSequencer;
 
-    virtual void func_slot0C(s32 value0);
-};
+    if (sequencer != 0)
+    {
+        sequencer->set_sequence((BattleSequence*)data);
+        sequencer->actor = actor;
+
+        if (g_battle->app->sequencers->add(sequencer) == 0)
+        {
+            delete sequencer;
+            sequencer = 0;
+            FlushCache(0);
+        }
+    }
+
+    return sequencer;
+}
 
 /**
  * @brief Create the magic charge effect of an actor.
- * @param self Charge effect to work on.
  * @param actor Actor that casts.
  */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_003A3460(Battle3A3460Object2* self, BattleActor* actor)
+BattleMagicCharge::BattleMagicCharge(BattleActor* actor)
 {
-    Battle3A3460Object* target;
-    self->unk00 = (s32)D_15BE40;
-    self->unk00 = (s32)D_15BE50;
-    self->unk04 = 0;
-    self->unk08 = 0;
-    self->unk00 = (s32)D_15BE60;
-    self->unk0e = 0;
-    self->unk0f = 0;
-    self->unk10 = 0;
-    self->unk00 = (s32)D_15ED70;
-    self->unk14 = -1;
-    self->unk18 = -1;
-    self->unk1c = 0;
-    self->unk20 = 0;
-    self->unk25 = 0;
-    self->unk00 = (s32)D_16E9D0;
+    Battle3A3460Object2* self = (Battle3A3460Object2*)this;
     self->unk28 = actor;
     self->unk2c = (s32)actor->control_joint2;
     self->unk34 = 0;
@@ -2817,39 +2120,5 @@ void* func_003A3460(Battle3A3460Object2* self, BattleActor* actor)
     self->unk65 = 0;
     self->unk66 = 1;
     self->unk67 = 1;
-    void* result = (void*)battle_get_indexed_entry(g_battle->status->common_models, 0);
-
-    if (result == 0)
-    {
-        target = 0;
-    }
-    else
-    {
-        target = (Battle3A3460Object*)operator new(0x204, 0);
-
-        if (target != 0)
-        {
-            target = (Battle3A3460Object*)construct_battle_sequencer(target);
-        }
-
-        if (target != 0)
-        {
-            set_sequencer_data((Battle2631D0Object2*)target, (Battle2631D0Object3*)result);
-            target->unk08 = actor;
-
-            if (add_sequencer((Battle262920Object*)g_battle->app->sequencers, (BattleSequencer*)target) == 0)
-            {
-                if (target != 0)
-                {
-                    target->func_slot0C(1);
-                }
-
-                target = 0;
-                FlushCache(0);
-            }
-        }
-    }
-
-    self->unk30 = target;
-    return self;
+    self->unk30 = start_charge_sequencer(actor, (void*)battle_get_indexed_entry(g_battle->status->common_models, 0));
 }

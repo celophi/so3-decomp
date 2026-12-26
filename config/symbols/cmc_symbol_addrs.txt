@@ -256,7 +256,7 @@ lib_text_measure_bounds__FP13LibTextWidget = 0x004C69B0; // type:func absolute:T
 
 lib_list_indicator_init__FP16LibListIndicatorfffff = 0x0041A930; // type:func absolute:True allow_duplicated:True
 lib_draw_state_init__17LibImageAnimationFv = 0x00453FF0; // type:func absolute:True
-lib_text_init_resource_rectangle__FP13LibTextWidgetiiUcffff = 0x004C7FE0; // type:func absolute:True
+lib_text_init_resource_rectangle__FP13LibTextWidgetffffiiUc = 0x004C7FE0; // type:func absolute:True
 lib_multiline_text_init_resource_rectangle = 0x00461720; // type:func absolute:True
 lib_numeric_widget_init_rectangle = 0x00464D90; // type:func absolute:True
 resident_next_random_word = 0x0010CF80; // type:func absolute:True
@@ -490,7 +490,7 @@ arrange_rows__12CardFileListFf = 0x0034BD80; // type:func
 @240@arrange_rows__12CardFileListFf = 0x00359900; // type:func allow_duplicated:True
 @240@refresh_rows__12CardFileListFi = 0x00359910; // type:func allow_duplicated:True
 func_0034BB50__12CardFileListFUs = 0x0034BB50; // type:func
-lib_container_init__FP12LibContaineriffifi = 0x004C6510; // type:func absolute:True allow_duplicated:True
+lib_container_init__FP12LibContainerffiifi = 0x004C6510; // type:func absolute:True allow_duplicated:True
 func_0034C5D0__12CardFileListFUiii = 0x0034C5D0; // type:func
 func_0034C460__12CardFileListFv = 0x0034C460; // type:func
 init_text_rectangle__14LibStringLabelFffffPCcUc = 0x00467AD0; // type:func absolute:True allow_duplicated:True

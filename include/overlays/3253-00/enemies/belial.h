@@ -8,9 +8,8 @@
 class BattleGeneralAttack;
 class LibLight;
 struct Battle32CC80Object4;
-struct Battle32CC80Object;
-struct Battle32D070Object8;
-
+class BattleBelialActor;
+class BattleBelialActor;
 /** Battle object with vtable D_15F550 in main data. */
 class BattleBelialActor : public BattleEnemyActor
 {
@@ -31,6 +30,13 @@ public:
 
     virtual void update_special_attack_1();
 
+    /**
+     * @brief Create a ring wave and a light that fades.
+     * @param position Place of both.
+     * TODO: My guess is that this is the flash of a shot.
+     */
+    void func_0031E1F0(Battle32CC80Object4* position);
+
     BattleObjectRef<BattleGeneralAttack> attack;
     s32 trail_effect_slot;
     s32 trail_effect_serial;
@@ -48,20 +54,12 @@ public:
 };
 
 /**
- * @brief Create a ring wave and a light that fades.
- * @param self Enemy.
- * @param position Place of both.
- * TODO: My guess is that this is the flash of a shot.
- */
-void func_0031E1F0(Battle32CC80Object* self, Battle32CC80Object4* position);
-
-/**
  * @brief Shoot a homing shot.
  * @param self Enemy.
  * @param muzzle_index Row of the muzzle table.
  * @param duration Life time in ticks.
  * @param turns_faster Nonzero for a shot that turns faster.
  */
-void shoot_belial_flight(Battle32D070Object8* self, s32 muzzle_index, s32 duration, s32 turns_faster);
+void shoot_belial_flight(BattleBelialActor* self, s32 muzzle_index, s32 duration, s32 turns_faster);
 
 #endif

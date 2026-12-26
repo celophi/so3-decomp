@@ -405,7 +405,6 @@ s32 FieldScript::jump_to_instruction(u32 count)
  */
 s32 FieldScript::jump_to_instruction_if_result(u32 count)
 {
-
     if (result != 0)
     {
         instruction_index = *current;

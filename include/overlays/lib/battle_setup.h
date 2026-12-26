@@ -6,7 +6,11 @@
 #include "main/packet.h"
 #include "overlays/lib/character.h"
 
+#ifdef SO3_BATTLE_3253
+#define LIB_PROTECTED_OFFSET_KEY 0x67E3
+#else
 #define LIB_PROTECTED_OFFSET_KEY 0x4E92
+#endif
 #define LIB_PROTECTED_WORD_KEY 0x72EF77
 #define LIB_PROTECTED_CHECK_KEY 0x6319F6
 #define LIB_PROTECTED_SMALL_KEY 0x1233E3
@@ -152,6 +156,18 @@ struct LibBattleSetupData
 class LibBattleSetup
 {
 public:
+    /** Places in the list of files that a battle needs; each member has a voice file and six skill sound files. */
+    enum File
+    {
+        FILE_COMMON,
+        FILE_STAGE,
+        FILE_ENEMIES,
+        FILE_FIRST_MEMBER,
+        FILE_SOUND_BANK = 24,
+        FILE_MUSIC,
+        FILE_COUNT
+    };
+
     /** @brief Initialize the buffer and its entry table. */
     LibBattleSetup();
 
@@ -215,7 +231,7 @@ public:
      * @param index Entry index.
      * @return The state byte, or zero when the index is invalid.
      */
-    u8 file_buffer_owned(s32 index);
+    s32 file_buffer_owned(s32 index);
 
     /**
      * @brief Read an entry's first word when the index is in range.
@@ -243,7 +259,7 @@ public:
      * @param value Word value.
      * @param state Byte value.
      */
-    void set_file_buffer(s32 index, u32 value, u8 state);
+    void set_file_buffer(s32 index, u32 value, s32 state);
 
 #ifdef SO3_FIELD_1070
     // TODO: the buffer is 16 bytes shorter in the older main the Field build (1070-00) links against; which of its

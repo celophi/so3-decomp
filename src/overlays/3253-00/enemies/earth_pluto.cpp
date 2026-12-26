@@ -2,11 +2,11 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
-#include "overlays/3253-00/characters/character_voice.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
 #include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/battle_field_modifier.h"
@@ -23,14 +23,12 @@ extern const char D_3E7E60[];
 
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct IndexedRecordTableOwnertext_003C1A40;
 
 struct Battle3B1520Object;
-class Battle3B1590Object;
 struct Battle3B1590Object2;
 
 float func_004E7600(void* object0, void* object1);
@@ -75,7 +73,7 @@ void BattleEarthPlutoActor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        battle_enemy_play_voice(this, 0x11E2);
+        enemy_play_voice(0x11E2);
         action_step++;
         break;
     case 1:
@@ -83,7 +81,7 @@ void BattleEarthPlutoActor::update_skill_2()
         {
             BattleIndexedData* records = &effect_records;
             action_step++;
-            ResidentSoundEmitter* node = get_muzzle_joint(this);
+            LibTransform* node = get_muzzle_joint(this);
 
             if (node == 0)
             {
@@ -115,7 +113,7 @@ void BattleEarthPlutoActor::update_skill_2()
 
             if (this->breath != 0)
             {
-                start_breath_sequencer((Battle3B6630Object*)this->breath, (void*)battle_get_indexed_entry(records, 0x1A));
+                this->breath->start_breath_sequencer((void*)battle_get_indexed_entry(records, 0x1A));
             }
         }
 
@@ -154,36 +152,27 @@ void BattleEarthPlutoActor::update_skill_2()
 
 /**
  * @brief Make the attack in front of the enemy that spreads in three hit windows.
- * @param self Enemy that attacks.
  */
-void create_earth_pluto_ground_attack(BattleEarthPlutoActor* self)
+void BattleEarthPlutoActor::create_earth_pluto_ground_attack()
 {
     FieldVec4A direction;
     FieldVec4A position;
-    BattleIndexedData* records = &self->effect_records;
-    void* memory = operator new(0x5D0, 288, D_3E7E28);
-
-    if (memory != 0)
-    {
-        memory = (void*)func_003C3BC0(memory);
-    }
+    BattleIndexedData* records = &effect_records;
+    void* memory = new (288, D_3E7E28) BattleGeneralAttack;
 
     BattleGeneralAttack* attack = (BattleGeneralAttack*)memory;
 
     if (attack != 0)
     {
-        attack->rotation = self->rotation;
-        func_004E7600(&self->rotation, &direction);
+        attack->rotation = rotation;
+        func_004E7600(&rotation, &direction);
         attack->direction = direction;
         attack->takes_rotation_direction = 0;
-        position = self->position;
+        position = this->position;
         position.y = 0.0f;
-        vu0_begin_move_along_xyzw(&position, &direction, self->radius);
-        attack->target = self->target;
-        attack->unk338 = self;
-        static_cast<BattleEffectOwner&>(*attack).link_owner();
-        attack->attack_kind = 1;
-        attack->attack_index = 0x12;
+        vu0_begin_move_along_xyzw(&position, &direction, radius);
+        attack->set_actors(target, this);
+        attack->set_attack(1, 0x12);
         attack->unk458[0] = 0;
         vu0_store_moved_along_xyzw(&attack->position);
         s32 data = battle_get_indexed_entry(records, 0x14);
@@ -192,20 +181,20 @@ void create_earth_pluto_ground_attack(BattleEarthPlutoActor* self)
 
         if (attack->load((void*)battle_get_indexed_entry(records, 0x12), battle_get_indexed_entry(records, 0x13), data, 1) & 0xFF)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, attack, 1, 2);
+            s32 slot = g_battle->app->effects->add(attack, 1, 2);
 
             if (slot >= 0)
             {
-                attack->unk290 = 2;
-                attack->unk294 = slot;
+                attack->pool = 2;
+                attack->slot = slot;
                 attack->hit_interval = 20.0f;
-                BattleActionData* action_data = self->action_data[self->action];
-                s32 window = add_attack_window((Battle3C8390Object2*)attack, 4, 32.0f, 80.0f);
-                set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, window, action_data->hit_sound);
-                window = add_attack_window((Battle3C8390Object2*)attack, 8, 50.0f, 80.0f);
-                set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, window, action_data->hit_sound);
-                window = add_attack_window((Battle3C8390Object2*)attack, 0x10, 65.0f, 80.0f);
-                set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, window, action_data->hit_sound);
+                BattleActionData* action_data = this->action_data[action];
+                s32 window = attack->add_window(4, 32.0f, 80.0f);
+                attack->set_window_sound(window, action_data->hit_sound);
+                window = attack->add_window(8, 50.0f, 80.0f);
+                attack->set_window_sound(window, action_data->hit_sound);
+                window = attack->add_window(0x10, 65.0f, 80.0f);
+                attack->set_window_sound(window, action_data->hit_sound);
                 is_ready = 1;
             }
         }
@@ -214,11 +203,11 @@ void create_earth_pluto_ground_attack(BattleEarthPlutoActor* self)
         {
             attack->destroy();
             attack = 0;
-            func_0013DAA0(0);
+            FlushCache(0);
         }
     }
 
-    self->ground_attack = attack;
+    ground_attack = attack;
 
     if (attack == 0)
     {
@@ -227,7 +216,7 @@ void create_earth_pluto_ground_attack(BattleEarthPlutoActor* self)
 
     if (attack != 0)
     {
-        start_effect_sequencer(attack, (void*)battle_get_indexed_entry(records, 0x1B), 0);
+        attack->start_effect_sequencer((void*)battle_get_indexed_entry(records, 0x1B), 0);
     }
 }
 
@@ -273,34 +262,6 @@ struct Battle35E930Object3Made : Battle35E930Object3Init
     }
 };
 
-struct Battle35E930Layer
-{
-    FieldVec4A size;
-    FieldVec4A end_size;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    s32 unk3c;
-    u8 unk40[0x4];
-    u32 color;
-    u8 unk48[0x8];
-
-    Battle35E930Layer()
-    {
-    }
-};
-
-struct Battle35E930Particles
-{
-    Battle35E930Layer layers[2];
-    FieldVec4A position;
-    s32 unkb0;
-    s16 unkb4;
-    s32 unkb8;
-    s32 unkbc;
-};
-
 /** @brief Run skill 1: hit the ground, then make rings on it and bend the field at that place. */
 void BattleEarthPlutoActor::update_skill_1()
 {
@@ -316,14 +277,14 @@ void BattleEarthPlutoActor::update_skill_1()
     switch (action_step)
     {
     case 0:
-        battle_enemy_play_voice(this, 0x11E5);
+        enemy_play_voice(0x11E5);
         action_step++;
         break;
     case 1:
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 56.0f))
         {
             action_step++;
-            create_earth_pluto_ground_attack(this);
+            create_earth_pluto_ground_attack();
         }
 
         break;
@@ -333,7 +294,7 @@ void BattleEarthPlutoActor::update_skill_1()
             action_step++;
             ground_attack = 0;
             s32 node = (s32)sound_emitter;
-            resident_sound_play_at(g_sound, 0x204, (ResidentSoundEmitter*)node, 0, 0, 0x7F, 0x5DC);
+            resident_sound_play_at(g_sound, 0x204, (LibTransform*)node, 0, 0, 0x7F, 0x5DC);
             impact = position;
             impact.y = 0.0f;
             func_004E7600(&rotation, &direction);
@@ -344,33 +305,33 @@ void BattleEarthPlutoActor::update_skill_1()
             clear_vector((LibVector4*)&end_size);
             size.x = size.y = 1500.0f;
             end_size.x = end_size.y = 2000.0f;
-            Battle35E930Particles particles;
-            Battle35E930Layer* layer = particles.layers;
-            layer->unk30 = -400.0f;
-            layer->unk34 = -250.0f;
-            layer->unk38 = 200.0f;
-            layer->unk3c = 0;
+            BattleMultiWaveSettings particles;
+            BattleWaveRing* layer = particles.rings;
+            layer->alpha_speed = -400.0f;
+            layer->alpha_acceleration = -250.0f;
+            layer->radius = 200.0f;
+            layer->height = 0;
             layer->color = 0x70FFFFFF;
-            layer->size = size;
-            layer->end_size = end_size;
+            layer->velocity = size;
+            layer->acceleration = end_size;
             layer++;
-            layer->unk30 = -400.0f;
-            layer->unk34 = -250.0f;
-            layer->unk38 = 0.0f;
-            layer->unk3c = 0;
+            layer->alpha_speed = -400.0f;
+            layer->alpha_acceleration = -250.0f;
+            layer->radius = 0.0f;
+            layer->height = 0;
             layer->color = 0;
             size.x = size.y = 500.0f;
             end_size.x = end_size.y = 1000.0f;
-            layer->size = size;
-            layer->end_size = end_size;
+            layer->velocity = size;
+            layer->acceleration = end_size;
             particles.position = impact;
             particles.position.y = -15.0f;
-            particles.unkb0 = 0x24;
-            particles.unkb4 = -1;
-            particles.unkb8 = 0;
-            particles.unkbc = 0;
-            (s32) battle_create_multi_wave((Battle39FAD0Object6*)&particles, 1, 0);
-            void* field_model = (void*)g_battle->app->stage_holder->stage->unk178;
+            particles.segment_count = 0x24;
+            particles.texture_region = -1;
+            particles.end_mode = 0;
+            particles.end_limit = 0;
+            (s32) battle_create_multi_wave(&particles, 1, 0);
+            void* field_model = (void*)g_battle->app->stage_holder->stage->field_modifier;
             Battle35E930Object3* modifier = new (245, D_3E7E28) Battle35E930Object3Made;
 
             if (modifier != 0)
@@ -385,7 +346,7 @@ void BattleEarthPlutoActor::update_skill_1()
                 modifier->unk64 = 150.0f;
                 modifier->unk68 = 0x3E20D97C;
                 modifier->unk6c = 152.0f;
-                add_field_modifier((Battle3B1590Object2*)field_model, (Battle3B1590Object*)modifier);
+                add_field_modifier((Battle3B1590Object2*)field_model, (BattleFieldModifier*)modifier);
             }
 
             if (modifier == 0)
@@ -475,5 +436,5 @@ void BattleEarthPlutoActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change(this, new_state, previous_state);
+    reset_enemy_plan_on_state_change(new_state, previous_state);
 }

@@ -5,6 +5,8 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
+class BattleScreenFade;
+
 /** Battle object with vtable D_16C720 in main data. */
 class BattleExplosionEffect : public BattleEffect
 {
@@ -19,8 +21,8 @@ public:
 
     virtual void on_hit_actor();
 
-    u8 hit_actors[0x2C];
-    void* flash;
+    s32 hit_actors[0xB];
+    BattleScreenFade* flash;
     s16 flash_slot;
     s16 flash_pool;
     s32 emitter_node;

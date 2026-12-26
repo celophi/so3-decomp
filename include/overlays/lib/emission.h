@@ -213,7 +213,7 @@ public:
     LibVectorEntry* entries;
     LibImageModel* source;
     u32 unk3e8;
-    float unk3ec;
+    float emission_rate;
     float unk3f0;
     float unk3f4;
     float unk3f8;

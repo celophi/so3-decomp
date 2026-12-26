@@ -1,5 +1,6 @@
 #include "overlays/3454-00/effects/shock_wave_object.h"
 #include "overlays/3454-00/outside_functions.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/characters/character_damage.h"
@@ -8,38 +9,15 @@
 #include "overlays/3454-00/effects/effect_global.h"
 
 class BattleActor;
-class LibImageModel;
 
 struct Battle395230Object2;
 struct Battle396210Object;
 struct Battle3968D0Actors;
 struct Battle3968D0Object;
 class Battle397480Object;
-struct Battle3980B0Object;
-class Battle398170Object2;
-struct Battle398260Object3;
-struct Battle398260Object4;
-struct Battle398340Object4;
-struct Battle398340Object5;
-struct Battle3984E0Object6;
-struct Battle3984E0Object7;
-struct Battle3984E0Object9;
-struct Battle399010Object2;
-struct Battle399320Object;
-struct Battle3993A0Object4;
-struct Battle39A370Object;
-struct Battle39A370Object2;
-class Battle39B180Object2;
-struct Battle3ADD30Object;
-struct Battle3D2410Object2;
 
-extern u8 D_16DE20[];
-extern u8 D_16DEE4[];
-extern u8 D_16DF00[];
-extern u8 D_16DFC4[];
 extern u8 D_16E140[];
 extern u8 D_16E160[];
-extern u8 D_16E224[];
 
 // TODO: the listed objects made in this file only match with an inline depth of 6; I haven't worked out what the original did.
 #pragma inline_depth(6)
@@ -62,8 +40,6 @@ struct FieldArgumentStore12
 };
 
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
-
-s32 func_00100AC0(u32 value0, s32 value1);
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
@@ -210,7 +186,7 @@ s32 build_jagged_ring_strip(Battle3952C0Object6* self)
         size += size >> 1;
     }
 
-    if (func_00455EB0(buffer, 1, size, 2, 8) == 0)
+    if ((u8)buffer->allocate_storage(1, size, 2, 8) == 0)
     {
         return 0;
     }
@@ -291,7 +267,7 @@ s32 build_jagged_ring_strip(Battle3952C0Object6* self)
                 if (vertex_index != vertex_count - 2)
                 {
                     FieldVec4A direction;
-                    func_004CC2D0(angle, &direction);
+                    lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&direction);
                     position.x = outer_radius * direction.z;
                     position.y = outer_radius * direction.w;
                 }
@@ -320,7 +296,7 @@ s32 build_jagged_ring_strip(Battle3952C0Object6* self)
                 if (vertex_index != vertex_count - 1)
                 {
                     FieldVec4A direction;
-                    func_004CC2D0(angle, &direction);
+                    lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&direction);
                     position.x = inner_radius * direction.z;
                     position.y = inner_radius * direction.w;
                 }
@@ -400,15 +376,6 @@ s32 build_jagged_ring_strip(Battle3952C0Object6* self)
     lib_draw_buffer_end(buffer, 1, self->unk92c, 0);
     return 1;
 }
-
-struct Battle395A40Layer
-{
-    u8 unk00[0x20];
-    FieldVec4A unk20;
-    u8 unk30[0x8];
-    float unk38;
-    u8 unk3c[0x4];
-};
 
 struct Battle395A40Batch
 {
@@ -567,8 +534,8 @@ public:
     u8 unk96d;
     u8 unk96e;
     u8 unk96f[0x1];
-    Battle395A40Layer unk970;
-    Battle395A40Layer unk9b0;
+    BattleWaveMotion unk970;
+    BattleWaveMotion unk9b0;
     u8 unk9f0[0xC7];
     u8 unkab7;
 };
@@ -590,9 +557,9 @@ struct Battle395A40Painter
  * @param layer The layer.
  * @return Its alpha.
  */
-static inline float layer_alpha(const Battle395A40Layer& layer)
+static inline float layer_alpha(const BattleWaveMotion& layer)
 {
-    float alpha = layer.unk38;
+    float alpha = layer.alpha;
     alpha = ee_max(alpha, 0.0f);
     alpha = ee_min(alpha, 255.0f);
     return alpha;
@@ -617,7 +584,7 @@ static inline u32 pack_color(s32 red, s32 green, s32 blue, s32 alpha)
  * @param index Number of the layer.
  * @return The layer.
  */
-static inline const Battle395A40Layer* get_layer(const Battle395A40Effect* effect, s32 index)
+static inline const BattleWaveMotion* get_layer(const Battle395A40Effect* effect, s32 index)
 {
     return index == 0 ? &effect->unk9b0 : &effect->unk970;
 }
@@ -643,7 +610,7 @@ void update_shock_wave_vertices(Battle395A40Painter* self, Battle395A40Batch* ou
 {
     u8 layer_alphas[2];
     float scales[2];
-    Battle395A40Layer* layers[2];
+    BattleWaveMotion* layers[2];
     float layer_opacities[2];
     FieldVec4A* vertex = output->unk04;
     s32 vertex_count = output->unk00;
@@ -672,7 +639,7 @@ void update_shock_wave_vertices(Battle395A40Painter* self, Battle395A40Batch* ou
         {
             if (vertex != 0)
             {
-                vu0_scale_xy_and_move(vertex, scales[side], &layers[side]->unk20);
+                vu0_scale_xy_and_move(vertex, scales[side], &layers[side]->size);
 
                 if (follows_ground)
                 {
@@ -746,7 +713,7 @@ void update_shock_wave_vertices(Battle395A40Painter* self, Battle395A40Batch* ou
             if (vertex != 0)
             {
                 float scale = scales[side];
-                vu0_scale_xy_and_move(vertex, scale, &layers[side]->unk20);
+                vu0_scale_xy_and_move(vertex, scale, &layers[side]->size);
                 vertex++;
             }
 
@@ -883,16 +850,6 @@ float set_ring_end_time(void* model)
     return self->unk950 + self->unk950;
 }
 
-struct Battle3962C0Object
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    u8 unk38[0x8];
-};
-
 struct Battle3962C0Object3
 {
     u8 unk00[0x828];
@@ -908,8 +865,8 @@ struct Battle3962C0Object3
     u8 unk964[0x4];
     float unk968;
     u8 unk96c[0x4];
-    Battle3962C0Object unk970;
-    Battle3962C0Object unk9b0;
+    BattleWaveMotion unk970;
+    BattleWaveMotion unk9b0;
 };
 
 /**
@@ -947,10 +904,10 @@ float calculate_shock_wave_end(Battle3962C0Object3* self)
 {
     FieldVec4A outer_extent;
     FieldVec4A inner_extent;
-    const Battle3962C0Object* outer = &self->unk970;
+    const BattleWaveMotion* outer = &self->unk970;
     set_extent(&outer_extent, self->unk950, self->unk968);
     set_extent(&inner_extent, self->unk95c, 0.0f);
-    const Battle3962C0Object* inner = &self->unk9b0;
+    const BattleWaveMotion* inner = &self->unk9b0;
 
     s32 end_mode = self->unk828;
     float limit = self->unk82c;
@@ -958,7 +915,7 @@ float calculate_shock_wave_end(Battle3962C0Object3* self)
     switch (end_mode)
     {
     case 1:
-        vu0_load_timed_rigid_steps(limit, limit * limit, &outer_extent, &outer->unk00, &outer->unk10, &inner_extent, &inner->unk00, &inner->unk10);
+        vu0_load_timed_rigid_steps(limit, limit * limit, &outer_extent, &outer->velocity, &outer->acceleration, &inner_extent, &inner->velocity, &inner->acceleration);
         vu0_battle_step40();
         self->unk830 = 60.0f * limit;
         vu0_store_vf1_and_vf4(&outer_extent, &inner_extent);
@@ -966,7 +923,7 @@ float calculate_shock_wave_end(Battle3962C0Object3* self)
     case 2:
     {
         float ticks = 0.0f;
-        vu0_load_rigid_step_motions(&outer->unk00, &outer->unk10, &inner->unk00, &inner->unk10);
+        vu0_load_rigid_step_motions(&outer->velocity, &outer->acceleration, &inner->velocity, &inner->acceleration);
 
         while (1)
         {
@@ -990,7 +947,7 @@ float calculate_shock_wave_end(Battle3962C0Object3* self)
     case 0:
     {
         float ticks = 0.0f;
-        vu0_load_rigid_steps(&outer_extent, &outer->unk00, &outer->unk10, &inner_extent, &inner->unk00, &inner->unk10);
+        vu0_load_rigid_steps(&outer_extent, &outer->velocity, &outer->acceleration, &inner_extent, &inner->velocity, &inner->acceleration);
         float outer_alpha = (float)(u32)self->unk954;
         float inner_alpha = (float)(u32)self->unk960;
         float outer_alpha_now;
@@ -1001,8 +958,8 @@ float calculate_shock_wave_end(Battle3962C0Object3* self)
             float time = 0.016666668f * ticks;
             float time_squared = time * time;
             vu0_set_vf7_vf8(time, time_squared);
-            outer_alpha_now = outer_alpha + outer->unk30 * time + outer->unk34 * time_squared;
-            inner_alpha_now = inner_alpha + inner->unk30 * time + inner->unk34 * time_squared;
+            outer_alpha_now = outer_alpha + outer->alpha_speed * time + outer->alpha_acceleration * time_squared;
+            inner_alpha_now = inner_alpha + inner->alpha_speed * time + inner->alpha_acceleration * time_squared;
             vu0_battle_step40();
             ticks += 1.0f;
         } while (!(outer_alpha_now <= limit && inner_alpha_now <= limit));
@@ -1122,18 +1079,6 @@ struct Battle3966A0Object
     float unk00;
 };
 
-struct Battle3966A0Object2
-{
-    u8 unk00[0x38];
-    float unk38;
-};
-
-struct Battle3966A0Object3
-{
-    u8 unk00[0x38];
-    float unk38;
-};
-
 /**
  * @brief Advance a magic start ring. It fades in from black, and past its end time it grows and becomes transparent before it is marked as finished.
  * @param self Ring to advance.
@@ -1177,15 +1122,15 @@ void advance_magic_start_ring(Battle3966A0Object4* self)
         self->unk990 += outer_growth;
         self->unk994 += outer_growth;
         float outer_alpha = self->unk954;
-        Battle3966A0Object2* outer = (Battle3966A0Object2*)self->unk970;
-        outer->unk38 -= end_share * (float)(u32)outer_alpha;
+        BattleWaveMotion* outer = (BattleWaveMotion*)self->unk970;
+        outer->alpha -= end_share * (float)(u32)outer_alpha;
         float inner_radius = self->unk95c;
         float inner_growth = end_share * (0.5f * inner_radius);
         self->unk9d0 += inner_growth;
         self->unk9d4 += inner_growth;
         float inner_alpha = self->unk960;
-        Battle3966A0Object3* inner = (Battle3966A0Object3*)self->unk9b0;
-        inner->unk38 -= end_share * (float)(u32)inner_alpha;
+        BattleWaveMotion* inner = (BattleWaveMotion*)self->unk9b0;
+        inner->alpha -= end_share * (float)(u32)inner_alpha;
 
         if (end_share < 1.0f)
         {
@@ -1206,17 +1151,6 @@ struct Battle3968D0Actors
 {
     u8 unk00[0x78];
     Battle3968D0Actor* unk78[11];
-};
-
-struct Battle3968D0Curve
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    FieldVec4A unk20;
-    float unk30;
-    float unk34;
-    float unk38;
-    u8 unk3c[0x4];
 };
 
 struct Battle3968D0Hit
@@ -1254,8 +1188,8 @@ struct Battle3968D0Object
     u8 unk958[0x8];
     float unk960;
     u8 unk964[0xC];
-    Battle3968D0Curve unk970;
-    Battle3968D0Curve unk9b0;
+    BattleWaveMotion unk970;
+    BattleWaveMotion unk9b0;
     u8 unk9f0[0x20];
     u8 unka10[0x40];
     u8 unka50[0x40];
@@ -1307,23 +1241,23 @@ static inline void set_xyz(FieldVec4A* out, float x, float y, float z)
  */
 void advance_shock_wave(Battle3968D0Object* self)
 {
-    float elapsed_time = self->unk930 + D_1B6688;
-    Battle3968D0Curve* outer = &self->unk970;
+    float elapsed_time = self->unk930 + g_frame_ticks;
+    BattleWaveMotion* outer = &self->unk970;
     float seconds = 0.016666668f * elapsed_time;
     float seconds_squared = seconds * seconds;
-    vu0_load_motion_vf1_vf2(&outer->unk00, &outer->unk10, seconds, seconds_squared);
+    vu0_load_motion_vf1_vf2(&outer->velocity, &outer->acceleration, seconds, seconds_squared);
     vu0_mulax_xyz_acc_vf1_vf3x_maddx_xyz_vf1_vf2_vf4x();
     u32 outer_alpha = self->unk954;
-    float outer_alpha_change = outer->unk30 * seconds + outer->unk34 * seconds_squared;
-    outer->unk38 = outer_alpha_change + outer_alpha;
-    vu0_store_vf1(&outer->unk20);
-    Battle3968D0Curve* inner = &self->unk9b0;
-    vu0_load_grid_frame_vectors(&inner->unk00, &inner->unk10);
+    float outer_alpha_change = outer->alpha_speed * seconds + outer->alpha_acceleration * seconds_squared;
+    outer->alpha = outer_alpha_change + outer_alpha;
+    vu0_store_vf1(&outer->size);
+    BattleWaveMotion* inner = &self->unk9b0;
+    vu0_load_grid_frame_vectors(&inner->velocity, &inner->acceleration);
     vu0_mulax_xyz_acc_vf1_vf3x_maddx_xyz_vf1_vf2_vf4x();
     u32 inner_alpha = self->unk960;
-    float inner_alpha_change = inner->unk30 * seconds + inner->unk34 * seconds_squared;
-    inner->unk38 = inner_alpha_change + inner_alpha;
-    vu0_store_vf1(&inner->unk20);
+    float inner_alpha_change = inner->alpha_speed * seconds + inner->alpha_acceleration * seconds_squared;
+    inner->alpha = inner_alpha_change + inner_alpha;
+    vu0_store_vf1(&inner->size);
 
     if (!(self->unk830 < 0.0f))
     {
@@ -1346,15 +1280,15 @@ void advance_shock_wave(Battle3968D0Object* self)
 
             break;
         case 2:
-            if (!(outer->unk20.x < end_limit) || !(outer->unk20.y < end_limit) || !(outer->unk20.z < end_limit) || !(inner->unk20.x < end_limit) ||
-                !(inner->unk20.y < end_limit) || !(inner->unk20.z < end_limit))
+            if (!(outer->size.x < end_limit) || !(outer->size.y < end_limit) || !(outer->size.z < end_limit) || !(inner->size.x < end_limit) ||
+                !(inner->size.y < end_limit) || !(inner->size.z < end_limit))
             {
                 self->unkab5 = 1;
             }
 
             break;
         case 0:
-            if (outer->unk38 <= end_limit && inner->unk38 <= end_limit)
+            if (outer->alpha <= end_limit && inner->alpha <= end_limit)
             {
                 self->unkab5 = 1;
             }
@@ -1382,7 +1316,7 @@ void advance_shock_wave(Battle3968D0Object* self)
     if (self->unkab8 != 0 && g_battle->status->phase < 5)
     {
         Battle3968D0Hit* hit_data = &self->unka90;
-        self->unka90.unk1c += D_1B6688;
+        self->unka90.unk1c += g_frame_ticks;
 
         if (!(self->unka90.unk1c < self->unka90.unk0c))
         {
@@ -1404,7 +1338,7 @@ void advance_shock_wave(Battle3968D0Object* self)
             FieldVec4A points[8];
             FieldVec4A* point = points;
             FieldVec4A extent;
-            extent = outer->unk20;
+            extent = outer->size;
             set_xyz(point, extent.x, 0.0f, extent.z);
             point++;
             set_xyz(point, 0.0f, extent.y, extent.z);
@@ -1413,7 +1347,7 @@ void advance_shock_wave(Battle3968D0Object* self)
             point++;
             set_xyz(point, 0.0f, -extent.y, extent.z);
             point++;
-            extent = inner->unk20;
+            extent = inner->size;
             set_xyz(point, extent.x, 0.0f, extent.z);
             point++;
             set_xyz(point, 0.0f, extent.y, extent.z);
@@ -1461,13 +1395,13 @@ void advance_shock_wave(Battle3968D0Object* self)
             {
                 Battle3968D0Actor* actor = actors->unk78[i];
 
-                if (actor != 0 && other_side == battle_get_side((BattleActor*)actor, hit_data->unk00) && !battle_actor_is_down((BattleActor*)actor) &&
+                if (actor != 0 && other_side == battle_get_side((BattleActor*)actor, hit_data->unk00) && !((BattleActor*)actor)->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)actor))
                 {
-                    if (func_0045DA90(actor->unk294, &bounds, self->unka10, self->unka50, self->unka90.unk18) & 0xFF)
+                    if (collision_hits_box(actor->unk294, (const LibVector4*)&bounds, self->unka10, self->unka50, self->unka90.unk18) & 0xFF)
                     {
                         FieldVec4A hits[2];
-                        s32 hit_count = func_0045DCC0(hits);
+                        s32 hit_count = shape_hit_contact_points((LibVector4*)hits);
                         const FieldVec4A* center = &bounds.unk20;
                         FieldVec4A position = *center;
                         s32 nearest_hit = find_nearest_point(&position, hits, hit_count, (s32)0);
@@ -1478,7 +1412,7 @@ void advance_shock_wave(Battle3968D0Object* self)
                         }
                         else
                         {
-                            apply_item_hit((Battle295C00Object2*)hit_data->unk00, (BattleActor*)actor, hit_data->unk08, hit_data->unk10, hit_data->unk14,
+                            ((BattleActor*)hit_data->unk00)->apply_item_hit((BattleActor*)actor, hit_data->unk08, hit_data->unk10, hit_data->unk14,
                                            &position, &hits[nearest_hit]);
                         }
                     }
@@ -1722,7 +1656,7 @@ void BattleShockWaveModel::update()
 
     if (!(self->unk6a & 1))
     {
-        if (!has_missing_bits(g_battle->status->pause_flags, self->unk834) && (func_0039B180((Battle39B180Object2*)self), self->unk920 != 0))
+        if (!has_missing_bits(g_battle->status->pause_flags, self->unk834) && (((BattleBufferedModel*)self)->BattleBufferedModel::update(), self->unk920 != 0))
         {
             if (self->unkab5 == 0)
             {
@@ -1743,7 +1677,7 @@ void BattleShockWaveModel::update()
 
                     float time_offset = self->unk934;
                     float elapsed_time = self->unk930;
-                    float seconds = 0.016666668f * (D_1B6688 + (elapsed_time + time_offset));
+                    float seconds = 0.016666668f * (g_frame_ticks + (elapsed_time + time_offset));
                     vu0_load_scaled_pair(self->unk9f0, self->unka00, seconds, seconds * seconds);
                     vu0_mulaw_xyz_acc_vf1_one_maddax_xyz_acc_vf2_vf4x_maddx_xyz_vf1_vf3_vf5x();
                     vu0_store_grid_frame_vector(&angles);
@@ -1761,7 +1695,7 @@ void BattleShockWaveModel::update()
 
                     if (self->unkab8 != 0)
                     {
-                        self->unkaa8 = func_0045DAC0(self, self->unka10, self->unka50);
+                        self->unkaa8 = shape_transform_matrices((LibTransform*)self, (LibMatrix44Value*)self->unka10, (LibMatrix44Value*)self->unka50);
                     }
                 }
             }
@@ -1992,7 +1926,7 @@ s32 set_up_shock_wave(Battle397480Object* self)
         self->unk590 = 4;
     }
 
-    if (func_004D6380(self, self->unk83c) == 0)
+    if (((LibModelBase*)self)->set_resource((LibResourceBuffer*)self->unk83c) == 0)
     {
         is_built = 0;
     }
@@ -2022,7 +1956,7 @@ s32 set_up_shock_wave(Battle397480Object* self)
         return 0;
     }
 
-    func_004A8DE0(entry, self, g_update_list);
+    ((LibModelEntry*)entry)->attach((LibModel*)self, g_update_list);
 
     if (self->unk9f0 != 0.0f || self->unk9f4 != 0.0f || self->unk9f8 != 0.0f || self->unka00 != 0.0f || self->unka04 != 0.0f || self->unka08 != 0.0f)
     {
@@ -2033,7 +1967,7 @@ s32 set_up_shock_wave(Battle397480Object* self)
     {
         clear_vector((LibVector4*)&angles);
         facing = self->unk910;
-        func_004CEE30(&angles, &facing, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&facing, 0.0f);
 
         if (self->unkab6 == 0)
         {
@@ -2041,7 +1975,7 @@ s32 set_up_shock_wave(Battle397480Object* self)
 
             if (self->unkab8 != 0)
             {
-                self->unkaa8 = func_0045DAC0(self, self->unka10, self->unka50);
+                self->unkaa8 = shape_transform_matrices((LibTransform*)self, (LibMatrix44Value*)self->unka10, (LibMatrix44Value*)self->unka50);
             }
         }
         else
@@ -2107,14 +2041,14 @@ BattleShockWaveModel::BattleShockWaveModel()
     is_finished = 0;
     follows_ground = 0;
     hits_actors = 0;
-    clear_vector((LibVector4*)&outer_velocity);
-    clear_vector((LibVector4*)&outer_acceleration);
-    clear_vector((LibVector4*)&outer_size);
-    outer_alpha_speed = 0;
-    outer_alpha_acceleration = 0;
-    clear_vector((LibVector4*)&inner_velocity);
-    clear_vector((LibVector4*)&inner_acceleration);
-    clear_vector((LibVector4*)&inner_size);
-    inner_alpha_speed = 0;
-    inner_alpha_acceleration = 0;
+    clear_vector((LibVector4*)&outer.velocity);
+    clear_vector((LibVector4*)&outer.acceleration);
+    clear_vector((LibVector4*)&outer.size);
+    outer.alpha_speed = 0;
+    outer.alpha_acceleration = 0;
+    clear_vector((LibVector4*)&inner.velocity);
+    clear_vector((LibVector4*)&inner.acceleration);
+    clear_vector((LibVector4*)&inner.size);
+    inner.alpha_speed = 0;
+    inner.alpha_acceleration = 0;
 }

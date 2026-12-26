@@ -15,10 +15,10 @@ class LibLight;
 
 /**
  * @brief Compute degree-nine VU0 sine and cosine approximations.
- * @param output Aligned vector receiving cosine in z and sine in w; x and y retain shared polynomial coefficients.
  * @param angle Angle in radians.
+ * @param output Aligned vector receiving cosine in z and sine in w; x and y retain shared polynomial coefficients.
  */
-void lib_compute_sine_cosine_pair_degree9(LibVector4* output, float angle);
+void lib_compute_sine_cosine_pair_degree9(float angle, LibVector4* output);
 
 /**
  * @brief Cache the spotlight's cone falloff terms from the cosines of its two half-angles.
@@ -50,6 +50,27 @@ public:
     void update_frame();
 
     inline void set_light_type(u32 type);
+
+    /** @brief Recompute the attenuation at the cutoff distance from the range and the falloff. */
+    inline void update_attenuation();
+
+    /**
+     * @brief Choose how the light fades with distance.
+     * @param new_falloff 0 or 1 to fade with the distance, 2 with its square.
+     */
+    inline void set_falloff(u8 new_falloff);
+
+    /**
+     * @brief Set how far the light reaches.
+     * @param new_range Range.
+     */
+    inline void set_range(float new_range);
+
+    /**
+     * @brief Set the distance at which the light ends.
+     * @param distance Distance.
+     */
+    inline void set_cutoff_distance(float distance);
 
     /**
      * @brief Read a spotlight's position, direction, and the cosine and sine of its cone angle.
@@ -99,5 +120,37 @@ public:
     s32 kind;
     u32 mask;
 };
+
+inline void LibLight::update_attenuation()
+{
+    switch (falloff)
+    {
+    case 0:
+    case 1:
+        cutoff_attenuation = range / cutoff_distance;
+        break;
+    case 2:
+        cutoff_attenuation = (range * range) / (cutoff_distance * cutoff_distance);
+        break;
+    }
+}
+
+inline void LibLight::set_falloff(u8 new_falloff)
+{
+    falloff = new_falloff;
+    update_attenuation();
+}
+
+inline void LibLight::set_range(float new_range)
+{
+    range = new_range;
+    update_attenuation();
+}
+
+inline void LibLight::set_cutoff_distance(float distance)
+{
+    cutoff_distance = distance;
+    update_attenuation();
+}
 
 #endif

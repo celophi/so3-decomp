@@ -5,22 +5,15 @@
 #include "overlays/3454-00/characters/character_manager.h"
 #include "overlays/3454-00/interface/bonus_announcement.h"
 #include "overlays/3454-00/interface/camera_motion.h"
-#include "overlays/3454-00/interface/data_read_manager.h"
-#include "overlays/3454-00/system/battle_app.h"
+#include "overlays/3454-00/battle_data_read_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 #include "overlays/3454-00/system/character_classes_create.h"
 #include "overlays/3454-00/system/character_records.h"
 
 class BattleEnemyActor;
 
-struct Battle1E0EF0Object3;
-struct Battle1E1020Object2;
-struct Battle1E1180Object2;
-struct Battle1E1180Object3;
-struct Battle1E1180Object6;
 struct Battle1E1320Object;
 struct Battle1E1320Object3;
-struct Battle1E1450Object6;
 struct Battle1E1870Object11;
 struct Battle1E1870Object14;
 struct Battle1E1870Object17;
@@ -28,98 +21,16 @@ struct Battle1E2240Object;
 struct Battle1E2240Object4;
 struct Battle1E2240Object5;
 struct Battle1E2330Object6;
-struct Battle1E5920Object;
-struct Battle1E5920Object10;
-struct Battle1E5920Object8;
-struct Battle1E5920Object9;
 struct Battle242570Object5;
 struct Battle242A20Object;
-struct Battle2492C0Object6;
-struct Battle249620Object;
-struct Battle2584D0Object3;
-struct Battle258A30Object3;
-struct Battle258B00Object2;
 class Battle273350Object2;
-struct Battle28EC90Object2;
-
-extern Battle1E5920Object* D_1B64F8;
 extern u8 D_3DC210[];
 extern u16 D_3DC220[];
 extern u8 D_3DC2C0[];
 
-s32 func_00100B00(u32 value0, s32 value1);
-
-s32 func_0010CAA0(s32 value0);
-
-void func_001E27A0(void* object0, s32 value1);
-
-void func_001E2850(void* object0, s32 value1);
-
-void func_001E2A00(void* object0, s32 value1);
-
-void func_001E2AB0(void* object0, s32 value1);
-
-void func_001E2CD0(void* object0, s32 value1);
-
-void func_001E2D90(void* object0, s32 value1);
-
-void func_001E2E70(void* object0, s32 value1);
-
-void func_001E3090(void* object0, s32 value1);
-
-void func_001E3150(void* object0, s32 value1);
-
-void func_001E3230(void* object0, s32 value1);
-
-void func_001E3430(void* object0, s32 value1);
-
-void func_001E3500(void* object0, s32 value1);
-
-void func_001E3600(void* object0, s32 value1);
-
-void func_001E3800(void* object0, s32 value1);
-
-void func_001E38D0(void* object0, s32 value1);
-
-void func_001E39D0(void* object0, s32 value1);
-
-void func_001E3C50(void* object0, s32 value1);
-
-void func_001E3D20(void* object0, s32 value1);
-
-void func_001E3E20(void* object0, s32 value1);
-
-void func_001E40A0(void* object0, s32 value1);
-
-void func_001E4190(void* object0, s32 value1);
-
-void func_001E42B0(void* object0, s32 value1);
-
-void func_001E4390(void* object0, s32 value1);
-
-void func_001E45A0(void* object0, s32 value1);
-
-void func_001E4700(void* object0, float value1);
-
-void func_001E47E0(void* object0, float value1);
-
 void func_001E4850(void* object0, s32 value1);
 
-void func_001E4980(void* object0, s32 value1);
-
-float func_001E4DC0(void* object0, s32 value1);
-
 void func_001E4FF0(void* object0, s32 value1);
-
-void func_001E5130(void* object0, s32 value1);
-
-float func_001E5480(void* object0, s32 value1);
-
-void func_001E56B0(void* object0, s32 value1);
-
-void func_001E5750(void* object0, s32 value1);
-
-void func_001E57F0(void* object0, s32 value1);
 
 void* func_00242A20(Battle242A20Object* self);
 
@@ -139,18 +50,12 @@ struct Battle1E0EF0Object2
     Battle1E0EF0Object2Bits4a unk4a_bits;
     };
     u8 unk4b[0x85];
-    Battle1E0EF0Object3* unkd0;
+    BattleApp* unkd0;
     u8 unkd4[0x3FC];
     s32 unk4d0;
     void* unk4d4;
     s32 unk4d8;
     s32 unk4dc;
-};
-
-struct Battle1E0EF0Object3
-{
-    u8 unk00[0x64];
-    void* unk64;
 };
 
 /**
@@ -162,12 +67,12 @@ void load_announcer_voice(Battle1E0EF0Object2* self)
     switch (self->unk4dc)
     {
     case 0:
-        if (get_file_read_state((Battle258B00Object2*)self->unkd0->unk64, self->unk4d8) != 0)
+        if (self->unkd0->file_reader->get_request_state(self->unk4d8) != 0)
         {
             return;
         }
 
-        self->unk4d0 = take_file_read_data((Battle258A30Object3*)self->unkd0->unk64, self->unk4d8);
+        self->unk4d0 = self->unkd0->file_reader->take_data(self->unk4d8);
         self->unk4dc++;
         return;
     case 1:
@@ -195,65 +100,36 @@ void load_announcer_voice(Battle1E0EF0Object2* self)
     }
 }
 
-struct Battle1E1020Object3Bits4a
-{
-    u8 bit0 : 1;
-    u8 bit1 : 7;
-};
-
-struct Battle1E1020Object3
-{
-    u8 unk00[0x4A];
-    union
-    {
-    u8 unk4a;
-    Battle1E1020Object3Bits4a unk4a_bits;
-    };
-    u8 unk4b[0x85];
-    Battle1E1020Object2* unkd0;
-    u8 unkd4[0x400];
-    s32 unk4d4;
-    s32 unk4d8;
-};
-
-struct Battle1E1020Object2
-{
-    u8 unk00[0xC];
-    s32 unk0c;
-    u8 unk10[0x54];
-    Battle2584D0Object3* unk64;
-};
-
 /**
  * @brief Choose one of five announcer voice files at random and queue its read.
  * @param self Battle setup.
  */
-void queue_announcer_voice(Battle1E1020Object3* self)
+void queue_announcer_voice(BattleSetup* self)
 {
     s32 buffer;
     s32 file_id;
     u32 block_size;
-    s32 packet_heap;
+    ResidentHeap* packet_heap;
     buffer = 0;
     packet_heap = g_battle->app->packet_heap;
     file_id = 0xD80;
-    file_id += func_0010CAA0(5);
+    file_id += (s32)resident_random_below(5);
 
     if (packet_heap != 0)
     {
-        block_size = func_0011C8C0(D_1B65E4, file_id) + 0x80;
+        block_size = (s32)resident_get_resource_size((const ResidentArchive*)(s32)g_resource_archive, file_id) + 0x80;
 
-        if (self->unkd0->unk0c + block_size < 0x6C0000)
+        if (self->app->used_packet_memory + block_size < 0x6C0000)
         {
-            s32 block = func_001135B0(packet_heap, block_size);
+            s32 block = (s32)resident_heap_allocate_top(packet_heap, block_size);
 
             if (block != 0)
             {
-                func_00121FE0(0);
-                self->unk4d4 = block;
-                Battle1E1020Object2* app = self->unkd0;
+                FlushCache(0);
+                self->announcer_voice_allocation = block;
+                BattleApp* app = self->app;
                 buffer = (block + 0x7F) & ~0x7F;
-                app->unk0c += block_size;
+                app->used_packet_memory += block_size;
             }
         }
     }
@@ -261,30 +137,16 @@ void queue_announcer_voice(Battle1E1020Object3* self)
     if (buffer == 0)
     {
         probe_largest_free_block();
-        buffer = allocate_high_block((Battle1DF2F0Object*)self->unkd0, func_0011C8C0(D_1B65E4, file_id), 0x80);
-        self->unk4d4 = buffer;
+        buffer = self->app->allocate_high_block(resident_get_resource_size((const ResidentArchive*)(s32)g_resource_archive, file_id), 0x80);
+        self->announcer_voice_allocation = buffer;
     }
 
     if (buffer != 0)
     {
-        self->unk4d8 = queue_file_read(self->unkd0->unk64, file_id, buffer, 0, 0, 0, 0, 1, 1);
-        self->unk4a_bits.bit0 = 1;
+        self->announcer_voice_request = self->app->file_reader->queue_request(file_id, buffer, 0, 0, 0, 0, 1, 1);
+        self->is_announcer_requested = 1;
     }
 }
-
-struct Battle1E1180Object
-{
-    u8 unk00[0x58];
-    float unk58;
-
-    float get_unk58() const
-    {
-    return unk58;
-    }
-
-    u8 unk5c[0xC];
-    BattleStatus* unk68;
-};
 
 struct Battle1E1180Object4
 {
@@ -296,43 +158,10 @@ struct Battle1E1180Object4
     u8 unk98[0x30];
     s32 unkc8;
     u8 unkcc[0x4];
-    Battle1E1180Object6* unkd0;
+    BattleApp* unkd0;
     u8 unkd4[0x1A0];
     s32 unk274[1];
-    Battle1E1180Object3* unk278[1];
-};
-
-struct Battle1E1180Object6
-{
-    u8 unk00[0x78];
-    Battle1E1180Object2* unk78;
-};
-
-struct Battle1E1180Object2
-{
-    u8 unk00[0x50];
-    float unk50;
-    u8 unk54[0x1B3];
-    s8 unk207;
-    u8 unk208[0x1];
-    s8 unk209;
-};
-
-struct Battle1E1180Object3Bits540
-{
-    u8 bit0 : 2;
-    u8 bit2 : 1;
-    u8 bit3 : 5;
-};
-
-struct Battle1E1180Object3
-{
-    u8 unk00[0x540];
-    union
-    {
-    u8 unk540;
-    Battle1E1180Object3Bits540 unk540_bits;
-    };
+    BattleActor* unk278[1];
 };
 
 /**
@@ -342,22 +171,22 @@ struct Battle1E1180Object3
  */
 void update_versus_camera(Battle1E1180Object4* self)
 {
-    if (!(((Battle1E1180Object*)g_battle)->unk68->pause_flags & 8))
+    if (!(((BattleState*)g_battle)->status->pause_flags & 8))
     {
-        Battle1E1180Object2* camera = self->unkd0->unk78;
+        BattleCamera* camera = (BattleCamera*)self->unkd0->camera;
         s32 actor = self->unk274[self->unkc8];
 
         switch (self->unk4c)
         {
         case 0:
-            camera->unk50 = 0.018f;
-            set_camera_actor((Battle249620Object*)camera, actor);
-            set_camera_mode((Battle2492C0Object6*)camera, 8, 1);
-            camera->unk207 = 7;
+            camera->display_scale = 0.018f;
+            ((BattleCamera*)camera)->set_camera_actor(actor);
+            ((BattleCamera*)camera)->set_camera_mode(8, 1);
+            camera->closeup_kind = 7;
             self->unk4c++;
             break;
         case 1:
-            float blend = camera->unk50;
+            float blend = camera->display_scale;
 
             if (blend < 1.0f)
             {
@@ -368,24 +197,24 @@ void update_versus_camera(Battle1E1180Object4* self)
                     blend = 1.0f;
                 }
 
-                camera->unk50 = blend;
+                camera->display_scale = blend;
             }
 
-            float elapsed = self->unk90 + ((Battle1E1180Object*)g_battle)->get_unk58();
+            float elapsed = self->unk90 + ((BattleState*)g_battle)->get_frame_ticks();
             self->unk90 = elapsed;
 
             if (!(elapsed < self->unk94) && !(blend < 1.0f))
             {
-                Battle1E1180Object3* next_actor;
+                BattleActor* next_actor;
 
                 if (self->unkc8 > 1 || (next_actor = self->unk278[self->unkc8]) == 0)
                 {
-                    camera->unk209 = 1;
+                    camera->is_intro_over = 1;
                     self->unk4c++;
                     return;
                 }
 
-                if (next_actor->unk540_bits.bit2 != 0)
+                if (next_actor->can_appear != 0)
                 {
                     self->unk90 = 0.0f;
                     self->unkc8++;
@@ -449,7 +278,7 @@ void release_packet_heap_file(Battle1E1320Object2* self)
         s32 file_index = D_3DC2C0[order];
         s32 file_buffer = (self->unkd8)->get_file_buffer(file_index);
 
-        if (!!(self->unkd8)->file_buffer_owned(file_index) && file_buffer != 0)
+        if ((self->unkd8)->file_buffer_owned(file_index) && file_buffer != 0)
         {
             Battle1E1320Object* allocation = self->unk20c[file_index];
             Battle1E1320Header* block_header = (Battle1E1320Header*)((u8*)allocation - 0x20);
@@ -467,62 +296,6 @@ void release_packet_heap_file(Battle1E1320Object2* self)
 }
 #pragma pop
 
-struct Battle1E1450Object
-{
-    u8 unk00[0x10];
-    void* unk10;
-    u8 unk14[0x54];
-    Battle1E1450Object6* unk68;
-};
-
-struct Battle1E1450Object6Bits8
-{
-    u8 bit0 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 2;
-};
-
-struct Battle1E1450Object6Bits9
-{
-    u8 bit0 : 1;
-    u8 bit1 : 7;
-};
-
-struct Battle1E1450Object6
-{
-    u8 unk00[0x8];
-    union
-    {
-    u8 unk08;
-    Battle1E1450Object6Bits8 unk08_bits;
-    };
-    union
-    {
-    u8 unk09;
-    Battle1E1450Object6Bits9 unk09_bits;
-    };
-};
-
-struct Battle1E1450Object2
-{
-    s32 unk00;
-};
-
-struct Battle1E1450Object3
-{
-    s32 unk00;
-};
-
-struct Battle1E1450Object7
-{
-    u8 unk00[0x1];
-};
-
-struct Battle1E1450Object5
-{
-    Battle1E1450Object7 unk00[16];
-};
-
 /**
  * @brief When the bonus gauge is full, show the bonuses that are in effect. After 5, 10 and 15 battles won with a
  *        full gauge one more bonus is turned on first, chosen at random from the missing ones.
@@ -530,12 +303,12 @@ struct Battle1E1450Object5
  */
 void announce_battle_bonus(void* self)
 {
-    Battle1E1450Object5 missing_bonuses;
-    void* bonus_values = ((Battle1E1450Object*)g_battle)->unk10;
+    s32 missing_bonuses[4];
+    LibProtectedValues* bonus_values = g_battle->get_bonus_values();
 
-    if (func_003F5D40(((Battle1E1450Object*)g_battle)->unk10) >= 0x1900 && ((Battle1E1450Object*)g_battle)->unk68->unk08_bits.bit5 != 0)
+    if (g_battle->get_bonus_values()->get_large_value() >= 6400 && g_battle->status->unk08_bits.has_bonus_gauge)
     {
-        s32 won_battle_count = func_003F5CC0(bonus_values);
+        s32 won_battle_count = bonus_values->get_small_value();
         s32 needed_count = 0;
 
         if (won_battle_count == 5)
@@ -548,54 +321,45 @@ void announce_battle_bonus(void* self)
             needed_count = 2;
         }
 
-        if (won_battle_count == 0xF)
+        if (won_battle_count == 15)
         {
             needed_count = 1;
         }
 
         if (needed_count > 0)
         {
-            s32 bonus_flags = func_003F5C40(bonus_values);
-            memset(&missing_bonuses, 0, 0x10);
+            s32 bonus_flags = bonus_values->get_checked_word();
+            memset(missing_bonuses, 0, sizeof(missing_bonuses));
             s32 missing_count = 0;
-            s32 bonus_index = 0;
-            Battle1E1450Object2* next_missing = (Battle1E1450Object2*)&missing_bonuses;
 
-            do
+            for (s32 bonus = 0; bonus < 4; bonus++)
             {
                 if (!(bonus_flags & 1))
                 {
-                    missing_count++;
-                    next_missing->unk00 = 1 << bonus_index;
-                    next_missing++;
+                    missing_bonuses[missing_count++] = 1 << bonus;
                 }
 
-                bonus_index++;
                 bonus_flags = (u32)bonus_flags >> 1;
-            } while (bonus_index < 4);
+            }
 
             if (needed_count == missing_count)
             {
                 if (missing_count >= 2)
                 {
-                    s32 shuffle = 0;
-
-                    do
+                    for (s32 i = 0; i < 25; i++)
                     {
-                        Battle1E1450Object3* other = (Battle1E1450Object3*)(func_0010CAA0(missing_count) * 4);
-                        other = (Battle1E1450Object3*)&missing_bonuses.unk00[(s32)other];
-                        shuffle++;
-                        s32 swapped = other->unk00;
-                        other->unk00 = *(s32*)((u8*)&missing_bonuses);
-                        *(s32*)((u8*)&missing_bonuses) = swapped;
-                    } while (shuffle < 0x19);
+                        s32 other = resident_random_below(missing_count);
+                        s32 swapped = missing_bonuses[other];
+                        missing_bonuses[other] = missing_bonuses[0];
+                        missing_bonuses[0] = swapped;
+                    }
                 }
 
-                func_003F5C80(bonus_values, *(s32*)((u8*)&missing_bonuses) | func_003F5C40(bonus_values));
+                bonus_values->set_checked_word(missing_bonuses[0] | bonus_values->get_checked_word());
             }
         }
 
-        void* announcement = (void*)func_00100AC0(0x1A0, 0);
+        void* announcement = operator new(0x1A0, 0);
 
         if (announcement != 0)
         {
@@ -611,7 +375,7 @@ void announce_battle_bonus(void* self)
         return;
     }
 
-    ((Battle1E1450Object*)g_battle)->unk68->unk09_bits.bit0 = 1;
+    g_battle->status->unk09_bits.has_announced_bonus = 1;
 }
 
 struct Battle1E1630Object
@@ -621,12 +385,6 @@ struct Battle1E1630Object
     u8 unk04;
     u8 unk05[0x3];
     u16 unk08[6];
-};
-
-struct Battle1E1630Object4Bits540
-{
-    u8 bit0 : 7;
-    u8 bit7 : 1;
 };
 
 struct Battle1E1630Pair
@@ -648,11 +406,14 @@ struct Battle1E1630Object3
 struct Battle1E1630Object4
 {
     u8 unk00[0x540];
-    union
-    {
-    u8 unk540;
-    Battle1E1630Object4Bits540 unk540_bits;
-    };
+    u8 is_looking_at_target : 1;
+    u8 unk540_1 : 1;
+    u8 can_appear : 1;
+    u8 has_appeared : 1;
+    u8 are_effects_released : 1;
+    u8 has_left_battle : 1;
+    u8 resists_status_effects : 1;
+    u8 has_skills : 1;
     u8 unk541[0x7D7];
     Battle1E1630Object3 unkd18[1];
 };
@@ -707,7 +468,7 @@ void read_behavior_settings(void* self, u8* data, Battle1E1630Object4* enemy)
         data += 2;
     }
 
-    enemy->unk540_bits.bit7 = has_second_kind;
+    enemy->has_skills = has_second_kind;
 }
 
 struct Battle1E17F0Object
@@ -732,7 +493,7 @@ struct Battle1E17F0Object3
  * @param table Table of action records, or null.
  * @param actor Actor, or null.
  */
-void register_action_data(void* self, BattleData_68_84* table, Battle1E17F0Object3* actor)
+void register_action_data(void* self, BattleDataFile* table, Battle1E17F0Object3* actor)
 {
     if (table == 0 || actor == 0)
     {
@@ -822,12 +583,6 @@ struct Battle1E1870Object11
     u8 unk1c[8][2];
 };
 
-struct Battle1E1870Object3
-{
-    u8 unk00[0x10310];
-    u8 unk10310;
-};
-
 struct Battle1E1870Object14
 {
     u8 unk00[0x34];
@@ -875,12 +630,12 @@ extern Battle1E1870Object10 D_3DC2A0[];
 #pragma optimization_level 4
 static inline BattleEnemyActor* create_unit(Battle1E1870Object9* self, s32 id, LibCharacterRecord* entry)
 {
-    void* spare = (void*)func_00100B00(func_0010CAA0(120) + 20, 0);
+    void* spare = operator new[]((s32)resident_random_below(120) + 20, 0);
     s32 type = (u16)id;
     type = (u16)type;
     BattleEnemyActor* unit = create_enemy_by_id(self, type);
     unit->record = entry;
-    func_00100B40(spare);
+    operator delete(spare);
     entry->character_id = type;
     return unit;
 }
@@ -934,14 +689,14 @@ void create_enemies(Battle1E1870Object9* self)
     Battle1E1870Object11* formation = self->unke8;
     u8 choice_chance = formation->unk01;
     probe_block(0x6000);
-    void* spare = (void*)func_00100B00(battle_random() % 90 + 10, 0);
+    void* spare = operator new[](battle_random() % 90 + 10, 0);
     s32 enemy_count = 0;
     bool is_timed_guard = false;
     // TODO: The two steps through one variable are a guess, they are needed for its stack slot
     Battle1E1870Object2* status = (Battle1E1870Object2*)g_battle;
     status = (Battle1E1870Object2*)((BattleState*)status)->status;
 
-    if (status->unk0c == 0x100 && ((Battle1E1870Object3*)D_1B64F8)->unk10310 <= 0)
+    if (status->unk0c == 0x100 && g_game_state->item_types[526].inventory_count <= 0)
     {
         is_timed_guard = true;
     }
@@ -1023,7 +778,7 @@ void create_enemies(Battle1E1870Object9* self)
 
         if (is_boss)
         {
-            enemy->unk540_bits.touches_ground = 1;
+            enemy->resists_status_effects = 1;
         }
 
         if (is_introduced)
@@ -1049,7 +804,7 @@ void create_enemies(Battle1E1870Object9* self)
                 enemy->invincibility_timer = 741237.1f;
             }
 
-            enemy->unk546_bits.ignores_invincibility = 1;
+            enemy->ignores_invincibility = 1;
         }
 
         register_battle_actor((Battle273350Object2*)characters, enemy, 1);
@@ -1072,7 +827,7 @@ void create_enemies(Battle1E1870Object9* self)
         status->unk08_bits.bit2 = 1;
     }
 
-    func_00100B40(spare);
+    operator delete(spare);
 
     if (enemy_count <= 1)
     {
@@ -1130,7 +885,7 @@ void create_enemies(Battle1E1870Object9* self)
 
             if (!only_some_drop || drops_in[index] != 0)
             {
-                float height = 1500.0f * func_0010C8E0();
+                float height = 1500.0f * resident_random_fraction();
                 self->unk430[index].y -= 1200.0f + height;
             }
         }
@@ -1314,12 +1069,6 @@ struct Battle1E2330Object3
     s32 unkb0;
 };
 
-struct Battle1E2330Object4
-{
-    u8 unk00[0xD0];
-    Battle1E2330Object6* unkd0;
-};
-
 struct Battle1E2330Object6
 {
     u8 unk00[0x34];
@@ -1331,7 +1080,7 @@ struct Battle1E2330Object6
  *        zero.
  * @param self Battle setup.
  */
-void create_enemy_records(Battle1E2330Object4* self)
+void create_enemy_records(BattleSetup* self)
 {
     s32 order[8];
     void* spare;
@@ -1380,45 +1129,45 @@ void create_enemy_records(Battle1E2330Object4* self)
         lib_character_set_character_id(record, 0);
         lib_character_set_stat_limit_type(record, 0);
         lib_character_set_flags((LibCharacterRecord*)record, 0);
-        func_001E57F0(record, 0);
-        func_001E5750(record, 0);
-        func_001E56B0(record, 0);
-        func_001E5480(record, 0);
-        func_001E5130(record, 0);
+        lib_character_set_level((LibCharacterRecord*)record, 0);
+        lib_character_set_base_level((LibCharacterRecord*)record, 0);
+        lib_character_set_experience((LibCharacterRecord*)record, 0);
+        lib_character_set_hp((LibCharacterRecord*)record, 0);
+        ((LibCharacterRecord*)record)->lib_character_set_max_hp(0);
         func_001E4FF0(record, 0);
-        func_001E4DC0(record, 0);
-        func_001E4980(record, 0);
+        lib_character_set_mp((LibCharacterRecord*)record, 0);
+        ((LibCharacterRecord*)record)->lib_character_set_max_mp(0);
         func_001E4850(record, 0);
-        func_001E47E0(record, 0.0f);
-        func_001E4700(record, 0.0f);
+        ((LibCharacterRecord*)record)->lib_character_set_fury(0.0f);
+        ((LibCharacterRecord*)record)->lib_character_set_max_fury(0.0f);
         func_001E46A0(record, 0.0f);
-        func_001E45A0(record, 0);
-        func_001E4390(record, 0);
-        func_001E42B0(record, 0);
-        func_001E4190(record, 0);
-        func_001E40A0(record, 0);
-        func_001E3E20(record, 0);
-        func_001E3D20(record, 0);
-        func_001E3C50(record, 0);
-        func_001E39D0(record, 0);
-        func_001E38D0(record, 0);
-        func_001E3800(record, 0);
-        func_001E3600(record, 0);
-        func_001E3500(record, 0);
-        func_001E3430(record, 0);
-        func_001E3230(record, 0);
-        func_001E3150(record, 0);
-        func_001E3090(record, 0);
-        func_001E2E70(record, 0);
-        func_001E2D90(record, 0);
-        func_001E2CD0(record, 0);
-        func_001E2AB0(record, 0);
-        func_001E2A00(record, 0);
-        func_001E2850(record, 0);
-        func_001E27A0(record, 0);
+        lib_character_set_attack((LibCharacterRecord*)record, 0);
+        lib_character_set_effective_attack((LibCharacterRecord*)record, 0);
+        lib_character_set_base_attack((LibCharacterRecord*)record, 0);
+        lib_character_set_defense((LibCharacterRecord*)record, 0);
+        lib_character_set_base_defense((LibCharacterRecord*)record, 0);
+        lib_character_set_effective_defense((LibCharacterRecord*)record, 0);
+        lib_character_set_agility((LibCharacterRecord*)record, 0);
+        lib_character_set_base_agility((LibCharacterRecord*)record, 0);
+        lib_character_set_effective_agility((LibCharacterRecord*)record, 0);
+        lib_character_set_hit((LibCharacterRecord*)record, 0);
+        lib_character_set_base_hit((LibCharacterRecord*)record, 0);
+        lib_character_set_effective_hit((LibCharacterRecord*)record, 0);
+        lib_character_set_intelligence((LibCharacterRecord*)record, 0);
+        lib_character_set_base_intelligence((LibCharacterRecord*)record, 0);
+        lib_character_set_effective_intelligence((LibCharacterRecord*)record, 0);
+        lib_character_set_knockback_power((LibCharacterRecord*)record, 0);
+        lib_character_set_base_knockback_power((LibCharacterRecord*)record, 0);
+        lib_character_set_effective_knockback_power((LibCharacterRecord*)record, 0);
+        lib_character_set_knockback_resistance((LibCharacterRecord*)record, 0);
+        lib_character_set_base_knockback_resistance((LibCharacterRecord*)record, 0);
+        lib_character_set_effective_knockback_resistance((LibCharacterRecord*)record, 0);
+        lib_character_set_critical_rate((LibCharacterRecord*)record, 0);
+        lib_character_set_effective_critical_rate((LibCharacterRecord*)record, 0);
+        lib_character_set_base_critical_rate((LibCharacterRecord*)record, 0);
         record->unk00 = 0;
         record->unk02 = 1;
-        self->unkd0->unk34[slot_order[index]] = record;
+        ((Battle1E2330Object6*)self->app)->unk34[slot_order[index]] = record;
     }
 
     FlushCache(0);

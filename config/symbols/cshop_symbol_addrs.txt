@@ -227,7 +227,7 @@ D_001746A0 = 0x001746A0; // allow_duplicated:True
 __vt__16LibScissorWidget = 0x001746A0; // absolute:True allow_duplicated:True
 __dt__16LibScissorWidgetFv = 0x00412D50; // type:func absolute:True allow_duplicated:True
 draw__16LibScissorWidgetFv = 0x0044B350; // type:func absolute:True allow_duplicated:True
-lib_text_init_resource_rectangle__FP13LibTextWidgetiiUcffff = 0x004C7FE0; // type:func allow_duplicated:True absolute:True
+lib_text_init_resource_rectangle__FP13LibTextWidgetffffiiUc = 0x004C7FE0; // type:func allow_duplicated:True absolute:True
 init_resource_rectangle__13LibTextWidgetFffffiiUc = 0x004C7FE0; // type:func absolute:True allow_duplicated:True
 init_resource_rectangle__13LibTextWidgetFffffiUiUc = 0x004C7FE0; // type:func absolute:True allow_duplicated:True
 __dt__19FieldMenuListWindowFv = 0x002CD9F0; // type:func absolute:True allow_duplicated:True
@@ -491,7 +491,7 @@ resident_next_random_word = 0x0010CF80; // type:func absolute:True
 lib_scissor_init_reset__FP16LibScissorWidgeti = 0x0044B510; // type:func absolute:True
 lib_scissor_init_rectangle__FP16LibScissorWidgetffff = 0x0044B570; // type:func absolute:True
 
-lib_container_init__FP12LibContaineriffifi = 0x004C6510; // type:func size:0xC8 absolute:True allow_duplicated:True
+lib_container_init__FP12LibContainerffiifi = 0x004C6510; // type:func size:0xC8 absolute:True allow_duplicated:True
 
 lib_panel_init_rectangle__FP8LibPanelifffff = 0x004C5A80; // type:func size:0xD8 absolute:True allow_duplicated:True
 

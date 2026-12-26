@@ -1,3 +1,5 @@
+class BattleFaintLightModelEntry;
+
 #include "overlays/3253-00/effects/general_laser_object.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
@@ -14,7 +16,7 @@
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/faint_light_object.h"
 #include "overlays/3253-00/effects/multi_wave_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
 class Battle3C6D60Object12;
@@ -22,14 +24,11 @@ class Battle3C6D60Object13;
 class Battle3C6D60Object18;
 class Battle3C6D60Object8;
 class BattleActor;
-struct Battle270480Object4;
 struct Battle3C6240Object2;
 struct Battle3C6240Object3;
 struct Battle3C64F0Object2;
 struct Battle3C6D60Object11;
 struct Battle3C6D60Object19;
-struct Battle3C6D60Object6;
-struct Battle3C6D60Object7;
 struct Battle3C6D60Object9;
 struct BattleIndexedData;
 struct BattleIndexedDataBlock;
@@ -39,8 +38,6 @@ extern u8 D_3EA7D8[];
 extern u8 D_3EA7E0[];
 extern u8 D_3EA7F0[];
 extern u8 D_3EA800[];
-
-u8 func_0046F370(void* object0, void* object1, void* object2);
 
 class Battle3C6240Object
 {
@@ -277,14 +274,14 @@ s32 start_wave_rings(Battle3C6240Object4* self)
         model->unka54 = self->unk100;
         bool is_added = 0;
 
-        if (allocate_waves((Battle3A16D0Object3*)model, self->unk101) != 0)
+        if (((BattleMultiWaveModel*)model)->allocate_waves(self->unk101) != 0)
         {
             model->func_slot20(self->unk30);
             model->unk910 = self->unk40;
             model->unk938 = 2;
             model->unk828 = 0;
             model->unk82c = 0;
-            model->unk924 = (s32)g_battle->app->clut_changer->unk00->unk220;
+            model->unk924 = g_battle->app->effect_textures->model->texture;
             set_indexed_data((CachedDescriptorF2520*)&resources, (BattleIndexedDataBlock*)g_battle->status->common_file);
             ((LibChunkData*)&image_file)->func_00456D60((LibResourceChunkHeader*)battle_get_indexed_entry((BattleIndexedData*)&resources, 3));
             Battle3C6240Object2* image_entry = image_file.unk04;
@@ -296,7 +293,7 @@ s32 start_wave_rings(Battle3C6240Object4* self)
 
             if (model->func_slot100() != 0)
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, model, 0, 2);
+                s32 slot = g_battle->app->effects->add(model, 0, 2);
 
                 if (slot >= 0)
                 {
@@ -626,7 +623,7 @@ public:
     u8 unk04[0x81C];
     Battle3C6D60Object3 unk820;
     u8 unk83c[0xE4];
-    void* unk920;
+    BattleFaintLightModelEntry* unk920;
 
     inline u8 get_alpha(u8 channel) const;
 };
@@ -800,16 +797,6 @@ public:
         position->w = 1.0f;
     }
 };
-struct Battle3C6D60Object6
-{
-    u8 unk00[0x78];
-    Battle3C6D60Object7* unk78[1];
-};
-struct Battle3C6D60Object7
-{
-    u8 unk00[0x290];
-    void* unk290;
-};
 struct Battle3C6D60Object15
 {
     s32 unk00;
@@ -878,7 +865,7 @@ inline u8 Battle3C6D60Object8::get_alpha(u8 channel) const
 
     if (unk920 != 0)
     {
-        alpha = get_faint_light_channel((Battle3AA650Object*)unk920, channel);
+        alpha = unk920->get_faint_light_channel(channel);
     }
 
     return alpha;
@@ -889,7 +876,7 @@ static inline void set_sprite_alpha(Battle3C6D60Object5* self, u8 alpha, u8 chan
 {
     if (self->unk244->unk920 != 0)
     {
-        set_faint_light_channels((Battle3AA760Object*)self->unk244->unk920, alpha << 24, channel);
+        self->unk244->unk920->set_faint_light_channels(alpha << 24, channel);
     }
 }
 
@@ -924,7 +911,7 @@ static inline float raised(float value, float margin)
 void BattleGeneralLaser::update()
 {
     Battle3C6D60Object5* self = (Battle3C6D60Object5*)this;
-    Battle3C6D60Object7* hit_object;
+    BattleActor* hit_object;
 
     if (has_missing_bits(g_battle->status->pause_flags, self->unke4))
     {
@@ -937,7 +924,7 @@ void BattleGeneralLaser::update()
         self->unk244->func_slot20(&sound_position);
     }
 
-    func_003AE4E0((Battle3B3710Object4*)self);
+    BattleModelEffect::update();
     battle_update_shape_lines(self->shape_lines);
     float time = self->unk1a8;
     bool ready = true;
@@ -951,7 +938,7 @@ void BattleGeneralLaser::update()
         if (self->unk276 != 0)
         {
             FieldVec4A scale = self->unk70;
-            float length = scale.z - self->unk258 / 85.0f * D_1B66B4;
+            float length = scale.z - self->unk258 / 85.0f * g_frame_ticks;
 
             if (length <= 0.0f)
             {
@@ -980,7 +967,7 @@ void BattleGeneralLaser::update()
             FieldVec4A position = self->unk60;
             position.y = 10000.0f;
             self->unk60 = position;
-            float step = 0.05f * D_1B66B4;
+            float step = 0.05f * g_frame_ticks;
 
             if (self->unk240 != 0)
             {
@@ -1110,7 +1097,7 @@ void BattleGeneralLaser::update()
         }
 
         s32 steps = self->unk270;
-        float step = self->unk258 * D_1B66B4 / steps;
+        float step = self->unk258 * g_frame_ticks / steps;
 
         for (s32 i = 0; i < steps; i++)
         {
@@ -1130,10 +1117,10 @@ void BattleGeneralLaser::update()
                 if (self->unk277 == 0)
                 {
                     BattleStage* field = g_battle->app->stage_holder->stage;
-                    float left = lowered(field->unk1b4, 1200.0f);
-                    float right = raised(field->unk1b8, 1200.0f);
-                    float front = lowered(field->unk1bc, 1200.0f);
-                    float back = raised(field->unk1c0, 1200.0f);
+                    float left = lowered(field->min_x, 1200.0f);
+                    float right = raised(field->max_x, 1200.0f);
+                    float front = lowered(field->min_z, 1200.0f);
+                    float back = raised(field->max_z, 1200.0f);
 
                     if (left < position.x && position.x < right && !(position.y < -2000.0f) && front < position.z && position.z < back)
                     {
@@ -1154,16 +1141,16 @@ void BattleGeneralLaser::update()
                         g_ground_test_radius = self->unk26c;
                         g_shape_test_mask = 1;
                         g_second_shape_test_mask = 1;
-                        Battle3C6D60Object6* actor_list = (Battle3C6D60Object6*)game->app->characters;
+                        BattleCharacterManager* actor_list = (BattleCharacterManager*)game->app->characters;
                         u8 side = get_actor_side(self->unk174);
 
                         for (s32 index = 0; index < 11; index++)
                         {
-                            Battle3C6D60Object7* actor = actor_list->unk78[index];
+                            BattleActor* actor = (BattleActor*)actor_list->actors[index];
 
-                            if (actor != 0 && side == get_actor_side((BattleActor*)actor) && !battle_actor_is_down((BattleActor*)actor) &&
+                            if (actor != 0 && side == get_actor_side((BattleActor*)actor) && !actor->is_down() &&
                                 !is_out_of_battle((const BattleObjectB84*)actor) && self->unk148[index] <= 0.0f &&
-                                func_0046F370(actor->unk290, &position, &tip))
+                                collision_hits_segment(actor->body_shape, &position, &tip))
                             {
                                 s32 nearest = find_nearest_point(&position, hits, func_004713A0(hits), 0);
                                 hit_object = actor;
@@ -1217,7 +1204,7 @@ void BattleGeneralLaser::update()
                 }
 
                 battle_apply_attack_hit(self->unk178, hit_object, &self->unk230, self->unk198, self->unk19c, &next, self->power, 0, 0);
-                show_hit_flash((Battle3B3DF0Object*)self->unkd0, &self->unk230);
+                ((BattleEffectOwner*)self->unkd0)->show_hit_flash(&self->unk230);
 
                 if (self->unk278 == 0)
                 {
@@ -1236,7 +1223,7 @@ void BattleGeneralLaser::update()
                 {
                     if (self->unkd8 == 0)
                     {
-                        show_hit_flash((Battle3B3DF0Object*)self->unkd0, &position);
+                        ((BattleEffectOwner*)self->unkd0)->show_hit_flash(&position);
                         stopped = true;
                         self->phase = 3;
                     }
@@ -1244,7 +1231,7 @@ void BattleGeneralLaser::update()
                     {
                         self->phase = 1;
                         time = 0.0f;
-                        set_model_render_mode((Battle270480Object4*)self, (u8)2);
+                        ((BattleModelObject*)self)->set_model_render_mode((u8)2);
                     }
                 }
                 else if (g_battle->ground_y <= next.y)
@@ -1255,7 +1242,7 @@ void BattleGeneralLaser::update()
                     {
                         self->unk230 = next;
                         self->unk230.y = ground;
-                        show_hit_flash((Battle3B3DF0Object*)self->unkd0, &self->unk230);
+                        ((BattleEffectOwner*)self->unkd0)->show_hit_flash(&self->unk230);
 
                         if (follows)
                         {
@@ -1304,11 +1291,11 @@ void BattleGeneralLaser::update()
     if (self->unk248 != 0)
     {
         FieldVec4A position = self->get_position();
-        s32 frames = D_1B66B4;
+        s32 frames = g_frame_ticks;
         self->unk248->func_slot5C(&position, ee_movn(frames, 1, frames <= 0));
     }
 
-    time += D_1B66B4;
+    time += g_frame_ticks;
     self->unk1a8 = time;
 }
 

@@ -4,7 +4,6 @@
 #include "types.h"
 
 struct Battle2AF0F0Object9;
-struct Battle2AF540Object3;
 struct BattlePartSet;
 class FieldVec4A;
 
@@ -59,6 +58,6 @@ void start_blended_motion(BattlePartSet* self, void* motion, bool is_looping, s3
  * @brief Release the current motion and clear both slots.
  * @param self Motions to clear.
  */
-void release_motion_set(Battle2AF540Object3* self);
+void release_motion_set(BattlePartSet* self);
 
 #endif

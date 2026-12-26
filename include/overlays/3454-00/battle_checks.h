@@ -2,6 +2,7 @@
 #define SO3_OVERLAYS_3454_00_BATTLE_CHECKS_H
 
 #include "types.h"
+#include "overlays/lib/grid_bitset.h"
 #include "overlays/lib/character_record.h"
 
 #define ABS(value) ((value) >= 0 ? (value) : -(value))
@@ -121,23 +122,17 @@ static inline float from_sixteenths(u8 value)
     return 0.0625f * value;
 }
 
-/** @brief Header of a pool's slot mask: one bit for each slot, 64 to a word. */
-struct BattleSlotMask
-{
-    u8 unk00[0x8];
-    u64* words;
-};
-
 /**
  * @brief Check whether a slot of a pool is in use.
  * @param mask Slot mask of the pool.
  * @param index Slot to check.
  * @return Whether the slot's bit is set.
  */
-static inline bool is_slot_used(const BattleSlotMask* mask, u32 index)
+static inline bool is_slot_used(const LibGridBitset* mask, u32 index)
 {
+    u32 word = index >> 6;
     u32 bit = index & 63;
-    return (mask->words[index >> 6] >> bit) & 1;
+    return (mask->bits[word] >> bit) & 1;
 }
 
 /**
@@ -178,10 +173,10 @@ static inline u8 is_less(s32 value, s32 limit)
  * @param mask Slot mask of the pool.
  * @param index Slot whose bit is cleared.
  */
-static inline void clear_slot_used(BattleSlotMask* mask, u32 index)
+static inline void clear_slot_used(LibGridBitset* mask, u32 index)
 {
     u32 bit = index & 63;
-    mask->words[index >> 6] &= ~((u64)1 << bit);
+    mask->bits[index >> 6] &= ~((u64)1 << bit);
 }
 
 /**

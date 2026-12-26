@@ -12,86 +12,81 @@
 #include "overlays/3454-00/characters/player_actions.h"
 #include "overlays/3454-00/characters/player_character.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3454-00/skills/acrobat_locus.h"
 #include "overlays/3454-00/skills/aerial_raid.h"
 #include "overlays/3454-00/skills/been_bugger.h"
 #include "overlays/3454-00/skills/burst_tackle.h"
-#include "overlays/3454-00/skills/current_knuckle.h"
-#include "overlays/3454-00/skills/flash_chariot.h"
-#include "overlays/3454-00/skills/hammer_of_might.h"
-#include "overlays/3454-00/skills/infinity_arts.h"
+#include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/skills/max_extension.h"
-#include "overlays/3454-00/skills/might_discharge.h"
 
 /**
  * @brief Let the player continue attack 6 with another attack, once its motion is over.
- * @param self Actor to work on.
  * @return Whether another attack was started.
  */
-u8 update_cliff_attack_chain(BattleCliffActor* self)
+u8 BattleCliffActor::update_cliff_attack_chain()
 {
     FieldVec4A position;
     FieldVec4A target_position;
     bool starts_action;
     u8 next_action;
 
-    if (self->action_counter2 == 0)
+    if (action_counter2 == 0)
     {
-        switch (self->action_step)
+        switch (action_step)
         {
         case 0:
-            if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)self + 0x1F0))) < 40.0f))
+            if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 40.0f))
             {
-                self->action_step++;
+                action_step++;
             }
 
             break;
         default:
-            if (check_chain_input(self, 10, 0, 2) != 0)
+            if (check_chain_input(10, 0, 2) != 0)
             {
-                self->action_counter2 = 1;
+                action_counter2 = 1;
             }
-            else if (self->action_counter3 == 0 && check_chain_input(self, 0, 0, 1) != 0)
+            else if (action_counter3 == 0 && check_chain_input(0, 0, 1) != 0)
             {
-                self->action_counter3 = 1;
+                action_counter3 = 1;
             }
 
             break;
         }
     }
 
-    if (battle_part_is_finished((BattlePartSet*)((void*)((s32)self + 0x1F0))))
+    if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
     {
         starts_action = 0;
 
-        if (self->action_counter2 != 0)
+        if (action_counter2 != 0)
         {
             starts_action = 1;
             next_action = 10;
         }
-        else if (self->action_counter3 != 0)
+        else if (action_counter3 != 0)
         {
-            position = self->position;
-            target_position = self->target->position;
+            position = this->position;
+            target_position = target->position;
 
             if (!(position.y - target_position.y < 150.0f))
             {
                 starts_action = 1;
                 next_action = 1;
-                func_002709E0(self, 0, 0);
+                func_002709E0(0, 0);
             }
         }
 
         if (starts_action)
         {
-            self->action_step = 0;
-            self->action_counter2 = 0;
-            self->action_counter3 = 0;
-            self->action = next_action;
+            action_step = 0;
+            action_counter2 = 0;
+            action_counter3 = 0;
+            action = next_action;
 
-            if (func_00277C90((Battle277C90Object4*)self, (Battle277C90Object5*)self->target, next_action & 0xFF) != 0)
+            if (func_00277C90((Battle277C90Object4*)this, (Battle277C90Object5*)target, next_action & 0xFF) != 0)
             {
-                battle_actor_turn_to_actor(self, self->target, 0.1f);
+                turn_to_actor(target, 0.1f);
                 return 1;
             }
         }
@@ -118,7 +113,7 @@ void BattleCliffActor::update_attack()
     switch (action)
     {
     case 0xC:
-        update_dash_attack_loop(this, 17.0f, 19.0f);
+        update_dash_attack_loop(17.0f, 19.0f);
         break;
     case 0xD:
         if (can_cancel != 0 && check_ability_cancel((Battle278710Object4*)this, 0))
@@ -191,7 +186,7 @@ void BattleCliffActor::update_attack()
 
         break;
     case 6:
-        if (update_cliff_attack_chain(this) == 0)
+        if (update_cliff_attack_chain() == 0)
         {
             break;
         }
@@ -202,32 +197,12 @@ void BattleCliffActor::update_attack()
     this->BattlePlayerActor::update_attack();
 }
 
-class Battle2B2050Object;
-struct Battle2BF720Object2;
-struct Battle2DEF80Object;
-class BattleActor;
 class BattleEffect;
-struct BattleIndexedData;
 
 struct BattlePartSet;
 class BattlePlayerActor;
 
-class Battle2DF130Object2;
 struct Battle2DF130Object4;
-struct Battle2DF310Object;
-struct Battle2DF310Object7;
-struct Battle2DF5C0Object2;
-struct Battle2DF5C0Object3;
-class Battle2DF7D0Object2;
-class Battle2DF7D0Object4;
-struct Battle2DF7D0Object5;
-struct Battle2E0040Object2;
-class Battle2E0040Object5;
-class Battle2E0520Object5;
-class Battle2E0CF0Object5;
-class Battle2E18D0Object4;
-class Battle2E1EB0Object5;
-struct Battle3AB000Object2;
 
 extern u8 D_161070[];
 extern float D_3DD668[];
@@ -237,8 +212,6 @@ extern float D_3DD680[];
 extern u8 D_3E0D98[];
 extern u8 D_3E0DA0[];
 
-float func_004CCBE0(void* object0, void* object1);
-
 /** @brief Run the battle skill in use, unless it was canceled into another one. */
 void BattleCliffActor::update_ability()
 {
@@ -247,34 +220,34 @@ void BattleCliffActor::update_ability()
         switch (ability)
         {
         case 0x34:
-            update_cliff_might_discharge((Battle2DE3D0Object3*)this);
+            update_cliff_might_discharge();
             return;
         case 0x35:
-            update_cliff_hammer_of_might((Battle2E0040Object5*)this);
+            update_cliff_hammer_of_might();
             return;
         case 0x36:
-            update_cliff_burst_tackle((Battle2DF7D0Object4*)this);
+            update_cliff_burst_tackle();
             return;
         case 0x37:
-            update_cliff_current_knuckle((Battle2DCCA0Object3*)this);
+            update_cliff_current_knuckle();
             return;
         case 0x38:
-            update_cliff_aerial_raid((Battle2DB2C0Object5*)this);
+            update_cliff_aerial_raid();
             return;
         case 0x39:
-            update_cliff_flash_chariot((Battle2E0520Object5*)this);
+            update_cliff_flash_chariot();
             return;
         case 0x3A:
-            update_cliff_been_bugger((Battle2E0CF0Object5*)this);
+            update_cliff_been_bugger();
             return;
         case 0x3B:
-            update_cliff_acrobat_locus((Battle2DC080Object3*)this);
+            update_cliff_acrobat_locus();
             return;
         case 60:
-            update_cliff_infinity_arts((Battle2E1EB0Object5*)this);
+            update_cliff_infinity_arts();
             return;
         case 0x3D:
-            update_cliff_max_extension((Battle2E18D0Object4*)this);
+            update_cliff_max_extension();
             break;
         }
     }
@@ -282,51 +255,36 @@ void BattleCliffActor::update_ability()
 
 /**
  * @brief Clean up after a battle skill that was interrupted, then do what every player character does on a state change.
- * @param self Actor to work on.
  * @param new_state State that begins.
  * @param old_state State that ends.
  */
-void change_cliff_state(BattleCliffActor* self, u8 new_state, s32 old_state)
+void BattleCliffActor::change_cliff_state(u8 new_state, s32 old_state)
 {
-    if (self->ability_active != 0)
+    if (ability_active != 0)
     {
         u32 state = new_state & 0xFF;
 
-        if (state - 6 > 1 && state != 0x10)
+        if ((state == 6 || state == 7 || state == 0x10) || (cancel_buttons != 0 && state == 0xFF))
         {
-            if (self->cancel_buttons != 0 && state == 0xFF)
-            {
-                goto block_6;
-            }
-        }
-        else
-        {
-        block_6:
-            u8 ability = self->ability;
+            u8 ability = this->ability;
 
             switch (ability)
             {
             case 0x34:
-                stop_cliff_might_discharge(self);
+                stop_cliff_might_discharge();
                 break;
             case 0x35:
-                stop_cliff_hammer_of_might(self);
+                stop_cliff_hammer_of_might();
                 break;
             case 0x36:
-                self->ability_active = 0;
-                void* old_sequencer = (void*)(s32)self->sequencer;
+                ability_active = 0;
+                release_sequencer(3);
 
-                if (old_sequencer != 0)
-                {
-                    schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-                    self->sequencer = 0;
-                }
-
-                BattleEffect* effect = self->skill_effect.object;
+                BattleEffect* effect = skill_effect.object;
 
                 if (effect != 0)
                 {
-                    bool is_loaded = self->skill_effect.is_registered();
+                    bool is_loaded = skill_effect.is_registered();
 
                     if (is_loaded != 0)
                     {
@@ -334,47 +292,41 @@ void change_cliff_state(BattleCliffActor* self, u8 new_state, s32 old_state)
                         battle_set_part_frame(&effect->part_set, 27.0f);
                     }
 
-                    self->skill_effect.object = 0;
+                    skill_effect.object = 0;
                 }
 
                 break;
             case 0x37:
-                stop_cliff_current_knuckle(self);
+                stop_cliff_current_knuckle();
                 break;
             case 0x38:
-                stop_cliff_aerial_raid(self);
+                stop_cliff_aerial_raid();
                 break;
             case 0x39:
-                stop_cliff_flash_chariot(self);
+                stop_cliff_flash_chariot();
                 break;
             case 0x3A:
-                stop_cliff_been_bugger(self);
+                stop_cliff_been_bugger();
                 break;
             case 0x3B:
-                stop_cliff_acrobat_locus(self);
+                stop_cliff_acrobat_locus();
                 break;
             case 60:
-                stop_cliff_infinity_arts(self);
+                stop_cliff_infinity_arts();
                 break;
             case 0x3D:
-                stop_cliff_max_extension(self);
+                stop_cliff_max_extension();
                 break;
             default:
-                self->ability_active = 0;
-                void* running_sequencer = (void*)(s32)self->sequencer;
-
-                if (running_sequencer != 0)
-                {
-                    schedule_sequencer_release(g_battle->app->sequencers, running_sequencer, 3);
-                    self->sequencer = 0;
-                }
+                ability_active = 0;
+                release_sequencer(3);
 
                 break;
             }
         }
     }
 
-    update_player_on_state_change((Battle276C80Actor*)self, new_state, old_state);
+    update_player_on_state_change((Battle276C80Actor*)this, new_state, old_state);
 }
 
 /**

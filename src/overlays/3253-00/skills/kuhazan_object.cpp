@@ -13,17 +13,16 @@
 
 /**
  * @brief Let the blade of air fade and stop it from hitting, the first time it is asked to fade.
- * @param self Effect to work on.
  */
-void fade_out_kuhazan(BattleKuhazanEffect* self)
+void BattleKuhazanEffect::fade_out_kuhazan()
 {
-    if (self->fade_timer == 0.0f && self->state == 0)
+    if (fade_timer == 0.0f && state == 0)
     {
-        self->timer = 20.0f;
-        self->unk36d = 1;
+        timer = 20.0f;
+        second_step = 1;
     }
 
-    self->fade_timer += g_frame_ticks;
+    fade_timer += g_frame_ticks;
 }
 
 /** Part of the blade's model that shows its trail. */
@@ -62,19 +61,19 @@ static inline void stop_kuhazan_blade(BattleKuhazanEffect* self)
         tube->is_hidden = 1;
     }
 
-    stop_effect_emitters(&self->unk290);
+    stop_effect_emitters(&self->pool);
 }
 
 /** @brief Update the blade of air: move it, test it for hits and let it fade. */
 void BattleKuhazanEffect::update()
 {
-    if (has_missing_bits(g_battle->status->pause_flags, unk2a4) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
     BattleModelEffect::update();
-    update_effect_shape_lines((BattleEffectOwner*)&unk290);
+    ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
     float time = timer;
 
     switch (state)
@@ -101,7 +100,7 @@ void BattleKuhazanEffect::update()
             has_faded = 1;
         }
 
-        if (has_faded && has_live_particles((Battle3B5CC0Object7*)&unk290) == 0)
+        if (has_faded && ((BattleEffectOwner*)(&pool))->has_live_particles() == 0)
         {
             state = 4;
         }
@@ -134,7 +133,7 @@ void BattleKuhazanEffect::update()
         const void* point = &position;
         const void* flight = &direction;
         vu0_move_along_xyz_scale_first(&new_position, point, flight, 50.0f * g_frame_ticks);
-        battle_sample_ground_height(g_battle->app->stage_holder->stage, &new_position, (Battle265660Object3*)&new_position.y);
+        g_battle->app->stage_holder->stage->sample_ground_height(&new_position, (Battle265660Object3*)&new_position.y);
         position = new_position;
         break;
     }
@@ -182,7 +181,7 @@ void BattleKuhazanEffect::update()
         void* hit_actor;
         s32 hit_kind;
 
-        if (unk36d == 0)
+        if (second_step == 0)
         {
             Battle2B8E30Object8 hit_test;
             u8 one = 1;
@@ -194,7 +193,7 @@ void BattleKuhazanEffect::update()
             hit_test.unk08 = (s32)&hit_actor;
             hit_test.unk0d = 0;
             hit_test.unk0e = 0;
-            hit_kind = find_effect_hit((Battle3B5210Object*)&unk290, &hit_test);
+            hit_kind = find_effect_hit((Battle3B5210Object*)&pool, &hit_test);
         }
         else
         {
@@ -203,10 +202,10 @@ void BattleKuhazanEffect::update()
 
         if (hit_kind == 0)
         {
-            check_attacker(unk338, 276, D_3E4770);
+            check_attacker(attacker, 276, D_3E4770);
             check_attack_number(attack_kind, 277, D_3E4770);
             check_attack_number(attack_index, 278, D_3E4770);
-            battle_apply_attack_hit(unk338, hit_actor, &hit_point, attack_kind, attack_index, &new_position, 0x100, 0, 0);
+            battle_apply_attack_hit(attacker, hit_actor, &hit_point, attack_kind, attack_index, &new_position, 0x100, 0, 0);
             stop_kuhazan_blade(this);
             time = 0.0f;
             state = 2;
@@ -217,7 +216,7 @@ void BattleKuhazanEffect::update()
         }
         else if (!(time < unk2a0))
         {
-            if (unk298 == 0)
+            if (end_mode == 0)
             {
                 stop_kuhazan_blade(this);
                 time = 0.0f;
@@ -245,41 +244,40 @@ void BattleKuhazanEffect::update()
 
 /**
  * @brief Load the blade of air, work out how far it can fly, and keep the colors of its parts for the fade.
- * @param self Effect to work on.
  * @param model_data Model file.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero to free the shape file with the effect.
  * @return Whether loading worked.
  */
-s32 load_kuhazan_effect(BattleKuhazanEffect* self, void* model_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleKuhazanEffect::load_kuhazan_effect(void* model_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(load_model_effect((Battle3B3C00Object2*)self, model_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(load_model_effect((Battle3B3C00Object2*)this, model_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
 
-    FieldVec4A start = self->position;
+    FieldVec4A start = position;
     start.y -= 25.0f;
-    float distance = cast_battle_ray(&start, &self->direction, &self->hit_point, 0, 0, 1, 1300.0f, 100.0f);
+    float distance = cast_battle_ray(&start, &direction, &hit_point, 0, 0, 1, 1300.0f, 100.0f);
 
     if (!(distance < 0.0f))
     {
-        self->unk2a0 = 0.02f * distance;
-        self->unk298 = 0;
+        unk2a0 = 0.02f * distance;
+        end_mode = 0;
     }
     else
     {
-        self->unk2a0 = 26.0f;
-        self->unk298 = 1;
+        unk2a0 = 26.0f;
+        end_mode = 1;
     }
 
     for (s32 i = 0; i < 3; i++)
     {
-        KuhazanModelPart* part = ((KuhazanModelPart**)self->emitters)[i];
+        KuhazanModelPart* part = ((KuhazanModelPart**)emitters)[i];
 
         if (part != 0)
         {
-            *(FieldVec4A*)&self->part_colors[i] = part->color;
+            *(FieldVec4A*)&part_colors[i] = part->color;
         }
     }
 

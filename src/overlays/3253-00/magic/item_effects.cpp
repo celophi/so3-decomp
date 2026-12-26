@@ -1,4 +1,3 @@
-#include "overlays/3253-00/magic/item_effects.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_body_parts.h"
@@ -28,17 +27,12 @@ void func_004D9980(LibScreenText* text, u16 x, u16 y);
 struct BattleIndexedDataBlock;
 
 struct CachedDescriptorF2520;
-struct Battle3779E0Object
-{
-    s32 unk00;
-};
 
 /**
  * @brief Try out the item effects with the second pad. While a button is held, the digits of a message number can be changed; otherwise
  * three other buttons play the message.
- * @param self Item effect player.
  */
-void func_0036AEB0(BattleMagicScript* self)
+void BattleItemEffectPlayer::func_0036AEB0()
 {
     BattlePads* pads = g_battle->pads;
 
@@ -50,17 +44,17 @@ void func_0036AEB0(BattleMagicScript* self)
 
         if (pads->pads[1].pressed & pads->pads[1].button_mask & 0x10)
         {
-            show_item_result(self, D_1B64A8, first, first, 1, 1);
+            show_item_result(D_1B64A8, first, first, 1, 1);
         }
         else if (pads->pads[1].pressed & pads->pads[1].button_mask & 0x20)
         {
-            show_item_result(self, 1001, first, first, 1, 1);
+            show_item_result(1001, first, first, 1, 1);
         }
         else if (pads->pads[1].pressed & pads->pads[1].button_mask & 0x40)
         {
             if (second != 0)
             {
-                show_item_result(self, D_1B64A8, second, first, 1, 1);
+                show_item_result(D_1B64A8, second, first, 1, 1);
             }
         }
     }
@@ -122,10 +116,9 @@ void func_0036AEB0(BattleMagicScript* self)
 
 /**
  * @brief Make the index of the file with the item effects.
- * @param self Item effect player.
  * @param file File to index.
  */
-void set_item_effect_data(Battle3779E0Object* self, void* file)
+void BattleItemEffectPlayer::set_item_effect_data(void* file)
 {
     void* index = operator new(8, 492, D_3E81F0);
 
@@ -134,5 +127,5 @@ void set_item_effect_data(Battle3779E0Object* self, void* file)
         set_indexed_data((CachedDescriptorF2520*)index, (BattleIndexedDataBlock*)file);
     }
 
-    self->unk00 = (s32)index;
+    data = (BattleIndexedData*)((s32)index);
 }

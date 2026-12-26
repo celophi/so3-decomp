@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_stage.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
 struct Battle268B60Object5
@@ -76,53 +76,53 @@ void BattleNoiseFilter::update()
         {
             if (self->unk56b == 0 || self->unk568 != 0)
             {
-                func_00110520(D_1B65F8, self->unk560, (s32)(50.0f * self->unk564), 0, 0);
+                resident_sound_set_voice_volume(g_sound, self->unk560, (s32)(50.0f * self->unk564), 0, 0);
                 self->unk56b = 1;
                 self->unk568 = 0;
             }
         }
         else if (self->unk56b != 0)
         {
-            func_00110520(D_1B65F8, self->unk560, 0, 2, 0);
+            resident_sound_set_voice_volume(g_sound, self->unk560, 0, 2, 0);
             self->unk56b = 0;
         }
     }
 
-    self->unk4bc += 0.06f * D_1B6690;
+    self->unk4bc += 0.06f * g_frame_seconds;
 
     while (self->unk4bc > 1.0f)
     {
         self->unk4bc -= 1.0f;
     }
 
-    self->unk4b8 -= 0.06f * D_1B6690;
+    self->unk4b8 -= 0.06f * g_frame_seconds;
 
     while (self->unk4b8 <= 0.0f)
     {
         self->unk4b8 += 1.0f;
     }
 
-    self->unk4c8 = func_0010CAA0(0x80);
-    self->unk4cc = func_0010CAA0(0x80) & ~3;
+    self->unk4c8 = resident_random_below(0x80);
+    self->unk4cc = resident_random_below(0x80) & ~3;
 
     Battle268B60Object5* entry = self->unk4d4;
 
     for (s32 i = 0; i < 7; i++, entry++)
     {
-        entry->unk00 += entry->unk08 * D_1B6690;
-        entry->unk10 -= D_1B6688;
-        entry->unk0c = func_0010CAA0(110) + 50;
+        entry->unk00 += entry->unk08 * g_frame_seconds;
+        entry->unk10 -= g_frame_ticks;
+        entry->unk0c = resident_random_below(110) + 50;
 
         if (entry->unk10 < 0.0f)
         {
-            s32 offset = func_0010CAA0(2) ? self->unk49c / 2 : 0;
-            float position = self->unk49c / 4 + (self->unk49c / 6) * cosf_guess(2.0f * (3.1415927f * func_0010C8E0()));
+            s32 offset = resident_random_below(2) ? self->unk49c / 2 : 0;
+            float position = self->unk49c / 4 + (self->unk49c / 6) * cosf_guess(2.0f * (3.1415927f * resident_random_fraction()));
             entry->unk00 = position + offset;
-            entry->unk04 = (func_0010CAA0(2) + 1);
+            entry->unk04 = (resident_random_below(2) + 1);
 
             float sign;
 
-            if (func_0010CAA0(2))
+            if (resident_random_below(2))
             {
                 sign = 1.0f;
             }
@@ -131,9 +131,9 @@ void BattleNoiseFilter::update()
                 sign = -1.0f;
             }
 
-            float speed = 25.0f * func_0010C8E0();
+            float speed = 25.0f * resident_random_fraction();
             entry->unk08 = speed * sign;
-            entry->unk10 = (func_0010CAA0(0x41) + 0xF);
+            entry->unk10 = (resident_random_below(0x41) + 0xF);
         }
     }
 }
@@ -157,16 +157,13 @@ void submit_noise_filter(u8* self)
  */
 void complete_noise_filter(void* self)
 {
-    func_4D00B0(self);
+    lib_finish_packet((LibTransformOwner*)self);
 }
 
-class BattleActor;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
 
 struct BattleIndexedDataBlock;
 
-struct Battle243E90Object3;
 struct Battle269A30Owner;
 struct Battle269A30Packet;
 struct Battle269CD0Object2;
@@ -177,19 +174,10 @@ struct CachedDescriptorF2520;
 extern u8 D_15F1D0[];
 extern u8 D_15F244[];
 extern u8 D_15F254[];
-extern Battle269CD0Object2* D_1B663C;
-
-u32 func_0010CAA0(s32 value0);
-
-s32 func_0010CF80();
 
 s32 func_004A6D20(void* object0, void* object1, s32 value2, void* object3);
 
-s32 func_004A6EA0(void* object0, void* object1, s32 value2, u8 value3);
-
 s32 func_004A7100(void* object0, void* object1, u32 value2, s32 value3, s32 value4, u16 value5, void* object6);
-
-void func_004D9130(void* object0);
 
 /**
  * @brief Put the noise filter in the queue of drawing transfers.
@@ -793,7 +781,7 @@ void acquire_noise_textures(Battle269CD0Owner* self)
 {
     Battle269CD0Entry* entry = self->unk420;
 
-    D_1B663C->unk28f0 = 1;
+    ((Battle269CD0Object2*)g_texture_cache)->unk28f0 = 1;
 
     for (s32 i = 0; i < 2; i++, entry++)
     {
@@ -805,14 +793,14 @@ void acquire_noise_textures(Battle269CD0Owner* self)
         Battle269CD0Object3* image = entry->unk28;
         Battle269CD0Object4* block = (Battle269CD0Object4*)((s32)image + image->unk0c);
 
-        if (func_004A6D20(D_1B663C, image, 0, 0) != 0)
+        if (func_004A6D20((Battle269CD0Object2*)g_texture_cache, image, 0, 0) != 0)
         {
-            s32 address = func_004A7100(D_1B663C, block, image->unk04, image->unk08, 0, image->unk00, 0);
+            s32 address = func_004A7100((Battle269CD0Object2*)g_texture_cache, block, image->unk04, image->unk08, 0, image->unk00, 0);
 
             if (address == 1)
             {
-                func_004D9130(D_1B663C);
-                address = func_004A7100(D_1B663C, block, image->unk04, image->unk08, 0, image->unk00, 0);
+                g_texture_cache->release_unstamped();
+                address = func_004A7100((Battle269CD0Object2*)g_texture_cache, block, image->unk04, image->unk08, 0, image->unk00, 0);
 
                 if (address == 1)
                 {
@@ -827,7 +815,7 @@ void acquire_noise_textures(Battle269CD0Owner* self)
         if (image->unk02 != 0)
         {
             Battle269CD0Object6* palette = (Battle269CD0Object6*)((s32)image + image->unk14);
-            s32 address = func_004A6EA0(D_1B663C, image, 0, 0);
+            s32 address = g_texture_cache->acquire_clut((const LibImageHeader*)image, 0, 0);
 
             if (address != 0)
             {
@@ -836,17 +824,17 @@ void acquire_noise_textures(Battle269CD0Owner* self)
             }
         }
 
-        u64 texture_register = D_1B663C->unk1010[D_1B663C->unk2670].unk00;
+        u64 texture_register = ((Battle269CD0Object2*)g_texture_cache)->unk1010[((Battle269CD0Object2*)g_texture_cache)->unk2670].unk00;
         u64 flags = texture_register | 4ULL << 32;
 
         switch ((s32)((texture_register >> 20) & 0x3F))
         {
         case 0x14:
-            flags |= D_1B663C->unk2220[D_1B663C->unk2870].unk00 | 0x2000000000000000ULL;
+            flags |= ((Battle269CD0Object2*)g_texture_cache)->unk2220[((Battle269CD0Object2*)g_texture_cache)->unk2870].unk00 | 0x2000000000000000ULL;
             self->unk488[i] = flags;
             break;
         case 0x13:
-            flags |= D_1B663C->unk2220[D_1B663C->unk2870].unk00 | 0x4000000000000000ULL;
+            flags |= ((Battle269CD0Object2*)g_texture_cache)->unk2220[((Battle269CD0Object2*)g_texture_cache)->unk2870].unk00 | 0x4000000000000000ULL;
             self->unk488[i] = flags;
             break;
         default:
@@ -855,7 +843,7 @@ void acquire_noise_textures(Battle269CD0Owner* self)
         }
     }
 
-    func_004A7030(D_1B663C);
+    g_texture_cache->clear_stamps();
 }
 
 struct Battle269F70Object5
@@ -948,8 +936,6 @@ struct Battle269F70Object2
     s16 unk3c6e;
 };
 
-void* func_00100AC0(s32 value0, s32 value1);
-
 /**
  * @brief Build a packet tag for an address.
  * @param address Address.
@@ -979,7 +965,7 @@ s32 set_up_noise_filter(Battle269F70Object4* self, Battle269F70Object2* display,
     self->unk420[0].unk04 = -1;
     self->unk480[1] = 0;
     self->unk420[1].unk04 = -1;
-    void* archive = func_00100AC0(8, 0);
+    void* archive = operator new(8, 0);
 
     if (archive != 0)
     {
@@ -999,7 +985,7 @@ s32 set_up_noise_filter(Battle269F70Object4* self, Battle269F70Object2* display,
     self->unk420[1].unk04 = 0;
     self->unk420[1].unk20 = 0;
     self->unk420[1].unk00 = 0;
-    func_00100B40(archive);
+    operator delete(archive);
 
     for (s32 i = 1; i <= 4; i++)
     {
@@ -1042,7 +1028,7 @@ s32 set_up_noise_filter(Battle269F70Object4* self, Battle269F70Object2* display,
     Battle269F70Object2* screen = self->unk498;
     self->unk4a8 = buffer_width << 14 | (u32)((screen->unk160 & 0x1FF) << 5) | ((u64)screen->unk163 & 0x3F) << 20 | width_log << 26 | height_log << 30;
     self->unk4b0 = ((s64)width - 1) << 14 | 0xA | ((s64)height - 1) << 34;
-    s32 handle = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, self, (s32)0, (s32)2);
+    s32 handle = g_battle->app->effects->add(self, (s32)0, (s32)2);
 
     if (handle < 0)
     {
@@ -1054,23 +1040,23 @@ s32 set_up_noise_filter(Battle269F70Object4* self, Battle269F70Object2* display,
     self->unkb0 = make_address_tag(self->unk11c + 0x40);
     self->unkc0 = make_address_tag(self->unk114 + 0x40);
     self->unkd0 = 0x70000000;
-    func_00121FE0(0);
+    FlushCache(0);
 
     Battle269F70Object5* entry = self->unk4d4;
 
     for (s32 i = 0; i < 7; i++, entry++)
     {
-        s32 offset = func_0010CAA0(2) != 0 ? self->unk49c / 2 : 0;
-        float position = self->unk49c / 4 + self->unk49c / 6 * cosf_guess(2.0f * (3.1415927f * func_0010C8E0()));
+        s32 offset = resident_random_below(2) != 0 ? self->unk49c / 2 : 0;
+        float position = self->unk49c / 4 + self->unk49c / 6 * cosf_guess(2.0f * (3.1415927f * resident_random_fraction()));
         entry->unk00 = position + offset;
-        entry->unk04 = func_0010CAA0(2) + 1;
-        float direction = func_0010CAA0(2) != 0 ? 1.0f : -1.0f;
-        float speed = 25.0f * func_0010C8E0();
+        entry->unk04 = resident_random_below(2) + 1;
+        float direction = resident_random_below(2) != 0 ? 1.0f : -1.0f;
+        float speed = 25.0f * resident_random_fraction();
         entry->unk08 = speed * direction;
-        entry->unk10 = func_0010CAA0(0x41) + 15;
+        entry->unk10 = resident_random_below(0x41) + 15;
     }
 
-    self->unk560 = func_00112400(D_1B65F8, 0x19, 0, 0, 0, 0x40, -0x1770);
+    self->unk560 = resident_sound_play(g_sound, 0x19, 0, 0, 0, 0x40, -0x1770);
     self->unk56b = 0;
     self->unk564 = 1.0f;
     self->unk569 = 0x40;

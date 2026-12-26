@@ -7,7 +7,6 @@
 #include "overlays/3253-00/interface/camera_motion.h"
 
 class LibTransform;
-struct ResidentSoundEmitter;
 
 class BattleEnemyActor;
 
@@ -54,16 +53,16 @@ void start_riving_armor_impact(Battle35F3B0Object2* self)
     self->unk2f94 = node->transform.m[1][3];
     self->unk2f98 = node->transform.m[2][3];
     self->unk2f9c = 1.0f;
-    battle_enemy_create_attack(self, (Battle27BF90Object6*)D_3E5150, 4, (Battle27BF90Object7*)&self->unk2f90, (Battle27BF90Object8*)&self->rotation,
+    self->enemy_create_attack((Battle27BF90Object6*)D_3E5150, 4, (Battle27BF90Object7*)&self->unk2f90, (Battle27BF90Object8*)&self->rotation,
                                (s32)self->model, 0, 60.0f);
-    resident_sound_play_at(g_sound, 0x1CE, (ResidentSoundEmitter*)node, 0, 0, 0x7F, -0x3E8);
-    resident_sound_play_at(g_sound, 0x1D2, (ResidentSoundEmitter*)node, 0, 0, 0x7F, 0);
+    resident_sound_play_at(g_sound, 0x1CE, node, 0, 0, 0x7F, -0x3E8);
+    resident_sound_play_at(g_sound, 0x1D2, node, 0, 0, 0x7F, 0);
     amplitude.unk0c = 1.0f;
     amplitude.unk08 = 0;
     amplitude.unk00 = 20.0f;
     amplitude.unk04 = 20.0f;
-    start_battle_camera_shake_at(g_battle->app->camera, &amplitude, (Battle249560Object*)node, 30.0f, 0.0f);
-    func_003B7F70((Battle3BCBE0Object2*)g_battle->app->unkf0, (Battle3BCBE0Object3*)&self->unk2f90, 0, 150.0f);
+    start_battle_camera_shake_at(g_battle->app->camera, &amplitude, node, 30.0f, 0.0f);
+    func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&self->unk2f90, 0, 150.0f);
 }
 
 /** @brief Run skill 1: hit the ground when the third hit window opens. */

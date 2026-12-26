@@ -959,7 +959,7 @@ void LibContainer::update_and_draw(bool first, bool second, bool third)
  * @param z Third coordinate.
  * @return One on success, or zero if storage cannot be allocated.
  */
-s32 lib_container_init(LibContainer* object, s32 code, float x, float y, s32 first, float z, s32 second)
+s32 lib_container_init(LibContainer* object, float x, float y, s32 code, s32 first, float z, s32 second)
 {
     if (!lib_allocate_drawing_storage(&object->setup_storage, 12))
     {

@@ -38,6 +38,9 @@ public:
 
     virtual void update_skill_1();
 
+    /** @brief Start the three effects of attack 0 at their joints, each with its sound. */
+    void func_0033D090();
+
     s32 variant;
     BattleObjectRef<BattleEffect> effects[3];
     BattleObjectRef<BattleGeneralAttack> attack;
@@ -70,12 +73,6 @@ void create_follow_up_attack(Battle349F70Object3* self, Battle349F70Object4* pos
  * TODO: My guess is that the point is the claw of the machine.
  */
 void func_0033C720(void* machine, void* position, float radius);
-
-/**
- * @brief Start the three effects of attack 0 at their joints, each with its sound.
- * @param self Enemy that acts.
- */
-void func_0033D090(BattleMachine07Actor* self);
 
 /**
  * @brief Launch one homing missile from a launcher of the machine.

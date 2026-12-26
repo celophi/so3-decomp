@@ -25,15 +25,24 @@ public:
 
     virtual u8 load(void* value0, s32 value1, s32 value2, s32 value3);
 
+    /**
+     * @brief Load the effect, scale it to the size of its target and make the object that draws its waves of light.
+     * @param model_data Model file.
+     * @param animation_data Animation file.
+     * @param shape_data Hit shape file, or zero.
+     * @param owns_shape_data Whether the effect frees the hit shape.
+     * @return One if the effect was loaded, zero otherwise.
+     */
+    s32 load_angel_feather(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
+
+    /**
+     * @brief Start one more wave of light around the target, as wide as the target.
+     * TODO: My guess is that the two vectors of a ring are its speed and its acceleration.
+     */
+    void start_angel_feather_wave();
+
     void* waves;
     u8 unk464[0xC];
 };
-
-/**
- * @brief Start one more wave of light around the target, as wide as the target.
- * @param self Effect to work on.
- * TODO: My guess is that the two vectors of a ring are its speed and its acceleration.
- */
-void start_angel_feather_wave(BattleAngelFeatherEffect* self);
 
 #endif

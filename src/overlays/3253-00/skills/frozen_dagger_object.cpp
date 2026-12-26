@@ -2,6 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -10,10 +11,9 @@
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/ring_object.h"
 #include "overlays/3253-00/effects/sphere_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
 
-class Battle2B8E30Object5;
 class BattleActor;
 
 struct BattlePartSet;
@@ -22,13 +22,7 @@ struct Battle2B8B90Object2;
 class Battle2B8B90Object3;
 class Battle2B8E30Object12;
 class Battle2B8E30Object6;
-struct Battle3977D0Object;
-struct Battle39B040Object2;
-struct Battle3AE190Object;
-struct Battle3AE210Object;
 struct Battle3B5210Object;
-struct Battle3B5AC0Object2;
-
 extern u8 D_15B380[];
 
 struct Battle2B8B90Object
@@ -208,21 +202,20 @@ void* func_002BFCD0(Battle2B8D30Object* self)
 
 /**
  * @brief Cancel the dagger. One that is already flying fades away, one that still waits bursts.
- * @param self Dagger.
  */
-void fade_out_frozen_dagger(BattleFrozenDagger* self)
+void BattleFrozenDagger::fade_out_frozen_dagger()
 {
-    if (self->fade_timer == 0.0f)
+    if (fade_timer == 0.0f)
     {
-        self->is_canceled = 1;
+        is_canceled = 1;
 
-        if (self->state >= 2)
+        if (state >= 2)
         {
-            self->state = 4;
+            state = 4;
         }
     }
 
-    self->fade_timer += g_frame_ticks;
+    fade_timer += g_frame_ticks;
 }
 
 struct Battle2B8E30Object7
@@ -259,7 +252,7 @@ struct Battle2B8E30Object7
     FieldVec4A unk470;
     Battle2B8E30Object12* unk480;
     Battle2B8E30Object6* unk484;
-    Battle2B8E30Object5* unk488;
+    LibLight* unk488;
     float unk48c;
     float unk490;
     float unk494;
@@ -317,35 +310,6 @@ class Battle2B8E30Object12
         virtual void func_slot58();
 
         virtual void func_slot5C(void* value0, s32 value1);
-};
-
-class Battle2B8E30Object5
-{
-    public:
-        virtual void func_slot08();
-
-        virtual void func_slot0C();
-
-        virtual void func_slot10();
-
-        virtual void func_slot14();
-
-        virtual void func_slot18();
-
-        virtual void func_slot1C();
-
-        virtual void func_slot20(void* value0);
-
-        u8 unk04[0x228];
-        float unk22c;
-};
-
-struct Battle2B8E30Object3
-{
-    FieldVec4A unk00;
-    u8 unk10[32];
-    float unk30;
-    float unk34;
 };
 
 struct Battle2B8E30Object8
@@ -426,8 +390,8 @@ void BattleFrozenDagger::update()
         return;
     }
 
-    func_003AD2A0((Battle3B2750Object11*)self);
-    update_effect_shape_lines((BattleEffectOwner*)&self->unk290);
+    ((BattleEffect*)self)->BattleEffect::update();
+    ((BattleEffectOwner*)(&self->unk290))->update_effect_shape_lines();
     u8 state;
     bool blink = ((s32)self->unk368 & 1) != 0;
     state = self->unk36c;
@@ -472,7 +436,7 @@ void BattleFrozenDagger::update()
     {
         const FieldVec4A* source = &self->unk40;
         FieldVec4A color = *source;
-        float alpha = color.w - 0.1f * D_1B66B4;
+        float alpha = color.w - 0.1f * g_frame_ticks;
         alpha = ee_max(alpha, 0.0f);
         vu0_store_ones_xyz(&color);
         color.w = alpha;
@@ -481,7 +445,7 @@ void BattleFrozenDagger::update()
 
         if (!(alpha <= 0.0f))
         {
-            vu0_move_along_xyz(&place, &self->unk60, &self->unk2b0, self->unk490 * D_1B66B4);
+            vu0_move_along_xyz(&place, &self->unk60, &self->unk2b0, self->unk490 * g_frame_ticks);
         }
         else
         {
@@ -496,10 +460,10 @@ void BattleFrozenDagger::update()
     case 0:
         if (self->unk488 != 0)
         {
-            float level = self->unk488->unk22c;
-            level += 0.026666667f * D_1B66B4;
+            float level = self->unk488->color.w;
+            level += 0.026666667f * g_frame_ticks;
             level = ee_min(level, 0.8f);
-            self->unk488->unk22c = level;
+            self->unk488->color.w = level;
         }
 
         if (self->unk49f == 0)
@@ -557,7 +521,7 @@ void BattleFrozenDagger::update()
 
                 if (effect != 0)
                 {
-                    set_shared_texture((Battle39B040Object2*)effect, 0x12, -1);
+                    set_shared_texture((BattleBufferedModel*)effect, 0x12, -1);
                     FieldVec4A direction = self->unk2b0;
                     FieldVec4A place;
                     vu0_begin_move_along_xyz(&self->unk60, &direction, 60.0f);
@@ -565,38 +529,30 @@ void BattleFrozenDagger::update()
                     vu0_end_move_against_xz(&place);
                     effect->set_translation_vector((LibVector4*)&place);
                     set_skill_ring_shape((RingShape*)effect, 0x80FF8060, 0x80FF8060, 40.0f, 10.0f, 0.0f);
-                    effect->unk298 = 0;
-                    *(float*)&effect->unk29c = 0.0f;
+                    effect->end_mode = 0;
+                    *(float*)&effect->end_limit = 0.0f;
                     FieldVec4A size;
                     FieldVec4A growth;
                     clear_vector((LibVector4*)&size);
                     clear_vector((LibVector4*)&growth);
                     size.x = size.y = 200.0f;
                     growth.x = growth.y = 50.0f;
-                    RingEdgeMotion* outer = (RingEdgeMotion*)&effect->outer_velocity;
-                    outer->velocity = size;
-                    vu0_scale_xyz(&outer->acceleration, &growth, 0.5f);
-                    outer->alpha_speed = -500.0f;
-                    outer->alpha_acceleration = -300.0f;
-                    outer->alpha_acceleration *= 0.5f;
+                    BattleWaveMotion* outer = &effect->outer;
+                    outer->set(size, growth, -500.0f, -300.0f);
                     bool registered;
-                    RingEdgeMotion* inner = (RingEdgeMotion*)&effect->inner_velocity;
-                    inner->velocity = size;
-                    vu0_scale_xyz(&inner->acceleration, &growth, 0.5f);
-                    inner->alpha_speed = -500.0f;
-                    inner->alpha_acceleration = -300.0f;
-                    inner->alpha_acceleration *= 0.5f;
+                    BattleWaveMotion* inner = &effect->inner;
+                    inner->set(size, growth, -500.0f, -300.0f);
                     registered = false;
 
-                    if (effect->owner_slot08() != 0)
+                    if (effect->owner_slot08())
                     {
-                        s32 index = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, effect, 0, 2);
+                        s32 index = g_battle->app->effects->add(effect, 0, 2);
 
                         if (index >= 0)
                         {
                             registered = true;
-                            effect->unk290 = 2;
-                            effect->unk294 = index;
+                            effect->pool = 2;
+                            effect->slot = index;
                         }
                     }
 
@@ -639,13 +595,13 @@ void BattleFrozenDagger::update()
 
         if (self->unk49d != 0)
         {
-            turn_direction_by_yaw_pitch(&place, &self->unk470, (Battle3AE190Object*)&direction, 0.05235988f * D_1B66B4, 0.08726646f * D_1B66B4);
+            turn_direction_by_yaw_pitch(&place, &self->unk470, (FieldVec4A*)&direction, 0.05235988f * g_frame_ticks, 0.08726646f * g_frame_ticks);
             FieldVec4A angles;
             clear_vector((LibVector4*)&angles);
             func_004E9850(&angles, &direction, 0.0f);
-            func_004E8EE0(self->unk90, &angles);
+            lib_quaternion_from_euler((FieldVec4B*)self->unk90, (const float*)&angles);
             self->unk2b0 = direction;
-            u32 steps = (u32)D_1B66B4;
+            u32 steps = (u32)g_frame_ticks;
             self->unk49c = self->unk49c + steps;
 
             if (self->unk49c >= 7)
@@ -654,7 +610,7 @@ void BattleFrozenDagger::update()
             }
         }
 
-        vu0_move_along_xyz(&place, &place, &direction, self->unk490 * D_1B66B4);
+        vu0_move_along_xyz(&place, &place, &direction, self->unk490 * g_frame_ticks);
         FieldVec4A distance;
         vu0_load_vf2(&self->unk460);
         self->unk490 += 0.8f;
@@ -664,7 +620,7 @@ void BattleFrozenDagger::update()
         {
             const FieldVec4A* source = &self->unk40;
             FieldVec4A color = *source;
-            float alpha = color.w - 0.1f * D_1B66B4;
+            float alpha = color.w - 0.1f * g_frame_ticks;
             vu0_store_ones_xyz(&color);
             color.w = alpha;
             battle_effect_body_set_color((Battle270810Object6*)self, &color);
@@ -689,10 +645,10 @@ void BattleFrozenDagger::update()
         switch (find_effect_hit((Battle3B5210Object*)self->unk290, &test))
         {
         case 0:
-            check_attacker(unk338, 472, D_3E2590);
+            check_attacker(attacker, 472, D_3E2590);
             check_attack_number(attack_kind, 473, D_3E2590);
             check_attack_number(attack_index, 474, D_3E2590);
-            g_battle->app->hit_marks->unk08 = 0;
+            g_battle->app->hit_marks->requests_light = 0;
             battle_apply_attack_hit(self->unk338, hit, &self->unk470, self->unk358, self->unk35c, &place, 0x100, 0, 0);
             place.y = 10000.0f;
             self->unk49e = 1;
@@ -716,7 +672,7 @@ void BattleFrozenDagger::update()
 
         if (self->unk488 != 0)
         {
-            self->unk488->func_slot20(&place);
+            self->unk488->set_translation_vector((const LibVector4*)&place);
         }
 
         if (blink && self->unk484 != 0)
@@ -731,42 +687,41 @@ void BattleFrozenDagger::update()
         break;
     }
 
-    self->unk368 += D_1B66B4;
+    self->unk368 += g_frame_ticks;
 }
 
 /**
  * @brief Load the dagger and place it at its first floating height.
- * @param self Dagger.
  * @param model_data Model file.
  * @param animation_data Animation file, or zero.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero to free the shape file with the effect.
  * @return Whether loading worked.
  */
-s32 load_frozen_dagger(BattleFrozenDagger* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleFrozenDagger::load_frozen_dagger(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
 
-    FieldVec4A position = self->position;
-    self->base_height = position.y;
-    float sine = func_004E70B0(self->float_angle);
+    FieldVec4A position = this->position;
+    base_height = position.y;
+    float sine = func_004E70B0(float_angle);
     position.y += 10.0f * sine;
-    self->position = position;
-    allocate_sound_slots((Battle3B5AC0Object2*)&self->unk290, 1);
+    this->position = position;
+    ((BattleEffectOwner*)(&pool))->allocate_sound_slots(1);
     return 1;
 }
 
 /** @brief Destroy the dagger and its light. */
 BattleFrozenDagger::~BattleFrozenDagger()
 {
-    Battle2B8E30Object5* light = this->light;
+    LibLight* light = this->light;
 
     if (light != 0)
     {
-        light->func_slot10();
+        light->destroy();
         this->light = 0;
     }
 }

@@ -10,8 +10,8 @@
 #include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
-#include "overlays/3253-00/effects/root_particle_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
+#include "overlays/3454-00/battle_root_particle.h"
 
 class Battle394120Object7;
 struct Battle394120Object8;
@@ -56,12 +56,6 @@ struct Battle394120Object8
 {
     u8 unk00[0x22C];
     float unk22c;
-};
-
-struct Battle394120Object2
-{
-    u8 unk00[0x78];
-    BattleActor* unk78[1];
 };
 
 class Battle394120Object7
@@ -128,7 +122,7 @@ static inline float height_of(const BattleActor* target)
  */
 void BattleAcidRainEffect::update()
 {
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         BattleModelEffect::update();
         Battle394120Object4* self = (Battle394120Object4*)this;
@@ -155,7 +149,7 @@ void BattleAcidRainEffect::update()
             s32 has_smoke = self->unk250 != 0;
             BattleActor* chosen = self->unk174;
             u8 target_side = chosen->is_enemy;
-            Battle394120Object2* manager = (Battle394120Object2*)chosen->owner;
+            BattleCharacterManager* manager = (BattleCharacterManager*)chosen->owner;
 
             if (manager != 0)
             {
@@ -165,7 +159,7 @@ void BattleAcidRainEffect::update()
                 for (s32 index = 0; index < 0xB; index++)
                 {
                     bool is_first_hit = 1;
-                    BattleActor* target = manager->unk78[index];
+                    BattleActor* target = manager->actors[index];
                     s32 hit_index = 0;
 
                     while (hit_index < hit_count)
@@ -179,7 +173,7 @@ void BattleAcidRainEffect::update()
                         hit_index++;
                     }
 
-                    if (target != 0 && !battle_actor_is_down(target) && !is_out_of_battle((const BattleObjectB84*)target) &&
+                    if (target != 0 && !target->is_down() && !is_out_of_battle((const BattleObjectB84*)target) &&
                         target_side == get_actor_side(target))
                     {
                         FieldVec4A* position = &target->position;
@@ -241,7 +235,7 @@ void BattleAcidRainEffect::update()
             break;
         }
 
-        time += D_1B66B4;
+        time += g_frame_ticks;
         self->unk1a8 = time;
     }
 }
@@ -250,52 +244,6 @@ struct Battle394640Object2;
 struct Battle394640Object4;
 
 extern u8 D_3E93A8[];
-
-class Battle394640Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual u8 func_slot50(s32 value0, s32 value1, s32 value2);
-
-    u8 unk04[0xCC];
-    s32 unkd0;
-    s32 unkd4;
-};
 
 struct Battle394640Object3
 {
@@ -306,7 +254,7 @@ struct Battle394640Object3
     u8 unk70[0x104];
     Battle394640Object4* unk174;
     u8 unk178[0xC8];
-    Battle394640Object* unk250;
+    BattleRootParticle* unk250;
     s32 unk254;
     Battle394640Object2* unk258;
     float unk25c;
@@ -341,33 +289,28 @@ s32 load_acid_rain(void* effect, void* model_data, s32 shape_data, s32 owns_shap
         return 0;
     }
 
-    Battle394640Object* smoke = (Battle394640Object*)operator new(0x220, 98, D_3E9370);
-
-    if (smoke != 0)
-    {
-        smoke = (Battle394640Object*)func_003977C0((Battle39DE90Object*)smoke);
-    }
+    BattleRootParticle* smoke = new (98, D_3E9370) BattleRootParticle;
 
     if (smoke != 0)
     {
         bool has_failed = true;
 
-        if (smoke->func_slot50(self->unk254, 0, 0) & 0xFF)
+        if (smoke->load((void*)self->unk254, 0, 0) & 0xFF)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, smoke, 1, 0);
+            s32 slot = g_battle->app->effects->add(smoke, 1, 0);
 
             if (slot >= 0)
             {
                 self->unk250 = smoke;
                 has_failed = 0;
-                smoke->unkd0 = 0;
-                smoke->unkd4 = slot;
+                smoke->pool = 0;
+                smoke->slot = slot;
             }
         }
 
         if (has_failed)
         {
-            smoke->func_slot10();
+            smoke->destroy();
             smoke = 0;
             FlushCache(0);
         }

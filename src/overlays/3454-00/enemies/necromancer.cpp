@@ -15,9 +15,6 @@
 
 class BattleActor;
 class BattleEffect;
-class BattleGeneralAttack;
-
-struct BattlePartSet;
 
 extern u8 D_3E1B50[];
 extern u8 D_3E1B60[];
@@ -27,17 +24,6 @@ extern u8 D_3E1BA0[];
 extern u8 D_3E1BB8[];
 extern u8 D_3E1BD0[];
 extern u8 D_3E3E50[];
-
-float func_004CCBE0(void* object0, void* object1);
-
-struct Battle34D010Object4
-{
-    u8 unk00[0x50];
-    void* unk50;
-    u8 unk54[0x3C];
-    u8 unk90[2808];
-    BattleActor* unkb88;
-};
 
 class Battle34D010Object
 {
@@ -119,12 +105,12 @@ struct Battle34D010Object3
  * @param tail_time Time it keeps its tail, or 0.
  * @return Shot, or 0.
  */
-s32 shoot_necromancer_magic(Battle34D010Object4* self, void* records, void* speed, float range, float tail_time)
+s32 shoot_necromancer_magic(BattleNecromancerActor* self, void* records, void* speed, float range, float tail_time)
 {
     FieldVec4A start;
     FieldVec4A direction;
     FieldVec4A goal;
-    Battle34D010Object* node = (Battle34D010Object*)func_00473390(self->unk50, D_3E3E50);
+    Battle34D010Object* node = (Battle34D010Object*)lib_find_named_entry(self->model, (const char*)D_3E3E50);
 
     if (node->unk61 == 0)
     {
@@ -135,13 +121,13 @@ s32 shoot_necromancer_magic(Battle34D010Object4* self, void* records, void* spee
     start.y = node->unkac;
     start.z = node->unkbc;
     start.w = 1.0f;
-    BattleActor* opponent = self->unkb88;
+    BattleActor* opponent = self->target;
     goal = opponent->position;
     goal.y -= 0.5f * opponent->height;
-    func_004CCBE0(self->unk90, &direction);
-    turn_direction_by_yaw_pitch(&start, &goal, (Battle3AE190Object*)&direction, 30.0f, 30.0f);
+    ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&direction);
+    turn_direction_by_yaw_pitch(&start, &goal, (FieldVec4A*)&direction, 30.0f, 30.0f);
     Battle34D010Object3* flight = (Battle34D010Object3*)battle_enemy_create_flight((Battle27B490Object5*)self, (Battle27B490Object6*)records, range,
-                                                                                   (Battle27B490Object7*)&start, 0, (const FieldVec4A*)speed, 0);
+                                                                                   &start, 0, (const FieldVec4A*)speed, 0);
 
     if (flight != 0)
     {
@@ -173,8 +159,8 @@ void BattleNecromancerActor::update_attack()
         switch (action_step)
         {
         case 0:
-            effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E1B78, (Battle27BD10Object4*)&position,
-                                                                     (Battle27BD10Object5*)&rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
+            effect.object = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E1B78, &position,
+                                                                     &rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
             action_step++;
             break;
         case 1:
@@ -183,7 +169,7 @@ void BattleNecromancerActor::update_attack()
             if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
             {
                 action_step++;
-                shoot_necromancer_magic((Battle34D010Object4*)this, D_3E1B60, D_3E1B90, 700.0f, 20.0f);
+                shoot_necromancer_magic((BattleNecromancerActor*)this, D_3E1B60, D_3E1B90, 700.0f, 20.0f);
             }
 
             break;
@@ -204,8 +190,8 @@ void BattleNecromancerActor::update_attack()
         switch (action_step)
         {
         case 0:
-            effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E1BB8, (Battle27BD10Object4*)&position,
-                                                                     (Battle27BD10Object5*)&rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
+            effect.object = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E1BB8, &position,
+                                                                     &rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
             action_step++;
             break;
         case 1:
@@ -214,11 +200,11 @@ void BattleNecromancerActor::update_attack()
             if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->start_frame))
             {
                 action_step++;
-                s32 flight = shoot_necromancer_magic((Battle34D010Object4*)this, D_3E1BA0, D_3E1BD0, 700.0f, 20.0f);
+                s32 flight = shoot_necromancer_magic((BattleNecromancerActor*)this, D_3E1BA0, D_3E1BD0, 700.0f, 20.0f);
 
                 if (flight != 0)
                 {
-                    set_hit_flash((Battle3B4160Object*)((void*)(flight + 0x290)), 6, 0);
+                    set_hit_flash((BattleEffectOwner*)((void*)(flight + 0x290)), 6, 0);
                 }
             }
 
@@ -233,7 +219,7 @@ void BattleNecromancerActor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -255,7 +241,7 @@ void BattleNecromancerActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change(this, new_state, previous_state);
+    reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

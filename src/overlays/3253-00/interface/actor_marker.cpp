@@ -3,7 +3,6 @@
 #include "overlays/3253-00/system/screen_pass.h"
 #include "overlays/3253-00/outside_functions.h"
 
-struct Battle25F570Object4;
 struct Battle25F570Object5;
 
 struct Battle25E910Buffer
@@ -73,19 +72,6 @@ struct Battle25E910Shadow
     s64 unk38;
 };
 
-struct Battle25E910Sprite
-{
-    s64 unk00;
-    s64 unk08;
-    s64 unk10;
-    u32 unk18;
-    float unk1c;
-    float unk20[2];
-    s64 unk28;
-    float unk30[2];
-    s64 unk38;
-};
-
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
@@ -152,12 +138,12 @@ void draw_actor_marker(Battle25E910Object* self)
     buffer->unk08 = buffer->unk00 + 0x40;
     buffer->unk0c = buffer->unk08;
     buffer->unk15 = 1;
-    func_001225D0(buffer, g_normal_blend_alpha[0]);
+    resident_packet_set_alpha_2((ResidentPacket*)buffer, g_normal_blend_alpha[0]);
     u16 page = g_battle->status->image_address;
     u16 block = g_battle->status->palette_address;
     load_battle_palette(reinterpret_cast<ResidentPacket*>(buffer), block);
-    func_001222F0(buffer, (s64)page | 0x626C20000LL | (s64)block << 37);
-    Battle25E910Sprite* sprite = (Battle25E910Sprite*)func_001231C0(buffer, 3);
+    resident_packet_set_tex0_2((ResidentPacket*)buffer, (s64)page | 0x626C20000LL | (s64)block << 37);
+    BattleBonusSprite* sprite = (BattleBonusSprite*)resident_packet_reserve((ResidentPacket*)buffer, 3);
     sprite->unk00 = self->unk110;
     sprite->unk08 = self->unk118;
     alpha = self->unkb8;
@@ -176,7 +162,7 @@ void draw_actor_marker(Battle25E910Object* self)
     set_uv(uv2, image->uv_end);
     sprite->unk38 = pack_position_25E910((float)left + (float)(u32)image->width * scale_x, (float)top + (float)(u32)image->height / 2.0f * scale_y);
     sprite++;
-    func_00123130(buffer, sprite);
+    resident_packet_align_cursor((ResidentPacket*)buffer, (u8*)sprite);
     width = 33.0f;
     s32 ticks = g_battle->frame_ticks;
 
@@ -212,7 +198,7 @@ void draw_actor_marker(Battle25E910Object* self)
 
             if (*timer <= 0)
             {
-                *timer = func_00134780(*timer);
+                *timer = abs(*timer);
                 self->unk130[i]--;
             }
         }
@@ -221,7 +207,7 @@ void draw_actor_marker(Battle25E910Object* self)
     }
 
     width = 33.0f;
-    Battle25E910Shadow* shadow = (Battle25E910Shadow*)func_001231C0(buffer, 6);
+    Battle25E910Shadow* shadow = (Battle25E910Shadow*)resident_packet_reserve((ResidentPacket*)buffer, 6);
 
     for (s32 i = 0; i < 2; i++)
     {
@@ -238,8 +224,8 @@ void draw_actor_marker(Battle25E910Object* self)
         shadow++;
     }
 
-    func_00123130(buffer, shadow);
-    Battle25E910Strip* strip = (Battle25E910Strip*)func_001231C0(buffer, 15);
+    resident_packet_align_cursor((ResidentPacket*)buffer, (u8*)shadow);
+    Battle25E910Strip* strip = (Battle25E910Strip*)resident_packet_reserve((ResidentPacket*)buffer, 15);
 
     for (s32 i = 0; i < 3; i++)
     {
@@ -260,20 +246,10 @@ void draw_actor_marker(Battle25E910Object* self)
         width = next_width;
     }
 
-    func_00123130(buffer, strip);
+    resident_packet_align_cursor((ResidentPacket*)buffer, (u8*)strip);
     self->unkbc[self->unkbf] = 1;
 }
 #pragma pop
-
-struct Battle25F570Object
-{
-    u8 unk00[0x18];
-    s32 unk18;
-    u8 unk1c[0x3C];
-    float unk58;
-    u8 unk5c[0xC];
-    Battle25F570Object4* unk68;
-};
 
 struct Battle25F570Object3
 {
@@ -293,12 +269,6 @@ struct Battle25F570Object3
     FieldVec4A unk140;
 };
 
-struct Battle25F570Object4
-{
-    u8 unk00[0x2];
-    u8 unk02;
-};
-
 struct Battle25F570Object5
 {
     u8 unk00[0x60];
@@ -316,10 +286,10 @@ struct Battle25F570Object5
 void BattleActorMarker::update()
 {
     Battle25F570Object3* self = (Battle25F570Object3*)this;
-    float speed = ((Battle25F570Object*)g_battle)->unk58;
+    float speed = ((BattleState*)g_battle)->frame_ticks;
     s32 ticks = speed;
 
-    if (self->unke0 == 0 || !(((Battle25F570Object*)g_battle)->unk68->unk02 & 0x29))
+    if (self->unke0 == 0 || !(((BattleState*)g_battle)->status->pause_flags & 0x29))
     {
         switch (self->unke0)
         {
@@ -362,7 +332,7 @@ void BattleActorMarker::update()
 
             break;
         case 3:
-            if (!(((Battle25F570Object*)g_battle)->unk68->unk02 & 1))
+            if (!(((BattleState*)g_battle)->status->pause_flags & 1))
             {
                 self->unke1 += ticks & 0xFF;
 
@@ -389,11 +359,11 @@ void BattleActorMarker::update()
     }
 
     FieldVec4A* screen;
-    Battle25F570Object* battle = ((Battle25F570Object*)g_battle);
+    BattleState* battle = ((BattleState*)g_battle);
     FieldVec4A position = self->unke8->unk60;
     position.y -= 5.0f + self->unke8->get_unk698();
     screen = &self->unk140;
-    vu0_load_matrix((void*)(battle->unk18 + 0x120));
+    vu0_load_matrix((void*)((s32)battle->app + 0x120));
     vu0_start_microprogram_vf5(&position);
     vu0_wait_store_vf6(screen);
     screen->y += self->unk134;
@@ -431,7 +401,7 @@ BattleActorMarker::BattleActorMarker()
     is_color_falling3 = 0;
     color_time4 = 0xD;
     is_color_falling4 = 0;
-    create_screen_packets(this, 50);
+    create_screen_packets(50);
     init_flat_quad_tag(&strip_tag);
     init_shaded_quad_tag(&sprite_tag);
     init_sprite_tag(&image_tag);

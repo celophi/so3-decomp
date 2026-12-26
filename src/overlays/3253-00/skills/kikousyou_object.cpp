@@ -4,6 +4,7 @@
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_models.h"
+#include "overlays/3454-00/battle_spark_settings.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/effects/base_polygon_object.h"
@@ -17,17 +18,16 @@ extern u8 D_3E4518[];
 
 /**
  * @brief End the flight of the shot the first time it is asked to fade.
- * @param self Effect to work on.
  */
-void fade_out_kikousyou(BattleKikousyouEffect* self)
+void BattleKikousyouEffect::fade_out_kikousyou()
 {
-    if (self->fade_timer == 0.0f)
+    if (fade_timer == 0.0f)
     {
-        self->state = 1;
-        self->timer = 34.0f;
+        state = 1;
+        timer = 34.0f;
     }
 
-    self->fade_timer += g_frame_ticks;
+    fade_timer += g_frame_ticks;
 }
 
 /** Settings of the burst of sparks. */
@@ -88,7 +88,7 @@ static inline void stop_kikousyou_shot(BattleKikousyouEffect* self)
         palm->is_hidden = 1;
     }
 
-    stop_effect_emitters(&self->unk290);
+    stop_effect_emitters(&self->pool);
     self->light = (KikousyouLight*)func_004A0FC0((s32)self->model, D_3E2318);
     KikousyouLight* light = self->light;
 
@@ -103,7 +103,7 @@ static inline void stop_kikousyou_shot(BattleKikousyouEffect* self)
 /** @brief Update the shot: move it, test it for hits, then show a burst of sparks and let it fade. */
 void BattleKikousyouEffect::update()
 {
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         BattleEffect::update();
 
@@ -113,7 +113,7 @@ void BattleKikousyouEffect::update()
             return;
         }
 
-        update_effect_shape_lines((BattleEffectOwner*)&unk290);
+        ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
         float time = timer;
 
         switch (state)
@@ -134,7 +134,7 @@ void BattleKikousyouEffect::update()
                 params.unk90 = 10.0f;
                 params.unk94 = 3;
                 params.unk9c = 15.0f;
-                params.texture = get_effect_texture(battle->app->clut_changer);
+                params.texture = battle->app->effect_textures->get_texture();
                 params.unka0 = 20;
                 params.unka8 = 1.4f;
                 params.unk30 = 600.0f;
@@ -244,14 +244,14 @@ void BattleKikousyouEffect::update()
                 hit_test.unk08 = (s32)&hit_actor;
                 hit_test.unk0d = 0;
                 hit_test.unk0e = 0;
-                s32 hit_kind = find_effect_hit((Battle3B5210Object*)&unk290, &hit_test);
+                s32 hit_kind = find_effect_hit((Battle3B5210Object*)&pool, &hit_test);
 
                 if (hit_kind == 0)
                 {
-                    check_attacker(unk338, 278, D_3E4520);
+                    check_attacker(attacker, 278, D_3E4520);
                     check_attack_number(attack_kind, 279, D_3E4520);
                     check_attack_number(attack_index, 280, D_3E4520);
-                    battle_apply_attack_hit(unk338, hit_actor, &hit_point, attack_kind, attack_index, &new_position, power, 0, 0);
+                    battle_apply_attack_hit(attacker, hit_actor, &hit_point, attack_kind, attack_index, &new_position, power, 0, 0);
                     stop_kikousyou_shot(this);
                     time = 0.0f;
                     state = 2;
@@ -260,7 +260,7 @@ void BattleKikousyouEffect::update()
                 {
                     static_cast<BattleEffectOwner&>(*this).release();
                 }
-                else if (unk298 == 0 && !(time < unk2a0))
+                else if (end_mode == 0 && !(time < unk2a0))
                 {
                     stop_kikousyou_shot(this);
                     time = 0.0f;

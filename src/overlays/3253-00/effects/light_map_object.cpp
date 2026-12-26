@@ -5,36 +5,9 @@
 #include "overlays/3253-00/characters/battle_field.h"
 #include "overlays/3253-00/effects/effect_global.h"
 
-struct Battle265660Object2;
 struct Battle3A3620Object;
 struct Battle3A36F0Object2;
-struct Battle3A36F0Object;
 struct Battle3A3890Object8;
-
-class Battle3A3620Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-
-    u8 unk04[0x68];
-    u16 unk6a;
-    u8 unk6c[0x7C6];
-    u8 unk834;
-    u8 unk835[0x11F];
-    Battle3A3620Object* unk954;
-};
 
 struct Battle3A3620Object
 {
@@ -45,11 +18,11 @@ struct Battle3A3620Object
 /** @brief Update a light spot on the ground. It stays below its light and is drawn again every frame. */
 void BattleLightMapModel::update()
 {
-    Battle3A3620Object2* self = (Battle3A3620Object2*)this;
+    BattleLightMapModel* self = (BattleLightMapModel*)this;
 
-    if (!(self->unk6a & 1))
+    if (!(self->draw_flags & 1))
     {
-        u8 pause_mask = self->unk834;
+        u8 pause_mask = self->effect_pause_mask;
         BattleStatus* status = g_battle->status;
 
         if (has_missing_bits(status->pause_flags, pause_mask) || status->phase >= 9)
@@ -57,14 +30,14 @@ void BattleLightMapModel::update()
             return;
         }
 
-        func_003949F0((Battle39B180Object2*)self);
-        Battle3A3620Object* light = self->unk954;
+        BattleBufferedModel::update();
+        Battle3A3620Object* light = (Battle3A3620Object*)self->light;
 
         if (light != 0)
         {
             FieldVec4A position = light->unk20;
-            battle_sample_ground_height((BattleStage*)(Battle265660Object2*)g_battle->app->stage_holder->stage, &position, (Battle265660Object3*)&position.y);
-            self->func_slot20(&position);
+            ((BattleStage*)g_battle->app->stage_holder->stage)->sample_ground_height(&position, (Battle265660Object3*)&position.y);
+            self->set_translation_vector((const LibVector4*)&position);
         }
 
         draw_light_map((Battle3A3890Object8*)self);
@@ -85,22 +58,17 @@ struct Battle3A36F0Object2
     float unk978;
 };
 
-struct Battle3A36F0Object
-{
-    FieldVec4A unk00;
-};
-
 /**
  * @brief Place the points of the light spot in a square and lay them on the ground.
  * @param self Light spot to work on.
  * @param points Points to fill.
  */
-void place_light_map_points(Battle3A36F0Object2* self, Battle3A36F0Object* points)
+void place_light_map_points(Battle3A36F0Object2* self, FieldVec4A* points)
 {
     float start = -self->unk95c;
     s32 points_per_side = self->unk968 + 1;
     float cell_size = self->unk96c;
-    Battle3A36F0Object* point = points;
+    FieldVec4A* point = points;
     FieldVec4A position;
     clear_vector((LibVector4*)&position);
     s32 row = 0;
@@ -115,7 +83,7 @@ void place_light_map_points(Battle3A36F0Object2* self, Battle3A36F0Object* point
 
         while (column < points_per_side)
         {
-            point->unk00 = position;
+            (*point) = position;
             position.x += cell_size;
             point++;
             column++;
@@ -127,17 +95,6 @@ void place_light_map_points(Battle3A36F0Object2* self, Battle3A36F0Object* point
 
     set_points_on_ground(self->unk20, (LibVector4*)points, points_per_side * points_per_side, 1);
 }
-
-struct Battle3A3890Object
-{
-    u8 unk00[0x24];
-    float unk24;
-    u8 unk28[0x1F8];
-    float unk220;
-    float unk224;
-    float unk228;
-    float unk22c;
-};
 
 struct Battle3A3890Object8Bits797
 {
@@ -171,7 +128,7 @@ struct Battle3A3890Object8
     u8 unk948;
     u8 unk949[0x7];
     FieldVec4A* unk950;
-    Battle3A3890Object* unk954;
+    LibLight* unk954;
     float unk958;
     float unk95c;
     u32 unk960;
@@ -232,14 +189,14 @@ static inline u32 pack_color(u8 red, u8 green, u8 blue, u8 alpha)
 void draw_light_map(Battle3A3890Object8* self)
 {
     FieldVec4A position = self->unk20;
-    Battle3A3890Object* light = self->unk954;
+    LibLight* light = self->unk954;
     LibDrawBuffer* buffer = (LibDrawBuffer*)self->unk83c;
     float height;
     float radius;
 
     if (light != 0)
     {
-        radius = position.y - light->unk24;
+        radius = position.y - light->translation.y;
         radius = ee_max_tied(radius, 0.0f);
         radius *= self->unk970;
         radius = ee_min_tied(radius, 120.0f);
@@ -258,7 +215,7 @@ void draw_light_map(Battle3A3890Object8* self)
     self->unk968 = segments;
     self->unk96c = size / segments;
     FieldVec4A* points = self->unk950;
-    place_light_map_points((Battle3A36F0Object2*)self, (Battle3A36F0Object*)points);
+    place_light_map_points((Battle3A36F0Object2*)self, points);
     lib_draw_buffer_begin(buffer, self->unk947, 1);
     LibDrawSettings settings;
     init_quad_settings(&settings);
@@ -284,7 +241,7 @@ void draw_light_map(Battle3A3890Object8* self)
 
     if (height >= 1.0f)
     {
-        brightness = light != 0 ? light->unk22c : self->unk958;
+        brightness = light != 0 ? light->color.w : self->unk958;
         scale = ee_abs(brightness * self->unk97c / (0.02f * height));
     }
     else
@@ -301,9 +258,9 @@ void draw_light_map(Battle3A3890Object8* self)
     {
         if (light != 0)
         {
-            float r = fade_channel(&light->unk220, scale);
-            float g = fade_channel(&light->unk224, scale);
-            float b = fade_channel(&light->unk228, scale);
+            float r = fade_channel(&light->color.x, scale);
+            float g = fade_channel(&light->color.y, scale);
+            float b = fade_channel(&light->color.z, scale);
 
             red = r;
             green = g;
@@ -406,69 +363,43 @@ void draw_light_map(Battle3A3890Object8* self)
     self->unk797_bits.bit1 = 1;
 }
 
-struct Battle3A4100ObjectBits59d
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 6;
-};
-
-struct Battle3A4100Object
-{
-    u8 unk00[0x590];
-    s32 unk590;
-    u8 unk594[0x9];
-    union
-    {
-        u8 unk59d;
-        Battle3A4100ObjectBits59d unk59d_bits;
-    };
-    u8 unk59e[0x29E];
-    u8 unk83c[232];
-    LibImageResource* unk924;
-    u8 unk928[0x28];
-    s32 unk950;
-    u8 unk954[0x10];
-    s32 unk964;
-};
-
 /**
  * @brief Set the draw flags and the default draw mode, and give the model its buffer.
  * @return Whether the model could be set up.
  */
-s32 BattleLightMapModel::owner_slot08()
+bool BattleLightMapModel::owner_slot08()
 {
-    Battle3A4100Object* self = (Battle3A4100Object*)this;
-    self->unk59d_bits.bit1 = 1;
-    self->unk59d_bits.bit0 = 1;
+    BattleLightMapModel* self = (BattleLightMapModel*)this;
+    self->sets_alpha_bit = 1;
+    self->header_dirty = 1;
 
-    if (self->unk590 == 0)
+    if (self->light_mask == 0)
     {
-        self->unk590 = 4;
+        self->light_mask = 4;
     }
 
-    if (!(((LibModelBase*)self)->set_resource((LibResourceBuffer*)self->unk83c) & 0xFF))
+    if (!(((LibModelBase*)self)->set_resource((LibResourceBuffer*)&self->draw_buffer) & 0xFF))
     {
         return 0;
     }
 
-    s32 value964 = self->unk964;
-    void* state3 = self->unk83c;
+    s32 value964 = self->segment_count;
+    void* state3 = (u8*)&self->draw_buffer;
     s32 state2 = value964 + 1;
     s32 state = state2 * state2;
-    self->unk950 = func_00147180((s32) operator new[](state * 0x10 + 0x10, 98, D_3E9FE0), D_1FCD80, 0, 0x10, state);
+    self->points = (FieldVec4A*)(func_00147180((s32) operator new[](state * 0x10 + 0x10, 98, D_3E9FE0), D_1FCD80, 0, 0x10, state));
 
-    if (self->unk950 == 0)
+    if ((s32)self->points == 0)
     {
         return 0;
     }
 
-    if (!(func_0046A590(state3, 2, (!self->unk924 ? 250 : 300) * (value964 * value964), 2, 8) & 0xFF))
+    if (!(func_0046A590(state3, 2, (!(LibImageResource*)self->texture ? 250 : 300) * (value964 * value964), 2, 8) & 0xFF))
     {
         return 0;
     }
 
-    if (lib_draw_buffer_add_texture((LibDrawBuffer*)state3, self->unk924) < 0)
+    if (lib_draw_buffer_add_texture((LibDrawBuffer*)state3, (LibImageResource*)self->texture) < 0)
     {
         return 0;
     }

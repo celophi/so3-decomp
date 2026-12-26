@@ -164,6 +164,8 @@ public:
      */
     s32 poll_choice();
 
+    void poll_choice_buttons(s32& result);
+
     /**
      * @brief Test whether the aggregate takes input this frame, and place the markers when it does.
      * @return One when the cursor has arrived and no scroll is running, otherwise zero.

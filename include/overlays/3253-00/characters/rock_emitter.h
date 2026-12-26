@@ -11,10 +11,10 @@ struct Battle267990Owner;
 class Battle268550Object4;
 
 /** Battle effect with vtable D_15A750 in main data. */
-class BattleClass15F0C0 : public BattleEffect, public BattleClass15EEC0
+class BattleContactEffect : public BattleEffect, public BattleContactHandler
 {
 public:
-    virtual ~BattleClass15F0C0();
+    virtual ~BattleContactEffect();
 
     virtual void update();
 
@@ -22,11 +22,21 @@ public:
 
     virtual s32 func_slot0C();
 
+    /**
+     * @brief Create the model of the effect, register it and take its radius from its shape.
+     * @param model Model data.
+     * @param motion Motion data.
+     * @param shape Collision shape data.
+     * @param extra Passed on to the effect base.
+     * @return 1 on success, otherwise 0.
+     */
+    s32 func_0026FF40(void* model, s32 motion, s32 shape, s32 extra);
+
     float radius;
     u8 unk484[0xC];
     u8 contact_flags;
     u8 pad491[0x2F];
-    FieldVec4A unk4c0;
+    FieldVec4A velocity;
 };
 
 /**

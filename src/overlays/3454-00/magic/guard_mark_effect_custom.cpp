@@ -1,33 +1,22 @@
 #include "overlays/3454-00/magic/guard_mark_effect_custom.h"
 #include "overlays/3454-00/outside_functions.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/effects/multi_wave_object.h"
 #include "overlays/3454-00/effects/sphere_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 
 class BattleActor;
-class BattleGeneralAttack;
 
 struct Battle37CB90Object5;
 class Battle37CE00Object;
 struct Battle37CE00Object3;
-class Battle37CFD0Object4;
 struct Battle37CFD0Object6;
-struct Battle37D290Object3;
-class Battle37D400Object4;
-struct Battle39FE30Object2;
-struct Battle39FE80Object2;
-struct Battle39FF00Object2;
-struct Battle39FF50Object3;
-struct Battle3A16D0Object3;
-struct Battle3AC5F0Object5;
-struct Battle3C8390Object2;
 
 extern u8 D_16BF60[];
-extern Battle37D400Object4* D_1B6624;
 
 class Battle37CE00Object
 {
@@ -105,7 +94,7 @@ void update_item_protection_effect(Battle37CB90Object6* self)
         if (light != 0)
         {
             float brightness = light->unk22c;
-            brightness -= 0.04f * D_1B6688;
+            brightness -= 0.04f * g_frame_ticks;
             float new_brightness = brightness;
             new_brightness = ee_max(new_brightness, 0.0f);
             self->unk10c->unk22c = new_brightness;
@@ -187,46 +176,19 @@ void update_item_protection_effect(Battle37CB90Object6* self)
             return;
         }
 
-        time += D_1B6688;
+        time += g_frame_ticks;
         self->unk114 = time;
     }
 }
 
-struct Battle37CE00Object4
-{
-    u8 unk00[0x10];
-};
-
 struct Battle37CE00Object3
 {
     u8 unk00[0x30];
-    Battle37CE00Object4 unk30[12];
+    FieldVec4A unk30[12];
     u8 unkf0[0x4];
     s32 unkf4[6];
     Battle37CE00Object* unk10c;
     s32 unk110;
-};
-
-struct Battle37CE00Object2
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    float unk3c;
-    u8 unk40[0x4];
-    s32 unk44;
-    u8 unk48[0x8];
-    FieldVec4A unk50;
-    FieldVec4A unk60;
-    u8 unk70[0x10];
-    float unk80;
-    float unk84;
-    float unk88;
-    u8 unk8c[0x8];
-    s32 unk94;
 };
 
 /**
@@ -255,38 +217,38 @@ void start_protection_wave(Battle37CE00Object3* self, s32 index)
 
     if (ring != 0)
     {
-        s32 wave_index = find_free_wave((Battle39FF00Object2*)ring);
+        s32 wave_index = ((BattleMultiWaveModel*)ring)->find_free_wave();
 
         if (wave_index >= 0)
         {
-            reset_wave((Battle39FE30Object2*)ring, wave_index);
-            Battle37CE00Object2* wave = (Battle37CE00Object2*)reset_wave_ring((Battle39FE80Object2*)ring, wave_index);
+            ((BattleMultiWaveModel*)ring)->reset_wave(wave_index);
+            BattleWaveRing* wave = ((BattleMultiWaveModel*)ring)->reset_wave_ring(wave_index);
             outer_size.x = 400.0f;
             outer_size.y = 400.0f;
             outer_size.z = 400.0f;
             outer_growth.x = 200.0f;
             outer_growth.y = 200.0f;
             outer_growth.z = 300.0f;
-            wave->unk00 = outer_size;
-            wave->unk10 = outer_growth;
-            wave->unk30 = -150.0f;
-            wave->unk34 = -2000.0f;
-            wave->unk38 = 120.0f;
-            wave->unk3c = 10.0f;
-            wave->unk44 = color;
+            wave->velocity = outer_size;
+            wave->acceleration = outer_growth;
+            wave->alpha_speed = -150.0f;
+            wave->alpha_acceleration = -2000.0f;
+            wave->radius = 120.0f;
+            wave->height = 10.0f;
+            wave->color = color;
             inner_size.x = 400.0f;
             inner_size.y = 400.0f;
             inner_size.z = 40.0f;
             inner_growth.x = 200.0f;
             inner_growth.y = 200.0f;
             inner_growth.z = 100.0f;
-            wave->unk50 = inner_size;
-            wave->unk60 = inner_growth;
-            wave->unk80 = -150.0f;
-            wave->unk84 = -2000.0f;
-            wave->unk88 = 10.0f;
-            wave->unk94 = color;
-            start_wave((Battle39FF50Object3*)ring, wave_index);
+            wave[1].velocity = inner_size;
+            wave[1].acceleration = inner_growth;
+            wave[1].alpha_speed = -150.0f;
+            wave[1].alpha_acceleration = -2000.0f;
+            wave[1].radius = 10.0f;
+            wave[1].color = color;
+            ((BattleMultiWaveModel*)ring)->start_wave(wave_index);
         }
     }
 }
@@ -300,7 +262,7 @@ struct Battle37CFD0Object6
 {
     Battle37CFD0Object7 unk00[15];
     u8 unkf0[0x4];
-    Battle37CFD0Object4* unkf4[17];
+    BattleMultiWaveModel* unkf4[17];
     float unk138;
     float unk13c;
     FieldVec4A unk140;
@@ -314,152 +276,6 @@ struct Battle37CFD0Object
     FieldVec4A unk90;
 };
 
-class Battle37CFD0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual void func_slotC8();
-
-    virtual void func_slotCC();
-
-    virtual void func_slotD0();
-
-    virtual void func_slotD4();
-
-    virtual void func_slotD8();
-
-    virtual void func_slotDC();
-
-    virtual void func_slotE0();
-
-    virtual void func_slotE4();
-
-    virtual void func_slotE8();
-
-    virtual void func_slotEC();
-
-    virtual void func_slotF0();
-
-    virtual void func_slotF4();
-
-    virtual void func_slotF8();
-
-    virtual void func_slotFC();
-
-    virtual void func_slot100();
-
-    virtual void func_slot104();
-
-    virtual s32 func_slot108();
-
-    u8 unk04[0x81C];
-    s32 unk820;
-    s32 unk824;
-    s32 unk828;
-    s32 unk82c;
-    u8 unk830[0xE0];
-    FieldVec4A unk910;
-    u8 unk920[0x18];
-    s32 unk938;
-    u8 unk93c[0x118];
-    s8 unka54;
-};
-
 /**
  * @brief Pick a random point around the actor and make the wave model that will be shown there.
  * @param self Effect to work on.
@@ -468,7 +284,7 @@ public:
  */
 bool create_protection_wave_ring(Battle37CFD0Object6* self, s32 index)
 {
-    Battle37CFD0Object4* ring;
+    BattleMultiWaveModel* ring;
     FieldVec4A* position;
     bool was_added;
     FieldVec4A* direction;
@@ -478,10 +294,10 @@ bool create_protection_wave_ring(Battle37CFD0Object6* self, s32 index)
     point = (Battle37CFD0Object*)&self->unk00[index];
     direction = &point->unk90;
     position = &point->unk30;
-    func_004CC2D0(3.1415927f * func_0010C8E0() / 4.0f, &tilt);
+    lib_compute_sine_cosine_pair_degree9(3.1415927f * resident_random_fraction() / 4.0f, (LibVector4*)&tilt);
     float* forward = &tilt.z;
-    direction->x = *forward * func_004CC690(self->unk13c);
-    direction->z = *forward * func_004CC4D0(self->unk13c);
+    direction->x = *forward * lib_sine_degree9(self->unk13c);
+    direction->z = *forward * lib_cosine_degree9(self->unk13c);
     direction->y = -tilt.w;
     *position = self->unk140;
     FieldVec4A step = scaled(*direction, self->unk138);
@@ -490,36 +306,36 @@ bool create_protection_wave_ring(Battle37CFD0Object6* self, s32 index)
     direction->x = -direction->x;
     direction->y = -direction->y;
     direction->z = -direction->z;
-    self->unk13c += 1.5707964f + 3.1415927f * func_0010C8E0();
-    ring = (Battle37CFD0Object4*)func_00100AC0(0xA60, 0);
+    self->unk13c += 1.5707964f + 3.1415927f * resident_random_fraction();
+    ring = (BattleMultiWaveModel*)operator new(0xA60, 0);
 
     if (ring != 0)
     {
-        ring = (Battle37CFD0Object4*)(s32)func_003A1AD0((BattleEffectBody*)ring);
+        ring = (BattleMultiWaveModel*)(s32)func_003A1AD0((BattleEffectBody*)ring);
     }
 
     if (ring != 0)
     {
-        ring->unka54 = 0x10;
+        ring->segment_count = 0x10;
         was_added = 0;
 
-        if (allocate_waves((Battle3A16D0Object3*)ring, 1) != 0)
+        if (ring->allocate_waves(1) != 0)
         {
-            ring->func_slot20((s32)&point->unk30);
-            ring->unk910 = *direction;
-            ring->unk938 = 1;
-            ring->unk828 = 1;
-            ring->unk82c = 0x3E4CCCCD;
+            ring->set_translation_vector((const LibVector4*)((s32)&point->unk30));
+            ring->facing = *direction;
+            ring->blend_mode = 1;
+            ring->end_mode = 1;
+            ring->end_limit = 0.2f;
             set_shared_texture((Battle39B040Object2*)ring, 0x1B, -1);
 
-            if (ring->func_slot108() != 0)
+            if (ring->owner_slot08())
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, ring, 0, 2);
+                s32 slot = g_battle->app->effects->add(ring, 0, 2);
 
                 if (slot >= 0)
                 {
-                    ring->unk820 = 2;
-                    ring->unk824 = slot;
+                    ring->pool = 2;
+                    ring->slot = slot;
                     was_added = 1;
                     self->unkf4[index] = ring;
                 }
@@ -528,95 +344,25 @@ bool create_protection_wave_ring(Battle37CFD0Object6* self, s32 index)
 
         if (!was_added)
         {
-            ring->func_slot10();
+            ring->destroy();
             ring = 0;
-            func_00121FE0(0);
+            FlushCache(0);
         }
     }
 
     return ring != 0;
 }
 
-struct Battle37D290Object2
+/** @brief Destroy the protection effect with its light and stop its sounds. */
+BattleItemProtectionEffect::~BattleItemProtectionEffect()
 {
-    s32 unk00;
-    u8 unk04[0x18];
-    Battle37D290Object3* unk1c;
-    s32 unk20;
-    u8 unk24[0xE8];
-    Battle37CE00Object* unk10c;
-};
+    Battle37CE00Object* light = unk10c;
 
-struct Battle37D290Object3
-{
-    s32 unk00[1];
-};
-
-/**
- * @brief Destroy the protection effect with its light and stop its sounds.
- * @param self Effect to destroy.
- * @param flags Above zero to free the memory too.
- * @return The effect.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_0037D290(Battle37D290Object2* self, s16 flags)
-{
-    if (self != 0)
+    if (light != 0)
     {
-        self->unk00 = (s32)D_16BF60;
-        Battle37CE00Object* light = self->unk10c;
-
-        if (light != 0)
-        {
-            light->func_slot10();
-            self->unk10c = 0;
-        }
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_15ED70;
-
-            if (self->unk1c != 0)
-            {
-                for (s32 i = 0; i < self->unk20; i++)
-                {
-                    s32 sound = self->unk1c->unk00[i];
-
-                    if (sound >= 0 && resident_sound_is_active(g_sound, sound) != 0)
-                    {
-                        resident_sound_stop(g_sound, sound, 0);
-                        self->unk1c->unk00[i] = -1;
-                    }
-                }
-
-                operator delete[](self->unk1c);
-                self->unk1c = 0;
-            }
-
-            if (self != 0)
-            {
-                self->unk00 = (s32)D_15BE60;
-                lib_object_detach_owner(self);
-
-                if (self != 0)
-                {
-                    self->unk00 = (s32)D_15BE50;
-
-                    if (self != 0)
-                    {
-                        self->unk00 = (s32)D_15BE40;
-                    }
-                }
-            }
-        }
-
-        if (flags > 0)
-        {
-            operator delete(self);
-        }
+        light->func_slot10();
+        unk10c = 0;
     }
-
-    return self;
 }
 
 struct Battle37D400Object6
@@ -654,28 +400,6 @@ struct Battle37D400Object5
     float unk138;
     float unk13c;
     FieldVec4A unk140;
-};
-
-class Battle37D400Object4
-{
-public:
-    u8 unk00[0x10];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24(s32 value0, s32 value1);
 };
 
 static inline void construct_entries(u8* entry, u8* end)
@@ -754,66 +478,27 @@ s32 func_0037D400(Battle37D400Object5* self, BattleActor* actor, u32 color)
     const FieldVec4A* position = &actor->position;
     self->unk140 = *position;
     self->unk140.y -= half_height;
-    self->unk13c = 3.1415927f * (2.0f * func_0010C8E0());
+    self->unk13c = 3.1415927f * (2.0f * resident_random_fraction());
     LibLight* light = new (0) LibLight;
 
     if (light != 0)
     {
         self->unk10c = light;
         light->kind = 5;
-        light->falloff = 2;
-
-        switch (light->falloff)
-        {
-        case 0:
-        case 1:
-            light->cutoff_attenuation = light->range / light->cutoff_distance;
-            break;
-        case 2:
-            float value268 = light->range;
-            float value27c = light->cutoff_distance;
-            light->cutoff_attenuation = value268 * value268 / (value27c * value27c);
-            break;
-        }
+        light->set_falloff(2);
 
         set_color(light, (float)(self->unk110 & 0xFF) / 255.0f, (float)((self->unk110 >> 8) & 0xFF) / 255.0f, (float)((self->unk110 >> 16) & 0xFF) / 255.0f,
                   1.0f);
-        light->range = 250.0f;
-
-        switch (light->falloff)
-        {
-        case 0:
-        case 1:
-            light->cutoff_attenuation = light->range / light->cutoff_distance;
-            break;
-        case 2:
-            float value2682 = light->range;
-            float value27c2 = light->cutoff_distance;
-            light->cutoff_attenuation = value2682 * value2682 / (value27c2 * value27c2);
-            break;
-        }
+        light->set_range(250.0f);
 
         light->mask = 3;
         light->unk289 = 1;
         light->unk288 = 1;
         light->unk28e = 1;
         light->has_cutoff = 1;
-        light->cutoff_distance = 600.0f;
+        light->set_cutoff_distance(600.0f);
 
-        switch (light->falloff)
-        {
-        case 0:
-        case 1:
-            light->cutoff_attenuation = light->range / light->cutoff_distance;
-            break;
-        case 2:
-            float value2683 = light->range;
-            float value27c3 = light->cutoff_distance;
-            light->cutoff_attenuation = value2683 * value2683 / (value27c3 * value27c3);
-            break;
-        }
-
-        D_1B6624->func_slot24((s32)light, -1);
+        (g_light_list)->append_node((void*)((s32)light), -1);
     }
 
     return (s32)self;

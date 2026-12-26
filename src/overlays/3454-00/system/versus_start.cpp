@@ -40,7 +40,6 @@ struct Battle1F7840Owner
  */
 void build_versus_start_packet(Battle1F7840Owner* self)
 {
-
     self->unkbc[self->unkbf] = 0;
     Battle1F7840Buffer* packet = self->unk90[self->unkbf];
     packet->unk08 = packet->unk00 + 0x40;
@@ -154,7 +153,7 @@ public:
  * @brief Run the start banner of a versus battle: show the first image until the battle starts, then the second for
  *        a moment, each with the announcer's voice.
  */
-void BattleClass15BFF0::update()
+void BattleVersusStart::update()
 {
     Battle1F81B0Object* self = (Battle1F81B0Object*)this;
     BattleStatus* status = g_battle->status;
@@ -164,7 +163,7 @@ void BattleClass15BFF0::update()
     if (phase >= 5)
     {
         self->unk10c = 1;
-        goto block_25;
+        goto check_closing;
     }
 
     if (!(status->pause_flags & 9))
@@ -269,7 +268,7 @@ void BattleClass15BFF0::update()
             break;
         }
 
-    block_25:
+    check_closing:
 
         if (self->unk10c != 0)
         {

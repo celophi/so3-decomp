@@ -5,7 +5,6 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
-class Battle2C4B60Object5;
 class BattleRogerActor;
 
 /** Battle object with vtable D_1602E0 in main data. */
@@ -25,6 +24,14 @@ public:
 
     virtual void on_hit_actor();
 
+    /**
+     * @brief Hit an actor and add it to the list of the actors that get pulled later.
+     * @param origin Position the hit comes from.
+     * @param point Position of the contact.
+     * @param hit_actor Actor that was hit.
+     */
+    void hit_actor_with_heat_whip(void* origin, void* point, void* hit_actor);
+
     void* whip_nodes;
     u8 unk464[0x10];
     s32 unk474;
@@ -32,17 +39,5 @@ public:
     s32 hit_actor_count;
     u8 unk4a4[0xC];
 };
-
-/**
- * @brief Stop the ability and let its whip end.
- * @param self Roger.
- */
-void stop_heat_whip(BattleRogerActor* self);
-
-/**
- * @brief Update the ability that swings a whip of heat.
- * @param self Roger.
- */
-void update_heat_whip_skill(Battle2C4B60Object5* self);
 
 #endif

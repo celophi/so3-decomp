@@ -170,7 +170,7 @@ void LibBattleSetup::func_003F4A90(s32 index, u8 value)
  * @param index Entry index.
  * @return The state byte, or zero when the index is invalid.
  */
-u8 LibBattleSetup::file_buffer_owned(s32 index)
+s32 LibBattleSetup::file_buffer_owned(s32 index)
 {
     if (index >= 0)
     {
@@ -239,7 +239,7 @@ void LibBattleSetup::set_music(s32 value)
  * @param value Word value.
  * @param state Byte value.
  */
-void LibBattleSetup::set_file_buffer(s32 index, u32 value, u8 state)
+void LibBattleSetup::set_file_buffer(s32 index, u32 value, s32 state)
 {
     if (index >= 0)
     {

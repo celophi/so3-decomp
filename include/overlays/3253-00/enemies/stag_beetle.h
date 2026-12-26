@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_object_ref.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
 class BattleEffect;
@@ -45,6 +46,21 @@ public:
 
     virtual void start_special_in_reach();
 
+    /**
+     * @brief Play a motion. In the air the defeated motion is replaced by the falling one.
+     * @param motion Motion number.
+     * @param blend_frames Frames to blend from the old motion.
+     * @param is_looping Nonzero to repeat the motion.
+     * @param keeps_time Nonzero to go on at the same point of the motion.
+     */
+    void set_stag_beetle_motion(s32 motion, float blend_frames, bool is_looping, s32 keeps_time);
+
+    /**
+     * @brief Start the special attack when a character is in reach, but only on the ground.
+     * @return Whether it was started.
+     */
+    s32 start_stag_beetle_special_in_reach();
+
     s32 variant;
     float move_progress;
     float move_duration;
@@ -52,10 +68,7 @@ public:
     FieldVec4A start_position;
     FieldVec4A move_start;
     FieldVec4A move_end;
-    s32 grab_effect_slot;
-    s32 grab_effect_serial;
-    s32 grab_effect_pool;
-    BattleEffect* grab_effect;
+    BattleObjectRef<BattleEffect> grab_effect;
     void* held_actor;
     u8 must_face_target;
     u8 wants_flight_change;

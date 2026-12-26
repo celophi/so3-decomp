@@ -9,7 +9,10 @@
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3454-00/interface/bonus_announcement.h"
-#include "overlays/3454-00/magic/item_effect_list.h"
+#include "overlays/3454-00/battle_items.h"
+
+struct Battle2ABE30Object6;
+struct Battle2AC310Object9;
 
 class Battle2ABE30Object5
 {
@@ -122,11 +125,6 @@ public:
     s8 unkcec;
 };
 
-struct Battle2ABE30ObjectItem
-{
-    u8 unk00[0x10];
-};
-
 struct Battle2ABE30Object4
 {
     u8 unk00[0x18];
@@ -140,35 +138,6 @@ struct Battle2ABE30Object6
     u8 unkb0[0x64];
     void* unk114;
 };
-
-/**
- * @brief Checks whether an item ID is in the item table.
- *
- * @param item_id Item ID.
- * @return Whether the ID is valid.
- */
-static inline bool is_item(s32 item_id)
-{
-    u8 valid = item_id > 0 && item_id <= 0xBB8;
-    return valid;
-}
-
-/**
- * @brief Finds the record of an item.
- *
- * @param items Item table.
- * @param item_id Item ID.
- * @return The record, or 0 for an invalid ID.
- */
-static inline Battle2ABE30ObjectItem* item_record(Battle2ABE30ObjectItem* items, s32 item_id)
-{
-    if (is_item((s16)item_id))
-    {
-        return &items[(s16)item_id - 1];
-    }
-
-    return 0;
-}
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
@@ -212,7 +181,7 @@ void wear_equipment(Battle2ABE30Object5* self, s32 accessories)
 
         if (item_id != 0)
         {
-            Battle2ABE30ObjectItem* item = item_record(((Battle2ABE30ObjectItem*)D_1B64F8), item_id);
+            ItemCreationAllocationRecord* item = find_item_record(g_game_state, (s32)item_id);
 
             if (item != 0)
             {
@@ -221,7 +190,7 @@ void wear_equipment(Battle2ABE30Object5* self, s32 accessories)
 
                 for (s32 i = 0; i < 8; i++)
                 {
-                    s32 code = func_0040D930(item, i);
+                    s32 code = lib_allocation_factor(item, i);
 
                     if (code > 0)
                     {
@@ -244,13 +213,13 @@ void wear_equipment(Battle2ABE30Object5* self, s32 accessories)
 
                 if (special <= 0 || others > 0)
                 {
-                    s32 chance = func_0040D680((ItemCreationAllocationRecord*)item);
+                    s32 chance = func_0040D680(item);
 
-                    if (chance > func_0010CAA0(100))
+                    if (chance > resident_random_below(100))
                     {
-                        func_0040C9F0(((Battle2ABE30ObjectItem*)D_1B64F8), item_id);
+                        lib_remove_allocation(g_game_state, item_id);
                         set_equipment_item_id(equipment, first_slot + slot, 0);
-                        show_item_found((Battle37B590Object2*)(((Battle2ABE30Object4*)g_battle)->unk18->unk114), (BattleActor*)self);
+                        ((BattleItemEffectPlayer*)(((Battle2ABE30Object4*)g_battle)->unk18->unk114))->show_item_found((BattleActor*)self);
                         add_word_popup(((Battle2ABE30Object4*)g_battle)->unk18->unkac, (BattleActor*)self, 3, 0, 0);
                         broken = true;
                     }
@@ -409,11 +378,6 @@ struct Battle2AC310ObjectCodes
 
 extern const Battle2AC310ObjectCodes D_3DCB40;
 
-struct Battle2AC310ObjectItem
-{
-    u8 unk00[0x10];
-};
-
 struct Battle2AC310Object3
 {
     u8 unk00[0x18];
@@ -427,23 +391,6 @@ struct Battle2AC310Object9
     u8 unkb0[0x64];
     void* unk114;
 };
-
-/**
- * @brief Finds the record of an item.
- *
- * @param items Item table.
- * @param item_id Item ID.
- * @return The record, or 0 for an invalid ID.
- */
-static inline Battle2AC310ObjectItem* item_record(Battle2AC310ObjectItem* items, s32 item_id)
-{
-    if (is_item((s16)item_id))
-    {
-        return &items[(s16)item_id - 1];
-    }
-
-    return 0;
-}
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
@@ -501,19 +448,19 @@ bool try_break_factor_item(Battle2AC310Object6* self, s32 factor, u8 always, s32
 
         if (item_id != 0)
         {
-            Battle2AC310ObjectItem* item = item_record((Battle2AC310ObjectItem*)D_1B64F8, item_id);
+            ItemCreationAllocationRecord* item = find_item_record(g_game_state, (s32)item_id);
 
             if (item != 0)
             {
                 for (s32 i = 0; i < 8; i++)
                 {
-                    if (factor == func_0040D930(item, i))
+                    if (factor == lib_allocation_factor(item, i))
                     {
-                        if (!(chance <= func_0010CAA0(100)) || always)
+                        if (!(chance <= resident_random_below(100)) || always)
                         {
-                            func_0040C9F0(D_1B64F8, item_id);
+                            lib_remove_allocation(g_game_state, item_id);
                             set_equipment_item_id(equipment, first_slot + slot, 0);
-                            show_item_found((Battle37B590Object2*)(((Battle2AC310Object3*)g_battle)->unk18->unk114), (BattleActor*)self);
+                            ((BattleItemEffectPlayer*)(((Battle2AC310Object3*)g_battle)->unk18->unk114))->show_item_found((BattleActor*)self);
                             add_word_popup(((Battle2AC310Object3*)g_battle)->unk18->unkac, (BattleActor*)self, 3, 0, 0);
                             s32 stamina;
 
@@ -543,34 +490,33 @@ bool try_break_factor_item(Battle2AC310Object6* self, s32 factor, u8 always, s32
 
 /**
  * @brief Let the accessories that protected an actor from a hit break by chance.
- * @param self Actor that was hit.
  * @param by_effect Nonzero if an effect hit it.
  * @param always Nonzero to skip the chance.
  */
-void wear_protective_accessories(BattlePlayerActor* self, s32 by_effect, u8 always)
+void BattlePlayerActor::wear_protective_accessories(s32 by_effect, u8 always)
 {
     if (by_effect == 0)
     {
-        wear_equipment((Battle2ABE30Object5*)self, 1);
+        ::wear_equipment((Battle2ABE30Object5*)this, 1);
     }
 
-    s32 value5f8 = self->factor_flags3;
-    s32 value5fc = self->factor_flags4;
+    s32 value5f8 = factor_flags3;
+    s32 value5fc = factor_flags4;
     s32 state = 0;
 
     if (value5f8 & 0x1000)
     {
-        state = try_break_factor_item((Battle2AC310Object6*)self, 120, always, 0) & 0xFF;
+        state = ::try_break_factor_item((Battle2AC310Object6*)this, 120, always, 0) & 0xFF;
     }
 
     if (state == 0 && value5f8 & 0x2000)
     {
-        state = try_break_factor_item((Battle2AC310Object6*)self, 0x251, always, 0) & 0xFF;
+        state = ::try_break_factor_item((Battle2AC310Object6*)this, 0x251, always, 0) & 0xFF;
     }
 
     if (state == 0 && value5f8 & 0x4000)
     {
-        try_break_factor_item((Battle2AC310Object6*)self, 0x79, always, 0);
+        ::try_break_factor_item((Battle2AC310Object6*)this, 0x79, always, 0);
     }
 
     if (by_effect == 0)
@@ -579,34 +525,34 @@ void wear_protective_accessories(BattlePlayerActor* self, s32 by_effect, u8 alwa
 
         if (value5f8 & 0x80000000)
         {
-            state2 = try_break_factor_item((Battle2AC310Object6*)self, 0x87, 0, 0) & 0xFF;
+            state2 = ::try_break_factor_item((Battle2AC310Object6*)this, 0x87, 0, 0) & 0xFF;
         }
 
         if (state2 == 0 && value5fc & 1)
         {
-            state2 = try_break_factor_item((Battle2AC310Object6*)self, 0x88, 0, 0) & 0xFF;
+            state2 = ::try_break_factor_item((Battle2AC310Object6*)this, 0x88, 0, 0) & 0xFF;
         }
 
         if (state2 == 0 && value5fc & 2)
         {
-            try_break_factor_item((Battle2AC310Object6*)self, 0x89, 0, 0);
+            ::try_break_factor_item((Battle2AC310Object6*)this, 0x89, 0, 0);
         }
 
         s32 state3 = 0;
 
         if (value5f8 & 0x400000)
         {
-            state3 = try_break_factor_item((Battle2AC310Object6*)self, 0xC5, 0, 0) & 0xFF;
+            state3 = ::try_break_factor_item((Battle2AC310Object6*)this, 0xC5, 0, 0) & 0xFF;
         }
 
         if (state3 == 0 && value5f8 & 0x800000)
         {
-            state3 = try_break_factor_item((Battle2AC310Object6*)self, 0xC6, 0, 0) & 0xFF;
+            state3 = ::try_break_factor_item((Battle2AC310Object6*)this, 0xC6, 0, 0) & 0xFF;
         }
 
         if (state3 == 0 && value5f8 & 0x1000000)
         {
-            try_break_factor_item((Battle2AC310Object6*)self, 0xC7, 0, 0);
+            ::try_break_factor_item((Battle2AC310Object6*)this, 0xC7, 0, 0);
         }
     }
 }
@@ -616,71 +562,70 @@ void wear_protective_accessories(BattlePlayerActor* self, s32 by_effect, u8 alwa
  *
  * These are resistances and boosts, abilities without cost, a countdown to defeat, or a ban on attacks.
  *
- * @param self Actor to change.
  * @param factor Factor of the item.
  */
-void start_item_effect(BattleActor* self, s32 factor)
+void BattleActor::start_item_effect(s32 factor)
 {
     switch (factor)
     {
     case 0xF1:
-        self->item_effect_flags |= 4;
+        item_effect_flags |= 4;
         return;
     case 0xF2:
-        self->item_effect_flags |= 8;
+        item_effect_flags |= 8;
         return;
     case 0xF3:
-        self->item_effect_flags |= 0x10;
+        item_effect_flags |= 0x10;
         return;
     case 0xF4:
-        self->item_effect_flags |= 0x20;
+        item_effect_flags |= 0x20;
         return;
     case 0xF5:
-        self->item_effect_flags |= 0x40;
+        item_effect_flags |= 0x40;
         return;
     case 0x2B4:
     case 0x2B5:
-        self->item_effect_flags |= 0x400;
+        item_effect_flags |= 0x400;
         return;
     case 0x113:
-        self->item_effect_flags |= 0x80;
+        item_effect_flags |= 0x80;
         return;
     case 0x114:
-        self->item_effect_flags |= 0x100;
+        item_effect_flags |= 0x100;
         return;
     case 0x115:
-        self->item_effect_flags |= 0x200;
+        item_effect_flags |= 0x200;
         return;
     case 0x102:
     case 0x284:
     case 0x285:
-        self->item_effect_flags |= 1;
+        item_effect_flags |= 1;
         return;
     case 0x103:
-        self->item_effect_flags |= 2;
+        item_effect_flags |= 2;
         return;
     case 0xFC:
     case 640:
     case 0x281:
-        if (!(self->free_mp_cost_timer <= 1800.0f))
+        if (!(free_mp_cost_timer <= 1800.0f))
         {
             return;
         }
 
-        self->free_mp_cost_timer = 1800.0f;
+        free_mp_cost_timer = 1800.0f;
         return;
     case 0xFD:
-        if (self->free_mp_cost_timer <= 3600.0f)
+        if (free_mp_cost_timer <= 3600.0f)
         {
-            self->free_mp_cost_timer = 3600.0f;
+            free_mp_cost_timer = 3600.0f;
             return;
         }
 
         break;
     case 0xFE:
-        if (self->free_mp_cost_timer <= 7200.0f)
+        if (free_mp_cost_timer <= 7200.0f)
         {
-            self->free_mp_cost_timer = 7200.0f;
+            free_mp_cost_timer = 7200.0f;
             return;
         }
 
@@ -688,73 +633,73 @@ void start_item_effect(BattleActor* self, s32 factor)
     case 0xFF:
     case 0x282:
     case 0x283:
-        if (self->free_hp_cost_timer <= 1800.0f)
+        if (free_hp_cost_timer <= 1800.0f)
         {
-            self->free_hp_cost_timer = 1800.0f;
+            free_hp_cost_timer = 1800.0f;
             return;
         }
 
         break;
     case 0x100:
-        if (self->free_hp_cost_timer <= 3600.0f)
+        if (free_hp_cost_timer <= 3600.0f)
         {
-            self->free_hp_cost_timer = 3600.0f;
+            free_hp_cost_timer = 3600.0f;
             return;
         }
 
         break;
     case 0x101:
-        if (self->free_hp_cost_timer <= 7200.0f)
+        if (free_hp_cost_timer <= 7200.0f)
         {
-            self->free_hp_cost_timer = 7200.0f;
+            free_hp_cost_timer = 7200.0f;
             return;
         }
 
         break;
     case 260:
-        if (self->doom_timer <= 0.0f)
+        if (doom_timer <= 0.0f)
         {
-            self->doom_timer = 3600.0f;
+            doom_timer = 3600.0f;
             return;
         }
 
         break;
     case 0x105:
-        if (self->doom_timer <= 0.0f)
+        if (doom_timer <= 0.0f)
         {
-            self->doom_timer = 7200.0f;
+            doom_timer = 7200.0f;
             return;
         }
 
         break;
     case 0x106:
-        if (self->doom_timer <= 0.0f)
+        if (doom_timer <= 0.0f)
         {
-            self->doom_timer = 10800.0f;
+            doom_timer = 10800.0f;
             return;
         }
 
         break;
     case 0x107:
-        if (self->attack_ban_timer <= 0.0f)
+        if (attack_ban_timer <= 0.0f)
         {
-            self->attack_ban_timer = 1800.0f;
+            attack_ban_timer = 1800.0f;
             return;
         }
 
         break;
     case 0x108:
-        if (self->attack_ban_timer <= 0.0f)
+        if (attack_ban_timer <= 0.0f)
         {
-            self->attack_ban_timer = 3600.0f;
+            attack_ban_timer = 3600.0f;
             return;
         }
 
         break;
     case 0x109:
-        if (self->attack_ban_timer <= 0.0f)
+        if (attack_ban_timer <= 0.0f)
         {
-            self->attack_ban_timer = 7200.0f;
+            attack_ban_timer = 7200.0f;
         }
 
         break;

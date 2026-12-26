@@ -14,30 +14,15 @@
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
 #include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/skills/mirage.h"
 
-class Battle2B2050Object;
-struct Battle2BF720Object2;
-struct Battle2CBCA0Object;
 class BattleActor;
 class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
 
 struct BattlePartSet;
 class BattlePlayerActor;
-struct IndexedRecordTableOwnertext_003C1A40;
-
-class Battle2EB470Object3;
-struct Battle2EB470Object5;
-struct Battle2EC680Object2;
-class Battle2ED490Object;
-struct Battle2EDAA0Object;
-class Battle2EE2E0Object2;
-class Battle2EE2E0Object5;
-class Battle2EEC10Object6;
-struct Battle3C8990Object;
-struct Battle3C8990Object2;
 
 extern u8 D_1617D0[];
 extern u8 D_3E0160[];
@@ -50,240 +35,77 @@ extern u8 D_3E0F08[];
 extern u8 D_3E0F98[];
 extern u8 D_3E0FF8[];
 
-u32 func_0010CF80();
-
-float func_004CCBE0(void* object0, void* object1);
-
-struct Battle2EAB50Object7
-{
-    u8 unk00[0x8];
-};
-
-class Battle2EAB50Object5
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual u8 func_slotC8();
-
-    u8 unk04[0x5C];
-    u8 unk60[48];
-    FieldVec4A unk90;
-    u8 unka0[0x150];
-    u8 unk1f0[896];
-    u8 unk570;
-    u8 unk571[0x617];
-    BattleActor* unkb88;
-    u8 unkb8c[0x2C];
-    s32 unkbb8;
-    u8 unkbbc[0x115];
-    s8 unkcd1;
-    u8 unkcd2[0xD];
-    u8 unkcdf;
-    u8 unkce0[0xC4];
-    Battle2EAB50Object7 unkda4[1059];
-    u8 unk2ebc[0x4];
-    Battle2E1EB0Object2* unk2ec0;
-    s16 unk2ec4;
-    s16 unk2ec6;
-    s32 unk2ec8;
-};
-
-struct Battle2EAB50Object6
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    s32 unk20;
-    Battle2EAB50Object5* unk24;
-    s32 unk28;
-    s32 unk2c;
-    s32 unk30;
-    float unk34;
-    s16 unk38;
-    s16 unk3a;
-    s32 unk3c;
-};
-
 /**
  * @brief Run Mirage's Infinity Arts: ten hits, turning to the target and moving the attack along between them.
  * @param self Actor to work on.
  */
-void update_mirage_infinity_arts(Battle2EAB50Object5* self)
+void update_mirage_infinity_arts(BattleMirageActor* self)
 {
-    Battle2EAB50Object6 settings;
-    FieldVec4A heading;
-    u8 step = self->unk570;
+    u8 step = self->action_step;
 
     switch (step)
     {
     case 0:
-        self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
-        self->unk570++;
-        void* old_sequencer = (void*)self->unkbb8;
+    {
+        self->ability_active = 1;
+        self->set_motion(((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        self->action_step++;
+        self->release_sequencer(3);
 
-        if (old_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            self->unkbb8 = 0;
-        }
-
-        void* skill_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
-        self->unkbb8 = (int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)skill_data, (s32)5));
-        settings.unk20 = 0;
-        settings.unk1c = 0;
-        settings.unk14 = 0;
-        settings.unk18 = 0;
-        settings.unk00 = (s32)skill_data;
-        settings.unk04 = 0;
-        settings.unk08 = 2;
-        settings.unk0c = 1;
-        settings.unk10 = (s32)self->unk60;
-        settings.unk18 = (s32)&self->unk90;
-        settings.unk20 = 8;
-        settings.unk24 = self;
-        settings.unk28 = (s32)self->unkb88;
-        settings.unk2c = 2;
-        settings.unk30 = self->unkcdf;
-        settings.unk34 = 12.0f;
-        Battle2E1EB0Object2* attack = (Battle2E1EB0Object2*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
+        BattleIndexedData* skill_data = &self->ability_data[((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability)];
+        self->sequencer = (BattleSequencer*)((int)battle_start_sequencer(self, (void*)battle_get_indexed_entry(skill_data, (s32)5)));
+        BattleAttackSettings settings;
+        settings.data = skill_data;
+        settings.model_entry = 0;
+        settings.animation_entry = 2;
+        settings.shape_entry = 1;
+        settings.position = &self->position;
+        settings.rotation = &self->rotation;
+        settings.emitter_count = 8;
+        settings.attacker = self;
+        settings.target = self->target;
+        settings.attack_kind = 2;
+        settings.attack_index = self->ability;
+        settings.hit_interval = 12.0f;
+        BattleGeneralAttack* attack = create_attack_from_settings(&settings);
 
         if (attack != 0)
         {
-            attack->unk394 = from_sixteenths(self->func_slotC8());
-            attack->unk3aa = 1;
-            attack->unk33c = func_00473390(attack->unk50, D_3E0F08);
-            add_attack_window((Battle3C8390Object2*)attack, 4, 21.0f, 28.0f);
-            s32 second_window = add_attack_window((Battle3C8390Object2*)attack, 4, 54.0f, 70.0f);
-            s32 third_window = add_attack_window((Battle3C8390Object2*)attack, 4, 94.0f, 100.0f);
-            s32 fourth_window = add_attack_window((Battle3C8390Object2*)attack, 4, 114.0f, 118.0f);
-            s32 fifth_window = add_attack_window((Battle3C8390Object2*)attack, 4, 131.0f, 134.0f);
-            s32 sixth_window = add_attack_window((Battle3C8390Object2*)attack, 4, 158.0f, 162.0f);
-            s32 seventh_window = add_attack_window((Battle3C8390Object2*)attack, 4, 175.0f, 180.0f);
-            s32 eighth_window = add_attack_window((Battle3C8390Object2*)attack, 4, 204.0f, 213.0f);
-            s32 ninth_window = add_attack_window((Battle3C8390Object2*)attack, 4, 234.0f, 242.0f);
-            s32 last_window = add_attack_window((Battle3C8390Object2*)attack, 4, 264.0f, 270.0f);
-            set_all_attack_windows_resistance((Battle3C8150Object2*)attack, (s32)0x20);
-            set_attack_windows_down_chance((s32)attack, third_window, last_window, 0xFF);
-            set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, second_window, (float)28.0f, (float)0.0f);
-            set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, third_window, (float)22.0f, (float)38.0f);
-            set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, third_window, (u32)0x180);
-            set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, fourth_window, (float)20.0f, (float)30.0f);
-            set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, fifth_window, (float)24.0f, (float)32.0f);
-            set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, sixth_window, (float)24.0f, (float)25.0f);
-            set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, seventh_window, (float)24.0f, (float)35.0f);
-            set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, eighth_window, (float)30.0f, (float)45.0f);
-            set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, eighth_window, (u32)0x180);
-            set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, ninth_window, (float)30.0f, (float)16.0f);
-            set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, last_window, (float)20.0f, (float)90.0f);
-            set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, last_window, (u32)0x180);
-            self->unk2ec6 = settings.unk3a;
-            self->unk2ec4 = settings.unk38;
-            self->unk2ec8 = settings.unk3c;
+            attack->power_rate = from_sixteenths(self->get_chain_bonus());
+            attack->shape_follows_node = 1;
+            attack->shape_node = (void*)lib_find_named_entry(attack->model, (const char*)D_3E0F08);
+            attack->add_window(4, 21.0f, 28.0f);
+            s32 second_window = attack->add_window(4, 54.0f, 70.0f);
+            s32 third_window = attack->add_window(4, 94.0f, 100.0f);
+            s32 fourth_window = attack->add_window(4, 114.0f, 118.0f);
+            s32 fifth_window = attack->add_window(4, 131.0f, 134.0f);
+            s32 sixth_window = attack->add_window(4, 158.0f, 162.0f);
+            s32 seventh_window = attack->add_window(4, 175.0f, 180.0f);
+            s32 eighth_window = attack->add_window(4, 204.0f, 213.0f);
+            s32 ninth_window = attack->add_window(4, 234.0f, 242.0f);
+            s32 last_window = attack->add_window(4, 264.0f, 270.0f);
+            attack->set_all_windows_resistance((s32)0x20);
+            attack->set_windows_down_chance(third_window, last_window, 0xFF);
+            attack->set_window_knockback(second_window, (float)28.0f, (float)0.0f);
+            attack->set_window_knockback(third_window, (float)22.0f, (float)38.0f);
+            attack->set_window_sound(third_window, (u32)0x180);
+            attack->set_window_knockback(fourth_window, (float)20.0f, (float)30.0f);
+            attack->set_window_knockback(fifth_window, (float)24.0f, (float)32.0f);
+            attack->set_window_knockback(sixth_window, (float)24.0f, (float)25.0f);
+            attack->set_window_knockback(seventh_window, (float)24.0f, (float)35.0f);
+            attack->set_window_knockback(eighth_window, (float)30.0f, (float)45.0f);
+            attack->set_window_sound(eighth_window, (u32)0x180);
+            attack->set_window_knockback(ninth_window, (float)30.0f, (float)16.0f);
+            attack->set_window_knockback(last_window, (float)20.0f, (float)90.0f);
+            attack->set_window_sound(last_window, (u32)0x180);
+            self->skill_effect.pool = settings.pool;
+            self->skill_effect.slot = settings.slot;
+            self->skill_effect.serial = settings.serial;
         }
 
-        self->unk2ec0 = attack;
+        self->skill_effect.object = (BattleGeneralAttack*)attack;
         break;
+    }
     case 0xD:
     case 0xB:
     case 9:
@@ -293,10 +115,10 @@ void update_mirage_infinity_arts(Battle2EAB50Object5* self)
     case 1:
         Battle2B7510Object* turn = (Battle2B7510Object*)&D_3E0250[step >> 1];
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < turn->unk00))
+        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < turn->unk00))
         {
-            battle_actor_turn_to_actor((BattleActor*)self, self->unkb88, turn->unk04);
-            self->unk570++;
+            ((BattleActor*)self)->turn_to_actor(self->target, turn->unk04);
+            self->action_step++;
         }
 
         break;
@@ -309,36 +131,31 @@ void update_mirage_infinity_arts(Battle2EAB50Object5* self)
     case 2:
         Battle2B2050Object2* move = &D_3E0250[(step - 1) >> 1];
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < move->unk08))
+        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < move->unk08))
         {
-            Battle2E1EB0Object2* running_attack = self->unk2ec0;
+            BattleEffect* running_attack = (BattleEffect*)self->skill_effect.object;
 
             if (running_attack != 0)
             {
-                func_004CCBE0(&self->unk90, &heading);
-                vu0_move_against_xyz(running_attack->unk60, self->unk60, &heading, move->unk0c);
-                const FieldVec4A* direction = &self->unk90;
-                running_attack->unk90 = *direction;
+                FieldVec4A heading;
+                ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&heading);
+                vu0_move_against_xyz(&running_attack->position, &self->position, &heading, move->unk0c);
+                const FieldVec4A* direction = &self->rotation;
+                running_attack->rotation = *direction;
             }
 
-            self->unk570++;
+            self->action_step++;
             return;
         }
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (battle_part_is_finished((BattlePartSet*)&self->part_set))
         {
-            self->unkcd1 = 0;
-            self->unk2ec0 = 0;
+            self->ability_active = 0;
+            self->skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* finished_sequencer = (void*)self->unkbb8;
-
-            if (finished_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, finished_sequencer, 3);
-                self->unkbb8 = 0;
-            }
+            self->release_sequencer(3);
         }
 
         break;

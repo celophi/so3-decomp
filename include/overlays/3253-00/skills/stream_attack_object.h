@@ -10,6 +10,8 @@ class BattleActor;
 class BattleRogerActor;
 struct BattleIndexedData;
 
+class FieldVec4A;
+
 /** Battle object with vtable D_15BC70 in main data. */
 class BattleStreamAttackEffect : public BattleEffect
 {
@@ -20,12 +22,22 @@ public:
 
     virtual void on_hit_actor();
 
+    /**
+     * @brief Hit an actor with a strong push to the side, and keep it in the list of actors the shell can follow.
+     * @param origin Point the hit comes from.
+     * @param contact_point Point of contact.
+     * @param actor Actor that was hit.
+     */
+    void hit_actor_with_stream_attack(FieldVec4A* origin, const FieldVec4A* contact_point, BattleActor* actor);
+
     BattleIndexedData* record;
     BattleActor* hit_actors[11];
     s32 hit_actor_count;
     u8 has_shell_target;
     u8 unk485[0xB];
 };
+
+class FieldVec4A;
 
 /** Battle object with vtable D_15BBE0 in main data. */
 class BattleStreamAttackShell : public BattleGeneralFlightModel
@@ -35,14 +47,16 @@ public:
 
     virtual void on_hit_actor();
 
+    /**
+     * @brief Show a burst where the shell hits, apply the hit and tell Roger that the shell has landed.
+     * @param origin Point the hit comes from.
+     * @param contact_point Point of contact.
+     * @param actor Actor that was hit.
+     */
+    void hit_actor_with_stream_shell(FieldVec4A* origin, FieldVec4A* contact_point, BattleActor* actor);
+
     BattleIndexedData* record;
     u8 unk2c4[0xC];
 };
-
-/**
- * @brief Stop Stream Attack: release its sounds, show the hidden models again and fade the effect out.
- * @param self Roger.
- */
-void stop_stream_attack(BattleRogerActor* self);
 
 #endif

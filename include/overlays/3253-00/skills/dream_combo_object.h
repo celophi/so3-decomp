@@ -13,6 +13,8 @@ class LibTransform;
 class LibTransformOwner;
 struct Battle2BDF60Object4;
 
+class FieldVec4A;
+
 /** Battle object with vtable D_15B600 in main data. */
 class BattleDreamComboEffect : public BattleEffect
 {
@@ -31,6 +33,21 @@ public:
     virtual void on_hit_actor();
 
     virtual void on_no_hit();
+
+    /**
+     * @brief Create the impact of a strike.
+     * @param position Position of the impact.
+     */
+    void create_dream_combo_impact(const FieldVec4A* position);
+
+    /** @brief Create the wave on the ground and the light of a strike. */
+    void create_dream_combo_light();
+
+    /**
+     * @brief Show the impact on the ground for the strikes that reach it, when the hit test found nothing.
+     * @param position Position of the strike.
+     */
+    void miss_with_dream_combo(void* position);
 
     BattleActor* holder;
     s32 impact_model_data;
@@ -64,19 +81,6 @@ void attach_dream_combo(Battle2BDF60Object4* self);
 void set_object_type_id(LibTransformOwner* object, u16 type_id);
 
 /**
- * @brief Create the impact of a strike.
- * @param self Combo effect.
- * @param position Position of the impact.
- */
-void create_dream_combo_impact(BattleDreamComboEffect* self, const FieldVec4A* position);
-
-/**
- * @brief Create the wave on the ground and the light of a strike.
- * @param self Combo effect.
- */
-void create_dream_combo_light(BattleDreamComboEffect* self);
-
-/**
  * @brief Start one strike of the combo.
  * @param effect Combo effect.
  * @param step Number of the strike.
@@ -86,14 +90,8 @@ static inline void start_dream_combo_step(BattleDreamComboEffect* effect, u8 ste
 {
     battle_set_part_frame(&effect->part_set, frame);
     effect->timer = frame;
-    effect->unk36d = step;
+    effect->second_step = step;
     effect->has_tested_hit = 0;
 }
-
-/**
- * @brief Stop the ability and throw its weapon away.
- * @param self Peppita.
- */
-void stop_dream_combo(BattlePeppitaActor* self);
 
 #endif

@@ -24,6 +24,12 @@ public:
 
     virtual void update();
 
+    /**
+     * @brief Fire a laser from one of the floating bits, with a flash and a sound.
+     * @param target Actor to shoot at.
+     */
+    void shoot_radiation_bit_laser(BattleActor* target);
+
     FieldVec4A goal;
     BattleIndexedData* ability_data;
     s32 bit_index;
@@ -37,24 +43,5 @@ public:
     u8 is_shot_done;
     u8 unk48f[0x1];
 };
-
-/**
- * @brief Fire a laser from one of the floating bits, with a flash and a sound.
- * @param bit Floating bit.
- * @param target Actor to shoot at.
- */
-void shoot_radiation_bit_laser(BattleRadiationDeviceBit* bit, BattleActor* target);
-
-/**
- * @brief Stop Radiation Device if Maria is interrupted before the bits are out.
- * @param self Maria.
- */
-void cancel_radiation_device(BattleMariaActor* self);
-
-/**
- * @brief Update Radiation Device: release four bits in front of Maria at frame 29. They stay 300, 480 or 720 frames by the level of the ability.
- * @param self Maria.
- */
-void update_radiation_device_skill(BattleMariaActor* self);
 
 #endif

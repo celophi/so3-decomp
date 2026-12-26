@@ -28,19 +28,8 @@ struct Battle26CDF0Object4
     float unk128;
     float unk12c;
     s32 unk130;
-    Battle26CDF0Object2* unk134;
+    BattleNoiseFilter* unk134;
     s32 unk138;
-};
-
-struct Battle26CDF0Object2
-{
-    u8 unk00[0x564];
-    float unk564;
-    s8 unk568;
-    u8 unk569[0x1];
-    s8 unk56a;
-    u8 unk56b[0x1];
-    s8 unk56c;
 };
 
 class Battle26CDF0Object3
@@ -75,7 +64,7 @@ void update_dying_noise(Battle26CDF0Object4* self, s32 unused, s32 unused2)
         self->unkd8 = 0.0f;
         self->unk110 = 20.0f;
         self->unk100 = 0xA09090;
-        self->unk130 = func_00112400(D_1B65F8, 0x20, 0, 120, 0x6F, 0x40, -0xFA0);
+        self->unk130 = resident_sound_play(g_sound, 0x20, 0, 120, 0x6F, 0x40, -0xFA0);
         self->unk108++;
     case 1:
         float time_left = self->unk110;
@@ -107,33 +96,33 @@ void update_dying_noise(Battle26CDF0Object4* self, s32 unused, s32 unused2)
 
             if (sound != -1)
             {
-                func_00110920(D_1B65F8, sound, 100);
+                resident_sound_stop(g_sound, sound, 100);
             }
 
             {
-                Battle26CDF0Object2* noise = self->unk134;
-                noise->unk56a = 1;
+                BattleNoiseFilter* noise = self->unk134;
+                noise->is_visible = 1;
             }
         }
         else
         {
-            self->unk100 = (func_0010CAA0(8) << 0x10) | 0xA09090;
-            self->unkd8 = 0.7058824f * (0.85f + ee_abs(0.25f) * func_0010C8E0());
+            self->unk100 = (resident_random_below(8) << 0x10) | 0xA09090;
+            self->unkd8 = 0.7058824f * (0.85f + ee_abs(0.25f) * resident_random_fraction());
 
             if (!(self->unk128 <= 0.0f))
             {
                 {
-                    Battle26CDF0Object2* noise = self->unk134;
-                    noise->unk56a = 1;
+                    BattleNoiseFilter* noise = self->unk134;
+                    noise->is_visible = 1;
                 }
 
-                self->unk128 -= D_1B6688;
+                self->unk128 -= g_frame_ticks;
             }
             else
             {
                 {
-                    Battle26CDF0Object2* noise = self->unk134;
-                    noise->unk56a = 0;
+                    BattleNoiseFilter* noise = self->unk134;
+                    noise->is_visible = 0;
                 }
             }
 
@@ -141,7 +130,7 @@ void update_dying_noise(Battle26CDF0Object4* self, s32 unused, s32 unused2)
 
             if (!(pause_time <= 0.0f))
             {
-                self->unk12c = pause_time - D_1B6688;
+                self->unk12c = pause_time - g_frame_ticks;
             }
             else
             {
@@ -165,8 +154,8 @@ void update_dying_noise(Battle26CDF0Object4* self, s32 unused, s32 unused2)
             self->unkd8 = 0.0f;
 
             {
-                Battle26CDF0Object2* noise = self->unk134;
-                noise->unk56c = 1;
+                BattleNoiseFilter* noise = self->unk134;
+                noise->is_closing = 1;
             }
 
             self->unk108++;
@@ -179,15 +168,15 @@ void update_dying_noise(Battle26CDF0Object4* self, s32 unused, s32 unused2)
 
             if (!(noise_time < 110.0f))
             {
-                Battle26CDF0Object2* noise = self->unk134;
-                noise->unk564 = 1.5f * ((noise_time - 110.0f) / 110.0f);
-                noise->unk568 = 1;
+                BattleNoiseFilter* noise = self->unk134;
+                noise->strength = 1.5f * ((noise_time - 110.0f) / 110.0f);
+                noise->has_new_strength = 1;
             }
             else
             {
-                Battle26CDF0Object2* noise = self->unk134;
-                noise->unk564 = 0.0f;
-                noise->unk568 = 1;
+                BattleNoiseFilter* noise = self->unk134;
+                noise->strength = 0.0f;
+                noise->has_new_strength = 1;
             }
         }
 
@@ -197,99 +186,17 @@ void update_dying_noise(Battle26CDF0Object4* self, s32 unused, s32 unused2)
         return;
     }
 
-    self->unk10c += D_1B6688;
-    self->unk110 -= D_1B6688;
+    self->unk10c += g_frame_ticks;
+    self->unk110 -= g_frame_ticks;
 }
 
 struct Battle26DE60Object;
-struct Battle26DE60Object3;
 struct Battle26DE60Object4;
-
-void func_0011F8A0(s32 value0, s32 value1);
-
-class Battle26D2F0Object
-{
-public:
-    virtual void func_slot08(s32 value0);
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual s32 func_slot94(s32 value0, s32 value1);
-
-    u8 unk04[0x566];
-    s8 unk56a;
-};
 
 struct Battle26D2F0Object2
 {
     u8 unk00[0x134];
-    Battle26D2F0Object* unk134;
+    BattleNoiseFilter* unk134;
 };
 
 /**
@@ -306,30 +213,27 @@ s32 set_up_dying_noise(Battle26D2F0Object2* self, void* display, s32 file)
         return 0;
     }
 
-    Battle26D2F0Object* new_noise = (Battle26D2F0Object*)operator new(0x570, 0);
+    BattleNoiseFilter* new_noise = (BattleNoiseFilter*)operator new(0x570, 0);
 
     if (new_noise != 0)
     {
-        new_noise = (Battle26D2F0Object*)construct_noise_filter((Battle26A5E0Object*)new_noise);
+        new_noise = (BattleNoiseFilter*)construct_noise_filter((Battle26A5E0Object*)new_noise);
     }
 
     self->unk134 = new_noise;
-    Battle26D2F0Object* noise = self->unk134;
+    BattleNoiseFilter* noise = self->unk134;
 
     if (noise != 0)
     {
-        if (noise->func_slot94((s32)display, file) != 0)
+        if (noise->set_up((void*)((s32)display), (void*)file) != 0)
         {
-            self->unk134->unk56a = 0;
+            self->unk134->is_visible = 0;
             return 1;
         }
 
-        Battle26D2F0Object* failed_noise = self->unk134;
+        BattleNoiseFilter* failed_noise = self->unk134;
 
-        if (failed_noise != 0)
-        {
-            failed_noise->func_slot08(1);
-        }
+        delete failed_noise;
 
         self->unk134 = 0;
         return 0;

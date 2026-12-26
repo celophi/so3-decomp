@@ -21,6 +21,16 @@ public:
 
     virtual u8 load(void* value0, s32 value1, s32 value2, s32 value3);
 
+    /**
+     * @brief Load the effect, and take the hit radius from its shape and the target side from its owner.
+     * @param model_data Model file.
+     * @param animation_data Animation file, or zero.
+     * @param shape_data Hit shape file, or zero.
+     * @param owns_shape_data Nonzero to free the shape file with the effect.
+     * @return Whether loading worked.
+     */
+    s32 func_003B9E90(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
+
     float offset_x;
     float offset_y;
     float offset_z;

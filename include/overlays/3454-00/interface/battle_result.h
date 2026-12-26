@@ -2,6 +2,7 @@
 #define SO3_OVERLAYS_3454_00_INTERFACE_BATTLE_RESULT_H
 
 #include "types.h"
+#include "overlays/lib/clip_region.h"
 
 struct Battle22CC10Object12;
 struct Battle22DAB0Object2;
@@ -14,6 +15,36 @@ struct Battle22ECB0Object;
 struct Battle22F120Object;
 struct Battle22F190Object;
 class LibMessageWindow;
+
+/** Result window after a battle, with vtable D_15E1B0 in main data. */
+class BattleResultWindow : public LibListObject
+{
+public:
+    virtual ~BattleResultWindow();
+
+    /** Report the list kind of the result window. */
+    virtual s32 get_default_list_kind();
+
+    /** Read the pad, run the page that is shown, open or close the requested windows and play the queued sound. */
+    virtual void update();
+
+    u8 unk14[0x140];
+    s32 unk154;
+    s32 unk158;
+    u8 unk15c[0x4];
+    s32 unk160;
+    s32 unk164;
+    s32 unk168;
+    u8 unk16c[0x8];
+    s32 unk174;
+    u8 unk178[0x8];
+    s32 unk180;
+    u8 unk184[0x4];
+    u16 unk188;
+    u16 unk18a;
+    u16 unk18c;
+    s8 unk18e;
+};
 
 /**
  * @brief Run the page of the new trophies: show up to six rows, scroll through the rest, then offer to save them on the memory card.

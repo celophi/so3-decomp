@@ -10,8 +10,7 @@ class BattleEffect;
 class BattleGeneralAttack;
 class BattleHarpyActor;
 class BattleModelEffect;
-struct Battle366230Object4;
-
+class LibParticleEmitter;
 /** Battle object with vtable D_165180 in main data. */
 class BattleHarpyActor : public BattleEnemyActor
 {
@@ -38,22 +37,19 @@ public:
 
     virtual void update_special_attack_1();
 
+    /** @brief Move the harpy for a dive: rise, fly at the target, then slow down along a curve. It never goes below the ground. */
+    void update_harpy_dive();
+
     s32 variant;
     BattleObjectRef<BattleEffect> effect;
     BattleObjectRef<BattleModelEffect> particle_effect;
     BattleObjectRef<BattleGeneralAttack> attack;
     BattleBreathObject* breath;
-    Battle366230Object4* particle_emitter;
+    LibParticleEmitter* particle_emitter;
     void* dive_height_track;
     FieldVec4A dive_velocity;
     float hit_delays[11];
     u8 unk300c[0x4];
 };
-
-/**
- * @brief Move the harpy for a dive: rise, fly at the target, then slow down along a curve. It never goes below the ground.
- * @param self Enemy that acts.
- */
-void update_harpy_dive(BattleHarpyActor* self);
 
 #endif

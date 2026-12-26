@@ -16,7 +16,6 @@ class BattleActor;
 class BattleEnemyActor;
 class BattlePlayerActor;
 struct ConstantByteSetterOwnertext_002AF470;
-struct ObjectPointer04;
 
 class Battle2B0950Object2;
 struct Battle2B0C90Object;
@@ -313,20 +312,22 @@ s32 BattlePooledEffect::get_default_list_kind()
     return 4;
 }
 
-/** @brief Count the live cells of the image model. */
-void BattleImageModelOwner::count_live_cells()
+/**
+ * @brief Count the live cells of the grid.
+ * @return Number of live cells.
+ */
+s32 BattleImageModelOwner::count_live_cells()
 {
-    ObjectPointer04* self = (ObjectPointer04*)this;
-    count_live_image_cells(self->unk04);
+    return count_live_image_cells(grid);
 }
 
 /**
- * @brief Test whether the image model still has a live cell.
- * @param self Part of an effect that owns the image model.
+ * @brief Test whether the grid still has a live cell.
+ * @return Whether it has one.
  */
-void func_002B5A00(ObjectPointer04* self)
+s32 BattleImageModelOwner::has_live_cells()
 {
-    has_live_image_cell(self->unk04);
+    return has_live_image_cell(grid);
 }
 
 /** @brief Empty hook of the model effects. */
@@ -383,7 +384,7 @@ void func_002B5A70(N57Word14And178* self)
 }
 
 /** @brief Empty hook of the effect owners. */
-void BattleFlightState::update_homing()
+void BattleFlightState::update_homing(const FieldVec4A* position, const FieldVec4A* goal, FieldVec4A* direction)
 {
 }
 
@@ -597,48 +598,9 @@ s32 sample_flat_ground(void* self, const void* position, float* height_out, floa
     return 0;
 }
 
-struct FieldVtableB5D80
+/** @brief Destroy the equipment change; it has nothing of its own to free. */
+BattleEquipmentChange::~BattleEquipmentChange()
 {
-    const void* vtable;
-};
-
-/**
- * @brief Destroy a list object that has nothing of its own to free.
- * @param receiver Object to destroy.
- * @param free_memory Positive to free the memory.
- * @return The object.
- */
-void* func_002B5D80(void* receiver, s16 free_memory)
-{
-    FieldVtableB5D80* self = (FieldVtableB5D80*)receiver;
-
-    if (receiver != 0)
-    {
-        self->vtable = D_15A5E0;
-
-        if (receiver != 0)
-        {
-            self->vtable = D_157610;
-            lib_object_detach_owner(receiver);
-
-            if (receiver != 0)
-            {
-                self->vtable = D_157600;
-
-                if (receiver != 0)
-                {
-                    self->vtable = D_1575F0;
-                }
-            }
-        }
-
-        if (free_memory > 0)
-        {
-            operator delete(receiver);
-        }
-    }
-
-    return receiver;
 }
 
 struct Battle2B0C90Object2
@@ -862,54 +824,15 @@ void func_002B6260(ConstantByteSetterOwnertext_002AF470* self)
     self->unk04 = 0x1;
 }
 
-/**
- * @brief Destroy a list object that has nothing of its own to free.
- * @param receiver Object to destroy.
- * @param free_memory Positive to free the memory.
- * @return The object.
- */
-void* func_002B6270(void* receiver, s16 free_memory)
+/** @brief Destroy the limits; they have nothing of their own to free. */
+BattleActorLimits::~BattleActorLimits()
 {
-    FieldVtableB5D80* self = (FieldVtableB5D80*)receiver;
-
-    if (receiver != 0)
-    {
-        self->vtable = D_15ACC0;
-
-        if (receiver != 0)
-        {
-            self->vtable = D_157610;
-            lib_object_detach_owner(receiver);
-
-            if (receiver != 0)
-            {
-                self->vtable = D_157600;
-
-                if (receiver != 0)
-                {
-                    self->vtable = D_1575F0;
-                }
-            }
-        }
-
-        if (free_memory > 0)
-        {
-            operator delete(receiver);
-        }
-    }
-
-    return receiver;
 }
 
-/**
- * @brief Return one stored number of the object.
- * @param self Object to read.
- * @return The number.
- */
-s16 func_002B6300(const void* self)
+/** @brief Return the kind of update list the object belongs to. */
+s32 BattleActorLimits::get_default_list_kind()
 {
-    const HalfwordGetterOwnertext_002AF470* receiver = (const HalfwordGetterOwnertext_002AF470*)self;
-    return receiver->unk18;
+    return (s16)list_kind;
 }
 
 /** @brief Most characters have no effect that follows their ability. */
@@ -919,70 +842,63 @@ void BattlePlayerActor::func_slot30(void*)
 
 /**
  * @brief Return the first flags of the item a character uses.
- * @param self Character to read.
  * @return Flags of the item.
  */
-u32 get_player_used_item_flags(const BattlePlayerActor* self)
+u32 BattlePlayerActor::get_player_used_item_flags() const
 {
-    return self->used_item_flags;
+    return used_item_flags;
 }
 
 /**
  * @brief Return the second flags of the item a character uses.
- * @param self Character to read.
  * @return Flags of the item.
  */
-u32 get_player_used_item_flags2(const BattlePlayerActor* self)
+u32 BattlePlayerActor::get_player_used_item_flags2() const
 {
-    return self->used_item_flags2;
+    return used_item_flags2;
 }
 
 /**
  * @brief Return the special effects of a character's running chain.
- * @param self Character to read.
  * @return One bit for each effect.
  */
-u32 get_player_chain_flags(const BattlePlayerActor* self)
+u32 BattlePlayerActor::get_player_chain_flags() const
 {
-    return self->chain_flags;
+    return chain_flags;
 }
 
 /**
  * @brief Return the ability a character uses.
- * @param self Character to read.
  * @return Ability number.
  */
-u8 get_player_active_ability(const BattlePlayerActor* self)
+u8 BattlePlayerActor::get_player_active_ability() const
 {
-    return self->ability;
+    return ability;
 }
 
 /**
  * @brief Return whether an ability of the character has something placed on the field.
- * @param self Character to test.
  * @return Nonzero if it has.
  */
-u8 func_002B6360(const BattlePlayerActor* self)
+u8 BattlePlayerActor::func_002B6360() const
 {
-    return self->unkcda;
+    return has_placed_object;
 }
 
 /**
  * @brief Return whether a character's ability is running.
- * @param self Character to test.
  * @return Nonzero if it is.
  */
-u8 is_player_ability_active(const BattlePlayerActor* self)
+u8 BattlePlayerActor::is_player_ability_active() const
 {
-    return self->ability_active;
+    return ability_active;
 }
 
 /**
  * @brief Always answer 0; no actor has another answer.
- * @param self Actor to read.
  * @return Always 0.
  */
-s32 func_002B6380(BattlePlayerActor* self)
+s32 BattlePlayerActor::func_002B6380()
 {
     return 0;
 }
@@ -1009,40 +925,36 @@ s32 BattleActor::get_drop_chance(s32)
 
 /**
  * @brief Enemies have no effect that follows an ability.
- * @param self Enemy.
  */
-void func_002B63B0(BattleEnemyActor* self)
+void BattleEnemyActor::func_002B63B0()
 {
 }
 
 /**
  * @brief Enemies never add an extra attack to a hit.
- * @param self Attacker.
  * @return Always 0.
  */
-s32 func_002B63C0(BattleEnemyActor* self)
+s32 BattleEnemyActor::func_002B63C0()
 {
     return 0;
 }
 
 /**
  * @brief Enemies never answer a hit with an extra attack.
- * @param self Enemy that was hit.
  * @return Always 0.
  */
-s32 func_002B63D0(BattleEnemyActor* self)
+s32 BattleEnemyActor::func_002B63D0()
 {
     return 0;
 }
 
 /**
  * @brief Return whether an enemy gives no experience and money.
- * @param self Enemy to test.
  * @return Nonzero if it gives none.
  */
-u8 is_enemy_reward_withheld(const BattleEnemyActor* self)
+u8 BattleEnemyActor::is_enemy_reward_withheld() const
 {
-    return self->withholds_reward;
+    return withholds_reward;
 }
 
 /**

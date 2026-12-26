@@ -560,7 +560,7 @@ FieldTextBanner::FieldTextBanner()
  */
 s32 FieldTextBanner::init_banner(u32 value, s8 mode, s32 transform, float x, float y, float width, float height)
 {
-    lib_container_init(this, mode, x, y, 9, 0.0f, transform);
+    lib_container_init(this, x, y, mode, 9, 0.0f, transform);
     type_id = 0x400E;
 
     if (lib_panel_init_rectangle(&panel, 0, 0.0f, 0.0f, width, height, 88.0f) == 0)

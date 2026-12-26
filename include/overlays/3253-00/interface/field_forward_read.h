@@ -2,10 +2,58 @@
 #define SO3_OVERLAYS_3253_00_INTERFACE_FIELD_FORWARD_READ_H
 
 #include "types.h"
+#include "main/entry_table.h"
+#include "main/object.h"
+#include "main/utility.h"
+#include "overlays/3454-00/battle_data.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
 
 struct Battle251450Object3;
-struct Battle251590Object3;
+class BattleEndFileLoader;
 struct Battle251B40Object;
+
+/** File of the field that is read ahead. */
+struct BattleFieldFileEntry
+{
+    s8 unk0;
+    u8 unk1;
+    u8 unk2[0x2];
+    s16 unk4;
+    u8 unk6[0x6];
+    s32 unkc;
+    u8 unk10[0x8];
+};
+
+/** List object that loads eight files, with vtable D_159FD0 in main data. */
+class BattleEndFileLoader : public LibListObject
+{
+public:
+    BattleEndFileLoader()
+    {
+        step = 0;
+        file_count = 0;
+        next_file = 0;
+        file_reader = (s32)g_battle->app->file_reader;
+        requested_files = (void*)resident_find_entry(resident_get_entry_table(resident_get_system()), 6);
+        is_finished = 0;
+        has_all_memory = 0;
+        memset(files, 0, sizeof(files));
+    }
+
+    virtual ~BattleEndFileLoader();
+
+    /** @brief Queue the requests, then wait until they have loaded. */
+    virtual void update();
+
+    BattleFieldFileEntry files[8];
+    s32 step;
+    s32 file_count;
+    s32 next_file;
+    s32 file_reader;
+    void* requested_files;
+    u8 is_finished : 1;
+    u8 has_all_memory : 1;
+};
 
 /**
  * @brief List the field files that were read in time, so that the field can use them when the battle ends.
@@ -18,7 +66,7 @@ void hand_over_field_files(Battle251450Object3* self);
  * @brief List the files the field needs next: its overlay and the files the field has asked for.
  * @param self Reader of the field's files.
  */
-void list_field_files(Battle251590Object3* self);
+void list_field_files(BattleEndFileLoader* self);
 
 /**
  * @brief Find memory for the field's files and read them, without taking memory the battle still needs.

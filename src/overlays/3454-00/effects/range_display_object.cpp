@@ -3,9 +3,11 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/characters/battle_field.h"
 #include "overlays/3454-00/effects/effect_global.h"
+#include "overlays/3454-00/battle_stage.h"
+#include "overlays/3454-00/effects/range_display_effect.h"
+#include "overlays/3454-00/battle_widgets.h"
 
 struct Battle265660Object3;
-struct Battle39E060Object4;
 struct Battle39E3B0Object10;
 struct Battle39EAE0Object;
 struct Battle39EAE0Object2;
@@ -16,81 +18,46 @@ struct Battle39EFE0Object2;
 class Battle39F140Object2;
 class Battle39F140Object5;
 
-s32 func_00100B00(u32 value0, s32 value1);
-
-struct Battle39DF10Object
-{
-    u8 unk00[0x6A];
-    u16 unk6a;
-    u8 unk6c[0x7C8];
-    u8 unk834;
-    u8 unk835[0x12B];
-    float unk960;
-    float unk964;
-    u8 unk968[0x4];
-    float unk96c;
-    u8 unk970[0x1];
-    u8 unk971;
-    u8 unk972[0x1];
-    s8 unk973;
-    u8 unk974;
-};
-
 /** @brief Update the range circle: redraw it, move its pulse outward and hide it when its radius is zero. */
 void BattleRangeCircleModel::update()
 {
-    Battle39DF10Object* self = (Battle39DF10Object*)this;
+    BattleRangeCircleModel* self = (BattleRangeCircleModel*)this;
 
-    if (!(self->unk6a & 1))
+    if (!(self->draw_flags & 1))
     {
-        u8 pause_mask = self->unk834;
+        u8 pause_mask = self->effect_pause_mask;
 
         if (!has_missing_bits(g_battle->status->pause_flags, pause_mask))
         {
-            func_0039B180((Battle39B180Object2*)self);
+            BattleBufferedModel::update();
             draw_range_circle((Battle39E3B0Object10*)self);
 
-            if (self->unk974 != 0)
+            if (self->is_pulsing != 0)
             {
-                self->unk96c += g_frame_ticks * self->unk964;
-                float pulse_position = self->unk96c;
-                s32 ring_count = self->unk971;
+                self->pulse_position += g_frame_ticks * self->pulse_speed;
+                float pulse_position = self->pulse_position;
+                s32 ring_count = self->ring_count;
                 s32 ring = (u32)pulse_position;
 
                 if ((ring & 0xFF) < (ring_count & 0xFF))
                 {
-                    self->unk973 = 0;
+                    self->has_pulse_ended = 0;
                 }
                 else
                 {
                     float ring_total = (float)(u32)ring_count;
-                    self->unk96c -= ring_total;
-                    self->unk973 = 1;
+                    self->pulse_position -= ring_total;
+                    self->has_pulse_ended = 1;
                 }
             }
 
-            if (self->unk960 == 0.0f)
+            if (self->radius == 0.0f)
             {
-                self->unk6a |= 1;
+                self->draw_flags |= 1;
             }
         }
     }
 }
-
-struct Battle39E060Object4
-{
-    u8 unk00[0x20];
-    u8 unk20[2352];
-    FieldVec4A* unk950;
-    float* unk954;
-    float* unk958;
-    float unk95c;
-    float unk960;
-    u8 unk964[0xC];
-    u8 unk970;
-    u8 unk971;
-    s8 unk972;
-};
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
@@ -99,20 +66,20 @@ struct Battle39E060Object4
  * @brief Place the points of the range circle around its center and lay them on the ground.
  * @param self Range circle to work on.
  */
-void place_range_circle_points(Battle39E060Object4* self)
+void place_range_circle_points(BattleRangeCircleModel* self)
 {
     FieldVec4A position;
-    u8 rings = self->unk971;
-    u8 sides = self->unk970;
-    float ring_width = self->unk960 * (1.0f / rings);
-    FieldVec4A* point = self->unk950;
+    u8 rings = self->ring_count;
+    u8 sides = self->side_count;
+    float ring_width = self->radius * (1.0f / rings);
+    FieldVec4A* point = self->points;
     float radius = ring_width;
-    float height = -self->unk95c;
+    float height = -self->height;
 
     for (u8 i = 0; i < rings; i++)
     {
-        float* side = self->unk954;
-        float* front = self->unk958;
+        float* side = (float*)self->sines;
+        float* front = (float*)self->cosines;
         position.w = 1.0f;
 
         for (u8 j = 0; j < sides; j++)
@@ -131,11 +98,11 @@ void place_range_circle_points(Battle39E060Object4* self)
 
     if (ring_width != 0.0f)
     {
-        set_points_on_ground(self->unk20, (LibVector4*)self->unk950, rings * sides, 1);
+        set_points_on_ground(&self->translation, (LibVector4*)self->points, rings * sides, 1);
     }
     else
     {
-        FieldVec4A* hidden_point = self->unk950;
+        FieldVec4A* hidden_point = self->points;
 
         for (u8 i = 0; i < rings; i++)
         {
@@ -144,7 +111,7 @@ void place_range_circle_points(Battle39E060Object4* self)
         }
     }
 
-    self->unk972 = 0;
+    self->needs_placing = 0;
 }
 #pragma pop
 
@@ -230,7 +197,7 @@ void draw_range_circle(Battle39E3B0Object10* self)
     centre.w = 1.0f;
     BattleState* battle = g_battle;
     FieldVec4A position = self->unk20;
-    battle_sample_ground_height(battle->app->stage_holder->stage, &position, (Battle265660Object3*)&height);
+    battle->app->stage_holder->stage->sample_ground_height(&position, (Battle265660Object3*)&height);
     centre.y = height - self->unk95c;
     u8 side_count = self->unk970;
     u8 ring_count = self->unk971;
@@ -268,7 +235,7 @@ void draw_range_circle(Battle39E3B0Object10* self)
 
     if (self->unk972 != 0)
     {
-        place_range_circle_points((Battle39E060Object4*)self);
+        place_range_circle_points((BattleRangeCircleModel*)self);
     }
 
     for (s32 ring = 0; ring < ring_count; ring++)
@@ -389,34 +356,6 @@ void draw_range_circle(Battle39E3B0Object10* self)
     self->unk797_bits.bit1 = 1;
 }
 
-struct Battle39EAE0Object5Bits59d
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 6;
-};
-
-struct Battle39EAE0Object5
-{
-    u8 unk00[0x590];
-    s32 unk590;
-    u8 unk594[0x9];
-    union
-    {
-    u8 unk59d;
-    Battle39EAE0Object5Bits59d unk59d_bits;
-    };
-    u8 unk59e[0x29E];
-    u8 unk83c[276];
-    s32 unk950;
-    Battle39EAE0Object* unk954;
-    Battle39EAE0Object2* unk958;
-    u8 unk95c[0x10];
-    float unk96c;
-    u8 unk970;
-    u8 unk971;
-};
-
 struct Battle39EAE0Object
 {
     s32 unk00;
@@ -442,64 +381,64 @@ struct Battle39EAE0Object4
 // TODO: this one only matches with copy propagation off; I haven't worked out what the original did.
 #pragma push
 #pragma opt_propagation off
-s32 BattleRangeCircleModel::owner_slot08()
+bool BattleRangeCircleModel::owner_slot08()
 {
-    Battle39EAE0Object5* self = (Battle39EAE0Object5*)this;
+    BattleRangeCircleModel* self = (BattleRangeCircleModel*)this;
     FieldVec4A vector;
-    self->unk59d_bits.bit1 = 1;
-    self->unk59d_bits.bit0 = 1;
+    self->sets_alpha_bit = 1;
+    self->header_dirty = 1;
 
-    if (self->unk590 == 0)
+    if (self->light_mask == 0)
     {
-        self->unk590 = 4;
+        self->light_mask = 4;
     }
 
-    if (func_004D6380(self, self->unk83c) == 0)
+    if (((LibModelBase*)self)->LibModelBase::set_resource((LibResourceBuffer*)&self->draw_buffer) == 0)
     {
         return 0;
     }
 
-    s32 value970 = self->unk970;
-    s32 value971 = self->unk971;
+    s32 value970 = self->side_count;
+    s32 value971 = self->ring_count;
     s32 state = value970 * value971;
 
-    if (func_00455EB0(self->unk83c, 2, state * 150, 2, 8) == 0)
+    if ((u8)self->draw_buffer.allocate_storage(2, state * 150, 2, 8) == 0)
     {
         return 0;
     }
 
-    self->unk950 = func_00142F10(func_00100B00(state * 0x10 + 0x10, 0), D_1F5DD0, 0, 0x10, state);
+    self->points = (FieldVec4A*)(func_00142F10((s32)operator new[](state * 0x10 + 0x10, 0), D_1F5DD0, 0, 0x10, state));
 
-    if (self->unk950 == 0)
+    if ((s32)self->points == 0)
     {
         return 0;
     }
 
     s32 state2 = (value970 & 0xFF) * 4;
-    Battle39EAE0Object* target5 = (Battle39EAE0Object*)func_00100B00(state2, 0);
+    Battle39EAE0Object* target5 = (Battle39EAE0Object*)operator new[](state2, 0);
 
     if (target5 != 0)
     {
-        self->unk954 = target5;
+        self->sines = (void*)target5;
     }
     else
     {
         return 0;
     }
 
-    Battle39EAE0Object2* target6 = (Battle39EAE0Object2*)func_00100B00(state2, 0);
+    Battle39EAE0Object2* target6 = (Battle39EAE0Object2*)operator new[](state2, 0);
 
     if (target6 != 0)
     {
-        self->unk958 = target6;
+        self->cosines = (void*)target6;
     }
     else
     {
         return 0;
     }
 
-    Battle39EAE0Object* target4 = self->unk954;
-    Battle39EAE0Object2* target3 = self->unk958;
+    Battle39EAE0Object* target4 = (Battle39EAE0Object*)self->sines;
+    Battle39EAE0Object2* target3 = (Battle39EAE0Object2*)self->cosines;
     float turn = 6.2831855f;
     float scale = turn / (float)(u32)value970;
     target4->unk00 = 0;
@@ -514,7 +453,7 @@ s32 BattleRangeCircleModel::owner_slot08()
 
         do
         {
-            func_004CC2D0(scale2, &vector);
+            lib_compute_sine_cosine_pair_degree9(scale2, (LibVector4*)&vector);
             state3++;
             scale2 += scale;
             target2->unk00 = vector.w;
@@ -524,7 +463,7 @@ s32 BattleRangeCircleModel::owner_slot08()
         } while (state3 < value970);
     }
 
-    self->unk96c = (float)(u32)value971;
+    self->pulse_position = (float)(u32)value971;
     draw_range_circle((Battle39E3B0Object10*)self);
     return 1;
 }

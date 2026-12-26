@@ -381,11 +381,11 @@ void ResidentResourceQueue::update()
  * @param buffer_address Destination address to match, or zero to accept any address.
  * @param tag Exact request tag to match, or zero to accept any tag.
  * @param byte_count Read length to match, or 0xFFFFFFFF to accept any length.
- * @param request_kind Request kind to match in the low byte, or zero to accept any kind.
+ * @param request_kind Request kind to match, or zero to accept any kind.
  * @return Matching request address, or zero when none remains.
  */
 extern "C" s32 resident_find_resource_request(ResidentResourceQueue* queue, s32 file_key, u32 buffer_address, u32 tag,
-                                              u32 byte_count, s32 request_kind)
+                                              u32 byte_count, u8 request_kind)
 {
     do
     {
@@ -394,7 +394,6 @@ extern "C" s32 resident_find_resource_request(ResidentResourceQueue* queue, s32 
 
     s32 index = 0;
     ResidentResourceRequest* requests = queue->requests;
-    u8 kind = request_kind;
 
     for (;;)
     {
@@ -425,7 +424,7 @@ extern "C" s32 resident_find_resource_request(ResidentResourceQueue* queue, s32 
             continue;
         }
 
-        if (kind != 0 && kind != requests[index].request_kind)
+        if (request_kind != 0 && request_kind != requests[index].request_kind)
         {
             continue;
         }
@@ -566,10 +565,10 @@ static inline void cancel_active_read(ResidentResourceQueue* queue)
  * @param buffer_address Destination address to match, or zero to accept any address.
  * @param tag Exact request tag to match, or zero to accept any tag.
  * @param byte_count Read length to match, or 0xFFFFFFFF to accept any length.
- * @param request_kind Request kind to match in the low byte, or zero to accept any kind.
+ * @param request_kind Request kind to match, or zero to accept any kind.
  */
 extern "C" void resident_cancel_resource_requests(ResidentResourceQueue* queue, s32 file_key, u32 buffer_address,
-                                                  u32 tag, u32 byte_count, s32 request_kind)
+                                                  u32 tag, u32 byte_count, u8 request_kind)
 {
     s32 index = 0;
     ResidentInterruptLock lock;
@@ -603,7 +602,7 @@ extern "C" void resident_cancel_resource_requests(ResidentResourceQueue* queue, 
             continue;
         }
 
-        if ((u8)request_kind != 0 && (u8)request_kind != queue->requests[index].request_kind)
+        if (request_kind != 0 && request_kind != queue->requests[index].request_kind)
         {
             continue;
         }

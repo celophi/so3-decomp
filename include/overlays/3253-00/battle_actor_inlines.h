@@ -143,11 +143,11 @@ inline BattleEarthDragonActor::BattleEarthDragonActor()
 
 inline BattleBrassDragonActor::BattleBrassDragonActor()
 {
-    aura_slot = -1;
-    aura_serial = -1;
-    aura_pool = -1;
-    aura = 0;
-    aura = 0;
+    aura.slot = -1;
+    aura.serial = -1;
+    aura.pool = -1;
+    aura.object = 0;
+    aura.object = 0;
     breath = 0;
     second_breath = 0;
     wants_idle_skill = 0;
@@ -373,12 +373,12 @@ inline BattlePuppetGolemActor::BattlePuppetGolemActor()
 inline BattleNovasBlazeActor::BattleNovasBlazeActor()
 {
     func_001FCE30((RecordF5C*)&attack);
-    func_001FCD60((RecordF5C*)&shot_slot);
+    func_001FCD60((RecordF5C*)&shot);
 
     breath = 0;
     breath2 = 0;
     func_001FCE10((RecordF5C*)&attack, 0);
-    func_001FCD50((RecordF5C*)&shot_slot, 0);
+    func_001FCD50((RecordF5C*)&shot, 0);
 }
 
 inline BattleHugeSpiderActor::BattleHugeSpiderActor()
@@ -407,14 +407,14 @@ inline BattleLoveWitchActor::BattleLoveWitchActor()
     {
         func_001FCD30(slot);
         slot++;
-    } while (slot != (RecordF5C*)&unk2fe4);
+    } while (slot != (RecordF5C*)&skill_sequencer);
 
     func_001FCE10((RecordF5C*)&attack, 0);
     func_001FCD20((RecordF5C*)&stars[0], 0);
     func_001FCD20((RecordF5C*)&stars[1], 0);
     func_001FCD20((RecordF5C*)&stars[2], 0);
     func_001FCD20((RecordF5C*)&stars[3], 0);
-    unk2fe4 = 0;
+    skill_sequencer = 0;
 }
 
 inline BattleDragonZombieActor::BattleDragonZombieActor()
@@ -473,10 +473,10 @@ inline BattleStagBeetleActor::BattleStagBeetleActor()
     func_001FCD80((RecordF5C*)&start_position);
     func_001FCD80((RecordF5C*)&move_start);
     func_001FCD80((RecordF5C*)&move_end);
-    func_001FCE50((RecordF5C*)&grab_effect_slot);
+    func_001FCE50((RecordF5C*)&grab_effect);
 
     must_face_target = 0;
-    func_001FCE20((RecordF5C*)&grab_effect_slot, 0);
+    func_001FCE20((RecordF5C*)&grab_effect, 0);
     wants_flight_change = 0;
     flight_change_delay = 0.0f;
 }
@@ -611,11 +611,11 @@ inline BattleSoldier04Actor::BattleSoldier04Actor()
 inline BattleLesserDemonActor::BattleLesserDemonActor()
 {
     func_001FCE30((RecordF5C*)&attack);
-    func_001FCD00((RecordF5C*)&shot_slot);
+    func_001FCD00((RecordF5C*)&shot);
     func_001FCE50((RecordF5C*)&skill_effect);
 
     func_001FCE10((RecordF5C*)&attack, 0);
-    func_001FCCF0((RecordF5C*)&shot_slot, 0);
+    func_001FCCF0((RecordF5C*)&shot, 0);
     func_001FCE20((RecordF5C*)&skill_effect, 0);
     wave_model = 0;
     wants_to_switch_flight = 0;
@@ -697,7 +697,7 @@ inline BattleGiantViperActor::BattleGiantViperActor()
     breath_node = 0;
     attack.object = 0;
     sound_handle = -1;
-    unk2fb0 = 0;
+    skill_sequencer = 0;
 }
 
 inline BattleRamGuardianActor::BattleRamGuardianActor()
@@ -826,7 +826,7 @@ inline BattleShadowSavantActor::BattleShadowSavantActor()
     func_001FCE20((RecordF5C*)&model_effect, 0);
     func_001FCCB0((RecordF5C*)&skill_effect, 0);
     sound_handle = -1;
-    unk3030 = 0;
+    skill_sequencer = 0;
     is_orbiting = 0;
 }
 
@@ -881,11 +881,11 @@ inline BattleNoblemanActor::BattleNoblemanActor()
 
 inline BattleMasqueActor::BattleMasqueActor()
 {
-    replacement_slot = -1;
-    replacement_serial = -1;
-    replacement_pool = -1;
-    replacement = 0;
-    replacement = 0;
+    replacement.slot = -1;
+    replacement.serial = -1;
+    replacement.pool = -1;
+    replacement.object = 0;
+    replacement.object = 0;
     victim = 0;
     replacement_time = 0.0f;
     follow_up_delay = 0.0f;
@@ -962,12 +962,12 @@ inline BattleExecutioner03Actor::BattleExecutioner03Actor()
     func_001FCE50((RecordF5C*)&effect);
     func_001FCE30((RecordF5C*)&attack);
     func_001FCDA0((RecordF5C*)&destruction_flight);
-    func_001FCCC0((RecordF5C*)&ground_effect_slot);
+    func_001FCCC0((RecordF5C*)&ground_effect);
 
     func_001FCE20((RecordF5C*)&effect, 0);
     func_001FCE10((RecordF5C*)&attack, 0);
     func_001FCD90((RecordF5C*)&destruction_flight, 0);
-    func_001FCCB0((RecordF5C*)&ground_effect_slot, 0);
+    func_001FCCB0((RecordF5C*)&ground_effect, 0);
     dummy_nodes[0] = 0;
     dummy_nodes[1] = 0;
 }

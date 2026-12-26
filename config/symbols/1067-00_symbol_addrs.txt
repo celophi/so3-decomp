@@ -647,7 +647,7 @@ __vt__13LibTextWidget = 0x00178750;
 __dt__13LibTextWidgetFv = 0x004C8040; // type:func
 __vt__15LibNumberWidget = 0x00174F20;
 lib_text_init_rectangle__FP13LibTextWidgetffff = 0x004C7FB0; // type:func
-lib_text_init_resource_rectangle__FP13LibTextWidgetiiUcffff = 0x004C7FE0; // type:func absolute:True allow_duplicated:True
+lib_text_init_resource_rectangle__FP13LibTextWidgetffffiiUc = 0x004C7FE0; // type:func absolute:True allow_duplicated:True
 init_resource_rectangle__13LibTextWidgetFffffiUiUc = 0x004C7FE0; // type:func absolute:True allow_duplicated:True
 lib_numeric_widget_init_rectangle__FP15LibNumberWidgetUiiUcffff = 0x00464D90; // type:func absolute:True
 lib_container_attach_widget__FP12LibContainerP9LibWidget = 0x004C6190; // type:func
@@ -2669,7 +2669,7 @@ __vt__20FieldRecordSelection = 0x00157070; // size:0xC absolute:True
 memset = 0x0013A678; // type:func absolute:True allow_duplicated:True
 acosf = 0x00141F48; // type:func absolute:True
 
-lib_container_init__FP12LibContaineriffifi = 0x004C6510; // type:func size:0xC8 absolute:True allow_duplicated:True
+lib_container_init__FP12LibContainerffiifi = 0x004C6510; // type:func size:0xC8 absolute:True allow_duplicated:True
 
 lib_panel_init_rectangle__FP8LibPanelifffff = 0x004C5A80; // type:func size:0xD8 absolute:True allow_duplicated:True
 
@@ -3027,7 +3027,7 @@ __ct__17LibExpandingRingsFv = 0x003F0F90; // type:func absolute:True allow_dupli
 func_3F0F90 = 0x003F0F90; // type:func absolute:True allow_duplicated:True
 set_music__14LibBattleSetupFi = 0x003F4B90; // type:func absolute:True allow_duplicated:True
 func_3F4B90 = 0x003F4B90; // type:func absolute:True allow_duplicated:True
-set_file_buffer__14LibBattleSetupFiUiUc = 0x003F4BC0; // type:func absolute:True allow_duplicated:True
+set_file_buffer__14LibBattleSetupFiUii = 0x003F4BC0; // type:func absolute:True allow_duplicated:True
 func_3F4BC0 = 0x003F4BC0; // type:func absolute:True allow_duplicated:True
 lib_set_relationship__FP17LibSystemSettingsiii = 0x004577A0; // type:func absolute:True
 lib_get_relationship__FP17LibSystemSettingsii = 0x00457980; // type:func absolute:True

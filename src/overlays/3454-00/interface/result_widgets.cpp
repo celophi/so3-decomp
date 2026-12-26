@@ -19,11 +19,16 @@ void BattleImageLabel::update_widget()
     {
         Battle22F1F0Object* glyph = (Battle22F1F0Object*)D_3DC980[content];
         LibImageAnimation* image = animations;
-    loop_2:
-        u16 chunk = glyph->unk04;
 
-        if (chunk != 0)
+        while (true)
         {
+            u16 chunk = glyph->unk04;
+
+            if (chunk == 0)
+            {
+                break;
+            }
+
             image->set_display_chunk(chunk);
             u16 y_offset = glyph->unk02;
             float label_scale = this->scale;
@@ -35,7 +40,6 @@ void BattleImageLabel::update_widget()
             glyph++;
             image->in_front = 1;
             image++;
-            goto loop_2;
         }
 
         needs_redraw = 1;
@@ -112,31 +116,6 @@ void BattleImageNumber::update_widget()
     }
 }
 
-struct Battle22F460Object
-{
-    u8 unk00[0x14];
-    Battle22F460Object4* unk14;
-    float unk18;
-    float unk1c;
-    u8 unk20[0x8];
-    float unk28;
-    Battle22F460Object3* unk2c;
-    Battle22F460Object3* unk30;
-    s32 unk34;
-    u8 unk38[0x3];
-    u8 unk3b;
-    u8 unk3c[0xC];
-    Battle22F460Object3* unk48;
-    u8 unk4c[0x4];
-    Battle22F460Object2* unk50;
-    s32 unk54;
-    float unk58;
-    float unk5c;
-    float unk60;
-    float unk64;
-    s8 unk68;
-};
-
 struct Battle22F460Object4
 {
     u8 unk00[0x40];
@@ -206,44 +185,44 @@ static inline float container_alpha(const Battle22F460Object4* container)
 /** @brief Draw the visible glyph images with the opacity of the container. */
 void BattleAnimatedWidget::draw()
 {
-    Battle22F460Object* self = (Battle22F460Object*)this;
+    BattleAnimatedWidget* self = (BattleAnimatedWidget*)this;
 
-    if (self->unk3b == 0)
+    if (self->packet_ready == 0)
     {
         s32 drawn = 0;
         Battle22F460Object3* start;
-        Battle22F460Object4* owner = self->unk14;
+        Battle22F460Object4* owner = (Battle22F460Object4*)self->container;
         FieldVec4A origin;
-        origin.x = owner->unk40 + self->unk18;
-        origin.y = owner->unk44 + self->unk1c;
-        Battle22F460Object4* parent = self->unk14;
-        s32 depth = parent->unkc4 + self->unk34;
-        float scale = self->unk28 * container_alpha(parent) / 128.0f;
-        start = self->unk48;
+        origin.x = owner->unk40 + self->rect.x;
+        origin.y = owner->unk44 + self->rect.y;
+        Battle22F460Object4* parent = (Battle22F460Object4*)self->container;
+        s32 depth = parent->unkc4 + self->depth_offset;
+        float scale = self->draw_alpha * container_alpha(parent) / 128.0f;
+        start = (Battle22F460Object3*)self->unk40.dma_address;
         Battle22F460Object3* cursor = start;
-        self->unk30 = start;
-        self->unk2c = start;
+        self->packet_tag = (u64*)start;
+        self->packet = (u64*)start;
         cursor++;
-        Battle22F460Object2* glyph = self->unk50;
+        Battle22F460Object2* glyph = (Battle22F460Object2*)self->animations;
 
-        for (s32 i = 0; i < self->unk54; i++, glyph++)
+        for (s32 i = 0; i < self->animation_count; i++, glyph++)
         {
             if (glyph->unk60 != 0)
             {
-                glyph->set_position(self->unk58, self->unk5c, self->unk60);
-                glyph->set_scale(self->unk64);
-                glyph->unk5e = self->unk68;
+                glyph->set_position(self->red, self->green, self->blue);
+                glyph->set_scale(self->scale);
+                glyph->unk5e = self->blend_index;
                 lib_write_animation_quad((LibImageAnimation*)glyph, (u64**)&cursor, (LibVector4*)&origin, depth, scale, 0);
                 drawn++;
             }
         }
 
-        start = self->unk30;
+        start = (Battle22F460Object3*)self->packet_tag;
         start->unk00 = (u64)(((u32)cursor - (u32)start - 0x10) / 16) | 0x70000000;
 
         if (drawn > 0)
         {
-            self->unk3b = 1;
+            self->packet_ready = 1;
         }
     }
 }
@@ -330,7 +309,7 @@ void update_bonus_label(Battle22F720Object3* self)
         break;
     case 1:
         float drop = self->unk1d4 * static_cast<float>(g_field_runtime->rate);
-        func_0044B190(self->unk20, self->unk40, self->unk44 - drop);
+        ((LibCallbackTransform*)self->unk20)->set_position(self->unk40, self->unk44 - drop);
         float speed = self->unk1d4 - 2.25f;
         self->unk1d4 = speed;
 
@@ -364,7 +343,7 @@ void update_bonus_label(Battle22F720Object3* self)
         }
 
         self->unk1d8 = angle;
-        float wave = func_004CC690(3.1415927f * angle / 180.0f);
+        float wave = lib_sine_degree9(3.1415927f * angle / 180.0f);
         float flash_color = 128.0f + 127.0f * wave;
         self->unk148 = flash_color;
         self->unk14c = flash_color;
@@ -460,12 +439,12 @@ struct Battle22F9C0Object
  */
 static inline bool allocate_label(BattleLabel22F9C0* label, s32 count)
 {
-    if (func_00461860(label->unk40, count * 14 + 2) == 0)
+    if (lib_allocate_drawing_storage((LibStorageBlock0C*)label->unk40, count * 14 + 2) == 0)
     {
         return false;
     }
 
-    label->unk50 = func_00142F10(func_00100B00(count * 100 + 0x10, 0), (void*)init_glyph_image, 0, 100, count);
+    label->unk50 = func_00142F10((s32)operator new[](count * 100 + 0x10, 0), (void*)init_glyph_image, 0, 100, count);
 
     if (label->unk50 == 0)
     {
@@ -539,7 +518,7 @@ static inline bool create_number(BattleNumber22F9C0* counter, s32 number, s32 di
  */
 bool init_bonus_label(Battle22F9C0Object* self, float x, float y, s32 depth, s32 number)
 {
-    lib_container_init((LibContainer*)self, 0, x, y, 9, 0.0f, depth);
+    lib_container_init((LibContainer*)self, x, y, 0, 9, 0.0f, depth);
     self->unk8c = 0x7FFB;
 
     if (!create_label(&self->unkf0, number == 0 ? 12 : 13))
@@ -547,7 +526,7 @@ bool init_bonus_label(Battle22F9C0Object* self, float x, float y, s32 depth, s32
         return false;
     }
 
-    func_004C6190(self, &self->unkf0);
+    lib_container_attach_widget((LibContainer*)self, (LibWidget*)&self->unkf0);
 
     if (number > 0)
     {
@@ -560,7 +539,7 @@ bool init_bonus_label(Battle22F9C0Object* self, float x, float y, s32 depth, s32
         self->unk160.label.unk3c = 1;
         self->unk160.label.unk68 = 3;
         self->unk160.label.unk3c = 1;
-        func_004C6190(self, &self->unk160.label);
+        lib_container_attach_widget((LibContainer*)self, (LibWidget*)&self->unk160.label);
     }
 
     self->unk1e0 = 0;
@@ -747,32 +726,6 @@ void BattleResultFrame::draw()
 }
 #pragma pop
 
-struct Battle230080Object
-{
-    u8 unk00[0x18];
-    float unk18;
-    float unk1c;
-    u8 unk20[0x19];
-    s8 unk39;
-    u8 unk3a[0x5];
-    s8 unk3f;
-    u8 unk40[16];
-    float unk50;
-    float unk54;
-    float unk58;
-    float unk5c;
-    float unk60;
-    float unk64;
-    float unk68;
-    float unk6c;
-    s32 unk70;
-    s32 unk74;
-    float unk78;
-    float unk7c;
-    u8 unk80[0x4];
-    s32 unk84;
-};
-
 struct Battle230080Object2
 {
     s16 unk00;
@@ -803,37 +756,37 @@ struct Battle230080Object3
  * @param y Vertical position.
  * @return Nonzero on success, 0 without memory.
  */
-s32 init_growing_quad(Battle230080Object* self, Battle230080Object2* corners, Battle230080Object3* colors, s32 starts_hidden, float x, float y)
+s32 init_growing_quad(BattleResultFrame* self, Battle230080Object2* corners, Battle230080Object3* colors, s32 starts_hidden, float x, float y)
 {
-    self->unk18 = x;
-    self->unk1c = y;
+    self->rect.x = x;
+    self->rect.y = y;
 
-    if (lib_allocate_drawing_storage((LibStorageBlock0C*)self->unk40, 0xE) == 0)
+    if (lib_allocate_drawing_storage(&self->storage, 0xE) == 0)
     {
         return 0;
     }
 
-    self->unk50 = corners->unk00;
-    self->unk54 = corners->unk02;
-    self->unk58 = corners->unk04;
-    self->unk5c = corners->unk06;
-    self->unk60 = corners->unk08;
-    self->unk64 = corners->unk0a;
-    self->unk68 = corners->unk0c;
-    self->unk6c = corners->unk0e;
-    self->unk70 = colors->unk00;
-    self->unk74 = colors->unk04;
-    *(s32*)&self->unk78 = colors->unk08;
-    *(s32*)&self->unk7c = colors->unk0c;
-    self->unk7c = 1.0f;
-    self->unk78 = 1.0f;
-    self->unk84 = 0;
+    self->corners[0].x = corners->unk00;
+    self->corners[0].y = corners->unk02;
+    self->corners[1].x = corners->unk04;
+    self->corners[1].y = corners->unk06;
+    self->corners[2].x = corners->unk08;
+    self->corners[2].y = corners->unk0a;
+    self->corners[3].x = corners->unk0c;
+    self->corners[3].y = corners->unk0e;
+    self->edge_color = colors->unk00;
+    self->color = colors->unk04;
+    *(s32*)&self->scale_x = colors->unk08;
+    *(s32*)&self->scale_y = colors->unk0c;
+    self->scale_y = 1.0f;
+    self->scale_x = 1.0f;
+    self->state = 0;
 
     if (starts_hidden != 0)
     {
-        self->unk3f = 0;
+        self->visible = 0;
     }
 
-    self->unk39 = 1;
+    self->active = 1;
     return 1;
 }

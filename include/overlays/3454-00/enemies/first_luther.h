@@ -21,6 +21,12 @@ public:
 
     virtual void update_special_attack_1();
 
+    /**
+     * @brief Run a normal attack: make the attack for the action. Attack 6 turns to the target once more before it hits.
+     * @param unused Unused.
+     */
+    void update_first_luther_attack(s32 unused);
+
     BattleObjectRef<BattleGeneralAttack> attack;
     s32 attack_sound;
     u8 has_turned;

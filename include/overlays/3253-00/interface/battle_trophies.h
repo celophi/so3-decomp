@@ -26,18 +26,4 @@ void refresh_item_factors(Battle230EA0Object4* self);
  */
 void award_open_trophies(BattleTrophies* self);
 
-/**
- * @brief Report whether the player controls an actor.
- * @param actor Actor.
- * @return Whether the player controls it.
- */
-u8 is_actor_player_controlled(const BattlePlayerActor* actor);
-
-/**
- * @brief Report whether the player controlled an actor before.
- * @param actor Actor.
- * @return Whether the player controlled it.
- */
-u8 was_actor_player_controlled(const BattlePlayerActor* actor);
-
 #endif

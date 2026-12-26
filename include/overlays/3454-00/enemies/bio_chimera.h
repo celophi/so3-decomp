@@ -9,8 +9,7 @@
 struct Battle3169E0Object2;
 struct Battle3169E0Object3;
 struct Battle316B20Object3;
-struct Battle316B20Object4;
-struct Battle316B20Object5;
+class FieldVec4A;
 struct Battle316B20Object6;
 class Battle3173A0Object2;
 class BattleBreathObject;
@@ -63,6 +62,19 @@ public:
 
     virtual void update_special_attack_1();
 
+    /**
+     * @brief Create an effect from the file of the enemy.
+     * @param entries File entries of the effect.
+     * @param position Place of the effect. May be null.
+     * @param rotation Rotation of the effect. May be null.
+     * @param model Model the effect is tied to, or 0.
+     * @param ref Receives the handle of the effect. May be null.
+     * @param duration Time the effect lasts. Zero lasts until its animation ends, below zero has no limit.
+     * @return The effect, or null when it could not be created.
+     * TODO: My guess is that a time of zero means until the animation ends and a negative one means no limit.
+     */
+    void* create_biochimera_effect(Battle316B20Object3* entries, FieldVec4A* position, FieldVec4A* rotation, s32 model, Battle316B20Object6* ref, float duration);
+
     s32 variant;
     BattleBreathObject* breath;
     BattleObjectRef<BattleEffect> vortices[4];
@@ -74,15 +86,6 @@ public:
     u8 unk2ff4[0xC];
 };
 
-/**
- * @brief Create the attack a shot leaves at the place it hit, with the values of the action that shot it.
- * @param self Enemy that shot.
- * @param position Place of the hit.
- * @param action Action whose values the attack uses.
- * @param target Actor the attack is meant for.
- */
-void create_biochimera_shot_explosion(BattleMudmanActor* self, void* position, s32 action, s32 target);
-
 void shoot_biochimera_shot(void* receiver, void* homing_settings, float homing_time);
 
 /**
@@ -92,19 +95,5 @@ void shoot_biochimera_shot(void* receiver, void* homing_settings, float homing_t
  * @param breath_length Reach of the breath.
  */
 void start_biochimera_breath(Battle3169E0Object2* self, Battle3169E0Object3* breath_entries, float breath_length);
-
-/**
- * @brief Create an effect from the file of the enemy.
- * @param self Enemy that acts.
- * @param entries File entries of the effect.
- * @param position Place of the effect. May be null.
- * @param rotation Rotation of the effect. May be null.
- * @param model Model the effect is tied to, or 0.
- * @param ref Receives the handle of the effect. May be null.
- * @param duration Time the effect lasts. Zero lasts until its animation ends, below zero has no limit.
- * @return The effect, or null when it could not be created.
- * TODO: My guess is that a time of zero means until the animation ends and a negative one means no limit.
- */
-void* create_biochimera_effect(BattleBioChimeraActor* self, Battle316B20Object3* entries, Battle316B20Object4* position, Battle316B20Object5* rotation, s32 model, Battle316B20Object6* ref, float duration);
 
 #endif

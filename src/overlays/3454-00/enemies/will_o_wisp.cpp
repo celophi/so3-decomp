@@ -17,6 +17,9 @@
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 
+class Battle326ED0Object2;
+class Battle326ED0Object3;
+
 struct Battle326250Object5
 {
     u8 unk00[0x60];
@@ -25,92 +28,6 @@ struct Battle326250Object5
     float unk520;
     u8 unk524[0xDC];
     s32 unk600[1];
-};
-
-struct Battle326250Object
-{
-    u8 unk00[0x18];
-    BattleData_18* unk18;
-
-    BattleData_18* get_unk18() const
-    {
-    return unk18;
-    }
-};
-
-struct Battle326250Object2
-{
-    u8 unk00[0x78];
-    Battle326250Object3* unk78[1];
-};
-
-struct Battle326250Object3
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x21C];
-    Battle326250Object4* unk28c;
-    u8 unk290[0x290];
-    float unk520;
-};
-
-class Battle326250Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
 };
 
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
@@ -131,11 +48,11 @@ void hit_actors_near_will_o_wisp(Battle326250Object5* self, float reach, s32 att
     FieldVec4A offset2;
     float radius = reach + self->unk520;
     position = self->unk60;
-    Battle326250Object2* characters = (Battle326250Object2*)((Battle326250Object*)g_battle)->get_unk18()->characters;
+    BattleCharacterManager* characters = (BattleCharacterManager*)((BattleState*)g_battle)->get_app()->characters;
 
     for (s32 i = 0; i < 0xB; i++)
     {
-        Battle326250Object3* member = characters->unk78[i];
+        BattleActor* member = (BattleActor*)characters->actors[i];
 
         if (member != 0 && battle_get_side((BattleActor*)member, 0) == 0)
         {
@@ -147,33 +64,33 @@ void hit_actors_near_will_o_wisp(Battle326250Object5* self, float reach, s32 att
             }
 
             {
-                if (fresh && !battle_actor_is_down((BattleActor*)member) && !is_out_of_battle((const BattleObjectB84*)member))
+                if (fresh && !((BattleActor*)member)->is_down() && !is_out_of_battle((const BattleObjectB84*)member))
                 {
-                    offset = member->unk60;
+                    offset = member->position;
                     subtract_xyz(&offset, &offset, &position);
 
                     float gap = vector_length(&offset);
-                    gap -= radius + member->unk520;
+                    gap -= radius + member->radius;
 
                     if (gap < 0.0f)
                     {
-                        func_004CF5E0(&offset);
-                        float radius2 = member->unk520;
+                        lib_normalize_vector3((float*)&offset);
+                        float radius2 = member->radius;
                         offset.x *= radius2;
                         offset.y *= radius2;
                         offset.z *= radius2;
                         offset.w *= radius2;
                         offset2 = offset;
-                        Battle326250Object4* body_joint = member->unk28c;
+                        LibTransform* body_joint = member->body_joint;
 
-                        if (body_joint->unk61 == 0)
+                        if (body_joint->matrix_ready == 0)
                         {
-                            body_joint->func_slot60();
+                            body_joint->update_transform_matrix();
                         }
 
-                        joint_position.x = body_joint->unk9c;
-                        joint_position.y = body_joint->unkac;
-                        joint_position.z = body_joint->unkbc;
+                        joint_position.x = body_joint->transform.m[0][3];
+                        joint_position.y = body_joint->transform.m[1][3];
+                        joint_position.z = body_joint->transform.m[2][3];
                         joint_position.w = 1.0f;
                         add_xyz(&offset, &offset, &joint_position);
                         battle_apply_attack_hit(self, member, &offset, attack_kind, action, 0, 0x100, 0, 0);
@@ -198,7 +115,7 @@ void BattleWillOWispActor::update_skill_2()
     switch (step)
     {
     case 0:
-        battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E29B0, 4, (Battle27BF90Object7*)&position, (Battle27BF90Object8*)&rotation, (s32)model, 0,
+        enemy_create_attack((Battle27BF90Object6*)D_3E29B0, 4, (Battle27BF90Object7*)&position, (Battle27BF90Object8*)&rotation, (s32)model, 0,
                                    30.0f);
         action_step++;
         break;
@@ -218,7 +135,7 @@ void BattleWillOWispActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run skill 1: one big attack with two sounds. */
@@ -233,7 +150,7 @@ void BattleWillOWispActor::update_skill_1()
     switch (action_step)
     {
     case 0:
-        loop_motion_section(this, 5, 1, 1, 0);
+        loop_motion_section(5, 1, 1, 0);
         action_step++;
         break;
     case 1:
@@ -244,14 +161,14 @@ void BattleWillOWispActor::update_skill_1()
             FieldVec4A position = this->position;
             position.y += 50.0f;
             attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E29A0, 4, (Battle27BF90Object7*)&position,
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E29A0, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 45.0f);
 
             BattleGeneralAttack* effect = attack.get();
 
             if (is_other_object(effect, 0) != 0)
             {
-                loop_motion_section((BattleActor*)effect, 3, 1, 1, 0);
+                ((BattleActor*)effect)->loop_motion_section(3, 1, 1, 0);
                 (attack.object)->hit_mode = 2;
             }
 
@@ -305,67 +222,8 @@ void BattleWillOWispActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
-
-class Battle326A40Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
 
 struct Battle326A40Object7
 {
@@ -397,25 +255,25 @@ void BattleWillOWispActor::update_attack()
         switch (action_step)
         {
         case 0:
-            loop_motion_section(this, 4, 1, 1, 0);
+            loop_motion_section(4, 1, 1, 0);
             next_step = action_step + 1;
             action_step = next_step;
             break;
         case 1:
-            BattleActionTiming* target3 = (BattleActionTiming*)((s32)action_data[action] + 0x20);
+            BattleActionTiming* target3 = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)target3->start_frame))
+            if (!(battle_get_part_frame(&part_set) < (float)(u32)target3->start_frame))
             {
-                Battle326A40Object2* body_joint = (Battle326A40Object2*)this->body_joint;
+                LibTransform* body_joint = this->body_joint;
 
-                if (body_joint->unk61 == 0)
+                if (body_joint->matrix_ready == 0)
                 {
-                    body_joint->func_slot60();
+                    body_joint->update_transform_matrix();
                 }
 
-                position.x = body_joint->unk9c;
-                position.y = body_joint->unkac;
-                float named40 = body_joint->unkbc;
+                position.x = body_joint->transform.m[0][3];
+                position.y = body_joint->transform.m[1][3];
+                float named40 = body_joint->transform.m[2][3];
                 clear_vector((LibVector4*)&position3);
                 position.z = named40;
                 position.w = 1.0f;
@@ -436,29 +294,21 @@ void BattleWillOWispActor::update_attack()
                     position2.unk08 = 7.0f;
                 }
 
-                burst_effect.object = (BattleModelEffect*)create_enemy_effect(this, 0x13, (Battle27C2A0Object4*)&position, (Battle27C2A0Object5*)&position3,
-                                                                              (Battle27C2A0Object6*)&position2, 0, (Battle27C2A0Object7*)&burst_effect.slot);
+                burst_effect.object = (BattleModelEffect*)create_enemy_effect(0x13, &position, &position3,
+                                                                              (FieldVec4A*)&position2, 0, (Battle27C2A0Object7*)&burst_effect.slot);
 
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, burst_effect.pool, burst_effect.slot, burst_effect.serial) == 0)
-                {
-                    burst_effect.slot = -1;
-                    burst_effect.serial = -1;
-                    burst_effect.pool = -1;
-                    burst_effect.object = 0;
-                }
-
-                BattleModelEffect* target2 = burst_effect.object;
+                BattleModelEffect* target2 = burst_effect.get();
 
                 if (is_other_object(target2, 0) != 0)
                 {
-                    void* emitter_shape = (void*)get_effect_emitter((u8*)&target2->unk290, 0);
+                    void* emitter_shape = (void*)get_effect_emitter((u8*)&target2->pool, 0);
 
                     if (emitter_shape != 0)
                     {
                         func_0043AA50(emitter_shape, (unsigned __int128*)&position2);
                     }
 
-                    sound_handles[0] = resident_sound_play_at(g_sound, 0x1B, (ResidentSoundEmitter*)body_joint, 0, 0, 0x7F, 0);
+                    sound_handles[0] = resident_sound_play_at(g_sound, 0x1B, body_joint, 0, 0, 0x7F, 0);
                 }
 
                 next_step = action_step + 1;
@@ -468,19 +318,11 @@ void BattleWillOWispActor::update_attack()
 
             break;
         case 2:
-            BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[action] + 0x20);
+            BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) <= (float)(u32)timing2->end_frame))
+            if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing2->end_frame))
             {
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, burst_effect.pool, burst_effect.slot, burst_effect.serial) == 0)
-                {
-                    burst_effect.slot = -1;
-                    burst_effect.serial = -1;
-                    burst_effect.pool = -1;
-                    burst_effect.object = 0;
-                }
-
-                BattleModelEffect* effect = burst_effect.object;
+                BattleModelEffect* effect = burst_effect.get();
 
                 if (is_other_object(effect, 0) != 0)
                 {
@@ -521,15 +363,15 @@ void BattleWillOWispActor::update_attack()
         switch (action_step)
         {
         case 0:
-            battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E2990, 4, (Battle27BF90Object7*)&this->position, (Battle27BF90Object8*)&rotation,
+            enemy_create_attack((Battle27BF90Object6*)D_3E2990, 4, (Battle27BF90Object7*)&this->position, (Battle27BF90Object8*)&rotation,
                                        (s32)model, 0, 30.0f);
             next_step = action_step + 1;
             action_step = next_step;
             break;
         case 1:
-            BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 0x20);
+            BattleActionTiming* timing = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) <= (float)(u32)timing->start_frame))
+            if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing->start_frame))
             {
                 resident_sound_play_at(g_sound, 0x1C3, sound_emitter, 0, 0, 0x7F, 0);
                 resident_sound_play_at(g_sound, 0x1CD, sound_emitter, 0, 0, 0x7F, 0);
@@ -542,25 +384,28 @@ void BattleWillOWispActor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle326ED0Object5
 {
     u8 unk00[0x28C];
-    ResidentSoundEmitter* unk28c;
+    LibTransform* unk28c;
     u8 unk290[0x2B4];
-    union
-    {
-    u8 unk544;
-    BattleFlagBits unk544_bits;
-    };
+    u8 was_strengthened : 1;
+    u8 has_petrify_tint : 1;
+    u8 has_poison_tint : 1;
+    u8 has_freeze_tint : 1;
+    u8 slows_in_air : 1;
+    u8 is_ready : 1;
+    u8 touches_ground : 1;
+    u8 ignores_gravity : 1;
     u8 unk545[0x2A4B];
     s32 unk2f90;
     s32 unk2f94;
     s32 unk2f98;
     s32 unk2f9c;
-    Battle326ED0Object6* unk2fa0;
+    BattleModelEffect* unk2fa0;
     u8 unk2fa4[0x20];
     Battle326ED0Object2* unk2fc4[4];
     Battle326ED0Object3* unk2fd4[2];
@@ -693,12 +538,6 @@ public:
     FieldVec4A unk570;
 };
 
-struct Battle326ED0Object6
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-};
-
 /**
  * @brief Update the colors and the effect at the body.
  *
@@ -711,7 +550,7 @@ void BattleWillOWispActor::update()
     FieldVec4A track_color;
     FieldVec4A joint_position;
 
-    if (self->unk544_bits.is_countered != 0)
+    if (self->is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 
@@ -730,7 +569,7 @@ void BattleWillOWispActor::update()
 
                 if (self->unk2f90 == 5)
                 {
-                    Battle326ED0Object* model_part = (Battle326ED0Object*)find_model_part((BattleEnemyActor*)self, 0x100, 0);
+                    Battle326ED0Object* model_part = (Battle326ED0Object*)((BattleEnemyActor*)self)->find_model_part(0x100, 0);
 
                     if (model_part != 0)
                     {
@@ -767,7 +606,7 @@ void BattleWillOWispActor::update()
                     }
                 }
 
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
+                if (g_battle->app->effects->is_loaded(self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
                 {
                     self->unk2f94 = -1;
                     self->unk2f98 = -1;
@@ -788,7 +627,7 @@ void BattleWillOWispActor::update()
                     joint_position.y = body_joint->transform.m[1][3];
                     joint_position.z = body_joint->transform.m[2][3];
                     joint_position.w = 1.0f;
-                    self->unk2fa0->unk60 = joint_position;
+                    self->unk2fa0->position = joint_position;
                 }
             }
         }
@@ -850,28 +689,12 @@ void BattleWillOWispActor::on_state_change(u8 new_state, u8)
 }
 
 class BattleActor;
-class BattleEffect;
 class BattleGeneralAttack;
-struct BattleIndexedData;
 class LibTransform;
-struct ResidentSoundEmitter;
 
 class BattleEnemyActor;
-struct BattlePartSet;
-struct Obj27E060;
 
-struct Battle2A8300Object2;
 class Battle3274C0Object;
-class Battle327690Object;
-class Battle327750Object;
-struct Battle327750Object3;
-struct Battle327750Object4;
-class Battle327750Object5;
-struct Battle327A20Object6;
-struct Battle327E30Object15;
-class Battle327E30Object4;
-class Battle328B00Object3;
-
 extern u8 D_164870[];
 extern u8 D_3E2810[];
 extern u8 D_3E2820[];
@@ -905,8 +728,6 @@ struct Battle3272E0Object5
     s32 unk3e4;
 };
 
-s32 func_00473940(void* object0, const char* name);
-
 /** @brief Create the effect at the body and find its emitters. */
 void BattleWillOWispActor::update_appearance()
 {
@@ -916,7 +737,7 @@ void BattleWillOWispActor::update_appearance()
 
     if (is_equal((s32)body_effect.get(), 0))
     {
-        LibTransform* body_joint = (LibTransform*)this->body_joint;
+        LibTransform* body_joint = this->body_joint;
 
         if (!body_joint->matrix_ready)
         {
@@ -933,8 +754,8 @@ void BattleWillOWispActor::update_appearance()
         position2.unk04 = 1.0f;
         position2.unk08 = 1.0f;
         position2.unk0c = 0;
-        body_effect.object = (BattleModelEffect*)create_enemy_effect(this, 3, (Battle27C2A0Object4*)&position, (Battle27C2A0Object5*)&position3,
-                                                                     (Battle27C2A0Object6*)&position2, 0, (Battle27C2A0Object7*)&body_effect.slot);
+        body_effect.object = (BattleModelEffect*)create_enemy_effect(3, &position, &position3,
+                                                                     (FieldVec4A*)&position2, 0, (Battle27C2A0Object7*)&body_effect.slot);
 
         BattleModelEffect* effect = body_effect.get();
 
@@ -956,7 +777,7 @@ void BattleWillOWispActor::update_appearance()
         }
     }
 
-    body_node = (void*)func_00473940(model, (const char*)D_3E3D08);
+    body_node = (void*)lib_find_renderable_entry(model, (const char*)D_3E3D08);
     Battle3272E0Object5* node3 = (Battle3272E0Object5*)((LibScene*)model)->func_00473040((char*)D_3E2F58);
 
     if (node3 != 0)
@@ -964,7 +785,7 @@ void BattleWillOWispActor::update_appearance()
         body_emitter_node = node3->unk3e4;
     }
 
-    update_actor_appearance(this);
+    update_actor_appearance();
 }
 
 struct Battle3274C0Object2 : public BattleEnemyActor

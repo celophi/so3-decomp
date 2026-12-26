@@ -1,6 +1,7 @@
 #include "overlays/3454-00/skills/gravity_bullet_object.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -11,43 +12,33 @@
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/ring_object.h"
 #include "overlays/3454-00/effects/sphere_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/skills/gravity_bullet.h"
-
-struct Battle2D8E10Object
-{
-    u8 unk00[0xEB];
-    s8 unkeb;
-};
 
 /**
  * @brief Go to the end of the bullet's motion and stop the effect on the ground.
- * @param self Bullet.
  */
-void fade_out_gravity_bullet(BattleGravityBulletEffect* self)
+void BattleGravityBulletEffect::fade_out_gravity_bullet()
 {
-    if (self->fade_timer == 0.0f)
+    if (fade_timer == 0.0f)
     {
-        battle_set_part_frame(&self->part_set, 168.0f);
-        self->unk36d = 2;
-        Battle2D8E10Object* ground_effect = self->ground_effect;
+        battle_set_part_frame(&part_set, 168.0f);
+        second_step = 2;
+        BattleEffect* ground_effect = this->ground_effect.object;
 
         if (ground_effect != 0)
         {
-            ground_effect->unkeb = 0;
-            self->has_ground_effect = 0;
+            ground_effect->advances_motion = 0;
+            has_ground_effect = 0;
         }
     }
 
-    self->fade_timer += g_frame_ticks;
+    fade_timer += g_frame_ticks;
 }
 
 class BattleEffect;
 
 struct BattlePartSet;
-
-struct Battle2D90D0Object2;
-struct Battle3B5870Object;
 
 class Battle2D8E80Object
 {
@@ -199,37 +190,25 @@ public:
     FieldVec4A unk9b0;
 };
 
-struct Battle2D8E80Object4
-{
-    u8 unk00[0x60];
-    u8 unk60[592];
-    FieldVec4A unk2b0;
-};
-
 /**
  * @brief Show two spreading rings where the gravity bullet starts, turned in the direction of its flight.
  * @param bullet Gravity bullet.
  */
-void create_gravity_bullet_rings(Battle2D8E80Object4* bullet)
+void create_gravity_bullet_rings(BattleGravityBulletEffect* bullet)
 {
     FieldVec4A direction;
     FieldVec4A ring_position;
     FieldVec4A ring_values;
     FieldVec4A ring_values2;
-    void* memory = (void*)func_00100AC0(0xAC0, 0);
-
-    if (memory != 0)
-    {
-        memory = (void*)(s32)func_003977D0((Battle3977D0Object*)memory);
-    }
+    void* memory = new (0) BattleShockWaveModel;
 
     Battle2D8E80Object* rings = (Battle2D8E80Object*)memory;
 
     if (rings != 0)
     {
         set_shared_texture((Battle39B040Object2*)rings, 0x12, 4);
-        direction = bullet->unk2b0;
-        vu0_begin_move_along_xyz(bullet->unk60, &direction, 60.0f);
+        direction = bullet->direction;
+        vu0_begin_move_along_xyz(&bullet->position, &direction, 60.0f);
         rings->unk910 = direction;
         vu0_end_move_against_xz(&ring_position);
         rings->func_slot20((s32)&ring_position);
@@ -240,25 +219,17 @@ void create_gravity_bullet_rings(Battle2D8E80Object4* bullet)
         clear_vector((LibVector4*)&ring_values2);
         ring_values.x = ring_values.y = 100.0f;
         ring_values2.x = ring_values2.y = 800.0f;
-        Battle2B8E30Object3* first_ring = (Battle2B8E30Object3*)&rings->unk970;
+        BattleWaveMotion* first_ring = (BattleWaveMotion*)&rings->unk970;
 
-        first_ring->unk00 = ring_values;
-        vu0_scale_xyz(first_ring->unk10, &ring_values2, 0.5f);
-        first_ring->unk30 = -350.0f;
-        first_ring->unk34 = -180.0f;
-        first_ring->unk34 *= 0.5f;
-        Battle2B8E30Object3* second_ring = (Battle2B8E30Object3*)&rings->unk9b0;
-        second_ring->unk00 = ring_values;
-        vu0_scale_xyz(second_ring->unk10, &ring_values2, 0.5f);
-        second_ring->unk30 = -350.0f;
-        second_ring->unk34 = -180.0f;
-        second_ring->unk34 *= 0.5f;
+        first_ring->set(ring_values, ring_values2, -350.0f, -180.0f);
+        BattleWaveMotion* second_ring = (BattleWaveMotion*)&rings->unk9b0;
+        second_ring->set(ring_values, ring_values2, -350.0f, -180.0f);
 
         bool is_added = 0;
 
         if (rings->func_slot108((s32)second_ring) != 0)
         {
-            s32 effect_slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), rings, 0, 2);
+            s32 effect_slot = g_battle->app->effects->add(rings, 0, 2);
 
             if (effect_slot >= 0)
             {
@@ -271,136 +242,89 @@ void create_gravity_bullet_rings(Battle2D8E80Object4* bullet)
         if (!is_added)
         {
             rings->func_slot10();
-            func_00121FE0(0);
+            FlushCache(0);
         }
     }
 }
 
-struct Battle2D90D0Object4
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x180];
-    u8 unk1f0[160];
-    u8 unk290[20];
-    u8 unk2a4;
-    u8 unk2a5[0xB];
-    u8 unk2b0[184];
-    float unk368;
-    u8 unk36c[0x1];
-    u8 unk36d;
-    u8 unk36e[0x2F];
-    u8 unk39d;
-    u8 unk39e[0xC2];
-    float unk460;
-    Battle2D90D0Object2* unk464;
-    s16 unk468;
-    s16 unk46a;
-    s32 unk46c;
-    u8 unk470[0x8];
-    u8 unk478;
-};
-
-struct Battle2D90D0Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x7B];
-    s8 unkeb;
-    u8 unkec[0x1A4];
-    u8 unk290[1];
-};
-
-class Battle2D90D0Object3
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-};
-
 /**
  * @brief Update the bullet: it gets faster on its way and can hit until tick 145. An effect follows it on the ground while it is less than 250 units above it.
- * @param effect Bullet.
  */
-void update_gravity_bullet(s32 effect)
+void BattleGravityBulletEffect::update_gravity_bullet()
 {
     FieldVec4A new_position;
     FieldVec4A ground_position;
-    Battle2D90D0Object4* self = (Battle2D90D0Object4*)effect;
 
-    if (has_missing_bits(g_battle->status->pause_flags, self->unk2a4) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
-    func_003B2750((Battle3B2750Object11*)self);
+    func_003B2750((BattlePolygonFilter*)this);
 
-    if (battle_part_is_finished((BattlePartSet*)self->unk1f0) == 0)
+    if (battle_part_is_finished((BattlePartSet*)&part_set) == 0)
     {
-        if (self->unk36d > 0)
+        if (second_step > 0)
         {
-            vu0_begin_move_along_xyz(&self->unk60, self->unk2b0, self->unk460);
-            self->unk460 *= 1.005f;
+            vu0_begin_move_along_xyz(&position, &direction, speed);
+            speed *= 1.005f;
             vu0_end_move_along_xyz(&new_position);
-            self->unk60 = new_position;
+            position = new_position;
 
-            if (self->unk478 && self->unk464 != 0)
+            if (has_ground_effect && (BattleEffect*)this->ground_effect.object != 0)
             {
                 float ground_height = get_ground_height(&new_position);
-                Battle2D90D0Object2* ground_effect = self->unk464;
+                BattleEffect* ground_effect = (BattleEffect*)this->ground_effect.object;
 
                 if (ground_height - new_position.y <= 250.0f)
                 {
                     ground_position = new_position;
                     ground_position.y = ground_height;
-                    ground_effect->unk60 = ground_position;
+                    ground_effect->position = ground_position;
                 }
                 else
                 {
-                    ground_effect->unkeb = 0;
-                    stop_effect_emitters(ground_effect->unk290);
-                    self->unk478 = 0;
+                    ground_effect->advances_motion = 0;
+                    stop_effect_emitters(&ground_effect->pool);
+                    has_ground_effect = 0;
                 }
             }
 
-            if (self->unk36d == 1)
+            if (second_step == 1)
             {
-                test_effect_hit((Battle3B5870Object*)self->unk290, &new_position, 0xF, 4);
+                test_effect_hit((BattleEffectOwner*)&pool, &new_position, 0xF, 4);
 
-                if (!(self->unk368 < 145.0f))
+                if (!(timer < 145.0f))
                 {
-                    self->unk36d++;
+                    second_step++;
                 }
             }
         }
     }
     else
     {
-        self->unk39d = 1;
+        is_finished = 1;
     }
 
-    self->unk368 += g_frame_ticks;
+    timer += g_frame_ticks;
 
-    if (self->unk39d != 0)
+    if (is_finished != 0)
     {
-        Battle2D90D0Object2* ending_ground_effect = self->unk464;
+        BattleEffect* ending_ground_effect = (BattleEffect*)this->ground_effect.object;
         bool is_done = 1;
 
         if (ending_ground_effect != 0)
         {
-            bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk46a, self->unk468, self->unk46c);
+            bool is_loaded = g_battle->app->effects->is_loaded(this->ground_effect.pool, this->ground_effect.slot, this->ground_effect.serial);
 
             if (is_loaded)
             {
-                stop_effect_emitters(ending_ground_effect->unk290);
+                stop_effect_emitters(&ending_ground_effect->pool);
 
-                if (!has_live_particles((Battle3B5CC0Object7*)ending_ground_effect->unk290))
+                if (!((BattleEffectOwner*)&ending_ground_effect->pool)->has_live_particles())
                 {
-                    battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->unk46a, self->unk468);
-                    self->unk464 = 0;
+                    g_battle->app->effects->remove(this->ground_effect.pool, this->ground_effect.slot);
+                    this->ground_effect.object = 0;
                 }
                 else
                 {
@@ -409,56 +333,16 @@ void update_gravity_bullet(s32 effect)
             }
             else
             {
-                self->unk464 = 0;
+                this->ground_effect.object = 0;
             }
         }
 
         if (is_done)
         {
-            ((Battle2D90D0Object3*)self->unk290)->func_slot0C();
+            ((BattleEffectOwner*)&pool)->release();
         }
     }
 }
-
-struct Battle2D9350Object3
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    s32 unk20;
-    s32 unk24;
-    s16 unk28;
-    s16 unk2a;
-    s32 unk2c;
-    s8 unk30;
-    u8 unk31[0xF];
-};
-
-struct Battle2D9350Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x240];
-    u8 unk2b0[132];
-    s32 unk334;
-    s32 unk338;
-    u8 unk33c[0x14];
-    float unk350;
-    u8 unk354[0x46];
-    s8 unk39a;
-    u8 unk39b[0xC9];
-    BattleEffect* unk464;
-    s16 unk468;
-    s16 unk46a;
-    s32 unk46c;
-    s32 unk470;
-    s32 unk474;
-};
 
 struct Battle2D9350Object4
 {
@@ -467,57 +351,51 @@ struct Battle2D9350Object4
 
 /**
  * @brief Load the bullet and create the effect that follows it on the ground.
- * @param self Bullet.
  * @param model_data Model file.
  * @param animation_data Animation file, or zero.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero to free the shape file with the effect.
  * @return Whether loading worked.
  */
-s32 load_gravity_bullet(Battle2D9350Object2* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleGravityBulletEffect::load_gravity_bullet(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    Battle2D9350Object3 settings;
-    FieldVec4A ground_position;
-    FieldVec4A angles;
-    Battle2D9350Object4 ground_rotation;
 
-    if (load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) == 0)
+    if (load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) == 0)
     {
         return 0;
     }
 
-    settings.unk1c = 0;
-    settings.unk18 = 0;
-    settings.unk10 = 0;
-    settings.unk14 = 0;
-    settings.unk30 = 0;
-    settings.unk00 = 0;
-    settings.unk04 = self->unk470;
-    settings.unk08 = self->unk474;
-    ground_position = self->unk60;
+    BattleEffectSettings settings;
+    settings.data = 0;
+    settings.model_entry = ground_effect_data[0];
+    settings.animation_entry = ground_effect_data[1];
+    FieldVec4A ground_position;
+    ground_position = position;
     float ground_height = get_ground_height(&ground_position);
-    settings.unk0c = (s32)&ground_position;
+    settings.position = &ground_position;
     ground_position.y = ground_height;
+    FieldVec4A angles;
     clear_vector((LibVector4*)&angles);
-    func_004CEE30(&angles, self->unk2b0, 0.0f);
+    lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
+    Battle2D9350Object4 ground_rotation;
     lib_quaternion_from_euler((FieldVec4B*)&ground_rotation, (float*)&angles);
-    settings.unk14 = (s32)&ground_rotation;
-    settings.unk20 = self->unk338;
-    settings.unk24 = self->unk334;
-    settings.unk30 = 1;
-    BattleEffect* ground_effect = (BattleEffect*)create_effect_from_settings((Battle3AC3F0Object5*)&settings);
+    settings.rotation = (FieldVec4A*)&ground_rotation;
+    settings.attacker = (BattleActor*)attacker;
+    settings.target = (BattleActor*)target;
+    settings.loops = 1;
+    BattleEffect* ground_effect = create_effect_from_settings(&settings);
 
     if (ground_effect != 0)
     {
-        ground_effect->unk298 = 0;
-        ground_effect->unk29c = 0;
-        self->unk468 = settings.unk28;
-        self->unk46a = settings.unk2a;
-        self->unk46c = settings.unk2c;
+        ground_effect->end_mode = 0;
+        ground_effect->end_limit = 0;
+        this->ground_effect.slot = settings.slot;
+        this->ground_effect.pool = settings.pool;
+        this->ground_effect.serial = settings.serial;
     }
 
-    self->unk464 = ground_effect;
-    self->unk350 = 6.0f;
-    self->unk39a = 2;
+    this->ground_effect.object = (BattleEffect*)ground_effect;
+    hit_interval = 6.0f;
+    hit_mode = 2;
     return 1;
 }

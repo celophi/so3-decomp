@@ -4,6 +4,7 @@
 #include "main/resident_data.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
 #include "overlays/lib/emission_vu0.h"
+#include "overlays/lib/transform.h"
 #include "angle.h"
 #include "vu0.h"
 #include "main/interrupt_lock.h"
@@ -698,7 +699,7 @@ u32 resident_sound_place(ResidentSound* sound, const float* position, s32 arg2, 
 
     float gain = (127.0f * sound->range_squared) / distance_squared;
     gain = ee_min(gain, 127.0f);
-    gain *= 129.0f * sound->unk34c;
+    gain *= 129.0f * sound->positional_gain;
 
     func_4CF5E0(local);
     float height = local[1];
@@ -1491,9 +1492,9 @@ s32 resident_sound_update(ResidentSound* sound, s32 mode)
                     float position[4];
                     ResidentSoundEmitter* target = sound->slots[i].target;
 
-                    position[0] = target->unk90[0][3];
-                    position[1] = target->unk90[1][3];
-                    position[2] = target->unk90[2][3];
+                    position[0] = target->transform.m[0][3];
+                    position[1] = target->transform.m[1][3];
+                    position[2] = target->transform.m[2][3];
                     position[3] = 1.0f;
 
                     if (sound->slots[i].unk1c)
@@ -3094,7 +3095,7 @@ ResidentSound::ResidentSound()
     unk348 = 0;
     unk4d4 = 0;
     unk452 = 0;
-    unk34c = 1.0f;
+    positional_gain = 1.0f;
     unk0c = 0;
 
     for (s32 i = 0; i < 8; i++)

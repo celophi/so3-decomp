@@ -14,7 +14,8 @@ typedef struct LibFactorRecord
     u32 price : 20;
     u32 unk14 : 5;
     u32 battle_usable : 1;
-    u32 unk1a : 2;
+    u32 affects_wearer : 1;
+    u32 always_shown : 1;
     u32 dropped : 1;
     u32 unk1d : 3;
 } LibFactorRecord;

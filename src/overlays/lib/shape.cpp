@@ -465,7 +465,7 @@ static inline bool segment_hits_record(FieldShapeRecord* record, const LibVector
     }
 }
 
-s32 shape_hits_segment(FieldShapeDescriptor* shape, const LibVector4* start, const LibVector4* end)
+bool shape_hits_segment(FieldShapeDescriptor* shape, const LibVector4* start, const LibVector4* end)
 {
     if (!(g_shape_test_mask & shape->shape_masks[1]))
     {
@@ -564,7 +564,7 @@ s32 shape_hits_segment(FieldShapeDescriptor* shape, const LibVector4* start, con
 }
 
 /** Select the referenced shape record and test its descriptor. */
-s32 collision_hits_segment(void* object, void* arg0, void* arg1)
+bool collision_hits_segment(void* object, void* arg0, void* arg1)
 {
     void* descriptor = *(void**)object;
     g_shape_test_records = (struct FieldShapeRecord*)*(void**)((u8*)descriptor + 0xC);

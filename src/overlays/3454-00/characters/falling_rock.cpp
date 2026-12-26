@@ -15,22 +15,21 @@
 
 /**
  * @brief Play the sound of an item ball that hits a falling rock.
- * @param self Falling rock.
  * @param where Position of the rock.
  * @param ball_kind Kind of the other ball: 1 for a rock, 2 for an item ball.
  */
-void on_rock_hit_ball(BattleFallingRock* self, s32 where, s32 ball_kind)
+void BattleFallingRock::on_rock_hit_ball(s32 where, s32 ball_kind)
 {
     if (ball_kind == 2)
     {
-        resident_sound_play_at(g_sound, 0x255, (ResidentSoundEmitter*)(s32)self->sound_emitter, 0, 0, 0x7F, 0);
+        resident_sound_play_at(g_sound, 0x255, (LibTransform*)(s32)sound_emitter, 0, 0, 0x7F, 0);
     }
 }
 
 struct Battle2662B0Object
 {
     u8 unk00[0x58];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x424];
     float unk480;
     u8 unk484[0x40];
@@ -58,7 +57,7 @@ void on_rock_hit_ground(Battle2662B0Object* self, FieldVec4A* position)
         FieldVec4A shake;
         FieldVec4A start = *position;
         position->y += self->unk480;
-        func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->unkf0, (Battle3BCBE0Object3*)&start, 0, self->unk480);
+        func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&start, 0, self->unk480);
 
         if (self->unk4f8 == 0)
         {
@@ -72,18 +71,10 @@ void on_rock_hit_ground(Battle2662B0Object* self, FieldVec4A* position)
     }
 }
 
-struct Battle266400Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0xB14];
-    LibCharacterRecord* unkb84;
-};
-
 struct Battle266400Object
 {
     u8 unk00[0x58];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     float unk60;
     float unk64;
@@ -107,30 +98,30 @@ struct Battle266400Object
  * @param actor Actor that was hit.
  * @return Always 1.
  */
-s32 on_rock_hit_actor(Battle266400Object* self, Battle266400Object2* actor)
+s32 on_rock_hit_actor(Battle266400Object* self, BattleActor* actor)
 {
     FieldVec4A direction;
     FieldVec4A direction_copy;
     FieldVec4A push_copy;
     FieldVec4A offset_copy;
-    direction = actor->unk60;
+    direction = actor->position;
     direction.x -= self->unk60;
     direction.y -= self->unk64;
     direction.z -= self->unk68;
     direction_copy = offset_copy = direction;
-    func_004CF5E0(&direction);
+    lib_normalize_vector3((float*)&direction);
     float speed = self->unk4e0;
     direction.x *= speed;
     direction.y *= speed;
     direction.z *= speed;
     direction.w *= speed;
     push_copy = direction;
-    s32 max_hp = character_max_hp(actor->unkb84);
+    s32 max_hp = character_max_hp(actor->record);
     s32 percentage = 0.5f + self->unk4e0 * (float)(u32)D_1B6130[self->unk4f8];
     s32 damage = (max_hp / 16 - 1) * percentage / 100 + 1;
-    apply_item_change((s32)self->unk460, (BattleActor*)actor, damage, 0, &direction, 2, 0);
+    apply_item_change((s32)self->unk460, actor, damage, 0, &direction, 2, 0);
 
-    if (is_actor_invincible((BattleActor*)actor) == 0)
+    if (actor->is_actor_invincible() == 0)
     {
         resident_sound_play_at(g_sound, 0x191, self->unk58, 0, 0, 0x7F, 0);
     }
@@ -143,7 +134,6 @@ struct BattleIndexedData;
 
 struct BattleIndexedDataBlock;
 
-struct Battle26C8D0Object2;
 struct Battle26CB40Object2;
 
 struct Battle266650ObjectBits490
@@ -215,7 +205,7 @@ void BattleFallingRock::update()
     }
 
     self->unk4f4 -= g_frame_ticks;
-    ((BattleAttackBall*)((Battle26C8D0Object2*)self))->BattleAttackBall::update();
+    ((BattleAttackBall*)self)->BattleAttackBall::update();
 }
 
 struct Battle2667D0Object
@@ -254,7 +244,7 @@ static inline FieldVec4A multiply_quaternions(const FieldVec4A& first, const Fie
 static inline void make_turn(FieldVec4A& turn, const FieldVec4A& axis, float ticks)
 {
     float trig[4] __attribute__((aligned(16)));
-    func_004CC1A0(trig, axis.w / 2.0f * ticks);
+    lib_compute_sine_cosine_pair(axis.w / 2.0f * ticks, (LibVector4*)trig);
     turn.x = axis.x * trig[3];
     turn.y = axis.y * trig[3];
     turn.z = axis.z * trig[3];
@@ -270,7 +260,7 @@ static inline float get_spread(float limit)
 {
     float width = ee_abs(limit - -limit);
 
-    return limit == -limit ? -limit : -limit + width * func_0010C8E0();
+    return limit == -limit ? -limit : -limit + width * resident_random_fraction();
 }
 
 /**
@@ -289,13 +279,13 @@ void launch_falling_rock(Battle2667D0Object* self, const FieldVec4A* position, c
     FieldVec4A rotation_copy;
     self->unk60 = *position;
     rotation = self->unk90;
-    func_004CC1A0(&axis, 6.2831855f * func_0010C8E0());
+    lib_compute_sine_cosine_pair(6.2831855f * resident_random_fraction(), (LibVector4*)&axis);
     float cosine = axis.w;
     float sine = axis.z;
     axis.x = cosine;
     axis.y = 0.0f;
     axis.z = sine;
-    axis.w = 6.2831855f * func_0010C8E0();
+    axis.w = 6.2831855f * resident_random_fraction();
     make_turn(turn, axis, 1.0f);
     rotation = multiply_quaternions(turn, rotation);
     rotation_copy = rotation;
@@ -310,8 +300,8 @@ void launch_falling_rock(Battle2667D0Object* self, const FieldVec4A* position, c
     forward.y += get_spread(spread);
     forward.z += get_spread(spread);
     vu0_cross_xyz_unit_w(&self->unk4d0, &forward, &up);
-    func_004CF5E0(&self->unk4d0);
-    self->unk4d0.w = 3.1415927f * (2.0f * (1.0f + func_0010C8E0()));
+    lib_normalize_vector3((float*)&self->unk4d0);
+    self->unk4d0.w = 3.1415927f * (2.0f * (1.0f + resident_random_fraction()));
     self->unk4c0 = *velocity;
 }
 

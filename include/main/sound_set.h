@@ -49,7 +49,7 @@ void resident_sound_bank_set_apply_pending(void* object);
  * @param object Object to read; the field context passes its object at offset 0x24.
  * @return The byte at offset 0x25.
  */
-u8 resident_sound_bank_set_get_pending(void* object);
+bool resident_sound_bank_set_get_pending(void* object);
 
 /** Store a resident data pointer in the shared global. */
 void resident_sound_bank_set_install_variants(const void* value);

@@ -11,19 +11,16 @@
 #include "overlays/3253-00/characters/character_collision.h"
 #include "overlays/3253-00/characters/character_condition.h"
 #include "overlays/3253-00/characters/character_element.h"
-#include "overlays/3253-00/characters/character_element_palette.h"
 #include "overlays/3253-00/characters/character_movement.h"
 #include "overlays/3253-00/characters/character_placement.h"
 #include "overlays/3253-00/characters/debug_label.h"
 
 class BattleActor;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 struct BattlePartSet;
 
-struct Battle2A7900Object4;
 class Battle2A7900Object5;
-class Battle2A7900Object6;
 class Battle2A8300Object;
 
 extern u8 D_15A3C0[];
@@ -96,7 +93,7 @@ public:
     FieldVec4A unka0;
     FieldVec4A unkb0;
     u8 unkc0[0x130];
-    Battle2A7900Object4* unk1f0[8];
+    BattleBodyPart* unk1f0[8];
     u8 unk210[0x3];
     u8 unk213;
     u8 unk214[0x31C];
@@ -105,50 +102,59 @@ public:
     u8 unk532;
     u8 unk533;
     u8 unk534[0xC];
-    union
-    {
-        u8 unk540;
-        BattleFlagBits unk540_bits;
-    };
-    union
-    {
-        u8 unk541;
-        BattleFlagBits unk541_bits;
-    };
+    u8 is_looking_at_target : 1;
+    u8 unk540_1 : 1;
+    u8 can_appear : 1;
+    u8 has_appeared : 1;
+    u8 are_effects_released : 1;
+    u8 has_left_battle : 1;
+    u8 resists_status_effects : 1;
+    u8 has_skills : 1;
+    u8 has_played_escape_voice : 1;
+    u8 is_defeat_handled : 1;
+    u8 tracks_with_head : 1;
+    u8 has_experience_bonus : 1;
+    u8 has_aura : 1;
+    u8 unk541_5 : 1;
+    u8 overrides_knockback : 1;
+    u8 overrides_hit_sound : 1;
     u8 unk542[0x1];
-    union
-    {
-        u8 unk543;
-        BattleFlagBits unk543_bits;
-    };
-    union
-    {
-        u8 unk544;
-        BattleFlagBits unk544_bits;
-    };
-    u8 flag545;
+    u8 unk543_0 : 1;
+    u8 overrides_silent_hit : 1;
+    u8 silent_hit : 1;
+    u8 skips_push_turn : 1;
+    u8 has_attack_connected : 1;
+    u8 is_countered : 1;
+    u8 has_neck_joint : 1;
+    u8 is_strengthened : 1;
+    u8 was_strengthened : 1;
+    u8 has_petrify_tint : 1;
+    u8 has_poison_tint : 1;
+    u8 has_freeze_tint : 1;
+    u8 bit4 : 4;
+    u8 slows_in_air;
 
-    u8 flag546;
+    u8 is_ready;
 
-    u8 flag547;
+    u8 touches_ground;
 
-    u8 flag548;
+    u8 ignores_gravity;
 
-    u8 flag549;
+    u8 skips_state_update;
 
-    u8 flag54a;
+    u8 has_vanished;
 
-    u8 flag54b;
+    u8 unk545_2;
 
-    u8 flag54c;
+    u8 aligns_to_model;
 
-    u8 flag54d;
+    u8 is_landing;
 
-    u8 flag54e;
+    u8 fades_when_blocking_view;
 
-    u8 flag54f;
+    u8 snaps_to_standing;
 
-    u8 flag550;
+    u8 was_restarted;
     u8 unk546[0x11];
     u8 unk559;
     u8 unk55a[0x3];
@@ -187,18 +193,6 @@ public:
     FieldVec4A unka60;
     u8 unka70[0x114];
     LibCharacterRecord* unkb84;
-};
-
-struct Battle2A7900Object4
-{
-    u8 unk00[0x50];
-    Battle2A7900Object5* unk50;
-    u8 unk54[0x3C];
-    float unk90;
-    u8 unk94[0x172];
-    u8 unk206;
-    u8 unk207[0x4];
-    s8 unk20b;
 };
 
 class Battle2A7900Object5
@@ -243,28 +237,10 @@ public:
     virtual void func_slot50(float* value0, float value1);
 };
 
-class Battle2A7900Object6
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C(FieldVec4A* value0);
-};
-
-float func_004E8EE0(void* object0, const void* object1);
-
 /** Read the frame the current motion has reached; zero without a motion. */
 static inline float motion_frame(Battle2A7900Object8* self)
 {
-    Battle2A7900Object4* motion = self->unk1f0[self->unk213];
+    BattleBodyPart* motion = self->unk1f0[self->unk213];
 
     if (motion == 0)
     {
@@ -273,9 +249,9 @@ static inline float motion_frame(Battle2A7900Object8* self)
 
     float frame = 0.0f;
 
-    if (motion->unk50 != 0)
+    if ((Battle2A7900Object5*)motion->channels[0] != 0)
     {
-        motion->unk50->func_slot50(&frame, motion->unk90);
+        ((Battle2A7900Object5*)motion->channels[0])->func_slot50(&frame, motion->frame);
     }
 
     return frame;
@@ -301,14 +277,14 @@ void BattleActor::update()
     switch (self->unk578)
     {
     case 0:
-        if (self->flag546 == 0)
+        if (self->is_ready == 0)
         {
             return;
         }
 
         self->unk578++;
     case 1:
-        if (self->unk540_bits.silent_hit != 0)
+        if (self->can_appear != 0)
         {
             if ((character_status_flags(self->unkb84) & 1) == 0 || self->unk559 != 0 || self->unk55e == 8)
             {
@@ -330,7 +306,7 @@ void BattleActor::update()
 
         if (!paused)
         {
-            recover_fury((BattleActor*)self);
+            ((BattleActor*)self)->recover_fury();
         }
 
         break;
@@ -346,7 +322,7 @@ void BattleActor::update()
         }
     }
 
-    if (g_battle->status->phase >= 6 && self->unk540_bits.slows_in_air == 0)
+    if (g_battle->status->phase >= 6 && self->are_effects_released == 0)
     {
         self->func_slot24();
     }
@@ -356,13 +332,13 @@ void BattleActor::update()
 
     if (level < limit)
     {
-        level += D_1B66B4;
+        level += g_frame_ticks;
         level = ee_min(level, limit);
         self->unk6f8 = level;
-        blend_tint((BattleActor*)self);
+        ((BattleActor*)self)->blend_tint();
     }
 
-    if (self->flag54a != 0)
+    if (self->has_vanished != 0)
     {
         return;
     }
@@ -373,9 +349,9 @@ void BattleActor::update()
         {
             update_trails((Battle2A2220Object5*)self);
 
-            if (self->unk541_bits.silent_hit != 0)
+            if (self->tracks_with_head != 0)
             {
-                update_head_tracking((BattleActor*)self);
+                ((BattleActor*)self)->update_head_tracking();
             }
         }
 
@@ -383,16 +359,16 @@ void BattleActor::update()
         return;
     }
 
-    if (self->unk540_bits.silent_hit != 0 && !is_out_of_battle((const BattleObjectB84*)self))
+    if (self->can_appear != 0 && !is_out_of_battle((const BattleObjectB84*)self))
     {
         self->func_slot50();
     }
 
-    self->unk76c += D_1B66B4;
+    self->unk76c += g_frame_ticks;
 
-    if (self->unk541_bits.silent_hit != 0)
+    if (self->tracks_with_head != 0)
     {
-        update_head_tracking((BattleActor*)self);
+        ((BattleActor*)self)->update_head_tracking();
     }
 
     FieldVec4A movement;
@@ -471,20 +447,20 @@ void BattleActor::update()
         self->unk674 = speed;
     }
 
-    if (self->flag54f != 0 && self->unk55e == 0)
+    if (self->snaps_to_standing != 0 && self->unk55e == 0)
     {
         if (!(motion_frame(self) <= 0.0f))
         {
-            Battle2A7900Object4* motion = self->unk1f0[self->unk213];
+            BattleBodyPart* motion = self->unk1f0[self->unk213];
 
             if (motion != 0)
             {
-                motion->unk20b = 1;
+                motion->skips_movement = 1;
             }
         }
         else
         {
-            self->flag54f = 0;
+            self->snaps_to_standing = 0;
         }
     }
 
@@ -492,7 +468,7 @@ void BattleActor::update()
 
     if (self->unk55e == 1)
     {
-        follow_path((Battle29F7F0Object2*)self, &movement, (Battle29F7F0Object4*)&target);
+        follow_path((BattleActor*)self, &movement, (FieldVec4A*)&target);
 
         if (self->unk566 == 1)
         {
@@ -530,12 +506,12 @@ void BattleActor::update()
 
     if (self->unk55e == 4)
     {
-        Battle2A7900Object6* world = (Battle2A7900Object6*)g_battle->app->camera;
-        world->func_slot1C(&movement);
-        world->func_slot1C(&push);
+        BattleCamera* world = (BattleCamera*)g_battle->app->camera;
+        world->turn_by_yaw(&movement);
+        world->turn_by_yaw(&push);
     }
 
-    if (self->unk543_bits.has_experience_bonus == 0)
+    if (self->skips_push_turn == 0)
     {
         float x = push.x;
         float z = push.z;
@@ -546,7 +522,7 @@ void BattleActor::update()
         {
             clear_vector((LibVector4*)&angles);
             func_004E9850(&angles, &push, 0.0f);
-            func_004E8EE0(&self->unka00, &angles);
+            lib_quaternion_from_euler((FieldVec4B*)&self->unka00, (const float*)&angles);
             self->unka10 = self->unk90;
             self->unk688 = 0.25f;
             self->unk68c = 0;
@@ -557,14 +533,14 @@ void BattleActor::update()
     }
     else
     {
-        self->unk543_bits.has_experience_bonus = 0;
+        self->skips_push_turn = 0;
     }
 
-    Battle2A7900Object4* motion = self->unk1f0[self->unk213];
+    BattleBodyPart* motion = self->unk1f0[self->unk213];
 
-    if ((motion == 0 ? false : motion->unk206) && self->unk55e != 0x10)
+    if ((motion == 0 ? false : motion->sets_height) && self->unk55e != 0x10)
     {
-        self->flag545 = 0;
+        self->slows_in_air = 0;
         self->unk530 = 0;
         self->unk532 = 0;
         self->unka0.y = 0.0f;
@@ -576,7 +552,7 @@ void BattleActor::update()
 
     float ticks = g_battle->frame_step;
 
-    if (self->unk532 != 0 && self->unk533 == 0 && self->flag548 == 0)
+    if (self->unk532 != 0 && self->unk533 == 0 && self->ignores_gravity == 0)
     {
         if (!(ticks < 1.0f))
         {
@@ -602,13 +578,13 @@ void BattleActor::update()
     movement.x += self->unka0.x * ticks;
     movement.z += self->unka0.z * ticks;
     update_actor_footsteps((Battle2A1520Object5*)self, &movement);
-    test_movement((BattleActor*)self, &movement, 0, 1);
+    ((BattleActor*)self)->test_movement(&movement, 0, 1);
     self->unk60.x += movement.x;
     self->unk60.y += movement.y;
     self->unk60.z += movement.z;
     place = self->unk60;
     ground = self->unk60;
-    update_face((BattleActor*)self);
+    ((BattleActor*)self)->update_face();
     update_ground_contact((Battle2A2610Object4*)self);
     update_trails((Battle2A2220Object5*)self);
     BattleActorBody::update();
@@ -636,7 +612,7 @@ struct Battle2A8300Object2
 {
     s32 unk00;
     u8 unk04[0x58];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0xA40];
     u8 unkaa0[112];
     s32 unkb10;
@@ -679,7 +655,7 @@ void* destroy_battle_actor(Battle2A8300Object2* self, s16 flags)
             }
         }
 
-        free_tint_palettes((Battle2817A0Object2*)self);
+        ((BattleActor*)self)->free_tint_palettes();
         resident_sound_iclear_target(g_sound, self->unk58);
 
         if (self->unkaa0 != 0)
@@ -741,7 +717,7 @@ BattleActor::BattleActor()
     defense_bonus = 0;
     agility_bonus = 0;
     hit_bonus = 0;
-    unk5e0 = 0;
+    intelligence_factors = 0;
     stamina_bonus = 0;
     luck_bonus = 0;
     factor_flags = 0;
@@ -823,68 +799,59 @@ BattleActor::BattleActor()
     max_movement_speed = 1.45f;
     battle_time = 0.0f;
     unkc0 = 1;
-    tint_palette_count = 0;
-    unkb48 = 0;
-    unkb4c[0] = 0;
-    unkb4c[1] = 0;
-    unkb4c[2] = 0;
-    unkb4c[3] = 0;
-    unkb4c[4] = 0;
-    unkb4c[5] = 0;
-    unkb4c[6] = 0;
-    unkb4c[7] = 0;
-    unkb4c[8] = 0;
-    unkb4c[9] = 0;
-    unkb4c[10] = 0;
-    unkb4c[11] = 0;
-    unkb4c[12] = 0;
-    unkb4c[13] = 0;
+
+    for (s32 i = 0; i < 8; i++)
+    {
+        tint_textures[i].palette_count = 0;
+        tint_textures[i].palettes = 0;
+    }
+
     footstep_effect_size = 0.0f;
     downed_motion_frame = 0.0f;
-    unk540_bits.ignores_invincibility = 0;
-    unk540_bits.overrides_silent_hit = 0;
-    unk540_bits.silent_hit = 0;
-    unk540_bits.has_experience_bonus = 0;
-    unk540_bits.slows_in_air = 0;
-    unk540_bits.is_countered = 0;
-    unk540_bits.touches_ground = 0;
-    unk540_bits.ignores_gravity = 0;
-    unk541_bits.ignores_invincibility = 0;
-    unk541_bits.overrides_silent_hit = 0;
-    unk541_bits.silent_hit = 0;
-    unk541_bits.has_experience_bonus = 0;
-    unk541_bits.touches_ground = 0;
-    unk541_bits.ignores_gravity = 0;
-    unk542_bits.ignores_invincibility = 0;
-    unk542_bits.overrides_silent_hit = 0;
-    unk542_bits.silent_hit = 0;
-    unk543_bits.overrides_silent_hit = 0;
-    unk543_bits.silent_hit = 0;
-    unk543_bits.has_experience_bonus = 0;
-    unk542_bits.has_experience_bonus = 0;
-    unk542_bits.slows_in_air = 0;
-    unk542_bits.touches_ground = 0;
-    unk542_bits.ignores_gravity = 0;
-    unk543_bits.ignores_invincibility = 0;
-    unk542_bits.is_countered = 0;
-    flag545 = 0;
-    flag546 = 0;
-    flag547 = 0;
-    flag548 = 0;
-    flag549 = 0;
-    flag54a = 0;
-    unk543_bits.ignores_gravity = 0;
-    unk544_bits.ignores_invincibility = 0;
-    flag54b = 0;
-    flag54c = 0;
-    unk543_bits.is_countered = 1;
-    flag54d = 0;
-    flag54f = 0;
-    flag550 = 0;
-    flag54e = 1;
-    unk544_bits.overrides_silent_hit = 0;
-    unk544_bits.silent_hit = 0;
-    unk544_bits.has_experience_bonus = 0;
+    is_looking_at_target = 0;
+    unk540_1 = 0;
+    can_appear = 0;
+    has_appeared = 0;
+    are_effects_released = 0;
+    has_left_battle = 0;
+    resists_status_effects = 0;
+    has_skills = 0;
+    has_played_escape_voice = 0;
+    is_defeat_handled = 0;
+    tracks_with_head = 0;
+    has_experience_bonus = 0;
+    overrides_knockback = 0;
+    overrides_hit_sound = 0;
+    overrides_knockback_power = 0;
+    overrides_knockback_resistance = 0;
+    overrides_down_chance = 0;
+    overrides_silent_hit = 0;
+    silent_hit = 0;
+    skips_push_turn = 0;
+    suppresses_hits = 0;
+    renews_disable_2 = 0;
+    renews_disable_4 = 0;
+    is_updating_conditions = 0;
+    unk543_0 = 0;
+    is_changing_equipment = 0;
+    slows_in_air = 0;
+    is_ready = 0;
+    touches_ground = 0;
+    ignores_gravity = 0;
+    skips_state_update = 0;
+    has_vanished = 0;
+    is_strengthened = 0;
+    was_strengthened = 0;
+    unk545_2 = 0;
+    aligns_to_model = 0;
+    is_countered = 1;
+    is_landing = 0;
+    snaps_to_standing = 0;
+    was_restarted = 0;
+    fades_when_blocking_view = 1;
+    has_petrify_tint = 0;
+    has_poison_tint = 0;
+    has_freeze_tint = 0;
     eyelid_shape = 0;
     face_shape = 0;
     mouth_shape = 0;
