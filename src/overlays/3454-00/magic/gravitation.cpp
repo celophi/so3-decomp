@@ -62,7 +62,7 @@ void BattleMagicScript::create_gravitation_effect()
         effect->attack_index = 0x18;
         effect->has_filters = 1;
         position = target_actor->position;
-        ((BattleStage*)((Battle265660Object2*)g_battle->app->stage_holder->stage))->battle_sample_ground_height(&position, (Battle265660Object3*)&ground);
+        ((BattleStage*)((Battle265660Object2*)g_battle->app->stage_holder->stage))->sample_ground_height(&position, (Battle265660Object3*)&ground);
         position.y = ground - 20.0f;
         effect->position = position;
         s32 shape_entry = battle_get_indexed_entry(&data, 1);
@@ -112,7 +112,7 @@ void BattleMagicScript::update_gravitation_spell()
         switch (step)
         {
         case 0:
-            create_magic_start_rings(0, 2.0f);
+            ::create_magic_start_rings(this, 0, 2.0f);
             create_gravitation_effect();
             step = 1;
             break;

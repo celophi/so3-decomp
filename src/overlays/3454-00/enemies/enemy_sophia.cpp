@@ -140,7 +140,7 @@ void BattleEnemySophiaActor::update_skill_6()
         {
             if (is_magic_slot_finished((s32)g_battle->app->magic, counter) != 0)
             {
-                g_battle->app->magic->release_magic_slot((s32)counter);
+                release_magic_slot((BattleMagicManager*)g_battle->app->magic, (s32)counter);
                 set_motion_repeat(&part_set, 0);
                 action_step++;
                 return;
@@ -253,7 +253,7 @@ void BattleEnemySophiaActor::update_skill_5()
     case 1:
         if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 121.0f))
         {
-            battle_actor_turn_to_actor(this->target, 0.25f);
+            turn_to_actor(this->target, 0.25f);
             action_step++;
         }
 
@@ -410,7 +410,7 @@ void BattleEnemySophiaActor::update_skill_2()
         {
             if (is_magic_slot_finished((s32)g_battle->app->magic, counter) != 0)
             {
-                g_battle->app->magic->release_magic_slot((s32)counter);
+                release_magic_slot((BattleMagicManager*)g_battle->app->magic, (s32)counter);
                 set_motion_repeat(&part_set, 0);
                 action_step++;
                 return;
@@ -600,7 +600,7 @@ void BattleEnemySophiaActor::update_enemy_sophia_slingshot_attack()
 
         if (effect2 != 0)
         {
-            battle_actor_turn_to_actor(target, 0.25f);
+            turn_to_actor(target, 0.25f);
             effect2->position = position = this->position;
             effect2->rotation = rotation = *(FieldVec4A*)&((LibTransform*)sound_emitter)->orientation;
             effect2->target = (void*)((s32)target);

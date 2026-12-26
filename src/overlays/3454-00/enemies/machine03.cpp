@@ -248,7 +248,7 @@ void BattleMachine03Actor::update_skill_3()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run skill 2: make an attack with a second hit window and a sequence of its own. */
@@ -267,7 +267,7 @@ void BattleMachine03Actor::update_skill_2()
         if (!(battle_get_part_frame(&part_set) < 68.0f))
         {
             action_step++;
-            this->attack.object = ((BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E1760, 4, (Battle27BF90Object7*)&position,
+            this->attack.object = ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1760, 4, (Battle27BF90Object7*)&position,
                                                                                     (Battle27BF90Object8*)&rotation, (s32)model,
                                                                                     (Battle27BF90Object9*)&this->attack.slot, 12.0f));
 
@@ -304,7 +304,7 @@ void BattleMachine03Actor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run skill 1: make an attack whose second hit window always knocks the target down. */
@@ -324,7 +324,7 @@ void BattleMachine03Actor::update_skill_1()
         {
             action_step++;
             this->attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E1750, 4, (Battle27BF90Object7*)&position,
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1750, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 12.0f);
 
             void* attack = this->attack.get();
@@ -356,7 +356,7 @@ void BattleMachine03Actor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run a normal attack. Attack 0 makes one shock wave, attack 6 makes two. */

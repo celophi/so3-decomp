@@ -1734,20 +1734,6 @@ public:
     virtual void func_slotF4();
 };
 
-class Battle3BC740Emitter
-{
-public:
-    Battle3BC740Effect* unk00;
-    s32 unk04;
-    s8 unk08;
-
-    virtual void func_slot08(s32 value0);
-
-    virtual s32 func_slot0C(Battle3BC740Params* params);
-
-    virtual void func_slot10(Battle3BC740Params* params);
-};
-
 struct Battle3BC740Object4
 {
     u8 unk00[0x60];
@@ -1765,7 +1751,7 @@ struct Battle3BC740Object3
     s32 unk18;
     u8 unk1c[0xC];
     Battle3BC740Object4* unk28;
-    Battle3BC740Emitter* unk2c;
+    BattleSparkEmitter* unk2c;
 };
 
 /**
@@ -1784,7 +1770,7 @@ s32 start_stun_effect(Battle3BC740Object3* self)
 
     self->unk14 = 2;
     self->unk18 = slot;
-    Battle3BC740Emitter* emitter = (Battle3BC740Emitter*)new (265, D_3EA620) BattleSparkEmitter;
+    BattleSparkEmitter* emitter = (BattleSparkEmitter*)new (265, D_3EA620) BattleSparkEmitter;
 
     if (emitter != 0)
     {
@@ -1793,7 +1779,7 @@ s32 start_stun_effect(Battle3BC740Object3* self)
         float limit;
         float height;
         float y;
-        emitter->func_slot10(&params);
+        emitter->set_default_settings((void*)&params);
         params.unk00 = self->unk28->unk60;
         y = params.unk00.y;
         height = self->unk28->unk698;
@@ -1863,16 +1849,13 @@ s32 start_stun_effect(Battle3BC740Object3* self)
         params.unk125 = 1;
         params.unk127 = 2;
 
-        if (emitter->func_slot0C(&params) != 0)
+        if (emitter->create_model((const void*)&params) != 0)
         {
-            emitter->unk00->func_slotF4();
+            ((Battle3BC740Effect*)emitter->model)->func_slotF4();
         }
         else
         {
-            if (emitter != 0)
-            {
-                emitter->func_slot08(1);
-            }
+            delete emitter;
 
             emitter = 0;
             func_0013DAA0(0);

@@ -443,7 +443,7 @@ void BattleGeneralAttack::update()
         has_ended = 1;
     }
 
-    if (has_ended && !has_live_particles((BattleEffectOwner*)self->unk290))
+    if (has_ended && !((BattleEffectOwner*)self->unk290)->has_live_particles())
     {
         self->unk39d = 1;
 
@@ -456,19 +456,18 @@ void BattleGeneralAttack::update()
 
 /**
  * @brief Load the attack so that it can hit several actors.
- * @param self Attack to work on.
  * @param model_data Model file.
  * @param animation_data Animation file, or zero.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero to free the shape file with the attack.
  * @return Whether loading worked.
  */
-u8 load_general_attack(BattleGeneralAttack* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+u8 BattleGeneralAttack::load_general_attack(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    self->unk458[0] = 0;
-    self->hit_mode = 2;
-    self->hit_target_flags = 3;
-    return (load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF) != 0;
+    unk458[0] = 0;
+    hit_mode = 2;
+    hit_target_flags = 3;
+    return (load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) & 0xFF) != 0;
 }
 
 /** @brief Create an attack without hit windows. */

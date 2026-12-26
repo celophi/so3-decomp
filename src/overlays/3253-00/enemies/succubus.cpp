@@ -48,7 +48,7 @@ void BattleSuccubusShot::update()
     }
 
     BattleGeneralFlightModel::update();
-    update_effect_shape_lines(&(BattleEffectOwner&)*this);
+    ((BattleEffectOwner*)(&(BattleEffectOwner&)*this))->update_effect_shape_lines();
     s32 node = spinning_node;
     void* node_rotation = (void*)(node + 0x30);
 
@@ -105,7 +105,7 @@ s32 func_004A1120(void* object0, const char* name);
  */
 s32 load_succubus_shot(Battle36B540Object* self, void* model_data, s32 shape_data, s32 owns_shape_data)
 {
-    s32 is_loaded = func_003C5010((BattleSuccubusShot*)self, model_data, shape_data, owns_shape_data) & 0xFF;
+    s32 is_loaded = ((BattleSuccubusShot*)self)->func_003C5010(model_data, shape_data, owns_shape_data) & 0xFF;
 
     if (is_loaded != 0)
     {
@@ -199,7 +199,7 @@ struct Battle36B5B0Object6
  * @return Effect, or null if it could not be created.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* create_succubus_effect(BattleSuccubusActor* self, Battle36B5B0Object3* records, FieldVec4A* position, Battle36B5B0Object5* rotation, s32 parent,
+void* BattleSuccubusActor::create_succubus_effect(Battle36B5B0Object3* records, FieldVec4A* position, Battle36B5B0Object5* rotation, s32 parent,
                              Battle36B5B0Object6* handle, float duration)
 {
     s32 serial;
@@ -223,8 +223,8 @@ void* create_succubus_effect(BattleSuccubusActor* self, Battle36B5B0Object3* rec
     if (effect != 0)
     {
         has_failed = 1;
-        effect->target = (void*)((s32)self->target);
-        effect->attacker = self;
+        effect->target = (void*)((s32)target);
+        effect->attacker = this;
         ((Battle36B5B0Object2*)&effect->pool)->func_slot2C();
         effect->emitter_count = records->unk08;
 
@@ -271,7 +271,7 @@ void* create_succubus_effect(BattleSuccubusActor* self, Battle36B5B0Object3* rec
         }
 
         animation_index = records->unk04;
-        records_table = &self->effect_records;
+        records_table = &effect_records;
 
         if (animation_index >= 0)
         {
@@ -367,11 +367,11 @@ void charm_actors_near_succubus(Battle36B840Object2* self, void* position, float
                 }
             }
 
-            if (j == charmed_count && !battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor) &&
+            if (j == charmed_count && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
                 battle_point_near_actor((Battle3ACC50Object*)&center, (BattleActor*)((s32)actor), radius) &&
                 ((character_id = actor->record->character_id, character_id == 1) || character_id == 4 || character_id == 6 || character_id == 7))
             {
-                confuse_actor(actor);
+                actor->confuse_actor();
                 self->unk2fb4[charmed_count] = actor;
                 self->unk2ff0++;
 
@@ -383,7 +383,7 @@ void charm_actors_near_succubus(Battle36B840Object2* self, void* position, float
                     effect_offset.z = 0.0f;
                     effect_offset.w = 1.0f;
                     self->unk2fc0[charmed_count].unk0c =
-                        (s32)create_succubus_effect((BattleSuccubusActor*)self, (Battle36B5B0Object3*)D_3E4C10, &effect_offset, 0, 0,
+                        (s32)((BattleSuccubusActor*)self)->create_succubus_effect((Battle36B5B0Object3*)D_3E4C10, &effect_offset, 0, 0,
                                                     (Battle36B5B0Object6*)&self->unk2fc0[charmed_count], 0.0f);
                 }
             }
@@ -663,7 +663,7 @@ void BattleSuccubusActor::update_skill_3()
         direction.w = position.w;
         direction.y = 0.0f;
         func_004EA000(&direction);
-        battle_actor_turn_to(this, &direction, 0.16666667f);
+        turn_to(&direction, 0.16666667f);
     }
 }
 
@@ -685,14 +685,14 @@ void BattleSuccubusActor::update_skill_2()
     {
     case 0:
         effect.object =
-            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E4C20, 0, 0, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
+            (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E4C20, 0, 0, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
         action_step++;
         break;
     case 1:
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame - 30.0f))
         {
             action_step++;
-            battle_actor_turn_to_actor(this, this->target, 0.5f);
+            turn_to_actor(this->target, 0.5f);
         }
 
         break;
@@ -730,7 +730,7 @@ void BattleSuccubusActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run skill 1: dance, then charm the male characters nearby while the hit window is open. */
@@ -747,7 +747,7 @@ void BattleSuccubusActor::update_skill_1()
     switch (step)
     {
     case 0:
-        effect.object = (BattleEffect*)create_succubus_effect(this, (Battle36B5B0Object3*)D_3E4C00, (FieldVec4A*)&position, 0, (s32)model,
+        effect.object = (BattleEffect*)create_succubus_effect((Battle36B5B0Object3*)D_3E4C00, (FieldVec4A*)&position, 0, (s32)model,
                                                               (Battle36B5B0Object6*)&effect.slot, 0.0f);
         action_step++;
         break;
@@ -787,7 +787,7 @@ void BattleSuccubusActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the special attack: make an attack with a second hit window, with three sounds. */
@@ -801,9 +801,9 @@ void BattleSuccubusActor::update_special_attack_1()
     switch (action_step)
     {
     case 0:
-        store_model_direction(this);
+        store_model_direction();
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E4BF0, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4BF0, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
         void* attack = this->attack.get();
@@ -842,7 +842,7 @@ void BattleSuccubusActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run a normal attack. Attack 0 shoots one shot, attack 6 turns to the target and shoots a fan. */
@@ -888,14 +888,14 @@ void BattleSuccubusActor::update_attack()
         {
         case 0:
             effect.object =
-                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E4BE0, 0, 0, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
+                (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E4BE0, 0, 0, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
             action_step++;
             break;
         case 1:
             if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)action_data->timings[1].start_frame - 30.0f))
             {
                 action_step++;
-                battle_actor_turn_to_actor(this, this->target, 0.5f);
+                turn_to_actor(this->target, 0.5f);
             }
 
             break;
@@ -946,7 +946,7 @@ void BattleSuccubusActor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
@@ -988,7 +988,7 @@ void BattleSuccubusActor::on_state_change(u8 new_state, u8 previous_state)
         wants_idle_skill = 1;
     }
 
-    reset_enemy_plan_on_state_change(this, new_state, previous_state);
+    reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 #pragma pop
 

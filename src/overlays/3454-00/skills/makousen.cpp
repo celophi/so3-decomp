@@ -276,7 +276,7 @@ void update_albel_makousen(Battle2E5FF0Object4* self)
         }
 
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)((void*)self), (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)((void*)self))->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         void* old_sequencer = (void*)self->unkbb8;
 
         if (old_sequencer != 0)
@@ -285,7 +285,7 @@ void update_albel_makousen(Battle2E5FF0Object4* self)
             self->unkbb8 = 0;
         }
 
-        void* skill_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)((void*)self), (s32)self->unkcdf)];
+        void* skill_data = &self->unkda4[((BattlePlayerActor*)((void*)self))->find_ability_slot((s32)self->unkcdf)];
         self->unkbb8 = (int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)skill_data, (s32)4));
         Battle2E5FF0Object2* new_effect = (Battle2E5FF0Object2*)new (0) BattleMakousenEffect;
         Battle2E5FF0Object2* effect = new_effect;
@@ -346,7 +346,7 @@ void update_albel_makousen(Battle2E5FF0Object4* self)
 
         break;
     case 2:
-        if (self->unk571 == 0 && check_chain_input((BattlePlayerActor*)((void*)self), (s32)0x19, (s32)0, -100) != 0)
+        if (self->unk571 == 0 && ((BattlePlayerActor*)((void*)self))->check_chain_input((s32)0x19, (s32)0, -100) != 0)
         {
             self->unk571 = 1;
         }
@@ -355,7 +355,7 @@ void update_albel_makousen(Battle2E5FF0Object4* self)
         {
             if (is_motion_held((BattlePartSet*)((void*)self->unk1f0)) != 0)
             {
-                if (self->unk571 != 0 && pay_skill_step_fury((BattlePlayerActor*)((void*)self), (s32)0x19, (s32)0, (s32)1) != 0)
+                if (self->unk571 != 0 && ((BattlePlayerActor*)((void*)self))->pay_skill_step_fury((s32)0x19, (s32)0, (s32)1) != 0)
                 {
                     battle_set_part_frame((BattlePartSet*)((void*)self->unk1f0), (float)64.0f);
                     Battle2E5FF0Object2* running_effect = self->unk2ec0;

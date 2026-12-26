@@ -546,7 +546,7 @@ void BattleCampItemList::update_state()
             {
                 get_item_factor_texts((Battle2241D0Object4*)self->unk440, (Battle2241D0Object*)&factor_texts, self->unk414 - 1);
                 const Point226F00* point = (const Point226F00*)&self->unk40;
-                show_factor_tooltip(self->unk440->factor_tooltip, &factor_texts, 28.0f + point->x,
+                self->unk440->factor_tooltip->show_factor_tooltip(&factor_texts, 28.0f + point->x,
                                     45.0f + (point->y + self->unk41e * 0x1B), 4.0f);
             }
             else

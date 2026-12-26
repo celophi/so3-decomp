@@ -27,31 +27,30 @@ extern u8 D_3E0A70[];
 
 /**
  * @brief Stop what is left of Star Fall: release its two moving sounds and fade the effect out.
- * @param self Roger.
  */
-void stop_roger_skill_effects(BattleRogerActor* self)
+void BattleRogerActor::stop_roger_skill_effects()
 {
-    void* first_sequencer = (void*)self->first_sound_sequencer;
+    void* first_sequencer = (void*)first_sound_sequencer;
 
     if (first_sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, first_sequencer, 3);
-        self->first_sound_sequencer = 0;
+        first_sound_sequencer = 0;
     }
 
-    void* second_sequencer = (void*)self->second_sound_sequencer;
+    void* second_sequencer = (void*)second_sound_sequencer;
 
     if (second_sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, second_sequencer, 3);
-        self->second_sound_sequencer = 0;
+        second_sound_sequencer = 0;
     }
 
-    BattleEffect* effect = self->star_fall_effect.object;
+    BattleEffect* effect = star_fall_effect.object;
 
     if (effect != 0)
     {
-        bool is_loaded = self->star_fall_effect.is_registered();
+        bool is_loaded = star_fall_effect.is_registered();
 
         if (is_loaded != 0)
         {
@@ -59,14 +58,9 @@ void stop_roger_skill_effects(BattleRogerActor* self)
             effect->fade_rate = 0.035714287f;
         }
 
-        self->star_fall_effect.clear();
+        star_fall_effect.clear();
     }
 }
-
-struct Battle2CA9D0Object8
-{
-    u8 unk00[0x8];
-};
 
 class Battle2CA9D0Object4
 {
@@ -183,7 +177,7 @@ public:
     u8 unkcdb[0x4];
     u8 unkcdf;
     u8 unkce0[0xC4];
-    Battle2CA9D0Object8 unkda4[1065];
+    BattleIndexedData unkda4[1065];
     u8 unk2eec[0x4];
     s32 unk2ef0;
     s32 unk2ef4;
@@ -277,11 +271,11 @@ void update_star_fall_skill(Battle2CA9D0Object4* self)
             }
         }
 
-        end_tri_funnel((BattleRogerActor*)self);
-        stop_roger_skill_effects((BattleRogerActor*)self);
+        ((BattleRogerActor*)self)->end_tri_funnel();
+        ((BattleRogerActor*)self)->stop_roger_skill_effects();
         self->unkcd1 = 1;
         self->unkcda = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         self->unk570++;
         break;
     case 1:
@@ -296,7 +290,7 @@ void update_star_fall_skill(Battle2CA9D0Object4* self)
                 self->unkbb8 = 0;
             }
 
-            void* ability_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+            void* ability_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
             self->unkbb8 = (int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)5));
             settings.unk20 = 0;
             settings.unk1c = 0;

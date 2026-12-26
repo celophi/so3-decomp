@@ -217,24 +217,23 @@ static inline void set_vector(FieldVec4A* out, float x, float y, float z, float 
 
 /**
  * @brief Start one light for every target, about 800 units away in a random direction above it.
- * @param self Spell script.
  */
-void create_fairy_lights(BattleMagicScript* self)
+void BattleMagicScript::create_fairy_lights()
 {
     FieldVec4A center;
     FieldVec4A direction;
     FieldVec4A start_position;
     FieldVec4A rotation;
 
-    for (s32 index = 0; index < self->target_count; index++)
+    for (s32 index = 0; index < target_count; index++)
     {
-        BattleActorBody* target_actor = (BattleActorBody*)self->targets[index];
+        BattleActorBody* target_actor = (BattleActorBody*)targets[index];
         BattleFairyLightEffect* effect = new (128, D_3E8ED8) BattleFairyLightEffect;
 
         if (effect != 0)
         {
             effect->target = target_actor;
-            effect->attacker = self->caster;
+            effect->attacker = caster;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             effect->attack_kind = 0;
             effect->attack_index = 3;
@@ -288,18 +287,18 @@ void create_fairy_lights(BattleMagicScript* self)
             bool has_failed = true;
             effect->rotation = rotation;
 
-            if (effect->load((void*)battle_get_indexed_entry(&self->data, 0), battle_get_indexed_entry(&self->data, 1), 0, 0) & 0xFF)
+            if (effect->load((void*)battle_get_indexed_entry(&data, 0), battle_get_indexed_entry(&data, 1), 0, 0) & 0xFF)
             {
-                effect->hit_effect_data = battle_get_indexed_entry(&self->data, 2);
+                effect->hit_effect_data = battle_get_indexed_entry(&data, 2);
                 s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, effect, 1, 2);
 
                 if (slot >= 0)
                 {
-                    self->effects[index].slot = slot;
-                    self->effects[index].pool = 2;
+                    effects[index].slot = slot;
+                    effects[index].pool = 2;
                     has_failed = false;
                     BattleSequencer* sequencer =
-                        (BattleSequencer*)start_actor_sequencer((BattleEnemyActor*)effect, (void*)battle_get_indexed_entry(&self->data, 3));
+                        (BattleSequencer*)((BattleEnemyActor*)effect)->start_actor_sequencer((void*)battle_get_indexed_entry(&data, 3));
 
                     if (sequencer == 0)
                     {
@@ -318,7 +317,7 @@ void create_fairy_lights(BattleMagicScript* self)
             }
         }
 
-        self->effects[index].effect = effect;
+        effects[index].effect = effect;
 
         if (effect == 0)
         {
@@ -329,33 +328,32 @@ void create_fairy_lights(BattleMagicScript* self)
 
 /**
  * @brief Run the spell Fairy Light. It ends when the lights of all targets are over; the caster is free after 60 ticks.
- * @param self Spell script.
  */
-void update_fairy_light_spell(BattleMagicScript* self)
+void BattleMagicScript::update_fairy_light_spell()
 {
     if (g_battle->status->pause_flags == 0)
     {
-        switch (self->step)
+        switch (step)
         {
         case 0:
-            create_magic_start_rings(self, 1.0f);
-            create_fairy_lights(self);
-            self->step = 1;
+            ::create_magic_start_rings(this, 1.0f);
+            create_fairy_lights();
+            step = 1;
             break;
         case 1:
             s32 all_finished = 1;
             all_finished &= 0xFF;
 
-            for (s32 index = 0; index < self->target_count; index++)
+            for (s32 index = 0; index < target_count; index++)
             {
-                BattleEffect* effect = self->effects[index].effect;
+                BattleEffect* effect = effects[index].effect;
 
                 if (effect != 0)
                 {
                     if (effect->is_finished != 0)
                     {
-                        battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->effects[index].pool, self->effects[index].slot);
-                        self->effects[index].effect = 0;
+                        battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, effects[index].pool, effects[index].slot);
+                        effects[index].effect = 0;
                     }
                     else
                     {
@@ -366,29 +364,29 @@ void update_fairy_light_spell(BattleMagicScript* self)
 
             if (all_finished != 0)
             {
-                self->step = 2;
+                step = 2;
             }
 
             break;
         case 2:
-            if (self->state.is_caster_free != 0)
+            if (state.is_caster_free != 0)
             {
-                self->state.is_finished = 1;
-                self->file_index = 0;
-                self->state.is_running = 0;
+                state.is_finished = 1;
+                file_index = 0;
+                state.is_running = 0;
             }
 
             break;
         }
 
-        if (self->state.is_caster_free == 0)
+        if (state.is_caster_free == 0)
         {
-            float time = self->timer + g_frame_ticks;
-            self->timer = time;
+            float time = timer + g_frame_ticks;
+            timer = time;
 
             if (!(time < 60.0f))
             {
-                self->state.is_caster_free = 1;
+                state.is_caster_free = 1;
             }
         }
     }

@@ -441,7 +441,7 @@ void BattleRaySkyCircle::hit_actor_with_ray(void* origin, s32 emitter, Battle382
 {
     FieldVec4A hit_position = target->unk60;
     hit_position.y -= 0.75f * target->unk698;
-    ((BattleActor*)attacker)->battle_apply_attack_hit((BattleActor*)target, &hit_position, attack_kind, attack_index, (const FieldVec4A*)origin, power_rate * power, 0, 0);
+    battle_apply_attack_hit(attacker, target, &hit_position, attack_kind, attack_index, origin, power_rate * power, 0, 0);
 }
 
 /** @brief Find the light in the model of the effect. */
@@ -487,6 +487,8 @@ struct Battle382E70Object2
     u8 unk00[0x22C];
     float unk22c;
 };
+
+void test_effect_hit(BattleEffectOwner* self, void* object, u8 value, s8 value2);
 
 /**
  * @brief Update the circle in the sky. When it is open it rains lasers on the ground and hits for 120 ticks, then it fades out.
@@ -535,7 +537,7 @@ void BattleRaySkyCircle::update()
         case 1:
             ground_position = position;
             ground_position.y = 0.0f;
-            ((BattleEffectOwner*)(&pool))->test_effect_hit(&ground_position, 0xF, 4);
+            test_effect_hit((BattleEffectOwner*)&pool, &ground_position, 0xF, 4);
 
             if (this->lasers != 0)
             {

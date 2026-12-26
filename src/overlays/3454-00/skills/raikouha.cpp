@@ -36,7 +36,7 @@ void BattleRaikouhaEffect::find_next_raikouha_target()
         center = position;
         float nearest_distance = 500000.0f;
         BattleActor* nearest = (BattleActor*)target;
-        s32 side = nearest->battle_get_side(attacker) & 0xFF;
+        s32 side = battle_get_side(nearest, attacker) & 0xFF;
         BattleCharacterManager* characters = g_battle->app->characters;
         s32 index = 0;
 
@@ -44,7 +44,7 @@ void BattleRaikouhaEffect::find_next_raikouha_target()
         {
             BattleActor* actor = characters->actors[index];
 
-            if (actor != 0 && actor != (BattleActor*)target && (side & 0xFF) == (actor->battle_get_side(attacker) & 0xFF) && !actor->battle_actor_is_down() &&
+            if (actor != 0 && actor != (BattleActor*)target && (side & 0xFF) == (battle_get_side(actor, attacker) & 0xFF) && !actor->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)actor))
             {
                 actor_center = actor->position;
@@ -136,7 +136,7 @@ void BattleRaikouhaEffect::update()
         {
             void* target_actor = this->target;
 
-            if (((BattleActor*)target_actor)->battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)target_actor))
+            if (((BattleActor*)target_actor)->is_down() || is_out_of_battle((const BattleObjectB84*)target_actor))
             {
                 find_next_raikouha_target();
             }
@@ -548,16 +548,16 @@ void update_raikouha_skill(s32 actor)
                 effect->unk198 = 2;
                 effect->unk19c = index;
                 effect->unk2b5 = 1;
-                Battle2B2050Object* node = (Battle2B2050Object*)func_00473390(self->unk50, D_3E0AA0);
+                LibTransform* node = (LibTransform*)func_00473390(self->unk50, D_3E0AA0);
 
-                if (node->unk61 == 0)
+                if (node->matrix_ready == 0)
                 {
-                    node->func_slot60();
+                    node->update_transform_matrix();
                 }
 
-                position_of_node.x = node->unk9c;
-                position_of_node.y = node->unkac;
-                position_of_node.z = node->unkbc;
+                position_of_node.x = node->transform.m[0][3];
+                position_of_node.y = node->transform.m[1][3];
+                position_of_node.z = node->transform.m[2][3];
                 position_of_node.w = 1.0f;
                 func_004CCBE0(&self->unk90, &direction);
                 position_of_node.x += 20.0f * direction.x;

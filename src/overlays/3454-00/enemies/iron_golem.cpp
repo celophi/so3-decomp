@@ -123,6 +123,8 @@ struct Battle352390Object4
     }
 };
 
+float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
+
 /**
  * @brief Copy the position of an actor.
  * @param object Actor to read.
@@ -164,7 +166,7 @@ void hit_actors_near_iron_golem_impact(void* golem)
     FieldVec4A unused_copy;
     FieldVec4A contact;
     self = (Battle352390Object2*)golem;
-    target_side = self->unkb88->battle_get_side(0) & 0xFF;
+    target_side = battle_get_side(self->unkb88, 0) & 0xFF;
     impact = self->unk2fb0;
     BattleState* world = g_battle;
     characters = (BattleCharacterManager*)world->app->characters;
@@ -174,7 +176,7 @@ void hit_actors_near_iron_golem_impact(void* golem)
     {
         actor = (Battle352390Object4*)characters->actors[i];
 
-        if (actor != 0 && (side = target_side & 0xFF) == (((BattleActor*)actor)->battle_get_side(0) & 0xFF) && !((BattleActor*)actor)->battle_actor_is_down() &&
+        if (actor != 0 && (side = target_side & 0xFF) == (battle_get_side((BattleActor*)actor, 0) & 0xFF) && !((BattleActor*)actor)->is_down() &&
             !is_out_of_battle((const BattleObjectB84*)actor) && is_actor_in_range((FieldVec4A*)&impact, (BattleActor*)((s32)actor), 500.0f))
         {
             __int128 packed_position = *(const __int128*)&actor->unk60;
@@ -197,7 +199,7 @@ void hit_actors_near_iron_golem_impact(void* golem)
             self->overrides_knockback = 1;
             self->unk734 = 30.0f;
             self->unk738 = 20.0f;
-            ((BattleActor*)self)->battle_apply_attack_hit((BattleActor*)actor, &contact, 1, self->unk561, &impact, 0xC0, 0, 0);
+            battle_apply_attack_hit(self, actor, &contact, 1, self->unk561, &impact, 0xC0, 0, 0);
             self->unk542_2 = 0;
             self->overrides_knockback = 0;
         }
@@ -294,7 +296,7 @@ void BattleIronGolemActor::start_iron_golem_impact(void* node_name, float dust_s
     impact.y = node->unkac;
     impact.z = node->unkbc;
     impact.w = 1.0f;
-    (g_battle->app->stage_holder->stage)->battle_sample_ground_height(&impact, (Battle265660Object3*)&impact.y);
+    (g_battle->app->stage_holder->stage)->sample_ground_height(&impact, (Battle265660Object3*)&impact.y);
     impact_position = impact;
     func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)&impact, 0, dust_size);
     resident_sound_play_at(g_sound, 0x19D, (LibTransform*)node, 0, 0, 0x7F, 0);
@@ -358,7 +360,7 @@ void BattleIronGolemActor::update_iron_golem_smash()
     case 0:
         if (action == 0x13)
         {
-            this->attack.object = (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E1870, 4,
+            this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1870, 4,
                                                                                    (Battle27BF90Object7*)&position, (Battle27BF90Object8*)&rotation,
                                                                                    (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
@@ -418,7 +420,7 @@ void BattleIronGolemActor::update_iron_golem_smash()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /**
@@ -435,7 +437,7 @@ void BattleIronGolemActor::update_skill_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)(s32)battle_enemy_create_attack((Battle27BF90Object6*)D_3E1860, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)(s32)enemy_create_attack((Battle27BF90Object6*)D_3E1860, 4, (Battle27BF90Object7*)&position,
                                                                   (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -454,7 +456,7 @@ void BattleIronGolemActor::update_skill_1()
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < D_3DD9A0[(action_step - 1) / 3]))
         {
-            battle_actor_turn_to_actor(this->target, 0.1f);
+            turn_to_actor(this->target, 0.1f);
             action_step++;
         }
 
@@ -497,7 +499,7 @@ void BattleIronGolemActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /**

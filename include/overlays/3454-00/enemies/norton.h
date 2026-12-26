@@ -7,15 +7,14 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 
 class Battle357270Object3;
-class Battle357D80Object5;
+class BattleBreathObject;
 class BattleEffect;
 class BattleGeneralAttack;
 class BattleNortonActor;
 struct Battle356A40Object3;
 struct Battle356E20Object2;
-struct Battle357040Object3;
-struct Battle357630Object7;
-
+class BattleNortonActor;
+class BattleNortonActor;
 /** Battle object with vtable D_169C10 in main data. */
 class BattleNortonActor : public BattleEnemyActor
 {
@@ -55,7 +54,7 @@ public:
     void update_norton_heavy_attack();
 
     s32 muzzle_node;
-    Battle357D80Object5* breath;
+    BattleBreathObject* breath;
     BattleObjectRef<BattleEffect> muzzle_effect;
     BattleObjectRef<BattleEffect> loading_effect;
     BattleObjectRef<BattleGeneralAttack> attack;
@@ -76,7 +75,7 @@ void shoot_norton_bullet(Battle356A40Object3* self);
  * @brief Run attack 0 of Norton: turn to the target and shoot at the start of each of three hit windows.
  * @param self Enemy that acts.
  */
-void update_norton_triple_attack(Battle357040Object3* self);
+void update_norton_triple_attack(BattleNortonActor* self);
 
 /**
  * @brief Load special ammunition: play the motion with its effect and sounds, then switch to it.
@@ -90,6 +89,6 @@ void load_norton_ammunition(Battle357270Object3* self, s32 kind);
  * @param self Enemy that acts.
  * TODO: My guess is that the breath object is a beam here.
  */
-void func_00357630(Battle357630Object7* self);
+void func_00357630(BattleNortonActor* self);
 
 #endif

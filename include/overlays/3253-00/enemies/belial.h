@@ -31,6 +31,13 @@ public:
 
     virtual void update_special_attack_1();
 
+    /**
+     * @brief Create a ring wave and a light that fades.
+     * @param position Place of both.
+     * TODO: My guess is that this is the flash of a shot.
+     */
+    void func_0031E1F0(Battle32CC80Object4* position);
+
     BattleObjectRef<BattleGeneralAttack> attack;
     s32 trail_effect_slot;
     s32 trail_effect_serial;
@@ -46,14 +53,6 @@ public:
     s32 sound_handles[2];
     u8 unk3008[0x8];
 };
-
-/**
- * @brief Create a ring wave and a light that fades.
- * @param self Enemy.
- * @param position Place of both.
- * TODO: My guess is that this is the flash of a shot.
- */
-void func_0031E1F0(BattleBelialActor* self, Battle32CC80Object4* position);
 
 /**
  * @brief Shoot a homing shot.

@@ -19,7 +19,7 @@ public:
 
     virtual void on_hit_actor();
 
-    u8 hit_actors[0x2C];
+    s32 hit_actors[0xB];
     void* flash;
     s16 flash_slot;
     s16 flash_pool;

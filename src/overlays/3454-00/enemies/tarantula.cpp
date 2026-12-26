@@ -241,7 +241,7 @@ void BattleTarantulaActor::shoot_tarantula_thread(float angle, s16 unused)
             flight->func_slot70(&tail_settings);
             flight->unk2a8 = 30.0f;
             flight->unk2b9 = 1;
-            ((BattleEffectOwner*)flight->unkd0)->set_hit_flash(0, 0);
+            set_hit_flash((BattleEffectOwner*)flight->unkd0, 0, 0);
         }
     }
 }
@@ -325,7 +325,7 @@ void BattleTarantulaActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run skill 1: shoot a ring of 16 shots when the hit window opens. */
@@ -360,7 +360,7 @@ void BattleTarantulaActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run the special attack: shoot 32 shots when the hit window opens. */
@@ -395,7 +395,7 @@ void BattleTarantulaActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /**

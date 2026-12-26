@@ -15,15 +15,14 @@
 
 /**
  * @brief Play the sound of an item ball that hits a falling rock.
- * @param self Falling rock.
  * @param where Position of the rock.
  * @param ball_kind Kind of the other ball: 1 for a rock, 2 for an item ball.
  */
-void on_rock_hit_ball(BattleFallingRock* self, s32 where, s32 ball_kind)
+void BattleFallingRock::on_rock_hit_ball(s32 where, s32 ball_kind)
 {
     if (ball_kind == 2)
     {
-        resident_sound_play_at(g_sound, 0x21B, (LibTransform*)(s32)self->sound_emitter, 0, 0, 0x7F, 0);
+        resident_sound_play_at(g_sound, 0x21B, (LibTransform*)(s32)sound_emitter, 0, 0, 0x7F, 0);
     }
 }
 

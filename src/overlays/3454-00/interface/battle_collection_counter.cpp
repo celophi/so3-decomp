@@ -574,7 +574,7 @@ void update_battle_trophies(BattleTrophies* self)
                 continue;
             }
 
-            if (!battle_actor_is_down((BattleActor*)actor) && !is_out_of_battle((const BattleObjectB84*)actor))
+            if (!actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
             {
                 fighting++;
 
@@ -597,8 +597,8 @@ void update_battle_trophies(BattleTrophies* self)
                 {
                     BattleActor* enemy = (BattleActor*)actors->actors[j];
 
-                    if (enemy != 0 && battle_get_side((BattleActor*)enemy, 0) == 1 && !battle_actor_is_down((BattleActor*)enemy) &&
-                        get_gap_between_actors((BattleActor*)actor, (BattleActor*)enemy) < 500.0f)
+                    if (enemy != 0 && battle_get_side((BattleActor*)enemy, 0) == 1 && !enemy->is_down() &&
+                        actor->get_gap_between_actors((BattleActor*)enemy) < 500.0f)
                     {
                         self->has_come_close = 1;
                     }

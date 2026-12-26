@@ -101,6 +101,17 @@ public:
 
     virtual void update();
 
+    /**
+     * @brief Update one of the three shots that explode.
+     *
+     * A shot drifts to a random point, picks a random enemy, homes in on it and explodes. The explosion hits every
+     * enemy around it.
+     *
+     * @param shot The shot.
+     * @param index Index of the shot.
+     */
+    void update_added_blast_shot(BattleBlastShot* shot, u32 index);
+
     BattleBlastShot shots[3];
 };
 
@@ -113,6 +124,28 @@ public:
     virtual ~BattleAddedScatterShots();
 
     virtual void update();
+
+    /**
+     * @brief Hit every enemy inside an upright cylinder.
+     *
+     * An actor can be hit again only after a pause.
+     *
+     * @param center Center of the cylinder.
+     * @param radius Radius.
+     * @param height Height.
+     * TODO: My guess is that the last two numbers of the test are the radius and the height.
+     */
+    void hit_actors_in_cylinder(void* center, float radius, float height);
+
+    /**
+     * @brief Update one of the five shots that fall and burn.
+     *
+     * A shot flies in an arc, stays on the ground and hits the enemies around it for a second, then fades.
+     *
+     * @param shot The shot.
+     * @param index Index of the shot.
+     */
+    void update_added_scatter_shot(BattleScatterShot* shot, u32 index);
 
     BattleScatterShot shots[5];
     Battle3C21B0Object* light;
@@ -128,6 +161,23 @@ public:
     virtual ~BattleAddedRingShots();
 
     virtual void update();
+
+    /**
+     * @brief Update one shot of the ring.
+     *
+     * It flies outward, waits, turns to the target with a tail line behind it and homes in until it hits something.
+     *
+     * @param shot The shot.
+     * @param index Index of the shot.
+     */
+    void update_added_ring_shot(BattleRingShot* shot, u32 index);
+
+    /**
+     * @brief Update one shot of a counter attack. It flies straight and hits the first enemy it meets.
+     * @param shot The shot.
+     * @param index Index of the shot.
+     */
+    void update_counter_ring_shot(BattleRingShot* shot, u32 index);
 
     BattleRingShot shots[8];
     s32 shot_count;
@@ -150,6 +200,8 @@ public:
     u8 unk304[0xC];
 };
 
+struct BattleAddedAttackSettings;
+
 /** Battle object with vtable D_169D90 in main data. */
 class BattleAddedDivingShot : public BattleAddedAttackShot
 {
@@ -163,10 +215,19 @@ public:
 
     virtual void update();
 
+    /**
+     * @brief Start a shot that first rises to a random point above the target.
+     * @param params Target, owner, start position and damage.
+     * @return One if the effect was started.
+     */
+    s32 start_added_diving_shot(BattleAddedAttackSettings* params);
+
     FieldVec4A dive_start;
     s32 unk250;
     u8 unk254[0xC];
 };
+
+struct BattleAddedAttackSettings;
 
 /** Battle object with vtable D_169DF0 in main data. */
 class BattleAddedRollingShot : public BattleAddedAttackShot
@@ -176,22 +237,17 @@ public:
 
     virtual void update();
 
+    /**
+     * @brief Start a shot that is thrown up from the place of the hit.
+     * @param params Target, owner, start position and damage.
+     * @return One if the effect was started.
+     */
+    s32 start_added_rolling_shot(BattleAddedAttackSettings* params);
+
     void* spin_node;
     float spin_speed;
     u8 unk248[0x8];
 };
-
-/**
- * @brief Update one of the three shots that explode.
- *
- * A shot drifts to a random point, picks a random enemy, homes in on it and explodes. The explosion hits every
- * enemy around it.
- *
- * @param self Effect that owns the shots.
- * @param shot The shot.
- * @param index Index of the shot.
- */
-void update_added_blast_shot(BattleAddedBlastShots* self, BattleBlastShot* shot, u32 index);
 
 /**
  * @brief Start three shots that fly off in a ring from the place of the hit.
@@ -204,30 +260,6 @@ s32 start_added_blast_shots(Battle3C0670Object11* self, BattleAddedAttackSetting
 void* func_003BC4A0(Battle3C0FB0Object* self);
 
 /**
- * @brief Hit every enemy inside an upright cylinder.
- *
- * An actor can be hit again only after a pause.
- *
- * @param self Shot effect.
- * @param center Center of the cylinder.
- * @param radius Radius.
- * @param height Height.
- * TODO: My guess is that the last two numbers of the test are the radius and the height.
- */
-void hit_actors_in_cylinder(BattleAddedScatterShots* self, void* center, float radius, float height);
-
-/**
- * @brief Update one of the five shots that fall and burn.
- *
- * A shot flies in an arc, stays on the ground and hits the enemies around it for a second, then fades.
- *
- * @param self Effect that owns the shots.
- * @param shot The shot.
- * @param index Index of the shot.
- */
-void update_added_scatter_shot(BattleAddedScatterShots* self, BattleScatterShot* shot, u32 index);
-
-/**
  * @brief Start five shots that fly from the place of the hit in random arcs.
  * @param self Shot effect.
  * @param params Target, owner, start position and damage.
@@ -236,25 +268,6 @@ void update_added_scatter_shot(BattleAddedScatterShots* self, BattleScatterShot*
 s32 start_added_scatter_shots(Battle3C1B60Object11* self, BattleAddedAttackSettings* params);
 
 void* func_003BD850(Battle3C2260Object* self);
-
-/**
- * @brief Update one shot of a counter attack. It flies straight and hits the first enemy it meets.
- * @param self Effect that owns the shots.
- * @param shot The shot.
- * @param index Index of the shot.
- */
-void update_counter_ring_shot(BattleAddedRingShots* self, BattleRingShot* shot, u32 index);
-
-/**
- * @brief Update one shot of the ring.
- *
- * It flies outward, waits, turns to the target with a tail line behind it and homes in until it hits something.
- *
- * @param self Effect that owns the shots.
- * @param shot The shot.
- * @param index Index of the shot.
- */
-void update_added_ring_shot(BattleAddedRingShots* self, BattleRingShot* shot, u32 index);
 
 /**
  * @brief Start shots that fly off in a full ring, from the place of the hit or from around the owner.
@@ -280,32 +293,6 @@ s32 start_added_homing_shots(Battle3C3FC0Object7* self, BattleAddedAttackSetting
 void* func_003BFE40(Battle3C46C0Object* self);
 
 /**
- * @brief Start a shot that first rises to a random point above the target.
- * @param self Shot effect.
- * @param params Target, owner, start position and damage.
- * @return One if the effect was started.
- */
-s32 start_added_diving_shot(BattleAddedDivingShot* self, BattleAddedAttackSettings* params);
-
-/**
- * @brief Start a shot that is thrown up from the place of the hit.
- * @param self Shot effect.
- * @param params Target, owner, start position and damage.
- * @return One if the effect was started.
- */
-s32 start_added_rolling_shot(BattleAddedRollingShot* self, BattleAddedAttackSettings* params);
-
-/**
- * @brief Find an actor of one side near a point and remember it together with the place of the hit.
- * @param self Shot effect.
- * @param point Position to test.
- * @param side Side of the actors to test.
- * @param distance Greatest distance.
- * @return One if there is such an actor.
- */
-u8 find_shot_hit(BattleAddedAttackShot* self, void* point, u8 side, float distance);
-
-/**
  * @brief Get the place on the surface of an actor that faces a point.
  * @param self Unused.
  * @param actor The actor.
@@ -322,17 +309,5 @@ void get_near_side_of_actor(void* self, Battle3C5BB0Object* actor, Battle3BFB60O
  * @param direction Current direction, or null for the effect's own.
  */
 void turn_shot_toward_target(BattleAddedAttackShot* self, float turn_speed, FieldVec4A* position, Battle3C5C50Object5* direction);
-
-/**
- * @brief Set the flight direction from where the target is.
- *
- * The modes are: 1 away on the level, 2 toward it but rising or falling the other way, 3 straight at it, 4 away
- * and up, 5 away in a high arc, 6 random and up.
- *
- * @param self Shot effect, which receives the direction.
- * @param mode Mode, 1 to 6. Others mean straight away from the target.
- * @param position Position of the shot, or null for the effect's own.
- */
-void set_shot_direction(BattleAddedAttackShot* self, u32 mode, const FieldVec4A* position);
 
 #endif

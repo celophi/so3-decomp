@@ -16,37 +16,26 @@
 #include "overlays/3454-00/skills/nel.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-struct Battle2CCDA0Object
-{
-    u8 unk00[0xEB];
-    s8 unkeb;
-    u8 unkec[0x1A4];
-    u8 unk290[212];
-    float unk364;
-    u8 unk368[0xFC];
-    s8 unk464;
-};
-
 /**
  * @brief Stop the hits and the emitters of the shock wave. It is released once its particles are gone.
  * @param self Shock wave effect.
  */
-void fade_out_shisentou(Battle2CCDA0Object* self)
+void fade_out_shisentou(BattleShisentouEffect* self)
 {
-    if (self->unk364 == 0.0f)
+    if (self->fade_timer == 0.0f)
     {
-        self->unk464 = 1;
-        stop_effect_emitters(self->unk290);
-        self->unkeb = 0;
+        self->is_ending = 1;
+        stop_effect_emitters(&self->pool);
+        self->advances_motion = 0;
     }
 
-    self->unk364 += g_frame_ticks;
+    self->fade_timer += g_frame_ticks;
 }
 
 /** @brief Find the node the hits are tested at. */
 void BattleShisentouEffect::on_model_created()
 {
-    hit_node = (Battle2B2050Object*)func_473390((u32)model, D_3E06E0);
+    hit_node = (LibTransform*)func_473390((u32)model, D_3E06E0);
 }
 
 /** @brief Update the shock wave: it can hit from tick 39 to 69, and is released after its last particle. */
@@ -71,19 +60,19 @@ void BattleShisentouEffect::update()
 
                 if (39.0f <= time && time <= 69.0f && (s32)((BattleActor*)this->target)->owner != 0)
                 {
-                    Battle2B2050Object* node = this->hit_node;
+                    LibTransform* node = this->hit_node;
 
                     if (node != 0)
                     {
-                        if (node->unk61 == 0)
+                        if (node->matrix_ready == 0)
                         {
-                            node->func_slot60();
+                            node->update_transform_matrix();
                         }
 
-                        Battle2B2050Object* hit_node = this->hit_node;
-                        hit_position.x = hit_node->unk9c;
-                        hit_position.y = hit_node->unkac;
-                        hit_position.z = hit_node->unkbc;
+                        LibTransform* hit_node = this->hit_node;
+                        hit_position.x = hit_node->transform.m[0][3];
+                        hit_position.y = hit_node->transform.m[1][3];
+                        hit_position.z = hit_node->transform.m[2][3];
                         hit_position.w = 1.0f;
                     }
                     else
@@ -99,7 +88,7 @@ void BattleShisentouEffect::update()
                 return;
             }
 
-            if (!has_live_particles((BattleEffectOwner*)&pool))
+            if (!((BattleEffectOwner*)(&pool))->has_live_particles())
             {
                 is_finished = 1;
                 ((BattleModelSettings*)&pool)->release();
@@ -119,51 +108,41 @@ struct BattlePartSet;
 class BattlePlayerActor;
 
 class Battle2CD130Object;
-struct Battle2CD060Object
-{
-    u8 unk00[0xEB];
-    s8 unkeb;
-    u8 unkec[0x1A4];
-    u8 unk290[468];
-    s8 unk464;
-};
-
 /**
  * @brief Stop Shisentou: release its sounds and end the shock wave.
- * @param self Nel.
  */
-void stop_shisentou(BattleNelActor* self)
+void BattleNelActor::stop_shisentou()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        Battle2CD060Object* effect = (Battle2CD060Object*)self->ability_effect.object;
+        BattleShisentouEffect* effect = (BattleShisentouEffect*)ability_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->ability_effect.is_registered();
+            bool is_loaded = ability_effect.is_registered();
 
             if (is_loaded != 0)
             {
-                effect->unk464 = 1;
-                stop_effect_emitters(effect->unk290);
-                effect->unkeb = 0;
+                effect->is_ending = 1;
+                stop_effect_emitters(&effect->pool);
+                effect->advances_motion = 0;
             }
 
-            self->ability_effect.clear();
+            ability_effect.clear();
         }
     }
     else
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 }
 
@@ -411,9 +390,9 @@ void update_shisentou_skill(Battle2CD130Object3* self)
     switch (self->unk570)
     {
     case 0:
-        stop_nel_skill_effects((BattleNelActor*)self);
+        ((BattleNelActor*)self)->stop_nel_skill_effects();
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot(self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         void* old_sequencer = (void*)self->unkbb8;
 
         if (old_sequencer != 0)
@@ -422,7 +401,7 @@ void update_shisentou_skill(Battle2CD130Object3* self)
             self->unkbb8 = 0;
         }
 
-        void* ability_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, self->unkcdf)];
+        void* ability_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot(self->unkcdf)];
         self->unkbb8 = (s32)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, 5));
         Battle2CD130Object* made = (Battle2CD130Object*)new (0) BattleShisentouEffect;
         Battle2CD130Object* effect = made;

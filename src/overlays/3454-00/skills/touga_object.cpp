@@ -146,7 +146,7 @@ void BattleTougaKunai::update()
             if (!(self->unk2a0 < 1000.0f))
             {
                 self->unk2b4 = 1;
-                set_model_render_mode((BattleModelObject*)self, 2);
+                ((BattleModelObject*)self)->set_model_render_mode(2);
                 self->unk2a4 = 0x3D4CCCCD;
             }
         }

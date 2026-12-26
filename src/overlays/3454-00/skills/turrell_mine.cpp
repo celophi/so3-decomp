@@ -56,34 +56,33 @@ void BattleTurrellMineSetup::update()
 
 /**
  * @brief Stop the ability and let its setup effect finish.
- * @param self Roger.
  */
-void stop_turrell_mine(BattleRogerActor* self)
+void BattleRogerActor::stop_turrell_mine()
 {
-    self->ability_active = 0;
-    self->has_placed_object = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    has_placed_object = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        s32 effect = (s32)self->ability_effect.object;
+        s32 effect = (s32)ability_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->ability_effect.is_registered();
+            bool is_loaded = ability_effect.is_registered();
 
             if (is_loaded != 0)
             {
                 battle_set_part_frame((BattlePartSet*)((void*)(effect + 0x1F0)), 150.0f);
             }
 
-            self->ability_effect.clear();
+            ability_effect.clear();
         }
     }
 }
@@ -234,7 +233,7 @@ void drop_turrell_mines(Battle2C3D50Object3* self)
                 mine->unk70 = size;
                 void* record;
                 bool has_failed;
-                record = (void*)((s32)self + find_ability_slot(self, self->ability) * 8 + 0xDA4);
+                record = (void*)((s32)self + self->find_ability_slot(self->ability) * 8 + 0xDA4);
                 has_failed = 1;
 
                 if (mine->func_slot54(battle_get_indexed_entry((BattleIndexedData*)record, 2), battle_get_indexed_entry((BattleIndexedData*)record, 3), 0, 0) &
@@ -299,11 +298,6 @@ void drop_turrell_mines(Battle2C3D50Object3* self)
         break;
     }
 }
-
-struct Battle2C40C0Object6
-{
-    u8 unk00[0x8];
-};
 
 class Battle2C40C0Object5
 {
@@ -422,7 +416,7 @@ public:
     u8 unkcdb[0x4];
     u8 unkcdf;
     u8 unkce0[0xC4];
-    Battle2C40C0Object6 unkda4[1059];
+    BattleIndexedData unkda4[1059];
     u8 unk2ebc[0x4];
     Battle2C40C0Object3* unk2ec0;
     s16 unk2ec4;
@@ -563,11 +557,11 @@ void update_turrell_mine_skill(Battle2C40C0Object5* self)
             }
         }
 
-        end_tri_funnel((BattleRogerActor*)self);
-        stop_roger_skill_effects((BattleRogerActor*)self);
+        ((BattleRogerActor*)self)->end_tri_funnel();
+        ((BattleRogerActor*)self)->stop_roger_skill_effects();
         self->unkcd1 = 1;
         self->unkcda = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         self->unk570++;
         void* sequencer2 = (void*)self->unkbb8;
 
@@ -577,7 +571,7 @@ void update_turrell_mine_skill(Battle2C40C0Object5* self)
             self->unkbb8 = 0;
         }
 
-        void* record = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+        void* record = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
         self->unkbb8 = (int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)record, (s32)9));
         self->unk2fdc = 0;
         self->unk2fdd = 0;

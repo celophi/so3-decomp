@@ -67,7 +67,7 @@ public:
 
     Battle272160Object* unk14;
     s32 scene_data;
-    u8 unk1c[0x4];
+    s32 unk1c;
     FieldVec4A unk20;
     FieldVec4A color_factor;
     FieldVec4A scale;
@@ -103,7 +103,7 @@ public:
 #endif
     LibTransform* sound_emitter;
 #ifndef SO3_BATTLE_3253
-    u8 unk5c[0x4];
+    void* unk5c;
 #endif
     FieldVec4A position;
     FieldVec4A model_scale;
@@ -113,7 +113,10 @@ public:
     FieldVec4A unkb0;
     u8 unkc0;
     u8 has_part_flag;
-    u8 unkc2[0xE];
+    u8 unkc2[0x2];
+    s32 unkc4;
+    s32 unkc8;
+    s32 unkcc;
 
     /**
      * @brief Set the model scale.
@@ -123,6 +126,21 @@ public:
     {
         model_scale = value;
     }
+
+    /** @brief Delete the model of an object. */
+    void release_battle_model();
+
+    /**
+     * @brief Set how every part of a model is drawn.
+     *
+     * The game uses 2 while a model is see-through and 0 when it is solid.
+     *
+     * @param mode Draw mode.
+     */
+    void set_model_render_mode(u8 mode);
+
+    /** @brief Keep the actors on the stage while the battle runs. */
+    void update_actor_limits();
 };
 
 /** Shape of a battle body: attributes, one descriptor and its records. */

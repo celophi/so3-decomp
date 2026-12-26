@@ -33,7 +33,6 @@ struct BattlePartSet;
 struct IndexedRecordTableOwnertext_003C1A40;
 struct Obj27E060;
 
-class Battle2A0C90Object5;
 struct Battle309970Object4;
 struct Battle30B000Object4;
 struct Battle30B4D0Object4;
@@ -101,7 +100,7 @@ s32 BattleEnemyFaytActor::update_enemy_fayt_dodge()
 
         if (!(marker < 1.0f))
         {
-            knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&dodge_velocity, 0, 1);
+            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&dodge_velocity, 0, 1);
             set_fall_motion_speed();
             motion_speed = reaction_motion_speed;
             action_step++;
@@ -253,21 +252,6 @@ void BattleEnemyFaytActor::stop_enemy_fayt_skill(float last_fade_frame)
     }
 }
 
-struct Battle309750Object4
-{
-    u8 unk00[0x50];
-    LibEntryManager* unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    u8 unk90[1233];
-    u8 unk561;
-    u8 unk562[0x626];
-    s32 unkb88;
-    u8 unkb8c[0x134];
-    u8 unkcc0[1];
-};
-
 class Battle309750Object
 {
 public:
@@ -348,7 +332,7 @@ struct Battle309750Object5
     s32 unk18;
     s32 unk1c;
     s32 unk20;
-    Battle309750Object4* unk24;
+    BattleEnemyFaytActor* unk24;
     s32 unk28;
     s32 unk2c;
     s32 unk30;
@@ -361,7 +345,7 @@ struct Battle309750Object5
  * @param self Enemy that acts.
  * @param stage Number of the blow, 0 to 2.
  */
-void create_enemy_fayt_blade_attack(Battle309750Object4* self, s32 stage)
+void create_enemy_fayt_blade_attack(BattleEnemyFaytActor* self, s32 stage)
 {
     float ground_y;
     float window_start;
@@ -376,13 +360,13 @@ void create_enemy_fayt_blade_attack(Battle309750Object4* self, s32 stage)
     motion_entry = stage * 3 + 0x29;
     model_entry = motion_entry + 1;
     s32 sequence_entry = model_entry + 1;
-    node_position = self->unk60;
+    node_position = self->position;
 
     if (stage != 0)
     {
         ground_y = node_position.y;
-        func_004CCBE0(self->unk90, &direction);
-        Battle309750Object* node = (Battle309750Object*)lib_find_named_entry(self->unk50, (char*)D_3E3A70);
+        func_004CCBE0(&self->rotation, &direction);
+        Battle309750Object* node = (Battle309750Object*)lib_find_named_entry((LibEntryManager*)self->model, (char*)D_3E3A70);
 
         if (node->unk61 == 0)
         {
@@ -418,17 +402,17 @@ void create_enemy_fayt_blade_attack(Battle309750Object4* self, s32 stage)
     settings.unk1c = 0;
     settings.unk14 = 0;
     settings.unk18 = 0;
-    settings.unk00 = (s32)self->unkcc0;
+    settings.unk00 = (s32)&self->effect_records;
     settings.unk04 = motion_entry;
     settings.unk08 = model_entry;
     settings.unk0c = sequence_entry;
     settings.unk10 = (s32)&node_position;
-    settings.unk18 = (s32)self->unk90;
-    settings.unk1c = (s32)self->unk50;
+    settings.unk18 = (s32)&self->rotation;
+    settings.unk1c = (s32)(LibEntryManager*)self->model;
     settings.unk24 = self;
-    settings.unk28 = self->unkb88;
+    settings.unk28 = (s32)self->target;
     settings.unk2c = 1;
-    settings.unk30 = self->unk561;
+    settings.unk30 = self->action;
     settings.unk34 = duration;
     BattleEffect* attack = (BattleEffect*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
 
@@ -464,7 +448,7 @@ void BattleEnemyFaytActor::update_skill_4()
     case 0:
         action_step = 1;
         this->sequencer = 0;
-        create_enemy_fayt_blade_attack((Battle309750Object4*)this, 0);
+        create_enemy_fayt_blade_attack((BattleEnemyFaytActor*)this, 0);
         void* sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&effect_records, (s32)0x35));
 
         if (sequencer != 0)
@@ -483,7 +467,7 @@ void BattleEnemyFaytActor::update_skill_4()
     case 2:
         if (action_counter3 == 0)
         {
-            battle_actor_turn_to_actor(target, (float)0.0f);
+            turn_to_actor(target, (float)0.0f);
             action_counter3 = 1;
         }
 
@@ -496,7 +480,7 @@ void BattleEnemyFaytActor::update_skill_4()
             action_step = 4;
             action_counter2 = 0;
             action_counter3 = 0;
-            create_enemy_fayt_blade_attack((Battle309750Object4*)this, 1);
+            create_enemy_fayt_blade_attack((BattleEnemyFaytActor*)this, 1);
             void* sequencer2 = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&effect_records, (s32)0x36));
 
             if (sequencer2 != 0)
@@ -527,7 +511,7 @@ void BattleEnemyFaytActor::update_skill_4()
     case 5:
         if (action_counter3 == 0)
         {
-            battle_actor_turn_to_actor(target, (float)0.0f);
+            turn_to_actor(target, (float)0.0f);
             action_counter3 = 1;
         }
 
@@ -574,7 +558,7 @@ void BattleEnemyFaytActor::update_skill_4()
             skip_motion_movement((BattlePartSet*)part_set.parts);
             battle_set_part_frame((BattlePartSet*)part_set.parts, (float)158.0f);
             action_step = 8;
-            create_enemy_fayt_blade_attack((Battle309750Object4*)this, 2);
+            create_enemy_fayt_blade_attack((BattleEnemyFaytActor*)this, 2);
         }
 
         break;
@@ -689,7 +673,7 @@ void BattleEnemyFaytActor::update_skill_3()
             skill_effect.object = (BattleEffect*)attack;
         }
 
-        battle_actor_turn_to_actor(target, (float)0.0f);
+        turn_to_actor(target, (float)0.0f);
         break;
     default:
         if (battle_part_is_finished((BattlePartSet*)part_set.parts))
@@ -853,7 +837,7 @@ void BattleEnemyFaytActor::update_skill_2()
 
         if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 230.0f))
         {
-            battle_actor_turn_to_actor(this->target, 0.15f);
+            turn_to_actor(this->target, 0.15f);
             action_step++;
             return;
         }
@@ -1039,7 +1023,7 @@ bool BattleEnemyFaytActor::update_enemy_fayt_movement_motion()
         return 0;
     }
 
-    return update_actor_movement_motion((Battle2A0C90Object5*)this);
+    return update_actor_movement_motion((BattleActor*)this);
 }
 
 struct FieldByte570
@@ -1254,12 +1238,12 @@ s32 update_enemy_fayt_aerial_attack(Battle30A880Object3* self)
                         battle_actor_set_state((Battle2A0720Object4*)self, 5);
                         self->has_attack_connected = 0;
                         self->func_slot5C();
-                        ((BattleActor*)((Battle2A23E0Object*)self))->battle_actor_turn_to_actor((BattleActor*)(Battle2A23E0Object2*)self->unkb88, 0.0f);
+                        ((BattleActor*)((Battle2A23E0Object*)self))->turn_to_actor((BattleActor*)(Battle2A23E0Object2*)self->unkb88, 0.0f);
                         self->func_slot20(self->unk561 * 8 + 40, 0.0f, 0, 0);
                         self->unk55f = 0;
                         u8 reach2 = limits->unk01;
                         float reach_value2 = (float)(u32)reach2;
-                        ((BattleActor*)self)->battle_actor_use_fury(reach_value2);
+                        ((BattleActor*)self)->use_fury(reach_value2);
                         ((BattleActor*)self)->play_attack_voice(0);
                         ((BattleEffectBody*)self)->func_002709E0(0, 0);
                         self->unk2ff3 = 0;
@@ -1308,7 +1292,7 @@ u8 BattleEnemyFaytActor::update_enemy_fayt_jump_attack()
             velocity.y = -16.0f;
             velocity.z = 0.0f;
             velocity.w = 1.0f;
-            knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&velocity, 0, 1);
+            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
             set_fall_motion_speed();
             motion_speed = 33.0f / (25.0f * reaction_motion_speed);
             set_motion_hold(&part_set, 1);
@@ -1371,10 +1355,10 @@ u8 BattleEnemyFaytActor::update_enemy_fayt_jump_attack()
                         battle_actor_set_state((Battle2A0720Object4*)this, 5);
                         has_attack_connected = 0;
                         clear_attack_hits();
-                        ((BattleActor*)((Battle2A23E0Object*)this))->battle_actor_turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target, 0.0f);
+                        ((BattleActor*)((Battle2A23E0Object*)this))->turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target, 0.0f);
                         set_motion(action * 8 + 40, 0.0f, 0, 0);
                         next_state = 0;
-                        battle_actor_use_fury((float)(u32)limits->unk01);
+                        use_fury((float)(u32)limits->unk01);
                         play_attack_voice(1);
                         func_002709E0(1, 0);
                         return 1;
@@ -1423,7 +1407,7 @@ u8 BattleEnemyFaytActor::update_enemy_fayt_close_heavy_attack()
             battle_actor_set_state((Battle2A0720Object4*)this, 5);
             has_attack_connected = 0;
             clear_attack_hits();
-            ((BattleActor*)((Battle2A23E0Object*)this))->battle_actor_turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target, 0.0f);
+            ((BattleActor*)((Battle2A23E0Object*)this))->turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target, 0.0f);
             set_motion(action * 8 + 40, 0.0f, 0, 0);
             next_state = 0;
             func_002709E0(1, 0);
@@ -1457,7 +1441,7 @@ u8 BattleEnemyFaytActor::update_enemy_fayt_close_heavy_attack()
             {
                 action_step = 2;
                 set_motion_hold((BattlePartSet*)&part_set, 1);
-                battle_actor_use_fury(fury_cost);
+                use_fury(fury_cost);
 
                 if ((resident_next_random_word() & 0xFFFF) < 0x9C40)
                 {
@@ -1468,7 +1452,7 @@ u8 BattleEnemyFaytActor::update_enemy_fayt_close_heavy_attack()
                     play_attack_voice(2);
                 }
 
-                ((BattleActor*)((Battle2A23E0Object*)this))->battle_actor_turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target, 0.1f);
+                ((BattleActor*)((Battle2A23E0Object*)this))->turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target, 0.1f);
             }
             else
             {
@@ -1523,12 +1507,12 @@ void BattleEnemyFaytActor::launch_enemy_fayt_hit_actors()
         {
             void* hit_actor = (void*)hit_actors[i];
 
-            if (!((BattleActor*)hit_actor)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)hit_actor))
+            if (!((BattleActor*)hit_actor)->is_down() && !is_out_of_battle((const BattleObjectB84*)hit_actor))
             {
                 FieldVec4A velocity;
                 clear_vector((LibVector4*)&velocity);
                 velocity.y = -11.5f;
-                knock_back_actor((Battle2928D0Object2*)hit_actor, (Battle2928D0Object3*)&velocity, 0, 1);
+                knock_back_actor((BattleActor*)hit_actor, (Battle2928D0Object3*)&velocity, 0, 1);
             }
         }
 
@@ -1626,7 +1610,7 @@ u8 update_enemy_fayt_slide_attack(Battle30B4D0Object2* self)
             direction.x *= 34.0f;
             direction.y = 0.0f;
             direction.z *= 34.0f;
-            knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&direction, 0, 1);
+            knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&direction, 0, 1);
             self->unk570++;
         }
 
@@ -1672,8 +1656,8 @@ u8 update_enemy_fayt_slide_attack(Battle30B4D0Object2* self)
                 }
 
                 battle_set_part_frame((BattlePartSet*)self->unk1f0, 32.0f);
-                ((BattleActor*)self)->battle_actor_use_fury(fury_cost);
-                ((BattleActor*)((Battle2A23E0Object*)self))->battle_actor_turn_to_actor((BattleActor*)self->unkb88, 0.05f);
+                ((BattleActor*)self)->use_fury(fury_cost);
+                ((BattleActor*)((Battle2A23E0Object*)self))->turn_to_actor((BattleActor*)self->unkb88, 0.05f);
                 self->unk570++;
             }
             else
@@ -1742,7 +1726,7 @@ u8 BattleEnemyFaytActor::update_enemy_fayt_light_attack()
             battle_actor_set_state((Battle2A0720Object4*)this, 5);
             has_attack_connected = 0;
             clear_attack_hits();
-            battle_actor_turn_to_actor(target, 0.0f);
+            turn_to_actor(target, 0.0f);
             set_motion(action * 8 + 40, 0.0f, 0, 0);
             next_state = 0;
             func_002709E0(0, 0);
@@ -1785,8 +1769,8 @@ u8 BattleEnemyFaytActor::update_enemy_fayt_light_attack()
 
                 action_step = 2;
                 set_motion_hold((BattlePartSet*)&part_set, 1);
-                battle_actor_use_fury(fury_cost);
-                battle_actor_turn_to_actor(target, 0.05f);
+                use_fury(fury_cost);
+                turn_to_actor(target, 0.05f);
             }
             else
             {

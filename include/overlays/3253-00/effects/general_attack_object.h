@@ -102,17 +102,6 @@ void set_attack_windows_enabled(Battle3C8350Object* self, u8 enabled);
 s32 add_attack_window(Battle3C8390Object2* self, s32 shape_mask, float start_frame, float end_frame);
 
 /**
- * @brief Load the attack so that it can hit several actors.
- * @param self Attack to work on.
- * @param model_data Model file.
- * @param animation_data Animation file, or zero.
- * @param shape_data Hit shape file, or zero.
- * @param owns_shape_data Nonzero to free the shape file with the attack.
- * @return Whether loading worked.
- */
-u8 load_general_attack(BattleGeneralAttack* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
-
-/**
  * @brief Create an attack without hit windows.
  * @param object Memory of the new object.
  */

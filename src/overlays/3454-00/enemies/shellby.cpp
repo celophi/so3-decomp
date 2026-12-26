@@ -28,14 +28,14 @@ void BattleShellbyActor::update_skill_2()
     {
     case 0:
         this->effect.object =
-            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E17E0, &position, &rotation,
+            (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E17E0, &position, &rotation,
                                                      (s32)model, (Battle27BD10Object6*)&this->effect.slot, 0.0f);
 
         void* effect = (void*)(s32)this->effect.get();
 
         if (is_other_object(effect, 0) != 0)
         {
-            start_effect_sequencer((BattleGeneralAttack*)effect, (void*)battle_get_indexed_entry(&effect_records, 0x1B), 0);
+            ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1B), 0);
         }
 
         action_step++;
@@ -49,7 +49,7 @@ void BattleShellbyActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 class BattleEffect;
@@ -104,7 +104,7 @@ void BattleShellbyActor::update_skill_1()
     switch (self->action_step)
     {
     case 0:
-        battle_enemy_play_voice(self, 0x159F);
+        self->enemy_play_voice(0x159F);
         self->action_step++;
         break;
     case 1:
@@ -123,7 +123,7 @@ void BattleShellbyActor::update_skill_1()
 
             if ((BattleBreathObject*)self->breath != 0)
             {
-                start_breath_sequencer((BattleBreathObject*)self->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1A));
+                self->breath->start_breath_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1A));
             }
         }
 
@@ -163,7 +163,7 @@ void BattleShellbyActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(self);
+    self->enemy_update_action();
 }
 
 /** @brief Run the special attack: make an attack that lasts until the motion ends. */
@@ -178,7 +178,7 @@ void BattleShellbyActor::update_special_attack_1()
     {
     case 0:
         attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E17D0, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E17D0, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 20.0f);
         action_step++;
         break;
@@ -191,7 +191,7 @@ void BattleShellbyActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -230,5 +230,5 @@ void BattleShellbyActor::on_state_change(u8 new_state, u8 previous_state)
         this->attack.object = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }

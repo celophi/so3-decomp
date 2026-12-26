@@ -30,7 +30,6 @@ float func_004E7600(void* object0, void* object1);
 #pragma optimization_level 4
 /**
  * @brief Hit an actor with the current punch. The fast punches land at a random point near the fist, and the last two knock the target away.
- * @param self Effect to work on.
  * @param origin Position the hit comes from.
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
@@ -39,15 +38,15 @@ float func_004E7600(void* object0, void* object1);
  * @param unused3 Not used.
  * @param unused4 Not used.
  */
-void hit_actor_with_flash_chariot(BattleFlashChariotEffect* self, void* origin, const LibVector4* point, void* hit_actor, s32 unused, s32 unused2,
+void BattleFlashChariotEffect::hit_actor_with_flash_chariot(void* origin, const LibVector4* point, void* hit_actor, s32 unused, s32 unused2,
                                   s32 unused3, s32 unused4)
 {
     BattleActor* attacker;
     bool has_override;
     Battle2B2050Object* node;
     FieldVec4A position = *(const FieldVec4A*)point;
-    u8 window = self->window_index;
-    attacker = (BattleActor*)self->attacker;
+    u8 window = window_index;
+    attacker = (BattleActor*)this->attacker;
 
     switch (window)
     {
@@ -77,7 +76,7 @@ void hit_actor_with_flash_chariot(BattleFlashChariotEffect* self, void* origin, 
         attacker->down_chance = 0xFF;
         break;
     default:
-        node = self->fist_node;
+        node = fist_node;
 
         if (node != 0)
         {
@@ -94,24 +93,24 @@ void hit_actor_with_flash_chariot(BattleFlashChariotEffect* self, void* origin, 
         else
         {
             position = attacker->position;
-            position.x += 100.0f * self->direction.x;
+            position.x += 100.0f * direction.x;
             position.y -= 0.5f * attacker->height;
-            position.z += 100.0f * self->direction.z;
+            position.z += 100.0f * direction.z;
         }
 
-        position.x += self->direction.x * battle_random_scaled(50.0f);
+        position.x += direction.x * battle_random_scaled(50.0f);
         position.y += 50.0f - battle_random_scaled(100.0f);
-        position.z += self->direction.z * battle_random_scaled(50.0f);
+        position.z += direction.z * battle_random_scaled(50.0f);
         has_override = 0;
         break;
     }
 
     check_attacker(attacker, 173, D_3E3F30);
-    check_attack_number(self->attack_kind, 174, D_3E3F30);
-    check_attack_number(self->attack_index, 175, D_3E3F30);
-    battle_apply_attack_hit(attacker, hit_actor, &position, self->attack_kind, self->attack_index, origin, 0x100, 0, 0);
-    self->is_finished = 1;
-    self->has_hit = 1;
+    check_attack_number(attack_kind, 174, D_3E3F30);
+    check_attack_number(attack_index, 175, D_3E3F30);
+    battle_apply_attack_hit(attacker, hit_actor, &position, attack_kind, attack_index, origin, 0x100, 0, 0);
+    is_finished = 1;
+    has_hit = 1;
 
     if (has_override)
     {
@@ -153,7 +152,7 @@ void BattleFlashChariotEffect::update()
         case 0:
             if (!(battle_get_part_frame((BattlePartSet*)self->part_set.parts) < 166.0f))
             {
-                start_effect_sequencer(self, (void*)self->end_sequence, 1);
+                self->start_effect_sequencer((void*)self->end_sequence, 1);
                 self->third_step++;
                 return;
             }
@@ -162,7 +161,7 @@ void BattleFlashChariotEffect::update()
         case 1:
             if (!(battle_get_part_frame((BattlePartSet*)self->part_set.parts) < 200.0f))
             {
-                battle_actor_turn_to_actor((BattleActor*)self->attacker, (BattleActor*)self->target, 0.16666667f);
+                ((BattleActor*)self->attacker)->turn_to_actor((BattleActor*)self->target, 0.16666667f);
                 self->third_step++;
                 return;
             }

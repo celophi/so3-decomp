@@ -500,7 +500,7 @@ void BattleDirectionArrows::update()
                 {
                     Battle25B640Actor* actor = (Battle25B640Actor*)group->actors[j];
 
-                    if (actor != 0 && ((BattleActor*)actor)->is_enemy == 1 && !battle_actor_is_down((BattleActor*)actor))
+                    if (actor != 0 && ((BattleActor*)actor)->is_enemy == 1 && !((BattleActor*)actor)->is_down())
                     {
                         count++;
 
@@ -518,8 +518,8 @@ void BattleDirectionArrows::update()
                 {
                     Battle25B640Actor* actor = (Battle25B640Actor*)group->actors[j];
 
-                    if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0 && leader != actor && !battle_actor_is_down((BattleActor*)actor) &&
-                        is_hp_low((BattleActor*)actor))
+                    if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0 && leader != actor && !((BattleActor*)actor)->is_down() &&
+                        ((BattleActor*)actor)->is_hp_low())
                     {
                         first = j + 1;
 
@@ -639,7 +639,7 @@ void BattleDirectionArrows::update()
 BattleDirectionArrows::BattleDirectionArrows()
 {
     type_id = 0x4009;
-    create_screen_packets(this, 0x90);
+    create_screen_packets(0x90);
     color_time1 = 0;
     is_color_falling1 = 0;
     color_time2 = 5;

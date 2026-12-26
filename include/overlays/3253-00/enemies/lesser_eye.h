@@ -36,6 +36,21 @@ public:
 
     virtual void update_special_attack_1();
 
+    /**
+     * @brief Start a motion. In place of the standing motion a rare idle motion plays now and then.
+     * @param motion Number of the motion.
+     * @param blend_time Frames to blend from the old motion.
+     * @param repeats Whether the motion repeats.
+     * @param keeps_time Nonzero to keep the time of the old motion.
+     */
+    void set_lesser_eye_motion(s32 motion, float blend_time, bool repeats, s32 keeps_time);
+
+    /**
+     * @brief Shoot a projectile of a random kind from one of the emitters, roughly backward and upward.
+     * @param emitter_index Number of the emitter, 0 to 5.
+     */
+    void shoot_lesser_eye_projectile(s32 emitter_index);
+
     s32 variant;
     BattleObjectRef<BattleEffect> skill_effect;
     BattleObjectRef<BattleGeneralAttack> attack;
@@ -49,12 +64,5 @@ public:
     float shadow_turn_time;
     u8 unk3014[0xC];
 };
-
-/**
- * @brief Shoot a projectile of a random kind from one of the emitters, roughly backward and upward.
- * @param self Enemy that acts.
- * @param emitter_index Number of the emitter, 0 to 5.
- */
-void shoot_lesser_eye_projectile(BattleLesserEyeActor* self, s32 emitter_index);
 
 #endif

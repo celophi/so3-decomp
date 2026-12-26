@@ -6,12 +6,6 @@
 class BattleRogerActor;
 
 /**
- * @brief Stop Raging Helmet: release its sounds and fade the hit effect out.
- * @param self Roger.
- */
-void stop_raging_helmet(BattleRogerActor* self);
-
-/**
  * @brief Update Raging Helmet: create an attack that can hit from frame 120 to 180 and wait for the end of the motion.
  * @param actor Roger.
  */

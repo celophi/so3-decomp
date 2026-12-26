@@ -64,7 +64,6 @@ struct Battle3C1B60Object2;
 class Battle3C1B60Object3;
 struct Battle3C1B60Object4;
 class Battle3C1B60Object5;
-class Battle3C1B60Object7;
 struct Battle3C1B60Object9;
 struct Battle3C2310Object11;
 struct Battle3C2310Object3;
@@ -86,7 +85,6 @@ class Battle3C3A10Object7;
 class Battle3C3FC0Object11;
 struct Battle3C3FC0Object12;
 struct Battle3C3FC0Object15;
-class Battle3C3FC0Object4;
 struct Battle3C3FC0Object6;
 class Battle3C45D0Object2;
 struct Battle3C4760Object15;
@@ -496,7 +494,7 @@ void BattleAddedBlastShots::update_added_blast_shot(Battle3BFB60Object16* shot, 
         if (!(wait_time < shot->unk2c))
         {
             s32 target_count = 0;
-            u8 enemy_side = ((BattleActor*)this->target)->battle_get_side((BattleActor*)attacker);
+            u8 enemy_side = battle_get_side((BattleActor*)this->target, (BattleActor*)attacker);
             BattleCharacterManager* actor_list = (BattleCharacterManager*)g_battle->app->characters;
             s32 candidate_index = 0;
 
@@ -506,8 +504,8 @@ void BattleAddedBlastShots::update_added_blast_shot(Battle3BFB60Object16* shot, 
 
                 if (candidate != 0)
                 {
-                    if (enemy_side == (((BattleActor*)candidate)->battle_get_side((BattleActor*)attacker) & 0xFF) &&
-                        !((BattleActor*)candidate)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)candidate))
+                    if (enemy_side == (battle_get_side((BattleActor*)candidate, (BattleActor*)attacker) & 0xFF) &&
+                        !((BattleActor*)candidate)->is_down() && !is_out_of_battle((const BattleObjectB84*)candidate))
                     {
                         targets[target_count] = candidate;
                         target_count++;
@@ -547,14 +545,14 @@ void BattleAddedBlastShots::update_added_blast_shot(Battle3BFB60Object16* shot, 
 
         if (battle->status->phase <= 4)
         {
-            has_hit = find_shot_hit(&shot_position, ((BattleActor*)this->target)->battle_get_side((BattleActor*)attacker) & 0xFF, 100.0f);
+            has_hit = find_shot_hit(&shot_position, battle_get_side((BattleActor*)this->target, (BattleActor*)attacker) & 0xFF, 100.0f);
         }
 
         if (!has_hit)
         {
             Battle3BFB60Object6* target = shot->unk28;
 
-            if (!((BattleActor*)target)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)target))
+            if (!((BattleActor*)target)->is_down() && !is_out_of_battle((const BattleObjectB84*)target))
             {
                 Battle3BFB60Object7* target_node = target->unk28c;
 
@@ -640,7 +638,7 @@ void BattleAddedBlastShots::update_added_blast_shot(Battle3BFB60Object16* shot, 
         emits_smoke = 1;
         blast_center = shot->unk24->unk10;
         float* timer = hit_timers;
-        u8 blast_side = ((BattleActor*)this->target)->battle_get_side((BattleActor*)attacker);
+        u8 blast_side = battle_get_side((BattleActor*)this->target, (BattleActor*)attacker);
         s32 actor_index = 0;
         BattleCharacterManager* blast_actor_list = (BattleCharacterManager*)g_battle->app->characters;
 
@@ -648,8 +646,8 @@ void BattleAddedBlastShots::update_added_blast_shot(Battle3BFB60Object16* shot, 
         {
             void* blast_actor = (void*)(int)blast_actor_list->actors[actor_index];
 
-            if (blast_actor != 0 && blast_side == (((BattleActor*)blast_actor)->battle_get_side((BattleActor*)attacker) & 0xFF) && *timer <= 0.0f &&
-                !((BattleActor*)blast_actor)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)blast_actor) &&
+            if (blast_actor != 0 && blast_side == (battle_get_side((BattleActor*)blast_actor, (BattleActor*)attacker) & 0xFF) && *timer <= 0.0f &&
+                !((BattleActor*)blast_actor)->is_down() && !is_out_of_battle((const BattleObjectB84*)blast_actor) &&
                 battle_point_near_actor((Battle3ACC50Object*)&blast_center, (BattleActor*)blast_actor, 200.0f) != 0)
             {
                 get_near_side_of_actor(this, (Battle3C5BB0Object*)blast_actor, &hit_position, &blast_center);
@@ -675,7 +673,7 @@ void BattleAddedBlastShots::update_added_blast_shot(Battle3BFB60Object16* shot, 
                     mp_damage = 0;
                 }
 
-                ((BattleActor*)attacker)->apply_effect_hit((BattleActor*)blast_actor, hp_damage, mp_damage, &blast_center, &hit_position, 2, unk23c);
+                apply_effect_hit((BattleActor*)attacker, (BattleActor*)blast_actor, hp_damage, mp_damage, &blast_center, &hit_position, 2, unk23c);
                 *timer = hit_interval;
             }
 
@@ -1575,7 +1573,7 @@ void BattleAddedScatterShots::hit_actors_in_cylinder(void* center, float radius,
 {
     Battle3BFB60Object17 hit_position;
     Battle3BE7E0Object3* hit_timer = (Battle3BE7E0Object3*)&hit_timers;
-    s32 target_side = ((BattleActor*)target)->battle_get_side(attacker) & 0xFF;
+    s32 target_side = battle_get_side((BattleActor*)target, attacker) & 0xFF;
     BattleCharacterManager* actor_list = g_battle->app->characters;
     s32 index = 0;
 
@@ -1584,8 +1582,8 @@ void BattleAddedScatterShots::hit_actors_in_cylinder(void* center, float radius,
         s32 hp_damage;
         void* actor = actor_list->actors[0];
 
-        if (actor != 0 && target_side == (((BattleActor*)actor)->battle_get_side(attacker) & 0xFF) && hit_timer->unk00 <= 0.0f &&
-            !((BattleActor*)actor)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
+        if (actor != 0 && target_side == (battle_get_side((BattleActor*)actor, attacker) & 0xFF) && hit_timer->unk00 <= 0.0f &&
+            !((BattleActor*)actor)->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
             is_actor_in_cylinder((FieldVec4A*)center, (Battle3ACB90Object2*)actor, radius, height) != 0)
         {
             get_near_side_of_actor(this, (Battle3C5BB0Object*)actor, &hit_position, (FieldVec4A*)center);
@@ -1600,7 +1598,7 @@ void BattleAddedScatterShots::hit_actors_in_cylinder(void* center, float radius,
             }
 
             s32 mp_damage = this->mp_damage > 0 ? this->mp_damage + resident_random_below(this->mp_damage >> 4) : 0;
-            ((BattleActor*)attacker)->apply_effect_hit((BattleActor*)actor, hp_damage, mp_damage, (FieldVec4A*)center, &hit_position, 8, unk23c);
+            apply_effect_hit((BattleActor*)attacker, (BattleActor*)actor, hp_damage, mp_damage, (FieldVec4A*)center, &hit_position, 8, unk23c);
             hit_timer->unk00 = hit_interval;
         }
 
@@ -2343,7 +2341,7 @@ struct Battle3C1B60Object11
     s32 unk238;
     u8 unk23c[0x4];
     u8 unk240[320];
-    Battle3C1B60Object7* unk380;
+    LibLight* unk380;
 };
 
 class Battle3C1B60Object14
@@ -2576,55 +2574,6 @@ struct Battle3C1B60Object15
     FieldVec4A unk00;
 };
 
-class Battle3C1B60Object7
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-
-    u8 unk04[0x21C];
-    s32 unk220;
-    float unk224;
-    s32 unk228;
-    float unk22c;
-    u8 unk230[16];
-    u8 unk240[16];
-    u8 unk250[16];
-    float unk260;
-    s32 unk264;
-    float unk268;
-    u8 unk26c[0x8];
-    s32 unk274;
-    float unk278;
-    float unk27c;
-    float unk280;
-    u8 unk284[0x4];
-    s8 unk288;
-    s8 unk289;
-    s8 unk28a;
-    u8 unk28b;
-    s8 unk28c;
-    s8 unk28d;
-    s8 unk28e;
-    s8 unk28f;
-    s8 unk290;
-    s8 unk291;
-    u8 unk292[0x2];
-    s32 unk294;
-    s32 unk298;
-};
-
 struct Battle3C1B60Object9
 {
     s32 unk00[2];
@@ -2720,69 +2669,69 @@ s32 start_added_scatter_shots(Battle3C1B60Object11* self, BattleAddedAttackSetti
                     shot_index++;
                 } while (shot_index < 5);
 
-                Battle3C1B60Object7* light = (Battle3C1B60Object7*)new (0) LibLight;
+                LibLight* light = (LibLight*)new (0) LibLight;
 
                 if (light != 0)
                 {
-                    light->func_slot20(&start_position);
-                    light->unk294 = 5;
-                    light->unk28b = 2;
+                    light->set_translation_vector((const LibVector4*)&start_position);
+                    light->kind = 5;
+                    light->falloff = 2;
 
-                    switch (light->unk28b)
+                    switch (light->falloff)
                     {
                     case 0:
                     case 1:
-                        falloff = light->unk268 / light->unk27c;
-                        light->unk280 = falloff;
+                        falloff = light->range / light->cutoff_distance;
+                        light->cutoff_attenuation = falloff;
                         break;
                     case 2:
-                        float reach = light->unk27c;
-                        float range = light->unk268;
+                        float reach = light->cutoff_distance;
+                        float range = light->range;
                         falloff = range * range / (reach * reach);
-                        light->unk280 = falloff;
+                        light->cutoff_attenuation = falloff;
                         break;
                     }
 
-                    light->unk220 = 0x3F266666;
-                    light->unk224 = 1.0f;
-                    light->unk228 = 0x3E99999A;
-                    light->unk22c = 0.75f;
-                    light->unk268 = 200.0f;
+                    light->color.x = 0.65f;
+                    light->color.y = 1.0f;
+                    light->color.z = 0.3f;
+                    light->color.w = 0.75f;
+                    light->range = 200.0f;
 
-                    switch (light->unk28b)
+                    switch (light->falloff)
                     {
                     case 0:
                     case 1:
-                        set_falloff = light->unk268 / light->unk27c;
-                        light->unk280 = set_falloff;
+                        set_falloff = light->range / light->cutoff_distance;
+                        light->cutoff_attenuation = set_falloff;
                         break;
                     case 2:
-                        float set_reach = light->unk27c;
-                        float set_range = light->unk268;
+                        float set_reach = light->cutoff_distance;
+                        float set_range = light->range;
                         set_falloff = set_range * set_range / (set_reach * set_reach);
-                        light->unk280 = set_falloff;
+                        light->cutoff_attenuation = set_falloff;
                         break;
                     }
 
-                    light->unk298 = 3;
+                    light->mask = 3;
                     light->unk289 = 1;
                     light->unk288 = 1;
                     light->unk28e = 1;
-                    light->unk28d = 1;
-                    light->unk27c = 500.0f;
+                    light->has_cutoff = 1;
+                    light->cutoff_distance = 500.0f;
 
-                    switch (light->unk28b)
+                    switch (light->falloff)
                     {
                     case 0:
                     case 1:
-                        final_falloff = light->unk268 / light->unk27c;
-                        light->unk280 = final_falloff;
+                        final_falloff = light->range / light->cutoff_distance;
+                        light->cutoff_attenuation = final_falloff;
                         break;
                     case 2:
-                        float final_reach = light->unk27c;
-                        float final_range = light->unk268;
+                        float final_reach = light->cutoff_distance;
+                        float final_range = light->range;
                         final_falloff = final_range * final_range / (final_reach * final_reach);
-                        light->unk280 = final_falloff;
+                        light->cutoff_attenuation = final_falloff;
                         break;
                     }
 
@@ -3010,7 +2959,7 @@ void BattleAddedRingShots::update_counter_ring_shot(Battle3C2310Object10* shot, 
 
         if (battle->status->phase <= 4)
         {
-            has_hit = find_shot_hit(&shot_position, ((BattleActor*)target)->battle_get_side(attacker) & 0xFF, 35.0f) & 0xFF;
+            has_hit = find_shot_hit(&shot_position, battle_get_side((BattleActor*)target, attacker) & 0xFF, 35.0f) & 0xFF;
         }
 
         if (has_hit != 0)
@@ -3037,7 +2986,7 @@ void BattleAddedRingShots::update_counter_ring_shot(Battle3C2310Object10* shot, 
                 mp_damage = 0;
             }
 
-            ((BattleActor*)attacker)->apply_effect_hit(hit_actor, hp_damage, mp_damage, &shot_position, unk220, 0, unk23c);
+            apply_effect_hit((BattleActor*)attacker, hit_actor, hp_damage, mp_damage, &shot_position, unk220, 0, unk23c);
             resident_sound_play_at(g_sound, 0x18D, (LibTransform*)(s32)(hit_actor)->sound_emitter, 0, 0, 0x7F, 0);
             shot->unk18 = 0.0f;
             shot->unk24++;
@@ -3337,7 +3286,7 @@ void BattleAddedRingShots::update_added_ring_shot(Battle3C2740Object12* shot, u3
 
         if (battle->status->phase <= 4)
         {
-            has_hit = find_shot_hit(&shot_position, ((BattleActor*)target)->battle_get_side(attacker) & 0xFF, 20.0f);
+            has_hit = find_shot_hit(&shot_position, battle_get_side((BattleActor*)target, attacker) & 0xFF, 20.0f);
 
             if (has_hit)
             {
@@ -3363,7 +3312,7 @@ void BattleAddedRingShots::update_added_ring_shot(Battle3C2740Object12* shot, u3
                     mp_damage = 0;
                 }
 
-                ((BattleActor*)((s32)attacker))->apply_effect_hit((BattleActor*)((s32)hit_actor), hp_damage, mp_damage, &shot_position, unk220, 0,
+                apply_effect_hit((BattleActor*)((s32)attacker), (BattleActor*)((s32)hit_actor), hp_damage, mp_damage, &shot_position, unk220, 0,
                                  unk23c);
                 resident_sound_play_at(g_sound, 0x18D, (LibTransform*)(s32)(hit_actor)->sound_emitter, 0, 0, 0x7F, 0);
                 has_ended = 1;
@@ -3380,7 +3329,7 @@ void BattleAddedRingShots::update_added_ring_shot(Battle3C2740Object12* shot, u3
 
         if (!has_ended)
         {
-            turn_shot_toward_target(0.05235988f, &shot_position, (FieldVec4A*)shot);
+            ::turn_shot_toward_target(this, 0.05235988f, &shot_position, (FieldVec4A*)shot);
             shot->unk00 = direction;
             const void* operand4172_1 = &shot_position;
             vu0_move_along_xyz(&shot_position, operand4172_1, shot, 50.0f * D_1B6688);
@@ -4660,7 +4609,7 @@ void BattleAddedHomingShots::update()
         }
 
         s32 can_hit = g_battle->status->phase < 5;
-        u8 target_side = self->unk174->battle_get_side(self->unk178);
+        u8 target_side = battle_get_side(self->unk174, self->unk178);
         Battle3C3A10Object3* emitters = self->unk124;
 
         if (emitters == 0)
@@ -4727,7 +4676,7 @@ void BattleAddedHomingShots::update()
                                 mp_damage = 0;
                             }
 
-                            self->unk178->apply_effect_hit((BattleActor*)self->unk230, hp_damage, mp_damage, &shot_position, self->unk220, 4, self->unk23c);
+                            apply_effect_hit(self->unk178, (BattleActor*)self->unk230, hp_damage, mp_damage, &shot_position, self->unk220, 4, self->unk23c);
                             resident_sound_play_at(g_sound, 0x1BB, self->unk230->sound_emitter, 0, 0, 0x7F, 0);
                             shot->unk37 = 1;
                             shot->unk35 = 0;
@@ -4803,7 +4752,7 @@ void BattleAddedHomingShots::update()
                     {
                         float turn_speed = shot->unk28 + 0.008726646f * D_1B6688;
                         turn_speed = ee_min(turn_speed, shot->unk2c);
-                        ((BattleAddedAttackShot*)self)->turn_shot_toward_target(turn_speed, (FieldVec4A*)shot, (FieldVec4A*)&shot->unk10);
+                        turn_shot_toward_target((BattleAddedAttackShot*)self, turn_speed, (FieldVec4A*)shot, (FieldVec4A*)&shot->unk10);
                         shot->unk10 = self->unkf0;
                         shot->unk28 = turn_speed;
                     }
@@ -4901,7 +4850,7 @@ struct Battle3C3FC0Object16
     FieldVec4A unk00;
     FieldVec4A unk10;
     s32 unk20;
-    Battle3C3FC0Object4* unk24;
+    LibLight* unk24;
     float unk28;
     float unk2c;
     s32 unk30;
@@ -4927,55 +4876,6 @@ struct Battle3C3FC0Object10
     s32 unk00[12];
 };
 
-class Battle3C3FC0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-
-    u8 unk04[0x21C];
-    float unk220;
-    float unk224;
-    s32 unk228;
-    float unk22c;
-    u8 unk230[16];
-    u8 unk240[16];
-    u8 unk250[16];
-    float unk260;
-    s32 unk264;
-    float unk268;
-    u8 unk26c[0x8];
-    s32 unk274;
-    float unk278;
-    float unk27c;
-    float unk280;
-    u8 unk284[0x4];
-    s8 unk288;
-    s8 unk289;
-    s8 unk28a;
-    u8 unk28b;
-    s8 unk28c;
-    s8 unk28d;
-    s8 unk28e;
-    s8 unk28f;
-    s8 unk290;
-    s8 unk291;
-    u8 unk292[0x2];
-    s32 unk294;
-    s32 unk298;
-};
-
 struct Battle3C3FC0Object6
 {
     s32 unk00[2];
@@ -4999,7 +4899,7 @@ s32 start_added_homing_shots(Battle3C3FC0Object7* self, BattleAddedAttackSetting
     s32 actor_index;
     s32 candidate_count;
     Battle3C3FC0Object15* actor_list;
-    Battle3C3FC0Object4* light;
+    LibLight* light;
     Battle3C3FC0Object3* shots;
     void* candidate;
     s32 shot_index;
@@ -5024,13 +4924,13 @@ s32 start_added_homing_shots(Battle3C3FC0Object7* self, BattleAddedAttackSetting
     self->unk60 = origin;
     self->unk58->func_slot20(&origin);
     candidate_count = 0;
-    side = params->attacker->battle_get_side(self->unk178) & 0xFF;
+    side = battle_get_side(params->attacker, self->unk178) & 0xFF;
 
     for (actor_index = 0, actor_list = (Battle3C3FC0Object15*)g_battle->app->characters, next_candidate = candidates.unk00; actor_index < 0xB; actor_index++)
     {
         candidate = (void*)actor_list->unk78[actor_index];
 
-        if (candidate != 0 && side != (((BattleActor*)candidate)->battle_get_side(self->unk178) & 0xFF) && !((BattleActor*)candidate)->battle_actor_is_down() &&
+        if (candidate != 0 && side != (battle_get_side((BattleActor*)candidate, self->unk178) & 0xFF) && !((BattleActor*)candidate)->is_down() &&
             !is_out_of_battle((const BattleObjectB84*)candidate))
         {
             *next_candidate++ = (s32)candidate;
@@ -5059,63 +4959,63 @@ s32 start_added_homing_shots(Battle3C3FC0Object7* self, BattleAddedAttackSetting
         shots->unk00[shot_index].unk35 = 1;
         shots->unk00[shot_index].unk36 = 1;
         shots->unk00[shot_index].unk37 = 0;
-        light = (Battle3C3FC0Object4*)new (0) LibLight;
+        light = (LibLight*)new (0) LibLight;
 
         if (light != 0)
         {
-            light->func_slot20(&self->unk60);
-            light->unk294 = 5;
-            light->unk28b = 2;
+            light->set_translation_vector((const LibVector4*)&self->unk60);
+            light->kind = 5;
+            light->falloff = 2;
 
-            switch (light->unk28b)
+            switch (light->falloff)
             {
             case 0:
             case 1:
-                light->unk280 = light->unk268 / light->unk27c;
+                light->cutoff_attenuation = light->range / light->cutoff_distance;
                 break;
             case 2:
-                float reach = light->unk27c;
-                float range = light->unk268;
-                light->unk280 = range * range / (reach * reach);
+                float reach = light->cutoff_distance;
+                float range = light->range;
+                light->cutoff_attenuation = range * range / (reach * reach);
                 break;
             }
 
-            light->unk220 = 1.0f;
-            light->unk224 = 0.5f;
-            light->unk228 = 0;
-            light->unk22c = 1.0f;
-            light->unk268 = 250.0f;
+            light->color.x = 1.0f;
+            light->color.y = 0.5f;
+            light->color.z = 0.0f;
+            light->color.w = 1.0f;
+            light->range = 250.0f;
 
-            switch (light->unk28b)
+            switch (light->falloff)
             {
             case 0:
             case 1:
-                light->unk280 = light->unk268 / light->unk27c;
+                light->cutoff_attenuation = light->range / light->cutoff_distance;
                 break;
             case 2:
-                float set_reach = light->unk27c;
-                float set_range = light->unk268;
-                light->unk280 = set_range * set_range / (set_reach * set_reach);
+                float set_reach = light->cutoff_distance;
+                float set_range = light->range;
+                light->cutoff_attenuation = set_range * set_range / (set_reach * set_reach);
                 break;
             }
 
-            light->unk298 = 3;
+            light->mask = 3;
             light->unk289 = 1;
             light->unk288 = 1;
             light->unk28e = 1;
-            light->unk28d = 1;
-            light->unk27c = 600.0f;
+            light->has_cutoff = 1;
+            light->cutoff_distance = 600.0f;
 
-            switch (light->unk28b)
+            switch (light->falloff)
             {
             case 0:
             case 1:
-                light->unk280 = light->unk268 / light->unk27c;
+                light->cutoff_attenuation = light->range / light->cutoff_distance;
                 break;
             case 2:
-                float final_reach = light->unk27c;
-                float final_range = light->unk268;
-                light->unk280 = final_range * final_range / (final_reach * final_reach);
+                float final_reach = light->cutoff_distance;
+                float final_range = light->range;
+                light->cutoff_attenuation = final_range * final_range / (final_reach * final_reach);
                 break;
             }
 
@@ -5259,40 +5159,6 @@ void* func_003C46C0(Battle3C46C0Object* self)
     return self;
 }
 
-struct Battle3C4760Object13
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    u8 unk90[64];
-    u8 unkd0[20];
-    u8 unke4;
-    u8 unke5[0xB];
-    FieldVec4A unkf0;
-    u8 unk100[0x24];
-    Battle3C4760Object5** unk124;
-    u8 unk128[0x4C];
-    BattleActor* unk174;
-    BattleActor* unk178;
-    u8 unk17c[0x8];
-    Battle3C4760Object15* unk184;
-    s32 unk188;
-    u8 unk18c[0x1C];
-    float unk1a8;
-    u8 unk1ac;
-    u8 unk1ad[0x2C];
-    u8 unk1d9;
-    u8 unk1da[0x3];
-    u8 unk1dd;
-    u8 unk1de[0x42];
-    u8 unk220[16];
-    BattleActor* unk230;
-    s32 unk234;
-    s32 unk238;
-    s32 unk23c;
-    u8 unk240[1];
-};
-
 struct Battle3C4760Object5
 {
     u8 unk00[0x3E4];
@@ -5349,15 +5215,15 @@ struct Battle3C4760Object15
  * @brief Stops all models of the object and clears the slots of the first one's effect list, then goes on to the next state.
  * @param self The object.
  */
-static inline void finish_shot(Battle3C4760Object13* self)
+static inline void finish_shot(BattleAddedDivingShot* self)
 {
-    self->unk1a8 = 0.0f;
+    self->timer = 0.0f;
     s32 count;
-    Battle3C4760Object5** models = self->unk124;
+    Battle3C4760Object5** models = (Battle3C4760Object5**)self->emitters;
 
     if (models != 0)
     {
-        count = self->unk1d9;
+        count = self->emitter_count;
 
         for (s32 i = 0; i < count; i++)
         {
@@ -5372,7 +5238,7 @@ static inline void finish_shot(Battle3C4760Object13* self)
         }
     }
 
-    Battle3C4760Object5** list = self->unk124;
+    Battle3C4760Object5** list = (Battle3C4760Object5**)self->emitters;
     Battle3C4760Object5* first;
 
     if (list == 0)
@@ -5404,47 +5270,47 @@ static inline void finish_shot(Battle3C4760Object13* self)
         }
     }
 
-    self->unk1ac++;
+    self->state++;
 }
 
 /** @brief Fly to a point above the target, then dive at the target until the shot hits something. */
 void BattleAddedDivingShot::update()
 {
-    Battle3C4760Object13* self = (Battle3C4760Object13*)this;
+    BattleAddedDivingShot* self = (BattleAddedDivingShot*)this;
     FieldVec4A flight_direction;
     FieldVec4A new_position;
     FieldVec4A angles;
     FieldVec4A dive_position;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, self->unke4))
+    if (!has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask))
     {
         func_003B3710((Battle3B3710Object4*)self);
 
-        if (self->unk1dd != 0)
+        if (self->is_finished != 0)
         {
-            ((BattleEffectOwner*)self->unkd0)->release();
+            ((BattleEffectOwner*)&self->pool)->release();
             return;
         }
 
-        switch (self->unk1ac)
+        switch (self->state)
         {
         case 0:
-            flight_direction = self->unkf0;
-            turn_direction_toward(&self->unk60, self->unk240, (Battle3ADD30Object*)&flight_direction, 0.08726646f, 0);
-            self->unkf0 = flight_direction;
-            const void* operand766_1 = &self->unk60;
+            flight_direction = self->direction;
+            turn_direction_toward(&self->position, &self->dive_start, (Battle3ADD30Object*)&flight_direction, 0.08726646f, 0);
+            self->direction = flight_direction;
+            const void* operand766_1 = &self->position;
             vu0_move_along_xyz(&new_position, operand766_1, &flight_direction, 16.0f * D_1B6688);
             bool has_arrived = 0;
-            self->unk60 = new_position;
+            self->position = new_position;
 
-            if (vector_distance(&new_position, self->unk240) <= 50.0f)
+            if (vector_distance(&new_position, &self->dive_start) <= 50.0f)
             {
                 has_arrived = 1;
             }
             else
             {
-                float climb_time = self->unk1a8 + D_1B6688;
-                self->unk1a8 = climb_time;
+                float climb_time = self->timer + D_1B6688;
+                self->timer = climb_time;
 
                 if (!(climb_time < 120.0f))
                 {
@@ -5455,52 +5321,52 @@ void BattleAddedDivingShot::update()
             if (has_arrived)
             {
                 ((BattleAddedAttackShot*)self)->set_shot_direction(3, 0);
-                flight_direction = self->unkf0;
-                self->unk1a8 = 0.0f;
-                self->unk1ac++;
+                flight_direction = self->direction;
+                self->timer = 0.0f;
+                self->state++;
             }
 
             clear_vector((LibVector4*)&angles);
             func_004CEE30(&angles, &flight_direction, 0.0f);
-            func_004CE4C0(self->unk90, &angles);
+            func_004CE4C0(&self->rotation, &angles);
             break;
         case 1:
             BattleState* battle_state = g_battle;
-            dive_position = self->unk60;
+            dive_position = self->position;
 
             if (battle_state->status->phase <= 4)
             {
-                if (((BattleAddedAttackShot*)self)->find_shot_hit(&dive_position, self->unk174->battle_get_side(self->unk178) & 0xFF, 20.0f) != 0)
+                if (((BattleAddedAttackShot*)self)->find_shot_hit(&dive_position, battle_get_side((BattleActor*)self->target, (BattleActor*)self->attacker) & 0xFF, 20.0f) != 0)
                 {
                     s32 hp_damage;
                     s32 mp_damage;
 
-                    if (self->unk234 > 0)
+                    if (self->hp_damage > 0)
                     {
-                        hp_damage = self->unk234 + func_0010CAA0(self->unk234 >> 4);
+                        hp_damage = self->hp_damage + func_0010CAA0(self->hp_damage >> 4);
                     }
                     else
                     {
                         hp_damage = 0;
                     }
 
-                    if (self->unk238 > 0)
+                    if (self->mp_damage > 0)
                     {
-                        mp_damage = self->unk238 + func_0010CAA0(self->unk238 >> 4);
+                        mp_damage = self->mp_damage + func_0010CAA0(self->mp_damage >> 4);
                     }
                     else
                     {
                         mp_damage = 0;
                     }
 
-                    self->unk178->apply_effect_hit(self->unk230, hp_damage, mp_damage, &dive_position, self->unk220,
+                    apply_effect_hit((BattleActor*)self->attacker, self->hit_actor, hp_damage, mp_damage, &dive_position, self->unk220,
                                      8, self->unk23c);
-                    resident_sound_play_at(g_sound, 0x18D, self->unk230->sound_emitter, 0, 0, 0x7F, 0);
+                    resident_sound_play_at(g_sound, 0x18D, self->hit_actor->sound_emitter, 0, 0, 0x7F, 0);
                     finish_shot(self);
                 }
 
-                float dive_time = self->unk1a8 + D_1B6688;
-                self->unk1a8 = dive_time;
+                float dive_time = self->timer + D_1B6688;
+                self->timer = dive_time;
 
                 if (!(dive_time < 40.0f))
                 {
@@ -5508,9 +5374,9 @@ void BattleAddedDivingShot::update()
                 }
             }
 
-            ((BattleAddedAttackShot*)self)->turn_shot_toward_target(0.06981317f, 0, 0);
+            turn_shot_toward_target((BattleAddedAttackShot*)self, 0.06981317f, 0, 0);
             const FieldVec4A* position = &dive_position;
-            const FieldVec4A* direction = &self->unkf0;
+            const FieldVec4A* direction = &self->direction;
             vu0_move_along_xyz(&dive_position, position, direction, 60.0f * D_1B6688);
 
             BattleState* battle = g_battle;
@@ -5528,14 +5394,14 @@ void BattleAddedDivingShot::update()
                 }
             }
 
-            self->unk60 = dive_position;
+            self->position = dive_position;
             break;
         default:
-            if (!((BattleEffectOwner*)self->unkd0)->has_live_particles())
+            if (!((BattleEffectOwner*)&self->pool)->has_live_particles())
             {
-                if (!has_playing_sound(self->unk184, self->unk188))
+                if (!has_playing_sound((Battle3C4760Object15*)self->sounds, self->sound_count))
                 {
-                    ((BattleEffectOwner*)self->unkd0)->release();
+                    ((BattleEffectOwner*)&self->pool)->release();
                 }
             }
 
@@ -5769,7 +5635,7 @@ void BattleAddedRollingShot::update()
                 func_004CE4C0(rotation, &angles);
             }
 
-            self->turn_shot_toward_target(0.06981317f, 0, 0);
+            turn_shot_toward_target((BattleAddedAttackShot*)self, 0.06981317f, 0, 0);
             const FieldVec4A* position = &self->position;
             const FieldVec4A* direction = &self->direction;
             vu0_move_along_xyz(&roll_position, position, direction, 24.0f * D_1B6688);
@@ -5800,7 +5666,7 @@ void BattleAddedRollingShot::update()
 
             if (g_battle->status->phase <= 4 && self->state == 3)
             {
-                if (self->find_shot_hit(&roll_position, ((BattleActor*)self->target)->battle_get_side(self->attacker) & 0xFF, 20.0f) != 0)
+                if (self->find_shot_hit(&roll_position, battle_get_side((BattleActor*)self->target, self->attacker) & 0xFF, 20.0f) != 0)
                 {
                     s32 hp_damage;
                     s32 mp_damage;
@@ -5823,7 +5689,7 @@ void BattleAddedRollingShot::update()
                         mp_damage = 0;
                     }
 
-                    ((BattleActor*)((s32)self->attacker))->apply_effect_hit((BattleActor*)((s32)self->hit_actor), hp_damage, mp_damage, &roll_position, self->unk220,
+                    apply_effect_hit((BattleActor*)((s32)self->attacker), (BattleActor*)((s32)self->hit_actor), hp_damage, mp_damage, &roll_position, self->unk220,
                                      0, self->unk23c);
                     resident_sound_play_at(g_sound, 0x18D, self->hit_actor->sound_emitter, 0, 0, 0x7F, 0);
                     Battle3C5190Object3* hit_node = self->spin_node;
@@ -6004,9 +5870,9 @@ u8 BattleAddedAttackShot::find_shot_hit(void* point, u8 side, float distance)
 
         if (actor != 0)
         {
-            result = ((BattleActor*)actor)->battle_get_side(attacker);
+            result = battle_get_side((BattleActor*)actor, attacker);
 
-            if (side == result && !((BattleActor*)actor)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
+            if (side == result && !((BattleActor*)actor)->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
             {
                 result = battle_point_near_actor((Battle3ACC50Object*)point, (BattleActor*)actor, distance);
 
@@ -6065,18 +5931,19 @@ void get_near_side_of_actor(void* self, Battle3C5BB0Object* actor, Battle3BFB60O
 
 /**
  * @brief Turn the flight direction toward the target, unless the target is down.
+ * @param self Shot effect, which receives the direction.
  * @param turn_speed Greatest turn per frame, in radians.
  * @param position Position of the shot, or null for the effect's own.
  * @param direction Current direction, or null for the effect's own.
  */
-void BattleAddedAttackShot::turn_shot_toward_target(float turn_speed, FieldVec4A* position, FieldVec4A* direction)
+void turn_shot_toward_target(BattleAddedAttackShot* self, float turn_speed, FieldVec4A* position, FieldVec4A* direction)
 {
     FieldVec4A target_position;
     FieldVec4A start;
     FieldVec4A new_direction;
-    BattleActor* target = (BattleActor*)this->target;
+    BattleActor* target = (BattleActor*)self->target;
 
-    if (!target->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)target))
+    if (!target->is_down() && !is_out_of_battle((const BattleObjectB84*)target))
     {
         LibTransform* target_node = target->body_joint;
 
@@ -6096,7 +5963,7 @@ void BattleAddedAttackShot::turn_shot_toward_target(float turn_speed, FieldVec4A
         }
         else
         {
-            start = this->position;
+            start = self->position;
         }
 
         if (direction != 0)
@@ -6105,11 +5972,11 @@ void BattleAddedAttackShot::turn_shot_toward_target(float turn_speed, FieldVec4A
         }
         else
         {
-            new_direction = this->direction;
+            new_direction = self->direction;
         }
 
         turn_direction_toward(&start, &target_position, (Battle3ADD30Object*)&new_direction, turn_speed * g_frame_ticks, 0);
-        this->direction = new_direction;
+        self->direction = new_direction;
     }
 }
 

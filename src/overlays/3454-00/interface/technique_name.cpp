@@ -616,7 +616,7 @@ s32 func_00100AC0(u32 value0, s32 value1);
 BattleTechniqueName::BattleTechniqueName()
 {
     type_id = 0x400D;
-    create_screen_packets(this, 0x40);
+    create_screen_packets(0x40);
     opacity = 0.0f;
     step = 0;
     unke1 = 0;

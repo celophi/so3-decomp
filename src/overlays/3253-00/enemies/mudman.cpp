@@ -122,7 +122,7 @@ void BattleMudmanActor::update_skill_3()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run Mudman Blast: create the attack and start its sequence. */
@@ -142,14 +142,14 @@ void BattleMudmanActor::update_skill_2()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E6D10, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6D10, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 60.0f);
 
         void* attack = (void*)(s32)this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
-            start_effect_sequencer((BattleGeneralAttack*)(Battle3B3060Object3*)attack, (void*)battle_get_indexed_entry(&effect_records, 0x21), 0);
+            ((BattleGeneralAttack*)((Battle3B3060Object3*)attack))->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x21), 0);
         }
 
         next_step = action_step + 1;
@@ -172,7 +172,7 @@ void BattleMudmanActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 class BattleActor;
@@ -199,7 +199,6 @@ class Battle315370Object;
 class Battle315370Object3;
 class Battle315670Object10;
 struct Battle315670Object3;
-struct Battle315670Object5;
 struct Battle315670Object6;
 class Battle315DD0Object2;
 struct Battle315DD0Object5;
@@ -396,7 +395,7 @@ void BattleMudmanActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 /** @brief Run the special attack: create the attack and play its sound when it starts to hit. */
@@ -412,7 +411,7 @@ void BattleMudmanActor::update_special_attack_1()
     switch (step)
     {
     case 0:
-        attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E6D00, 4, (Battle27BF90Object7*)&position,
+        attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6D00, 4, (Battle27BF90Object7*)&position,
                                                                          (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 0.0f);
         action_step++;
         break;
@@ -431,7 +430,7 @@ void BattleMudmanActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
@@ -647,7 +646,7 @@ void BattleMudmanActor::update_attack()
         {
         case 0:
             attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E6CF0, 4, (Battle27BF90Object7*)&position,
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6CF0, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 0.0f);
             action_step++;
             break;
@@ -670,7 +669,7 @@ void BattleMudmanActor::update_attack()
         start_battle_camera_shake_at(g_battle->app->camera, &shake, 0, 15.0f, 0.0f);
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle3150A0Object2
@@ -887,7 +886,7 @@ void BattleMudmanActor::on_state_change(u8 new_state, u8 previous_state)
         this->breath = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 class Battle315370Object

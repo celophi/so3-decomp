@@ -38,26 +38,25 @@ struct Battle2B7C80Object2
 
 /**
  * @brief Stop the dance and the effects on everybody it works on.
- * @param self Peppita.
  */
-void stop_souffle_dance(BattlePeppitaActor* self)
+void BattlePeppitaActor::stop_souffle_dance()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        BattleSouffleDanceEffect* effect = (BattleSouffleDanceEffect*)self->ability_effect.object;
+        BattleSouffleDanceEffect* effect = (BattleSouffleDanceEffect*)ability_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->ability_effect.is_registered();
+            bool is_loaded = ability_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -81,15 +80,15 @@ void stop_souffle_dance(BattlePeppitaActor* self)
                 }
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            ability_effect.object = 0;
+            ability_effect.pool = -1;
+            ability_effect.slot = -1;
+            ability_effect.serial = -1;
         }
     }
     else
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 }
 
@@ -292,65 +291,64 @@ struct Battle2B7DA0Object7
  *
  * The four dances raise the attack, restore HP, restore MP and confuse the opponents.
  *
- * @param self Peppita.
  */
-void update_souffle_dance_skill(BattlePeppitaActor* self)
+void BattlePeppitaActor::update_souffle_dance_skill()
 {
     FieldVec4A position;
     FieldVec4A rotation;
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        self->action_step++;
-        void* sequencer = self->sequencer;
+        ability_active = 1;
+        set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step++;
+        void* sequencer = this->sequencer;
 
         if (sequencer != 0)
         {
             schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            self->sequencer = 0;
+            this->sequencer = 0;
         }
 
-        BattleIndexedData* record = &self->ability_data[find_ability_slot(self, self->ability)];
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(record, 4));
+        BattleIndexedData* record = &ability_data[find_ability_slot(this->ability)];
+        this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(record, 4));
 
-        if (self->sequencer == 0)
+        if (this->sequencer == 0)
         {
             battle_show_debug_text(new (70, D_3E2490) BattleDebugText, D_3E24B0);
         }
 
-        if (self->func_slot7C() != 0)
+        if (func_slot7C() != 0)
         {
-            if (self->brief_invincibility_timer < 120.0f)
+            if (brief_invincibility_timer < 120.0f)
             {
-                self->brief_invincibility_timer = 120.0f;
+                brief_invincibility_timer = 120.0f;
             }
         }
-        else if (self->brief_invincibility_timer < 60.0f)
+        else if (brief_invincibility_timer < 60.0f)
         {
-            self->brief_invincibility_timer = 60.0f;
+            brief_invincibility_timer = 60.0f;
         }
 
         BattleSouffleDanceEffect* effect = new (81, D_3E2490) BattleSouffleDanceEffect;
 
         if (effect != 0)
         {
-            effect->target = self;
-            effect->attacker = self;
+            effect->target = this;
+            effect->attacker = this;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             s32 dance_kind;
-            s32 ability = self->ability;
+            s32 ability = this->ability;
             effect->attack_kind = 2;
             effect->attack_index = ability;
-            position = self->position;
+            position = this->position;
             position.y -= 40.0f;
             effect->position = position;
-            rotation = self->rotation;
+            rotation = this->rotation;
             effect->rotation = rotation;
 
-            switch (self->ability)
+            switch (this->ability)
             {
             case 0x61:
                 dance_kind = 0;
@@ -370,7 +368,7 @@ void update_souffle_dance_skill(BattlePeppitaActor* self)
             effect->unk500 = battle_get_indexed_entry(record, 5);
             effect->unk458[0] = 0;
             bool has_failed = 1;
-            effect->model->linked = (LibEntryManager*)self->model;
+            effect->model->linked = (LibEntryManager*)model;
 
             if (effect->load((void*)battle_get_indexed_entry(record, 0), battle_get_indexed_entry(record, 1), 0, 0) & 0xFF)
             {
@@ -382,9 +380,9 @@ void update_souffle_dance_skill(BattlePeppitaActor* self)
                     effect->pool = 4;
                     has_failed = 0;
                     effect->slot = slot;
-                    self->ability_effect.pool = 4;
-                    self->ability_effect.slot = slot;
-                    self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
+                    ability_effect.pool = 4;
+                    ability_effect.slot = slot;
+                    ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
                 }
             }
 
@@ -396,7 +394,7 @@ void update_souffle_dance_skill(BattlePeppitaActor* self)
             }
         }
 
-        self->ability_effect.object = (BattleGeneralAttack*)effect;
+        ability_effect.object = (BattleGeneralAttack*)effect;
 
         if (effect == 0)
         {
@@ -405,17 +403,17 @@ void update_souffle_dance_skill(BattlePeppitaActor* self)
 
         break;
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            self->ability_effect.object = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, (u8)0);
-            void* last_sequencer = self->sequencer;
+            ability_active = 0;
+            ability_effect.object = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, (u8)0);
+            void* last_sequencer = this->sequencer;
 
             if (last_sequencer != 0)
             {
                 schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                self->sequencer = 0;
+                this->sequencer = 0;
             }
         }
 

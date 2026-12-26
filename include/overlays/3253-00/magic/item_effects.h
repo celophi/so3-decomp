@@ -5,18 +5,4 @@
 
 class BattleItemEffectPlayer;
 
-/**
- * @brief Try out the item effects with the second pad. While a button is held, the digits of a message number can be changed; otherwise
- * three other buttons play the message.
- * @param self Item effect player.
- */
-void func_0036AEB0(BattleItemEffectPlayer* self);
-
-/**
- * @brief Make the index of the file with the item effects.
- * @param self Item effect player.
- * @param file File to index.
- */
-void set_item_effect_data(BattleItemEffectPlayer* self, void* file);
-
 #endif

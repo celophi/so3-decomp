@@ -54,7 +54,11 @@ public:
     BattleSequencer* sequencer;
     Battle3ACD10Object2* node;
     Battle3B6750Object3* light;
-    u8 unk4c[0x11];
+    float unk4c;
+    float unk50;
+    float unk54;
+    float unk58;
+    u8 unk5c;
     s8 unk5d;
     u8 unk5e[0x2];
 };

@@ -3,6 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/characters/battle_field.h"
 #include "overlays/3454-00/effects/effect_global.h"
+#include "overlays/3454-00/battle_stage.h"
 
 struct Battle265660Object3;
 struct Battle39E060Object4;
@@ -230,7 +231,7 @@ void draw_range_circle(Battle39E3B0Object10* self)
     centre.w = 1.0f;
     BattleState* battle = g_battle;
     FieldVec4A position = self->unk20;
-    battle_sample_ground_height(battle->app->stage_holder->stage, &position, (Battle265660Object3*)&height);
+    battle->app->stage_holder->stage->sample_ground_height(&position, (Battle265660Object3*)&height);
     centre.y = height - self->unk95c;
     u8 side_count = self->unk970;
     u8 ring_count = self->unk971;

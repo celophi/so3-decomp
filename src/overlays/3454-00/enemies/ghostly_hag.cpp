@@ -25,7 +25,6 @@ class BattleEnemyActor;
 struct BattlePartSet;
 struct Obj27E060;
 
-struct Battle33DF60Object26;
 extern float D_3DDA00[];
 extern u8 D_3E2160[];
 extern u8 D_3E2170[];
@@ -71,23 +70,8 @@ struct Battle33DF60Object19
     u8 unk67c[0x508];
     LibCharacterRecord* unkb84;
     u8 unkb88[0x70];
-    Battle33DF60Object26* unkbf8[2283];
+    BattleActionData* unkbf8[2283];
     Battle33DF60Slot unk2fa4[4];
-};
-
-struct Battle33DF60Object26
-{
-    u8 unk00[0x20];
-    u16 unk20;
-    u16 unk22;
-    u16 unk24;
-};
-
-struct Battle33DF60Object3
-{
-    u8 unk00[0x2];
-    u16 unk02;
-    u16 unk04;
 };
 
 class Battle33DF60Object4
@@ -177,9 +161,9 @@ void BattleGhostlyHagActor::update_skill_1()
     {
     case 0:
     {
-        Battle33DF60Object3* timing = (Battle33DF60Object3*)&self->unkbf8[self->unk561]->unk20;
+        BattleActionTiming* timing = (BattleActionTiming*)&self->unkbf8[self->unk561]->timings[0].shape_mask;
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02))
+        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->start_frame))
         {
             clear_vector((LibVector4*)&color);
             Battle33DF60Object4* bone = (Battle33DF60Object4*)func_00473390(self->unk50, D_3E3DB0);
@@ -224,7 +208,7 @@ void BattleGhostlyHagActor::update_skill_1()
                     Battle33DF60Effect* effect = self->unk2fa4[i].unk0c;
                     effect->unk4e8 = 30.0f;
                     effect->unk4f9 = 1;
-                    ((BattleEffectOwner*)self->unk2fa4[i].unk0c->unk290)->set_hit_flash(2, 0);
+                    set_hit_flash((BattleEffectOwner*)self->unk2fa4[i].unk0c->unk290, 2, 0);
                 }
             }
 
@@ -283,10 +267,10 @@ void BattleGhostlyHagActor::update_skill_1()
     case 4:
     case 5:
     {
-        Battle33DF60Object3* timing = (Battle33DF60Object3*)&self->unkbf8[self->unk561]->unk20;
+        BattleActionTiming* timing = (BattleActionTiming*)&self->unkbf8[self->unk561]->timings[0].shape_mask;
         s32 i = self->unk570 - 2;
 
-        float start = (float)(u32)timing->unk04 + 6.0f * i;
+        float start = (float)(u32)timing->end_frame + 6.0f * i;
 
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < start))
         {
@@ -299,7 +283,7 @@ void BattleGhostlyHagActor::update_skill_1()
             {
                 BattleActor* member = pool->actors[j];
 
-                if (member != 0 && side == member->record->stat_limit_type && !member->battle_actor_is_down() &&
+                if (member != 0 && side == member->record->stat_limit_type && !member->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)member))
                 {
                     candidates[count++] = (s32)member;
@@ -363,7 +347,7 @@ void BattleGhostlyHagActor::update_attack()
         {
         case 0:
             attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E2160, 4, (Battle27BF90Object7*)&position,
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2160, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 20.0f);
             action_step++;
             break;
@@ -377,7 +361,7 @@ void BattleGhostlyHagActor::update_attack()
         }
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /**

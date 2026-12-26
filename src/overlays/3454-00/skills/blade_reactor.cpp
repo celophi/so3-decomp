@@ -170,152 +170,6 @@ struct Battle2B17D0Object3Bits546
     u8 bit2 : 6;
 };
 
-struct Battle2B17D0Object9
-{
-    u8 unk00[0x8];
-};
-
-class Battle2B17D0Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual u8 func_slotC8();
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    u8 unk90[352];
-    u8 unk1f0[854];
-    u8 ignores_invincibility : 1;
-    u8 has_dodge_invincibility : 1;
-    u8 unk546_2 : 1;
-    u8 unk546_3 : 1;
-    u8 unk546_4 : 1;
-    u8 unk546_5 : 1;
-    u8 unk546_6 : 1;
-    u8 unk546_7 : 1;
-    u8 unk547[0x2A];
-    u8 unk571;
-    u8 unk572[0x126];
-    float unk698;
-    u8 unk69c[0x18];
-    float unk6b4;
-    u8 unk6b8[0x3D8];
-    FieldVec4A unka90;
-    u8 unkaa0[0xE8];
-    BattleActor* unkb88;
-    u8 unkb8c[0x2C];
-    s32 unkbb8;
-    u8 unkbbc[0x115];
-    s8 unkcd1;
-    u8 unkcd2[0xD];
-    u8 unkcdf;
-    u8 unkce0[0x5];
-    s8 unkce5;
-    u8 unkce6[0xBE];
-    Battle2B17D0Object9 unkda4[1059];
-    u8 unk2ebc[0x4];
-    BattleEffect* unk2ec0;
-    s16 unk2ec4;
-    s16 unk2ec6;
-    s32 unk2ec8;
-};
-
 struct Battle2B17D0Object5
 {
     u8 unk00[0x8];
@@ -334,7 +188,7 @@ struct Battle2B17D0Object7
     s32 unk18;
     s32 unk1c;
     s32 unk20;
-    Battle2B17D0Object3* unk24;
+    BattleFaytActor* unk24;
     BattleActor* unk28;
     s32 unk2c;
     s32 unk30;
@@ -373,7 +227,7 @@ static inline float body_radius(const BattleActor* actor)
  *
  * TODO: My guess is that this is the skill Reflection.
  */
-void update_sidestep_attack(Battle2B17D0Object3* self)
+void update_sidestep_attack(BattleFaytActor* self)
 {
     FieldVec4A origin;
     Battle2B17D0Object4 forward;
@@ -386,17 +240,17 @@ void update_sidestep_attack(Battle2B17D0Object3* self)
     Battle2B17D0Object7 settings;
     u8 dodge_motion;
 
-    switch (self->unk571)
+    switch (self->action_counter2)
     {
     case 0:
         ((BattleFaytActor*)((void*)self))->end_enchant_weapon();
-        self->unk2ec0 = 0;
-        self->unkcd1 = 1;
-        self->unk571++;
-        origin = self->unk60;
-        float height = self->unk698;
+        self->ability_effect.object = 0;
+        self->ability_active = 1;
+        self->action_counter2++;
+        origin = self->position;
+        float height = self->height;
         origin.y -= 0.25f * height;
-        func_004CCBE0(self->unk90, &forward);
+        func_004CCBE0(&self->rotation, &forward);
         clear_vector((LibVector4*)&zero);
         float angle = battle_get_angle_between(&zero, (FieldVec4A*)&forward, 0);
         float step = 0.80285144f;
@@ -451,35 +305,35 @@ void update_sidestep_attack(Battle2B17D0Object3* self)
             velocity = right_direction;
         }
 
-        float speed = 0.5f * body_radius(self->unkb88);
+        float speed = 0.5f * body_radius(self->target);
         speed = ee_max(speed, 12.0f);
         speed = ee_min(speed, 30.0f);
         velocity.x *= speed;
         velocity.y = -8.5f;
         velocity.z *= speed;
-        self->unka90 = velocity;
-        self->unkce5 = dodge_motion;
+        self->dodge_velocity = velocity;
+        self->dodge_motion = dodge_motion;
 
-        if (self->unk6b4 < 60.0f)
+        if (self->brief_invincibility_timer < 60.0f)
         {
-            self->unk6b4 = 60.0f;
+            self->brief_invincibility_timer = 60.0f;
             self->has_dodge_invincibility = 0;
         }
     case 1:
         if (update_dodge_step((Battle278C40Object2*)self) != 0)
         {
-            self->func_slot20(((BattlePlayerActor*)((void*)self))->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
-            self->unk571++;
-            void* record = &self->unkda4[((BattlePlayerActor*)((void*)self))->find_ability_slot((s32)self->unkcdf)];
-            void* sequencer = (void*)self->unkbb8;
+            self->set_motion(((BattlePlayerActor*)((void*)self))->find_ability_slot((s32)self->ability) * 8 + 0xB8, 0.0f, 0, 0);
+            self->action_counter2++;
+            void* record = &self->ability_data[((BattlePlayerActor*)((void*)self))->find_ability_slot((s32)self->ability)];
+            void* sequencer = (void*)(s32)self->sequencer;
 
             if (sequencer != 0)
             {
                 schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                self->unkbb8 = 0;
+                self->sequencer = 0;
             }
 
-            self->unkbb8 = (int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)record, (s32)5));
+            self->sequencer = (BattleSequencer*)((int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)record, (s32)5)));
             settings.unk20 = 0;
             settings.unk1c = 0;
             settings.unk14 = 0;
@@ -487,43 +341,43 @@ void update_sidestep_attack(Battle2B17D0Object3* self)
             settings.unk04 = 0;
             settings.unk0c = 1;
             settings.unk08 = 2;
-            settings.unk10 = (s32)&self->unk60;
-            settings.unk18 = (s32)self->unk90;
+            settings.unk10 = (s32)&self->position;
+            settings.unk18 = (s32)&self->rotation;
             settings.unk24 = self;
-            settings.unk28 = self->unkb88;
+            settings.unk28 = self->target;
             settings.unk2c = 2;
-            settings.unk30 = self->unkcdf;
+            settings.unk30 = self->ability;
             settings.unk34 = 8.0f;
             BattleEffect* attack = (BattleEffect*)create_attack_from_settings((Battle3AC5F0Object5*)((void*)&settings));
 
             if (attack != 0)
             {
-                attack->power_rate = from_sixteenths(self->func_slotC8());
+                attack->power_rate = from_sixteenths(self->get_chain_bonus());
                 attack->shape_follows_node = 1;
                 attack->shape_node = (void*)func_00473390(attack->model, D_3E05D0);
                 add_attack_window((Battle3C8390Object2*)((void*)attack), (s32)4, (float)26.0f, (float)45.0f);
-                self->unk2ec6 = settings.unk3a;
-                self->unk2ec4 = settings.unk38;
-                self->unk2ec8 = settings.unk3c;
+                self->ability_effect.pool = settings.unk3a;
+                self->ability_effect.slot = settings.unk38;
+                self->ability_effect.serial = settings.unk3c;
             }
 
-            self->unk2ec0 = attack;
+            self->ability_effect.object = (BattleGeneralAttack*)attack;
         }
 
-        ((BattleActor*)((void*)self))->battle_actor_turn_to_actor((BattleActor*)((void*)self->unkb88), (float)0.0f);
+        ((BattleActor*)((void*)self))->turn_to_actor((BattleActor*)((void*)self->target), (float)0.0f);
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)((void*)self->unk1f0)))
+        if (battle_part_is_finished((BattlePartSet*)((void*)&self->part_set)))
         {
-            self->unkcd1 = 0;
-            self->unk2ec0 = 0;
+            self->ability_active = 0;
+            self->ability_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)((void*)self), (s32)0);
-            void* sequencer2 = (void*)self->unkbb8;
+            void* sequencer2 = (void*)(s32)self->sequencer;
 
             if (sequencer2 != 0)
             {
                 schedule_sequencer_release(g_battle->app->sequencers, sequencer2, 3);
-                self->unkbb8 = 0;
+                self->sequencer = 0;
             }
         }
 
@@ -779,65 +633,6 @@ public:
     u8 unkda4[1][8];
 };
 
-class Battle2B2050Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 struct Battle2B2050Object2
 {
     float unk00;
@@ -890,16 +685,16 @@ void create_blade_reactor_attack(Battle2B2050Object4* self, s32 strike)
     {
         height = position.y;
         func_004CCBE0(self->unk90, &forward);
-        Battle2B2050Object* node = (Battle2B2050Object*)lib_find_named_entry(self->unk50, (char*)D_3E05E0);
+        LibTransform* node = (LibTransform*)lib_find_named_entry(self->unk50, (char*)D_3E05E0);
 
-        if (node->unk61 == 0)
+        if (node->matrix_ready == 0)
         {
-            node->func_slot60();
+            node->update_transform_matrix();
         }
 
-        position.x = node->unk9c;
-        position.y = node->unkac;
-        position.z = node->unkbc;
+        position.x = node->transform.m[0][3];
+        position.y = node->transform.m[1][3];
+        position.z = node->transform.m[2][3];
         position.w = 1.0f;
 
         if (strike == 1)
@@ -980,7 +775,7 @@ void BattleFaytActor::update_blade_reactor()
         set_motion(find_ability_slot((s32)ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step = 1;
         this->sequencer = 0;
-        create_blade_reactor_attack((Battle2B2050Object4*)this, 0);
+        ::create_blade_reactor_attack((Battle2B2050Object4*)this, 0);
         void* record = &ability_data[find_ability_slot((s32)ability)];
 
         if (this->sequencer != 0)
@@ -1029,7 +824,7 @@ void BattleFaytActor::update_blade_reactor()
 
         if (action_counter3 == 0)
         {
-            battle_actor_turn_to_actor((BattleActor*)((void*)target), (0.016666668f * wait_time));
+            turn_to_actor((BattleActor*)((void*)target), (0.016666668f * wait_time));
             action_counter3 = 1;
         }
 
@@ -1060,7 +855,7 @@ void BattleFaytActor::update_blade_reactor()
                 action_step = 5;
                 action_counter2 = 0;
                 action_counter3 = 0;
-                create_blade_reactor_attack((Battle2B2050Object4*)this, 1);
+                ::create_blade_reactor_attack((Battle2B2050Object4*)this, 1);
                 void* sequencer3 = battle_start_sequencer(
                     this,
                     (void*)battle_get_indexed_entry((BattleIndexedData*)((void*)(&ability_data[find_ability_slot((s32)ability)])), 0xC));
@@ -1085,7 +880,7 @@ void BattleFaytActor::update_blade_reactor()
             action_step = 5;
             action_counter2 = 0;
             action_counter3 = 0;
-            create_blade_reactor_attack((Battle2B2050Object4*)this, 1);
+            ::create_blade_reactor_attack((Battle2B2050Object4*)this, 1);
             void* sequencer4 = battle_start_sequencer(
                 this, (void*)battle_get_indexed_entry((BattleIndexedData*)((void*)(&ability_data[find_ability_slot((s32)ability)])), 0xC));
 
@@ -1130,7 +925,7 @@ void BattleFaytActor::update_blade_reactor()
 
         if (action_counter3 == 0)
         {
-            battle_actor_turn_to_actor((BattleActor*)((void*)target), (float)0.0f);
+            turn_to_actor((BattleActor*)((void*)target), (float)0.0f);
             action_counter3 = 1;
         }
 
@@ -1210,7 +1005,7 @@ void BattleFaytActor::update_blade_reactor()
             skip_motion_movement((BattlePartSet*)part_set.parts);
             battle_set_part_frame((BattlePartSet*)((void*)part_set.parts), (float)158.0f);
             action_step = 10;
-            create_blade_reactor_attack((Battle2B2050Object4*)this, 2);
+            ::create_blade_reactor_attack((Battle2B2050Object4*)this, 2);
         }
 
         break;

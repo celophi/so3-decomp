@@ -20,33 +20,6 @@ class BattleActor;
 class BattlePlayerActor;
 
 /**
- * @brief Find an opponent for a character that the computer controls.
- *
- * It takes the nearest one, or the target of the controlled character when the strategy asks for it.
- *
- * @param self Character.
- * @param keeps_target Nonzero to keep the last target while it is near, and to store the new one.
- * @return Opponent, or null.
- */
-BattlePlayerActor* find_ally_target(BattlePlayerActor* self, s32 keeps_target);
-
-/**
- * @brief Find out whether a character should change its distance to reach the height of its target.
- * @param self Character.
- * @param target Target actor, or null.
- * @return 0 if the distance is right, 1 if the fitting attack has a longer reach, 2 if it has a shorter one.
- */
-s32 compare_attack_range(BattlePlayerActor* self, BattleActor* target);
-
-/**
- * @brief List the members of the own side, sorted by their relationship with a character.
- * @param self Character.
- * @param members Receives the actors, up to 11.
- * @return Number of actors.
- */
-s32 list_party_by_relationship(BattleActor* self, BattleActor** members);
-
-/**
  * @brief Plan the attack spell whose damage comes closest to the HP a target has left.
  * @param self Character.
  * @param target Opponent, or null.
@@ -95,18 +68,6 @@ s32 start_fast_attack(Battle284220Actor* self, s32 attack_kind, BattleActor* tar
 s32 start_planned_attack(Battle285480Actor* self, s32 attack_kind, BattleActor* target, bool must_be_fast);
 
 /**
- * @brief Remember which support ability would help after a hit that did little damage.
- * @param self Character that attacked.
- * @param target Actor that was hit.
- * @param unused Unused.
- * @param unused2 Unused.
- * @param hp_damage HP damage.
- * @param mp_damage MP damage.
- * @param is_ignored Nonzero to ignore the hit.
- */
-void record_failed_player_hit(BattlePlayerActor* self, BattleActor* target, s32 unused, s32 unused2, s32 hp_damage, s32 mp_damage, s32 is_ignored);
-
-/**
  * @brief Start what a character that the computer controls has planned.
  * @param self Character.
  * @return 1 if there was a plan to handle.
@@ -121,12 +82,6 @@ s32 start_ally_plan(Battle287720Object11* self);
  * @param self Character.
  */
 void plan_ally_action(Battle2884C0Actor* self);
-
-/**
- * @brief Set how a character plans from its tactic and its skill in attacking and defending.
- * @param self Character to set up.
- */
-void apply_ally_tactics(BattlePlayerActor* self);
 
 /**
  * @brief Clear everything a character has planned and learned.

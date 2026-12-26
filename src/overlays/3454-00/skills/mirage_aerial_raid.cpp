@@ -21,26 +21,25 @@
 
 /**
  * @brief Stop Aerial Raid early and fade out its attack.
- * @param self Actor to work on.
  */
-void stop_mirage_aerial_raid(BattleMirageActor* self)
+void BattleMirageActor::stop_mirage_aerial_raid()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        BattleEffect* effect = self->skill_effect.object;
+        BattleEffect* effect = skill_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->skill_effect.is_registered();
+            bool is_loaded = skill_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -48,12 +47,12 @@ void stop_mirage_aerial_raid(BattleMirageActor* self)
                 effect->fade_rate = 0.035714287f;
             }
 
-            self->skill_effect.clear();
+            skill_effect.clear();
         }
     }
     else
     {
-        self->skill_effect.object = 0;
+        skill_effect.object = 0;
     }
 }
 
@@ -286,7 +285,7 @@ void update_mirage_aerial_raid(Battle2EE2E0Object5* self)
     {
     case 0:
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         self->unk570 = 1;
         void* old_sequencer = (void*)self->unkbb8;
 
@@ -297,7 +296,7 @@ void update_mirage_aerial_raid(Battle2EE2E0Object5* self)
         }
 
         self->unkbb8 = (int)battle_start_sequencer(
-            self, (void*)battle_get_indexed_entry((BattleIndexedData*)(void*)(&self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)]),
+            self, (void*)battle_get_indexed_entry((BattleIndexedData*)(void*)(&self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)]),
                                                   (s32)5));
         Battle2EE2E0Object2* new_effect = (Battle2EE2E0Object2*)new (0) BattleAerialRaidEffect;
         Battle2EE2E0Object2* effect = new_effect;
@@ -313,7 +312,7 @@ void update_mirage_aerial_raid(Battle2EE2E0Object5* self)
             effect->unk399 = 6;
             effect->unk60 = position = self->unk60;
             effect->unk90 = rotation = self->unk90;
-            void* skill_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+            void* skill_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
             s32 shape_start = battle_get_indexed_entry((BattleIndexedData*)skill_data, (s32)1);
             s32 shape_data = battle_copy_aligned(shape_start, battle_get_indexed_entry((BattleIndexedData*)skill_data, (s32)2) - shape_start);
             bool has_failed = 1;
@@ -360,7 +359,7 @@ void update_mirage_aerial_raid(Battle2EE2E0Object5* self)
         self->unk2ec0 = effect;
         break;
     case 1:
-        if (self->unk571 == 0 && check_chain_input((BattlePlayerActor*)self, (s32)0x16, (s32)0, -1) != 0)
+        if (self->unk571 == 0 && ((BattlePlayerActor*)self)->check_chain_input((s32)0x16, (s32)0, -1) != 0)
         {
             self->unk571 = 1;
         }
@@ -378,7 +377,7 @@ void update_mirage_aerial_raid(Battle2EE2E0Object5* self)
             self->unkbb8 = 0;
         }
 
-        s32 is_controlled = func_003AC860((BattleActor*)self) & 0xFF;
+        s32 is_controlled = ((BattleActor*)self)->func_003AC860() & 0xFF;
         s32 ability_data = self->unkc50;
 
         if ((is_controlled != 0 && self->unk571 == 0) || (is_controlled == 0 && (func_0010CF80() & 0xFF) <= 0xBF))

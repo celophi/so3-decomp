@@ -169,13 +169,13 @@ void update_distance_state(BattleDistancePanel* self)
 
     BattleActor* target = ((BattleDistanceKernel*)self->kernel)->target;
 
-    if (battle_actor_is_down(actor) || target == 0 || battle_actor_is_down(target))
+    if (actor->is_down() || target == 0 || target->is_down())
     {
         self->distance_state = 2;
         return;
     }
 
-    if (!(get_gap_between_actors(actor, target) < 500.0f))
+    if (!(actor->get_gap_between_actors(target) < 500.0f))
     {
         self->distance_state = 1;
         return;

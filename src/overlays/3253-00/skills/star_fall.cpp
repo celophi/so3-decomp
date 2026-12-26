@@ -15,92 +15,90 @@
 
 /**
  * @brief Stop what is left of Star Fall: release its two moving sounds and fade the effect out.
- * @param self Roger.
  */
-void stop_roger_skill_effects(BattleRogerActor* self)
+void BattleRogerActor::stop_roger_skill_effects()
 {
-    void* first_sequencer = (void*)self->first_sound_sequencer;
+    void* first_sequencer = (void*)first_sound_sequencer;
 
     if (first_sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, first_sequencer, 3);
-        self->first_sound_sequencer = 0;
+        first_sound_sequencer = 0;
     }
 
-    void* second_sequencer = (void*)self->second_sound_sequencer;
+    void* second_sequencer = (void*)second_sound_sequencer;
 
     if (second_sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, second_sequencer, 3);
-        self->second_sound_sequencer = 0;
+        second_sound_sequencer = 0;
     }
 
-    self->star_fall_effect.release(0.035714287f);
+    star_fall_effect.release(0.035714287f);
 }
 
 /**
  * @brief Update Star Fall: at frame 60 create the attack at the target with its ten hit windows, and let two sounds follow nodes of it.
- * @param self Roger.
  */
-void update_star_fall_skill(BattleRogerActor* self)
+void BattleRogerActor::update_star_fall_skill()
 {
     FieldVec4A target_position;
 
     if (g_battle->status->phase >= 6)
     {
-        void* first_sequencer = (void*)self->first_sound_sequencer;
+        void* first_sequencer = (void*)first_sound_sequencer;
 
         if (first_sequencer != 0)
         {
             schedule_sequencer_release(g_battle->app->sequencers, first_sequencer, 3);
-            self->first_sound_sequencer = 0;
+            first_sound_sequencer = 0;
         }
 
-        void* second_sequencer = (void*)self->second_sound_sequencer;
+        void* second_sequencer = (void*)second_sound_sequencer;
 
         if (second_sequencer != 0)
         {
             schedule_sequencer_release(g_battle->app->sequencers, second_sequencer, 3);
-            self->second_sound_sequencer = 0;
+            second_sound_sequencer = 0;
         }
     }
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        self->ability_active = 0;
-        self->has_placed_object = 0;
-        void* old_sequencer = self->sequencer;
+        ability_active = 0;
+        has_placed_object = 0;
+        void* old_sequencer = sequencer;
 
         if (old_sequencer != 0)
         {
             schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            self->sequencer = 0;
+            sequencer = 0;
         }
 
         for (s32 i = 0; i < 10; i++)
         {
-            self->mines[i].release(0.035714287f);
+            mines[i].release(0.035714287f);
         }
 
-        end_tri_funnel(self);
-        stop_roger_skill_effects(self);
-        self->ability_active = 1;
-        self->has_placed_object = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        self->action_step++;
-        void* current_sequencer = self->sequencer;
+        end_tri_funnel();
+        stop_roger_skill_effects();
+        ability_active = 1;
+        has_placed_object = 1;
+        set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step++;
+        void* current_sequencer = sequencer;
 
         if (current_sequencer != 0)
         {
             schedule_sequencer_release(g_battle->app->sequencers, current_sequencer, 3);
-            self->sequencer = 0;
+            sequencer = 0;
         }
 
-        BattleIndexedData* ability_data = &self->ability_data[find_ability_slot(self, self->ability)];
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(ability_data, 5));
+        BattleIndexedData* ability_data = &this->ability_data[find_ability_slot(this->ability)];
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(ability_data, 5));
 
-        if (self->sequencer == 0)
+        if (sequencer == 0)
         {
             battle_show_debug_text(new (65, D_3E30D8) BattleDebugText, D_3E30F0);
         }
@@ -109,14 +107,14 @@ void update_star_fall_skill(BattleRogerActor* self)
 
         if (attack != 0)
         {
-            attack->target = self->target;
-            attack->attacker = self;
+            attack->target = target;
+            attack->attacker = this;
             static_cast<BattleEffectOwner&>(*attack).link_owner();
-            s32 ability = self->ability;
+            s32 ability = this->ability;
             attack->attack_kind = 2;
             attack->attack_index = ability;
             attack->emitter_count = 8;
-            target_position = self->target->position;
+            target_position = target->position;
             attack->position = target_position;
             s32 shape = battle_get_indexed_entry(ability_data, 1);
             shape = battle_copy_aligned(shape, battle_get_indexed_entry(ability_data, 2) - shape);
@@ -156,21 +154,21 @@ void update_star_fall_skill(BattleRogerActor* self)
                         set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, eighth_window, 0xFF);
                         set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, ninth_window, 0xFF);
                         set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, last_window, 0xFF);
-                        self->star_fall_effect.pool = 2;
-                        self->star_fall_effect.slot = slot;
-                        self->star_fall_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
-                        self->first_sound_sequencer = (s32)start_transform_sequencer((LibTransform*)(void*)func_004A1120(attack->model, D_3E3108),
+                        star_fall_effect.pool = 2;
+                        star_fall_effect.slot = slot;
+                        star_fall_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
+                        first_sound_sequencer = (s32)start_transform_sequencer((LibTransform*)(void*)func_004A1120(attack->model, D_3E3108),
                                                                                      (void*)battle_get_indexed_entry(ability_data, 6), 0);
 
-                        if (self->first_sound_sequencer == 0)
+                        if (first_sound_sequencer == 0)
                         {
                             battle_show_debug_text(new (125, D_3E30D8) BattleDebugText, D_3E3110);
                         }
 
-                        self->second_sound_sequencer = (s32)start_transform_sequencer((LibTransform*)(void*)func_004A1120(attack->model, D_3E3128),
+                        second_sound_sequencer = (s32)start_transform_sequencer((LibTransform*)(void*)func_004A1120(attack->model, D_3E3128),
                                                                                       (void*)battle_get_indexed_entry(ability_data, 7), 0);
 
-                        if (self->second_sound_sequencer == 0)
+                        if (second_sound_sequencer == 0)
                         {
                             battle_show_debug_text(new (128, D_3E30D8) BattleDebugText, D_3E3130);
                         }
@@ -186,7 +184,7 @@ void update_star_fall_skill(BattleRogerActor* self)
             }
         }
 
-        self->star_fall_effect.object = attack;
+        star_fall_effect.object = attack;
 
         if (attack == 0)
         {
@@ -195,31 +193,31 @@ void update_star_fall_skill(BattleRogerActor* self)
 
         break;
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* last_sequencer = self->sequencer;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
+            void* last_sequencer = sequencer;
 
             if (last_sequencer != 0)
             {
                 schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 0);
-                self->sequencer = 0;
+                sequencer = 0;
             }
 
-            void* finished_first_sequencer = (void*)self->first_sound_sequencer;
+            void* finished_first_sequencer = (void*)first_sound_sequencer;
 
             if (finished_first_sequencer != 0)
             {
                 schedule_sequencer_release(g_battle->app->sequencers, finished_first_sequencer, 0);
-                self->first_sound_sequencer = 0;
+                first_sound_sequencer = 0;
             }
 
-            void* finished_second_sequencer = (void*)self->second_sound_sequencer;
+            void* finished_second_sequencer = (void*)second_sound_sequencer;
 
             if (finished_second_sequencer != 0)
             {
                 schedule_sequencer_release(g_battle->app->sequencers, finished_second_sequencer, 0);
-                self->second_sound_sequencer = 0;
+                second_sound_sequencer = 0;
             }
         }
 

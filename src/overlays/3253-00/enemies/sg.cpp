@@ -306,7 +306,7 @@ static inline void turn_sg_to_target(BattleSgActor* self)
 
     get_direction_between_nodes(self, (LibTransform*)muzzle, (LibTransform*)target_node, &direction);
     direction.y = 0.0f;
-    battle_actor_turn_to(self, &direction, 0.25f);
+    self->turn_to(&direction, 0.25f);
 }
 
 /**
@@ -408,8 +408,7 @@ void shoot_sg_bullet(Battle350EB0Object9* self, s32 kind)
                     bullet->unk2b9 = 1;
                     clear_vector((LibVector4*)&flash_position);
                     clear_vector((LibVector4*)&flash_rotation);
-                    BattleEffectBody* flash = (BattleEffectBody*)(s32)create_enemy_model_effect(
-                        (BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E5440, (FieldVec4A*)&flash_position, (FieldVec4A*)&flash_rotation,
+                    BattleEffectBody* flash = (BattleEffectBody*)(s32)((BattleEnemyActor*)self)->create_enemy_model_effect((Battle27BD10Object3*)D_3E5440, (FieldVec4A*)&flash_position, (FieldVec4A*)&flash_rotation,
                         self->unk50, (Battle27BD10Object6*)0, (float)D_3E53A0[0]);
 
                     if (flash != 0)
@@ -494,52 +493,51 @@ struct Battle351350Object3
 
 /**
  * @brief Run attack 6: turn to the target and shoot once in each pass of the motion loop, up to nine times.
- * @param self Enemy that acts.
  */
-void update_sg_burst_attack(BattleSgActor* self)
+void BattleSgActor::update_sg_burst_attack()
 {
     s32 marker;
     Battle351350Object3 direction;
 
     if (g_battle->status->phase >= 5)
     {
-        self->action_step = 100;
+        action_step = 100;
     }
 
-    BattleSgActor* action_data = (BattleSgActor*)(Battle351350Object*)self->action_data[0];
+    BattleSgActor* action_data = (BattleSgActor*)(Battle351350Object*)this->action_data[0];
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        loop_motion_section(self, 9, 1, 1, 0);
-        self->action_step++;
+        loop_motion_section(9, 1, 1, 0);
+        action_step++;
         break;
     case 1:
         Battle351350Object* timing = (Battle351350Object*)action_data + 1;
-        float frame = battle_get_part_frame(&self->part_set);
+        float frame = battle_get_part_frame(&part_set);
 
         if (!(frame < (float)(u32)timing->unk02 - 5.0f))
         {
-            turn_sg_to_target(self);
+            turn_sg_to_target(this);
 
             if (!(frame < (float)(u32)timing->unk02))
             {
-                shoot_sg_bullet((Battle350EB0Object9*)self, 1);
-                self->action_step++;
+                shoot_sg_bullet((Battle350EB0Object9*)this, 1);
+                action_step++;
             }
         }
 
         break;
     default:
-        if (!battle_part_is_finished(&self->part_set) && get_motion_marker(&self->part_set, (float*)&marker) && self->is_section_loop_done == 0)
+        if (!battle_part_is_finished(&part_set) && get_motion_marker(&part_set, (float*)&marker) && is_section_loop_done == 0)
         {
-            self->action_step--;
+            action_step--;
         }
 
         break;
     }
 
-    battle_enemy_update_action(self);
+    enemy_update_action();
 }
 
 struct Battle351510Object2
@@ -605,11 +603,11 @@ void BattleSgActor::update_attack()
             break;
         }
 
-        battle_enemy_update_action(this);
+        enemy_update_action();
     }
     else if (action == 6)
     {
-        update_sg_burst_attack(this);
+        update_sg_burst_attack();
     }
 }
 
@@ -797,7 +795,7 @@ static inline BattleEffectBody* create_sg_muzzle_flash(BattleSgActor* self)
     clear_vector((LibVector4*)&position);
     clear_vector((LibVector4*)&rotation);
 
-    return (BattleEffectBody*)create_enemy_model_effect(self, (Battle27BD10Object3*)D_3E5440, (FieldVec4A*)&position,
+    return (BattleEffectBody*)self->create_enemy_model_effect((Battle27BD10Object3*)D_3E5440, (FieldVec4A*)&position,
                                                         (FieldVec4A*)&rotation, (s32)self->model, 0, D_3E53A0[0]);
 }
 
@@ -925,7 +923,7 @@ void BattleSgActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the special attack: make an attack with two hit windows and play a sound when the first one opens. */
@@ -941,7 +939,7 @@ void BattleSgActor::update_special_attack_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E5450, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5450, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 15.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -975,7 +973,7 @@ void BattleSgActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -993,7 +991,7 @@ void BattleSgActor::on_state_change(u8 new_state, u8 previous_state)
         this->attack.object = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Look up the joints and the weapon node, and pick the variant from the character id. */

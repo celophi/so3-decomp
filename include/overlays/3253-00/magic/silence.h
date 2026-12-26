@@ -30,10 +30,4 @@ public:
     u8 unk464[0xC];
 };
 
-/**
- * @brief Start the effect of Silence on every target and apply the spell to it.
- * @param self Spell script.
- */
-void create_silence_effects(BattleMagicScript* self);
-
 #endif

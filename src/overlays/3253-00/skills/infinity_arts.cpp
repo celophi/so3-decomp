@@ -18,26 +18,25 @@
 
 /**
  * @brief Stop Infinity Arts early and fade out its attack.
- * @param self Actor to work on.
  */
-void stop_cliff_infinity_arts(BattleCliffActor* self)
+void BattleCliffActor::stop_cliff_infinity_arts()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        BattleEffect* effect = (BattleEffect*)self->skill_effect.object;
+        BattleEffect* effect = (BattleEffect*)skill_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->skill_effect.is_registered();
+            bool is_loaded = skill_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -45,15 +44,15 @@ void stop_cliff_infinity_arts(BattleCliffActor* self)
                 effect->fade_rate = 0.035714287f;
             }
 
-            self->skill_effect.object = 0;
-            self->skill_effect.pool = -1;
-            self->skill_effect.slot = -1;
-            self->skill_effect.serial = -1;
+            skill_effect.object = 0;
+            skill_effect.pool = -1;
+            skill_effect.slot = -1;
+            skill_effect.serial = -1;
         }
     }
     else
     {
-        self->skill_effect.object = 0;
+        skill_effect.object = 0;
     }
 }
 
@@ -74,28 +73,27 @@ float func_004E7600(void* object0, void* object1);
 
 /**
  * @brief Run Cliff's Infinity Arts: ten hits, turning to the target and moving the attack along between them.
- * @param self Actor to work on.
  */
-void update_cliff_infinity_arts(BattleCliffActor* self)
+void BattleCliffActor::update_cliff_infinity_arts()
 {
-    s32 step = self->action_step;
+    s32 step = action_step;
 
     switch (step)
     {
     case 0:
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        self->action_step++;
+        ability_active = 1;
+        set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step++;
 
-        if (self->sequencer != 0)
+        if (sequencer != 0)
         {
-            schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-            self->sequencer = 0;
+            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+            sequencer = 0;
         }
 
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(&self->ability_data[find_ability_slot(self, self->ability)], 5));
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&ability_data[find_ability_slot(ability)], 5));
 
-        if (self->sequencer == 0)
+        if (sequencer == 0)
         {
             battle_show_debug_text(new (82, D_3E4390) BattleDebugText, D_3E43B0);
         }
@@ -104,14 +102,14 @@ void update_cliff_infinity_arts(BattleCliffActor* self)
 
         if (effect != 0)
         {
-            set_effect_actors(*effect, self->target, self);
-            set_effect_attack(*effect, 2, self->ability);
-            FieldVec4A position = self->position;
+            set_effect_actors(*effect, target, this);
+            set_effect_attack(*effect, 2, ability);
+            FieldVec4A position = this->position;
             effect->position = position;
-            FieldVec4A rotation = self->rotation;
+            FieldVec4A rotation = this->rotation;
             effect->rotation = rotation;
             effect->emitter_count = 10;
-            BattleIndexedData* data = &self->ability_data[find_ability_slot(self, self->ability)];
+            BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
             s32 shape_source = battle_get_indexed_entry(data, 1);
             s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(data, 2) - shape_source);
             bool has_failed = 1;
@@ -153,9 +151,9 @@ void update_cliff_infinity_arts(BattleCliffActor* self)
                     set_attack_window_knockback(get_attack_windows(effect), ninth_window, 30.0f, 0.0f);
                     set_attack_window_knockback(get_attack_windows(effect), last_window, 20.0f, 90.0f);
                     set_attack_window_sound(get_attack_windows(effect), last_window, 0x137);
-                    self->skill_effect.pool = 2;
-                    self->skill_effect.slot = slot;
-                    self->skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
+                    skill_effect.pool = 2;
+                    skill_effect.slot = slot;
+                    skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
                 }
             }
 
@@ -167,7 +165,7 @@ void update_cliff_infinity_arts(BattleCliffActor* self)
             }
         }
 
-        self->skill_effect.object = effect;
+        skill_effect.object = effect;
 
         if (effect == 0)
         {
@@ -185,10 +183,10 @@ void update_cliff_infinity_arts(BattleCliffActor* self)
     {
         const InfinityArtsMove* move = &D_3E1CF0[step >> 1];
 
-        if (!(battle_get_part_frame(&self->part_set) < move->turn_frame))
+        if (!(battle_get_part_frame(&part_set) < move->turn_frame))
         {
-            battle_actor_turn_to_actor(self, self->target, move->turn_angle);
-            self->action_step++;
+            turn_to_actor(target, move->turn_angle);
+            action_step++;
         }
 
         break;
@@ -203,35 +201,35 @@ void update_cliff_infinity_arts(BattleCliffActor* self)
     {
         const InfinityArtsMove* move = &D_3E1CF0[(step - 1) >> 1];
 
-        if (!(battle_get_part_frame(&self->part_set) < move->place_frame))
+        if (!(battle_get_part_frame(&part_set) < move->place_frame))
         {
-            BattleEffect* effect = self->skill_effect.object;
+            BattleEffect* effect = skill_effect.object;
 
             if (effect != 0)
             {
                 FieldVec4A direction;
-                func_004E7600(&self->rotation, &direction);
-                vu0_move_against_xyz(&effect->position, &self->position, &direction, move->distance);
-                const FieldVec4A* rotation = &self->rotation;
+                func_004E7600(&this->rotation, &direction);
+                vu0_move_against_xyz(&effect->position, &this->position, &direction, move->distance);
+                const FieldVec4A* rotation = &this->rotation;
                 effect->rotation = *rotation;
             }
 
-            self->action_step++;
+            action_step++;
         }
 
         break;
     }
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            self->skill_effect.object = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
+            ability_active = 0;
+            skill_effect.object = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (self->sequencer != 0)
+            if (sequencer != 0)
             {
-                schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-                self->sequencer = 0;
+                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+                sequencer = 0;
             }
         }
 

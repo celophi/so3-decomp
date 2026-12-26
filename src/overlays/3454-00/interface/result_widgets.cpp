@@ -116,31 +116,6 @@ void BattleImageNumber::update_widget()
     }
 }
 
-struct Battle22F460Object
-{
-    u8 unk00[0x14];
-    Battle22F460Object4* unk14;
-    float unk18;
-    float unk1c;
-    u8 unk20[0x8];
-    float unk28;
-    Battle22F460Object3* unk2c;
-    Battle22F460Object3* unk30;
-    s32 unk34;
-    u8 unk38[0x3];
-    u8 unk3b;
-    u8 unk3c[0xC];
-    Battle22F460Object3* unk48;
-    u8 unk4c[0x4];
-    Battle22F460Object2* unk50;
-    s32 unk54;
-    float unk58;
-    float unk5c;
-    float unk60;
-    float unk64;
-    s8 unk68;
-};
-
 struct Battle22F460Object4
 {
     u8 unk00[0x40];
@@ -210,44 +185,44 @@ static inline float container_alpha(const Battle22F460Object4* container)
 /** @brief Draw the visible glyph images with the opacity of the container. */
 void BattleAnimatedWidget::draw()
 {
-    Battle22F460Object* self = (Battle22F460Object*)this;
+    BattleAnimatedWidget* self = (BattleAnimatedWidget*)this;
 
-    if (self->unk3b == 0)
+    if (self->packet_ready == 0)
     {
         s32 drawn = 0;
         Battle22F460Object3* start;
-        Battle22F460Object4* owner = self->unk14;
+        Battle22F460Object4* owner = (Battle22F460Object4*)self->container;
         FieldVec4A origin;
-        origin.x = owner->unk40 + self->unk18;
-        origin.y = owner->unk44 + self->unk1c;
-        Battle22F460Object4* parent = self->unk14;
-        s32 depth = parent->unkc4 + self->unk34;
-        float scale = self->unk28 * container_alpha(parent) / 128.0f;
-        start = self->unk48;
+        origin.x = owner->unk40 + self->rect.x;
+        origin.y = owner->unk44 + self->rect.y;
+        Battle22F460Object4* parent = (Battle22F460Object4*)self->container;
+        s32 depth = parent->unkc4 + self->depth_offset;
+        float scale = self->draw_alpha * container_alpha(parent) / 128.0f;
+        start = (Battle22F460Object3*)self->unk40.dma_address;
         Battle22F460Object3* cursor = start;
-        self->unk30 = start;
-        self->unk2c = start;
+        self->packet_tag = (u64*)start;
+        self->packet = (u64*)start;
         cursor++;
-        Battle22F460Object2* glyph = self->unk50;
+        Battle22F460Object2* glyph = (Battle22F460Object2*)self->animations;
 
-        for (s32 i = 0; i < self->unk54; i++, glyph++)
+        for (s32 i = 0; i < self->animation_count; i++, glyph++)
         {
             if (glyph->unk60 != 0)
             {
-                glyph->set_position(self->unk58, self->unk5c, self->unk60);
-                glyph->set_scale(self->unk64);
-                glyph->unk5e = self->unk68;
+                glyph->set_position(self->red, self->green, self->blue);
+                glyph->set_scale(self->scale);
+                glyph->unk5e = self->blend_index;
                 lib_write_animation_quad((LibImageAnimation*)glyph, (u64**)&cursor, (LibVector4*)&origin, depth, scale, 0);
                 drawn++;
             }
         }
 
-        start = self->unk30;
+        start = (Battle22F460Object3*)self->packet_tag;
         start->unk00 = (u64)(((u32)cursor - (u32)start - 0x10) / 16) | 0x70000000;
 
         if (drawn > 0)
         {
-            self->unk3b = 1;
+            self->packet_ready = 1;
         }
     }
 }
@@ -773,6 +748,7 @@ struct Battle230080Object3
 
 /**
  * @brief Set up a colored quad that grows when it appears.
+ * @param self Quad.
  * @param corners Corner positions.
  * @param colors Edge color and fill color.
  * @param starts_hidden Nonzero to keep the quad hidden at first.
@@ -780,37 +756,37 @@ struct Battle230080Object3
  * @param y Vertical position.
  * @return Nonzero on success, 0 without memory.
  */
-s32 BattleResultFrame::init_growing_quad(Battle230080Object2* corners, Battle230080Object3* colors, s32 starts_hidden, float x, float y)
+s32 init_growing_quad(BattleResultFrame* self, Battle230080Object2* corners, Battle230080Object3* colors, s32 starts_hidden, float x, float y)
 {
-    rect.x = x;
-    rect.y = y;
+    self->rect.x = x;
+    self->rect.y = y;
 
-    if (lib_allocate_drawing_storage(&storage, 0xE) == 0)
+    if (lib_allocate_drawing_storage(&self->storage, 0xE) == 0)
     {
         return 0;
     }
 
-    this->corners[0].x = corners->unk00;
-    this->corners[0].y = corners->unk02;
-    this->corners[1].x = corners->unk04;
-    this->corners[1].y = corners->unk06;
-    this->corners[2].x = corners->unk08;
-    this->corners[2].y = corners->unk0a;
-    this->corners[3].x = corners->unk0c;
-    this->corners[3].y = corners->unk0e;
-    edge_color = colors->unk00;
-    color = colors->unk04;
-    *(s32*)&scale_x = colors->unk08;
-    *(s32*)&scale_y = colors->unk0c;
-    scale_y = 1.0f;
-    scale_x = 1.0f;
-    state = 0;
+    self->corners[0].x = corners->unk00;
+    self->corners[0].y = corners->unk02;
+    self->corners[1].x = corners->unk04;
+    self->corners[1].y = corners->unk06;
+    self->corners[2].x = corners->unk08;
+    self->corners[2].y = corners->unk0a;
+    self->corners[3].x = corners->unk0c;
+    self->corners[3].y = corners->unk0e;
+    self->edge_color = colors->unk00;
+    self->color = colors->unk04;
+    *(s32*)&self->scale_x = colors->unk08;
+    *(s32*)&self->scale_y = colors->unk0c;
+    self->scale_y = 1.0f;
+    self->scale_x = 1.0f;
+    self->state = 0;
 
     if (starts_hidden != 0)
     {
-        visible = 0;
+        self->visible = 0;
     }
 
-    active = 1;
+    self->active = 1;
     return 1;
 }

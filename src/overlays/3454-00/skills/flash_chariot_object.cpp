@@ -17,7 +17,6 @@ void BattleFlashChariotEffect::on_model_created()
     effect->unk600 = func_473390(effect->unk50, D_3E0B60);
 }
 
-class Battle2B2050Object;
 class BattleActor;
 
 struct BattlePartSet;
@@ -47,7 +46,7 @@ void BattleFlashChariotEffect::hit_actor_with_flash_chariot(void* origin, Battle
 {
     BattleActor* attacker;
     bool has_override;
-    Battle2B2050Object* node;
+    LibTransform* node;
     FieldVec4A position = point->unk00;
     u8 window = window_index;
     attacker = (BattleActor*)this->attacker;
@@ -84,14 +83,14 @@ void BattleFlashChariotEffect::hit_actor_with_flash_chariot(void* origin, Battle
 
         if (node != 0)
         {
-            if (node->unk61 == 0)
+            if (node->matrix_ready == 0)
             {
-                node->func_slot60();
+                node->update_transform_matrix();
             }
 
-            position.x = node->unk9c;
-            position.y = node->unkac;
-            position.z = node->unkbc;
+            position.x = node->transform.m[0][3];
+            position.y = node->transform.m[1][3];
+            position.z = node->transform.m[2][3];
             position.w = 1.0f;
         }
         else
@@ -109,7 +108,7 @@ void BattleFlashChariotEffect::hit_actor_with_flash_chariot(void* origin, Battle
         break;
     }
 
-    attacker->battle_apply_attack_hit((BattleActor*)hit_actor, &position, attack_kind, attack_index, (const FieldVec4A*)origin, (s32)(power_rate * power), 0, 0);
+    battle_apply_attack_hit(attacker, hit_actor, &position, attack_kind, attack_index, origin, (s32)(power_rate * power), 0, 0);
     is_finished = 1;
     has_hit = 1;
 
@@ -122,13 +121,6 @@ void BattleFlashChariotEffect::hit_actor_with_flash_chariot(void* origin, Battle
     }
 }
 #pragma pop
-
-struct Battle2DC9C0Object2
-{
-    u8 unk00[0x60];
-    u8 unk60[48];
-    FieldVec4A unk90;
-};
 
 /**
  * @brief Update the attack. After the fast punches it starts the next sequence and turns to the target for the last ones.
@@ -166,7 +158,7 @@ void BattleFlashChariotEffect::update()
         case 1:
             if (!(battle_get_part_frame((BattlePartSet*)self->part_set.parts) < 200.0f))
             {
-                ((BattleActor*)self->attacker)->battle_actor_turn_to_actor((BattleActor*)self->target, 0.16666667f);
+                ((BattleActor*)self->attacker)->turn_to_actor((BattleActor*)self->target, 0.16666667f);
                 self->third_step++;
                 return;
             }
@@ -175,11 +167,11 @@ void BattleFlashChariotEffect::update()
         case 2:
             if (!(battle_get_part_frame((BattlePartSet*)self->part_set.parts) < 210.0f))
             {
-                rotation = ((Battle2DC9C0Object2*)self->attacker)->unk90;
+                rotation = ((BattleActor*)self->attacker)->rotation;
                 self->rotation = rotation;
                 func_004CCBE0(&rotation, &direction);
                 self->direction = direction;
-                vu0_move_against_xyz((u8*)&self->position, ((Battle2DC9C0Object2*)self->attacker)->unk60, &direction, 279.579f);
+                vu0_move_against_xyz((u8*)&self->position, &((BattleActor*)self->attacker)->position, &direction, 279.579f);
                 self->third_step++;
             }
 

@@ -58,13 +58,13 @@ void BattleAlbelActor::update_ability()
         switch (ability)
         {
         case 0x4A:
-            update_albel_kuhazan((Battle2E6C20Object5*)this);
+            update_albel_kuhazan((BattleAlbelActor*)this);
             return;
         case 0x4B:
             update_albel_shockwave_swirl();
             return;
         case 0x4C:
-            update_albel_kikousyou((Battle2E38C0Object5*)this);
+            update_albel_kikousyou((BattleAlbelActor*)this);
             return;
         case 0x4D:
             update_albel_souhazan(this);
@@ -85,7 +85,7 @@ void BattleAlbelActor::update_ability()
             update_albel_mugen_souhazan((Battle2E78D0Object5*)this);
             return;
         case 0x53:
-            update_albel_mugen_kuhazan((Battle2E71A0Object4*)this);
+            update_albel_mugen_kuhazan((BattleAlbelActor*)this);
             break;
         }
     }
@@ -119,16 +119,16 @@ void BattleAlbelActor::update_albel_dash_attack()
                 position = this->position;
                 float height = this->height;
                 position.y -= 0.5f * height;
-                Battle2B2050Object* target_node = (Battle2B2050Object*)target->body_joint;
+                LibTransform* target_node = (LibTransform*)target->body_joint;
 
-                if (target_node->unk61 == 0)
+                if (target_node->matrix_ready == 0)
                 {
-                    target_node->func_slot60();
+                    target_node->update_transform_matrix();
                 }
 
-                target_position.x = target_node->unk9c;
-                target_position.y = target_node->unkac;
-                target_position.z = target_node->unkbc;
+                target_position.x = target_node->transform.m[0][3];
+                target_position.y = target_node->transform.m[1][3];
+                target_position.z = target_node->transform.m[2][3];
                 target_position.w = 1.0f;
                 vu0_difference_xyz_vf1(&velocity, &position, &target_position);
                 func_004CF5E0(&velocity);
@@ -136,7 +136,7 @@ void BattleAlbelActor::update_albel_dash_attack()
                 velocity.y *= 50.0f;
                 velocity.z *= 50.0f;
                 velocity.w = 1.0f;
-                knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&velocity, 0, 1);
+                knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
                 dash_velocity = velocity;
                 direction = velocity;
                 func_004CF5E0(&direction);
@@ -178,7 +178,7 @@ void BattleAlbelActor::update_albel_dash_attack()
                 return;
             }
 
-            knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&dash_velocity, 0, 1);
+            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&dash_velocity, 0, 1);
             break;
         case 2:
             if (is_on_ground != 0 || is_blocked != 0 || touches_ground != 0)
@@ -243,7 +243,7 @@ u8 BattleAlbelActor::update_albel_zigzag_attack()
             resume_motion(&part_set);
 
             if (has_hit_target == 0 && !(left_distance <= 170.0f) && action_counter2 <= 7 &&
-                battle_get_angle_to((Battle3AD460Object*)this, (Battle3AD460Object2*)target) <= 1.5707964f)
+                battle_get_angle_to((BattleEffectBody*)this, (BattleActor*)target) <= 1.5707964f)
             {
                 ends_left = 0;
                 battle_set_part_frame(&part_set, 72.0f);
@@ -260,7 +260,7 @@ u8 BattleAlbelActor::update_albel_zigzag_attack()
                 func_004CF5E0(&left_direction);
                 clear_vector((LibVector4*)&left_angles);
                 func_004CEE30(&left_angles, &left_direction, 0.0f);
-                battle_actor_turn_to(&left_direction, 0.1f);
+                turn_to(&left_direction, 0.1f);
             }
 
             if (ends_left)
@@ -285,7 +285,7 @@ u8 BattleAlbelActor::update_albel_zigzag_attack()
             resume_motion(&part_set);
 
             if (has_hit_target == 0 && !(right_distance <= 200.0f) && action_counter2 <= 7 &&
-                battle_get_angle_to((Battle3AD460Object*)this, (Battle3AD460Object2*)target) <= 1.4835298f)
+                battle_get_angle_to((BattleEffectBody*)this, (BattleActor*)target) <= 1.4835298f)
             {
                 ends_right = 0;
                 battle_set_part_frame(&part_set, 46.0f);
@@ -302,7 +302,7 @@ u8 BattleAlbelActor::update_albel_zigzag_attack()
                 func_004CF5E0(&right_direction);
                 clear_vector((LibVector4*)&right_angles);
                 func_004CEE30(&right_angles, &right_direction, 0.0f);
-                battle_actor_turn_to(&right_direction, 0.1f);
+                turn_to(&right_direction, 0.1f);
             }
 
             if (ends_right)
@@ -363,7 +363,7 @@ u8 BattleAlbelActor::update_albel_sidestep_attack()
 
         u8 target_state = target->state;
 
-        if ((target_state == 5 || target_state == 0xC) && battle_get_angle_to((Battle3AD460Object*)target, (Battle3AD460Object2*)this) <= 0.43633232f)
+        if ((target_state == 5 || target_state == 0xC) && battle_get_angle_to((BattleEffectBody*)target, (BattleActor*)this) <= 0.43633232f)
         {
             if (choose_open_side(this, &velocity, 0.7330383f) == 0)
             {
@@ -411,7 +411,7 @@ u8 BattleAlbelActor::update_albel_sidestep_attack()
             }
 
             play_attack_voice(0);
-            battle_actor_turn_to_actor(target, 0.1f);
+            turn_to_actor(target, 0.1f);
             action_step = 0;
             action_counter2 = 0;
             action_counter3 = 0;
@@ -517,7 +517,7 @@ u8 BattleAlbelActor::update_albel_two_step_attack()
                 velocity.x *= 10.0f;
                 velocity.y = -5.0f;
                 velocity.z *= 10.0f;
-                knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&velocity, 0, 1);
+                knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
                 return 1;
             }
 
@@ -596,7 +596,7 @@ u8 update_albel_repeated_attack(Battle2E4ED0Object* self)
             if (self->unk571 != 0 && ((BattlePlayerActor*)((void*)self))->pay_skill_step_fury((s32)0, (s32)1, (s32)0) != 0)
             {
                 self->unk571 = 0;
-                ((BattleActor*)((void*)self))->battle_actor_turn_to_actor(self->unkb88, (float)0.1f);
+                ((BattleActor*)((void*)self))->turn_to_actor(self->unkb88, (float)0.1f);
 
                 if (self->unk570 == 1)
                 {
@@ -673,7 +673,7 @@ void BattleAlbelActor::update_attack()
                 velocity.y = -22.0f;
                 velocity.z *= 16.0f;
                 velocity.w = 1.0f;
-                knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&velocity, 0, 1);
+                knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
             }
 
             break;

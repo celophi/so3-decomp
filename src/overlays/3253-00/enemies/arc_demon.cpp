@@ -74,11 +74,10 @@ float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 v
 
 /**
  * @brief Hit every character within a radius of a point, each one again only after 30 ticks.
- * @param self Enemy that acts.
  * @param position Middle of the area.
  * @param radius Radius of the area.
  */
-void hit_actors_near_arc_demon(BattleArcDemonActor* self, Battle367A10Object5* position, float radius)
+void BattleArcDemonActor::hit_actors_near_arc_demon(Battle367A10Object5* position, float radius)
 {
     FieldVec4A center;
     FieldVec4A contact;
@@ -91,10 +90,10 @@ void hit_actors_near_arc_demon(BattleArcDemonActor* self, Battle367A10Object5* p
     {
         Battle367A10Object2* actor = characters->unk78[i];
 
-        if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0 && !battle_actor_is_down((BattleActor*)actor) &&
+        if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0 && !((BattleActor*)actor)->is_down() &&
             !is_out_of_battle((const BattleObjectB84*)actor))
         {
-            float time_left = self->hit_timers[i];
+            float time_left = hit_timers[i];
 
             if (time_left <= 0.0f)
             {
@@ -104,13 +103,13 @@ void hit_actors_near_arc_demon(BattleArcDemonActor* self, Battle367A10Object5* p
                     float height = ((BattleActor*)actor)->height;
                     actor_center.y -= 0.5f * height;
                     find_contact_point(&contact, &center, &actor_center, actor->unk520);
-                    battle_apply_attack_hit(self, actor, &contact, 1, self->action, 0, 0x100, 0, 0);
-                    self->hit_timers[i] = 30.0f;
+                    battle_apply_attack_hit(this, actor, &contact, 1, action, 0, 0x100, 0, 0);
+                    hit_timers[i] = 30.0f;
                 }
             }
             else
             {
-                self->hit_timers[i] = time_left - g_frame_ticks;
+                hit_timers[i] = time_left - g_frame_ticks;
             }
         }
 
@@ -134,14 +133,13 @@ struct Battle367BF0Object
 
 /**
  * @brief Replace the hit windows of the attack by those of a table that lie in a part of the motion.
- * @param self Enemy that acts.
  * @param attack Attack to change.
  * @param first_frame Frame the windows must reach, or 0.
  * @param last_frame Last frame a window may start at, or 0.
  */
-void set_arc_demon_attack_windows(BattleArcDemonActor* self, BattleGeneralAttack* attack, s32 first_frame, s32 last_frame)
+void BattleArcDemonActor::set_arc_demon_attack_windows(BattleGeneralAttack* attack, s32 first_frame, s32 last_frame)
 {
-    if (is_other_object(self->attack.get(), 0) != 0)
+    if (is_other_object(this->attack.get(), 0) != 0)
     {
         Battle367BF0Object* window = ((Battle367BF0Object*)D_3E4D30);
         s32 window_count = 0;
@@ -200,7 +198,7 @@ s32 choose_random_character(s32 unused)
     {
         void* actor = characters->actors[0];
 
-        if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0 && !battle_actor_is_down((BattleActor*)actor) &&
+        if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0 && !((BattleActor*)actor)->is_down() &&
             !is_out_of_battle((const BattleObjectB84*)actor))
         {
             next_candidate->unk00 = (s32)actor;
@@ -260,10 +258,10 @@ static inline u8 move_arc_demon_beside_actor(BattleArcDemonActor* self, Battle36
     movement.z = offset.z - start->z;
     movement.w = offset.w;
 
-    if (test_movement(self, &movement, 1, 1) == 0)
+    if (self->test_movement(&movement, 1, 1) == 0)
     {
         self->position = offset;
-        battle_actor_turn_to_actor(self, (BattleActor*)actor, 0.0f);
+        self->turn_to_actor((BattleActor*)actor, 0.0f);
         return 1;
     }
 
@@ -277,9 +275,9 @@ static inline u8 move_arc_demon_beside_actor(BattleArcDemonActor* self, Battle36
  */
 void add_arc_demon_wave(s32 unused, void* waves)
 {
-    s32 index = find_free_wave((BattleMultiWaveModel*)waves);
-    reset_wave((BattleMultiWaveModel*)waves, index);
-    BattleWaveRing* rings = reset_wave_ring((BattleMultiWaveModel*)waves, index);
+    s32 index = ((BattleMultiWaveModel*)waves)->find_free_wave();
+    ((BattleMultiWaveModel*)waves)->reset_wave(index);
+    BattleWaveRing* rings = ((BattleMultiWaveModel*)waves)->reset_wave_ring(index);
     FieldVec4A start_size;
     clear_vector((LibVector4*)&start_size);
     FieldVec4A end_size;
@@ -306,148 +304,8 @@ void add_arc_demon_wave(s32 unused, void* waves)
     rings[1].color = 0x10000000;
     rings[1].velocity = start_size;
     rings[1].acceleration = end_size;
-    start_wave((BattleMultiWaveModel*)waves, index);
+    ((BattleMultiWaveModel*)waves)->start_wave(index);
 }
-
-class Battle368000Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual void func_slotC8();
-
-    virtual void func_slotCC();
-
-    virtual void func_slotD0();
-
-    virtual void func_slotD4();
-
-    virtual void func_slotD8();
-
-    virtual void func_slotDC();
-
-    virtual void func_slotE0();
-
-    virtual void func_slotE4();
-
-    virtual void func_slotE8();
-
-    virtual void func_slotEC();
-
-    virtual void func_slotF0();
-
-    virtual void func_slotF4();
-
-    virtual void func_slotF8();
-
-    virtual void func_slotFC();
-
-    virtual s32 func_slot108();
-
-    u8 unk04[0x81C];
-    s32 unk820;
-    s32 unk824;
-    s32 unk828;
-    s32 unk82c;
-    u8 unk830[0x220];
-    s8 unka54;
-    u8 unka55[0x2];
-    s8 unka57;
-};
 
 /**
  * @brief Create the wave effect that holds up to eight waves around the demon.
@@ -457,42 +315,42 @@ public:
 void* create_arc_demon_waves(void* enemy)
 {
     BattleArcDemonActor* self = (BattleArcDemonActor*)enemy;
-    Battle368000Object* waves = (Battle368000Object*)operator new(0xA60, 893, (const char*)D_3E7F70);
+    BattleMultiWaveModel* waves = (BattleMultiWaveModel*)operator new(0xA60, 893, (const char*)D_3E7F70);
 
     if (waves != 0)
     {
-        waves = (Battle368000Object*)func_0039B6A0((BattleEffectBody*)waves);
+        waves = (BattleMultiWaveModel*)func_0039B6A0((BattleEffectBody*)waves);
     }
 
     if (waves != 0)
     {
-        waves->unka54 = 0x10;
+        waves->segment_count = 0x10;
         bool is_added = 0;
 
-        if (allocate_waves((BattleMultiWaveModel*)waves, 8) != 0)
+        if (((BattleMultiWaveModel*)waves)->allocate_waves(8) != 0)
         {
             FieldVec4A position = self->position;
-            waves->func_slot20(&position);
-            waves->unk828 = 0;
-            waves->unk82c = 0;
-            waves->unka57 = 1;
+            waves->set_translation_vector((const LibVector4*)&position);
+            waves->end_mode = 0;
+            waves->end_limit = 0.0f;
+            waves->follows_ground = 1;
 
-            if (waves->func_slot108() != 0)
+            if (waves->owner_slot08() != 0)
             {
                 s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, waves, 0, 2);
 
                 if (slot >= 0)
                 {
                     is_added = 1;
-                    waves->unk820 = 2;
-                    waves->unk824 = slot;
+                    waves->pool = 2;
+                    waves->slot = slot;
                 }
             }
         }
 
         if (!is_added)
         {
-            waves->func_slot10();
+            waves->destroy();
             waves = 0;
             FlushCache(0);
         }
@@ -668,7 +526,6 @@ struct Battle368280Object6
 
 /**
  * @brief Create an effect for the demon and place it.
- * @param self Enemy that acts.
  * @param records Records of the effect.
  * @param position Position, or null.
  * @param rotation Rotation, or null.
@@ -677,7 +534,7 @@ struct Battle368280Object6
  * @param duration Time it lasts, or 0 to keep it until it is released.
  * @return Effect, or null if it could not be created.
  */
-void* create_arc_demon_effect(BattleArcDemonActor* self, Battle368280Object3* records, FieldVec4A* position, Battle368280Object5* rotation, s32 parent,
+void* BattleArcDemonActor::create_arc_demon_effect(Battle368280Object3* records, FieldVec4A* position, Battle368280Object5* rotation, s32 parent,
                               Battle368280Object6* handle, float duration)
 {
     s32 serial;
@@ -704,8 +561,8 @@ void* create_arc_demon_effect(BattleArcDemonActor* self, Battle368280Object3* re
     if (effect != 0)
     {
         has_failed = 1;
-        effect->target = (void*)((s32)self->target);
-        effect->attacker = self;
+        effect->target = (void*)((s32)target);
+        effect->attacker = this;
         ((Battle368280Object2*)&effect->pool)->func_slot2C();
         effect->emitter_count = records->unk08;
 
@@ -752,7 +609,7 @@ void* create_arc_demon_effect(BattleArcDemonActor* self, Battle368280Object3* re
         }
 
         animation_index = records->unk04;
-        records_table = &self->effect_records;
+        records_table = &effect_records;
         animation_data = animation_index >= 0 ? battle_get_indexed_entry((BattleIndexedData*)records_table, animation_index) : 0;
 
         if (effect->load((void*)(battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk00)), animation_data, 0, 0) & 0xFF)
@@ -823,7 +680,7 @@ void BattleArcDemonActor::update_skill_3()
         switch (action_step)
         {
         case 0:
-            battle_enemy_play_voice(this, 0x11FE);
+            enemy_play_voice(0x11FE);
             action_counter2 = func_0010D570(3) + 3;
             action_step++;
         case 1:
@@ -832,7 +689,7 @@ void BattleArcDemonActor::update_skill_3()
             float height = this->height;
             center.y -= 0.5f * height;
             Battle368500Object2* effect =
-                (Battle368500Object2*)create_arc_demon_effect(this, (Battle368280Object3*)D_3E4D20, &center, 0, (s32)model, 0, 0.0f);
+                (Battle368500Object2*)create_arc_demon_effect((Battle368280Object3*)D_3E4D20, &center, 0, (s32)model, 0, 0.0f);
 
             if (effect != 0)
             {
@@ -850,7 +707,7 @@ void BattleArcDemonActor::update_skill_3()
             break;
         case 2:
             void* own_rotation = &this->rotation;
-            this->attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E4CE0, 4, (Battle27BF90Object7*)(s32)&position,
+            this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4CE0, 4, (Battle27BF90Object7*)(s32)&position,
                                                                                    (Battle27BF90Object8*)(s32)own_rotation, (s32)model,
                                                                                    (Battle27BF90Object9*)&this->attack.slot, 20.0f);
             action_step++;
@@ -935,7 +792,7 @@ void BattleArcDemonActor::update_skill_3()
     }
 
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle368980Object4
@@ -966,7 +823,7 @@ void BattleArcDemonActor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        skill_sequencer = (s32)start_actor_sequencer(this, (void*)battle_get_indexed_entry(&effect_records, (s32)0x24));
+        skill_sequencer = (s32)start_actor_sequencer((void*)battle_get_indexed_entry(&effect_records, (s32)0x24));
         action_step++;
         break;
     case 1:
@@ -1006,8 +863,7 @@ void BattleArcDemonActor::update_skill_2()
                 attack_rotation = rotation;
             }
 
-            this->attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(
-                this, (Battle27BF90Object6*)D_3E4D10, (s32)4, (Battle27BF90Object7*)&attack_position, (Battle27BF90Object8*)&attack_rotation, (s32)model,
+            this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4D10, (s32)4, (Battle27BF90Object7*)&attack_position, (Battle27BF90Object8*)&attack_rotation, (s32)model,
                 (Battle27BF90Object9*)&this->attack.slot, (float)20.0f);
 
             if (is_equal((s32)this->attack.get(), 0))
@@ -1020,7 +876,7 @@ void BattleArcDemonActor::update_skill_2()
 
             if (is_other_object(attack, 0) != 0)
             {
-                start_effect_sequencer(attack, (void*)battle_get_indexed_entry(&effect_records, (s32)0x25), (s32)0);
+                attack->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, (s32)0x25), (s32)0);
                 BattleGeneralAttack* attack2 = this->attack.object;
                 BattleSequencer* sequencer = attack2->sequencer;
 
@@ -1035,10 +891,10 @@ void BattleArcDemonActor::update_skill_2()
                     }
                 }
 
-                set_arc_demon_attack_windows(this, this->attack.get(), (s32)0, (s32)120);
+                set_arc_demon_attack_windows(this->attack.get(), (s32)0, (s32)120);
             }
 
-            loop_motion_section(this, (s32)1, (s32)1, (s32)1, (s32)0);
+            loop_motion_section((s32)1, (s32)1, (s32)1, (s32)0);
             loops_endlessly = 1;
             this->waves = (Battle368980Object4*)create_arc_demon_waves(this);
             action_timer = 10.0f;
@@ -1060,7 +916,7 @@ void BattleArcDemonActor::update_skill_2()
             action_timer += g_frame_ticks;
         }
 
-        hit_actors_near_arc_demon(this, (Battle367A10Object5*)&position, 150.0f);
+        hit_actors_near_arc_demon((Battle367A10Object5*)&position, 150.0f);
 
         if (invincibility_timer < 5.0f)
         {
@@ -1084,7 +940,7 @@ void BattleArcDemonActor::update_skill_2()
 
         if (action_counter2 == 0 && !(time < 120.0f))
         {
-            set_arc_demon_attack_windows(this, this->attack.get(), (s32)120, (s32)0);
+            set_arc_demon_attack_windows(this->attack.get(), (s32)120, (s32)0);
             action_counter2 = 1;
         }
 
@@ -1111,7 +967,7 @@ void BattleArcDemonActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run skill 1: make an attack with a second hit window and a sequence of its own. */
@@ -1127,7 +983,7 @@ void BattleArcDemonActor::update_skill_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E4D00, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4D00, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
         void* attack = (void*)(s32)this->attack.get();
@@ -1141,7 +997,7 @@ void BattleArcDemonActor::update_skill_1()
             float end_time = (float)(u32)end_frame;
             add_attack_window((Battle3C8390Object2*)attack, 8, start_time, end_time);
             void* attack2 = (void*)(s32)this->attack.object;
-            start_effect_sequencer((BattleGeneralAttack*)attack2, (void*)battle_get_indexed_entry(&effect_records, 0x23), 0);
+            ((BattleGeneralAttack*)attack2)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x23), 0);
         }
 
         action_step++;
@@ -1155,7 +1011,7 @@ void BattleArcDemonActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 class Battle3690E0Object4
@@ -1404,7 +1260,7 @@ void BattleArcDemonActor::update_special_attack_1()
         FieldVec4A center = self->unk60;
         float height = self->unk698;
         center.y -= 0.5f * height;
-        Battle368500Object2* effect = (Battle368500Object2*)create_arc_demon_effect((BattleArcDemonActor*)self, (Battle368280Object3*)D_3E4D20,
+        Battle368500Object2* effect = (Battle368500Object2*)((BattleArcDemonActor*)self)->create_arc_demon_effect((Battle368280Object3*)D_3E4D20,
                                                                                     (FieldVec4A*)&center, 0, self->unk50, 0, 0.0f);
 
         if (effect != 0)
@@ -1412,7 +1268,7 @@ void BattleArcDemonActor::update_special_attack_1()
             resident_sound_play_at(g_sound, 0x1F9, effect->unk58, 0, 0, 0x7F, -0x7D0);
         }
 
-        store_model_direction((BattleActor*)self);
+        ((BattleActor*)self)->store_model_direction();
         float vanish_time = (float)(u32)self->unkbf8[self->unk561]->unk2a;
 
         start_fade(self, 0.0f, vanish_time);
@@ -1452,7 +1308,7 @@ void BattleArcDemonActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 /** @brief Run a normal attack. Attack 0 follows a node, attack 6 has a sequence of its own. */
@@ -1477,7 +1333,7 @@ void BattleArcDemonActor::update_attack()
         switch (action_step)
         {
         case 0:
-            this->attack.object = ((BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E4CE0, 4, (Battle27BF90Object7*)&position,
+            this->attack.object = ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4CE0, 4, (Battle27BF90Object7*)&position,
                                                                                     (Battle27BF90Object8*)&rotation, (s32)model,
                                                                                     (Battle27BF90Object9*)&this->attack.slot, 20.0f));
 
@@ -1517,7 +1373,7 @@ void BattleArcDemonActor::update_attack()
         switch (action_step)
         {
         case 0:
-            this->attack.object = ((BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E4CF0, 4, (Battle27BF90Object7*)&position,
+            this->attack.object = ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4CF0, 4, (Battle27BF90Object7*)&position,
                                                                                     (Battle27BF90Object8*)&rotation, (s32)model,
                                                                                     (Battle27BF90Object9*)&this->attack.slot, 20.0f));
 
@@ -1525,7 +1381,7 @@ void BattleArcDemonActor::update_attack()
 
             if (is_other_object(attack, 0) != 0)
             {
-                start_effect_sequencer(attack, (void*)battle_get_indexed_entry(&effect_records, 0x22), 0);
+                attack->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x22), 0);
             }
 
             action_step++;
@@ -1540,7 +1396,7 @@ void BattleArcDemonActor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -1602,10 +1458,8 @@ void BattleArcDemonActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
-
-void set_model_render_mode(BattleModelObject* self, u8 value);
 
 /** @brief Update the demon and move its opacity to the goal. */
 void BattleArcDemonActor::update()
@@ -1644,7 +1498,7 @@ void BattleArcDemonActor::update()
                 FieldVec4A color = this->scale;
                 color.w = opacity;
                 battle_effect_body_set_color((Battle270810Object6*)this, &color);
-                set_model_render_mode((BattleModelObject*)this, opacity >= 1.0f ? 0 : 2);
+                set_model_render_mode(opacity >= 1.0f ? 0 : 2);
             }
         }
 

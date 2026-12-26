@@ -166,7 +166,7 @@ void BattleMachine05Actor::update_skill_3()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 class Battle331CD0Object3
@@ -324,7 +324,7 @@ void BattleMachine05Actor::update_skill_2()
                     shot_position *= blend;
                     current_position *= 1.0f - blend;
                     shot_position.add(current_position);
-                    shoot_enemy_projectile(this, 0x1C, (Battle27B1F0Object3*)D_3E60A0, &shot_position, (FieldVec4A*)&shot_rotation, 0x12, 0);
+                    shoot_enemy_projectile(0x1C, (Battle27B1F0Object3*)D_3E60A0, &shot_position, (FieldVec4A*)&shot_rotation, 0x12, 0);
                     last_shot_frame += 0.25f;
                 }
                 else
@@ -384,7 +384,7 @@ void BattleMachine05Actor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 class Battle332200Object3
@@ -466,7 +466,7 @@ void BattleMachine05Actor::update_skill_1()
     {
     case 0:
         action_step = step + 1;
-        this->attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E6080, 4, (Battle27BF90Object7*)&this->position,
+        this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6080, 4, (Battle27BF90Object7*)&this->position,
                                                                                (Battle27BF90Object8*)&this->rotation, (s32)model,
                                                                                (Battle27BF90Object9*)&this->attack.slot, 10.0f);
 
@@ -519,7 +519,7 @@ void BattleMachine05Actor::update_skill_1()
 
             position = func_004DA6F0(body_joint);
             func_004E64E0(&rotation, body_joint->unk90);
-            create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E6090, (FieldVec4A*)&position, (FieldVec4A*)&rotation, (s32)model, 0,
+            create_enemy_model_effect((Battle27BD10Object3*)D_3E6090, (FieldVec4A*)&position, (FieldVec4A*)&rotation, (s32)model, 0,
                                       0.0f);
             resident_sound_play_at(g_sound, 0x1D7, (LibTransform*)body_joint, 0, 0, 100, 0x3E8);
         }
@@ -552,7 +552,7 @@ void BattleMachine05Actor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 class Battle3325D0Object10
@@ -644,9 +644,9 @@ void BattleMachine05Actor::update_special_attack_1()
             this->move_time = 0.0f;
             BattleState* battle = g_battle;
             position = this->position;
-            battle_sample_ground_height((BattleStage*)(Battle3325D0Object10*)battle->app->stage_holder->stage, &position, (Battle265660Object3*)&position.y);
+            ((BattleStage*)((Battle3325D0Object10*)battle->app->stage_holder->stage))->sample_ground_height(&position, (Battle265660Object3*)&position.y);
             attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E6070, 4, (Battle27BF90Object7*)&position,
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6070, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)get_rotation(), (s32)model, (Battle27BF90Object9*)&attack.slot, 10.0f);
 
             void* created = attack.get();
@@ -656,7 +656,7 @@ void BattleMachine05Actor::update_special_attack_1()
                 BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 40);
                 add_attack_window((Battle3C8390Object2*)created, 8, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame);
                 void* effect = attack.object;
-                start_effect_sequencer((BattleGeneralAttack*)effect, (void*)battle_get_indexed_entry(&effect_records, 0x1F), 0);
+                ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1F), 0);
             }
         }
 
@@ -695,7 +695,7 @@ void BattleMachine05Actor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle332A10Object8
@@ -882,7 +882,7 @@ void BattleMachine05Actor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -901,7 +901,7 @@ void BattleMachine05Actor::on_state_change(u8 new_state, u8 previous_state)
         attack.object = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 float func_004E8EE0(void* object0, const void* object1);

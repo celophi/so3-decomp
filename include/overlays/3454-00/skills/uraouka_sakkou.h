@@ -6,7 +6,7 @@
 #include "overlays/3454-00/battle_attack.h"
 
 struct Battle2D0C20Object;
-class Battle2D0EB0Object7;
+class BattleNelActor;
 class BattleGeneralAttack;
 class BattleNelActor;
 
@@ -18,7 +18,9 @@ public:
 
     virtual void update();
 
-    u8 unk600[0x10];
+    u8 unk600[0x4];
+    void* unk604;
+    u8 unk608[0x8];
 };
 
 /**
@@ -34,6 +36,6 @@ void start_uraouka_sakkou_strikes(Battle2D0C20Object* self);
  *
  * @param self Nel.
  */
-void update_uraouka_sakkou_skill(Battle2D0EB0Object7* self);
+void update_uraouka_sakkou_skill(BattleNelActor* self);
 
 #endif

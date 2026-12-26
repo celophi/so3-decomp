@@ -7,10 +7,4 @@
 
 class BattleNelActor;
 
-/**
- * @brief Update Touga: at frame 36 throw three ice daggers in a fan. They share one particle object.
- * @param self Nel.
- */
-void update_touga_skill(BattleNelActor* self);
-
 #endif

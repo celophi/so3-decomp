@@ -6,7 +6,7 @@
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_player_actor.h"
 
-class Battle2BABD0Object7;
+class BattlePeppitaActor;
 class Battle2BADB0Object7;
 struct Battle2BCB50Object;
 class BattleActor;
@@ -55,7 +55,7 @@ public:
  *
  * TODO: My guess is that the value lowered by 800 is the size used to test whether the shape is visible.
  */
-void reset_beyond_lure(Battle2BABD0Object7* self);
+void reset_beyond_lure(BattlePeppitaActor* self);
 
 /**
  * @brief Stop the ability: put the cord back to its normal length and end the hit effect.

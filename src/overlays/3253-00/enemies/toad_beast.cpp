@@ -80,7 +80,7 @@ void BattleToadBeastActor::update_skill_2()
 
             if (this->breath != 0)
             {
-                start_breath_sequencer(this->breath, (void*)battle_get_indexed_entry(records, 0x15));
+                this->breath->start_breath_sequencer((void*)battle_get_indexed_entry(records, 0x15));
             }
 
             if (this->breath == 0)
@@ -111,7 +111,7 @@ void BattleToadBeastActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run skill 1: play its sound at the start frame. */
@@ -136,7 +136,7 @@ void BattleToadBeastActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -157,7 +157,7 @@ void BattleToadBeastActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

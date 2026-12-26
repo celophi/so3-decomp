@@ -13,9 +13,9 @@ class BattleActor;
 class Battle3ACD10Object2;
 struct Battle3AD010Object4;
 struct Battle3AD110Object2;
-struct Battle3AD460Object;
-struct Battle3AD460Object2;
-struct Battle3AE190Object;
+class BattleEffectBody;
+class BattleActor;
+class FieldVec4A;
 class BattleActor;
 class BattleEnemyActor;
 class BattleSequencer;
@@ -74,7 +74,7 @@ void turn_yaw_toward(void* start, void* goal, FieldVec4A* direction, float max_a
  * @param yaw_step Largest sideways turn.
  * @param pitch_step Largest turn up or down.
  */
-void turn_direction_by_yaw_pitch(void* self, void* goal, Battle3AE190Object* direction, float yaw_step, float pitch_step);
+void turn_direction_by_yaw_pitch(void* self, void* goal, FieldVec4A* direction, float yaw_step, float pitch_step);
 
 /**
  * @brief Start a sequence at a transform.
@@ -140,7 +140,7 @@ float cast_battle_ray(void* self, void* direction, void* hit_point, s32 hits_act
  * @param other Object to look at.
  * @return Angle in radians.
  */
-float battle_get_angle_to(Battle3AD460Object* self, Battle3AD460Object2* other);
+float battle_get_angle_to(BattleEffectBody* self, BattleActor* other);
 
 /**
  * @brief Find the point that is closest to a position.

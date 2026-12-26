@@ -20,32 +20,30 @@
 
 /**
  * @brief Let the whirlwind end.
- * @param self Whirlwind effect.
  */
-void fade_out_fujin(BattleFujinEffect* self)
+void BattleFujinEffect::fade_out_fujin()
 {
-    if (self->fade_timer == 0.0f)
+    if (fade_timer == 0.0f)
     {
-        self->state = 2;
-        self->advances_motion = 0;
+        state = 2;
+        advances_motion = 0;
     }
 
-    self->fade_timer += g_frame_ticks;
+    fade_timer += g_frame_ticks;
 }
 
 /**
  * @brief Hit an actor with the whirlwind. The hit has no origin.
- * @param self Whirlwind effect.
  * @param origin Unused.
  * @param contact_point Point of contact.
  * @param actor Actor that was hit.
  */
-void hit_actor_with_fujin(BattleEffect* self, s32 origin, void* contact_point, void* actor)
+void BattleEffect::hit_actor_with_fujin(s32 origin, void* contact_point, void* actor)
 {
-    check_attacker(self->attacker, 243, D_3E3520);
-    check_attack_number(self->attack_kind, 244, D_3E3520);
-    check_attack_number(self->attack_index, 245, D_3E3520);
-    battle_apply_attack_hit(self->attacker, actor, contact_point, self->attack_kind, self->attack_index, 0, 0x100, 0, 0);
+    check_attacker(attacker, 243, D_3E3520);
+    check_attack_number(attack_kind, 244, D_3E3520);
+    check_attack_number(attack_index, 245, D_3E3520);
+    battle_apply_attack_hit(attacker, actor, contact_point, attack_kind, attack_index, 0, 0x100, 0, 0);
 }
 
 /** @brief Find the two wind models and the three nodes that spin. */
@@ -104,7 +102,7 @@ void BattleFujinEffect::update()
     }
 
     BattleEffect::update();
-    update_effect_shape_lines((BattleEffectOwner*)&pool);
+    ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
     ScrollingWindShape* wind = (ScrollingWindShape*)wind_model;
 
     if (wind != 0)
@@ -229,7 +227,7 @@ void BattleFujinEffect::update()
 
         break;
     default:
-        if (!has_live_particles((BattleEffectOwner*)&pool))
+        if (!((BattleEffectOwner*)(&pool))->has_live_particles())
         {
             is_finished = 1;
 
@@ -250,50 +248,49 @@ BattleFujinEffect::~BattleFujinEffect()
 
 /**
  * @brief Remove the whirlwind once it has finished and end the ability. When the battle is over it is faded out.
- * @param self Nel.
  */
-void update_active_fujin(BattleNelActor* self)
+void BattleNelActor::update_active_fujin()
 {
     if (g_battle->status->phase <= 4)
     {
-        BattleFujinEffect* effect = self->fujin_effect.object;
+        BattleFujinEffect* effect = fujin_effect.object;
 
         if (effect != 0)
         {
             if (effect->is_finished != 0)
             {
-                self->ability_active = 0;
-                self->has_placed_object = 0;
-                battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->fujin_effect.pool, self->fujin_effect.slot);
-                void* sequencer = self->sequencer;
+                ability_active = 0;
+                has_placed_object = 0;
+                battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, fujin_effect.pool, fujin_effect.slot);
+                void* sequencer = this->sequencer;
 
                 if (sequencer != 0)
                 {
                     schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                    self->sequencer = 0;
+                    this->sequencer = 0;
                 }
             }
         }
         else
         {
-            self->ability_active = 0;
-            self->has_placed_object = 0;
-            void* leftover_sequencer = self->sequencer;
+            ability_active = 0;
+            has_placed_object = 0;
+            void* leftover_sequencer = this->sequencer;
 
             if (leftover_sequencer != 0)
             {
                 schedule_sequencer_release(g_battle->app->sequencers, leftover_sequencer, 3);
-                self->sequencer = 0;
+                this->sequencer = 0;
             }
         }
     }
     else
     {
-        BattleFujinEffect* ending_effect = self->fujin_effect.object;
+        BattleFujinEffect* ending_effect = fujin_effect.object;
 
         if (ending_effect != 0)
         {
-            bool is_loaded = self->fujin_effect.is_registered();
+            bool is_loaded = fujin_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -302,39 +299,38 @@ void update_active_fujin(BattleNelActor* self)
                 ending_effect->releases_itself = 1;
             }
 
-            self->fujin_effect.clear();
+            fujin_effect.clear();
         }
     }
 }
 
 /**
  * @brief Update Fujin: create the whirlwind around Nel. Its time grows with the level of the ability.
- * @param self Nel.
  */
-void update_fujin_skill(BattleNelActor* self)
+void BattleNelActor::update_fujin_skill()
 {
     FieldVec4A start_position;
     float extra_time;
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        stop_nel_skill_effects(self);
-        self->ability_active = 1;
-        self->has_placed_object = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        void* old_sequencer = self->sequencer;
+        stop_nel_skill_effects();
+        ability_active = 1;
+        has_placed_object = 1;
+        set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        void* old_sequencer = sequencer;
 
         if (old_sequencer != 0)
         {
             schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            self->sequencer = 0;
+            sequencer = 0;
         }
 
-        BattleIndexedData* ability_data = &self->ability_data[find_ability_slot(self, self->ability)];
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(ability_data, 5));
+        BattleIndexedData* ability_data = &this->ability_data[find_ability_slot(this->ability)];
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(ability_data, 5));
 
-        if (self->sequencer == 0)
+        if (sequencer == 0)
         {
             battle_show_debug_text(new (58, D_3E3558) BattleDebugText, D_3E3570);
         }
@@ -343,13 +339,13 @@ void update_fujin_skill(BattleNelActor* self)
 
         if (effect != 0)
         {
-            effect->target = self->target;
-            effect->attacker = self;
+            effect->target = target;
+            effect->attacker = this;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
-            s32 ability = self->ability;
+            s32 ability = this->ability;
             effect->attack_kind = 2;
             effect->attack_index = ability;
-            start_position = self->position;
+            start_position = position;
             effect->position = start_position;
             effect->unk458[0] = 0;
             s32 shape_source = battle_get_indexed_entry(ability_data, 2);
@@ -369,10 +365,10 @@ void update_fujin_skill(BattleNelActor* self)
                         effect->hit_mode = 2;
                         effect->pool = 2;
                         effect->slot = effect_slot;
-                        self->fujin_effect.pool = 2;
-                        self->fujin_effect.slot = effect_slot;
-                        self->fujin_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, effect_slot);
-                        s32 level = self->get_ability_level(0x43);
+                        fujin_effect.pool = 2;
+                        fujin_effect.slot = effect_slot;
+                        fujin_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, effect_slot);
+                        s32 level = get_ability_level(0x43);
 
                         if (level < 0)
                         {
@@ -418,14 +414,14 @@ void update_fujin_skill(BattleNelActor* self)
             battle_show_debug_text(new (130, D_3E3558) BattleDebugText, D_3E3588);
         }
 
-        self->fujin_effect.object = effect;
-        self->action_step++;
-        self->action_counter2 = 0;
+        fujin_effect.object = effect;
+        action_step++;
+        action_counter2 = 0;
         break;
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
         }
 
         break;

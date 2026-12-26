@@ -64,7 +64,7 @@ void BattleMagneticFieldEffect::update()
             }
         }
 
-        update_effect_shape_lines((BattleEffectOwner*)&pool);
+        ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
 
         switch (state)
         {
@@ -125,7 +125,7 @@ void BattleMagneticFieldEffect::update()
                     new_waves->segment_count = 24;
                     bool is_added = 0;
 
-                    if (allocate_waves((BattleMultiWaveModel*)new_waves, 2) != 0)
+                    if (new_waves->allocate_waves(2) != 0)
                     {
                         set_shared_texture((BattleBufferedModel*)new_waves, 0x2C, 1);
                         center.y = -15.0f;
@@ -218,7 +218,7 @@ void BattleMagneticFieldEffect::update()
                 {
                     BattleActor* actor = characters->actors[i];
 
-                    if (actor != 0 && side == get_side(actor) && !battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor) &&
+                    if (actor != 0 && side == get_side(actor) && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
                         is_actor_in_range(&center, actor, 550.0f))
                     {
                         const FieldVec4A* actor_position = &actor->position;
@@ -276,7 +276,7 @@ void BattleMagneticFieldEffect::update()
             {
                 BattleActor* actor = characters->actors[i];
 
-                if (actor != 0 && side == get_side(actor) && !battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor) &&
+                if (actor != 0 && side == get_side(actor) && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
                     is_actor_in_range(&field_center, actor, 550.0f))
                 {
                     extend_slow_time((ObjAAAA0*)actor, 10.0f);
@@ -344,7 +344,7 @@ void BattleMagneticFieldEffect::update()
             break;
         }
         default:
-            if (!has_live_particles((BattleEffectOwner*)&pool))
+            if (!((BattleEffectOwner*)(&pool))->has_live_particles())
             {
                 static_cast<BattleEffectOwner&>(*this).release();
             }
@@ -360,12 +360,12 @@ void BattleMagneticFieldEffect::update()
             {
                 wave_timer -= 12.0f;
                 BattleMultiWaveModel* wave_model = waves;
-                s32 wave_index = find_free_wave((BattleMultiWaveModel*)wave_model);
+                s32 wave_index = wave_model->find_free_wave();
 
                 if (wave_index >= 0)
                 {
-                    reset_wave((BattleMultiWaveModel*)wave_model, wave_index);
-                    BattleWaveRing* outer_ring = reset_wave_ring((BattleMultiWaveModel*)wave_model, wave_index);
+                    wave_model->reset_wave(wave_index);
+                    BattleWaveRing* outer_ring = wave_model->reset_wave_ring(wave_index);
                     BattleWaveRing* inner_ring = outer_ring;
                     inner_ring++;
                     outer_ring->alpha_speed = -500.0f;
@@ -387,7 +387,7 @@ void BattleMagneticFieldEffect::update()
                     inner_ring->velocity = wave_speed;
                     wave_acceleration.x = wave_acceleration.y = 700.0f;
                     inner_ring->acceleration = wave_acceleration;
-                    start_wave((BattleMultiWaveModel*)wave_model, wave_index);
+                    wave_model->start_wave(wave_index);
                 }
             }
         }

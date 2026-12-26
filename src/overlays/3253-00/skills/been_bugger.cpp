@@ -24,20 +24,19 @@
 
 /**
  * @brief Hit an actor with the current uppercut.
- * @param self Effect to work on.
  * @param origin Position the hit comes from.
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_been_bugger(BattleBeenBuggerEffect* self, void* origin, const LibVector4* point, void* hit_actor)
+void BattleBeenBuggerEffect::hit_actor_with_been_bugger(void* origin, const LibVector4* point, void* hit_actor)
 {
     FieldVec4A position = *(const FieldVec4A*)point;
-    BattleActor* attacker = (BattleActor*)self->attacker;
+    BattleActor* attacker = (BattleActor*)this->attacker;
     attacker->overrides_knockback_resistance = 1;
     attacker->knockback_resistance = (void*)0x20;
     bool enabled = 1;
 
-    switch (self->window_index)
+    switch (window_index)
     {
     case 1:
         attacker->overrides_knockback = enabled;
@@ -68,11 +67,11 @@ void hit_actor_with_been_bugger(BattleBeenBuggerEffect* self, void* origin, cons
     }
 
     check_attacker(attacker, 106, D_3E4290);
-    check_attack_number(self->attack_kind, 107, D_3E4290);
-    check_attack_number(self->attack_index, 108, D_3E4290);
-    battle_apply_attack_hit(attacker, hit_actor, &position, self->attack_kind, self->attack_index, origin, 0x100, 0, 0);
-    self->is_finished = 1;
-    self->has_hit = 1;
+    check_attack_number(attack_kind, 107, D_3E4290);
+    check_attack_number(attack_index, 108, D_3E4290);
+    battle_apply_attack_hit(attacker, hit_actor, &position, attack_kind, attack_index, origin, 0x100, 0, 0);
+    is_finished = 1;
+    has_hit = 1;
     attacker->overrides_knockback = 0;
     attacker->overrides_hit_sound = 0;
     attacker->overrides_knockback_resistance = 0;
@@ -80,42 +79,40 @@ void hit_actor_with_been_bugger(BattleBeenBuggerEffect* self, void* origin, cons
 
 /**
  * @brief Load the attack and choose how it hits.
- * @param self Effect to work on.
  * @param model_data Model file.
  * @param animation_data Animation file, or zero.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero to free the shape file with the effect.
  * @return Whether loading worked.
  */
-s32 load_been_bugger_effect(BattleGeneralAttack* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleGeneralAttack::load_been_bugger_effect(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    self->hit_mode = 2;
-    self->hit_target_flags = 3;
-    return (load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF) != 0;
+    hit_mode = 2;
+    hit_target_flags = 3;
+    return (load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) & 0xFF) != 0;
 }
 
 /**
  * @brief Stop Been Bugger early and fade out its attack.
- * @param self Actor to work on.
  */
-void stop_cliff_been_bugger(BattleCliffActor* self)
+void BattleCliffActor::stop_cliff_been_bugger()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        BattleEffect* effect = (BattleEffect*)self->skill_effect.object;
+        BattleEffect* effect = (BattleEffect*)skill_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->skill_effect.is_registered();
+            bool is_loaded = skill_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -123,15 +120,15 @@ void stop_cliff_been_bugger(BattleCliffActor* self)
                 effect->fade_rate = 0.035714287f;
             }
 
-            self->skill_effect.object = 0;
-            self->skill_effect.pool = -1;
-            self->skill_effect.slot = -1;
-            self->skill_effect.serial = -1;
+            skill_effect.object = 0;
+            skill_effect.pool = -1;
+            skill_effect.slot = -1;
+            skill_effect.serial = -1;
         }
     }
     else
     {
-        self->skill_effect.object = 0;
+        skill_effect.object = 0;
     }
 }
 
@@ -411,27 +408,26 @@ static inline void set_origin(Battle2E0CF0Object2* target, s32 kind, s32 index)
 
 /**
  * @brief Run Cliff's Been Bugger. Each time the player chains it, the next uppercut depends on how high the target is.
- * @param self Actor to work on.
  */
-void update_cliff_been_bugger(BattleCliffActor* self)
+void BattleCliffActor::update_cliff_been_bugger()
 {
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 1, 0);
-        set_motion_hold(&self->part_set, 1);
-        self->action_step++;
+        ability_active = 1;
+        set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 1, 0);
+        set_motion_hold(&part_set, 1);
+        action_step++;
 
-        if (self->sequencer != 0)
+        if (sequencer != 0)
         {
-            schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-            self->sequencer = 0;
+            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+            sequencer = 0;
         }
 
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(&self->ability_data[find_ability_slot(self, self->ability)], 5));
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&ability_data[find_ability_slot(ability)], 5));
 
-        if (self->sequencer == 0)
+        if (sequencer == 0)
         {
             battle_show_debug_text(new (79, D_3E42A8) BattleDebugText, D_3E42C0);
         }
@@ -440,14 +436,14 @@ void update_cliff_been_bugger(BattleCliffActor* self)
 
         if (effect != 0)
         {
-            set_effect_actors(*effect, self->target, self);
-            set_effect_attack(*effect, 2, self->ability);
-            effect->model->linked = self->model;
-            FieldVec4A position = self->position;
+            set_effect_actors(*effect, target, this);
+            set_effect_attack(*effect, 2, ability);
+            effect->model->linked = model;
+            FieldVec4A position = this->position;
             effect->position = position;
-            FieldVec4A rotation = self->rotation;
+            FieldVec4A rotation = this->rotation;
             effect->rotation = rotation;
-            BattleIndexedData* data = &self->ability_data[find_ability_slot(self, self->ability)];
+            BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
             s32 shape_source = battle_get_indexed_entry(data, 2);
             s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(data, 3) - shape_source);
             bool has_failed = 1;
@@ -472,9 +468,9 @@ void update_cliff_been_bugger(BattleCliffActor* self)
                     add_attack_window(effect, 4, 238.0f, 242.0f);
                     set_attack_windows_enabled((Battle3C8350Object*)effect, 0);
                     enable_attack_window(effect, 0);
-                    self->skill_effect.pool = 4;
-                    self->skill_effect.slot = slot;
-                    self->skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
+                    skill_effect.pool = 4;
+                    skill_effect.slot = slot;
+                    skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
                 }
             }
 
@@ -486,32 +482,32 @@ void update_cliff_been_bugger(BattleCliffActor* self)
             }
         }
 
-        self->skill_effect.object = effect;
+        skill_effect.object = effect;
 
         if (effect == 0)
         {
             battle_show_debug_text(new (141, D_3E42A8) BattleDebugText, D_3E42E0);
         }
 
-        store_model_direction(self);
+        store_model_direction();
         break;
     case 1:
-        battle_actor_turn_to_actor(self, self->target, 0.0f);
+        turn_to_actor(target, 0.0f);
 
-        if (!(battle_get_part_frame(&self->part_set) < 33.0f))
+        if (!(battle_get_part_frame(&part_set) < 33.0f))
         {
-            BattleEffect* effect = self->skill_effect.object;
+            BattleEffect* effect = skill_effect.object;
 
             if (effect != 0)
             {
-                bool is_loaded = self->skill_effect.is_registered();
+                bool is_loaded = skill_effect.is_registered();
 
                 if (is_loaded)
                 {
                     FieldVec4A direction;
-                    func_004E7600(&self->rotation, &direction);
-                    vu0_move_against_xyz(&effect->position, &self->position, &direction, 102.284f);
-                    const FieldVec4A* own_rotation = &self->rotation;
+                    func_004E7600(&this->rotation, &direction);
+                    vu0_move_against_xyz(&effect->position, &this->position, &direction, 102.284f);
+                    const FieldVec4A* own_rotation = &this->rotation;
                     FieldVec4A rotation = *own_rotation;
                     effect->rotation = rotation;
                     effect->direction = direction;
@@ -519,31 +515,31 @@ void update_cliff_been_bugger(BattleCliffActor* self)
                 }
                 else
                 {
-                    self->skill_effect.object = 0;
+                    skill_effect.object = 0;
                 }
             }
 
-            self->action_step++;
+            action_step++;
         }
 
         break;
     default:
-        if (self->action_counter2 == 0 && check_chain_input(self, 0x18, 0, -1) != 0)
+        if (action_counter2 == 0 && check_chain_input(0x18, 0, -1) != 0)
         {
-            self->action_counter2 = 1;
+            action_counter2 = 1;
         }
 
-        if (is_motion_held(&self->part_set) != 0)
+        if (is_motion_held(&part_set) != 0)
         {
-            skip_motion_movement(&self->part_set);
+            skip_motion_movement(&part_set);
 
             if (g_battle->status->phase <= 5)
             {
-                if (self->action_counter2 != 0 && pay_skill_step_fury(self, 0x18, 0, 1) != 0)
+                if (action_counter2 != 0 && pay_skill_step_fury(0x18, 0, 1) != 0)
                 {
-                    self->action_counter2 = 0;
-                    battle_actor_turn_to_actor(self, self->target, 0.0f);
-                    FieldVec4A target_position = self->target->position;
+                    action_counter2 = 0;
+                    turn_to_actor(target, 0.0f);
+                    FieldVec4A target_position = target->position;
                     float target_height = get_ground_height(&target_position) - target_position.y;
                     s32 sequence = 5;
                     s32 section;
@@ -583,21 +579,21 @@ void update_cliff_been_bugger(BattleCliffActor* self)
                     }
 
                     float section_frame = D_3E1D60[section];
-                    battle_set_part_frame(&self->part_set, section_frame);
+                    battle_set_part_frame(&part_set, section_frame);
 
-                    if (self->sequencer != 0)
+                    if (sequencer != 0)
                     {
-                        schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 20);
-                        self->sequencer = 0;
+                        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 20);
+                        sequencer = 0;
                     }
 
-                    self->sequencer = battle_start_sequencer(
-                        self, (void*)battle_get_indexed_entry(&self->ability_data[find_ability_slot(self, self->ability)], sequence));
-                    BattleGeneralAttack* effect = (BattleGeneralAttack*)self->skill_effect.object;
+                    sequencer = battle_start_sequencer(
+                        this, (void*)battle_get_indexed_entry(&ability_data[find_ability_slot(ability)], sequence));
+                    BattleGeneralAttack* effect = (BattleGeneralAttack*)skill_effect.object;
 
                     if (effect != 0)
                     {
-                        bool is_loaded = self->skill_effect.is_registered();
+                        bool is_loaded = skill_effect.is_registered();
 
                         if (is_loaded)
                         {
@@ -610,9 +606,9 @@ void update_cliff_been_bugger(BattleCliffActor* self)
                                 enable_attack_window(effect, section + 1);
                             }
 
-                            FieldVec4A position = self->position;
+                            FieldVec4A position = this->position;
                             effect->position = position;
-                            FieldVec4A rotation = self->rotation;
+                            FieldVec4A rotation = this->rotation;
                             effect->rotation = rotation;
                             FieldVec4A direction;
                             func_004E7600(&rotation, &direction);
@@ -621,28 +617,28 @@ void update_cliff_been_bugger(BattleCliffActor* self)
                         }
                         else
                         {
-                            self->skill_effect.object = 0;
+                            skill_effect.object = 0;
                         }
                     }
                 }
                 else
                 {
-                    self->unk545_2 = 1;
-                    self->aligns_to_model = 1;
-                    battle_actor_set_state((Battle2A0720Object4*)self, 0);
-                    self->ability_active = 0;
+                    unk545_2 = 1;
+                    aligns_to_model = 1;
+                    battle_actor_set_state((Battle2A0720Object4*)this, 0);
+                    ability_active = 0;
 
-                    if (self->sequencer != 0)
+                    if (sequencer != 0)
                     {
-                        schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-                        self->sequencer = 0;
+                        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+                        sequencer = 0;
                     }
 
-                    BattleEffect* effect = self->skill_effect.object;
+                    BattleEffect* effect = skill_effect.object;
 
                     if (effect != 0)
                     {
-                        bool is_loaded = self->skill_effect.is_registered();
+                        bool is_loaded = skill_effect.is_registered();
 
                         if (is_loaded)
                         {
@@ -650,23 +646,23 @@ void update_cliff_been_bugger(BattleCliffActor* self)
                             effect->fade_rate = 0.25f;
                         }
 
-                        self->skill_effect.object = 0;
+                        skill_effect.object = 0;
                     }
                 }
 
-                resume_motion(&self->part_set);
+                resume_motion(&part_set);
             }
             else
             {
-                self->unk545_2 = 1;
-                self->aligns_to_model = 1;
-                self->ability_active = 0;
-                battle_actor_set_state((Battle2A0720Object4*)self, 0);
+                unk545_2 = 1;
+                aligns_to_model = 1;
+                ability_active = 0;
+                battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-                if (self->sequencer != 0)
+                if (sequencer != 0)
                 {
-                    schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-                    self->sequencer = 0;
+                    schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+                    sequencer = 0;
                 }
             }
         }

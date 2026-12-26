@@ -7,13 +7,4 @@
 
 class BattleRogerActor;
 
-/**
- * @brief Update Stream Attack.
- *
- * Roger runs off in a random direction and steers at the target with a growing speed. When an opponent is near he starts the blow, else the skill ends. Two of his models fade out during the blow and come back after it.
- *
- * @param self Roger.
- */
-void update_stream_attack_skill(BattleRogerActor* self);
-
 #endif

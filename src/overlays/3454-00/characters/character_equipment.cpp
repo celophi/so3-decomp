@@ -550,7 +550,7 @@ void BattlePlayerActor::wear_protective_accessories(s32 by_effect, u8 always)
 {
     if (by_effect == 0)
     {
-        wear_equipment((Battle2ABE30Object5*)this, 1);
+        ::wear_equipment((Battle2ABE30Object5*)this, 1);
     }
 
     s32 value5f8 = factor_flags3;
@@ -559,17 +559,17 @@ void BattlePlayerActor::wear_protective_accessories(s32 by_effect, u8 always)
 
     if (value5f8 & 0x1000)
     {
-        state = try_break_factor_item((Battle2AC310Object6*)this, 120, always, 0) & 0xFF;
+        state = ::try_break_factor_item((Battle2AC310Object6*)this, 120, always, 0) & 0xFF;
     }
 
     if (state == 0 && value5f8 & 0x2000)
     {
-        state = try_break_factor_item((Battle2AC310Object6*)this, 0x251, always, 0) & 0xFF;
+        state = ::try_break_factor_item((Battle2AC310Object6*)this, 0x251, always, 0) & 0xFF;
     }
 
     if (state == 0 && value5f8 & 0x4000)
     {
-        try_break_factor_item((Battle2AC310Object6*)this, 0x79, always, 0);
+        ::try_break_factor_item((Battle2AC310Object6*)this, 0x79, always, 0);
     }
 
     if (by_effect == 0)
@@ -578,34 +578,34 @@ void BattlePlayerActor::wear_protective_accessories(s32 by_effect, u8 always)
 
         if (value5f8 & 0x80000000)
         {
-            state2 = try_break_factor_item((Battle2AC310Object6*)this, 0x87, 0, 0) & 0xFF;
+            state2 = ::try_break_factor_item((Battle2AC310Object6*)this, 0x87, 0, 0) & 0xFF;
         }
 
         if (state2 == 0 && value5fc & 1)
         {
-            state2 = try_break_factor_item((Battle2AC310Object6*)this, 0x88, 0, 0) & 0xFF;
+            state2 = ::try_break_factor_item((Battle2AC310Object6*)this, 0x88, 0, 0) & 0xFF;
         }
 
         if (state2 == 0 && value5fc & 2)
         {
-            try_break_factor_item((Battle2AC310Object6*)this, 0x89, 0, 0);
+            ::try_break_factor_item((Battle2AC310Object6*)this, 0x89, 0, 0);
         }
 
         s32 state3 = 0;
 
         if (value5f8 & 0x400000)
         {
-            state3 = try_break_factor_item((Battle2AC310Object6*)this, 0xC5, 0, 0) & 0xFF;
+            state3 = ::try_break_factor_item((Battle2AC310Object6*)this, 0xC5, 0, 0) & 0xFF;
         }
 
         if (state3 == 0 && value5f8 & 0x800000)
         {
-            state3 = try_break_factor_item((Battle2AC310Object6*)this, 0xC6, 0, 0) & 0xFF;
+            state3 = ::try_break_factor_item((Battle2AC310Object6*)this, 0xC6, 0, 0) & 0xFF;
         }
 
         if (state3 == 0 && value5f8 & 0x1000000)
         {
-            try_break_factor_item((Battle2AC310Object6*)this, 0xC7, 0, 0);
+            ::try_break_factor_item((Battle2AC310Object6*)this, 0xC7, 0, 0);
         }
     }
 }

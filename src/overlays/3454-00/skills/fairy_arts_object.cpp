@@ -10,7 +10,6 @@
 #include "overlays/3454-00/interface/effect_manager.h"
 #include "overlays/3454-00/skills/peppita.h"
 
-class Battle2B2050Object;
 class BattleEffect;
 class LibTransform;
 
@@ -66,7 +65,7 @@ void BattleFairyArtsEffect::hit_actor_with_fairy_arts(void* origin, void* point,
         owner->down_chance = 0xFF;
     }
 
-    owner->battle_apply_attack_hit((BattleActor*)hit_actor, (const FieldVec4A*)point, attack_kind, attack_index, (const FieldVec4A*)origin, (s32)(power_rate * power), 0, 0);
+    battle_apply_attack_hit(owner, hit_actor, point, attack_kind, attack_index, origin, (s32)(power_rate * power), 0, 0);
     owner->overrides_knockback = 0;
     owner->overrides_knockback_resistance = 0;
     owner->overrides_down_chance = 0;
@@ -258,10 +257,10 @@ void BattleFairyArtsEffect::create_fairy_arts_ring()
                 transform->update_transform_matrix();
             }
 
-            Battle2B2050Object* fairy_node = (Battle2B2050Object*)this->fairy_node;
-            position.x = fairy_node->unk9c;
-            position.y = fairy_node->unkac;
-            position.z = fairy_node->unkbc;
+            LibTransform* fairy_node = (LibTransform*)this->fairy_node;
+            position.x = fairy_node->transform.m[0][3];
+            position.y = fairy_node->transform.m[1][3];
+            position.z = fairy_node->transform.m[2][3];
             position.w = 1.0f;
             position.y = 0.0f;
             ring->func_slot20(&position, fairy_node);
@@ -317,10 +316,10 @@ struct Battle2BD0D0Object9
     u8 unk36c;
     u8 unk36d;
     u8 unk36e[0xF2];
-    Battle2B2050Object* unk460;
+    LibTransform* unk460;
     Battle2BD0D0Object4* unk464;
-    Battle2B2050Object* unk468;
-    Battle2B2050Object* unk46c;
+    LibTransform* unk468;
+    LibTransform* unk46c;
     u8 unk470;
 };
 
@@ -367,20 +366,20 @@ void BattleFairyArtsEffect::update()
         return;
     }
 
-    Battle2B2050Object* fairy_node = self->unk460;
+    LibTransform* fairy_node = self->unk460;
 
-    if (fairy_node->unk61 == 0)
+    if (fairy_node->matrix_ready == 0)
     {
-        fairy_node->func_slot60();
+        fairy_node->update_transform_matrix();
     }
 
-    Battle2B2050Object* fairy_node2 = self->unk460;
+    LibTransform* fairy_node2 = self->unk460;
     BattleState* battle = g_battle;
-    position.x = fairy_node2->unk9c;
-    position.y = fairy_node2->unkac;
-    position.z = fairy_node2->unkbc;
+    position.x = fairy_node2->transform.m[0][3];
+    position.y = fairy_node2->transform.m[1][3];
+    position.z = fairy_node2->transform.m[2][3];
     position.w = 1.0f;
-    battle->app->stage_holder->stage->battle_sample_ground_height(&position, (Battle265660Object3*)&ground);
+    battle->app->stage_holder->stage->sample_ground_height(&position, (Battle265660Object3*)&ground);
     position = self->unk60;
     position.y = ground;
     self->unk60 = position;
@@ -428,7 +427,7 @@ void BattleFairyArtsEffect::update()
         break;
     case 3:
         hit_position = self->unk60;
-        ((BattleEffectOwner*)self->unk290)->test_effect_hit(&hit_position, 0xF, 0x20);
+        test_effect_hit((BattleEffectOwner*)self->unk290, &hit_position, 0xF, 0x20);
 
         if (!(time < 145.0f))
         {
@@ -474,18 +473,18 @@ void BattleFairyArtsEffect::update()
 
         break;
     case 7:
-        Battle2B2050Object* impact_node = self->unk468;
+        LibTransform* impact_node = self->unk468;
 
         if (impact_node != 0)
         {
-            if (impact_node->unk61 == 0)
+            if (impact_node->matrix_ready == 0)
             {
-                impact_node->func_slot60();
+                impact_node->update_transform_matrix();
             }
 
-            hit_position2.x = impact_node->unk9c;
-            hit_position2.y = impact_node->unkac;
-            hit_position2.z = impact_node->unkbc;
+            hit_position2.x = impact_node->transform.m[0][3];
+            hit_position2.y = impact_node->transform.m[1][3];
+            hit_position2.z = impact_node->transform.m[2][3];
             hit_position2.w = 1.0f;
         }
         else
@@ -494,7 +493,7 @@ void BattleFairyArtsEffect::update()
             hit_position2.y -= 120.0f;
         }
 
-        ((BattleEffectOwner*)self->unk290)->test_effect_hit(&hit_position2, 0xF, 4);
+        test_effect_hit((BattleEffectOwner*)self->unk290, &hit_position2, 0xF, 4);
 
         if (!(time < 280.0f))
         {
@@ -510,18 +509,18 @@ void BattleFairyArtsEffect::update()
 
         break;
     case 9:
-        Battle2B2050Object* impact_node2 = self->unk46c;
+        LibTransform* impact_node2 = self->unk46c;
 
         if (impact_node2 != 0)
         {
-            if (impact_node2->unk61 == 0)
+            if (impact_node2->matrix_ready == 0)
             {
-                impact_node2->func_slot60();
+                impact_node2->update_transform_matrix();
             }
 
-            hit_position3.x = impact_node2->unk9c;
-            hit_position3.y = impact_node2->unkac;
-            hit_position3.z = impact_node2->unkbc;
+            hit_position3.x = impact_node2->transform.m[0][3];
+            hit_position3.y = impact_node2->transform.m[1][3];
+            hit_position3.z = impact_node2->transform.m[2][3];
             hit_position3.w = 1.0f;
         }
         else
@@ -530,7 +529,7 @@ void BattleFairyArtsEffect::update()
             hit_position3.y -= 50.0f;
         }
 
-        ((BattleEffectOwner*)self->unk290)->test_effect_hit(&hit_position3, 0xF, 8);
+        test_effect_hit((BattleEffectOwner*)self->unk290, &hit_position3, 0xF, 8);
 
         if (!(time < 325.0f))
         {
@@ -549,7 +548,7 @@ void BattleFairyArtsEffect::update()
     case 0xB:
         hit_position4 = self->unk60;
         hit_position4.y -= 150.0f;
-        ((BattleEffectOwner*)self->unk290)->test_effect_hit(&hit_position4, 0xF, 0x10);
+        test_effect_hit((BattleEffectOwner*)self->unk290, &hit_position4, 0xF, 0x10);
 
         if (!(time < 420.0f))
         {

@@ -185,7 +185,7 @@ public:
  * TODO: My guess is that the dropped object is a bomb.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void drop_machine06_bomb(BattleMachine06Actor* self, Battle330370Object5* files, FieldVec4A* position, FieldVec4A* rotation,
+void BattleMachine06Actor::drop_machine06_bomb(Battle330370Object5* files, FieldVec4A* position, FieldVec4A* rotation,
                          FieldVec4A* direction, FieldVec4A* velocity)
 {
     Battle330370Object* bomb;
@@ -227,16 +227,16 @@ void drop_machine06_bomb(BattleMachine06Actor* self, Battle330370Object5* files,
         bomb->unk08 = 382;
         bomb->unk0c = 0x7F;
         bomb->unk10 = -0x3E8;
-        bomb->unk354 = (s32)self->target;
-        bomb->unk358 = self;
+        bomb->unk354 = (s32)target;
+        bomb->unk358 = this;
         ((Battle330370Object3*)&bomb->unk2b0)->func_slot2C();
-        action = self->action;
+        action = this->action;
         bomb->unk378 = 1;
         bomb->unk37c = action;
         bomb->unk515 = 1;
         bomb->unk3ba = 1;
         set_flight_homing((Battle3C9A30Object*)&bomb->unk480, 0, 0, 0.0f);
-        records = (void*)((s32)self + 0xCD0);
+        records = (void*)((s32)this + 0xCD0);
         bomb->unk80 = (*position);
         bomb->unkb0 = (*rotation);
         bomb->unk2d0 = (*direction);
@@ -277,14 +277,13 @@ float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 v
  *
  * Each one can be hit again only after a delay.
  *
- * @param self Enemy.
  * @param center Center of the area.
  * @param radius Radius of the area.
  */
-void hit_actors_near_machine06_point(BattleMachine06Actor* self, const FieldVec4A* center, float radius)
+void BattleMachine06Actor::hit_actors_near_machine06_point(const FieldVec4A* center, float radius)
 {
     FieldVec4A center_position = *center;
-    float hit_delay = (float)(s32)self->action_data[self->action]->hit_interval;
+    float hit_delay = (float)(s32)action_data[action]->hit_interval;
 
     if (hit_delay == 0.0f)
     {
@@ -297,9 +296,9 @@ void hit_actors_near_machine06_point(BattleMachine06Actor* self, const FieldVec4
     {
         BattleActor* member = characters->actors[i];
 
-        if (member != 0 && member->is_enemy == 0 && !battle_actor_is_down(member) && !is_out_of_battle((const BattleObjectB84*)member))
+        if (member != 0 && member->is_enemy == 0 && !member->is_down() && !is_out_of_battle((const BattleObjectB84*)member))
         {
-            if (self->hit_delays[i] <= 0.0f)
+            if (hit_delays[i] <= 0.0f)
             {
                 if (battle_point_near_actor((Battle3ACC50Object*)&center_position, (BattleActor*)member, radius))
                 {
@@ -314,13 +313,13 @@ void hit_actors_near_machine06_point(BattleMachine06Actor* self, const FieldVec4
                     direction.y += other_position.y;
                     direction.z += other_position.z;
                     direction.w = other_position.w;
-                    battle_apply_attack_hit(self, member, &direction, 1, self->action, 0, 0x100, 0, 0);
-                    self->hit_delays[i] = hit_delay;
+                    battle_apply_attack_hit(this, member, &direction, 1, action, 0, 0x100, 0, 0);
+                    hit_delays[i] = hit_delay;
                 }
             }
             else
             {
-                self->hit_delays[i] -= D_1B66B4;
+                hit_delays[i] -= D_1B66B4;
             }
         }
     }
@@ -566,7 +565,7 @@ void BattleMachine06Actor::update_skill_2()
         if (!(marker < 2.0f))
         {
             action_step++;
-            loop_motion_section(this, 6, 2, 2, 0);
+            loop_motion_section(6, 2, 2, 0);
             bomb_count = 10;
             bomb_delay = 0;
         }
@@ -589,7 +588,7 @@ void BattleMachine06Actor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run skill 1: move while dropping ten bombs. */
@@ -611,7 +610,7 @@ void BattleMachine06Actor::update_skill_1()
         if (!(marker < 2.0f))
         {
             action_step++;
-            loop_motion_section(this, 6, 2, 2, 0);
+            loop_motion_section(6, 2, 2, 0);
             bomb_count = 10;
             bomb_delay = 0;
         }
@@ -634,7 +633,7 @@ void BattleMachine06Actor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the special attack: drop three bombs. */
@@ -655,7 +654,7 @@ void BattleMachine06Actor::update_special_attack_1()
         if (!(marker < 2.0f))
         {
             action_step++;
-            loop_motion_section(this, 3, 2, 2, 0);
+            loop_motion_section(3, 2, 2, 0);
             bomb_count = 3;
             bomb_delay = 0;
         }
@@ -663,7 +662,7 @@ void BattleMachine06Actor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the attacks: a flame thrower that hits in front of the machine. The long attack adds rings. */
@@ -692,7 +691,7 @@ void BattleMachine06Actor::update_attack()
             }
 
             action_step++;
-            flame_effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E60B0, 0, 0, (s32)model,
+            flame_effect.object = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E60B0, 0, 0, (s32)model,
                                                                            (Battle27BD10Object6*)&flame_effect.slot, -1.0f);
 
             if (is_other_object(flame_effect.get(), 0) != 0)
@@ -744,7 +743,7 @@ void BattleMachine06Actor::update_attack()
             joint_position.y += forward.y;
             joint_position.z += forward.z;
             joint_position.w = forward.w;
-            hit_actors_near_machine06_point(this, &joint_position, 500.0f);
+            hit_actors_near_machine06_point(&joint_position, 500.0f);
             BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
             if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame))
@@ -771,7 +770,7 @@ void BattleMachine06Actor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -801,7 +800,7 @@ void BattleMachine06Actor::on_state_change(u8 new_state, u8 previous_state)
     }
 
     bomb_count = 0;
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 float func_004E8EE0(void* object0, const void* object1);
@@ -844,7 +843,7 @@ void BattleMachine06Actor::update()
                 roll.x = 6.0f + battle_random_unit();
                 roll.y = 0.4f;
                 roll.z = 50.0f;
-                drop_machine06_bomb(this, (Battle330370Object5*)D_3E60C0, (FieldVec4A*)&joint_position, (FieldVec4A*)&rotation,
+                drop_machine06_bomb((Battle330370Object5*)D_3E60C0, (FieldVec4A*)&joint_position, (FieldVec4A*)&rotation,
                                     (FieldVec4A*)&direction, (FieldVec4A*)&roll);
                 bomb_delay = 12.0f;
                 bomb_count--;

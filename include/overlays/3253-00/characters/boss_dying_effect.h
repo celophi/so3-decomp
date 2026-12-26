@@ -84,11 +84,4 @@ s32 collect_model_emitters(Battle26E380Object2* self);
  */
 s32 prepare_dying_model(Battle26E450Object6* self, BattleActor* actor);
 
-/**
- * @brief Choose the dying effect for a boss by its enemy kind, or by its radius.
- * @param self Dying boss.
- * @return Number of the effect file, 0 for the largest boss to 3 for the smallest, or 4 for the effect with noise.
- */
-s32 get_dying_effect_kind(BattleActor* self);
-
 #endif

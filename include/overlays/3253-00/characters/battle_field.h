@@ -34,37 +34,12 @@ void stop_stage_sounds(Battle265100Object3* self);
 void update_battle_field(Battle2651E0Object3* self);
 
 /**
- * @brief Ask for a dark battle field, or take the request back.
- *
- * The field gets bright again once every request has been taken back.
- *
- * @param self Battle field.
- * @param is_dimmed Nonzero to darken it.
- */
-void set_field_dimmed(BattleStage* self, s8 is_dimmed);
-
-/**
  * @brief Find the footstep sound for the ground at a position.
  * @param self Stage.
  * @param position Position on the ground.
  * @return Sound of the first area that holds the position, or the default sound of the stage.
  */
 s32 get_footstep_sound(Battle265590Object2* self, FieldVec4A* position);
-
-/**
- * @brief Read the height of the ground at a position.
- * @param self Stage.
- * @param position Position to test.
- * @param height Receives the height, or 0 without a height grid.
- * @return 1 if the position lies on the height grid, otherwise 0.
- */
-u8 battle_sample_ground_height(BattleStage* self, void* position, Battle265660Object3* height);
-
-/**
- * @brief Take the limits of the stage from the two marker nodes of its model.
- * @param self Stage.
- */
-void read_stage_limits(BattleStage* self);
 
 /**
  * @brief Collect the parts of the stage model that can bend and those that can move up and down.

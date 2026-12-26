@@ -28,8 +28,6 @@ struct Obj27E060;
 struct Battle34FBC0Object5;
 struct Battle350230Object;
 struct Battle350230Object5;
-class Battle350230Object9;
-
 extern u8 D_3E54C0[];
 extern FieldVec4A D_3E54D0[];
 extern float D_3E54E0[];
@@ -272,7 +270,7 @@ void BattleBatActor::update_skill_2()
     {
     case 0:
         this->attack.object =
-            ((BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E5520, 4, (Battle27BF90Object7*)&position,
+            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5520, 4, (Battle27BF90Object7*)&position,
                                                               (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f));
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -294,7 +292,7 @@ void BattleBatActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle350030Object6
@@ -360,7 +358,7 @@ void BattleBatActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle350230Object5
@@ -401,36 +399,6 @@ struct Battle350230Object2
     u8 unk00[0x2];
     u16 unk02;
     u16 unk04;
-};
-
-class Battle350230Object9
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual float func_slot38(s32 value0, s32 value1);
 };
 
 /**
@@ -484,7 +452,7 @@ void update_bat_dive(Battle350230Object5* self, s32 sound, s32 volume, s32 is_hi
                 }
             }
 
-            battle_actor_turn_to_actor((BattleActor*)self, self->unkb88, 0.05f);
+            ((BattleActor*)self)->turn_to_actor(self->unkb88, 0.05f);
             break;
         case 2:
             if (!(frame < dive_end))
@@ -497,7 +465,7 @@ void update_bat_dive(Battle350230Object5* self, s32 sound, s32 volume, s32 is_hi
             if (!(frame < rise_start))
             {
                 self->unk570 = step + 1;
-                self->unk2fa8 = (((Battle350230Object9*)g_battle->app->stage_holder->stage)->func_slot38((s32)self->unk60, 0) - self->unk6a4 - self->unk64) /
+                self->unk2fa8 = (((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)self->unk60), 0) - self->unk6a4 - self->unk64) /
                                 (rise_end - frame);
             }
 
@@ -539,7 +507,7 @@ void BattleBatActor::update_attack()
         update_bat_dive((Battle350230Object5*)this, 0x20D, 0x7F, 1);
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -561,7 +529,7 @@ void BattleBatActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

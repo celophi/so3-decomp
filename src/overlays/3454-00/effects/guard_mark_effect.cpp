@@ -225,7 +225,7 @@ s32 create_guard_mark_parts(BattleCounterAuraMaker* self)
         waves->segment_count = 0x20;
         is_added = false;
 
-        if (allocate_waves((BattleMultiWaveModel*)waves, 3) != 0)
+        if (waves->allocate_waves(3) != 0)
         {
             waves->set_translation_vector((const LibVector4*)&self->position);
             waves->facing = self->direction;

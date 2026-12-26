@@ -60,6 +60,8 @@ struct FieldArgumentStore12
     void* unk0c;
 };
 
+float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
+
 s32 func_00100AC0(u32 value0, s32 value1);
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
@@ -1410,13 +1412,13 @@ void advance_shock_wave(Battle3968D0Object* self)
             g_shape_test_mask = true;
             g_second_shape_test_mask = true;
             Battle3968D0Actors* actors = hit_data->unk00->unk10;
-            u8 other_side = ((BattleActor*)hit_data->unk00)->battle_get_side(hit_data->unk00) == 0 ? 1 : 0;
+            u8 other_side = battle_get_side((BattleActor*)hit_data->unk00, hit_data->unk00) == 0 ? 1 : 0;
 
             for (s32 i = 0; i < 11; i++)
             {
                 Battle3968D0Actor* actor = actors->unk78[i];
 
-                if (actor != 0 && other_side == ((BattleActor*)actor)->battle_get_side(hit_data->unk00) && !((BattleActor*)actor)->battle_actor_is_down() &&
+                if (actor != 0 && other_side == battle_get_side((BattleActor*)actor, hit_data->unk00) && !((BattleActor*)actor)->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)actor))
                 {
                     if (func_0045DA90(actor->unk294, &bounds, self->unka10, self->unka50, self->unka90.unk18) & 0xFF)
@@ -1429,7 +1431,7 @@ void advance_shock_wave(Battle3968D0Object* self)
 
                         if (hit_data->unk04 >= 0)
                         {
-                            ((BattleActor*)hit_data->unk00)->battle_apply_attack_hit((BattleActor*)actor, &hits[nearest_hit], hit_data->unk04, hit_data->unk08, &position, 0x100, 0, 0);
+                            battle_apply_attack_hit(hit_data->unk00, actor, &hits[nearest_hit], hit_data->unk04, hit_data->unk08, &position, 0x100, 0, 0);
                         }
                         else
                         {

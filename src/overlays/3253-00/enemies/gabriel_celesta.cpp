@@ -188,8 +188,6 @@ public:
     float unkbc;
 };
 
-void set_model_render_mode(BattleModelObject* self, u8 value);
-
 s32 func_00100E70(u32 size, s32 line, const char* file);
 
 void* func_00256FE0(Battle24FFF0Object* self);
@@ -213,19 +211,17 @@ void BattleGabrielCelestaActor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        this->skill_effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E6AF0, (FieldVec4A*)(void*)get_position(),
+        this->skill_effect.object = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E6AF0, (FieldVec4A*)(void*)get_position(),
                                                                              (FieldVec4A*)(void*)get_rotation(), (s32)model,
                                                                              (Battle27BD10Object6*)&this->skill_effect.slot, (float)0.0f);
-        this->attack.object = (BattleGeneralAttack*)(s32)battle_enemy_create_attack(
-            (BattleEnemyActor*)((void*)this), (Battle27BF90Object6*)((void*)D_3E6AE0), (s32)4, (Battle27BF90Object7*)((void*)&this->target->position),
+        this->attack.object = (BattleGeneralAttack*)(s32)((BattleEnemyActor*)((void*)this))->enemy_create_attack((Battle27BF90Object6*)((void*)D_3E6AE0), (s32)4, (Battle27BF90Object7*)((void*)&this->target->position),
             (Battle27BF90Object8*)((void*)0), (s32)0, (Battle27BF90Object9*)((void*)&this->attack.slot), (float)60.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
-            start_effect_sequencer((BattleGeneralAttack*)((void*)attack),
-                                   (void*)battle_get_indexed_entry((BattleIndexedData*)((void*)&effect_records), (s32)0x2E), (s32)0);
+            ((BattleGeneralAttack*)((void*)attack))->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)((void*)&effect_records), (s32)0x2E), (s32)0);
             has_caught_actor = 0;
         }
 
@@ -255,7 +251,7 @@ void BattleGabrielCelestaActor::update_skill_2()
         BattleState* battle = g_battle;
         s32 kind = ((Battle319840Object8*)this->action_data[20])->unk64;
         show_technique_name((Battle2603B0Object*)battle->app->technique_name, this, kind, 1);
-        set_model_render_mode((BattleModelObject*)this, (s32)2);
+        set_model_render_mode((s32)2);
 
         BattleEffect* skill_effect = this->skill_effect.get();
 
@@ -332,13 +328,13 @@ void BattleGabrielCelestaActor::update_skill_2()
             destination.w = 1.0f;
             FieldVec4A direction(0.0f, 0.0f, -1.0f, 0.0f);
             vu0_dot_matrix_rows(body_node->unk90, &direction, &direction);
-            battle_actor_turn_to((BattleActor*)((void*)this), &direction, (float)0.0f);
+            ((BattleActor*)((void*)this))->turn_to(&direction, (float)0.0f);
             scale_vector(direction, 400.0f + (this->radius + this->target->radius));
             subtract_xyz(&this->destination, &destination, &direction);
             BattleActor* target_actor = this->target;
             this->target = 0;
 
-            if (find_reachable_place((BattleActor*)((void*)this), &destination, (s32)1) != 0)
+            if (((BattleActor*)((void*)this))->find_reachable_place(&destination, (s32)1) != 0)
             {
                 position = destination;
                 this->target = target_actor;
@@ -348,7 +344,7 @@ void BattleGabrielCelestaActor::update_skill_2()
                 this->target = target_actor;
                 max_reach = 20.0f;
 
-                if (find_reachable_place((BattleActor*)((void*)this), &destination, (s32)1) != 0)
+                if (((BattleActor*)((void*)this))->find_reachable_place(&destination, (s32)1) != 0)
                 {
                     float x = destination.x;
                     direction.x = x - position.x;
@@ -357,7 +353,7 @@ void BattleGabrielCelestaActor::update_skill_2()
                     direction.w = destination.w;
                     direction.y = 0.0f;
                     func_004EA000(&direction);
-                    battle_actor_turn_to((BattleActor*)((void*)this), &direction, (float)0.0f);
+                    ((BattleActor*)((void*)this))->turn_to(&direction, (float)0.0f);
                     position = destination;
                 }
             }
@@ -380,7 +376,7 @@ void BattleGabrielCelestaActor::update_skill_2()
 
         if (!(action_timer < 20.0f))
         {
-            set_model_render_mode((BattleModelObject*)this, (s32)0);
+            set_model_render_mode((s32)0);
             BattleState* battle = g_battle;
             color2.w = 1.0f;
 
@@ -395,8 +391,7 @@ void BattleGabrielCelestaActor::update_skill_2()
             set_motion(0xC4, 0.0f, 0, 0);
             u8 action = this->action;
             this->action = 20;
-            this->attack.object = (BattleGeneralAttack*)(s32)battle_enemy_create_attack(
-                (BattleEnemyActor*)((void*)this), (Battle27BF90Object6*)((void*)D_3E6B00), (s32)4, (Battle27BF90Object7*)((void*)get_position()),
+            this->attack.object = (BattleGeneralAttack*)(s32)((BattleEnemyActor*)((void*)this))->enemy_create_attack((Battle27BF90Object6*)((void*)D_3E6B00), (s32)4, (Battle27BF90Object7*)((void*)get_position()),
                 (Battle27BF90Object8*)((void*)get_rotation()), (s32)0, (Battle27BF90Object9*)((void*)&this->attack.slot), (float)36.0f);
             this->action = action;
 
@@ -423,8 +418,7 @@ void BattleGabrielCelestaActor::update_skill_2()
                 attack7->attack_kind = 1;
                 attack7->attack_index = 20;
                 BattleGeneralAttack* effect = this->attack.object;
-                start_effect_sequencer((BattleGeneralAttack*)((void*)effect),
-                                       (void*)battle_get_indexed_entry((BattleIndexedData*)((void*)&effect_records), (s32)0x2F), (s32)0);
+                ((BattleGeneralAttack*)((void*)effect))->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)((void*)&effect_records), (s32)0x2F), (s32)0);
             }
 
             action_step++;
@@ -474,7 +468,7 @@ void BattleGabrielCelestaActor::update_skill_2()
 static inline s32 create_effect(BattleGabrielCelestaActor* self, const void* name, s32 kind, float x, float y, float z, s32 model, s32* slot, float time)
 {
     FieldVec4A position(x, y, z, 1.0f);
-    return (s32)battle_enemy_create_attack((BattleEnemyActor*)self, (Battle27BF90Object6*)name, kind, (Battle27BF90Object7*)&position, 0, model,
+    return (s32)self->enemy_create_attack((Battle27BF90Object6*)name, kind, (Battle27BF90Object7*)&position, 0, model,
                                            (Battle27BF90Object9*)slot, time);
 }
 
@@ -500,7 +494,7 @@ void BattleGabrielCelestaActor::update_skill_1()
     switch (self->action_step)
     {
     case 0:
-        self->skill_sequencer = (s32)start_actor_sequencer((BattleEnemyActor*)self, (void*)battle_get_indexed_entry((BattleIndexedData*)&self->effect_records, 0x2C));
+        self->skill_sequencer = (s32)self->start_actor_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)&self->effect_records, 0x2C));
         self->action_step++;
         self->action_counter2 = 0;
         break;
@@ -525,10 +519,9 @@ void BattleGabrielCelestaActor::update_skill_1()
                 BattleActionTiming* timing = (BattleActionTiming*)&action_data->timings[1].shape_mask;
                 add_attack_window((Battle3C8390Object2*)attack, 8, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame);
                 set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)self->attack.object, 1, action_data->unk54);
-                loop_motion_section((BattleActor*)self, 0x3E7, 3, 3, 0);
+                self->loop_motion_section(0x3E7, 3, 3, 0);
                 BattleGeneralAttack* effect = self->attack.object;
-                start_effect_sequencer((BattleGeneralAttack*)(Battle3B3060Object3*)effect,
-                                       (void*)battle_get_indexed_entry((BattleIndexedData*)&self->effect_records, 0x2D), 0);
+                ((BattleGeneralAttack*)((Battle3B3060Object3*)effect))->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)&self->effect_records, 0x2D), 0);
 
                 for (s32 index = 0; index < 3; index++)
                 {
@@ -563,7 +556,7 @@ void BattleGabrielCelestaActor::update_skill_1()
         {
             if ((battle_part_is_finished((BattlePartSet*)attack2->part_set.parts) & 0xFF) == 1)
             {
-                loop_motion_section((BattleActor*)self, 0, 3, 3, 0);
+                self->loop_motion_section(0, 3, 3, 0);
                 self->action_step++;
             }
             else if (!(battle_get_part_frame((BattlePartSet*)self->attack.object->part_set.parts) < D_3E6AC0[self->action_counter2]))
@@ -576,7 +569,7 @@ void BattleGabrielCelestaActor::update_skill_1()
         }
         else
         {
-            loop_motion_section((BattleActor*)self, 0, 3, 3, 0);
+            self->loop_motion_section(0, 3, 3, 0);
             self->action_step++;
         }
 
@@ -588,7 +581,7 @@ void BattleGabrielCelestaActor::update_skill_1()
         self->invincibility_timer = 10.0f;
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    self->enemy_update_action();
 }
 
 /** @brief Run the special attack: create the attack with its hit window and its sequence. */
@@ -603,9 +596,9 @@ void BattleGabrielCelestaActor::update_special_attack_1()
     switch (action_step)
     {
     case 0:
-        store_model_direction(this);
+        store_model_direction();
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E6AA0, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6AA0, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 65535.0f);
 
         void* attack = this->attack.get();
@@ -621,14 +614,14 @@ void BattleGabrielCelestaActor::update_special_attack_1()
             add_attack_window((Battle3C8390Object2*)attack, 8, start_time, end_time);
             set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, 1, action_data->unk54);
             void* attack2 = this->attack.object;
-            start_effect_sequencer((BattleGeneralAttack*)(Battle3B3060Object3*)attack2, (void*)battle_get_indexed_entry(&effect_records, 0x2B), 0);
+            ((BattleGeneralAttack*)((Battle3B3060Object3*)attack2))->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x2B), 0);
         }
 
         action_step++;
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the current attack: create it with the files of the light or the heavy attack. */
@@ -662,7 +655,7 @@ void BattleGabrielCelestaActor::update_attack()
         }
 
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)settings, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)settings, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, duration);
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -678,14 +671,14 @@ void BattleGabrielCelestaActor::update_attack()
             }
 
             BattleGeneralAttack* attack2 = this->attack.object;
-            start_effect_sequencer(attack2, (void*)battle_get_indexed_entry(&effect_records, id), 0);
+            attack2->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, id), 0);
         }
 
         action_step++;
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle31ABB0ObjectBits126
@@ -723,8 +716,6 @@ void BattleGabrielCelestaActor::update()
     }
 }
 
-void set_model_render_mode(BattleModelObject* self, u8 value);
-
 /**
  * @brief Make him visible again after a skill and end the attack, the effect and the sequence when the state changes.
  * @param new_state State the enemy enters.
@@ -742,7 +733,7 @@ void BattleGabrielCelestaActor::on_state_change(u8 new_state, u8 previous_state)
 
     if (previous_state == 12)
     {
-        set_model_render_mode((BattleModelObject*)this, 0);
+        set_model_render_mode(0);
         color.x = 1.0f;
         color.y = 1.0f;
         color.z = 1.0f;
@@ -776,5 +767,5 @@ void BattleGabrielCelestaActor::on_state_change(u8 new_state, u8 previous_state)
         this->skill_sequencer = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }

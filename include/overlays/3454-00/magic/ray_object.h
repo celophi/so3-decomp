@@ -90,7 +90,7 @@ public:
     s32 file_index;
     Battle382E70Object2* dark_light;
     Battle382E70Object3* lasers;
-    u8 laser_texture[0x4];
+    s32 laser_texture;
     u8 pattern_index;
     u8 unk471[0xF];
 };

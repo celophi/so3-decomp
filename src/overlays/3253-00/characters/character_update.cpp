@@ -23,7 +23,6 @@ struct BattlePartSet;
 
 struct Battle2A7900Object4;
 class Battle2A7900Object5;
-class Battle2A7900Object6;
 class Battle2A8300Object;
 
 extern u8 D_15A3C0[];
@@ -252,22 +251,6 @@ public:
     virtual void func_slot50(float* value0, float value1);
 };
 
-class Battle2A7900Object6
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C(FieldVec4A* value0);
-};
-
 float func_004E8EE0(void* object0, const void* object1);
 
 /** Read the frame the current motion has reached; zero without a motion. */
@@ -339,7 +322,7 @@ void BattleActor::update()
 
         if (!paused)
         {
-            recover_fury((BattleActor*)self);
+            ((BattleActor*)self)->recover_fury();
         }
 
         break;
@@ -368,7 +351,7 @@ void BattleActor::update()
         level += D_1B66B4;
         level = ee_min(level, limit);
         self->unk6f8 = level;
-        blend_tint((BattleActor*)self);
+        ((BattleActor*)self)->blend_tint();
     }
 
     if (self->has_vanished != 0)
@@ -384,7 +367,7 @@ void BattleActor::update()
 
             if (self->tracks_with_head != 0)
             {
-                update_head_tracking((BattleActor*)self);
+                ((BattleActor*)self)->update_head_tracking();
             }
         }
 
@@ -401,7 +384,7 @@ void BattleActor::update()
 
     if (self->tracks_with_head != 0)
     {
-        update_head_tracking((BattleActor*)self);
+        ((BattleActor*)self)->update_head_tracking();
     }
 
     FieldVec4A movement;
@@ -501,7 +484,7 @@ void BattleActor::update()
 
     if (self->unk55e == 1)
     {
-        follow_path((Battle29F7F0Object2*)self, &movement, (FieldVec4A*)&target);
+        follow_path((BattleActor*)self, &movement, (FieldVec4A*)&target);
 
         if (self->unk566 == 1)
         {
@@ -539,9 +522,9 @@ void BattleActor::update()
 
     if (self->unk55e == 4)
     {
-        Battle2A7900Object6* world = (Battle2A7900Object6*)g_battle->app->camera;
-        world->func_slot1C(&movement);
-        world->func_slot1C(&push);
+        BattleCamera* world = (BattleCamera*)g_battle->app->camera;
+        world->turn_by_yaw(&movement);
+        world->turn_by_yaw(&push);
     }
 
     if (self->skips_push_turn == 0)
@@ -611,13 +594,13 @@ void BattleActor::update()
     movement.x += self->unka0.x * ticks;
     movement.z += self->unka0.z * ticks;
     update_actor_footsteps((Battle2A1520Object5*)self, &movement);
-    test_movement((BattleActor*)self, &movement, 0, 1);
+    ((BattleActor*)self)->test_movement(&movement, 0, 1);
     self->unk60.x += movement.x;
     self->unk60.y += movement.y;
     self->unk60.z += movement.z;
     place = self->unk60;
     ground = self->unk60;
-    update_face((BattleActor*)self);
+    ((BattleActor*)self)->update_face();
     update_ground_contact((Battle2A2610Object4*)self);
     update_trails((Battle2A2220Object5*)self);
     BattleActorBody::update();
@@ -688,7 +671,7 @@ void* destroy_battle_actor(Battle2A8300Object2* self, s16 flags)
             }
         }
 
-        free_tint_palettes((BattleActor*)self);
+        ((BattleActor*)self)->free_tint_palettes();
         resident_sound_iclear_target(g_sound, self->unk58);
 
         if (self->unkaa0 != 0)

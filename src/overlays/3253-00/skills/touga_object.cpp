@@ -109,7 +109,7 @@ void BattleTougaKunai::update()
             if (!(distance < 1000.0f))
             {
                 unk4f4[0] = 1;
-                set_model_render_mode((BattleModelObject*)this, 2);
+                set_model_render_mode(2);
                 *(float*)unk4e4 = 0.05f;
             }
         }

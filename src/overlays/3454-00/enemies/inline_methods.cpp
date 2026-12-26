@@ -289,7 +289,7 @@ void hit_ground_with_novas_blaze_shot(Battle36F900Object2* self, s32 origin, voi
     {
         u8 action = owner->action;
         owner->action = 0x12;
-        BattleGeneralAttack* attack = (BattleGeneralAttack*)owner->battle_enemy_create_attack((Battle27BF90Object6*)D_3E2150, 4, (Battle27BF90Object7*)position,
+        BattleGeneralAttack* attack = (BattleGeneralAttack*)owner->enemy_create_attack((Battle27BF90Object6*)D_3E2150, 4, (Battle27BF90Object7*)position,
                                                                                        (Battle27BF90Object8*)&owner->rotation, 0, 0, 65535.0f);
         owner->action = action;
 
@@ -417,7 +417,7 @@ void hit_ground_with_executioner03_laser(Battle36FCC0Object2* self, s32 origin, 
     {
         u8 old_action = self->unk561;
         self->unk561 = 6;
-        BattleGeneralAttack* attack = (BattleGeneralAttack*)((BattleEnemyActor*)self)->battle_enemy_create_attack((Battle27BF90Object6*)D_3E3050, 4,
+        BattleGeneralAttack* attack = (BattleGeneralAttack*)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E3050, 4,
                                                                                        (Battle27BF90Object7*)position, 0, 0, 0, 0.0f);
         self->unk561 = old_action;
 
@@ -606,7 +606,7 @@ void hit_ground_with_frey_shot(Battle36FDD0Object2* self, s32 origin, void* posi
         s32 action = owner->action;
         owner->action = 0;
         BattleGeneralAttack* attack =
-            (BattleGeneralAttack*)owner->battle_enemy_create_attack((Battle27BF90Object6*)D_3E3540, 4, (Battle27BF90Object7*)position, 0, 0, 0, 65535.0f);
+            (BattleGeneralAttack*)owner->enemy_create_attack((Battle27BF90Object6*)D_3E3540, 4, (Battle27BF90Object7*)position, 0, 0, 0, 65535.0f);
         owner->action = action;
 
         if (attack != 0)
@@ -831,7 +831,7 @@ void hit_ground_with_lucifer_after_shot(Battle3704C0Object3* self, s32 origin, B
 
         if (g_battle->status->phase <= 4)
         {
-            BattleGeneralAttack* attack = (BattleGeneralAttack*)((BattleEnemyActor*)owner)->battle_enemy_create_attack((Battle27BF90Object6*)D_3E3300, 0,
+            BattleGeneralAttack* attack = (BattleGeneralAttack*)((BattleEnemyActor*)owner)->enemy_create_attack((Battle27BF90Object6*)D_3E3300, 0,
                                                                                          (Battle27BF90Object7*)&center, 0, 0, 0, 0.0f);
 
             if (attack != 0)
@@ -1200,13 +1200,13 @@ BattleBelzeberActor::~BattleBelzeberActor()
 /** @brief Run skill 1, the first form of a skill that both numbers share. */
 void BattleBelzeberActor::update_skill_1()
 {
-    drain_all_opponents((Battle32E520Object6*)this, 0);
+    drain_all_opponents((BattleBelzeberActor*)this, 0);
 }
 
 /** @brief Run skill 2, the second form of the skill that skill 1 uses. */
 void BattleBelzeberActor::update_skill_2()
 {
-    drain_all_opponents((Battle32E520Object6*)this, 1);
+    drain_all_opponents((BattleBelzeberActor*)this, 1);
 }
 
 /** @brief Destroy the object. */
@@ -1259,7 +1259,7 @@ void BattleUnholyTerrorActor::update_attack()
         return;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run the special attack: set four times and run the steps it shares with attack 6. */
@@ -1275,13 +1275,13 @@ void BattleUnholyTerrorActor::update_special_attack_1()
 /** @brief Run skill 1, the first form of a skill that both numbers share. */
 void BattleUnholyTerrorActor::update_skill_1()
 {
-    drain_unholy_terror_target((Battle335240Object2*)this, 0);
+    drain_unholy_terror_target((BattleUnholyTerrorActor*)this, 0);
 }
 
 /** @brief Run skill 2, the second form of the skill that skill 1 uses. */
 void BattleUnholyTerrorActor::update_skill_2()
 {
-    drain_unholy_terror_target((Battle335240Object2*)this, 1);
+    drain_unholy_terror_target((BattleUnholyTerrorActor*)this, 1);
 }
 
 /** @brief Destroy the object. */
@@ -1317,7 +1317,7 @@ void BattleLesserDemonActor::start_skill(s32 action, s32 opponent)
 {
     if (((FloatField6A8_00370690*)this)->value == 0.0f)
     {
-        start_enemy_skill((Battle27E740Object2*)this, action, (BattleActor*)opponent);
+        start_enemy_skill((BattleEnemyActor*)this, action, (BattleActor*)opponent);
     }
 }
 
@@ -1490,7 +1490,7 @@ void BattleChimeraActor::start_skill(s32 action, s32 opponent)
 {
     if (action == 0x12 != ((flight_height == 0.0f) & 0xFF))
     {
-        start_enemy_skill((Battle27E740Object2*)this, action, (BattleActor*)opponent);
+        start_enemy_skill((BattleEnemyActor*)this, action, (BattleActor*)opponent);
     }
 }
 
@@ -1707,7 +1707,7 @@ void BattleStagBeetleActor::start_skill(s32 action, s32 opponent)
 {
     if (((FloatField6A8_00370690*)this)->value == 0.0f)
     {
-        start_enemy_skill((Battle27E740Object2*)this, action, (BattleActor*)opponent);
+        start_enemy_skill((BattleEnemyActor*)this, action, (BattleActor*)opponent);
     }
 }
 
@@ -1800,7 +1800,7 @@ void BattlePolyhedronActor::update_skill_2()
         return;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle372AB0Object
@@ -2074,7 +2074,7 @@ void BattleEarthDragonActor::start_skill(s32 action, s32 opponent)
         return;
     }
 
-    start_enemy_skill((Battle27E740Object2*)this, action, (BattleActor*)opponent);
+    start_enemy_skill((BattleEnemyActor*)this, action, (BattleActor*)opponent);
 }
 
 /**

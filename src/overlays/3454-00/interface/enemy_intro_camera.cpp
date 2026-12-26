@@ -53,7 +53,7 @@ static inline void keep_above_ground(FieldVec4A* position, float margin, float* 
 
         if (ground != 0)
         {
-            ground->battle_sample_ground_height(position, (Battle265660Object3*)height);
+            ground->sample_ground_height(position, (Battle265660Object3*)height);
             float y = position->y;
             float limit = *height - margin;
 
@@ -434,15 +434,6 @@ void BattleCamera::update_enemy_shot_descent()
     }
 }
 
-struct Battle2458F0Object3
-{
-    u8 unk00[0x90];
-    u8 unk90[1168];
-    float unk520;
-    u8 unk524[0x174];
-    float unk698;
-};
-
 struct Battle2458F0Object
 {
     u8 unk00[0x18];
@@ -483,10 +474,10 @@ struct Battle2458F0Object6
  * @param character Character.
  * @return True when it is close.
  */
-static inline bool is_close(const Battle2458F0Object3* character)
+static inline bool is_close(const BattleActor* character)
 {
-    float size = character->unk520;
-    float limit = character->unk698;
+    float size = character->radius;
+    float limit = character->height;
 
     return 2.0f * size > limit;
 }
@@ -523,7 +514,7 @@ void BattleCamera::update_enemy_shot_face_player()
     case 0:
     {
         start_enemy_shot();
-        func_004CCBE0(((Battle2458F0Object3*)introduced_enemy)->unk90, &direction);
+        func_004CCBE0(&((BattleActor*)introduced_enemy)->rotation, &direction);
         float angle = func_00142148(direction.z, direction.x);
         angle = 180.0f * angle / 3.1415927f;
         angle += 90.0f;
@@ -544,7 +535,7 @@ void BattleCamera::update_enemy_shot_face_player()
         keep_above_ground(&position, 0.0f, &height);
         keep_above_ground(&goal_position, 0.0f, &height2);
 
-        if (is_close((Battle2458F0Object3*)introduced_enemy))
+        if (is_close((BattleActor*)introduced_enemy))
         {
             goal_distance_scale = 1.0f;
         }
@@ -586,13 +577,13 @@ void BattleCamera::update_enemy_shot_face_player()
         {
             player = (void*)party->unk78[i];
 
-            if (((BattleActor*)player)->battle_get_side(0) == 0)
+            if (battle_get_side((BattleActor*)player, 0) == 0)
             {
                 break;
             }
         }
 
-        if (is_close((Battle2458F0Object3*)introduced_enemy))
+        if (is_close((BattleActor*)introduced_enemy))
         {
             goal_distance_scale = 1.7f;
             distance_scale = 1.3f;
@@ -675,22 +666,6 @@ struct Battle245E50Object2Bits545
     u8 bit6 : 2;
 };
 
-struct Battle245E50Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    u8 unk90[1205];
-    u8 skips_state_update : 1;
-    u8 has_vanished : 1;
-    u8 unk545_2 : 1;
-    u8 aligns_to_model : 1;
-    u8 is_landing : 1;
-    u8 fades_when_blocking_view : 1;
-    u8 snaps_to_standing : 1;
-    u8 was_restarted : 1;
-};
-
 struct Battle245E50Object8
 {
     u8 unk00[0x8];
@@ -765,15 +740,15 @@ void BattleCamera::update_enemy_shot_pair()
         {
             partner = party->unk78[i];
 
-            if (partner != 0 && (partner->battle_get_side(0) & 0xFF) == 1 && (void*)(Battle245E50Object2*)introduced_enemy != (void*)partner)
+            if (partner != 0 && (battle_get_side(partner, 0) & 0xFF) == 1 && (void*)(BattleActor*)introduced_enemy != (void*)partner)
             {
                 break;
             }
         }
 
-        func_004CCBE0(((Battle245E50Object2*)introduced_enemy)->unk90, &direction);
+        func_004CCBE0(&((BattleActor*)introduced_enemy)->rotation, &direction);
         offset = partner->position;
-        subtract_point(&offset, &((Battle245E50Object2*)introduced_enemy)->unk60);
+        subtract_point(&offset, &((BattleActor*)introduced_enemy)->position);
         copy2 = offset;
         copy = offset;
         vu0_cross_xyz_unit_w(&direction, &direction, &offset);
@@ -818,7 +793,7 @@ void BattleCamera::update_enemy_shot_pair()
             distance_scale = 0.5f;
             position = goal_position;
             target = goal_target;
-            ((Battle245E50Object2*)introduced_enemy)->fades_when_blocking_view = 0;
+            ((BattleActor*)introduced_enemy)->fades_when_blocking_view = 0;
         }
 
         mode_time = 0.0f;
@@ -856,30 +831,6 @@ struct Battle2462E0Object2Bits545
     u8 bit6 : 2;
 };
 
-struct Battle2462E0Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    u8 unk90[484];
-    Battle2462E0Object3* unk274;
-    u8 unk278[0x2A8];
-    float unk520;
-    u8 unk524[0x21];
-    u8 skips_state_update : 1;
-    u8 has_vanished : 1;
-    u8 unk545_2 : 1;
-    u8 aligns_to_model : 1;
-    u8 is_landing : 1;
-    u8 fades_when_blocking_view : 1;
-    u8 snaps_to_standing : 1;
-    u8 was_restarted : 1;
-    u8 unk546[0x152];
-    float unk698;
-    u8 unk69c[0x8];
-    float unk6a4;
-};
-
 struct Battle2462E0Object
 {
     u8 unk00[0x18];
@@ -894,65 +845,6 @@ struct Battle2462E0Object7
 {
     u8 unk00[0x8];
     u8 unk08;
-};
-
-class Battle2462E0Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
 };
 
 struct Battle2462E0Object6
@@ -1001,19 +893,19 @@ void BattleCamera::update_enemy_shot_rise()
     case 0:
         func_004DAFE0(g_display_manager, D_1B6650, 1, 1, 0, 4, 0xFFEA83);
         display_scale = 0.1f;
-        ((Battle2462E0Object2*)introduced_enemy)->fades_when_blocking_view = 0;
+        ((BattleActor*)introduced_enemy)->fades_when_blocking_view = 0;
         start_enemy_shot();
 
         if (is_shot_mirrored != 0)
         {
-            func_004CCBE0(((Battle2462E0Object2*)introduced_enemy)->unk90, &front);
+            func_004CCBE0(&((BattleActor*)introduced_enemy)->rotation, &front);
             float angle = 180.0f * func_00142148(front.z, front.x) / 3.1415927f;
             angle += 90.0f;
             yaw = angle;
         }
         else
         {
-            func_004CCBE0(((Battle2462E0Object2*)introduced_enemy)->unk90, &random_front);
+            func_004CCBE0(&((BattleActor*)introduced_enemy)->rotation, &random_front);
             float angle = 180.0f * func_00142148(random_front.z, random_front.x) / 3.1415927f;
             angle += 90.0f;
             yaw = angle + 2.0f * (80.0f * (func_0010C8E0() - 0.5f));
@@ -1028,32 +920,32 @@ void BattleCamera::update_enemy_shot_rise()
             screen_ratio = 1.0f;
         }
 
-        Battle2462E0Object2* enemy = (Battle2462E0Object2*)introduced_enemy;
-        Battle2462E0Object3* head_joint = enemy->unk274;
-        float distance = 2.0f * (projection_distance * enemy->unk520) / (204.8f * screen_ratio);
+        BattleActor* enemy = (BattleActor*)introduced_enemy;
+        LibTransform* head_joint = (LibTransform*)enemy->head_joint;
+        float distance = 2.0f * (projection_distance * enemy->radius) / (204.8f * screen_ratio);
 
         if (head_joint != 0)
         {
-            if (head_joint->unk61 == 0)
+            if (head_joint->matrix_ready == 0)
             {
-                head_joint->func_slot60();
+                head_joint->update_transform_matrix();
             }
 
-            head.x = head_joint->unk9c;
-            head.y = head_joint->unkac;
-            head.z = head_joint->unkbc;
+            head.x = head_joint->transform.m[0][3];
+            head.y = head_joint->transform.m[1][3];
+            head.z = head_joint->transform.m[2][3];
             head.w = 1.0f;
             feet = head;
-            feet.y = ((Battle2462E0Object2*)introduced_enemy)->unk60.y;
+            feet.y = ((BattleActor*)introduced_enemy)->position.y;
             Battle2462E0Object4* stage = ((Battle2462E0Object*)g_battle)->unk18->unk6c;
 
-            if (stage != 0 && ((Battle2462E0Object2*)introduced_enemy)->unk6a4 < 0.1f)
+            if (stage != 0 && ((BattleActor*)introduced_enemy)->default_flight_height < 0.1f)
             {
                 void* ground = (void*)stage->unk78;
 
                 if (ground != 0)
                 {
-                    ((BattleStage*)((Battle265660Object2*)ground))->battle_sample_ground_height(&feet, (Battle265660Object3*)&ground_y);
+                    ((BattleStage*)((Battle265660Object2*)ground))->sample_ground_height(&feet, (Battle265660Object3*)&ground_y);
                     float rise = -(feet.y - ground_y);
                     feet.y += rise;
                     head.y += rise;
@@ -1062,8 +954,8 @@ void BattleCamera::update_enemy_shot_rise()
         }
         else
         {
-            head = feet = enemy->unk60;
-            head.y -= 0.8f * ((Battle2462E0Object2*)introduced_enemy)->unk698;
+            head = feet = enemy->position;
+            head.y -= 0.8f * ((BattleActor*)introduced_enemy)->height;
         }
 
         goal_target = head;
@@ -1194,7 +1086,7 @@ void BattleCamera::update_enemy_shot_cuts()
                 if (ground != 0)
                 {
                     float height;
-                    ((BattleStage*)ground)->battle_sample_ground_height(&D_3E65F0, (Battle265660Object3*)&height);
+                    ((BattleStage*)ground)->sample_ground_height(&D_3E65F0, (Battle265660Object3*)&height);
                     float rise = -(D_3E65F0.y - height);
                     D_3E65F0.y += rise;
                     D_3E6600.y += rise;
@@ -1280,7 +1172,7 @@ void BattleCamera::update_enemy_shot_cuts()
                 {
                     float height;
                     float margin = 0.0f;
-                    ((BattleStage*)ground)->battle_sample_ground_height(&position, (Battle265660Object3*)&height);
+                    ((BattleStage*)ground)->sample_ground_height(&position, (Battle265660Object3*)&height);
 
                     if (position.y > height - margin)
                     {
@@ -1415,7 +1307,7 @@ void BattleCamera::update_enemy_shot_turn()
 
             if (ground != 0)
             {
-                ((BattleStage*)ground)->battle_sample_ground_height(&goal_position, (Battle265660Object3*)&ground_y);
+                ((BattleStage*)ground)->sample_ground_height(&goal_position, (Battle265660Object3*)&ground_y);
 
                 if (goal_position.y > ground_y - 15.0f)
                 {

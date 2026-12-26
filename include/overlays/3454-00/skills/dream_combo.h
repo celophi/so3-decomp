@@ -3,7 +3,7 @@
 
 #include "types.h"
 
-class Battle2BE9F0Object4;
+class BattlePeppitaActor;
 class BattlePeppitaActor;
 
 /**
@@ -13,6 +13,6 @@ class BattlePeppitaActor;
  *
  * @param self Peppita.
  */
-void update_dream_combo_skill(Battle2BE9F0Object4* self);
+void update_dream_combo_skill(BattlePeppitaActor* self);
 
 #endif

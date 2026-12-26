@@ -77,9 +77,8 @@ struct Battle3923F0Object5
 
 /**
  * @brief Show the effect that gives the caster what was drained. It follows the caster and ends by itself.
- * @param self Effect to work on.
  */
-void create_blood_scylla_cure(BattleBloodScyllaEffect* self)
+void BattleBloodScyllaEffect::create_blood_scylla_cure()
 {
     FieldVec4A position;
     FieldVec4A rotation;
@@ -87,7 +86,7 @@ void create_blood_scylla_cure(BattleBloodScyllaEffect* self)
 
     if (effect != 0)
     {
-        BattleActorBody* caster = (BattleActorBody*)self->attacker;
+        BattleActorBody* caster = (BattleActorBody*)attacker;
         effect->target = caster;
         effect->attacker = caster;
         static_cast<BattleEffectOwner&>(*effect).link_owner();
@@ -102,7 +101,7 @@ void create_blood_scylla_cure(BattleBloodScyllaEffect* self)
         effect->follows_owner_rotation = 0;
         bool has_failed = true;
 
-        if (effect->load((void*)self->cure_model_data, self->cure_animation_data, 0, 0) & 0xFF)
+        if (effect->load((void*)cure_model_data, cure_animation_data, 0, 0) & 0xFF)
         {
             s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, effect, 1, 2);
 
@@ -132,9 +131,8 @@ void create_blood_scylla_cure(BattleBloodScyllaEffect* self)
 
 /**
  * @brief Make the sparks that fly from the targets to a point 200 units above the effect.
- * @param self Effect to work on.
  */
-void create_blood_scylla_sparks(BattleBloodScyllaEffect* self)
+void BattleBloodScyllaEffect::create_blood_scylla_sparks()
 {
     BattleSparkEmitter* sparks = (BattleSparkEmitter*)operator new(0x10, 305, D_3E91D0);
 
@@ -147,9 +145,9 @@ void create_blood_scylla_sparks(BattleBloodScyllaEffect* self)
     {
         Battle3923F0Object5 settings;
         sparks->set_default_settings(&settings);
-        settings.unk00 = self->position;
+        settings.unk00 = position;
         settings.unk00.y -= 200.0f;
-        self->drain_position = settings.unk00;
+        drain_position = settings.unk00;
         settings.unk14 = -0.5f;
         settings.unk88 = 0x40;
         settings.unk8c = 1.0f;
@@ -197,7 +195,7 @@ void create_blood_scylla_sparks(BattleBloodScyllaEffect* self)
         }
     }
 
-    self->sparks = (Battle392CD0Object*)sparks;
+    this->sparks = (Battle392CD0Object*)sparks;
 
     if (sparks == 0)
     {
@@ -427,7 +425,7 @@ void BattleBloodScyllaEffect::update()
         self->unk36c = 3;
         void* caster = self->unk338;
 
-        if (!battle_actor_is_down((BattleActor*)caster) && !is_out_of_battle((const BattleObjectB84*)caster))
+        if (!((BattleActor*)caster)->is_down() && !is_out_of_battle((const BattleObjectB84*)caster))
         {
             lose_hp((BattleActor*)caster, -self->unk4c0, 1);
             lose_mp((BattleActor*)caster, -self->unk4c4, 1);
@@ -440,7 +438,7 @@ void BattleBloodScyllaEffect::update()
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 145.0f))
         {
             self->unk36c = 1;
-            create_blood_scylla_sparks((BattleBloodScyllaEffect*)self);
+            ((BattleBloodScyllaEffect*)self)->create_blood_scylla_sparks();
         }
 
         break;
@@ -458,7 +456,7 @@ void BattleBloodScyllaEffect::update()
                 entry->unk04 = 30.0f;
                 BattleActor* target = entry->unk00;
 
-                if (!battle_actor_is_down(target) && !is_out_of_battle((const BattleObjectB84*)target))
+                if (!target->is_down() && !is_out_of_battle((const BattleObjectB84*)target))
                 {
                     offset = target->position;
                     offset.x -= center.x;
@@ -520,11 +518,11 @@ void BattleBloodScyllaEffect::update()
             self->unk36c = 3;
             void* living_caster = self->unk338;
 
-            if (!battle_actor_is_down((BattleActor*)living_caster) && !is_out_of_battle((const BattleObjectB84*)living_caster))
+            if (!((BattleActor*)living_caster)->is_down() && !is_out_of_battle((const BattleObjectB84*)living_caster))
             {
                 lose_hp((BattleActor*)living_caster, -self->unk4c0, 1);
                 lose_mp((BattleActor*)living_caster, -self->unk4c4, 1);
-                create_blood_scylla_cure(this);
+                create_blood_scylla_cure();
             }
         }
 
@@ -596,21 +594,20 @@ static inline s32 list_victims(BattleBloodScyllaEffect* self, bool is_enemy)
 
 /**
  * @brief Load the effect and list the actors of one side as its victims.
- * @param self Object to work on.
  * @param model_data Model file.
  * @param animation_data Animation file.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Whether the effect frees the hit shape.
  * @return One if the effect was loaded, zero otherwise.
  */
-s32 load_blood_scylla(BattleBloodScyllaEffect* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleBloodScyllaEffect::load_blood_scylla(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
 
-    self->victim_count = list_victims(self, ((BattleActor*)self->attacker)->is_enemy == 0);
+    victim_count = list_victims(this, ((BattleActor*)attacker)->is_enemy == 0);
     return 1;
 }
 

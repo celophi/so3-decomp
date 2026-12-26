@@ -8,6 +8,9 @@
 class BattleMariaActor;
 struct Battle2D5310Object;
 
+class BattleActor;
+class FieldVec4A;
+
 /** Battle object with vtable D_15C200 in main data. */
 class BattleBurstEmissionEffect : public BattleEffect
 {
@@ -28,6 +31,14 @@ public:
 
     virtual void on_hit_actor();
 
+    /**
+     * @brief Hit an actor and give off particles at the side of its body that faces the burst.
+     * @param origin Point the hit comes from.
+     * @param contact_point Point of contact. Only its height is used.
+     * @param actor Actor that was hit.
+     */
+    void hit_actor_with_burst_emission(FieldVec4A* origin, const FieldVec4A* contact_point, BattleActor* actor);
+
     u8 unk460[0x10];
     BattleRootParticle* hit_particles;
     s32 hit_particle_data;
@@ -35,17 +46,5 @@ public:
     u8 is_canceled;
     u8 unk47a[0x6];
 };
-
-/**
- * @brief Stop Burst Emission: end its sounds and tell the burst to end.
- * @param self Maria.
- */
-void stop_burst_emission(BattleMariaActor* self);
-
-/**
- * @brief Update Burst Emission. The firing part repeats as long as the button is pressed again in time and the fury can be paid.
- * @param self Maria.
- */
-void update_burst_emission_skill(BattleMariaActor* self);
 
 #endif

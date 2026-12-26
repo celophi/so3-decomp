@@ -86,7 +86,7 @@ void BattleMagicScript::update_thunder_strike_spell()
         case 0:
             if (state.is_file_borrowed == 0)
             {
-                create_magic_start_rings(0, 4.0f);
+                ::create_magic_start_rings(this, 0, 4.0f);
             }
 
             create_thunder_strike_attack();

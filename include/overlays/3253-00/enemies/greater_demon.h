@@ -43,6 +43,16 @@ public:
 
     virtual void update_special_attack_1();
 
+    /**
+     * @brief Shoot one shot of the special attack.
+     * @param records Records of the shot.
+     * @param position Place to start from.
+     * @param direction Direction to fly in.
+     * @param handle Receives the effect slot and the shot, or null.
+     * @param range Distance it flies.
+     */
+    void shoot_greater_demon_wave(Battle369D00Object3* records, FieldVec4A* position, Battle369D00Object5* direction, FieldVec4A* handle, float range);
+
     BattleBreathObject* breath;
     BattleBreathObject* second_breath;
     BattleModelEffect* impact_effect;
@@ -58,17 +68,5 @@ public:
  * @param radius Radius of the area.
  */
 void push_actors_near_greater_demon(void* unused, FieldVec4A* position, float radius);
-
-/**
- * @brief Shoot one shot of the special attack.
- * @param self Enemy that acts.
- * @param records Records of the shot.
- * @param position Place to start from.
- * @param direction Direction to fly in.
- * @param handle Receives the effect slot and the shot, or null.
- * @param range Distance it flies.
- */
-void shoot_greater_demon_wave(BattleGreaterDemonActor* self, Battle369D00Object3* records, FieldVec4A* position,
-                              Battle369D00Object5* direction, FieldVec4A* handle, float range);
 
 #endif

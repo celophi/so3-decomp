@@ -88,7 +88,7 @@ void hit_actors_near_proclaimer_effect(Battle364E70Object7* self, s32 hit_kind, 
                 break;
             }
 
-            if (is_enabled && !battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor))
+            if (is_enabled && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
             {
                 contact = actor->position;
                 subtract_xyz(&contact, &contact, &center);
@@ -149,13 +149,13 @@ void BattleProclaimerActor::update_skill_4()
 
         if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing->start_frame))
         {
-            battle_enemy_play_voice(this, 0x112C);
+            enemy_play_voice(0x112C);
             effect_position = this->position;
             effect_position.y -= 75.0f;
             clear_vector((LibVector4*)&effect_rotation);
             effect_rotation.w = 1.0f;
-            loop_motion_section(this, 0x63, 1, 1, 0);
-            effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E4EC0, (FieldVec4A*)&effect_position,
+            loop_motion_section(0x63, 1, 1, 0);
+            effect.object = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E4EC0, (FieldVec4A*)&effect_position,
                                                                      (FieldVec4A*)&effect_rotation, 0, (Battle27BD10Object6*)&effect.slot, 0.0f);
             action_timer = 0.0f;
             action_step++;
@@ -181,7 +181,7 @@ void BattleProclaimerActor::update_skill_4()
             place.w = 1.0f;
             set_vector((LibVector4*)&direction, 0.0f, 0.0f, -1.0f, 0.0f);
             vu0_dot_matrix_rows(&target_node->transform, &direction, &direction);
-            battle_actor_turn_to(this, &direction, 0.0f);
+            turn_to(&direction, 0.0f);
             float distance = 20.0f + (radius + this->target->radius);
             direction.x *= distance;
             direction.y *= distance;
@@ -195,7 +195,7 @@ void BattleProclaimerActor::update_skill_4()
             BattleActor* saved_target = this->target;
             this->target = 0;
 
-            if (find_reachable_place(this, &place, 1) != 0)
+            if (find_reachable_place(&place, 1) != 0)
             {
                 this->position = place;
                 this->target = saved_target;
@@ -205,7 +205,7 @@ void BattleProclaimerActor::update_skill_4()
                 this->target = saved_target;
                 max_reach = 20.0f;
 
-                if (find_reachable_place(this, &place, 1) != 0)
+                if (find_reachable_place(&place, 1) != 0)
                 {
                     const FieldVec4A* origin = &this->position;
                     direction.x = place.x - origin->x;
@@ -214,7 +214,7 @@ void BattleProclaimerActor::update_skill_4()
                     direction.y = 0.0f;
                     direction.w = place.w;
                     func_004EA000(&direction);
-                    battle_actor_turn_to(this, &direction, 0.0f);
+                    turn_to(&direction, 0.0f);
                     this->position = place;
                 }
             }
@@ -222,14 +222,14 @@ void BattleProclaimerActor::update_skill_4()
             s32 emitter = (s32)sound_emitter;
             resident_sound_play_at(g_sound, 0x1F9, (LibTransform*)emitter, 0, 0, 0x7F, -0x7D0);
             effect.object = 0;
-            loop_motion_section(this, 0, 1, 1, 0);
+            loop_motion_section(0, 1, 1, 0);
             action_step++;
         }
 
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run skill 1: create a large effect that hits everyone near it and makes rings, every six ticks. */
@@ -245,19 +245,19 @@ void BattleProclaimerActor::update_skill_1()
     switch (action_step)
     {
     case 0:
-        this->effect.object = (BattleEffect*)(s32)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E4EB0, (FieldVec4A*)&this->position,
+        this->effect.object = (BattleEffect*)(s32)create_enemy_model_effect((Battle27BD10Object3*)D_3E4EB0, (FieldVec4A*)&this->position,
                                                                             (FieldVec4A*)&rotation, 0, (Battle27BD10Object6*)&this->effect.slot, 0.0f);
 
         BattleEffect* effect = this->effect.get();
 
         if (is_other_object(effect, 0) != 0)
         {
-            start_effect_sequencer((BattleGeneralAttack*)effect, (void*)battle_get_indexed_entry(&effect_records, 0x20), 0);
+            ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x20), 0);
         }
 
         second_position = this->position;
         second_position.y -= 10.0f;
-        ground_effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E4EA0, (FieldVec4A*)&second_position,
+        ground_effect.object = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E4EA0, (FieldVec4A*)&second_position,
                                                                         (FieldVec4A*)&rotation, 0, (Battle27BD10Object6*)&ground_effect.slot, 0.0f);
         action_step++;
         break;
@@ -353,7 +353,7 @@ void BattleProclaimerActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -374,7 +374,7 @@ void BattleProclaimerActor::update_attack()
         {
         case 0:
             this->attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E4E80, 4, (Battle27BF90Object7*)&position,
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4E80, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
             action_step++;
@@ -398,14 +398,14 @@ void BattleProclaimerActor::update_attack()
         {
         case 0:
             this->attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E4E90, 4, (Battle27BF90Object7*)&position,
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4E90, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
             BattleGeneralAttack* attack = this->attack.get();
 
             if (is_other_object(attack, 0) != 0)
             {
-                start_effect_sequencer(attack, (void*)battle_get_indexed_entry(&effect_records, 0x1F), 0);
+                attack->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1F), 0);
             }
 
             action_step++;
@@ -413,7 +413,7 @@ void BattleProclaimerActor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -450,7 +450,7 @@ void BattleProclaimerActor::on_state_change(u8 new_state, u8 previous_state)
         this->ground_effect.object = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

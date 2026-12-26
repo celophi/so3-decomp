@@ -218,7 +218,7 @@ void fade_out_effect(Battle3B24E0Object6* self)
             hide_each_part(self->unk2e4, self->unk399);
         }
 
-        set_model_render_mode((BattleModelObject*)self, 2);
+        ((BattleModelObject*)self)->set_model_render_mode(2);
         self->unk39e = 1;
     }
 
@@ -624,7 +624,7 @@ void BattleEffect::update()
                         reset_parts((Battle3B2750Object8*)self->emitters, self->emitter_count);
                     }
 
-                    if (self->waits_for_particles == 0 || has_live_particles((BattleEffectOwner*)&self->pool) == 0)
+                    if (self->waits_for_particles == 0 || ((BattleEffectOwner*)(&self->pool))->has_live_particles() == 0)
                     {
                         ((BattleModelSettings*)&self->pool)->release();
                     }
@@ -692,11 +692,10 @@ void attach_child_effect(Battle3B2F80Object* self, s32 index, s32 model_data, s3
 
 /**
  * @brief Start a sequence that belongs to the effect.
- * @param self Effect to work on.
  * @param data Sequence data.
  * @param stays_in_place Zero to play from the effect, nonzero to play from the place where the effect is now.
  */
-void start_effect_sequencer(BattleGeneralAttack* self, void* data, s32 stays_in_place)
+void BattleGeneralAttack::start_effect_sequencer(void* data, s32 stays_in_place)
 {
     BattleSequencer* sequencer;
 
@@ -719,9 +718,9 @@ void start_effect_sequencer(BattleGeneralAttack* self, void* data, s32 stays_in_
             {
                 set_sequencer_data((Battle2631D0Object2*)sequencer, (Battle2631D0Object3*)data);
 
-                if (self != 0)
+                if (this != 0)
                 {
-                    sequencer->transform = (LibTransform*)((s32)self->sound_emitter);
+                    sequencer->transform = (LibTransform*)((s32)sound_emitter);
                     sequencer->owns_transform = 0;
                 }
                 else
@@ -740,7 +739,7 @@ void start_effect_sequencer(BattleGeneralAttack* self, void* data, s32 stays_in_
             }
         }
 
-        self->sequencer = (BattleSequencer*)sequencer;
+        this->sequencer = (BattleSequencer*)sequencer;
     }
     else
     {
@@ -753,12 +752,12 @@ void start_effect_sequencer(BattleGeneralAttack* self, void* data, s32 stays_in_
 
         if (transform != 0)
         {
-            transform->set_translation_vector((const LibVector4*)((u8*)&self->position));
-            self->sequencer = start_transform_sequencer((LibTransform*)transform, data, 1);
+            transform->set_translation_vector((const LibVector4*)((u8*)&position));
+            this->sequencer = start_transform_sequencer((LibTransform*)transform, data, 1);
         }
     }
 
-    if (self->sequencer == 0)
+    if (this->sequencer == 0)
     {
         battle_show_debug_text(new (1663, D_3EA490) BattleDebugText, D_3EA4E0);
     }
@@ -831,8 +830,6 @@ struct Battle3B31B0Object5
 u8 create_battle_model(Battle270B40Object4* self, void* object, void* object2, LibLightList* object3, void* object4, Battle270B40Object6* object5, u8 value,
                        s32 value2, u8 value3);
 
-u8 load_motion(BattleGeneralAttack* self, s32 value, u32 value2, u8 value3, s32 value4);
-
 /**
  * @brief Create the effect's model and find its emitters, filters and lights by name.
  * @param self Effect to work on.
@@ -873,12 +870,12 @@ u8 load_effect(Battle3B31B0Object2* self, void* model_data, s32 animation_data, 
 
     if (animation_data != 0)
     {
-        if (allocate_motions((BattleEffectBody*)(Battle2AEAA0Object*)self, 1) == 0)
+        if (((BattleEffectBody*)((Battle2AEAA0Object*)self))->allocate_motions(1) == 0)
         {
             return 0;
         }
 
-        if (load_motion((BattleGeneralAttack*)self, animation_data, 0, 0, 1) == 0)
+        if (((BattleGeneralAttack*)self)->load_motion(animation_data, 0, 0, 1) == 0)
         {
             return 0;
         }
@@ -887,7 +884,7 @@ u8 load_effect(Battle3B31B0Object2* self, void* model_data, s32 animation_data, 
         self->func_slot20(0, 0.0f, self->unk458, 0);
     }
 
-    set_model_fog((BattleEffectBody*)(Battle270410Object*)self, self->unk3a3);
+    ((BattleEffectBody*)((Battle270410Object*)self))->set_model_fog(self->unk3a3);
     u8 emitter_count = self->unk399;
     self->unk2e4 = (Battle3B31B0Object*)operator new[](emitter_count * 4, 1602, D_3EA490);
 
@@ -1098,7 +1095,7 @@ void fade_out_model_effect(Battle3B34B0Object3* self)
             hide_each_part(self->unk124, self->unk1d9);
         }
 
-        set_model_render_mode((BattleModelObject*)self, 2);
+        ((BattleModelObject*)self)->set_model_render_mode(2);
         self->unk1de = 1;
     }
 
@@ -1399,7 +1396,7 @@ void BattleModelEffect::update()
                         reset_parts(self->unk124, self->unk1d9);
                     }
 
-                    if (self->unk1e1 == 0 || has_live_particles((BattleEffectOwner*)&self->unkd0) == 0)
+                    if (self->unk1e1 == 0 || ((BattleEffectOwner*)(&self->unkd0))->has_live_particles() == 0)
                     {
                         ((BattleModelSettings*)&self->unkd0)->release();
                     }
@@ -1413,11 +1410,10 @@ void BattleModelEffect::update()
 
 /**
  * @brief Start a sequence that belongs to the effect.
- * @param self Effect to work on.
  * @param data Sequence data.
  * @param stays_in_place Zero to play from the effect, nonzero to play from the place where the effect is now.
  */
-void start_model_effect_sequencer(BattleFireBoltEffect* self, void* data, s32 stays_in_place)
+void BattleFireBoltEffect::start_model_effect_sequencer(void* data, s32 stays_in_place)
 {
     BattleSequencer* sequencer;
 
@@ -1440,9 +1436,9 @@ void start_model_effect_sequencer(BattleFireBoltEffect* self, void* data, s32 st
             {
                 set_sequencer_data((Battle2631D0Object2*)sequencer, (Battle2631D0Object3*)data);
 
-                if (self != 0)
+                if (this != 0)
                 {
-                    sequencer->transform = (LibTransform*)((s32)self->sound_emitter);
+                    sequencer->transform = (LibTransform*)((s32)sound_emitter);
                     sequencer->owns_transform = 0;
                 }
                 else
@@ -1461,7 +1457,7 @@ void start_model_effect_sequencer(BattleFireBoltEffect* self, void* data, s32 st
             }
         }
 
-        self->sequencer = sequencer;
+        this->sequencer = sequencer;
     }
     else
     {
@@ -1474,12 +1470,12 @@ void start_model_effect_sequencer(BattleFireBoltEffect* self, void* data, s32 st
 
         if (transform != 0)
         {
-            transform->set_translation_vector((const LibVector4*)((u8*)&self->position));
-            self->sequencer = start_transform_sequencer(transform, data, 1);
+            transform->set_translation_vector((const LibVector4*)((u8*)&position));
+            this->sequencer = start_transform_sequencer(transform, data, 1);
         }
     }
 
-    if (self->sequencer == 0)
+    if (this->sequencer == 0)
     {
         battle_show_debug_text(new (1346, D_3EA490) BattleDebugText, D_3EA530);
     }
@@ -1560,7 +1556,7 @@ u8 load_model_effect(Battle3B3C00Object2* self, void* model_data, s32 shape_data
         battle_show_shape_lines(self->unk204);
     }
 
-    set_model_fog((BattleEffectBody*)(Battle270410Object*)self, self->unk1e3);
+    ((BattleEffectBody*)((Battle270410Object*)self))->set_model_fog(self->unk1e3);
     u8 emitter_count = self->unk1d9;
     self->unk124 = (Battle3B3C00Object*)operator new[](emitter_count * 4, 1285, D_3EA490);
 

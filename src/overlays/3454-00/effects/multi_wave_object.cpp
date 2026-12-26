@@ -546,7 +546,7 @@ void hit_actors_with_wave(Battle3A0000Object* self, s32 index)
                 const FieldVec4A* center = &bounds.unk20;
                 FieldVec4A position = *center;
                 s32 nearest_hit = find_nearest_point(&position, hits, hit_count, 0);
-                ((BattleActor*)hit_data->unk00)->battle_apply_attack_hit((BattleActor*)actor, &hits[nearest_hit], hit_data->unk04, hit_data->unk08, &position,
+                battle_apply_attack_hit(hit_data->unk00, actor, &hits[nearest_hit], hit_data->unk04, hit_data->unk08, &position,
                                         (s32)(256.0f * hit_data->unk10), 0, 0);
             }
         }
@@ -805,7 +805,7 @@ s32 draw_waves(Battle3A05E0Object17* self)
     if (self->unka59 && g_battle->status->phase <= 4)
     {
         Battle3A05E0Timers* hit_data = &self->unk9f0;
-        u8 other_side = (((BattleActor*)hit_data->unk00)->battle_get_side(hit_data->unk00) & 0xFF) == 0 ? 1 : 0;
+        u8 other_side = (battle_get_side((BattleActor*)hit_data->unk00, hit_data->unk00) & 0xFF) == 0 ? 1 : 0;
         float* timer = self->unk9f0.unk1c;
         Battle3A05E0Actors* actors = hit_data->unk00->unk10;
 
@@ -813,7 +813,7 @@ s32 draw_waves(Battle3A05E0Object17* self)
         {
             Battle3A05E0Actor* actor = actors->unk78[i];
 
-            if (actor == 0 || other_side != ((BattleActor*)actor)->battle_get_side(hit_data->unk00) || ((BattleActor*)actor)->battle_actor_is_down() ||
+            if (actor == 0 || other_side != battle_get_side((BattleActor*)actor, hit_data->unk00) || ((BattleActor*)actor)->is_down() ||
                 is_out_of_battle((const BattleObjectB84*)actor))
             {
                 timer++;

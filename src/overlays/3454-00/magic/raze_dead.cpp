@@ -36,7 +36,7 @@ void BattleRazeDeadEffect::update()
         if (!(time < 140.0f))
         {
             state++;
-            ((BattleActor*)attacker)->battle_apply_attack_hit((BattleActor*)this->target, &position, attack_kind, attack_index, 0, 0x100, 0, 0);
+            battle_apply_attack_hit(attacker, this->target, &position, attack_kind, attack_index, 0, 0x100, 0, 0);
         }
 
         break;
@@ -143,7 +143,7 @@ void BattleMagicScript::create_raze_dead_effect()
 
     if (effect == 0)
     {
-        caster->battle_apply_attack_hit((BattleActor*)target_actor, &position, 0, 0x1B, 0, 0x100, 0, 0);
+        battle_apply_attack_hit((void*)caster, target_actor, &position, 0, 0x1B, 0, 0x100, 0, 0);
     }
 
     sequencer = (BattleSequencer*)(s32)battle_start_sequencer(target_actor, (void*)battle_get_indexed_entry(&data, 2));
@@ -159,7 +159,7 @@ void BattleMagicScript::update_raze_dead_spell()
         switch (step)
         {
         case 0:
-            create_magic_start_rings(0, 1.0f);
+            ::create_magic_start_rings(this, 0, 1.0f);
             create_raze_dead_effect();
             step = 1;
             break;

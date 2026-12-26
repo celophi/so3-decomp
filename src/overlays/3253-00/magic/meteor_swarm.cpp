@@ -100,7 +100,7 @@ void update_meteor_swarm_spell(Battle3857B0Object7* self)
         }
 
         self->unk14 = 1;
-        set_field_dimmed(g_battle->app->stage_holder->stage, 1);
+        g_battle->app->stage_holder->stage->set_field_dimmed(1);
         self->unk20 = 45.0f;
         s32 level = self->unk54->get_ability_mastery(0x11);
 
@@ -240,7 +240,7 @@ void update_meteor_swarm_spell(Battle3857B0Object7* self)
                             meteor->pool = 2;
                             meteor->slot = slot;
 
-                            if (allocate_sound_slots((BattleEffectOwner*)&meteor->pool, 1) != 0)
+                            if (((BattleEffectOwner*)(&meteor->pool))->allocate_sound_slots(1) != 0)
                             {
                                 LibTransform* emitter = meteor->sound_emitter;
                                 s32 sound = resident_sound_play_at(g_sound, 0x1A1, emitter, 0, 0, 0x7F, 0);
@@ -294,7 +294,7 @@ void update_meteor_swarm_spell(Battle3857B0Object7* self)
         if (self->unk1c >= 60.0f)
         {
             self->unk1c = 0.0f;
-            set_field_dimmed(g_battle->app->stage_holder->stage, 0);
+            g_battle->app->stage_holder->stage->set_field_dimmed(0);
             self->unk14 = 3;
         }
 
@@ -368,7 +368,7 @@ void BattleMeteorSwarmMeteor::update()
                 shake.w = 1.0f;
                 shake.y = 15.0f;
                 shake.z = 15.0f;
-                start_battle_camera_shake(g_battle->app->camera, (FieldVec4A*)&shake, (FieldVec4A*)&position, 90.0f, 0.0f);
+                g_battle->app->camera->start_battle_camera_shake((FieldVec4A*)&shake, (FieldVec4A*)&position, 90.0f, 0.0f);
                 BattleGeneralAttack* explosion = new (63, D_3E8890) BattleGeneralAttack;
 
                 if (explosion != 0)
@@ -399,7 +399,7 @@ void BattleMeteorSwarmMeteor::update()
                                 explosion->hit_interval = 20.0f;
                                 add_attack_window((Battle3C8390Object2*)explosion, 4, 0.0f, 50.0f);
 
-                                if (allocate_sound_slots((BattleEffectOwner*)&explosion->pool, 1) != 0)
+                                if (((BattleEffectOwner*)(&explosion->pool))->allocate_sound_slots(1) != 0)
                                 {
                                     s32 sound = resident_sound_play_at(g_sound, 0x184, explosion->sound_emitter, 0, 0, 0x7F, 0);
                                     set_magic_sound(*explosion, 0, sound);

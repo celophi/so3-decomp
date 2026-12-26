@@ -23,7 +23,6 @@
 #include "overlays/3454-00/skills/frozen_dagger.h"
 #include "overlays/3454-00/skills/souffle_dance.h"
 
-class Battle2B2050Object;
 struct Battle2BCB50Object;
 class BattleActor;
 class BattleGeneralAttack;
@@ -39,14 +38,9 @@ struct Battle272C90Object;
 struct Battle2AAA10Object;
 struct Battle2BA870Object2;
 class Battle2BABD0Object;
-class Battle2BABD0Object7;
 class Battle2BADB0Object;
-struct Battle2BADB0Object6;
 class Battle2BADB0Object7;
 class Battle2BDAC0Object4;
-class Battle2BE9F0Object4;
-struct Battle3AD460Object;
-struct Battle3AD460Object2;
 struct Battle3ADD30Object;
 extern u8 D_15FDD0[];
 extern const u8 D_3E07B8[];
@@ -65,13 +59,13 @@ void BattlePeppitaActor::update_ability()
         switch (ability)
         {
         case 0x60:
-            update_frozen_dagger_skill((Battle2B9A60Object2*)this);
+            update_frozen_dagger_skill((BattlePeppitaActor*)this);
             return;
         case 100:
         case 0x63:
         case 0x62:
         case 0x61:
-            update_souffle_dance_skill((Battle2B7DA0Object4*)this);
+            update_souffle_dance_skill((BattlePeppitaActor*)this);
             return;
         case 0x65:
             update_fairy_arts_skill((Battle2BDAC0Object4*)this);
@@ -86,7 +80,7 @@ void BattlePeppitaActor::update_ability()
             func_002BEFF0();
             return;
         case 0x69:
-            update_dream_combo_skill((Battle2BE9F0Object4*)this);
+            update_dream_combo_skill((BattlePeppitaActor*)this);
             break;
         }
     }
@@ -113,7 +107,7 @@ void update_peppita_long_light_attack(void* actor)
     case 0:
         if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)self + 0x1F0))) < 41.0f))
         {
-            self->battle_actor_turn_to_actor(self->target, 0.1f);
+            self->turn_to_actor(self->target, 0.1f);
             self->action_step++;
         }
 
@@ -143,7 +137,7 @@ void update_peppita_long_light_attack(void* actor)
         speed /= self->step_timer;
         speed = ee_min(speed, 60.0f);
         vu0_scale_xyz(&velocity, &forward, speed);
-        knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&velocity, 0, 1);
+        knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&velocity, 0, 1);
         float timer = self->step_timer - g_frame_ticks;
         self->step_timer = timer;
 
@@ -156,7 +150,7 @@ void update_peppita_long_light_attack(void* actor)
         break;
     case 3:
         clear_vector((LibVector4*)&zero);
-        knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&zero, 0, 1);
+        knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&zero, 0, 1);
         self->action_step++;
         break;
     }
@@ -172,7 +166,7 @@ void BattlePeppitaActor::start_peppita_counter()
         BattleActor* target = this->target;
         s32 target_state = target->state;
 
-        if ((target_state == 5 || target_state == 0xC) && battle_get_angle_to((Battle3AD460Object*)target, (Battle3AD460Object2*)this) <= 0.43633232f)
+        if ((target_state == 5 || target_state == 0xC) && battle_get_angle_to((BattleEffectBody*)target, (BattleActor*)this) <= 0.43633232f)
         {
             if (action == 0)
             {
@@ -397,7 +391,7 @@ void BattlePeppitaActor::update()
     {
         if (is_lure_out != 0 && g_battle->status->phase >= 7)
         {
-            reset_beyond_lure((Battle2BABD0Object7*)this);
+            reset_beyond_lure((BattlePeppitaActor*)this);
         }
 
         this->BattlePlayerActor::update();

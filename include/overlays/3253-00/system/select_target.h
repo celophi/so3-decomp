@@ -11,13 +11,6 @@ struct Battle210530Object2;
 class BattleTargetSelector;
 
 /**
- * @brief Draw the bar behind the name of the target. Color and icon show the side of the target.
- * @param self Target selector.
- * @param buffer Packet to write to.
- */
-void draw_target_name_bar(BattleTargetSelector* self, s32 buffer);
-
-/**
  * @brief Draw an image and an arrow with moving colors over every target on the screen.
  * @param self Target selector.
  * @param buffer Packet to write to.
@@ -39,12 +32,6 @@ void draw_target_selector(Battle20EB20Object6* self);
 void set_target_brightness(void* self, Battle20EB20Object7* actor, float brightness);
 
 /**
- * @brief Give all actors that could be chosen their normal colors back.
- * @param self Target selector.
- */
-void reset_target_brightness(BattleTargetSelector* self);
-
-/**
  * @brief Move the selection to the nearest actor in the direction of the pressed button. A selection that is down
  * moves to the nearest other actor.
  * @param self Target selector.
@@ -52,21 +39,9 @@ void reset_target_brightness(BattleTargetSelector* self);
 void move_target_selection(Battle20EFD0Object2* self);
 
 /**
- * @brief Close the selector once a result is there: store the chosen targets and clear every highlight.
- * @param self Target selector.
- */
-void finish_target_selection(BattleTargetSelector* self);
-
-/**
  * @brief List the actors that the current mode allows, select the first target and highlight it.
  * @param self Target selector.
  */
 void list_selectable_targets(Battle210530Object2* self);
-
-/**
- * @brief Go to the next or previous allowed mode: one or all targets of the party, the enemies or both.
- * @param self Target selector.
- */
-void step_target_mode(BattleTargetSelector* self);
 
 #endif

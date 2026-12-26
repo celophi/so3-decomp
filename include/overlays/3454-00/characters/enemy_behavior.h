@@ -4,7 +4,7 @@
 #include "types.h"
 
 class BattleEnemyActor;
-class Battle27E740Object2;
+class BattleEnemyActor;
 struct Battle27EF40Object2;
 class Battle27F800Object4;
 class BattleActor;
@@ -15,7 +15,7 @@ class BattleActor;
  * @param action Skill from 0x12 to 0x23.
  * @param opponent Target, or null to pick one.
  */
-void start_enemy_skill(Battle27E740Object2* self, s32 action, BattleActor* opponent);
+void start_enemy_skill(BattleEnemyActor* self, s32 action, BattleActor* opponent);
 
 /**
  * @brief Find the first behavior of an enemy whose condition holds.

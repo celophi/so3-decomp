@@ -94,7 +94,7 @@ void BattleAzazelActor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        battle_enemy_play_voice(this, battle_random() % 100 < 50 ? 0x114F : 0x1150);
+        enemy_play_voice(battle_random() % 100 < 50 ? 0x114F : 0x1150);
         action_step++;
         break;
     case 1:
@@ -105,7 +105,7 @@ void BattleAzazelActor::update_skill_2()
         {
             get_direction_between_nodes(this, sound_emitter, this->target->sound_emitter, (FieldVec4A*)&direction);
             direction.unk04 = 0;
-            battle_actor_turn_to(this, &direction, ((float)(u32)timing->start_frame - 3.0f - frame) / 60.0f);
+            turn_to(&direction, ((float)(u32)timing->start_frame - 3.0f - frame) / 60.0f);
         }
         else
         {
@@ -118,7 +118,7 @@ void BattleAzazelActor::update_skill_2()
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->start_frame))
         {
-            create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E5D68, &position, &rotation, (s32)model, 0,
+            create_enemy_model_effect((Battle27BD10Object3*)D_3E5D68, &position, &rotation, (s32)model, 0,
                                       0.0f);
             s32 action = this->action;
 
@@ -160,7 +160,7 @@ void BattleAzazelActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle33C360Object6
@@ -197,7 +197,7 @@ void BattleAzazelActor::update_skill_1()
     switch (action_step)
     {
     case 0:
-        battle_enemy_play_voice(this, 0x114B);
+        enemy_play_voice(0x114B);
         action_step++;
         break;
     case 1:
@@ -208,7 +208,7 @@ void BattleAzazelActor::update_skill_1()
         {
             get_direction_between_nodes(this, (LibTransform*)sound_emitter, (LibTransform*)this->target->sound_emitter, (FieldVec4A*)&direction);
             direction.unk04 = 0;
-            battle_actor_turn_to(this, &direction, ((float)(u32)timing->start_frame - 3.0f - frame) / 60.0f);
+            turn_to(&direction, ((float)(u32)timing->start_frame - 3.0f - frame) / 60.0f);
         }
         else
         {
@@ -221,7 +221,7 @@ void BattleAzazelActor::update_skill_1()
 
         if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->start_frame))
         {
-            create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E5D68, (FieldVec4A*)&position, (FieldVec4A*)&rotation, (s32)model, 0,
+            create_enemy_model_effect((Battle27BD10Object3*)D_3E5D68, (FieldVec4A*)&position, (FieldVec4A*)&rotation, (s32)model, 0,
                                       0.0f);
             s32 action = this->action;
 
@@ -263,7 +263,7 @@ void BattleAzazelActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the special attack. */
@@ -278,15 +278,15 @@ void BattleAzazelActor::update_special_attack_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E5D00, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5D00, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 30.0f);
         resident_sound_play_at(g_sound, 0x1B5, control_joint3, 0, 0, 0x7F, 0);
-        store_model_direction(this);
+        store_model_direction();
         action_step++;
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle33C7F0Object4
@@ -354,7 +354,7 @@ void BattleAzazelActor::update_attack()
         case 0:
             void* rotation = self->unk90;
             void* origin = self->unk60;
-            self->unk2fa0 = (BattleEffect*)(s32)battle_enemy_create_attack((BattleEnemyActor*)self, (Battle27BF90Object6*)D_3E5CE0, (s32)4,
+            self->unk2fa0 = (BattleEffect*)(s32)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E5CE0, (s32)4,
                                                                                  (Battle27BF90Object7*)origin, (Battle27BF90Object8*)rotation, self->unk50,
                                                                                  (Battle27BF90Object9*)&self->unk2f94, (float)30.0f);
 
@@ -370,7 +370,7 @@ void BattleAzazelActor::update_attack()
         case 0:
             void* rotation = self->unk90;
             void* origin = self->unk60;
-            self->unk2fa0 = (BattleEffect*)(s32)battle_enemy_create_attack((BattleEnemyActor*)self, (Battle27BF90Object6*)D_3E5CF0, (s32)4,
+            self->unk2fa0 = (BattleEffect*)(s32)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E5CF0, (s32)4,
                                                                                  (Battle27BF90Object7*)origin, (Battle27BF90Object8*)rotation, self->unk50,
                                                                                  (Battle27BF90Object9*)&self->unk2f94, (float)30.0f);
 
@@ -430,7 +430,7 @@ void BattleAzazelActor::update_attack()
         }
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 struct Battle33CC30Object2
@@ -448,7 +448,7 @@ void BattleAzazelActor::update()
 
     if (is_ready != 0)
     {
-        if (is_other_object((Battle33CC30Object2*)bind_effect.get(), 0) != 0 && !battle_actor_is_down((BattleActor*)bound_actor))
+        if (is_other_object((Battle33CC30Object2*)bind_effect.get(), 0) != 0 && !((BattleActor*)bound_actor)->is_down())
         {
             get_motion_marker((BattlePartSet*)(((Battle33CC30Object2*)bind_effect.object)->unk1f0), &marker);
 
@@ -479,18 +479,17 @@ void BattleAzazelActor::update()
  */
 void BattleAzazelActor::record_damage_dealt(void* victim, s32 attack_kind, s32 action, s32 hp_damage, s32 mp_damage, u8 was_blocked)
 {
-    if (attack_kind == 1 && action == 0x13 && !(get_actor_disable_flags((BattleActor*)(Battle290B90Object*)victim) & 0xFF) && was_blocked == 0 &&
+    if (attack_kind == 1 && action == 0x13 && !(((BattleActor*)((Battle290B90Object*)victim))->get_actor_disable_flags() & 0xFF) && was_blocked == 0 &&
         (hp_damage != 0 || mp_damage != 0))
     {
-        bind_effect.object = (BattleEffect*)(BattleActor*)create_enemy_model_effect(
-            this, (Battle27BD10Object3*)D_3E5D58, &((BattleActor*)victim)->position, 0, 0, (Battle27BD10Object6*)&bind_effect.slot, 0.0f);
+        bind_effect.object = (BattleEffect*)(BattleActor*)create_enemy_model_effect((Battle27BD10Object3*)D_3E5D58, &((BattleActor*)victim)->position, 0, 0, (Battle27BD10Object6*)&bind_effect.slot, 0.0f);
         bound_actor = (s32)victim;
 
         BattleActor* effect = (BattleActor*)bind_effect.get();
 
         if (is_other_object(effect, 0) != 0)
         {
-            loop_motion_section(effect, 1, 1, 1, 0);
+            effect->loop_motion_section(1, 1, 1, 0);
             resident_sound_play_at(g_sound, 0x195, ((BattleActor*)bind_effect.object)->sound_emitter, 0, 0, 0x7F, 0);
         }
     }
@@ -517,7 +516,7 @@ void BattleAzazelActor::on_state_change(u8 new_state, u8 previous_state)
         aligns_to_model = 1;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number and clear the effects. */

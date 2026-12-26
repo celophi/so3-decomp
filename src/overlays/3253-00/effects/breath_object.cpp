@@ -222,14 +222,13 @@ void BattleBreathObject::stop()
 
 /**
  * @brief Start a sequence at the node the breath comes from.
- * @param self Breath to work on.
  * @param data Sequence data.
  */
-void start_breath_sequencer(BattleBreathObject* self, void* data)
+void BattleBreathObject::start_breath_sequencer(void* data)
 {
-    self->sequencer = (BattleSequencer*)((s32)start_transform_sequencer(self->node, data, 0));
+    sequencer = (BattleSequencer*)((s32)start_transform_sequencer(node, data, 0));
 
-    if ((s32)self->sequencer == 0)
+    if ((s32)sequencer == 0)
     {
         battle_show_debug_text(new (1528, D_3EA570) BattleDebugText, D_3EA590);
     }
@@ -1581,7 +1580,7 @@ u8 choose_breath_victims(Battle3B7850Object2* self)
 
         if (time_left <= 0.0f)
         {
-            if (!battle_actor_is_down((BattleActor*)victim->unk00) && !is_out_of_battle((const BattleObjectB84*)victim->unk00))
+            if (!((BattleActor*)victim->unk00)->is_down() && !is_out_of_battle((const BattleObjectB84*)victim->unk00))
             {
                 if (has_reach != 0)
                 {
@@ -2430,7 +2429,7 @@ void advance_breath_particles(Battle3B7BF0Object12* self, Battle3B7BF0View* mode
                                 else
                                 {
                                     origin = attacker->unk60;
-                                    apply_item_hit((BattleActor*)attacker, victim->unk00, 0x40, self->unk110, self->unk114, &origin, &center);
+                                    ((BattleActor*)attacker)->apply_item_hit(victim->unk00, 0x40, self->unk110, self->unk114, &origin, &center);
                                 }
 
                                 attacker->overrides_silent_hit = false;
@@ -2834,23 +2833,22 @@ void emit_breath_on_scratchpad(void* self)
 
 /**
  * @brief Emit the particles of a breath if its grid is ready. The scratchpad holds the stack when it is free.
- * @param self Breath model to update.
  */
-void update_breath_emission(BattleBreathModel* self)
+void BattleBreathModel::update_breath_emission()
 {
-    LibGridBase* grid = self->reference;
+    LibGridBase* grid = reference;
 
     if (grid != 0 && grid->func_slotc0() != 0)
     {
         if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
         {
             g_battle->unk2c_bits.is_scratchpad_in_use = 1;
-            emit_breath_on_scratchpad(self);
+            emit_breath_on_scratchpad(this);
             g_battle->unk2c_bits.is_scratchpad_in_use = 0;
             return;
         }
 
-        emit_breath_particles((Battle3B91A0Object2*)self);
+        emit_breath_particles((Battle3B91A0Object2*)this);
     }
 }
 

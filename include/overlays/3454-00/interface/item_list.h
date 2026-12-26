@@ -8,8 +8,7 @@ struct Battle226F00Object6;
 struct Battle226F00Object7;
 class LibMovingWidget;
 struct Battle2273A0Object;
-struct Battle227580Object2;
-
+class BattleCampItemList;
 /**
  * @brief Open the item list with room for the item's name and up to ten rows. It stands in the middle, or on the
  *        right for equipment.
@@ -57,7 +56,7 @@ void set_list_cursor_alpha(Battle226F00Object6* self, float alpha);
  * @param windows Menu windows that own the list.
  * @return One on success, else zero.
  */
-s32 init_item_list(Battle227580Object2* self, void* windows);
+s32 init_item_list(BattleCampItemList* self, void* windows);
 
 /** Store the byte at receiver offset 0x3D. */
 void func_00227330(void* object, u8 value);

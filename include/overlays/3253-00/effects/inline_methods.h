@@ -31,21 +31,6 @@ class BattlePoolCell16DCC8;
 void update_particle_burst(Battle3CA1E0Object4* self);
 
 /**
- * @brief Set the particle size of the first two emitters.
- * @param self Effect to work on.
- * @param first_size Size for the first emitter.
- * @param second_size Size for the second emitter.
- */
-void set_burst_particle_sizes(BattleBurstEffect* self, float first_size, float second_size);
-
-/**
- * @brief Add a burst to the list and give it the emitters.
- * @param self Effect to work on.
- * @param burst Burst to add.
- */
-void add_burst(BattleBurstEffect* self, BattleParticleBurst* burst);
-
-/**
  * @brief Advance the tile animation of one spark.
  *
  * The animation starts over, runs back and forth, or stops at its last frame.

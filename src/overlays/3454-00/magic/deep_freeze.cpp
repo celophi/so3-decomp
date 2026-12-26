@@ -95,7 +95,7 @@ void BattleMagicScript::update_deep_freeze_spell()
         switch (step)
         {
         case 0:
-            create_magic_start_rings(0, 2.0f);
+            ::create_magic_start_rings(this, 0, 2.0f);
             create_deep_freeze_attack();
             step = 1;
             break;

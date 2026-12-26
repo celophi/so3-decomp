@@ -255,146 +255,6 @@ struct Battle3ADD30Object;
 
 float func_004CCBE0(void* object0, void* object1);
 
-struct Battle2D2B30Object9
-{
-    u8 unk00[0x8];
-};
-
-class Battle2D2B30Object5
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual u8 func_slotC8();
-
-    u8 unk04[0x4C];
-    s32 unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    u8 unk90[352];
-    u8 unk1f0[896];
-    u8 unk570;
-    u8 unk571[0x127];
-    float unk698;
-    u8 unk69c[0x4EC];
-    BattleActor* unkb88;
-    u8 unkb8c[0x2C];
-    s32 unkbb8;
-    u8 unkbbc[0x115];
-    s8 unkcd1;
-    u8 unkcd2[0x8];
-    s8 unkcda;
-    u8 unkcdb[0x4];
-    u8 unkcdf;
-    u8 unkce0[0xC4];
-    Battle2D2B30Object9 unkda4[1059];
-    u8 unk2ebc[0x4];
-    s32 unk2ec0;
-    s16 unk2ec4;
-    s16 unk2ec6;
-    s32 unk2ec8;
-    u8 unk2ecc[0x3C];
-    Battle2D2B30Object2* unk2f08;
-    s16 unk2f0c;
-    s16 unk2f0e;
-    s32 unk2f10;
-};
-
 struct Battle2D2B30Object6
 {
     s32 unk00;
@@ -405,7 +265,7 @@ struct Battle2D2B30Object6
     s32 unk14;
     s32 unk18;
     s32 unk1c;
-    Battle2D2B30Object5* unk20;
+    BattleNelActor* unk20;
     BattleActor* unk24;
     s16 unk28;
     s16 unk2a;
@@ -469,7 +329,7 @@ public:
     FieldVec4A unk2b0;
     u8 unk2c0[0x74];
     BattleActor* unk334;
-    Battle2D2B30Object5* unk338;
+    BattleNelActor* unk338;
     u8 unk33c[0x14];
     float unk350;
     u8 unk354[0x4];
@@ -495,7 +355,7 @@ public:
  * @brief Update Kokuyousen: throw the blade at frame 41 and hold the motion until it is over.
  * @param self Nel.
  */
-void update_kokuyousen_skill(Battle2D2B30Object5* self)
+void update_kokuyousen_skill(BattleNelActor* self)
 {
     Battle2D2B30Object6 settings;
     FieldVec4A start_position;
@@ -506,79 +366,79 @@ void update_kokuyousen_skill(Battle2D2B30Object5* self)
 
     if (g_battle->status->phase >= 6)
     {
-        self->unk2ec0 = 0;
+        self->ability_effect.object = 0;
     }
 
-    switch (self->unk570)
+    switch (self->action_step)
     {
     case 0:
-        stop_nel_skill_effects((BattleNelActor*)self);
-        self->unkcd1 = 1;
-        self->unkcda = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_hold((BattlePartSet*)self->unk1f0, (u8)1);
-        self->unk570++;
-        void* old_sequencer = (void*)self->unkbb8;
+        ((BattleNelActor*)self)->stop_nel_skill_effects();
+        self->ability_active = 1;
+        self->has_placed_object = 1;
+        self->set_motion(((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        set_motion_hold((BattlePartSet*)&self->part_set, (u8)1);
+        self->action_step++;
+        void* old_sequencer = (void*)(s32)self->sequencer;
 
         if (old_sequencer != 0)
         {
             schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            self->unkbb8 = 0;
+            self->sequencer = 0;
         }
 
-        void* ability_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
-        self->unkbb8 = (int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)7));
+        void* ability_data = &self->ability_data[((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability)];
+        self->sequencer = (BattleSequencer*)((int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)7)));
         settings.unk1c = 0;
         settings.unk18 = 0;
         settings.unk10 = 0;
         settings.unk14 = 0;
         settings.unk00 = (s32)ability_data;
         settings.unk08 = 1;
-        settings.unk0c = (s32)&self->unk60;
+        settings.unk0c = (s32)&self->position;
         settings.unk30 = 0;
         settings.unk04 = 0;
-        settings.unk14 = (s32)self->unk90;
-        settings.unk18 = self->unk50;
+        settings.unk14 = (s32)&self->rotation;
+        settings.unk18 = (s32)self->model;
         settings.unk20 = self;
-        settings.unk24 = self->unkb88;
+        settings.unk24 = self->target;
         s32 start_effect = (s32)create_effect_from_settings((Battle3AC3F0Object5*)&settings);
 
         if (start_effect != 0)
         {
-            self->unk2ec6 = settings.unk2a;
-            self->unk2ec4 = settings.unk28;
-            self->unk2ec8 = settings.unk2c;
+            self->ability_effect.pool = settings.unk2a;
+            self->ability_effect.slot = settings.unk28;
+            self->ability_effect.serial = settings.unk2c;
         }
 
-        self->unk2ec0 = start_effect;
+        self->ability_effect.object = (BattleEffect*)start_effect;
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 41.0f))
+        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 41.0f))
         {
             Battle2D2B30Object2* made = (Battle2D2B30Object2*)new (0) BattleKokuyousenEffect;
             Battle2D2B30Object2* effect = made;
 
             if (effect != 0)
             {
-                BattleActor* target_actor = self->unkb88;
+                BattleActor* target_actor = self->target;
                 effect->unk334 = target_actor;
                 effect->unk338 = self;
                 ((Battle2B2F50Object2*)&effect->unk290)->func_slot2C();
-                s32 ability = self->unkcdf;
+                s32 ability = self->ability;
                 effect->unk358 = 2;
                 effect->unk35c = ability;
                 set_flight_homing((Battle3C9A30Object*)&effect->unk460, 0, 0, 0.0f);
                 effect->unk4f5 = 1;
-                func_004CCBE0(self->unk90, &direction);
-                start_position = self->unk60;
+                func_004CCBE0(&self->rotation, &direction);
+                start_position = self->position;
 
                 start_position.x += 50.0f * direction.x;
-                start_position.y -= 0.5f * self->unk698;
+                start_position.y -= 0.5f * self->height;
                 start_position.z += 50.0f * direction.z;
                 effect->unk60 = start_position;
                 goal = target_actor->position;
                 goal.y -= 0.5f * target_actor->height;
-                turn_direction_by_yaw_pitch(&start_position, &goal, (Battle3AE190Object*)&direction, 0.0f, 0.20943952f);
+                turn_direction_by_yaw_pitch(&start_position, &goal, (FieldVec4A*)&direction, 0.0f, 0.20943952f);
                 effect->unk2b0 = direction;
                 effect->unk3a2 = 0;
                 clear_vector((LibVector4*)&angles);
@@ -589,7 +449,7 @@ void update_kokuyousen_skill(Battle2D2B30Object5* self)
                 speed_settings.z = 38.87f;
                 speed_settings.w = 0.0f;
                 effect->unk460 = speed_settings;
-                void* flight_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+                void* flight_data = &self->ability_data[((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability)];
                 s32 shape_source = battle_get_indexed_entry((BattleIndexedData*)flight_data, (s32)3);
                 s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry((BattleIndexedData*)flight_data, (s32)4) - shape_source);
                 bool has_failed = 1;
@@ -606,16 +466,16 @@ void update_kokuyousen_skill(Battle2D2B30Object5* self)
 
                         if (effect_slot >= 0)
                         {
-                            float chain_bonus = from_sixteenths(self->func_slotC8());
+                            float chain_bonus = from_sixteenths(self->get_chain_bonus());
                             has_failed = 0;
                             effect->unk394 = chain_bonus;
                             effect->unk350 = 16.0f;
                             effect->unk39a = 2;
                             effect->unk290 = 2;
                             effect->unk294 = effect_slot;
-                            self->unk2f0e = 2;
-                            self->unk2f0c = effect_slot;
-                            self->unk2f10 = battle_get_effect_serial((Battle243E00Object2*)manager, (s32)2, effect_slot);
+                            self->kokuyousen_effect.pool = 2;
+                            self->kokuyousen_effect.slot = effect_slot;
+                            self->kokuyousen_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, (s32)2, effect_slot);
                         }
                     }
                 }
@@ -629,24 +489,24 @@ void update_kokuyousen_skill(Battle2D2B30Object5* self)
                 }
             }
 
-            self->unk2f08 = effect;
-            self->unk2ec0 = 0;
-            self->unk570++;
+            self->kokuyousen_effect.object = (void*)effect;
+            self->ability_effect.object = 0;
+            self->action_step++;
         }
 
         break;
     default:
-        if (is_motion_held((BattlePartSet*)self->unk1f0) != 0)
+        if (is_motion_held((BattlePartSet*)&self->part_set) != 0)
         {
-            set_motion_hold((BattlePartSet*)self->unk1f0, (u8)0);
-            resume_motion((BattlePartSet*)self->unk1f0);
+            set_motion_hold((BattlePartSet*)&self->part_set, (u8)0);
+            resume_motion((BattlePartSet*)&self->part_set);
             battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* last_sequencer = (void*)self->unkbb8;
+            void* last_sequencer = (void*)(s32)self->sequencer;
 
             if (last_sequencer != 0)
             {
                 schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                self->unkbb8 = 0;
+                self->sequencer = 0;
             }
         }
 

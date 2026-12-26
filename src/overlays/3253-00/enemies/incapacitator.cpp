@@ -39,14 +39,14 @@ void BattleIncapacitatorActor::update_skill_2()
     {
     case 0:
         this->attack.object =
-            ((BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E5CA0, 4, (Battle27BF90Object7*)&position,
+            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5CA0, 4, (Battle27BF90Object7*)&position,
                                                               (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f));
 
         BattleGeneralAttack* attack = this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
-            start_effect_sequencer(attack, (void*)battle_get_indexed_entry(&effect_records, 0x1D), 0);
+            attack->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1D), 0);
         }
 
         action_step++;
@@ -84,7 +84,7 @@ void BattleIncapacitatorActor::update_skill_1()
     {
     case 0:
         this->attack.object =
-            ((BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E5C90, 4, (Battle27BF90Object7*)&position,
+            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5C90, 4, (Battle27BF90Object7*)&position,
                                                               (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f));
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -98,7 +98,7 @@ void BattleIncapacitatorActor::update_skill_1()
             float last_hit_frame = (float)(u32)end_frame;
             add_attack_window((Battle3C8390Object2*)attack, 4, hit_frame, last_hit_frame);
             BattleGeneralAttack* attack2 = this->attack.object;
-            start_effect_sequencer((BattleGeneralAttack*)(Battle3B3060Object3*)attack2, (void*)battle_get_indexed_entry(&effect_records, 0x1C), 0);
+            ((BattleGeneralAttack*)((Battle3B3060Object3*)attack2))->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1C), 0);
         }
 
         action_step++;
@@ -112,7 +112,7 @@ void BattleIncapacitatorActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the long attack: attack with an effect that takes its shape from a node. */
@@ -138,14 +138,14 @@ void BattleIncapacitatorActor::update_attack()
         {
         case 0:
             this->attack.object =
-                ((BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E5C80, 4, (Battle27BF90Object7*)&position,
+                ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5C80, 4, (Battle27BF90Object7*)&position,
                                                                   (Battle27BF90Object8*)&rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 20.0f));
 
             BattleGeneralAttack* attack = this->attack.get();
 
             if (is_other_object(attack, 0) != 0)
             {
-                start_effect_sequencer(attack, (void*)battle_get_indexed_entry(&effect_records, 0x1B), 0);
+                attack->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1B), 0);
             }
 
             action_step++;
@@ -160,7 +160,7 @@ void BattleIncapacitatorActor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -179,7 +179,7 @@ void BattleIncapacitatorActor::on_state_change(u8 new_state, u8 previous_state)
         attack.object = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

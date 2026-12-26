@@ -956,7 +956,7 @@ void BattleEnemyRogerActor::update_skill_1()
     case 1:
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 33.0f))
         {
-            battle_actor_turn_to_actor(this->target, 0.083333336f);
+            turn_to_actor(this->target, 0.083333336f);
             action_step++;
         }
 
@@ -979,14 +979,14 @@ void BattleEnemyRogerActor::update_skill_1()
             func_004CEE30(&angles, &direction, 0.0f);
             func_004CE4C0(&this->rotation, (const void*)&angles);
             vu0_scale_xyz(&velocity, &direction, 15.0f);
-            knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&velocity, 0, 1);
+            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
             this->last_rush_position = this->position;
             return;
         }
 
         break;
     case 3:
-        if (this->target->battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)this->target))
+        if (this->target->is_down() || is_out_of_battle((const BattleObjectB84*)this->target))
         {
             stop_enemy_roger_fiery_fury();
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
@@ -1003,12 +1003,12 @@ void BattleEnemyRogerActor::update_skill_1()
         turn_limit = ee_min(turn_limit, 0.43633232f);
         this->turn_limit = turn_limit;
         func_004CCBE0(&this->rotation, &direction2);
-        turn_direction_by_yaw_pitch(&this->position, &this->target->position, (Battle3AE190Object*)&direction2, turn_limit, 0.0f);
+        turn_direction_by_yaw_pitch(&this->position, &this->target->position, (FieldVec4A*)&direction2, turn_limit, 0.0f);
         clear_vector((LibVector4*)&angles2);
         func_004CEE30(&angles2, &direction2, 0.0f);
         func_004CE4C0(&this->rotation, (const void*)&angles2);
         vu0_scale_xyz(&velocity2, &direction2, rush_speed2);
-        knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&velocity2, 0, 1);
+        knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity2, 0, 1);
         Battle2FE010Object2* skill_effect = (Battle2FE010Object2*)this->skill_effect.object;
         bool is_loaded2 =
             battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->skill_effect.pool, this->skill_effect.slot, this->skill_effect.serial);
@@ -1042,7 +1042,7 @@ void BattleEnemyRogerActor::update_skill_1()
 
         bool has_ended = 0;
 
-        if (this->target->battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)this->target))
+        if (this->target->is_down() || is_out_of_battle((const BattleObjectB84*)this->target))
         {
             has_ended = 1;
         }
@@ -1058,20 +1058,20 @@ void BattleEnemyRogerActor::update_skill_1()
             if (vector_distance(&position2, &last_rush_position) < 5.0f || vector_distance(&position2, &position4) < 50.0f || is_blocked)
             {
                 clear_vector((LibVector4*)&velocity3);
-                knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&velocity3, 0, 1);
+                knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity3, 0, 1);
                 center = position2;
                 position2.x += 80.0f * direction2.x;
                 position2.z += 80.0f * direction2.z;
                 BattleCharacterManager* characters = g_battle->app->characters;
                 bool are_axes_hidden = 0;
-                s32 side = this->target->battle_get_side(0) & 0xFF;
+                s32 side = battle_get_side(this->target, 0) & 0xFF;
                 s32 index2 = 0;
 
                 while (index2 < 0xB)
                 {
                     BattleActor* actor = characters->actors[index2];
 
-                    if (actor != 0 && (side & 0xFF) == (actor->battle_get_side(0) & 0xFF) && !actor->battle_actor_is_down() &&
+                    if (actor != 0 && (side & 0xFF) == (battle_get_side(actor, 0) & 0xFF) && !actor->is_down() &&
                         !is_out_of_battle((const BattleObjectB84*)actor) && is_actor_in_range(&center, (BattleActor*)((s32)actor), 160.0f) != 0)
                     {
                         if (skill_effect != 0)
@@ -1079,7 +1079,7 @@ void BattleEnemyRogerActor::update_skill_1()
                             skill_effect->unk334 = actor;
                         }
 
-                        battle_actor_turn_to_actor(actor, 0.05f);
+                        turn_to_actor(actor, 0.05f);
                         are_axes_hidden = 1;
                         break;
                     }
@@ -1302,7 +1302,7 @@ void update_enemy_roger_far_heavy_attack(void* receiver)
     case 0:
         if (!(battle_get_part_frame(&self->part_set) < 110.0f))
         {
-            self->battle_actor_turn_to_actor(self->target, 0.2f);
+            self->turn_to_actor(self->target, 0.2f);
             self->action_step++;
         }
 
@@ -1331,7 +1331,7 @@ void update_enemy_roger_far_heavy_attack(void* receiver)
         distance /= self->rush_speed;
         distance = ee_min(distance, 50.0f);
         vu0_scale_xyz(&velocity, &direction, distance);
-        knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&velocity, 0, 1);
+        knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&velocity, 0, 1);
         float time = self->rush_speed - g_frame_ticks;
         self->rush_speed = time;
 
@@ -1344,7 +1344,7 @@ void update_enemy_roger_far_heavy_attack(void* receiver)
         break;
     case 3:
         clear_vector((LibVector4*)&velocity2);
-        knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&velocity2, 0, 1);
+        knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&velocity2, 0, 1);
         self->action_step++;
         break;
     }

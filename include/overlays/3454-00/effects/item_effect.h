@@ -262,4 +262,13 @@ void* func_003C46C0(Battle3C46C0Object* self);
  */
 void get_near_side_of_actor(void* self, Battle3C5BB0Object* actor, Battle3BFB60Object17* output, FieldVec4A* point);
 
+/**
+ * @brief Turn the flight direction toward the target, unless the target is down.
+ * @param self Shot effect, which receives the direction.
+ * @param turn_speed Greatest turn per frame, in radians.
+ * @param position Position of the shot, or null for the effect's own.
+ * @param direction Current direction, or null for the effect's own.
+ */
+void turn_shot_toward_target(BattleAddedAttackShot* self, float turn_speed, FieldVec4A* position, FieldVec4A* direction);
+
 #endif

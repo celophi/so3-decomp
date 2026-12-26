@@ -8,7 +8,7 @@
  */
 void BattleEndVoiceQueue::start_line(s32 index)
 {
-    voices[index] = play_end_queue_line(actors[index], (void*)files[index]);
+    voices[index] = actors[index]->play_end_queue_line((void*)files[index]);
 }
 
 /**
@@ -17,7 +17,7 @@ void BattleEndVoiceQueue::start_line(s32 index)
  */
 void BattleStartVoiceQueue::start_line(s32 index)
 {
-    voices[index] = play_start_queue_line(actors[index], (void*)files[index]);
+    voices[index] = actors[index]->play_start_queue_line((void*)files[index]);
 }
 
 struct Battle1F6160Object
@@ -48,7 +48,7 @@ void BattleVoiceQueue::update()
 
         for (s32 j = 0; j < line_count; j++)
         {
-            if (battle_actor_is_down(actors[j]) && states[j] == 0)
+            if (actors[j]->is_down() && states[j] == 0)
             {
                 states[j] = 2;
                 turn++;

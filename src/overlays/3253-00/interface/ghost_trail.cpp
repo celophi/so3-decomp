@@ -546,20 +546,6 @@ struct Battle259B40Object3
     u8 unk40[1];
 };
 
-struct Battle259B40Object
-{
-    u8 unk00[0x54];
-    float unk54;
-
-    float get_unk54() const
-    {
-        return unk54;
-    }
-
-    u8 unk58[0x10];
-    BattleStatus* unk68;
-};
-
 class Battle259B40Object2
 {
 public:
@@ -659,14 +645,14 @@ void update_ghost_trail(Battle259B40Object3* self)
 {
     FieldVec4A color;
 
-    float frame_step = ((Battle259B40Object*)g_battle)->get_unk54();
+    float frame_step = ((BattleState*)g_battle)->get_frame_step();
 
     if (self->unk19 == 0)
     {
         float opacity = self->unk20;
         float strength = self->unk1c;
 
-        if (((Battle259B40Object*)g_battle)->unk68->phase >= 6)
+        if (((BattleState*)g_battle)->status->phase >= 6)
         {
             opacity -= 0.07f * frame_step;
 
@@ -703,7 +689,7 @@ void update_ghost_trail(Battle259B40Object3* self)
         self->unk1c = strength;
     }
 
-    if (((Battle259B40Object*)g_battle)->unk68->pause_flags != 0)
+    if (((BattleState*)g_battle)->status->pause_flags != 0)
     {
         self->unk19 = 1;
         return;

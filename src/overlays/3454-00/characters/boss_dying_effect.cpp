@@ -775,7 +775,7 @@ void BattleBossDyingEffect::update()
             normal_scale.w = 1.0f;
             scale_dying_model((Battle26E1D0Object2*)self->unk484, (FieldVec4A*)&normal_scale);
             self->unk480->set_model_render_mode(0);
-            self->unk480->battle_effect_body_set_visible(0);
+            self->unk480->set_visible(0);
         }
     }
 }

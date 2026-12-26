@@ -20,9 +20,8 @@ float func_004E7600(void* object0, void* object1);
 
 /**
  * @brief Update Kyoumensatsu: create an attack with seven hit windows. Three times Nel turns to the target and the attack is moved to her new position.
- * @param self Nel.
  */
-void update_kyoumensatsu_skill(BattleNelActor* self)
+void BattleNelActor::update_kyoumensatsu_skill()
 {
     FieldVec4A start_position;
     FieldVec4A start_rotation;
@@ -30,30 +29,30 @@ void update_kyoumensatsu_skill(BattleNelActor* self)
 
     if (g_battle->status->phase >= 6)
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 
-    u8 step = self->action_step;
+    u8 step = action_step;
 
     switch (step)
     {
     case 0:
-        stop_nel_skill_effects(self);
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        self->action_step++;
-        void* old_sequencer = self->sequencer;
+        stop_nel_skill_effects();
+        ability_active = 1;
+        set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step++;
+        void* old_sequencer = sequencer;
 
         if (old_sequencer != 0)
         {
             schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            self->sequencer = 0;
+            sequencer = 0;
         }
 
-        BattleIndexedData* ability_data = &self->ability_data[find_ability_slot(self, self->ability)];
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(ability_data, 5));
+        BattleIndexedData* ability_data = &this->ability_data[find_ability_slot(this->ability)];
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(ability_data, 5));
 
-        if (self->sequencer == 0)
+        if (sequencer == 0)
         {
             battle_show_debug_text(new (81, D_3E31C0) BattleDebugText, D_3E31E0);
         }
@@ -62,17 +61,17 @@ void update_kyoumensatsu_skill(BattleNelActor* self)
 
         if (attack != 0)
         {
-            attack->target = self->target;
-            attack->attacker = self;
+            attack->target = target;
+            attack->attacker = this;
             static_cast<BattleEffectOwner&>(*attack).link_owner();
-            s32 ability = self->ability;
+            s32 ability = this->ability;
             attack->attack_kind = 2;
             attack->attack_index = ability;
             attack->emitter_count = 11;
-            attack->model->linked = (LibEntryManager*)self->model;
-            start_position = self->position;
+            attack->model->linked = (LibEntryManager*)model;
+            start_position = position;
             attack->position = start_position;
-            start_rotation = self->rotation;
+            start_rotation = rotation;
             attack->rotation = start_rotation;
             s32 shape = battle_get_indexed_entry(ability_data, 1);
             shape = battle_copy_aligned(shape, battle_get_indexed_entry(ability_data, 2) - shape);
@@ -113,9 +112,9 @@ void update_kyoumensatsu_skill(BattleNelActor* self)
                         set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, seventh_window, 20.0f, 60.0f);
                         set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, seventh_window, 0xFF);
                         set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, seventh_window, 0x153);
-                        self->ability_effect.pool = 4;
-                        self->ability_effect.slot = slot;
-                        self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 4, slot);
+                        ability_effect.pool = 4;
+                        ability_effect.slot = slot;
+                        ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 4, slot);
                     }
                 }
             }
@@ -133,17 +132,17 @@ void update_kyoumensatsu_skill(BattleNelActor* self)
             battle_show_debug_text(new (159, D_3E31C0) BattleDebugText, D_3E3200);
         }
 
-        self->ability_effect.object = attack;
+        ability_effect.object = attack;
         break;
     case 5:
     case 3:
     case 1:
         Battle2B2050Object2* turn_entry = (Battle2B2050Object2*)((s32)D_3E1E40 + (step >> 1) * 0x10);
 
-        if (!(battle_get_part_frame(&self->part_set) < turn_entry->unk00))
+        if (!(battle_get_part_frame(&part_set) < turn_entry->unk00))
         {
-            battle_actor_turn_to_actor(self, self->target, turn_entry->unk04);
-            self->action_step++;
+            turn_to_actor(target, turn_entry->unk04);
+            action_step++;
         }
 
         break;
@@ -153,15 +152,15 @@ void update_kyoumensatsu_skill(BattleNelActor* self)
         s32 strike = (step - 1) >> 1;
         Battle2B2050Object2* move_entry = &((Battle2B2050Object2*)D_3E1E40)[strike];
 
-        if (!(battle_get_part_frame(&self->part_set) < move_entry->unk08))
+        if (!(battle_get_part_frame(&part_set) < move_entry->unk08))
         {
-            BattleEffect* current_attack = self->ability_effect.object;
+            BattleEffect* current_attack = ability_effect.object;
 
             if (current_attack != 0)
             {
-                func_004E7600(&self->rotation, &facing);
-                vu0_move_against_xyz(&current_attack->position, &self->position, &facing, move_entry->unk0c);
-                const FieldVec4A* direction = &self->rotation;
+                func_004E7600(&rotation, &facing);
+                vu0_move_against_xyz(&current_attack->position, &position, &facing, move_entry->unk0c);
+                const FieldVec4A* direction = &rotation;
                 current_attack->rotation = *direction;
 
                 if (strike == 1)
@@ -174,23 +173,23 @@ void update_kyoumensatsu_skill(BattleNelActor* self)
                 }
             }
 
-            self->action_step++;
+            action_step++;
             return;
         }
 
         break;
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            self->ability_effect.object = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* last_sequencer = self->sequencer;
+            ability_active = 0;
+            ability_effect.object = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
+            void* last_sequencer = sequencer;
 
             if (last_sequencer != 0)
             {
                 schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                self->sequencer = 0;
+                sequencer = 0;
             }
         }
 

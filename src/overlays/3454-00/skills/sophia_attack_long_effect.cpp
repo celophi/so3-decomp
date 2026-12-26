@@ -13,7 +13,6 @@
 #include "overlays/3454-00/interface/effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-class Battle2B2050Object;
 struct BattleIndexedData;
 class LibTransform;
 
@@ -377,7 +376,7 @@ void BattleSophiaPachinkoCharge::update()
     void* shot_data;
     s32 model_data;
     BattleActor* shot_target;
-    Battle2B2050Object* target_node;
+    LibTransform* target_node;
     s32 shape_start;
     s32 shape_data;
     BattleActor* owner;
@@ -444,7 +443,7 @@ void BattleSophiaPachinkoCharge::update()
                     shot->unk358 = kind;
                     shot->unk35c = attack_index;
                     shot->unk4f5 = 1;
-                    ((BattleEffectOwner*)(&shot->unk290))->set_hit_flash(0x16, 0);
+                    set_hit_flash((BattleEffectOwner*)&shot->unk290, 0x16, 0);
 
                     if (!is_dash_shot)
                     {
@@ -481,7 +480,7 @@ void BattleSophiaPachinkoCharge::update()
                         shot->unk350 = 12.0f;
                     }
 
-                    if (((BattleEffectOwner*)(&self->pool))->get_emitter_position(&position, 2) == 0)
+                    if (get_emitter_position((BattleEffectOwner*)&self->pool, &position, 2) == 0)
                     {
                         position = owner->position;
 
@@ -497,16 +496,16 @@ void BattleSophiaPachinkoCharge::update()
 
                     shot->unk60 = position;
                     direction = self->direction;
-                    target_node = (Battle2B2050Object*)shot_target->body_joint;
+                    target_node = (LibTransform*)shot_target->body_joint;
 
-                    if (target_node->unk61 == 0)
+                    if (target_node->matrix_ready == 0)
                     {
-                        target_node->func_slot60();
+                        target_node->update_transform_matrix();
                     }
 
-                    target_position.x = target_node->unk9c;
-                    target_position.y = target_node->unkac;
-                    target_position.z = target_node->unkbc;
+                    target_position.x = target_node->transform.m[0][3];
+                    target_position.y = target_node->transform.m[1][3];
+                    target_position.z = target_node->transform.m[2][3];
                     target_position.w = 1.0f;
                     turn_direction_toward(&position, &target_position, (Battle3ADD30Object*)&direction, turn_limit, 0);
                     shot->unk2b0 = direction;

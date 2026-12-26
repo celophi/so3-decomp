@@ -34,6 +34,17 @@ public:
 
     virtual void update_special_attack_1();
 
+    /**
+     * @brief Shoot the wave of attack 6.
+     * @param records Records of the shot.
+     * @param position Place to start from.
+     * @param direction Direction to fly in.
+     * @param handle Receives the effect slot and the shot, or null.
+     * @param range Distance it flies.
+     * @return Shot, or null if it could not be created.
+     */
+    void* shoot_blair_wave(Battle360650Object3* records, FieldVec4A* position, Battle360650Object5* direction, FieldVec4A* handle, float range);
+
     s32 variant;
     BattleObjectRef<BattleGeneralAttack> attack;
     u8 unk2fa4[0xC];
@@ -49,17 +60,5 @@ public:
  * @param end_radius Size at the end.
  */
 void create_blair_ripple(void* unused, FieldVec4A* position, float inner_height, float outer_height, float start_size, float end_radius);
-
-/**
- * @brief Shoot the wave of attack 6.
- * @param self Enemy that acts.
- * @param records Records of the shot.
- * @param position Place to start from.
- * @param direction Direction to fly in.
- * @param handle Receives the effect slot and the shot, or null.
- * @param range Distance it flies.
- * @return Shot, or null if it could not be created.
- */
-void* shoot_blair_wave(BattleBlairActor* self, Battle360650Object3* records, FieldVec4A* position, Battle360650Object5* direction, FieldVec4A* handle, float range);
 
 #endif

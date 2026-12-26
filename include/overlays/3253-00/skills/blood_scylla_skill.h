@@ -5,10 +5,4 @@
 
 class BattleSophiaActor;
 
-/**
- * @brief Run Sophia's cast of Blood Scylla. The spell starts together with the motion.
- * @param self Actor to work on.
- */
-void update_sophia_blood_scylla(BattleSophiaActor* self);
-
 #endif

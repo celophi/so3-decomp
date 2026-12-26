@@ -61,7 +61,7 @@ void update_albel_souhazan(void* actor)
         }
 
         self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, (s32)self->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        self->set_motion(self->find_ability_slot((s32)self->ability) * 8 + 0xB8, 0.0f, 0, 0);
         self->action_step++;
         void* running_sequencer = self->sequencer;
 
@@ -71,7 +71,7 @@ void update_albel_souhazan(void* actor)
             self->sequencer = 0;
         }
 
-        void* skill_data = &self->ability_data[find_ability_slot(self, (s32)self->ability)];
+        void* skill_data = &self->ability_data[self->find_ability_slot((s32)self->ability)];
         self->sequencer = (BattleSequencer*)(int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)skill_data, 5));
         settings.unk00 = (s32)skill_data;
         settings.unk0c = 1;
@@ -108,7 +108,7 @@ void update_albel_souhazan(void* actor)
     case 1:
         if (!(battle_get_part_frame((BattlePartSet*)self->part_set.parts) < 49.0f))
         {
-            battle_actor_turn_to_actor(self, self->target, (float)0.050000004f);
+            self->turn_to_actor(self->target, (float)0.050000004f);
             self->action_step++;
         }
 

@@ -63,6 +63,8 @@ struct Battle35F5E0Object3
     }
 };
 
+float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
+
 /**
  * @brief Hit every character within 3.5 meters of the last impact once.
  * @param self Axe beak that attacks.
@@ -82,7 +84,7 @@ void hit_actors_near_axe_beak_impact(Battle35F5E0Object4* self)
     {
         Battle35F5E0Object3* actor = characters->unk78[i];
 
-        if (actor != 0 && ((BattleActor*)actor)->battle_get_side(0) == 0)
+        if (actor != 0 && battle_get_side((BattleActor*)actor, 0) == 0)
         {
             bool is_new = 1;
             s32 j = 0;
@@ -98,7 +100,7 @@ void hit_actors_near_axe_beak_impact(Battle35F5E0Object4* self)
                 j++;
             }
 
-            if (is_new && !((BattleActor*)actor)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
+            if (is_new && !((BattleActor*)actor)->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
                 battle_point_near_actor((Battle3ACC50Object*)&center, (BattleActor*)actor, 350.0f))
             {
                 actor_center = actor->unk60;
@@ -110,7 +112,7 @@ void hit_actors_near_axe_beak_impact(Battle35F5E0Object4* self)
                 contact.w = center.w;
                 func_004CF5E0(&contact);
                 vu0_scale_and_add_xyz(&contact, &contact, &actor_center, actor->unk520);
-                ((BattleActor*)self)->battle_apply_attack_hit((BattleActor*)actor, &actor_center, 1, 0x12, 0, 0x100, 0, 0);
+                battle_apply_attack_hit(self, actor, &actor_center, 1, 0x12, 0, 0x100, 0, 0);
                 self->unk2fb0[self->unk2fbc] = actor;
                 self->unk2fbc++;
             }
@@ -288,7 +290,7 @@ void BattleAxeBeakActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

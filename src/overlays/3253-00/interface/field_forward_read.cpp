@@ -104,18 +104,6 @@ void hand_over_field_files(Battle251450Object3* self)
     g_battle->app->field_file_count = file_count;
 }
 
-struct Battle251590Object3
-{
-    u8 unk00[0x14];
-    s8 unk14;
-    u8 unk15[0x3];
-    s16 unk18;
-    u8 unk1a[0xBE];
-    s32 unkd8;
-    u8 unkdc[0x8];
-    Battle251590Object4* unke4;
-};
-
 struct Battle251590Object5
 {
     float unk00;
@@ -147,23 +135,23 @@ struct Battle251590Object2
  * @brief List the files the field needs next: its overlay and the files the field has asked for.
  * @param self Reader of the field's files.
  */
-void list_field_files(Battle251590Object3* self)
+void list_field_files(BattleEndFileLoader* self)
 {
-    Battle251590Object2* entry = (Battle251590Object2*)&self->unk14;
+    Battle251590Object2* entry = (Battle251590Object2*)&self->files[0].unk0;
     entry->unk00 = 1;
     entry->unk04 = 0x361;
     entry->unk0c = resident_get_resource_size(g_resource_archive, 0x361);
-    self->unkd8++;
-    s32 count = self->unke4->unk17e0;
+    self->file_count++;
+    s32 count = ((Battle251590Object4*)self->requested_files)->unk17e0;
     entry++;
 
     for (s32 i = 0; i < count; i++)
     {
         entry->unk00 = 1;
-        entry->unk01 = self->unke4->unk7e0[i].unk08;
-        entry->unk04 = self->unke4->unk7e0[i].unk00;
-        entry->unk0c = self->unke4->unk7e0[i].unk04;
-        self->unkd8++;
+        entry->unk01 = ((Battle251590Object4*)self->requested_files)->unk7e0[i].unk08;
+        entry->unk04 = ((Battle251590Object4*)self->requested_files)->unk7e0[i].unk00;
+        entry->unk0c = ((Battle251590Object4*)self->requested_files)->unk7e0[i].unk04;
+        self->file_count++;
         entry++;
     }
 }
@@ -529,7 +517,7 @@ void BattleEndFileLoader::update()
     switch (step)
     {
     case 0:
-        list_field_files((Battle251590Object3*)this);
+        list_field_files((BattleEndFileLoader*)this);
         step++;
         break;
     case 1:

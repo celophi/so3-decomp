@@ -493,25 +493,13 @@ void draw_command_entry(Battle227E70Number* self, Battle227E70Packet* packet, Ba
     }
 }
 
-struct Battle228320Object4
-{
-    u8 unk00[0xC0];
-    u8 unkc0[2192];
-    u32 unk950;
-    s32 unk954;
-    u8 unk958[0x4];
-    s32 unk95c;
-    u8 unk960[0x20];
-    u32 unk980;
-};
-
 /**
  * @brief Run the animation of the menu's command list, then that of its six commands.
  * @param self Command list.
  */
-void update_command_list(Battle228320Object4* self)
+void update_command_list(BattleCommandList* self)
 {
-    switch (self->unk950)
+    switch (self->state)
     {
     case 1:
         open_command_list((Battle228780Object3*)self);
@@ -520,12 +508,12 @@ void update_command_list(Battle228320Object4* self)
         close_command_list((Battle228640Object3*)self);
         break;
     case 3:
-        turn_command_list((BattleCommandList*)self);
+        ((BattleCommandList*)self)->turn_command_list();
         break;
     case 4:
-        BattleCommandEntry* shown_entry = (BattleCommandEntry*)self->unkc0;
+        BattleCommandEntry* shown_entry = (BattleCommandEntry*)self->entries;
 
-        if (self->unk954 == 0)
+        if (self->state_step == 0)
         {
             s32 shown_index = 0;
 
@@ -543,18 +531,18 @@ void update_command_list(Battle228320Object4* self)
                 shown_entry++;
             } while (shown_index < 6);
 
-            self->unk954++;
+            self->state_step++;
         }
-        else if (self->unk95c == 6)
+        else if (self->finished_count == 6)
         {
-            self->unk950 = 0;
+            self->state = 0;
         }
 
         break;
     case 5:
-        BattleCommandEntry* hidden_entry = (BattleCommandEntry*)self->unkc0;
+        BattleCommandEntry* hidden_entry = (BattleCommandEntry*)self->entries;
 
-        if (self->unk954 == 0)
+        if (self->state_step == 0)
         {
             s32 hidden_index = 0;
 
@@ -572,19 +560,19 @@ void update_command_list(Battle228320Object4* self)
                 hidden_entry++;
             } while (hidden_index < 6);
 
-            self->unk954++;
+            self->state_step++;
         }
-        else if (self->unk95c == 6)
+        else if (self->finished_count == 6)
         {
-            self->unk950 = 0;
+            self->state = 0;
         }
 
         break;
     case 6:
-        if (self->unk954 == 0)
+        if (self->state_step == 0)
         {
             u32 blocked = self->unk980;
-            BattleCommandEntry* changed_entry = (BattleCommandEntry*)self->unkc0;
+            BattleCommandEntry* changed_entry = (BattleCommandEntry*)self->entries;
             s32 changed_index = 0;
 
             do
@@ -604,17 +592,17 @@ void update_command_list(Battle228320Object4* self)
                 changed_entry++;
             } while (changed_index < 6);
 
-            self->unk954++;
+            self->state_step++;
         }
-        else if (self->unk95c == 6)
+        else if (self->finished_count == 6)
         {
-            self->unk950 = 0;
+            self->state = 0;
         }
 
         break;
     }
 
-    void* entry = self->unkc0;
+    void* entry = (u8*)self->entries;
     s32 index = 0;
 
     do
@@ -627,28 +615,27 @@ void update_command_list(Battle228320Object4* self)
 
 /**
  * @brief Turn the command list to a new selection.
- * @param list Command list.
  */
-void turn_command_list(BattleCommandList* list)
+void BattleCommandList::turn_command_list()
 {
     s32 shift;
 
-    if (list->state_step == 0)
+    if (state_step == 0)
     {
-        if (list->unk980 == 0 && list->selected_command == 5)
+        if (unk980 == 0 && selected_command == 5)
         {
             shift = 1;
         }
-        else if (list->selected_command == 0 && list->unk980 == 5)
+        else if (selected_command == 0 && unk980 == 5)
         {
             shift = -1;
         }
         else
         {
-            shift = list->unk980 - list->selected_command;
+            shift = unk980 - selected_command;
         }
 
-        BattleCommandEntry* entry = list->entries;
+        BattleCommandEntry* entry = entries;
         s32 index = 0;
 
         do
@@ -677,14 +664,14 @@ void turn_command_list(BattleCommandList* list)
             entry++;
         } while (index < 6);
 
-        list->selected_command = list->unk980;
-        list->state_step++;
+        selected_command = unk980;
+        state_step++;
         return;
     }
 
-    if (list->finished_count == 6)
+    if (finished_count == 6)
     {
-        list->state = 0;
+        state = 0;
     }
 }
 
@@ -1021,7 +1008,7 @@ void BattleCommandList::update_and_draw(bool first, bool second, bool third)
     {
         if (second)
         {
-            update_command_list((Battle228320Object4*)this);
+            update_command_list((BattleCommandList*)this);
         }
 
         if (third && draw_command_list((Battle2288E0Object*)this))
@@ -1031,25 +1018,6 @@ void BattleCommandList::update_and_draw(bool first, bool second, bool third)
     }
 }
 
-struct Battle228B60Object2
-{
-    u8 unk00[0x20];
-    s32 unk20;
-    s32 unk24;
-    s32 unk28;
-    float unk2c;
-    u8 unk30[0x3C];
-    s16 unk6c;
-    u8 unk6e[0x42];
-    u8 unkb0[16];
-    u8 unkc0[2188];
-    float unk94c;
-    s32 unk950;
-    s32 unk954;
-    s32 unk958;
-    u8 unk95c[1];
-};
-
 // TODO: this one only matches with loop-invariant motion off; I haven't worked out what the original did.
 #pragma push
 #pragma opt_loop_invariants off
@@ -1058,25 +1026,25 @@ struct Battle228B60Object2
  * @param self Command list.
  * @return One on success, else zero.
  */
-s32 init_command_list(Battle228B60Object2* self)
+s32 init_command_list(BattleCommandList* self)
 {
-    self->unk6c = 0x7FF0;
-    self->unk20 = 0;
-    self->unk24 = 0;
-    self->unk28 = 0;
-    self->unk2c = 1.0f;
+    self->type_id = 0x7FF0;
+    self->translation.x = 0.0f;
+    self->translation.y = 0.0f;
+    self->translation.z = 0.0f;
+    self->translation.w = 1.0f;
 
-    if (lib_allocate_drawing_storage((LibStorageBlock0C*)self->unkb0, 410) == 0)
+    if (lib_allocate_drawing_storage((LibStorageBlock0C*)&self->storage, 410) == 0)
     {
         return 0;
     }
 
-    BattleCommandEntry* entry = (BattleCommandEntry*)self->unkc0;
+    BattleCommandEntry* entry = (BattleCommandEntry*)self->entries;
     s32 index = 0;
 
     do
     {
-        entry->finished_count = (s32)self->unk95c;
+        entry->finished_count = (s32)&self->finished_count;
         ((LibImageAnimation*)entry)->lib_draw_state_init();
         ((LibImageAnimation*)entry)->set_display_chunk(index + 0x45);
         ((LibImageAnimation*)entry)->start(0);
@@ -1100,10 +1068,10 @@ s32 init_command_list(Battle228B60Object2* self)
         entry++;
     } while (index < 6);
 
-    self->unk94c = 128.0f;
-    self->unk950 = 0;
-    self->unk954 = 0;
-    self->unk958 = 0;
+    self->opacity = 128.0f;
+    self->state = 0;
+    self->state_step = 0;
+    self->selected_command = 0;
     return 1;
 }
 #pragma pop

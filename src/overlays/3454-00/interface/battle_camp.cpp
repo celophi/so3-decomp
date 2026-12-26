@@ -24,7 +24,6 @@ struct Battle2225D0Object11;
 struct Battle2225D0Object17;
 struct Battle2225D0Object18;
 struct Battle2225D0Object6;
-class Battle2225D0Object7;
 struct Battle2225D0Object9;
 struct Battle222BC0Object;
 class Battle222BC0Object3;
@@ -41,10 +40,8 @@ struct Battle222F80Object5;
 struct Battle222F80Object6;
 struct Battle222F80Object8;
 struct Battle223260Object2;
-class Battle223260Object3;
 struct Battle223260Object5;
 struct Battle223260Object6;
-struct Battle223260Object7;
 struct Battle223260Object9;
 struct Battle223730Object;
 struct Battle223730Object2;
@@ -52,7 +49,6 @@ struct Battle2238E0Object;
 struct Battle2238E0Object10;
 class Battle2238E0Object3;
 struct Battle2238E0Object7;
-class Battle223D70Object2;
 struct Battle223D70Object3;
 struct Battle223D70Object4;
 struct Battle223D70Object5;
@@ -65,7 +61,6 @@ struct Battle224340Object5;
 struct Battle224500Object5;
 struct Battle224500Object6;
 struct Battle224500Object7;
-struct Battle224630Object2;
 struct Battle224630Object7;
 struct Battle224920Object5;
 struct Battle224920Object6;
@@ -83,7 +78,6 @@ struct Battle226C00Object;
 struct Battle226F00Object6;
 struct Battle2273A0Object;
 struct Battle227460Object3;
-struct Battle227580Object2;
 struct Battle227840Object3;
 struct Battle227A40Object2;
 struct Battle227A40Object3;
@@ -95,7 +89,6 @@ struct Battle227D40Object2;
 struct Battle227D40Object3;
 struct Battle228640Object3;
 struct Battle228780Object3;
-struct Battle228B60Object2;
 struct Battle229380Object;
 struct Battle229380Object11;
 struct Battle229380Object6;
@@ -975,93 +968,6 @@ struct Battle2225D0Object17
     };
 };
 
-class Battle2225D0Object7
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual s32 func_slotA0();
-
-    u8 unk04[0xB80];
-    s32 unkb84;
-    u8 unkb88[0x15A];
-    u8 unkce2;
-};
-
 struct Battle2225D0Object9
 {
     u8 unk00[0xCB];
@@ -1179,10 +1085,10 @@ void update_item_page(Battle2225D0Object6* self)
         sort_item_types((Battle224120Object5*)self);
         set_window_state(self->unk1338, 5);
         self->unk139c = ((Battle2225D0Object17*)((BattleState*)g_battle)->status)->unk00;
-        Battle2225D0Object7* member = (Battle2225D0Object7*)((BattleState*)g_battle)->app->characters->actors[self->unk139c];
-        self->unk1350 = member->unkb84;
-        self->unk1354 = member->func_slotA0();
-        self->unk139d = member->unkce2;
+        BattlePlayerActor* member = (BattlePlayerActor*)((BattleState*)g_battle)->app->characters->actors[self->unk139c];
+        self->unk1350 = (s32)member->record;
+        self->unk1354 = member->get_equipment();
+        self->unk139d = member->disabled_menu_commands;
         self->unk139e = self->unk139b | self->unk139d;
         open_kinds(self->unk133c, 0);
         ((Battle2225D0Object17*)((BattleState*)g_battle)->status)->unk07_bits.bit7 = 1;
@@ -1956,7 +1862,7 @@ struct Battle223260Object2
     Battle221C10Object11* unk1338;
     Battle223260Object6* unk133c;
     u8 unk1340[0x10];
-    Battle223260Object7* unk1350;
+    LibCharacterRecord* unk1350;
     void* unk1354;
     s32 unk1358;
     s32 unk135c;
@@ -1991,93 +1897,6 @@ struct Battle223260Object9
     };
 };
 
-class Battle223260Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void* func_slotA0();
-
-    u8 unk04[0xB80];
-    Battle223260Object7* unkb84;
-    u8 unkb88[0x15A];
-    u8 unkce2;
-};
-
 struct Battle223260Object6
 {
     u8 unk00[0xCB];
@@ -2097,11 +1916,6 @@ struct Battle223260Object6
     u8 unk17cc;
     s8 unk17cd;
     s8 unk17ce;
-};
-
-struct Battle223260Object7
-{
-    s16 unk00;
 };
 
 struct Battle223260Object5Bitsf4
@@ -2204,10 +2018,10 @@ void update_symbology_page(Battle223260Object2* self)
         self->unk1358 = 1;
         set_window_state(self->unk1338, 5);
         self->unk139c = ((Battle223260Object9*)((BattleState*)g_battle)->status)->unk00;
-        Battle223260Object3* character = (Battle223260Object3*)((BattleState*)g_battle)->app->characters->actors[self->unk139c];
-        self->unk1350 = character->unkb84;
-        self->unk1354 = character->func_slotA0();
-        self->unk139d = character->unkce2;
+        BattlePlayerActor* character = (BattlePlayerActor*)((BattleState*)g_battle)->app->characters->actors[self->unk139c];
+        self->unk1350 = character->record;
+        self->unk1354 = (void*)character->get_equipment();
+        self->unk139d = character->disabled_menu_commands;
         self->unk139e = self->unk139b | self->unk139d;
         ((Battle223260Object9*)((BattleState*)g_battle)->status)->unk07_bits.bit7 = 1;
         open_kinds(self->unk133c, 0);
@@ -2234,7 +2048,7 @@ void update_symbology_page(Battle223260Object2* self)
             s32 side;
             float range;
             self->unk136c = choice - 1;
-            read_item(self->unk1354, self->unk1350->unk00, self->unk136c, &item);
+            read_item(self->unk1354, self->unk1350->character_id, self->unk136c, &item);
             s32 kinds = 0;
             func_00408200(item, 1, 1, 0, 0, &shape, &side, 0, &range, 0, 0);
 
@@ -2765,93 +2579,6 @@ struct Battle223D70Object4
     u8 unk139e;
 };
 
-class Battle223D70Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual s32 func_slotA0();
-
-    u8 unk04[0xB80];
-    s32 unkb84;
-    u8 unkb88[0x15A];
-    u8 unkce2;
-};
-
 struct Battle223D70Part
 {
     u8 unk00[0x16A];
@@ -2935,10 +2662,10 @@ void open_command_page(Battle223D70Object4* self)
     if (self->unk1360 == 0)
     {
         self->unk139c = ((BattleState*)g_battle)->status->controlled_member;
-        Battle223D70Object2* member = (Battle223D70Object2*)((BattleState*)g_battle)->app->characters->actors[self->unk139c];
-        self->unk1350 = member->unkb84;
-        self->unk1354 = member->func_slotA0();
-        self->unk139d = member->unkce2;
+        BattlePlayerActor* member = (BattlePlayerActor*)((BattleState*)g_battle)->app->characters->actors[self->unk139c];
+        self->unk1350 = (s32)member->record;
+        self->unk1354 = member->get_equipment();
+        self->unk139d = member->disabled_menu_commands;
         self->unk139e = self->unk139b | self->unk139d;
         self->unk1338->set_visible_parts(self->unk139e);
         self->unk1338->start(1, self->unk1334->unk5a);
@@ -3451,12 +3178,6 @@ struct Battle224630Object4
     u8 unk139c;
 };
 
-struct Battle224630Object2
-{
-    u8 unk00[0x724];
-    float unk724;
-};
-
 struct Battle224630Object3
 {
     u8 unk00[0x14];
@@ -3485,9 +3206,9 @@ struct Battle224630Object5
  * @param actor Character, or null.
  * @return True when they do.
  */
-static inline bool has_fury(const Battle224630Object2* actor)
+static inline bool has_fury(const BattleActor* actor)
 {
-    if (actor != 0 && actor->unk724 > 0.0f)
+    if (actor != 0 && actor->free_mp_cost_timer > 0.0f)
     {
         return true;
     }
@@ -3569,7 +3290,7 @@ void get_list_row(Battle224630Object4* self, Battle224630Object5* row, s32 index
             func_004095C0(text, self->unk1350, self->unk1354, &needed, 0, 0, 0, 0, 0, 0, 0);
             cost = needed;
             s32 mp = character_mp(record_of(self));
-            bool fury = has_fury((Battle224630Object2*)((BattleState*)g_battle)->app->characters->actors[self->unk139c]);
+            bool fury = has_fury((BattleActor*)((BattleState*)g_battle)->app->characters->actors[self->unk139c]);
 
             if (mp > cost || fury)
             {
@@ -4091,7 +3812,7 @@ s32 BattleMenuWindows::init_menu_windows(s32 text_slot, u32 base, s32 clear)
         return 0;
     }
 
-    if (init_command_list((Battle228B60Object2*)commands) == 0)
+    if (init_command_list((BattleCommandList*)commands) == 0)
     {
         return 0;
     }
@@ -4147,7 +3868,7 @@ s32 BattleMenuWindows::init_menu_windows(s32 text_slot, u32 base, s32 clear)
         return 0;
     }
 
-    if (init_item_list((Battle227580Object2*)item_list, this) == 0)
+    if (init_item_list((BattleCampItemList*)item_list, this) == 0)
     {
         return 0;
     }

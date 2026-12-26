@@ -53,37 +53,36 @@ u32 func_0010D570(s32 value0);
 #pragma optimization_level 4
 /**
  * @brief Take the HP, MP and fury cost of an ability and count its use.
- * @param self Actor that uses the ability.
  * @param ability Ability number.
  */
-void pay_ability_costs(BattleActor* self, s32 ability)
+void BattleActor::pay_ability_costs(s32 ability)
 {
     s32 hp_cost;
     s32 mp_cost;
     float fury_cost;
-    can_pay_ability_points(self, ability, (Battle2901D0Object2*)&hp_cost, (Battle2901D0Object3*)&mp_cost);
-    can_pay_ability_fury((BattleActor*)(Battle290440Object*)self, ability, &fury_cost);
-    battle_actor_use_fury(self, fury_cost);
-    LibCharacterRecord* record = self->record;
+    can_pay_ability_points(ability, (Battle2901D0Object2*)&hp_cost, (Battle2901D0Object3*)&mp_cost);
+    ((BattleActor*)((Battle290440Object*)this))->can_pay_ability_fury(ability, &fury_cost);
+    use_fury(fury_cost);
+    LibCharacterRecord* record = this->record;
 
     if (g_battle->app->is_invincible == 0)
     {
-        if (hp_cost > 0 && self->unkc9a == 0)
+        if (hp_cost > 0 && unkc9a == 0)
         {
             lower_hp(record, character_hp(record) - hp_cost);
         }
 
-        if (mp_cost > 0 && self->unkc99 == 0)
+        if (mp_cost > 0 && unkc99 == 0)
         {
             lower_mp(record, character_mp(record) - mp_cost);
         }
     }
 
-    void* equipment = (void*)self->get_equipment();
+    void* equipment = (void*)get_equipment();
 
     if (equipment != 0)
     {
-        ((LibCharacterEquipment*)equipment)->func_00409DA0(self->record->character_id, ability, 1, 0);
+        ((LibCharacterEquipment*)equipment)->func_00409DA0(this->record->character_id, ability, 1, 0);
     }
 }
 #pragma pop
@@ -106,20 +105,19 @@ struct Battle2901D0Object3
  *
  * The MP cost is zero while the timer for free abilities runs. The actor must have more than the cost.
  *
- * @param self Actor that uses the ability.
  * @param ability Ability number.
  * @param hp_cost_out Receives the HP cost, or null.
  * @param mp_cost_out Receives the MP cost, or null.
  * @return 1 if both can be paid, otherwise 0.
  */
-s32 can_pay_ability_points(BattleActor* self, s32 ability, Battle2901D0Object2* hp_cost_out, Battle2901D0Object3* mp_cost_out)
+s32 BattleActor::can_pay_ability_points(s32 ability, Battle2901D0Object2* hp_cost_out, Battle2901D0Object3* mp_cost_out)
 {
     s32 hp_cost;
     s32 mp_cost;
 
-    if (!!func_004095C0(ability, (void*)self->get_equipment(), &mp_cost, &hp_cost, 0, 0, 0, 0, 0, 0))
+    if (!!func_004095C0(ability, (void*)get_equipment(), &mp_cost, &hp_cost, 0, 0, 0, 0, 0, 0))
     {
-        if (!(self->free_mp_cost_timer <= 0.0f))
+        if (!(free_mp_cost_timer <= 0.0f))
         {
             mp_cost = 0;
         }
@@ -134,7 +132,7 @@ s32 can_pay_ability_points(BattleActor* self, s32 ability, Battle2901D0Object2* 
             mp_cost_out->unk00 = mp_cost;
         }
 
-        LibCharacterRecord* current_record = self->record;
+        LibCharacterRecord* current_record = record;
 
         if (hp_cost > 0)
         {
@@ -163,18 +161,17 @@ s32 can_pay_ability_points(BattleActor* self, s32 ability, Battle2901D0Object2* 
 
 /**
  * @brief Return whether an actor has the fury for an ability.
- * @param self Actor that uses the ability.
  * @param ability Ability number.
  * @param cost_out Receives the scaled fury cost, or null.
  * @return Nonzero if it can be paid.
  */
-s32 can_pay_ability_fury(BattleActor* self, s32 ability, void* cost_out)
+s32 BattleActor::can_pay_ability_fury(s32 ability, void* cost_out)
 {
     s32 cost;
 
-    if (!!func_004095C0(ability, (void*)self->get_equipment(), 0, 0, 0, &cost, 0, 0, 0, 0))
+    if (!!func_004095C0(ability, (void*)get_equipment(), 0, 0, 0, &cost, 0, 0, 0, 0))
     {
-        return can_pay_fury(self, (Battle290620Object2*)cost_out, cost, 1.0f);
+        return can_pay_fury((Battle290620Object2*)cost_out, cost, 1.0f);
     }
 
     return 1;
@@ -182,14 +179,13 @@ s32 can_pay_ability_fury(BattleActor* self, s32 ability, void* cost_out)
 
 /**
  * @brief Take fury from an actor. The rest stays between zero and the maximum.
- * @param self Actor to change.
  * @param amount Fury to take; nothing happens for zero and less.
  */
-void battle_actor_use_fury(BattleActor* self, float amount)
+void BattleActor::use_fury(float amount)
 {
-    if (!(amount <= 0.0f) && self->unkc9b == 0)
+    if (!(amount <= 0.0f) && unkc9b == 0)
     {
-        LibCharacterRecord* record = self->record;
+        LibCharacterRecord* record = this->record;
         float fury = 0.0625f * record->scaled_fury - amount;
         fury *= 16.0f;
         fury = ee_max(fury, 0.0f);
@@ -255,7 +251,7 @@ s32 can_pay_attack_fury(Battle290590Object3* self, s32 action, s32 part, void* c
         target = &list->unk20[part];
     }
 
-    return can_pay_fury((BattleActor*)self, (Battle290620Object2*)cost, (float)(u32)target->unk01, rate);
+    return ((BattleActor*)self)->can_pay_fury((Battle290620Object2*)cost, (float)(u32)target->unk01, rate);
 }
 
 struct Battle290620Object2
@@ -265,13 +261,12 @@ struct Battle290620Object2
 
 /**
  * @brief Scale a fury cost by an actor's abilities and test it.
- * @param self Actor to test.
  * @param cost Output scaled cost, or null.
  * @param amount Base cost.
  * @param rate Factor for the cost.
  * @return 1 if the actor has enough fury, otherwise 0.
  */
-s32 can_pay_fury(BattleActor* self, Battle290620Object2* cost, float amount, float rate)
+s32 BattleActor::can_pay_fury(Battle290620Object2* cost, float amount, float rate)
 {
     if (amount == 0.0f)
     {
@@ -283,18 +278,18 @@ s32 can_pay_fury(BattleActor* self, Battle290620Object2* cost, float amount, flo
         return 1;
     }
 
-    if (self->get_tactical_skill_state(4) != 0)
+    if (get_tactical_skill_state(4) != 0)
     {
         amount *= 3.0f;
     }
 
-    if (self->get_tactical_skill_state(3) != 0)
+    if (get_tactical_skill_state(3) != 0)
     {
         amount *= 0.5f;
     }
 
-    amount += self->fury_cost_bonus;
-    amount *= rate * ((float)(u32)self->fury_cost_rate / 256.0f);
+    amount += fury_cost_bonus;
+    amount *= rate * ((float)(u32)fury_cost_rate / 256.0f);
 
     if (amount < 1.0f)
     {
@@ -306,7 +301,7 @@ s32 can_pay_fury(BattleActor* self, Battle290620Object2* cost, float amount, flo
         cost->unk00 = amount;
     }
 
-    if (0.0625f * self->record->scaled_fury - amount <= 0.0f)
+    if (0.0625f * record->scaled_fury - amount <= 0.0f)
     {
         return 0;
     }
@@ -340,46 +335,45 @@ static inline s32 character_experience(const LibCharacterRecord* record)
 
 /**
  * @brief Try to defeat an actor at once.
- * @param self Actor to defeat.
  * @param force Nonzero to skip the resistance.
  * @param rate Factor for the experience.
  * @return Nonzero if the actor lost all HP.
  */
-s32 try_instant_defeat(BattleActor* self, s32 force, float rate)
+s32 BattleActor::try_instant_defeat(s32 force, float rate)
 {
-    if (battle_actor_is_down(self))
+    if (is_down())
     {
         return 0;
     }
 
-    if (is_out_of_battle((const BattleObjectB84*)self))
+    if (is_out_of_battle((const BattleObjectB84*)this))
     {
         return 0;
     }
 
     if (force == 0)
     {
-        if (is_status_immune((const BattleObjectB84*)self) || is_actor_invincible(self) != 0)
+        if (is_status_immune((const BattleObjectB84*)this) || is_actor_invincible() != 0)
         {
-            self->is_countered = 0;
+            is_countered = 0;
             return 0;
         }
 
-        if (self->defeat_resistance > func_0010D570(0xFF))
+        if (defeat_resistance > func_0010D570(0xFF))
         {
-            self->is_countered = 0;
+            is_countered = 0;
             return 0;
         }
 
-        if (self->factor_flags & 0x100000)
+        if (factor_flags & 0x100000)
         {
             return 0;
         }
     }
 
-    lower_hp(self->record, 0);
+    lower_hp(record, 0);
 
-    if (self->is_enemy == 1)
+    if (is_enemy == 1)
     {
         if (rate > 1.0f)
         {
@@ -391,9 +385,9 @@ s32 try_instant_defeat(BattleActor* self, s32 force, float rate)
         }
 
         s32 scale = 256.0f * rate;
-        s32 experience = scale * (character_experience(self->record) / 256);
-        experience += scale * (character_experience(self->record) % 256) / 256;
-        set_character_experience(self->record, experience);
+        s32 experience = scale * (character_experience(record) / 256);
+        experience += scale * (character_experience(record) % 256) / 256;
+        set_character_experience(record, experience);
     }
 
     return 1;
@@ -401,12 +395,11 @@ s32 try_instant_defeat(BattleActor* self, s32 force, float rate)
 
 /**
  * @brief Return the flags that keep an actor from acting.
- * @param self Actor to test.
  * @return Flags, or 0 if it can act.
  */
-u8 get_actor_disable_flags(BattleActor* self)
+u8 BattleActor::get_actor_disable_flags()
 {
-    return (self->disable_flags & 0x1F) != 0;
+    return (disable_flags & 0x1F) != 0;
 }
 
 /**
@@ -437,32 +430,30 @@ bool is_recovering_from_attack(const BattleObject6C4* actor)
 
 /**
  * @brief Return whether an item keeps an actor from attacking.
- * @param self Actor to test.
  * @return True while the timer runs.
  */
-bool func_00297650(BattlePlayerActor* self)
+bool BattlePlayerActor::func_00297650()
 {
-    return self->attack_ban_timer > 0.0f;
+    return attack_ban_timer > 0.0f;
 }
 
 /**
  * @brief Return whether an actor cannot be hit at the moment.
- * @param self Actor to test.
  * @return Nonzero if it cannot.
  */
-s32 is_actor_invincible(BattleActor* self)
+s32 BattleActor::is_actor_invincible()
 {
-    if (!(self->brief_invincibility_timer <= 0.0f) || !(self->down_invincibility_timer <= 0.0f) || !(self->invincibility_timer <= 0.0f))
+    if (!(brief_invincibility_timer <= 0.0f) || !(down_invincibility_timer <= 0.0f) || !(invincibility_timer <= 0.0f))
     {
         return 1;
     }
 
-    if (!(self->attack_ban_timer <= 0.0f) || !(self->doom_timer <= 0.0f))
+    if (!(attack_ban_timer <= 0.0f) || !(doom_timer <= 0.0f))
     {
         return 1;
     }
 
-    return (self->factor_flags3 & 0x7000) != 0;
+    return (factor_flags3 & 0x7000) != 0;
 }
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
@@ -470,19 +461,18 @@ s32 is_actor_invincible(BattleActor* self)
 #pragma optimization_level 4
 /**
  * @brief Return whether an enemy is able to cast a skill now.
- * @param self Enemy to test.
  * @return Nonzero if it is.
  */
-s32 can_enemy_cast(BattleEnemyActor* self)
+s32 BattleEnemyActor::can_enemy_cast()
 {
-    if (self->has_skills == 0 || !!battle_actor_is_down(self))
+    if (has_skills == 0 || !!is_down())
     {
         return 0;
     }
 
-    LibCharacterRecord* target = self->record;
+    LibCharacterRecord* target = record;
 
-    if (character_mp(target) <= 0 || self->state == 0xB || character_flags(target) & 0x40)
+    if (character_mp(target) <= 0 || state == 0xB || character_flags(target) & 0x40)
     {
         return 0;
     }
@@ -496,17 +486,16 @@ s32 can_enemy_cast(BattleEnemyActor* self)
 #pragma optimization_level 4
 /**
  * @brief Return whether an actor has less than 30 percent of its HP.
- * @param self Actor to test, or null.
  * @return 1 if it has, or without an actor.
  */
-s32 is_hp_low(BattleActor* self)
+s32 BattleActor::is_hp_low()
 {
-    if (self == 0)
+    if (this == 0)
     {
         return 1;
     }
 
-    LibCharacterRecord* target = self->record;
+    LibCharacterRecord* target = record;
 
     if ((float)character_hp(target) / (float)character_max_hp(target) < 0.3f)
     {
@@ -563,17 +552,16 @@ u8 is_out_of_battle(const BattleObjectB84* actor)
  *
  * Members of the party also count while they are petrified. Without an actor or a record the answer is 1.
  *
- * @param self Actor to test, or null.
  * @return 1 if it is, otherwise 0.
  */
-u8 battle_actor_is_down(BattleActor* self)
+u8 BattleActor::is_down()
 {
-    if (self == 0)
+    if (this == 0)
     {
         return 1;
     }
 
-    LibCharacterRecord* record = self->record;
+    LibCharacterRecord* record = this->record;
 
     if (record == 0)
     {
@@ -603,56 +591,53 @@ struct Battle2910F0Object3
     s32 unk0c;
 };
 
-void set_model_render_mode(BattleModelObject* self, u8 value);
-
 /**
  * @brief Wait a few frames for a new actor to be set up, then fade it in.
- * @param self Actor that appears.
  */
-void update_actor_appearance(BattleEnemyActor* self)
+void BattleEnemyActor::update_actor_appearance()
 {
     Battle2910F0Object3 data;
     FieldVec4A vector;
     float scale;
 
-    if (self->appearance_delay > 0)
+    if (appearance_delay > 0)
     {
-        self->appearance_delay--;
-        s32 count = self->appearance_delay;
+        appearance_delay--;
+        s32 count = appearance_delay;
 
         if (count == 3)
         {
-            battle_effect_body_set_visible(self, 1);
+            set_visible(1);
             data.unk00 = 1.0f;
             data.unk04 = 1.0f;
             data.unk08 = 1.0f;
             data.unk0c = 0;
-            battle_effect_body_set_color((Battle270810Object6*)self, (const FieldVec4A*)&data);
-            set_model_render_mode((BattleModelObject*)self, 2);
+            battle_effect_body_set_color((Battle270810Object6*)this, (const FieldVec4A*)&data);
+            set_model_render_mode(2);
         }
         else if (count == 2)
         {
-            create_tint_palettes((BattleActor*)self);
+            create_tint_palettes();
         }
         else if (count == 0)
         {
-            if (self->is_enemy == 0)
+            if (is_enemy == 0)
             {
-                s32 result = character_flags(self->record);
+                s32 result = character_flags(record);
 
                 if (result & 2)
                 {
-                    paralyze_actor((BattleActor*)self, 1);
+                    paralyze_actor(1);
                 }
 
                 if (result & 4)
                 {
-                    petrify_actor((Battle293600Object2*)self, 1);
+                    ::petrify_actor((BattleActor*)this, 1);
                 }
 
                 if (result & 8)
                 {
-                    poison_actor((BattleActor*)self, 1);
+                    poison_actor(1);
                 }
             }
         }
@@ -661,9 +646,9 @@ void update_actor_appearance(BattleEnemyActor* self)
     }
 
     bool state = 0;
-    scale = self->action_timer;
+    scale = action_timer;
 
-    if ((self->is_enemy == 1 && g_battle->status->unk08_bits.has_boss != 0))
+    if ((is_enemy == 1 && g_battle->status->unk08_bits.has_boss != 0))
     {
         scale = 1.0f;
     }
@@ -682,17 +667,17 @@ void update_actor_appearance(BattleEnemyActor* self)
     vector.y = 1.0f;
     vector.z = 1.0f;
     vector.w = scale;
-    battle_effect_body_set_color((Battle270810Object6*)self, &vector);
+    battle_effect_body_set_color((Battle270810Object6*)this, &vector);
 
     if (state)
     {
-        set_model_render_mode((BattleModelObject*)self, 0);
+        set_model_render_mode(0);
         scale = 0.0f;
-        self->has_appeared = 1;
-        self->life_step++;
+        has_appeared = 1;
+        life_step++;
     }
 
-    self->action_timer = scale;
+    action_timer = scale;
 }
 
 struct Battle291330Object2
@@ -705,41 +690,37 @@ struct Battle291330Object2
 
 /**
  * @brief Put a party member that enters the battle defeated on the ground, and let the actor appear.
- * @param self Actor to set up.
  */
-void start_actor_downed(BattleActor* self)
+void BattleActor::start_actor_downed()
 {
     Battle291330Object2 velocity;
 
-    if (self->is_enemy == 0)
+    if (is_enemy == 0)
     {
-        if (character_flags(self->record) & 1)
+        if (character_flags(record) & 1)
         {
-            self->collision_flags = 0;
+            collision_flags = 0;
             velocity.unk04 = -0.5f;
             velocity.unk0c = 1.0f;
             velocity.unk00 = 0;
             velocity.unk08 = 0;
-            knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&velocity, 1, 1);
-            battle_actor_set_state((Battle2A0720Object4*)self, 6);
-            self->next_state = 8;
-            self->is_defeat_handled = 1;
+            knock_back_actor((Battle2928D0Object2*)this, (FieldVec4A*)&velocity, 1, 1);
+            battle_actor_set_state((Battle2A0720Object4*)this, 6);
+            next_state = 8;
+            is_defeat_handled = 1;
         }
     }
 
-    self->can_appear = 1;
+    can_appear = 1;
 }
 
 float func_004E8EE0(void* object0, const void* object1);
 
-void set_model_render_mode(BattleModelObject* self, u8 value);
-
 /**
  * @brief Let an actor leave the battle: turn it around, wait, and fade it out.
- * @param self Actor that leaves.
  * @return Nonzero once it is gone.
  */
-u8 update_escape(BattleActor* self)
+u8 BattleActor::update_escape()
 {
     FieldVec4A vector;
     FieldVec4A vector2;
@@ -749,72 +730,72 @@ u8 update_escape(BattleActor* self)
 
     if (g_battle->get_unk68()->phase >= 5 && (g_battle->status->unk07 & 7) != 2)
     {
-        self->set_motion(0, 0.0f, 0, 0);
+        set_motion(0, 0.0f, 0, 0);
     }
     else
     {
-        switch (self->action_counter4)
+        switch (action_counter4)
         {
         case 0:
-            func_004CDA40(&vector2, &self->rotation);
+            func_004CDA40(&vector2, &rotation);
             vector2.y -= 3.1415927f;
             func_004E8EE0(&vector, &vector2);
-            self->turn_target_rotation = vector;
-            self->turn_start_rotation = self->rotation;
-            self->turn_ticks = 0.25f;
-            self->turn_elapsed = 0.0f;
+            turn_target_rotation = vector;
+            turn_start_rotation = rotation;
+            turn_ticks = 0.25f;
+            turn_elapsed = 0.0f;
 
-            if (self->is_enemy == 0 && !(self->has_played_escape_voice) && g_battle->status->phase < 5)
+            if (is_enemy == 0 && !(has_played_escape_voice) && g_battle->status->phase < 5)
             {
-                play_escape_voice((BattleActor*)self);
-                self->has_played_escape_voice = 1;
+                play_escape_voice();
+                has_played_escape_voice = 1;
             }
 
-            self->action_counter4++;
+            action_counter4++;
         case 1:
-            self->escape_delay -= g_battle->frame_step;
+            escape_delay -= g_battle->frame_step;
 
-            if (self->escape_delay <= 0.0f)
+            if (escape_delay <= 0.0f)
             {
-                self->action_value3 = 1.0f;
-                self->collision_flags = 3;
+                action_value3 = 1.0f;
+                collision_flags = 3;
                 vector3.x = 1.0f;
                 vector3.y = 1.0f;
                 vector3.z = 1.0f;
                 vector3.w = 1.0f;
-                battle_effect_body_set_color((Battle270810Object6*)self, (const FieldVec4A*)&vector3);
-                set_model_render_mode((BattleModelObject*)self, 2);
-                self->has_left_battle = 1;
-                self->action_counter4++;
+                battle_effect_body_set_color((Battle270810Object6*)this, (const FieldVec4A*)&vector3);
+                set_model_render_mode(2);
+                has_left_battle = 1;
+                action_counter4++;
             }
 
             break;
         case 2:
-            vector4.w = self->action_value3;
+            vector4.w = action_value3;
             vector4.x = 1.0f;
             vector4.y = 1.0f;
             vector4.z = 1.0f;
-            battle_effect_body_set_color((Battle270810Object6*)self, (const FieldVec4A*)&vector4);
+            battle_effect_body_set_color((Battle270810Object6*)this, (const FieldVec4A*)&vector4);
 
             {
-                self->action_value3 -= 0.03f * (float)g_battle->frame_step;
+                action_value3 -= 0.03f * (float)g_battle->frame_step;
             }
 
-            if (self->action_value3 <= 0.0f)
+            if (action_value3 <= 0.0f)
             {
-                self->action_value3 = 0.0f;
-                self->collision_flags = 0;
-                set_model_render_mode((BattleModelObject*)self, 0);
-                battle_effect_body_set_visible((BattleEffectBody*)self, 0);
-                self->action_counter4++;
+                action_value3 = 0.0f;
+                collision_flags = 0;
+                set_model_render_mode(0);
+                set_visible(0);
+                action_counter4++;
             }
 
             break;
         default:
             s32 done = 1;
             state2 = done;
-            self->has_vanished = done;
-            self->skips_state_update = done;
+            has_vanished = done;
+            skips_state_update = done;
             break;
         }
     }
@@ -1024,12 +1005,11 @@ struct Battle2919A0Object2
 
 /**
  * @brief Forget which targets an attack has already hit.
- * @param self Attacker.
  */
-void clear_actor_attack_hits(BattleActor* self)
+void BattleActor::clear_actor_attack_hits()
 {
-    Battle2919A0Object* target = (Battle2919A0Object*)&self->hit_timers;
-    Battle2919A0Object2* target2 = (Battle2919A0Object2*)&self->hit_counts;
+    Battle2919A0Object* target = (Battle2919A0Object*)&hit_timers;
+    Battle2919A0Object2* target2 = (Battle2919A0Object2*)&hit_counts;
 
     for (s32 i = 0; i < 0xB; i++)
     {
@@ -1039,7 +1019,7 @@ void clear_actor_attack_hits(BattleActor* self)
         target2++;
     }
 
-    self->attack_hit_sound = self->action_data[self->action]->hit_sound;
+    attack_hit_sound = action_data[action]->hit_sound;
 }
 
 struct Battle291A40ObjectBits2c
@@ -1698,7 +1678,7 @@ s32 update_skill_cast(Battle291A40Object13* self)
                 self->unkba0 = 0;
             }
 
-            if (can_pay_ability_points((BattleActor*)self, self->unk56c, 0, 0) != 0 && can_pay_ability_fury((BattleActor*)self, self->unk56c, 0) != 0 &&
+            if (((BattleActor*)self)->can_pay_ability_points(self->unk56c, 0, 0) != 0 && ((BattleActor*)self)->can_pay_ability_fury(self->unk56c, 0) != 0 &&
                 !(character_flags(self->unkb84) & 0x40))
             {
                 if (self->func_slot6C(0x7F) != 0)
@@ -1734,7 +1714,7 @@ s32 update_skill_cast(Battle291A40Object13* self)
                     }
                 }
 
-                pay_ability_costs((BattleActor*)((s32)self), self->unk56c);
+                ((BattleActor*)((s32)self))->pay_ability_costs(self->unk56c);
                 show_technique_name((Battle2603B0Object*)(((Battle291A40Object*)g_battle)->unk18->technique_name), self, self->unk56c, 0);
                 set_animation_playing(self, 1);
 
@@ -1761,7 +1741,7 @@ s32 update_skill_cast(Battle291A40Object13* self)
                                 continue;
                             }
 
-                            if (target->is_enemy == 1 && battle_actor_is_down((BattleActor*)target))
+                            if (target->is_enemy == 1 && ((BattleActor*)target)->is_down())
                             {
                                 continue;
                             }
@@ -1770,7 +1750,7 @@ s32 update_skill_cast(Battle291A40Object13* self)
                         if (self->unk56c == 0x11)
                         {
                             if (target->is_enemy == self->is_enemy ||
-                                battle_actor_is_down((BattleActor*)target))
+                                ((BattleActor*)target)->is_down())
                             {
                                 continue;
                             }
@@ -1793,8 +1773,8 @@ s32 update_skill_cast(Battle291A40Object13* self)
                     // TODO: My guess is that the original read the global through another type here; a plain read swaps two registers.
                     void* camera = ((Battle291A40Object*&)g_battle)->unk18->camera;
 
-                    set_camera_mode((BattleCamera*)camera, 5, 0);
-                    set_camera_framing((BattleCamera*)camera, 0, 1, 0.0f);
+                    ((BattleCamera*)camera)->set_camera_mode(5, 0);
+                    ((BattleCamera*)camera)->set_camera_framing(0, 1, 0.0f);
                 }
 
                 self->unk57c++;
@@ -1860,29 +1840,26 @@ s32 BattleActor::is_player_controlled()
 
 /**
  * @brief Enemies do not count the uses of their abilities.
- * @param self Enemy.
  */
-void func_00299120(BattleEnemyActor* self)
+void BattleEnemyActor::func_00299120()
 {
 }
 
 /**
  * @brief Enemies have no abilities set in slots.
- * @param self Enemy to read.
  * @return Always 0.
  */
-s32 func_00299130(BattleEnemyActor* self)
+s32 BattleEnemyActor::func_00299130()
 {
     return 0;
 }
 
 /**
  * @brief Fit the speed of the fall motion to the time until the actor lands.
- * @param self Actor that falls.
  */
-void set_fall_motion_speed(BattleActor* self)
+void BattleActor::set_fall_motion_speed()
 {
-    float scale = self->velocity.y;
+    float scale = velocity.y;
     s32 state = 1;
 
     while (scale < 0.0f)
@@ -1891,7 +1868,7 @@ void set_fall_motion_speed(BattleActor* self)
         scale += 0.98f;
     }
 
-    self->reaction_motion_speed = 10.0f / state;
+    reaction_motion_speed = 10.0f / state;
 }
 
 class Battle2928D0Object2

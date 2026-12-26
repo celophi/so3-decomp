@@ -12,8 +12,7 @@ class Battle30B4D0Object2;
 class BattleEnemyFaytActor;
 class BattleEffect;
 class BattleEnemyFaytActor;
-struct Battle309750Object4;
-
+class BattleEnemyFaytActor;
 /** Battle object with vtable D_162D00 in main data. */
 class BattleEnemyFaytActor : public BattleEnemyActor
 {
@@ -113,7 +112,7 @@ public:
  * @param self Enemy that acts.
  * @param stage Number of the blow, 0 to 2.
  */
-void create_enemy_fayt_blade_attack(Battle309750Object4* self, s32 stage);
+void create_enemy_fayt_blade_attack(BattleEnemyFaytActor* self, s32 stage);
 
 /**
  * @brief Run the attack in the air that follows a launched target.

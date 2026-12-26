@@ -180,14 +180,6 @@ void turn_direction_by_yaw_pitch(void* self, void* goal, FieldVec4A* direction, 
 BattleSequencer* start_transform_sequencer(LibTransform* self, void* data, s32 owns_transform);
 
 /**
- * @brief Start a sequence at an actor.
- * @param self Actor to work on.
- * @param data Sequence data.
- * @return The sequencer, or null if it could not start.
- */
-void* start_actor_sequencer(BattleEnemyActor* self, void* data);
-
-/**
  * @brief Create a sequencer for an actor and add it to the sequencer manager.
  * @param actor Actor the commands work on.
  * @param data Sequence data. Null creates nothing.

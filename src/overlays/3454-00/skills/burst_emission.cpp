@@ -65,7 +65,7 @@ void BattleBurstEmissionEffect::update()
         }
 
         center = position;
-        ((BattleEffectOwner*)(&pool))->test_effect_hit(&center, 0xF, 4);
+        test_effect_hit((BattleEffectOwner*)&pool, &center, 0xF, 4);
 
         if (is_looping == 0)
         {
@@ -156,11 +156,6 @@ void BattleMariaActor::stop_burst_emission()
         ability_effect.object = 0;
     }
 }
-
-struct Battle2D5870Object6
-{
-    u8 unk00[0x8];
-};
 
 class Battle2D5870Object5
 {
@@ -280,7 +275,7 @@ public:
     u8 unkcd2[0xD];
     u8 unkcdf;
     u8 unkce0[0xC4];
-    Battle2D5870Object6 unkda4[1059];
+    BattleIndexedData unkda4[1059];
     u8 unk2ebc[0x4];
     Battle2D5870Object* unk2ec0;
     s16 unk2ec4;

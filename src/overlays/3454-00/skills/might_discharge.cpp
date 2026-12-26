@@ -57,22 +57,6 @@ BattleMightDischargeEffect::~BattleMightDischargeEffect()
     }
 }
 
-struct Battle2DE2C0Object
-{
-    u8 unk00[0x50];
-    LibEntryManager* unk50;
-    u8 unk54[0x97];
-    s8 unkeb;
-    u8 unkec[0x1A4];
-    u8 unk290[216];
-    float unk368;
-    u8 unk36c;
-    u8 unk36d[0x1];
-    s8 unk36e;
-    u8 unk36f[0x101];
-    s32 unk470;
-};
-
 /**
  * @brief Stop Might Discharge early. The effect only fades if the charge is not complete.
  */
@@ -89,24 +73,24 @@ void BattleCliffActor::stop_cliff_might_discharge()
 
     if (g_battle->status->phase <= 5)
     {
-        Battle2DE2C0Object* effect = (Battle2DE2C0Object*)skill_effect.object;
+        BattleMightDischargeEffect* effect = (BattleMightDischargeEffect*)skill_effect.object;
 
         if (effect != 0)
         {
             bool is_loaded = skill_effect.is_registered();
 
-            if (is_loaded && effect->unk36c == 0)
+            if (is_loaded && effect->state == 0)
             {
                 effect->unk36e = 1;
-                effect->unkeb = 0;
-                stop_effect_emitters(effect->unk290);
+                effect->advances_motion = 0;
+                stop_effect_emitters(&effect->pool);
 
-                if (!(effect->unk368 < 14.0f))
+                if (!(effect->timer < 14.0f))
                 {
-                    effect->unk470 = (s32)lib_find_named_entry(effect->unk50, (char*)D_3E0D28);
+                    effect->wave_filter = (void*)((s32)lib_find_named_entry((LibEntryManager*)effect->model, (char*)D_3E0D28));
                 }
 
-                effect->unk368 = 0.0f;
+                effect->timer = 0.0f;
             }
 
             skill_effect.clear();

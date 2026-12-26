@@ -6,12 +6,11 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 
-class Battle2E38C0Object5;
-
+class BattleAlbelActor;
 /**
  * @brief Run Albel's Kikousyou: an effect while he prepares, then the shot that flies from his hand.
  * @param self Actor to work on.
  */
-void update_albel_kikousyou(Battle2E38C0Object5* self);
+void update_albel_kikousyou(BattleAlbelActor* self);
 
 #endif

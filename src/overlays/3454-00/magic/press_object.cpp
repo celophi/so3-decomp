@@ -20,7 +20,6 @@ class BattleActor;
 struct BattlePartSet;
 
 struct Battle265660Object3;
-class Battle2928D0Object2;
 struct Battle2928D0Object3;
 struct Battle3ACC50Object;
 struct Battle3B1520Object;
@@ -217,7 +216,7 @@ void BattlePressEffect::update()
                 wave_settings.end_mode = 0;
                 wave_settings.end_limit = 0;
                 (s32) battle_create_multi_wave(&wave_settings, 1, 0);
-                u8 side = ((BattleActor*)this->target)->battle_get_side((BattleActor*)attacker);
+                u8 side = battle_get_side((BattleActor*)this->target, (BattleActor*)attacker);
                 s32 level = read_level(((BattleActor*)attacker)->record);
                 s32 skill = absolute(((BattleActor*)attacker)->get_ability_mastery(0x1D));
                 skill *= 5;
@@ -228,7 +227,7 @@ void BattlePressEffect::update()
                 {
                     BattleActor* target = (BattleActor*)(targets->actors)[index];
 
-                    if (target != 0 && side == target->battle_get_side((BattleActor*)attacker) && !target->battle_actor_is_down() &&
+                    if (target != 0 && side == battle_get_side((BattleActor*)target, (BattleActor*)attacker) && !target->is_down() &&
                         !is_out_of_battle((const BattleObjectB84*)target) && is_actor_in_range(&position, (BattleActor*)((s32)target), 400.0f))
                     {
                         FieldVec4A foot = target->position;
@@ -238,7 +237,7 @@ void BattlePressEffect::update()
                         if (g_battle->ground_y <= foot.y)
                         {
                             float height;
-                            stage->battle_sample_ground_height(&foot, (Battle265660Object3*)&height);
+                            stage->sample_ground_height(&foot, (Battle265660Object3*)&height);
 
                             if (!(foot.y < height - 30.0f))
                             {
@@ -253,7 +252,7 @@ void BattlePressEffect::update()
                                 float reach = 1.15f * target->get_radius();
                                 point.x += x * reach;
                                 point.z += z * reach;
-                                ((BattleActor*)attacker)->battle_apply_attack_hit(target, &point, attack_kind, attack_index, &position, (s32)(192.0f * power_rate),
+                                battle_apply_attack_hit((BattleActor*)attacker, target, &point, attack_kind, attack_index, &position, (s32)(192.0f * power_rate),
                                                         0, 0);
                                 s32 hp_damage = target->last_hp_damage;
                                 s32 mp_damage = target->last_mp_damage;
@@ -261,7 +260,7 @@ void BattlePressEffect::update()
 
                                 if (side == 1)
                                 {
-                                    if (!target->battle_actor_is_down() && target->is_actor_invincible() == 0 &&
+                                    if (!target->is_down() && target->is_actor_invincible() == 0 &&
                                         (hp_damage > 0 || mp_damage > 0) &&
                                         (!is_status_immune((const BattleObjectB84*)target) || (u32)((u8)func_0010CF80() & 0xFF) < 0x30) &&
                                         target->radius < 100.0f)
@@ -284,7 +283,7 @@ void BattlePressEffect::update()
                                         }
                                     }
                                 }
-                                else if (!target->battle_actor_is_down() && target->is_actor_invincible() == 0 &&
+                                else if (!target->is_down() && target->is_actor_invincible() == 0 &&
                                          (hp_damage > 0 || mp_damage > 0))
                                 {
                                     is_flattened = true;
@@ -296,7 +295,7 @@ void BattlePressEffect::update()
                                     clear_vector((LibVector4*)&impulse);
                                     impulse.w = 1.0f;
                                     impulse.y = -30.0f;
-                                    knock_back_actor((Battle2928D0Object2*)target, (Battle2928D0Object3*)&impulse, 1, 1);
+                                    knock_back_actor((BattleActor*)target, (Battle2928D0Object3*)&impulse, 1, 1);
                                 }
                             }
                         }
@@ -330,7 +329,7 @@ void BattlePressEffect::update()
         }
         else
         {
-            u8 side = ((BattleActor*)this->target)->battle_get_side((BattleActor*)attacker);
+            u8 side = battle_get_side((BattleActor*)this->target, (BattleActor*)attacker);
             float* timer = (hit_timers);
             BattleCharacterManager* targets = g_battle->app->characters;
 
@@ -338,8 +337,8 @@ void BattlePressEffect::update()
             {
                 BattleActor* target = (BattleActor*)(targets->actors)[index];
 
-                if (target != 0 && side == target->battle_get_side((BattleActor*)attacker) && *timer <= 0.0f &&
-                    !target->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)target) &&
+                if (target != 0 && side == battle_get_side((BattleActor*)target, (BattleActor*)attacker) && *timer <= 0.0f &&
+                    !target->is_down() && !is_out_of_battle((const BattleObjectB84*)target) &&
                     battle_point_near_actor((Battle3ACC50Object*)&position, (BattleActor*)((s32)target), 140.0f))
                 {
                     const FieldVec4A& foot = target->position;
@@ -354,7 +353,7 @@ void BattlePressEffect::update()
                     float reach = 1.15f * target->get_radius();
                     point.x += x * reach;
                     point.z += z * reach;
-                    ((BattleActor*)attacker)->battle_apply_attack_hit(target, &point, attack_kind, attack_index, &position, (s32)(256.0f * power_rate), 0, 0);
+                    battle_apply_attack_hit((BattleActor*)attacker, target, &point, attack_kind, attack_index, &position, (s32)(256.0f * power_rate), 0, 0);
                     *timer = 100000.0f;
                 }
             }

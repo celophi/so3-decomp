@@ -184,11 +184,11 @@ void update_magnetic_field_skill(void* actor)
     switch (self->unk570)
     {
     case 0:
-        stop_maria_skill_effects((BattleMariaActor*)self);
+        ((BattleMariaActor*)self)->stop_maria_skill_effects();
         self->unkcd1 = 1;
         self->unkcda = 1;
         self->unkcc0 = 0;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         set_motion_repeat((BattlePartSet*)self->unk1f0, (u8)0);
         self->unk570++;
         old_sequencer = (void*)self->unkbb8;
@@ -200,7 +200,7 @@ void update_magnetic_field_skill(void* actor)
         }
 
         self->unkbb8 = (int)battle_start_sequencer(
-            self, (void*)battle_get_indexed_entry((BattleIndexedData*)(void*)(&self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)]),
+            self, (void*)battle_get_indexed_entry((BattleIndexedData*)(void*)(&self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)]),
                                                   (s32)4));
         made = new (0) BattleMagneticFieldEffect;
         effect = made;
@@ -216,7 +216,7 @@ void update_magnetic_field_skill(void* actor)
             effect->unk458[0] = 0;
             effect->has_filters = 1;
             effect->position = start_position = self->unk60;
-            ability_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+            ability_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
             has_failed = 1;
 
             if (effect->load((void*)(battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)0)),
@@ -237,7 +237,7 @@ void update_magnetic_field_skill(void* actor)
                     self->unk2f2e = 2;
                     self->unk2f2c = effect_slot;
                     self->unk2f30 = battle_get_effect_serial((Battle243E00Object2*)manager, (s32)2, effect_slot);
-                    start_effect_sequencer((BattleGeneralAttack*)effect, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)5), (s32)0);
+                    ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)5), (s32)0);
                 }
             }
 

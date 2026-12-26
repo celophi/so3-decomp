@@ -692,14 +692,14 @@ void BattleGeneralLaser::explode_laser_on_ground(FieldVec4A* point)
         }
     }
 
-    u8 owner_side = ((BattleActor*)attacker)->battle_get_side((BattleActor*)attacker);
+    u8 owner_side = battle_get_side((BattleActor*)attacker, (BattleActor*)attacker);
     BattleCharacterManager* actor_list = (BattleCharacterManager*)g_battle->app->characters;
 
     for (s32 i = 0; i < 11; i++)
     {
         Battle3C6770Object7* actor = (Battle3C6770Object7*)actor_list->actors[i];
 
-        if (actor != 0 && owner_side != ((BattleActor*)actor)->battle_get_side((BattleActor*)attacker) && !((BattleActor*)actor)->battle_actor_is_down() &&
+        if (actor != 0 && owner_side != battle_get_side((BattleActor*)actor, (BattleActor*)attacker) && !((BattleActor*)actor)->is_down() &&
             !is_out_of_battle((const BattleObjectB84*)actor) && !((BattleActor*)actor)->is_actor_invincible())
         {
             if (is_near(&actor->position(), &center, 350.0f, actor))
@@ -729,7 +729,7 @@ void BattleGeneralLaser::explode_laser_on_ground(FieldVec4A* point)
                 BattleActor* owner = (BattleActor*)attacker;
                 owner->knockback_forward = 30.0f;
                 owner->knockback_up = 20.0f;
-                ((BattleActor*)attacker)->battle_apply_attack_hit((BattleActor*)actor, &hit_position, attack_kind, attack_index, &center, 0x9A, 0, 0);
+                battle_apply_attack_hit((BattleActor*)attacker, actor, &hit_position, attack_kind, attack_index, &center, 0x9A, 0, 0);
                 ((BattleActor*)attacker)->overrides_down_chance = 0;
                 ((BattleActor*)attacker)->overrides_knockback = 0;
             }
@@ -1422,13 +1422,13 @@ void BattleGeneralLaser::update()
                         g_second_shape_test_mask = 1;
                         void* owner = self->unk178;
                         BattleCharacterManager* actor_list = (BattleCharacterManager*)game->app->characters;
-                        u8 side = self->unk174->battle_get_side(owner);
+                        u8 side = battle_get_side(self->unk174, owner);
 
                         for (s32 index = 0; index < 11; index++)
                         {
                             BattleActor* actor = (BattleActor*)actor_list->actors[index];
 
-                            if (actor != 0 && side == actor->battle_get_side(self->unk178) && !actor->battle_actor_is_down() &&
+                            if (actor != 0 && side == battle_get_side((BattleActor*)actor, self->unk178) && !actor->is_down() &&
                                 !is_out_of_battle((const BattleObjectB84*)actor) && self->unk148[index] <= 0.0f &&
                                 func_0045BD20(actor->body_shape, &position, &tip))
                             {
@@ -1459,7 +1459,7 @@ void BattleGeneralLaser::update()
                     query.unk08 = (s32)&hit_object;
                     query.unk0d = 0;
                     query.unk0e = 0;
-                    hit = ((BattleEffectOwner*)self->unkd0)->find_effect_hit(&query);
+                    hit = find_effect_hit((BattleEffectOwner*)self->unkd0, &query);
                     position = self->unk230;
                 }
             }
@@ -1468,7 +1468,7 @@ void BattleGeneralLaser::update()
 
             if (hit == 0)
             {
-                ((BattleActor*)self->unk178)->battle_apply_attack_hit(hit_object, &self->unk230, self->unk198, self->unk19c, &next, (s32)(self->unk1d4 * self->unk1d0), 0, 0);
+                battle_apply_attack_hit(self->unk178, hit_object, &self->unk230, self->unk198, self->unk19c, &next, (s32)(self->unk1d4 * self->unk1d0), 0, 0);
                 ((BattleEffectOwner*)self->unkd0)->show_hit_flash(&self->unk230);
 
                 if (self->unk278 == 0)

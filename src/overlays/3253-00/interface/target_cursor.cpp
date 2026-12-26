@@ -252,7 +252,7 @@ void draw_target_cursor(Battle25C070Object* self)
         self->unk174 = 0.0f;
     }
 
-    if (!battle_actor_is_down(self->unke8) && self->unk188 == 0 && !(alpha <= 0.0f) && !(self->unke8->scale.w <= 0.0f) &&
+    if (!self->unke8->is_down() && self->unk188 == 0 && !(alpha <= 0.0f) && !(self->unke8->scale.w <= 0.0f) &&
         !(self->unke8->unk20.w <= 0.0f) && !(self->unke8->color_factor.w <= 0.0f))
     {
         Battle25C070GaugePacket* packet = (Battle25C070GaugePacket*)func_001231C0(buffer, (s32)0xB);
@@ -577,7 +577,7 @@ void BattleTargetCursor::update()
         switch (self->unke0[i])
         {
         case 0:
-            if (self->unke8 != 0 && self->unke4 != 0 && !battle_actor_is_down((BattleActor*)self->unke8) && !battle_actor_is_down((BattleActor*)self->unke4) &&
+            if (self->unke8 != 0 && self->unke4 != 0 && !((BattleActor*)self->unke8)->is_down() && !((BattleActor*)self->unke4)->is_down() &&
                 i != 0)
             {
                 u8 kind = self->unke4->unk55e;
@@ -749,7 +749,7 @@ BattleTargetCursor::BattleTargetCursor()
     is_color_falling3 = 0;
     color_time4 = 0xD;
     is_color_falling4 = 0;
-    create_screen_packets(this, 0x60);
+    create_screen_packets(0x60);
     init_shaded_quad_tag(&unk120);
     init_flat_quad_tag(&unk130);
     init_sprite_tag(&unk140);

@@ -323,7 +323,7 @@ void BattleMothGiantActor::update_skill_1()
     {
     case 0:
         skill_effect.object =
-            ((BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E6270, 0, 0, (s32)model, (Battle27BD10Object6*)&skill_effect.slot, 0.0f));
+            ((BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E6270, 0, 0, (s32)model, (Battle27BD10Object6*)&skill_effect.slot, 0.0f));
 
         BattleEffect* effect = skill_effect.get();
 
@@ -345,7 +345,7 @@ void BattleMothGiantActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle32B8B0Object4
@@ -452,7 +452,7 @@ void BattleMothGiantActor::update_attack()
         }
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 /**
@@ -475,7 +475,7 @@ void BattleMothGiantActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 struct BattleEmitterNode
@@ -661,7 +661,7 @@ void BattleMothGiantActor::update()
                             {
                                 if (hit_delays[j] <= 0.0f)
                                 {
-                                    if (!battle_actor_is_down(member) && !is_out_of_battle((const BattleObjectB84*)member))
+                                    if (!member->is_down() && !is_out_of_battle((const BattleObjectB84*)member))
                                     {
                                         for (s32 k = 0; k < particle_count; k++)
                                         {

@@ -33,6 +33,8 @@ struct Battle3634B0Object2
     s32 unk600[1];
 };
 
+float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
+
 /**
  * @brief Hit every character within a radius of the enemy once.
  * @param enemy Enemy that acts.
@@ -61,7 +63,7 @@ void hit_actors_around_phantom_striker(void* enemy, s32 hit_kind, s32 action, fl
     {
         actor = (BattleActor*)characters->actors[i];
 
-        if (actor != 0 && actor->battle_get_side(0) == 0)
+        if (actor != 0 && battle_get_side((BattleActor*)actor, 0) == 0)
         {
             bool is_enabled = 1;
 
@@ -70,7 +72,7 @@ void hit_actors_around_phantom_striker(void* enemy, s32 hit_kind, s32 action, fl
                 break;
             }
 
-            if (is_enabled && !actor->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
+            if (is_enabled && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
             {
                 contact = actor->position;
                 subtract_xyz(&contact, &contact, &center);
@@ -99,7 +101,7 @@ void hit_actors_around_phantom_striker(void* enemy, s32 hit_kind, s32 action, fl
                     node_position.z = node->transform.m[2][3];
                     node_position.w = 1.0f;
                     add_xyz(&contact, &contact, &node_position);
-                    ((BattleActor*)self)->battle_apply_attack_hit(actor, &contact, hit_kind, action, 0, 0x100, 0, 0);
+                    battle_apply_attack_hit(self, actor, &contact, hit_kind, action, 0, 0x100, 0, 0);
                     self->unk600[i]++;
                 }
             }
@@ -119,7 +121,7 @@ void BattlePhantomStrikerActor::update_skill_4()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E1460, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1460, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 30.0f);
 
         void* attack = this->attack.get();
@@ -142,7 +144,7 @@ void BattlePhantomStrikerActor::update_skill_4()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle3638F0Object2
@@ -185,7 +187,7 @@ void BattlePhantomStrikerActor::update_skill_3()
     case 0:
         void* rotation = &this->rotation;
         void* position = &this->position.x;
-        this->attack.object = (BattleGeneralAttack*)(void*)(s32)battle_enemy_create_attack((Battle27BF90Object6*)D_3E1440, (s32)4,
+        this->attack.object = (BattleGeneralAttack*)(void*)(s32)enemy_create_attack((Battle27BF90Object6*)D_3E1440, (s32)4,
                                                                                            (Battle27BF90Object7*)position, (Battle27BF90Object8*)rotation,
                                                                                            (s32)model, (Battle27BF90Object9*)&this->attack.slot, (float)0.0f);
 
@@ -218,13 +220,13 @@ void BattlePhantomStrikerActor::update_skill_3()
             place.z += own_position->z;
             place.w = own_position->w;
             BattleGeneralAttack* burst =
-                (BattleGeneralAttack*)(s32)battle_enemy_create_attack((Battle27BF90Object6*)D_3E1450, (s32)4, (Battle27BF90Object7*)&place,
+                (BattleGeneralAttack*)(s32)enemy_create_attack((Battle27BF90Object6*)D_3E1450, (s32)4, (Battle27BF90Object7*)&place,
                                                                       (Battle27BF90Object8*)0, (s32)0, (Battle27BF90Object9*)0, (float)0.0f);
 
             if (burst != 0)
             {
                 Battle3638F0Object2* burst_action_data = (Battle3638F0Object2*)this->action_data[action];
-                burst->set_attack_windows_enabled(0);
+                set_attack_windows_enabled(burst, 0);
                 burst->window_count = 0;
                 Battle3638F0Object6* burst_timing = (Battle3638F0Object6*)burst_action_data->unk30;
                 add_attack_window((Battle3C8390Object2*)burst, (s8)4, (float)(u32)burst_timing->unk02, (float)(u32)burst_timing->unk04);
@@ -243,7 +245,7 @@ void BattlePhantomStrikerActor::update_skill_3()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run skill 2: make an attack that follows a node and has a sequence of its own. */
@@ -258,7 +260,7 @@ void BattlePhantomStrikerActor::update_skill_2()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E1430, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1430, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -275,7 +277,7 @@ void BattlePhantomStrikerActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run skill 1: make a burst with rings and hit everyone around the enemy while the hit window is open. */
@@ -382,7 +384,7 @@ void BattlePhantomStrikerActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run the special attack: make an attack with a sequence of its own. */
@@ -398,7 +400,7 @@ void BattlePhantomStrikerActor::update_special_attack_1()
     case 0:
         store_model_direction();
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E1420, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1420, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 30.0f);
 
         void* attack = (void*)(s32)this->attack.get();
@@ -420,7 +422,7 @@ void BattlePhantomStrikerActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle364290Object3
@@ -457,7 +459,7 @@ void BattlePhantomStrikerActor::update_attack()
         {
         case 0:
             this->attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E1400, 4, (Battle27BF90Object7*)&position,
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1400, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
             BattleGeneralAttack* target = this->attack.get();
@@ -495,7 +497,7 @@ void BattlePhantomStrikerActor::update_attack()
         {
         case 0:
             this->attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E1410, 4, (Battle27BF90Object7*)&position,
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1410, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
             BattleGeneralAttack* attack = this->attack.get();
@@ -510,7 +512,7 @@ void BattlePhantomStrikerActor::update_attack()
         }
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /**

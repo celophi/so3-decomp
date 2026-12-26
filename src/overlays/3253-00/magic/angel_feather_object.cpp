@@ -64,27 +64,26 @@ struct BattleIndexedDataBlock;
 struct Battle393AA0Object5;
 /**
  * @brief Start one more wave of light around the target, as wide as the target.
- * @param self Effect to work on.
  * TODO: My guess is that the two vectors of a ring are its speed and its acceleration.
  */
-void start_angel_feather_wave(BattleAngelFeatherEffect* self)
+void BattleAngelFeatherEffect::start_angel_feather_wave()
 {
     FieldVec4A speed;
     FieldVec4A acceleration;
-    void* waves = self->waves;
+    void* waves = this->waves;
 
     if (waves != 0)
     {
-        s32 wave_index = find_free_wave((BattleMultiWaveModel*)waves);
+        s32 wave_index = ((BattleMultiWaveModel*)waves)->find_free_wave();
 
         if (wave_index >= 0)
         {
-            reset_wave((BattleMultiWaveModel*)waves, wave_index);
-            reset_wave((BattleMultiWaveModel*)waves, wave_index);
-            BattleWaveRing* inner_ring = reset_wave_ring((BattleMultiWaveModel*)waves, wave_index);
+            ((BattleMultiWaveModel*)waves)->reset_wave(wave_index);
+            ((BattleMultiWaveModel*)waves)->reset_wave(wave_index);
+            BattleWaveRing* inner_ring = ((BattleMultiWaveModel*)waves)->reset_wave_ring(wave_index);
             BattleWaveRing* outer_ring = inner_ring;
             outer_ring = (BattleWaveRing*)((u8*)outer_ring + 0x50);
-            float radius = ((BattleActor*)self->target)->radius - 50.0f;
+            float radius = ((BattleActor*)target)->radius - 50.0f;
             radius = ee_max(radius, 1.0f);
             inner_ring->alpha_speed = -100.0f;
             inner_ring->alpha_acceleration = -30.0f;
@@ -104,7 +103,7 @@ void start_angel_feather_wave(BattleAngelFeatherEffect* self)
             inner_ring->acceleration = acceleration;
             outer_ring->velocity = speed;
             outer_ring->acceleration = acceleration;
-            start_wave((BattleMultiWaveModel*)waves, wave_index);
+            ((BattleMultiWaveModel*)waves)->start_wave(wave_index);
         }
     }
 }
@@ -145,7 +144,7 @@ void BattleAngelFeatherEffect::update()
 
             if (!(timer < 8.0f))
             {
-                start_angel_feather_wave(this);
+                start_angel_feather_wave();
                 timer = 0.0f;
             }
 
@@ -177,7 +176,7 @@ void BattleAngelFeatherEffect::update()
 
         break;
     case 1:
-        if (!has_live_particles((BattleEffectOwner*)&pool))
+        if (!((BattleEffectOwner*)(&pool))->has_live_particles())
         {
             is_finished = 1;
         }
@@ -241,7 +240,7 @@ s32 load_angel_feather(Battle393AA0Object2* self, void* model_data, s32 animatio
     }
 
     self->unkeb = 0;
-    get_target_scale((BattleEffectOwner*)self->unk290, &scale, 2);
+    ((BattleEffectOwner*)self->unk290)->get_target_scale(&scale, 2);
     self->unk70 = scale;
     BattleBufferedModel* waves = (BattleBufferedModel*)operator new(0xA60, 91, D_3E92D0);
 
@@ -254,12 +253,12 @@ s32 load_angel_feather(Battle393AA0Object2* self, void* model_data, s32 animatio
     {
         bool was_added = false;
 
-        if (allocate_waves((BattleMultiWaveModel*)waves, 3) != 0)
+        if (((BattleMultiWaveModel*)waves)->allocate_waves(3) != 0)
         {
             s32 texture = get_effect_texture(g_battle->app->clut_changer);
             set_indexed_data((CachedDescriptorF2520*)&common_files, (BattleIndexedDataBlock*)g_battle->status->common_file);
             (&image_table)->func_00456D60((LibResourceChunkHeader*)battle_get_indexed_entry(&common_files, 3));
-            set_effect_texture(waves, texture, ((Battle393AA0Object6*)image_table.data)->unk1e0,
+            waves->set_effect_texture(texture, ((Battle393AA0Object6*)image_table.data)->unk1e0,
                                ((Battle393AA0Object6*)image_table.data)->unk1e4, 4);
             center = self->unk334->unk60;
             center.y -= 0.5f * self->unk334->unk698;

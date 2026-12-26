@@ -116,7 +116,7 @@ void BattleLizardManActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /**
@@ -140,7 +140,7 @@ void BattleLizardManActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /**

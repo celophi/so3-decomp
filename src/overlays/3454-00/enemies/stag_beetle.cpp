@@ -292,7 +292,7 @@ void BattleStagBeetleActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle349360Object7
@@ -344,7 +344,7 @@ void BattleStagBeetleActor::update_skill_1()
         {
             BattleActor* actor = (BattleActor*)characters->actors[i];
 
-            if (actor != 0 && actor->battle_get_side(0) == 0 && self->unk600[i] != 0 && !actor->get_actor_disable_flags())
+            if (actor != 0 && battle_get_side((BattleActor*)actor, 0) == 0 && self->unk600[i] != 0 && !actor->get_actor_disable_flags())
             {
                 self->unk2fe0 = actor;
                 actor->func_002AA980();
@@ -357,7 +357,7 @@ void BattleStagBeetleActor::update_skill_1()
 
         break;
     case 2:
-        if (self->unk2fe0->battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)self->unk2fe0))
+        if (self->unk2fe0->is_down() || is_out_of_battle((const BattleObjectB84*)self->unk2fe0))
         {
             self->unk2fe0 = 0;
             self->unk570++;
@@ -368,7 +368,7 @@ void BattleStagBeetleActor::update_skill_1()
         if (held_actor != 0)
         {
             held_actor->func_002AA980();
-            ((BattleActor*)self)->battle_actor_turn_to_actor((BattleActor*)self->unk2fe0, 0.5f);
+            ((BattleActor*)self)->turn_to_actor((BattleActor*)self->unk2fe0, 0.5f);
             clear_vector((LibVector4*)&pull);
             pull.z = 120.0f;
             vu0_dot_matrix_rows((void*)(self->unk58 + 0x90), &pull, &pull);
@@ -435,7 +435,7 @@ void BattleStagBeetleActor::update_skill_1()
         break;
     }
 
-    ((BattleEnemyActor*)self)->battle_enemy_update_action();
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 /** @brief Run a normal attack. Attack 6 carries the enemy to the place where the target stood. */
@@ -506,7 +506,7 @@ void BattleStagBeetleActor::update_attack()
         }
     }
 
-    self->battle_enemy_update_action();
+    self->enemy_update_action();
 }
 
 /**

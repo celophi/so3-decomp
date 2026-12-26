@@ -120,19 +120,20 @@ struct Battle264740Object2
 
 /**
  * @brief Free a magic slot.
+ * @param self Magic manager.
  * @param slot Slot to free, from 0 to 3.
  */
-void BattleMagicManager::release_magic_slot(s32 slot)
+void release_magic_slot(BattleMagicManager* self, s32 slot)
 {
     if (slot > 3 || slot < 0)
     {
         return;
     }
 
-    if ((s32)owner != 0)
+    if ((s32)self->owner != 0)
     {
-        ((Battle264740Object2*)scripts[slot])->unkd6_bits.bit2 = 0;
-        unk9c[slot] = 0;
+        ((Battle264740Object2*)self->scripts[slot])->unkd6_bits.bit2 = 0;
+        self->unk9c[slot] = 0;
     }
 }
 
@@ -563,23 +564,16 @@ struct Battle264D20Object
     s16 unkb4[1];
 };
 
-struct Battle264D20Object2
-{
-    u8 unk00[0x6];
-    u16 unk06;
-    u8 unk08[1];
-};
-
 /**
  * @brief Store the table with the parts of one magic file.
  * @param self Magic manager.
  * @param index Magic number, starting at 0.
  * @param table Table entry of the common file; its last part only marks the end.
  */
-void set_magic_file_table(Battle264D20Object* self, s32 index, Battle264D20Object2* table)
+void set_magic_file_table(Battle264D20Object* self, s32 index, BattleDataFile* table)
 {
     self->unkb4[index] = table->unk06 - 1;
-    self->unk18[index] = (s32)table->unk08;
+    self->unk18[index] = (s32)&table->unk08;
 }
 
 struct BattleIndexedData;
@@ -647,13 +641,14 @@ struct Battle264E00Object2
 
 /**
  * @brief Return whether none of the four magic scripts is at work.
+ * @param self Magic manager.
  * @return 1 if all are idle, otherwise 0.
  */
-s32 BattleMagicManager::are_magic_scripts_idle()
+s32 are_magic_scripts_idle(BattleMagicManager* self)
 {
     for (s32 i = 0; i < 4; i++)
     {
-        u8 step = ((Battle264E00Object2*)scripts[i])->unkd4;
+        u8 step = ((Battle264E00Object2*)self->scripts[i])->unkd4;
 
         if (step != 0 && step != 4)
         {

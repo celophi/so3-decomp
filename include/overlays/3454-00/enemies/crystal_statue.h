@@ -35,6 +35,15 @@ public:
 
     virtual void update_special_attack_1();
 
+    /**
+     * @brief Start a motion. The idle motion is sometimes replaced with a variation.
+     * @param motion Motion number.
+     * @param blend_frames Frames to blend from the last motion.
+     * @param is_looping Nonzero to repeat the motion.
+     * @param keeps_time Nonzero to keep the time of the last motion.
+     */
+    void set_crystal_statue_motion(s32 motion, float blend_frames, bool is_looping, s32 keeps_time);
+
     s32 variant;
     s32 counter_step;
     BattleObjectRef<BattleEffect> skill_attacks[3];

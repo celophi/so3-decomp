@@ -77,7 +77,7 @@ void BattleHarpyActor::update_skill_5()
         if (!(marker < 1.0f))
         {
             action_step++;
-            loop_motion_section(this, resident_random_below(3) + 1, 1, 1, 0);
+            loop_motion_section(resident_random_below(3) + 1, 1, 1, 0);
         }
 
         break;
@@ -94,8 +94,7 @@ void BattleHarpyActor::update_skill_5()
             {
                 ground_position = position;
                 ground_position.y = ((Battle366010Object4*)g_battle->app->stage_holder->stage)->func_slot38(&ground_position, 0);
-                BattleGeneralAttack* attack = (BattleGeneralAttack*)battle_enemy_create_attack(
-                    this, (Battle27BF90Object6*)D_3E4E60, 4, (Battle27BF90Object7*)&ground_position, (Battle27BF90Object8*)&rotation, (s32)model, 0, 40.0f);
+                BattleGeneralAttack* attack = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4E60, 4, (Battle27BF90Object7*)&ground_position, (Battle27BF90Object8*)&rotation, (s32)model, 0, 40.0f);
 
                 if (attack != 0)
                 {
@@ -114,7 +113,7 @@ void BattleHarpyActor::update_skill_5()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 class BattleActor;
@@ -306,7 +305,7 @@ void BattleHarpyActor::update_skill_4()
             node->update_transform_matrix();
         }
 
-        particle_effect.object = (BattleModelEffect*)create_enemy_effect(this, 0x17, 0, 0, 0, 0, (Battle27C2A0Object7*)&particle_effect.slot);
+        particle_effect.object = (BattleModelEffect*)create_enemy_effect(0x17, 0, 0, 0, 0, (Battle27C2A0Object7*)&particle_effect.slot);
 
         BattleModelEffect* effect = particle_effect.get();
 
@@ -317,7 +316,7 @@ void BattleHarpyActor::update_skill_4()
             particle_emitter = (Battle366230Object4*)func_00473040(particle_effect.object->model, D_3E6A38);
         }
 
-        battle_enemy_play_voice(this, 0x11A9);
+        enemy_play_voice(0x11A9);
         memset(hit_delays, 0, 0x2C);
         action_step++;
         break;
@@ -349,7 +348,7 @@ void BattleHarpyActor::update_skill_4()
 
                             if (time_left <= 0.0f)
                             {
-                                if (battle_actor_is_down((BattleActor*)actor) == 0 && is_out_of_battle((const BattleObjectB84*)actor) == 0)
+                                if (((BattleActor*)actor)->is_down() == 0 && is_out_of_battle((const BattleObjectB84*)actor) == 0)
                                 {
                                     s32 slot = 0;
 
@@ -400,7 +399,7 @@ void BattleHarpyActor::update_skill_4()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle366720Object
@@ -472,7 +471,7 @@ void BattleHarpyActor::update_skill_3()
                 node->update_transform_matrix();
             }
 
-            this->effect.object = (BattleEffect*)((Battle366720Object*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E4E50, 0, 0, 0,
+            this->effect.object = (BattleEffect*)((Battle366720Object*)create_enemy_model_effect((Battle27BD10Object3*)D_3E4E50, 0, 0, 0,
                                                                                                  (Battle27BD10Object6*)&this->effect.slot, -1.0f));
 
             Battle366720Object* new_effect = (Battle366720Object*)this->effect.get();
@@ -531,8 +530,8 @@ void BattleHarpyActor::update_skill_3()
         break;
     }
 
-    update_harpy_dive(this);
-    battle_enemy_update_action(this);
+    update_harpy_dive();
+    enemy_update_action();
 }
 
 struct Battle366AA0Object5
@@ -600,7 +599,7 @@ void BattleHarpyActor::update_skill_2()
                 node->update_transform_matrix();
             }
 
-            effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E4E50, 0, 0, 0, (Battle27BD10Object6*)&effect.slot, -1.0f);
+            effect.object = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E4E50, 0, 0, 0, (Battle27BD10Object6*)&effect.slot, -1.0f);
 
             BattleEffect* new_effect = effect.get();
 
@@ -658,8 +657,8 @@ void BattleHarpyActor::update_skill_2()
         break;
     }
 
-    update_harpy_dive(this);
-    battle_enemy_update_action(this);
+    update_harpy_dive();
+    enemy_update_action();
 }
 
 /** @brief Run skill 1: dive at the target with an effect between two markers. */
@@ -698,7 +697,7 @@ void BattleHarpyActor::update_skill_1()
             }
 
             this->effect.object =
-                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E4E50, 0, 0, 0, (Battle27BD10Object6*)&this->effect.slot, -1.0f);
+                (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E4E50, 0, 0, 0, (Battle27BD10Object6*)&this->effect.slot, -1.0f);
 
             BattleEffect* new_effect = this->effect.get();
 
@@ -731,8 +730,8 @@ void BattleHarpyActor::update_skill_1()
         break;
     }
 
-    update_harpy_dive(this);
-    battle_enemy_update_action(this);
+    update_harpy_dive();
+    enemy_update_action();
 }
 
 class Battle3670C0Object3
@@ -777,41 +776,10 @@ public:
     virtual void func_slot50(s32 value0, float value1);
 };
 
-class Battle3670C0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual float func_slot38(s32 value0, s32 value1);
-};
-
 /**
  * @brief Move the harpy for a dive: rise, fly at the target, then slow down along a curve. It never goes below the ground.
- * @param self Enemy that acts.
  */
-void update_harpy_dive(BattleHarpyActor* self)
+void BattleHarpyActor::update_harpy_dive()
 {
     float marker;
     float marker2;
@@ -819,68 +787,68 @@ void update_harpy_dive(BattleHarpyActor* self)
 
     if (g_battle->status->phase >= 5)
     {
-        self->action_counter2 = 100;
+        action_counter2 = 100;
     }
 
-    switch (self->action_counter2)
+    switch (action_counter2)
     {
     case 0:
-        clear_vector((LibVector4*)&self->dive_velocity);
-        self->dive_velocity.w = 1.0f;
-        self->dive_velocity.y = -400.0f;
-        scale_vector(self->dive_velocity, 0.03125f);
-        self->action_counter2++;
+        clear_vector((LibVector4*)&dive_velocity);
+        dive_velocity.w = 1.0f;
+        dive_velocity.y = -400.0f;
+        scale_vector(dive_velocity, 0.03125f);
+        action_counter2++;
     case 1:
-        get_motion_marker(&self->part_set, &marker);
+        get_motion_marker(&part_set, &marker);
 
         if (!(marker < 1.0f))
         {
-            self->action_counter2++;
-            self->dive_velocity = self->target->position;
-            self->dive_velocity.y -= 0.5f * self->target->height;
-            const FieldVec4A& own_position = self->position;
-            subtract_vector(self->dive_velocity, own_position);
-            scale_vector(self->dive_velocity, 0.1f);
-            self->dive_velocity.w = 1.0f;
+            action_counter2++;
+            dive_velocity = target->position;
+            dive_velocity.y -= 0.5f * target->height;
+            const FieldVec4A& own_position = position;
+            subtract_vector(dive_velocity, own_position);
+            scale_vector(dive_velocity, 0.1f);
+            dive_velocity.w = 1.0f;
         }
 
-        self->velocity = self->dive_velocity;
-        battle_actor_turn_to_actor(self, self->target, 0.16666667f);
+        velocity = dive_velocity;
+        turn_to_actor(target, 0.16666667f);
         break;
     case 2:
-        self->velocity = self->dive_velocity;
-        get_motion_marker(&self->part_set, &marker2);
+        velocity = dive_velocity;
+        get_motion_marker(&part_set, &marker2);
 
         if (!(marker2 < 2.0f))
         {
-            self->action_counter2++;
+            action_counter2++;
         }
 
         break;
     case 3:
-        scale_vector(self->dive_velocity, 0.7f);
+        scale_vector(dive_velocity, 0.7f);
 
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->action_counter2++;
-            clear_vector((LibVector4*)&self->velocity);
-            self->velocity.w = 1.0f;
+            action_counter2++;
+            clear_vector((LibVector4*)&velocity);
+            velocity.w = 1.0f;
         }
         else
         {
-            ((Battle3670C0Object3*)self->dive_height_track)->func_slot50((s32)&curve_height, battle_get_part_frame(&self->part_set));
-            self->velocity = self->dive_velocity;
-            self->velocity.y += curve_height;
+            ((Battle3670C0Object3*)dive_height_track)->func_slot50((s32)&curve_height, battle_get_part_frame(&part_set));
+            velocity = dive_velocity;
+            velocity.y += curve_height;
         }
 
         break;
     }
 
-    float ground_gap = ((Battle3670C0Object4*)g_battle->app->stage_holder->stage)->func_slot38((s32)&self->position, 0) - (self->velocity.y + self->position.y);
+    float ground_gap = ((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)&position), 0) - (velocity.y + position.y);
 
     if (ground_gap < 0.0f)
     {
-        self->velocity.y += ground_gap;
+        velocity.y += ground_gap;
     }
 }
 
@@ -928,7 +896,7 @@ void BattleHarpyActor::update_special_attack_1()
         FieldVec4A ground_position = position;
         ground_position.y = ((Battle3673E0Object*)*(s32*)&(g_battle->app->stage_holder)->stage)->func_slot38(&ground_position, 0);
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E4E40, 4, (Battle27BF90Object7*)&ground_position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4E40, 4, (Battle27BF90Object7*)&ground_position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
         action_step++;
         break;
@@ -955,7 +923,7 @@ void BattleHarpyActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run a normal attack. Attack 0 dives, attack 6 loops its motion one or two times. */
@@ -972,7 +940,7 @@ void BattleHarpyActor::update_attack()
 
     if (action == 0)
     {
-        update_harpy_dive(this);
+        update_harpy_dive();
     }
     else if (action == 6)
     {
@@ -984,14 +952,14 @@ void BattleHarpyActor::update_attack()
             if (!(marker < 1.0f))
             {
                 action_step++;
-                loop_motion_section(this, resident_random_below(2) + 1, 1, 1, 0);
+                loop_motion_section(resident_random_below(2) + 1, 1, 1, 0);
             }
 
             break;
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -1037,7 +1005,7 @@ void BattleHarpyActor::on_state_change(u8 new_state, u8 previous_state)
         this->breath = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character id and build the height curve of the dive. */

@@ -31,8 +31,6 @@ struct Battle32BC30Object12;
 struct Battle32BC30Object3;
 struct Battle32BC30Object4;
 class Battle32BC30Object5;
-struct Battle32BC30Object9;
-
 extern u8 D_3E2780[];
 extern u8 D_3E2790[];
 extern u8 D_3E27A0[];
@@ -283,7 +281,7 @@ void shoot_moth_giant_flight(Battle32B480Object4* self, float yaw_offset, float 
         flight->unk1e2 = 0;
         flight->unk2a8 = 30.0f;
         flight->unk2b9 = 1;
-        ((BattleEffectOwner*)flight->unkd0)->set_hit_flash(7, 0);
+        set_hit_flash((BattleEffectOwner*)flight->unkd0, 7, 0);
         trail_settings.unk0c = 96.0f;
         trail_settings.unk1c = 0;
         trail_settings.unk20 = 8.0f;
@@ -341,7 +339,7 @@ void BattleMothGiantActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle32B8B0Object4
@@ -448,7 +446,7 @@ void BattleMothGiantActor::update_attack()
         }
     }
 
-    ((BattleEnemyActor*)self)->battle_enemy_update_action();
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 /**
@@ -501,7 +499,7 @@ struct Battle32BC30Object8
     u8 unk562[0x5A];
     s32 unk5bc;
     u8 unk5c0[0x638];
-    Battle32BC30Object9* unkbf8[2279];
+    BattleActionData* unkbf8[2279];
     Battle32BC30Object3* unk2f94[7];
     float unk2fb0[0xB];
 };
@@ -653,11 +651,7 @@ struct Battle32BC30Object6
     }
 };
 
-struct Battle32BC30Object9
-{
-    u8 unk00[0x52];
-    u16 unk52;
-};
+float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
 /**
  * @brief Let the particles of the emitters hit the opponents they touch.
@@ -710,13 +704,13 @@ void BattleMothGiantActor::update()
                                         {
                                             void* member = (void*)(int)characters->actors[i2];
 
-                                            if (member != 0 && ((BattleActor*)member)->battle_get_side(0) == 0)
+                                            if (member != 0 && battle_get_side((BattleActor*)member, 0) == 0)
                                             {
                                                 float hit_delay = self->unk2fb0[i2];
 
                                                 if (hit_delay <= 0.0f)
                                                 {
-                                                    if (!((BattleActor*)member)->battle_actor_is_down())
+                                                    if (!((BattleActor*)member)->is_down())
                                                     {
                                                         if (!is_out_of_battle((const BattleObjectB84*)member))
                                                         {
@@ -743,8 +737,8 @@ void BattleMothGiantActor::update()
                                                                     }
 
                                                                     self->overrides_hit_sound = 1;
-                                                                    self->unk5bc = self->unkbf8[attack_action]->unk52;
-                                                                    ((BattleActor*)self)->battle_apply_attack_hit((BattleActor*)member, &hit_position, 1, attack_action, 0, 0x100, 0, 0);
+                                                                    self->unk5bc = self->unkbf8[attack_action]->hit_sound;
+                                                                    battle_apply_attack_hit(self, member, &hit_position, 1, attack_action, 0, 0x100, 0, 0);
                                                                     self->overrides_hit_sound = 0;
                                                                     particles->clear(i3);
                                                                     self->unk2fb0[i2] = 30.0f;

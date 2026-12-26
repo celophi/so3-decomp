@@ -127,12 +127,12 @@ void update_dorado_rush(Battle338840Object4* self, s32 rush_count)
         {
             get_direction_between_nodes(self, self->unk58, self->unkb88->sound_emitter, (FieldVec4A*)&direction);
             direction.unk04 = 0;
-            battle_actor_turn_to((BattleActor*)self, &direction, 0.1f);
+            ((BattleActor*)self)->turn_to(&direction, 0.1f);
             clear_vector((LibVector4*)&position);
             clear_vector((LibVector4*)&position2);
             position2.w = 1.0f;
             self->unk2fa0 =
-                (Battle338840Object3*)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E2478, &position,
+                (Battle338840Object3*)((BattleEnemyActor*)self)->create_enemy_model_effect((Battle27BD10Object3*)D_3E2478, &position,
                                                                 &position2, 0, (Battle27BD10Object6*)&self->unk2f94, -1.0f);
 
             if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
@@ -203,7 +203,7 @@ void update_dorado_rush(Battle338840Object4* self, s32 rush_count)
                 {
                     get_direction_between_nodes(self, self->unk58, opponent->sound_emitter, (FieldVec4A*)&direction2);
                     direction2.unk04 = 0;
-                    battle_actor_turn_to((BattleActor*)self, &direction2, 0.5f);
+                    ((BattleActor*)self)->turn_to(&direction2, 0.5f);
                     self->unk600 = 0;
                     self->unk570 = 1;
                     self->unk571++;
@@ -233,7 +233,7 @@ void BattleDoradoActor::on_state_change(u8 new_state, u8 previous_state)
         effect.object = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

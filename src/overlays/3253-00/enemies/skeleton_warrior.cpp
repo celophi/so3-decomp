@@ -25,12 +25,12 @@ void BattleSkeletonWarriorActor::update_special_attack_1()
     switch (action_step)
     {
     case 0:
-        store_model_direction(this);
+        store_model_direction();
         action_step++;
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -46,7 +46,7 @@ void BattleSkeletonWarriorActor::on_state_change(u8 new_state, u8 previous_state
         aligns_to_model = 1;
     }
 
-    reset_enemy_plan_on_state_change(this, new_state, previous_state);
+    reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

@@ -16,20 +16,6 @@
 #include "overlays/3454-00/magic/magic_start_effect.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-struct Battle381180Object2
-{
-    u8 unk00[0xEB];
-    s8 unkeb;
-    u8 unkec[0x1A4];
-    u8 unk290[212];
-    float unk364;
-    float unk368;
-    u8 unk36c[0x31];
-    s8 unk39d;
-    u8 unk39e[0xC2];
-    Battle381180Object* unk460;
-};
-
 struct Battle381180Object
 {
     u8 unk00[0x28C];
@@ -45,29 +31,29 @@ struct Battle381180Object
  * @brief Fade the wave filter out over 28 ticks and finish once the particles are gone. A filter that is past tick 71 is left alone.
  * @param self Effect to work on.
  */
-void fade_out_silence(Battle381180Object2* self)
+void fade_out_silence(BattleSilenceEffect* self)
 {
-    if (self->unk368 < 71.0f)
+    if (self->timer < 71.0f)
     {
-        self->unk368 = 0.0f;
-        self->unk364 += D_1B6688;
-        float opacity = 1.0f - 0.035714287f * self->unk364;
+        self->timer = 0.0f;
+        self->fade_timer += D_1B6688;
+        float opacity = 1.0f - 0.035714287f * self->fade_timer;
         opacity = ee_max(opacity, 0.0f);
-        Battle381180Object* wave_filter = self->unk460;
+        Battle381180Object* wave_filter = (Battle381180Object*)self->wave_filter;
         s32 alpha = (s32)(128.0f * opacity) << 0x18;
         wave_filter->unk28c = (wave_filter->unk28c & 0xFFFFFF) | alpha;
 
         if (opacity <= 0.5f)
         {
-            stop_effect_emitters(self->unk290);
+            stop_effect_emitters(&self->pool);
 
             if (opacity <= 0.0f)
             {
-                self->unkeb = 0;
+                self->advances_motion = 0;
 
-                if (!((BattleEffectOwner*)self->unk290)->has_live_particles())
+                if (!((BattleEffectOwner*)&self->pool)->has_live_particles())
                 {
-                    self->unk39d = 1;
+                    self->is_finished = 1;
                 }
             }
         }
@@ -265,7 +251,7 @@ void BattleMagicScript::create_silence_effects()
         effects[index].effect = effect;
         FieldVec4A hit_position = target_actor->position;
         hit_position.y -= 0.75f * target_actor->height;
-        caster->battle_apply_attack_hit((BattleActor*)target_actor, &hit_position, 0, 0x19, 0, 0x100, 0, 0);
+        battle_apply_attack_hit((void*)caster, target_actor, &hit_position, 0, 0x19, 0, 0x100, 0, 0);
     }
 
     sequencer = (BattleSequencer*)(int)battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, (s32)2));
@@ -281,7 +267,7 @@ void BattleMagicScript::update_silence_spell()
         switch (step)
         {
         case 0:
-            create_magic_start_rings(0, 1.0f);
+            ::create_magic_start_rings(this, 0, 1.0f);
             create_silence_effects();
             step = 1;
             break;

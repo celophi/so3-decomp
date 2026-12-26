@@ -159,7 +159,7 @@ void BattleKillerWaspActor::update_attack()
         break;
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    self->enemy_update_action();
 }
 
 float func_004E8EE0(void* object0, const void* object1);
@@ -195,7 +195,7 @@ void BattleKillerWaspActor::update()
 
         if (status->pause_flags == 0 && status->phase <= 8 && grab_step != 0)
         {
-            if (battle_actor_is_down(grabbed_actor) == 0)
+            if (grabbed_actor->is_down() == 0)
             {
                 ::get_position(&own_position, this);
                 ::get_position(&offset, grabbed_actor);
@@ -268,7 +268,7 @@ void BattleKillerWaspActor::on_state_change(u8 new_state, u8 previous_state)
 {
     grab_step = 0;
     grabbed_actor = 0;
-    reset_enemy_plan_on_state_change(this, new_state, previous_state);
+    reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

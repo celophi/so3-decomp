@@ -8,16 +8,4 @@
 
 class BattleNelActor;
 
-/**
- * @brief Stop Splitting Sky: release its sounds, and fade the hit effect out.
- * @param self Nel.
- */
-void stop_splitting_sky(BattleNelActor* self);
-
-/**
- * @brief Update Splitting Sky. The hitting part of the motion repeats as long as the button is pressed again in time and the fury can be paid.
- * @param self Nel.
- */
-void update_splitting_sky_skill(BattleNelActor* self);
-
 #endif

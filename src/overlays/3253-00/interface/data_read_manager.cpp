@@ -190,7 +190,7 @@ void BattleDataReadManager::update()
 
     if (self->unk644 == -1)
     {
-        choose_next_file_read((BattleDataReadManager*)self);
+        ((BattleDataReadManager*)self)->choose_next_file_read();
     }
 
     self->unk64c = 0;
@@ -457,13 +457,12 @@ struct Battle258730Object
 
 /**
  * @brief Choose the file to read next: lowest priority number first, then the oldest.
- * @param self File reader.
  */
-void choose_next_file_read(BattleDataReadManager* self)
+void BattleDataReadManager::choose_next_file_read()
 {
     for (s32 i = 0; i < 3; i++)
     {
-        Battle258730Object* request = (Battle258730Object*)self->requests;
+        Battle258730Object* request = (Battle258730Object*)requests;
         s32 index = 0;
         s32 best_index = -1;
         u32 lowest_serial = 0x7FFFFF6C;
@@ -490,12 +489,12 @@ void choose_next_file_read(BattleDataReadManager* self)
 
         if (best_index >= 0)
         {
-            self->current_request = best_index;
+            current_request = best_index;
             return;
         }
     }
 
-    self->current_request = -1;
+    current_request = -1;
 }
 
 struct Battle2587E0Object2

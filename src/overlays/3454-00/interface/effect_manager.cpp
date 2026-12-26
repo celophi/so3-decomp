@@ -1,5 +1,7 @@
 #include "overlays/3454-00/interface/effect_manager.h"
 #include "overlays/3454-00/outside_functions.h"
+#include "overlays/lib/blur.h"
+#include "overlays/lib/renderer.h"
 
 class LibImageModel;
 
@@ -684,66 +686,32 @@ void* construct_slot_mask(Battle244680Object* self)
     return self;
 }
 
-struct Battle2446A0Object3
-{
-    u8 unk00[0x446C];
-    Battle2446A0Object* unk446c;
-};
-
-struct Battle2446A0Object
-{
-    u8 unk00[0x96];
-    s8 unk96;
-    u8 unk97[0x1];
-    s8 unk98;
-    s8 unk99;
-    u8 unk9a[0x4];
-    s8 unk9e;
-    u8 unk9f[0x1];
-    s32 unka0;
-    s32 unka4;
-    s32 unka8;
-    s32 unkac;
-    s32 unkb0;
-    s32 unkb4;
-    s32 unkb8;
-    u8 unkbc[0x1C];
-    s32 unkd8;
-    s32 unkdc;
-    u8 unke0[0x1C];
-    float unkfc;
-    u8 unk100[0x1C];
-    s32 unk11c;
-    u8 unk120[0x8];
-    s32 unk128;
-};
-
 /**
  * @brief Give the camera the renderer's extra full screen filter with its default colors, switched off.
  * @param renderer Renderer that owns the filter.
  * @param display Display the filter works on.
  * TODO: My guess is that the filter blurs or tints the picture during camera effects; I have not seen it in the game.
  */
-void BattleCamera::set_up_camera_filter(Battle2446A0Object3* renderer, s32 display)
+void BattleCamera::set_up_camera_filter(LibRenderer* renderer, LibDisplay* display)
 {
-    Battle2446A0Object* filter = renderer->unk446c;
-    ((LibClass1727E0*)filter)->func_004209C0(8, 8);
-    filter->unk128 = display;
+    LibClass1727E0* filter = (LibClass1727E0*)renderer->extra;
+    filter->func_004209C0(8, 8);
+    filter->display = display;
     filter->unk96 = 0;
     filter->unk99 = 0;
-    filter->unkd8 = 0x3F4CCCCD;
-    filter->unk11c = 0x3E3851EC;
+    filter->unkd8 = 0.8f;
+    filter->unk11c = 0.18f;
     filter->unkb4 = 0x80C8406A;
     filter->unkb0 = 0x68806469;
-    filter->unka0 = 0xBF333333;
-    filter->unka4 = 0xBFF33333;
-    filter->unka8 = 0x3F333333;
-    filter->unkac = 0;
+    filter->unka0[0] = -0.7f;
+    filter->unka0[1] = -1.9f;
+    filter->unka0[2] = 0.7f;
+    filter->unka0[3] = 0;
     filter->unk98 = 1;
     filter->unk9e = 1;
-    filter->unkb8 = 0x808080;
-    filter->unkdc = 0;
-    filter->unkfc = -4.0f;
+    filter->unkb8[0] = 0x808080;
+    filter->unkdc[0] = 0;
+    filter->unkfc[0] = -4.0f;
     g_renderer_extra_enabled = 0;
     hidden_actor_filter = (LibClass1727E0*)filter;
 }

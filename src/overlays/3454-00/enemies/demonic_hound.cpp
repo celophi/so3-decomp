@@ -26,6 +26,8 @@ struct Battle353700Object2
     s32 unk600[1];
 };
 
+float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
+
 /**
  * @brief Hit every character within a radius of the hound once.
  * @param hound Enemy that acts.
@@ -54,7 +56,7 @@ void hit_actors_around_demonic_hound(void* hound, s32 hit_kind, s32 action, floa
     {
         actor = (BattleActor*)characters->actors[i];
 
-        if (actor != 0 && actor->battle_get_side(0) == 0)
+        if (actor != 0 && battle_get_side((BattleActor*)actor, 0) == 0)
         {
             bool is_enabled = 1;
 
@@ -63,7 +65,7 @@ void hit_actors_around_demonic_hound(void* hound, s32 hit_kind, s32 action, floa
                 break;
             }
 
-            if (is_enabled && !actor->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
+            if (is_enabled && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
             {
                 contact = actor->position;
                 subtract_xyz(&contact, &contact, &center);
@@ -92,7 +94,7 @@ void hit_actors_around_demonic_hound(void* hound, s32 hit_kind, s32 action, floa
                     node_position.z = node->transform.m[2][3];
                     node_position.w = 1.0f;
                     add_xyz(&contact, &contact, &node_position);
-                    ((BattleActor*)self)->battle_apply_attack_hit(actor, &contact, hit_kind, action, 0, 0x100, 0, 0);
+                    battle_apply_attack_hit(self, actor, &contact, hit_kind, action, 0, 0x100, 0, 0);
                     self->unk600[i]++;
                 }
             }
@@ -160,7 +162,7 @@ void BattleDemonicHoundActor::update_skill_4()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 class BattleActor;
@@ -256,7 +258,7 @@ void BattleDemonicHoundActor::update_skill_3()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run skill 2: make an attack that follows a node, with a sound for each of its two swings. */
@@ -271,7 +273,7 @@ void BattleDemonicHoundActor::update_skill_2()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E1850, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1850, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -302,7 +304,7 @@ void BattleDemonicHoundActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run skill 1: make an attack that follows a node, with a sound when the hit window opens. */
@@ -319,7 +321,7 @@ void BattleDemonicHoundActor::update_skill_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E1840, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1840, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -347,7 +349,7 @@ void BattleDemonicHoundActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /**

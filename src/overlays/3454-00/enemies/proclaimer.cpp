@@ -35,6 +35,8 @@ struct Battle364E70Object7
     float unk3020[1];
 };
 
+float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
+
 /**
  * @brief Hit every character within a radius of the effect, each one again only after 30 ticks.
  * @param self Enemy that acts.
@@ -88,7 +90,7 @@ void hit_actors_near_proclaimer_effect(Battle364E70Object7* self, s32 hit_kind, 
     {
         BattleActor* actor = (BattleActor*)target3->actors[i];
 
-        if (actor != 0 && actor->battle_get_side(0) == 0)
+        if (actor != 0 && battle_get_side((BattleActor*)actor, 0) == 0)
         {
             bool is_enabled = 1;
 
@@ -97,7 +99,7 @@ void hit_actors_near_proclaimer_effect(Battle364E70Object7* self, s32 hit_kind, 
                 break;
             }
 
-            if (is_enabled && !actor->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
+            if (is_enabled && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
             {
                 contact = actor->position;
                 subtract_xyz(&contact, &contact, &center);
@@ -123,7 +125,7 @@ void hit_actors_near_proclaimer_effect(Battle364E70Object7* self, s32 hit_kind, 
                     node_position.z = actor_node->transform.m[2][3];
                     node_position.w = 1.0f;
                     add_xyz(&contact, &contact, &node_position);
-                    ((BattleActor*)self)->battle_apply_attack_hit(actor, &contact, hit_kind, action, 0, 0x100, 0, 0);
+                    battle_apply_attack_hit(self, actor, &contact, hit_kind, action, 0, 0x100, 0, 0);
                     self->unk600[i]++;
                     self->unk3020[i] = 30.0f;
                 }
@@ -155,7 +157,7 @@ void BattleProclaimerActor::update_skill_4()
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) <= (float)(u32)timing->start_frame))
         {
-            battle_enemy_play_voice(0x15CF);
+            enemy_play_voice(0x15CF);
             effect_position = this->position;
             effect_position.y -= 75.0f;
             clear_vector((LibVector4*)&effect_rotation);
@@ -186,7 +188,7 @@ void BattleProclaimerActor::update_skill_4()
             place.z = target_node->transform.m[2][3];
             place.w = 1.0f;
             func_004CCBE0(&this->target->rotation, &direction);
-            battle_actor_turn_to(&direction, 0.0f);
+            turn_to(&direction, 0.0f);
             float distance = 20.0f + (radius + this->target->radius);
             vu0_load_bounds_vf1_vf2(&direction, &place);
             vu0_set_vf3(distance);
@@ -213,7 +215,7 @@ void BattleProclaimerActor::update_skill_4()
                     direction.w = place.w;
                     direction.y = 0.0f;
                     func_004CF5E0(&direction);
-                    battle_actor_turn_to(&direction, 0.0f);
+                    turn_to(&direction, 0.0f);
                     this->position = place;
                 }
             }
@@ -227,7 +229,7 @@ void BattleProclaimerActor::update_skill_4()
 
         break;
     case 2:
-        if (!this->target->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)this->target))
+        if (!this->target->is_down() && !is_out_of_battle((const BattleObjectB84*)this->target))
         {
             if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 124.0f))
             {
@@ -280,7 +282,7 @@ void BattleProclaimerActor::update_skill_4()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 class Battle3656B0Object5
@@ -468,7 +470,7 @@ void BattleProclaimerActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /**
@@ -489,7 +491,7 @@ void BattleProclaimerActor::update_attack()
         {
         case 0:
             this->attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E1390, 4, (Battle27BF90Object7*)&position,
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1390, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
             BattleGeneralAttack* target = this->attack.get();
@@ -521,7 +523,7 @@ void BattleProclaimerActor::update_attack()
         {
         case 0:
             this->attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E13A0, 4, (Battle27BF90Object7*)&position,
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E13A0, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
             BattleGeneralAttack* attack = this->attack.get();
@@ -536,7 +538,7 @@ void BattleProclaimerActor::update_attack()
         }
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /**

@@ -44,7 +44,7 @@ void BattleFugasumiEffect::update()
         if ((s32)((BattleActor*)this->target)->owner != 0)
         {
             FieldVec4A center = position;
-            ((BattleEffectOwner*)(&pool))->test_effect_hit(&center, 0xF, 4);
+            test_effect_hit((BattleEffectOwner*)&pool, &center, 0xF, 4);
         }
 
         if (!(time < 140.0f))
@@ -78,15 +78,6 @@ BattleFugasumiEffect::~BattleFugasumiEffect()
 {
 }
 
-struct Battle2CFC70Object
-{
-    u8 unk00[0xEB];
-    s8 unkeb;
-    u8 unkec[0x1A4];
-    u8 unk290[220];
-    u8 unk36c;
-};
-
 /**
  * @brief Stop Fugasumi: release its sounds and end the cloud if it can still hit.
  */
@@ -103,17 +94,17 @@ void BattleNelActor::stop_fugasumi()
 
     if (g_battle->status->phase <= 5)
     {
-        Battle2CFC70Object* effect = (Battle2CFC70Object*)ability_effect.object;
+        BattleEffect* effect = (BattleEffect*)ability_effect.object;
 
         if (effect != 0)
         {
             bool is_loaded = ability_effect.is_registered();
 
-            if (is_loaded && effect->unk36c <= 1)
+            if (is_loaded && effect->state <= 1)
             {
-                effect->unkeb = 0;
-                stop_effect_emitters(effect->unk290);
-                effect->unk36c = 3;
+                effect->advances_motion = 0;
+                stop_effect_emitters(&effect->pool);
+                effect->state = 3;
             }
 
             ability_effect.clear();

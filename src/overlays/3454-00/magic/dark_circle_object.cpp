@@ -387,7 +387,7 @@ void BattleDarkCircleEffect::update()
         case 1:
             FieldVec4A center = position;
             void* caster = attacker;
-            s32 target_side = ((BattleActor*)this->target)->battle_get_side(caster) & 0xFF;
+            s32 target_side = battle_get_side((BattleActor*)this->target, caster) & 0xFF;
             s32 index = 0;
             BattleCharacterManager* actors = g_battle->app->characters;
 
@@ -395,7 +395,7 @@ void BattleDarkCircleEffect::update()
             {
                 void* actor = actors->actors[0];
 
-                if (actor != 0 && target_side == (((BattleActor*)actor)->battle_get_side(attacker) & 0xFF) && !((BattleActor*)actor)->battle_actor_is_down() &&
+                if (actor != 0 && target_side == (battle_get_side((BattleActor*)actor, attacker) & 0xFF) && !((BattleActor*)actor)->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)actor) && is_actor_in_range(&center, (BattleActor*)actor, 1000.0f) &&
                     ((BattleActor*)actor)->try_dark_circle_defeat((BattleActor*)caster) != 0)
                 {

@@ -8,10 +8,4 @@
 
 class BattleNelActor;
 
-/**
- * @brief Update Shadow Wave: create an attack that can hit from frame 38 to 67. From frame 68 on it goes on without Nel.
- * @param self Nel.
- */
-void update_shadow_wave_skill(BattleNelActor* self);
-
 #endif

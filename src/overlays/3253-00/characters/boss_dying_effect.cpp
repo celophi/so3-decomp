@@ -439,8 +439,6 @@ public:
     virtual float func_slot0C(s32 value0);
 };
 
-void set_model_render_mode(BattleModelObject* self, u8 value);
-
 void* func_00100E70(s32 size, s32 line, const char* file);
 
 /**
@@ -528,7 +526,7 @@ void BattleBossDyingEffect::update()
         return;
     }
 
-    update_item_effect((BattleItemEffect*)self);
+    ((BattleItemEffect*)self)->update_item_effect();
 
     if (g_battle->status->pause_flags == 0 && self->unk3a9 == 0)
     {
@@ -549,7 +547,7 @@ void BattleBossDyingEffect::update()
 
             self->unk4a1 = 1;
 
-            if (get_dying_effect_kind(self->unk480) == 4)
+            if (self->unk480->get_dying_effect_kind() == 4)
             {
                 tint_scene(g_battle->app->camera, 5.0f, 40.0f, 15.0f);
                 Battle26E5D0Object2* noise_filter = self->unk49c;
@@ -626,7 +624,7 @@ void BattleBossDyingEffect::update()
             normal_scale.z = 1.0f;
             normal_scale.w = 1.0f;
             scale_dying_model((Battle26E1D0Object2*)self->unk484, (FieldVec4A*)&normal_scale);
-            battle_effect_body_set_visible(self->unk480, 0);
+            self->unk480->set_visible(0);
         }
     }
 }
@@ -840,7 +838,7 @@ s32 set_up_boss_dying_effect(Battle26E960Object2* self, Battle26E960Object3* bos
     self->unk3a6 = 0;
     archive = g_battle->status->common_models;
 
-    if (get_dying_effect_kind((BattleActor*)self->unk480) == 4)
+    if (((BattleActor*)self->unk480)->get_dying_effect_kind() == 4)
     {
         Battle26E960Object* new_filter = (Battle26E960Object*)new (121, D_3E1550) Battle26E960ObjectLayoutMade;
 
@@ -866,9 +864,9 @@ s32 set_up_boss_dying_effect(Battle26E960Object2* self, Battle26E960Object3* bos
         self->unk4ac = battle_get_indexed_entry((BattleIndexedData*)archive, 1);
     }
 
-    loop_motion_section((BattleActor*)self, 0x270F, 1, 1, 0);
+    ((BattleActor*)self)->loop_motion_section(0x270F, 1, 1, 0);
     self->unkec = 1;
-    battle_effect_body_set_visible((BattleEffectBody*)self->unk480, 1);
+    ((BattleEffectBody*)self->unk480)->set_visible(1);
     return 1;
 }
 
@@ -933,16 +931,15 @@ void* destroy_dying_noise(Battle26EBB0Object* self, s16 should_free)
 
 /**
  * @brief Choose the dying effect for a boss by its enemy kind, or by its radius.
- * @param self Dying boss.
  * @return Number of the effect file, 0 for the largest boss to 3 for the smallest, or 4 for the effect with noise.
  */
-s32 get_dying_effect_kind(BattleActor* self)
+s32 BattleActor::get_dying_effect_kind()
 {
     s32 enemy_kind;
     float radius;
     s32 size_kind;
-    enemy_kind = self->record->character_id;
-    radius = self->radius;
+    enemy_kind = record->character_id;
+    radius = this->radius;
 
     switch (enemy_kind)
     {

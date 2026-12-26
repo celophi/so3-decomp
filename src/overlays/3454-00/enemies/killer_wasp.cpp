@@ -223,7 +223,7 @@ void BattleKillerWaspActor::update_attack()
         break;
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 struct Battle344740Object5Bits544
@@ -316,7 +316,7 @@ void BattleKillerWaspActor::update()
 
         if (status->pause_flags == 0 && status->phase <= 8 && self->unk2f98 != 0)
         {
-            if (battle_actor_is_down((BattleActor*)self->unk2f94) == 0)
+            if (((BattleActor*)self->unk2f94)->is_down() == 0)
             {
                 ::get_position(&own_position, self);
                 ::get_position(&offset, (const Battle344740Object5*)self->unk2f94);
@@ -354,9 +354,9 @@ void BattleKillerWaspActor::update()
                 {
                     distance = ee_min(distance, 10.0f);
                 }
-                else if (!get_actor_disable_flags((BattleActor*)self->unk2f94))
+                else if (!((BattleActor*)self->unk2f94)->get_actor_disable_flags())
                 {
-                    func_002AA980((BattleActor*)self->unk2f94);
+                    ((BattleActor*)self->unk2f94)->func_002AA980();
                 }
 
                 vu0_scale_xyz(self->unka0, self->unka0, distance);
@@ -388,7 +388,7 @@ void BattleKillerWaspActor::on_state_change(u8 new_state, u8 previous_state)
 {
     grab_step = 0;
     grabbed_actor = 0;
-    reset_enemy_plan_on_state_change(this, new_state, previous_state);
+    reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

@@ -65,26 +65,25 @@ BattleDivineWeaponAngel::~BattleDivineWeaponAngel()
 
 /**
  * @brief Stop the side step attack: end its sounds and fade its hit effect out if it has not hit yet.
- * @param self Fayt.
  */
-void stop_sidestep_attack(BattleFaytActor* self)
+void BattleFaytActor::stop_sidestep_attack()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        BattleGeneralAttack* effect = self->ability_effect.object;
+        BattleGeneralAttack* effect = ability_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->ability_effect.is_registered();
+            bool is_loaded = ability_effect.is_registered();
 
             if (is_loaded && battle_get_part_frame((BattlePartSet*)effect->part_set.parts) <= 50.0f)
             {
@@ -92,15 +91,15 @@ void stop_sidestep_attack(BattleFaytActor* self)
                 effect->fade_rate = 0.035714287f;
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            ability_effect.object = 0;
+            ability_effect.pool = -1;
+            ability_effect.slot = -1;
+            ability_effect.serial = -1;
         }
     }
     else
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 }
 
@@ -317,11 +316,10 @@ static inline float body_radius(const BattleActor* actor)
  *
  * The side with more free room is chosen, or a random one when both are free.
  *
- * @param self Fayt.
  *
  * TODO: My guess is that this is the skill Reflection.
  */
-void update_sidestep_attack(BattleFaytActor* self)
+void BattleFaytActor::update_sidestep_attack()
 {
     FieldVec4A origin;
     Battle2B17D0Object4 forward;
@@ -335,17 +333,17 @@ void update_sidestep_attack(BattleFaytActor* self)
     FieldVec4A rotation;
     u8 dodge_motion;
 
-    switch (self->action_counter2)
+    switch (action_counter2)
     {
     case 0:
-        end_enchant_weapon((BattleFaytActor*)self);
-        self->ability_effect.object = 0;
-        self->ability_active = 1;
-        self->action_counter2++;
-        origin = self->position;
-        float height = self->height;
+        end_enchant_weapon();
+        ability_effect.object = 0;
+        ability_active = 1;
+        action_counter2++;
+        origin = this->position;
+        float height = this->height;
         origin.y -= 0.25f * height;
-        func_004E7600(&self->rotation, &forward);
+        func_004E7600(&this->rotation, &forward);
         clear_vector((LibVector4*)&zero);
         float angle = battle_get_angle_between(&zero, (FieldVec4A*)&forward, 0);
         float step = 0.80285144f;
@@ -362,8 +360,8 @@ void update_sidestep_attack(BattleFaytActor* self)
         right_direction.z = sine_cosine.unk0c;
         func_004EA000(&right_direction);
         g_ground_test_radius = 5.0f;
-        float left_distance = cast_battle_ray(&origin, &left_direction, &hit, 1, self, 1, 500.0f, 100.0f);
-        float right_distance = cast_battle_ray(&origin, &right_direction, &hit, 1, self, 1, 500.0f, 100.0f);
+        float left_distance = cast_battle_ray(&origin, &left_direction, &hit, 1, this, 1, 500.0f, 100.0f);
+        float right_distance = cast_battle_ray(&origin, &right_direction, &hit, 1, this, 1, 500.0f, 100.0f);
         *(s32*)&g_ground_test_radius = 0;
 
         if (left_distance == -1.0f && right_distance == -1.0f)
@@ -400,36 +398,36 @@ void update_sidestep_attack(BattleFaytActor* self)
             velocity = right_direction;
         }
 
-        float speed = 0.5f * body_radius(self->target);
+        float speed = 0.5f * body_radius(target);
         speed = ee_max(speed, 12.0f);
         speed = ee_min(speed, 30.0f);
         velocity.x *= speed;
         velocity.y = -8.5f;
         velocity.z *= speed;
-        self->dodge_velocity = velocity;
-        self->dodge_motion = dodge_motion;
+        dodge_velocity = velocity;
+        this->dodge_motion = dodge_motion;
 
-        if (self->brief_invincibility_timer < 60.0f)
+        if (brief_invincibility_timer < 60.0f)
         {
-            self->brief_invincibility_timer = 60.0f;
+            brief_invincibility_timer = 60.0f;
         }
     case 1:
-        if (update_dodge_step((Battle278C40Object2*)self) != 0)
+        if (update_dodge_step((Battle278C40Object2*)this) != 0)
         {
-            self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-            self->action_counter2++;
-            BattleIndexedData* record = &self->ability_data[find_ability_slot(self, self->ability)];
-            void* sequencer = self->sequencer;
+            set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
+            action_counter2++;
+            BattleIndexedData* record = &ability_data[find_ability_slot(this->ability)];
+            void* sequencer = this->sequencer;
 
             if (sequencer != 0)
             {
                 schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                self->sequencer = 0;
+                this->sequencer = 0;
             }
 
-            self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(record, 5));
+            this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(record, 5));
 
-            if (self->sequencer == 0)
+            if (this->sequencer == 0)
             {
                 battle_show_debug_text(new (170, D_3E1F60) BattleDebugText, D_3E1F80);
             }
@@ -438,15 +436,15 @@ void update_sidestep_attack(BattleFaytActor* self)
 
             if (attack != 0)
             {
-                attack->target = self->target;
-                attack->attacker = self;
+                attack->target = target;
+                attack->attacker = this;
                 static_cast<BattleEffectOwner&>(*attack).link_owner();
-                s32 ability = self->ability;
+                s32 ability = this->ability;
                 attack->attack_kind = 2;
                 attack->attack_index = ability;
-                position = self->position;
+                position = this->position;
                 attack->position = position;
-                rotation = self->rotation;
+                rotation = this->rotation;
                 attack->rotation = rotation;
                 s32 shape_source = battle_get_indexed_entry(record, 1);
                 s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(record, 2) - shape_source);
@@ -466,9 +464,9 @@ void update_sidestep_attack(BattleFaytActor* self)
                             attack->hit_interval = 8.0f;
                             has_failed = 0;
                             add_attack_window((Battle3C8390Object2*)attack, 4, 26.0f, 45.0f);
-                            self->ability_effect.pool = 2;
-                            self->ability_effect.slot = slot;
-                            self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
+                            ability_effect.pool = 2;
+                            ability_effect.slot = slot;
+                            ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
                         }
                     }
                 }
@@ -481,7 +479,7 @@ void update_sidestep_attack(BattleFaytActor* self)
                 }
             }
 
-            self->ability_effect.object = attack;
+            ability_effect.object = attack;
 
             if (attack == 0)
             {
@@ -489,20 +487,20 @@ void update_sidestep_attack(BattleFaytActor* self)
             }
         }
 
-        battle_actor_turn_to_actor(self, (BattleActor*)(self->target), 0.0f);
+        turn_to_actor((BattleActor*)(target), 0.0f);
         break;
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            self->ability_effect.object = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* last_sequencer = self->sequencer;
+            ability_active = 0;
+            ability_effect.object = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
+            void* last_sequencer = this->sequencer;
 
             if (last_sequencer != 0)
             {
                 schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                self->sequencer = 0;
+                this->sequencer = 0;
             }
         }
 
@@ -512,26 +510,25 @@ void update_sidestep_attack(BattleFaytActor* self)
 
 /**
  * @brief Stop the two hit attack: end its sounds and fade its hit effect out if the last hit has not come yet.
- * @param self Fayt.
  */
-void func_002B7190(BattleFaytActor* self)
+void BattleFaytActor::func_002B7190()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        BattleGeneralAttack* effect = self->ability_effect.object;
+        BattleGeneralAttack* effect = ability_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->ability_effect.is_registered();
+            bool is_loaded = ability_effect.is_registered();
 
             if (is_loaded && battle_get_part_frame((BattlePartSet*)effect->part_set.parts) <= 57.0f)
             {
@@ -539,47 +536,46 @@ void func_002B7190(BattleFaytActor* self)
                 effect->fade_rate = 0.035714287f;
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            ability_effect.object = 0;
+            ability_effect.pool = -1;
+            ability_effect.slot = -1;
+            ability_effect.serial = -1;
         }
     }
     else
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 }
 
 /**
  * @brief Update the ability in which Fayt hits twice in one motion. The second hit pushes harder.
- * @param self Fayt.
  *
  * TODO: My guess is that this is the skill Side Kick.
  */
-void func_002B7280(BattleFaytActor* self)
+void BattleFaytActor::func_002B7280()
 {
     FieldVec4A position;
     FieldVec4A rotation;
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        end_enchant_weapon(self);
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        self->action_step++;
-        BattleIndexedData* record = &self->ability_data[find_ability_slot(self, self->ability)];
+        end_enchant_weapon();
+        ability_active = 1;
+        set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step++;
+        BattleIndexedData* record = &ability_data[find_ability_slot(this->ability)];
 
-        if (self->sequencer != 0)
+        if (this->sequencer != 0)
         {
-            schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-            self->sequencer = 0;
+            schedule_sequencer_release(g_battle->app->sequencers, this->sequencer, 3);
+            this->sequencer = 0;
         }
 
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(record, 5));
+        this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(record, 5));
 
-        if (self->sequencer == 0)
+        if (this->sequencer == 0)
         {
             battle_show_debug_text(new (64, D_3E1FC0) BattleDebugText, D_3E1FE0);
         }
@@ -588,14 +584,14 @@ void func_002B7280(BattleFaytActor* self)
 
         if (attack != 0)
         {
-            attack->target = self->target;
-            attack->attacker = self;
+            attack->target = target;
+            attack->attacker = this;
             static_cast<BattleEffectOwner&>(*attack).link_owner();
-            s32 ability = self->ability;
+            s32 ability = this->ability;
             attack->attack_kind = 2;
             attack->attack_index = ability;
-            attack->position = position = self->position;
-            attack->rotation = rotation = self->rotation;
+            attack->position = position = this->position;
+            attack->rotation = rotation = this->rotation;
             attack->emitter_count = 9;
             s32 shape_source = battle_get_indexed_entry(record, 2);
             s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(record, 3) - shape_source);
@@ -619,9 +615,9 @@ void func_002B7280(BattleFaytActor* self)
                         s32 window = add_attack_window((Battle3C8390Object2*)attack, 8, 57.0f, 87.0f);
                         set_attack_window_knockback_resistance((IndexedRecordTableOwnertext_003C1A40*)attack, window, 0x20);
                         set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, window, 0x153);
-                        self->ability_effect.pool = 2;
-                        self->ability_effect.slot = slot;
-                        self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
+                        ability_effect.pool = 2;
+                        ability_effect.slot = slot;
+                        ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
                     }
                 }
             }
@@ -634,7 +630,7 @@ void func_002B7280(BattleFaytActor* self)
             }
         }
 
-        self->ability_effect.object = attack;
+        ability_effect.object = attack;
 
         if (attack == 0)
         {
@@ -643,17 +639,17 @@ void func_002B7280(BattleFaytActor* self)
 
         break;
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            self->ability_effect.object = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* sequencer = self->sequencer;
+            ability_active = 0;
+            ability_effect.object = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
+            void* sequencer = this->sequencer;
 
             if (sequencer != 0)
             {
                 schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                self->sequencer = 0;
+                this->sequencer = 0;
             }
         }
 
@@ -740,10 +736,9 @@ extern BladeReactorTiming D_3E1F30[];
 
 /**
  * @brief Create the hit effect of one of the three strikes.
- * @param self Fayt.
  * @param strike Strike number from 0 to 2. The later two are placed behind the Bip01 node.
  */
-void create_blade_reactor_attack(BattleFaytActor* self, s32 strike)
+void BattleFaytActor::create_blade_reactor_attack(s32 strike)
 {
     float height;
     float distance;
@@ -755,13 +750,13 @@ void create_blade_reactor_attack(BattleFaytActor* self, s32 strike)
     s32 first = strike * 3;
     second = first + 1;
     third = second + 1;
-    position = self->position;
+    position = this->position;
 
     if (strike != 0)
     {
         height = position.y;
-        func_004E7600(&self->rotation, &forward);
-        Battle2B2050Object* node = (Battle2B2050Object*)func_4A0B70((u32)self->model, D_3E2020);
+        func_004E7600(&this->rotation, &forward);
+        Battle2B2050Object* node = (Battle2B2050Object*)func_4A0B70((u32)model, D_3E2020);
 
         if (node->unk61 == 0)
         {
@@ -796,16 +791,16 @@ void create_blade_reactor_attack(BattleFaytActor* self, s32 strike)
 
     if (attack != 0)
     {
-        attack->target = self->target;
-        attack->attacker = self;
+        attack->target = target;
+        attack->attacker = this;
         static_cast<BattleEffectOwner&>(*attack).link_owner();
-        s32 ability = self->ability;
+        s32 ability = this->ability;
         attack->attack_kind = 2;
         attack->attack_index = ability;
         attack->position = position;
-        attack->rotation = rotation = self->rotation;
-        attack->model->linked = self->model;
-        BattleIndexedData* data = &self->ability_data[find_ability_slot(self, self->ability)];
+        attack->rotation = rotation = this->rotation;
+        attack->model->linked = model;
+        BattleIndexedData* data = &ability_data[find_ability_slot(this->ability)];
         s32 shape_source = battle_get_indexed_entry(data, third);
         s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(data, third + 1) - shape_source);
         bool has_failed = 1;
@@ -875,33 +870,32 @@ void battle_set_part_frame(BattlePartSet* object, float value);
  *
  * The wait before a strike gets shorter with the level of the ability. Without a player the later strikes need an earlier hit and some luck.
  *
- * @param self Fayt.
  */
-void update_blade_reactor(BattleFaytActor* self)
+void BattleFaytActor::update_blade_reactor()
 {
     float wait_time;
     float last_wait_time;
-    u8 step = self->action_step;
+    u8 step = action_step;
     bool has_ended = 0;
 
     switch (step)
     {
     case 0:
-        end_enchant_weapon(self);
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, (s32)self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        self->action_step = 1;
-        self->sequencer = 0;
-        create_blade_reactor_attack(self, 0);
-        void* record = &self->ability_data[find_ability_slot(self, (s32)self->ability)];
+        end_enchant_weapon();
+        ability_active = 1;
+        set_motion(find_ability_slot((s32)ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step = 1;
+        this->sequencer = 0;
+        create_blade_reactor_attack(0);
+        void* record = &ability_data[find_ability_slot((s32)ability)];
 
-        if (self->sequencer != 0)
+        if (this->sequencer != 0)
         {
-            schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-            self->sequencer = 0;
+            schedule_sequencer_release(g_battle->app->sequencers, this->sequencer, 3);
+            this->sequencer = 0;
         }
 
-        void* last_sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)record, 0xB));
+        void* last_sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry((BattleIndexedData*)record, 0xB));
 
         if (last_sequencer == 0)
         {
@@ -915,25 +909,25 @@ void update_blade_reactor(BattleFaytActor* self)
 
         break;
     case 1:
-        if (self->action_counter2 == 0 && check_chain_input(self, 0x13, 0, -1) != 0)
+        if (action_counter2 == 0 && check_chain_input(0x13, 0, -1) != 0)
         {
-            self->action_counter2 = 1;
+            action_counter2 = 1;
         }
 
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)self->part_set.parts)) < 18.0f))
+        if (!(battle_get_part_frame((BattlePartSet*)((void*)part_set.parts)) < 18.0f))
         {
-            self->action_step = 2;
-            self->unkcc0 = 0.0f;
+            action_step = 2;
+            unkcc0 = 0.0f;
         }
 
         break;
     case 2:
-        if (self->action_counter2 == 0 && check_chain_input(self, 0x13, 0, -1) != 0)
+        if (action_counter2 == 0 && check_chain_input(0x13, 0, -1) != 0)
         {
-            self->action_counter2 = 1;
+            action_counter2 = 1;
         }
 
-        s32 level = self->get_ability_level(self->ability);
+        s32 level = get_ability_level(ability);
 
         if (level <= 9)
         {
@@ -944,28 +938,28 @@ void update_blade_reactor(BattleFaytActor* self)
             wait_time = 0.0f;
         }
 
-        if (self->action_counter3 == 0)
+        if (action_counter3 == 0)
         {
-            battle_actor_turn_to_actor(self, (BattleActor*)((void*)self->target), (0.016666668f * wait_time));
-            self->action_counter3 = 1;
+            turn_to_actor((BattleActor*)((void*)target), (0.016666668f * wait_time));
+            action_counter3 = 1;
         }
 
-        float timer = self->unkcc0 + D_1B66B4;
-        self->unkcc0 = timer;
+        float timer = unkcc0 + D_1B66B4;
+        unkcc0 = timer;
 
         if (!(timer < wait_time))
         {
-            if (self->action_counter2 != 0 && pay_skill_step_fury(self, 0x13, 0, 1) != 0)
+            if (action_counter2 != 0 && pay_skill_step_fury(0x13, 0, 1) != 0)
             {
-                skip_motion_movement((BattlePartSet*)self->part_set.parts);
-                battle_set_part_frame((BattlePartSet*)((void*)self->part_set.parts), (float)97.0f);
-                self->action_step = 5;
-                self->action_counter2 = 0;
-                self->action_counter3 = 0;
-                create_blade_reactor_attack(self, 1);
+                skip_motion_movement((BattlePartSet*)part_set.parts);
+                battle_set_part_frame((BattlePartSet*)((void*)part_set.parts), (float)97.0f);
+                action_step = 5;
+                action_counter2 = 0;
+                action_counter3 = 0;
+                create_blade_reactor_attack(1);
                 void* sequencer3 = battle_start_sequencer(
-                    self,
-                    (void*)battle_get_indexed_entry((BattleIndexedData*)((void*)(&self->ability_data[find_ability_slot(self, (s32)self->ability)])), 0xC));
+                    this,
+                    (void*)battle_get_indexed_entry((BattleIndexedData*)((void*)(&ability_data[find_ability_slot((s32)ability)])), 0xC));
 
                 if (sequencer3 == 0)
                 {
@@ -979,22 +973,22 @@ void update_blade_reactor(BattleFaytActor* self)
             }
             else
             {
-                self->action_step = 3;
+                action_step = 3;
             }
         }
 
         break;
     case 3:
-        if (check_chain_input(self, 0x13, 0, -1) != 0 && pay_skill_step_fury(self, 0x13, 0, 1) != 0)
+        if (check_chain_input(0x13, 0, -1) != 0 && pay_skill_step_fury(0x13, 0, 1) != 0)
         {
-            skip_motion_movement((BattlePartSet*)self->part_set.parts);
-            battle_set_part_frame((BattlePartSet*)((void*)self->part_set.parts), (float)97.0f);
-            self->action_step = 5;
-            self->action_counter2 = 0;
-            self->action_counter3 = 0;
-            create_blade_reactor_attack(self, 1);
+            skip_motion_movement((BattlePartSet*)part_set.parts);
+            battle_set_part_frame((BattlePartSet*)((void*)part_set.parts), (float)97.0f);
+            action_step = 5;
+            action_counter2 = 0;
+            action_counter3 = 0;
+            create_blade_reactor_attack(1);
             void* sequencer4 = battle_start_sequencer(
-                self, (void*)battle_get_indexed_entry((BattleIndexedData*)((void*)(&self->ability_data[find_ability_slot(self, (s32)self->ability)])), 0xC));
+                this, (void*)battle_get_indexed_entry((BattleIndexedData*)((void*)(&ability_data[find_ability_slot((s32)ability)])), 0xC));
 
             if (sequencer4 == 0)
             {
@@ -1006,61 +1000,61 @@ void update_blade_reactor(BattleFaytActor* self)
                 schedule_sequencer_release(g_battle->app->sequencers, sequencer4, 300);
             }
         }
-        else if (!(battle_get_part_frame((BattlePartSet*)((void*)self->part_set.parts)) < 59.0f))
+        else if (!(battle_get_part_frame((BattlePartSet*)((void*)part_set.parts)) < 59.0f))
         {
-            self->action_step = 4;
+            action_step = 4;
         }
 
         break;
     case 4:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)self->part_set.parts)) < 85.0f))
+        if (!(battle_get_part_frame((BattlePartSet*)((void*)part_set.parts)) < 85.0f))
         {
             has_ended = 1;
         }
 
         break;
     case 5:
-        if (self->action_counter2 == 0 && check_chain_input(self, 0x13, 0, -1) != 0)
+        if (action_counter2 == 0 && check_chain_input(0x13, 0, -1) != 0)
         {
-            self->action_counter2 = 1;
+            action_counter2 = 1;
         }
 
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)self->part_set.parts)) < 114.0f))
+        if (!(battle_get_part_frame((BattlePartSet*)((void*)part_set.parts)) < 114.0f))
         {
-            self->action_step = 6;
-            self->unkcc0 = 0.0f;
+            action_step = 6;
+            unkcc0 = 0.0f;
         }
 
         break;
     case 6:
-        if (self->action_counter2 == 0 && check_chain_input(self, 0x13, 0, -1) != 0)
+        if (action_counter2 == 0 && check_chain_input(0x13, 0, -1) != 0)
         {
-            self->action_counter2 = 1;
+            action_counter2 = 1;
         }
 
-        self->get_ability_level(self->ability);
+        get_ability_level(ability);
 
-        if (self->action_counter3 == 0)
+        if (action_counter3 == 0)
         {
-            battle_actor_turn_to_actor(self, (BattleActor*)((void*)self->target), (float)0.0f);
-            self->action_counter3 = 1;
+            turn_to_actor((BattleActor*)((void*)target), (float)0.0f);
+            action_counter3 = 1;
         }
 
-        float timer2 = self->unkcc0 + D_1B66B4;
-        self->unkcc0 = timer2;
+        float timer2 = unkcc0 + D_1B66B4;
+        unkcc0 = timer2;
 
         if (!(timer2 < 0.0f))
         {
-            if (self->action_counter2 != 0 && pay_skill_step_fury(self, 0x13, 0, 1) != 0)
+            if (action_counter2 != 0 && pay_skill_step_fury(0x13, 0, 1) != 0)
             {
-                skip_motion_movement((BattlePartSet*)self->part_set.parts);
-                battle_set_part_frame((BattlePartSet*)((void*)self->part_set.parts), (float)115.0f);
-                self->action_step = 8;
-                self->action_counter2 = 0;
-                self->action_counter3 = 0;
+                skip_motion_movement((BattlePartSet*)part_set.parts);
+                battle_set_part_frame((BattlePartSet*)((void*)part_set.parts), (float)115.0f);
+                action_step = 8;
+                action_counter2 = 0;
+                action_counter3 = 0;
                 void* sequencer5 = battle_start_sequencer(
-                    self,
-                    (void*)battle_get_indexed_entry((BattleIndexedData*)((void*)(&self->ability_data[find_ability_slot(self, (s32)self->ability)])), 0xD));
+                    this,
+                    (void*)battle_get_indexed_entry((BattleIndexedData*)((void*)(&ability_data[find_ability_slot((s32)ability)])), 0xD));
 
                 if (sequencer5 == 0)
                 {
@@ -1074,19 +1068,19 @@ void update_blade_reactor(BattleFaytActor* self)
             }
             else
             {
-                self->action_step = 7;
+                action_step = 7;
             }
         }
 
         break;
     case 7:
-        if (check_chain_input(self, 0x13, 0, -1) != 0 && pay_skill_step_fury(self, 0x13, 0, 1) != 0)
+        if (check_chain_input(0x13, 0, -1) != 0 && pay_skill_step_fury(0x13, 0, 1) != 0)
         {
-            self->action_step = 8;
-            self->action_counter2 = 0;
-            self->action_counter3 = 0;
+            action_step = 8;
+            action_counter2 = 0;
+            action_counter3 = 0;
             void* sequencer6 = battle_start_sequencer(
-                self, (void*)battle_get_indexed_entry((BattleIndexedData*)((void*)(&self->ability_data[find_ability_slot(self, (s32)self->ability)])), 0xD));
+                this, (void*)battle_get_indexed_entry((BattleIndexedData*)((void*)(&ability_data[find_ability_slot((s32)ability)])), 0xD));
 
             if (sequencer6 == 0)
             {
@@ -1098,22 +1092,22 @@ void update_blade_reactor(BattleFaytActor* self)
                 schedule_sequencer_release(g_battle->app->sequencers, sequencer6, 300);
             }
         }
-        else if (!(battle_get_part_frame((BattlePartSet*)((void*)self->part_set.parts)) < 151.0f))
+        else if (!(battle_get_part_frame((BattlePartSet*)((void*)part_set.parts)) < 151.0f))
         {
             has_ended = 1;
         }
 
         break;
     case 8:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)self->part_set.parts)) < 140.0f))
+        if (!(battle_get_part_frame((BattlePartSet*)((void*)part_set.parts)) < 140.0f))
         {
-            self->action_step = 9;
-            self->unkcc0 = 0.0f;
+            action_step = 9;
+            unkcc0 = 0.0f;
         }
 
         break;
     case 9:
-        s32 level2 = self->get_ability_level(self->ability);
+        s32 level2 = get_ability_level(ability);
 
         if (level2 <= 9)
         {
@@ -1124,20 +1118,20 @@ void update_blade_reactor(BattleFaytActor* self)
             last_wait_time = 0.0f;
         }
 
-        float timer3 = self->unkcc0 + D_1B66B4;
-        self->unkcc0 = timer3;
+        float timer3 = unkcc0 + D_1B66B4;
+        unkcc0 = timer3;
 
         if (!(timer3 < last_wait_time))
         {
-            skip_motion_movement((BattlePartSet*)self->part_set.parts);
-            battle_set_part_frame((BattlePartSet*)((void*)self->part_set.parts), (float)158.0f);
-            self->action_step = 10;
-            create_blade_reactor_attack(self, 2);
+            skip_motion_movement((BattlePartSet*)part_set.parts);
+            battle_set_part_frame((BattlePartSet*)((void*)part_set.parts), (float)158.0f);
+            action_step = 10;
+            create_blade_reactor_attack(2);
         }
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)((void*)self->part_set.parts)))
+        if (battle_part_is_finished((BattlePartSet*)((void*)part_set.parts)))
         {
             has_ended = 1;
         }
@@ -1147,14 +1141,14 @@ void update_blade_reactor(BattleFaytActor* self)
 
     if (has_ended)
     {
-        self->ability_active = 0;
-        battle_actor_set_state((Battle2A0720Object4*)self, 0);
-        void* sequencer = self->sequencer;
+        ability_active = 0;
+        battle_actor_set_state((Battle2A0720Object4*)this, 0);
+        void* sequencer = this->sequencer;
 
         if (sequencer != 0)
         {
             schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            self->sequencer = 0;
+            this->sequencer = 0;
         }
     }
 }

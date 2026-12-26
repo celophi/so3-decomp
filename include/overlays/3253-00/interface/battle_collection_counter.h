@@ -3,7 +3,7 @@
 
 #include "types.h"
 
-struct Battle23C590Object2;
+struct BattleTrophies;
 struct Battle23DAE0Object6;
 
 /**
@@ -12,7 +12,7 @@ struct Battle23DAE0Object6;
  * @param encounter_kind 1 rear attack, 2 ambush, 3 surrounded.
  * @param height Unused; the banner passes its vertical position.
  */
-void count_encounter_kind(Battle23C590Object2* self, s32 encounter_kind, float height);
+void count_encounter_kind(BattleTrophies* self, s32 encounter_kind, float height);
 
 /**
  * @brief Allocate the trophy notices and copy the saved trophy flags. Trophies are disabled when the saved flags are damaged or turned off in the settings.

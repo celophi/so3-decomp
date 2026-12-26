@@ -11,11 +11,11 @@ struct Battle227D40Object2;
 struct Battle227E70Number;
 struct Battle227E70Packet;
 struct Battle227E70Point;
-struct Battle228320Object4;
+class BattleCommandList;
 struct Battle228640Object3;
 struct Battle228780Object3;
 struct Battle2288E0Object;
-struct Battle228B60Object2;
+class BattleCommandList;
 class BattleCommandList;
 
 /**
@@ -64,13 +64,7 @@ void draw_command_entry(Battle227E70Number* self, Battle227E70Packet* packet, Ba
  * @brief Run the animation of the menu's command list, then that of its six commands.
  * @param self Command list.
  */
-void update_command_list(Battle228320Object4* self);
-
-/**
- * @brief Turn the command list to a new selection.
- * @param list Command list.
- */
-void turn_command_list(BattleCommandList* list);
+void update_command_list(BattleCommandList* self);
 
 /**
  * @brief Close the command list: the commands slide out one after the other.
@@ -96,6 +90,6 @@ bool draw_command_list(Battle2288E0Object* self);
  * @param self Command list.
  * @return One on success, else zero.
  */
-s32 init_command_list(Battle228B60Object2* self);
+s32 init_command_list(BattleCommandList* self);
 
 #endif

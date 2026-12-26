@@ -469,7 +469,7 @@ void update_ray_spell(Battle383700Object9* self)
                             self->unke6 = 2;
                             has_failed = 0;
                             was_added = 1;
-                            start_effect_sequencer((BattleGeneralAttack*)sky_circle, (void*)battle_get_indexed_entry((BattleIndexedData*)self->unkd8, (s32)10),
+                            ((BattleGeneralAttack*)sky_circle)->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)self->unkd8, (s32)10),
                                                    0);
                         }
                     }
@@ -506,7 +506,7 @@ void update_ray_spell(Battle383700Object9* self)
                     {
                         ground_circle->unk298 = 3;
                         ground_circle->unk29c = 5.0f;
-                        start_effect_sequencer((BattleGeneralAttack*)ground_circle, (void*)battle_get_indexed_entry((BattleIndexedData*)self->unkd8, (s32)0xB),
+                        ((BattleGeneralAttack*)ground_circle)->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)self->unkd8, (s32)0xB),
                                                0);
                     }
                 }

@@ -181,23 +181,6 @@ public:
     float unkbc;
 };
 
-struct Battle327750Object2
-{
-    u8 unk00[0x18];
-    BattleApp* unk18;
-
-    BattleApp* get_unk18() const
-    {
-        return unk18;
-    }
-};
-
-struct Battle327750Object3
-{
-    u8 unk00[0x78];
-    Battle327750Object4* unk78[1];
-};
-
 struct Battle327750Object4
 {
     u8 unk00[0x60];
@@ -296,11 +279,11 @@ void hit_actors_near_shrieker(Battle327750Object6* self, float reach, s32 attack
         joint_position.y = body_joint->unkac;
         joint_position.z = body_joint->unkbc;
         joint_position.w = 1.0f;
-        Battle327750Object3* characters = (Battle327750Object3*)((Battle327750Object2*)g_battle)->get_unk18()->characters;
+        BattleCharacterManager* characters = (BattleCharacterManager*)((BattleState*)g_battle)->get_app()->characters;
 
         for (s32 i = 0; i < 0xB; i++)
         {
-            Battle327750Object4* member = characters->unk78[i];
+            Battle327750Object4* member = (Battle327750Object4*)characters->actors[i];
 
             if (member != 0 && ((BattleActor*)member)->is_enemy == 0)
             {
@@ -311,7 +294,7 @@ void hit_actors_near_shrieker(Battle327750Object6* self, float reach, s32 attack
                     break;
                 }
 
-                if (can_hit && !battle_actor_is_down((BattleActor*)member) && !is_out_of_battle((const BattleObjectB84*)member))
+                if (can_hit && !((BattleActor*)member)->is_down() && !is_out_of_battle((const BattleObjectB84*)member))
                 {
                     offset = member->unk60;
                     subtract_xyz(&offset, &offset, &joint_position);
@@ -665,7 +648,7 @@ void create_shrieker_shock_wave(Battle327E30Object8* self, s32 unused)
         Battle327E30Object9 rotation;
         float hit_value;
         s32 size_kind = self->unk2f90 >> 4;
-        self->unk2fa4 = (BattleEffectBody*)(s32)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)&D_3E6310[0].unk00[size_kind],
+        self->unk2fa4 = (BattleEffectBody*)(s32)((BattleEnemyActor*)self)->create_enemy_model_effect((Battle27BD10Object3*)&D_3E6310[0].unk00[size_kind],
                                                                           (FieldVec4A*)self->unk60, 0, 0, (Battle27BD10Object6*)&self->unk2f98, 1.2f);
 
         if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2fa0, self->unk2f98, self->unk2f9c) == 0)
@@ -898,7 +881,7 @@ void BattleShriekerActor::update_skill_2()
 
     if (variant >> 4 != 0)
     {
-        battle_enemy_update_action(this);
+        enemy_update_action();
     }
 }
 
@@ -949,7 +932,7 @@ void BattleShriekerActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the attacks: send out three sound waves, six ticks apart. */
@@ -989,7 +972,7 @@ void BattleShriekerActor::update_attack()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 
     switch (action_counter2)
     {

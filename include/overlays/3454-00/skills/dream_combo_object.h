@@ -7,8 +7,8 @@
 
 class BattleObject;
 class BattlePeppitaActor;
-struct Battle2BDF60Object4;
-struct Battle2BE170Object;
+class BattleDreamComboEffect;
+class BattleDreamComboEffect;
 class BattleDreamComboEffect;
 struct Battle2BE8D0Object;
 
@@ -71,7 +71,7 @@ public:
  *
  * @param self Combo effect.
  */
-void attach_dream_combo(Battle2BDF60Object4* self);
+void attach_dream_combo(BattleDreamComboEffect* self);
 
 /**
  * @brief Start one strike of the combo: set its frame and turn the effect to the target.
@@ -79,7 +79,7 @@ void attach_dream_combo(Battle2BDF60Object4* self);
  * @param step Number of the strike.
  * @param frame Frame of the motion to go on at.
  */
-void start_dream_combo_step(Battle2BE170Object* self, u8 step, float frame);
+void start_dream_combo_step(BattleDreamComboEffect* self, u8 step, float frame);
 
 void* func_002BE8D0(Battle2BE8D0Object* self);
 

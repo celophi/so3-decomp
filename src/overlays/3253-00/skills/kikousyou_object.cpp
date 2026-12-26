@@ -17,17 +17,16 @@ extern u8 D_3E4518[];
 
 /**
  * @brief End the flight of the shot the first time it is asked to fade.
- * @param self Effect to work on.
  */
-void fade_out_kikousyou(BattleKikousyouEffect* self)
+void BattleKikousyouEffect::fade_out_kikousyou()
 {
-    if (self->fade_timer == 0.0f)
+    if (fade_timer == 0.0f)
     {
-        self->state = 1;
-        self->timer = 34.0f;
+        state = 1;
+        timer = 34.0f;
     }
 
-    self->fade_timer += g_frame_ticks;
+    fade_timer += g_frame_ticks;
 }
 
 /** Settings of the burst of sparks. */
@@ -113,7 +112,7 @@ void BattleKikousyouEffect::update()
             return;
         }
 
-        update_effect_shape_lines((BattleEffectOwner*)&pool);
+        ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
         float time = timer;
 
         switch (state)

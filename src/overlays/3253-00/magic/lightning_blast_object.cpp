@@ -42,9 +42,8 @@ public:
 
 /**
  * @brief Hit every living actor that the lightning goes through, every six ticks, and end when the lightning is over.
- * @param self Lightning to work on.
  */
-void update_lightning_blast(BattleLightningBlast* self)
+void BattleLightningBlast::update_lightning_blast()
 {
     BattleStatus* status = g_battle->status;
 
@@ -53,32 +52,32 @@ void update_lightning_blast(BattleLightningBlast* self)
         return;
     }
 
-    if (self->thunder != 0)
+    if (thunder != 0)
     {
-        if ((self->thunder)->func_slot18() != 0)
+        if ((thunder)->func_slot18() != 0)
         {
             if (g_battle->status->phase < 6)
             {
-                self->hit_timer += g_frame_ticks;
+                hit_timer += g_frame_ticks;
 
-                if (!(self->hit_timer < 6.0f))
+                if (!(hit_timer < 6.0f))
                 {
-                    self->hit_timer = 0.0f;
-                    FieldVec4A start = self->position;
+                    hit_timer = 0.0f;
+                    FieldVec4A start = position;
                     FieldVec4A end;
-                    float length = (self->thunder)->unk04->unk5c;
+                    float length = (thunder)->unk04->unk5c;
 
                     if (length <= 0.0f)
                     {
                         length = 10.0f;
                     }
 
-                    vu0_move_along_xyzw(&end, &start, &self->direction, length);
+                    vu0_move_along_xyzw(&end, &start, &direction, length);
                     g_ground_test_radius = 50.0f;
                     D_1B6230 = 1;
                     D_1B6234 = 1;
                     BattleCharacterManager* actors = g_battle->app->characters;
-                    u8 side = (s32)self->target->is_enemy;
+                    u8 side = (s32)target->is_enemy;
 
                     for (s32 actor_index = 0; actor_index < 11; actor_index++)
                     {
@@ -88,7 +87,7 @@ void update_lightning_blast(BattleLightningBlast* self)
                         {
                             u8 actor_side = actor->is_enemy;
 
-                            if (side == actor_side && !battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor))
+                            if (side == actor_side && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
                             {
                                 FieldVec4A hits[2];
 
@@ -96,22 +95,22 @@ void update_lightning_blast(BattleLightningBlast* self)
                                 {
                                     s32 index = find_nearest_point(&start, hits, func_004713A0(hits), 0);
 
-                                    if (self->caster == 0)
+                                    if (caster == 0)
                                     {
                                         func_115C20(193, D_3E8950, 0x18A97, 0, 0, 0, 0);
                                     }
 
-                                    if (self->attack_kind == -1)
+                                    if (attack_kind == -1)
                                     {
                                         func_115C20(194, D_3E8950, 0x18A98, 0, 0, 0, 0);
                                     }
 
-                                    if (self->attack_index == -1)
+                                    if (attack_index == -1)
                                     {
                                         func_115C20(195, D_3E8950, 0x18A98, 0, 0, 0, 0);
                                     }
 
-                                    battle_apply_attack_hit(self->caster, actor, &hits[index], self->attack_kind, self->attack_index, &start, 0x100, 0, 0);
+                                    battle_apply_attack_hit(caster, actor, &hits[index], attack_kind, attack_index, &start, 0x100, 0, 0);
                                 }
                             }
                         }
@@ -123,9 +122,9 @@ void update_lightning_blast(BattleLightningBlast* self)
         }
         else
         {
-            self->is_finished = 1;
-            delete self->thunder;
-            self->thunder = 0;
+            is_finished = 1;
+            delete thunder;
+            thunder = 0;
             FlushCache(0);
         }
     }
@@ -305,10 +304,9 @@ public:
 
 /**
  * @brief Make the visible lightning along the line. If that fails, the blast counts as over.
- * @param self Lightning to work on.
  * @return Always one.
  */
-s32 start_lightning_blast(BattleLightningBlast* self)
+s32 BattleLightningBlast::start_lightning_blast()
 {
     Battle386FF0Object* thunder = (Battle386FF0Object*)operator new(0x10, 78, D_3E8950);
 
@@ -321,8 +319,8 @@ s32 start_lightning_blast(BattleLightningBlast* self)
     {
         Battle386FF0Object4 settings;
         thunder->func_slot10(&settings);
-        settings.unk00 = self->position;
-        settings.unk20 = self->direction;
+        settings.unk00 = position;
+        settings.unk20 = direction;
         settings.unk40 = 128.0f;
         settings.unk44 = 255.0f;
         settings.unk48 = 92.0f;
@@ -330,7 +328,7 @@ s32 start_lightning_blast(BattleLightningBlast* self)
         settings.unk58 = 1;
         settings.unk5c = 5.0f;
         settings.unk64 = -15.0f;
-        settings.unk50 = self->texture;
+        settings.unk50 = texture;
         settings.unk54 = 1;
         settings.unk68 = 1000.0f;
         settings.unk6c = 5000.0f;
@@ -348,12 +346,12 @@ s32 start_lightning_blast(BattleLightningBlast* self)
 
         if (thunder->func_slot0C(&settings) != 0)
         {
-            self->thunder = (Battle386D60Line*)thunder;
+            this->thunder = (Battle386D60Line*)thunder;
             thunder->unk00->func_slotFC();
         }
         else
         {
-            self->is_finished = 1;
+            is_finished = 1;
 
             if (thunder != 0)
             {
@@ -366,7 +364,7 @@ s32 start_lightning_blast(BattleLightningBlast* self)
     }
     else
     {
-        self->is_finished = 1;
+        is_finished = 1;
     }
 
     if (thunder == 0)

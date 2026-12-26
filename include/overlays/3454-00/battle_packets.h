@@ -159,6 +159,8 @@ public:
      * @param value Notification value; unused.
      */
     virtual void on_packet_complete(u32 value);
+
+    u8 create_screen_packets(s32 size);
 };
 
 /** Packet object with vtable D_15BF60 in main data. */
@@ -174,6 +176,25 @@ public:
 
     /** @brief Draw in bucket 9. */
     virtual void set_default_draw_bucket();
+
+    /**
+     * @brief Draw one image of the versus result: first plain, then again shifted by six pixels in a second color.
+     * @param packet_address Packet to add to.
+     * @param offset_x Horizontal offset in pixels.
+     */
+    void draw_versus_result_image(s32 packet_address, float offset_x);
+
+    /**
+     * @brief Create the packets of the versus result and set up their GIF tag.
+     * @return One, or zero when a packet cannot be created.
+     */
+    s32 set_up_versus_result();
+
+    /**
+     * @brief Start showing how a versus battle ended.
+     * @param result_kind Zero when one side is beaten, one when the time is over.
+     */
+    void start_versus_result(s32 result_kind);
 
     u8 step;
     u8 texture_step;
@@ -224,11 +245,13 @@ public:
     u8 unke2;
     u8 unke3;
     u8 unke4[0x4];
-    u8 sprite_tag[20];
+    s64 sprite_tag;
+    s64 unkf0;
+    s32 unkf8;
     s32 offset_x;
     float offset_y;
     float scale;
-    u8 elapsed[0x4];
+    float elapsed;
     u8 is_closing;
 };
 
@@ -246,13 +269,17 @@ public:
     /** @brief Draw in bucket 9. */
     virtual void set_default_draw_bucket();
 
+    s32 set_up_versus_timer();
+
     u8 step;
     s8 unke1;
     s8 unke2;
     s8 unke3;
     u8 pade4[0x4];
-    u8 sprite_tag[16];
-    u8 shaded_quad_tag[16];
+    s64 sprite_tag;
+    s64 unkf0;
+    s64 shaded_quad_tag;
+    s64 unk100;
     float x;
     float y;
     float slide_x;
@@ -274,6 +301,18 @@ public:
     /** @brief Draw in bucket 6. */
     virtual void set_default_draw_bucket();
 
+    /**
+     * @brief Raise the hit counter and mark the change, except in a versus battle.
+     * @param count Hits to add.
+     */
+    void add_combo_hits(s32 count);
+
+    /**
+     * @brief Raise the hit counter, except in a versus battle.
+     * @param count Hits to add.
+     */
+    void add_hits(s32 count);
+
     u8 step;
     s8 unke1;
     s8 unke2;
@@ -281,18 +320,27 @@ public:
     float x;
     float y;
     float slide_x;
-    u8 padf0[0x4];
+    float padf0;
     float digit_scale;
-    u8 padf8[0x4];
+    float padf8;
     float time_left;
-    u8 pad100[0x20];
+    float pad100;
+    float unk104;
+    s32 unk108;
+    s32 unk10c;
+    s32 unk110[4];
     s32 hit_count;
     s32 previous_hit_count;
-    u8 pad128[0x8];
-    u8 sprite_tag[16];
-    u8 shaded_quad_tag[16];
+    s32 pad128;
+    u8 unk12c[0x4];
+    s64 sprite_tag;
+    s64 unk138;
+    s64 shaded_quad_tag;
+    s64 unk148;
     s8 is_closing;
-    u8 has_flashed[0x3];
+    u8 has_flashed;
+    u8 unk152;
+    s8 unk153;
     s8 keeps_longer;
     u8 unk155[0xB];
 };
@@ -312,7 +360,12 @@ public:
     virtual void set_default_draw_bucket();
 
     u8 unke0;
-    u8 pade1[0x17];
+    s8 pade1;
+    s8 unke2;
+    s8 unke3;
+    u8 unke4[0x4];
+    s64 unke8;
+    s64 unkf0;
     float slide_x;
     float slide_y;
     float overlay_opacity;
@@ -401,8 +454,10 @@ public:
     float x;
     float y;
     u8 pad104[0x4];
-    u8 shaded_quad_tag[16];
-    u8 sprite_tag[16];
+    s64 shaded_quad_tag;
+    s64 unk110;
+    s64 sprite_tag;
+    s64 unk120;
 #ifndef SO3_BATTLE_3253
     s8 player;
 #endif
@@ -433,6 +488,9 @@ public:
     /** @brief Draw in bucket 9. */
     virtual void set_default_draw_bucket();
 
+    /** @brief Fill the current packet with the four images of the screen. */
+    void draw_game_over_screen();
+
     s8 step;
     s8 unke1;
     s8 unke2;
@@ -444,10 +502,19 @@ public:
     float y;
     float image_opacity;
     float text_opacity;
-    u8 pad108[0x20];
+    float pad108;
+    float unk10c;
+    void* unk110;
+    s32 unk114;
+    void* unk118;
+    s32 unk11c;
+    s32 unk120;
+    u8 unk124[0x4];
     s32 voice;
     u8 is_ready;
-    u8 is_texture_loaded[0x3];
+    u8 is_texture_loaded;
+    s8 unk12e;
+    u8 unk12f[0x1];
 };
 
 /** Packet object with vtable D_15C750 in main data. */
@@ -464,32 +531,62 @@ public:
     /** @brief Draw in bucket 6. */
     virtual void set_default_draw_bucket();
 
-    u8 step[0x2418];
+    /**
+     * @brief Draw the bonus rate in percent. Below it stands the count that a victory with a full gauge raises.
+     * @param buffer Packet to write to.
+     */
+    void draw_bonus_rate(s32 buffer);
+
+    /**
+     * @brief Draw the glowing message of three images that appears when a full bonus gauge drops.
+     * @param buffer Packet to write to.
+     * TODO: My guess is that the message says that the bonus was broken.
+     */
+    void draw_gauge_break_message(s32 buffer);
+
+    u8 step;
+    u8 unke1;
+    u8 unke2;
+    s8 unke3;
+    BattleGaugeParticle unke4[0xE6];
+    u8 unk24d4[0x4];
+    s64 unk24d8;
+    s64 unk24e0;
+    s64 unk24e8;
+    s64 unk24f0;
     s64 shaded_quad_tag;
     s64 unk2500;
-    u8 flat_quad_tag[0x10];
+    s64 flat_quad_tag;
+    s64 unk2510;
     s64 sprite_tag;
     s64 unk2520;
-    u8 full_glow[0x8];
+    s32 full_glow[2];
     s32 blink_frames;
-    u8 shown_amount[0xC];
+    s32 shown_amount[3];
     float rate_time;
     float rate_interval;
-    u8 bar_phase[0x4];
+    float bar_phase;
     float empty_rate_phase;
-    u8 bar_x[0x18];
+    s32 bar_x;
+    float unk2554;
+    float unk2558;
+    float unk255c;
+    float unk2560;
+    float unk2564;
     float slide_x;
-    u8 slide_speed[0x4];
+    float slide_speed;
     float rate_x;
     float rate_y;
     float break_message_x;
     float break_message_y;
     float break_message_slide;
-    u8 break_message_speed[0x4];
+    float break_message_speed;
     float break_message_opacity;
-    u8 break_message_time[0x4];
+    float break_message_time;
     float break_message_phase;
-    u8 close_delay[0xC];
+    float close_delay;
+    u8 unk2598;
+    u8 unk2599[0x7];
 };
 
 /** Packet object with vtable D_15C7E0 in main data. */
@@ -511,14 +608,38 @@ public:
     /** @brief Draw in bucket 9. */
     virtual void set_default_draw_bucket();
 
+    /**
+     * @brief Draw the bar behind the name of the target. Color and icon show the side of the target.
+     * @param buffer Packet to write to.
+     */
+    void draw_target_name_bar(s32 buffer);
+
+    /** @brief Close the selector once a result is there: store the chosen targets and clear every highlight. */
+    void finish_target_selection();
+
+    /** @brief Give all actors that could be chosen their normal colors back. */
+    void reset_target_brightness();
+
+    /** @brief Go to the next or previous allowed mode: one or all targets of the party, the enemies or both. */
+    void step_target_mode();
+
     s8 is_active;
-    u8 pade1[0x7];
+    u8 pade1;
+    s8 unke2;
+    s8 unke3;
+    u8 unke4[0x4];
     s64 shaded_quad_tag;
     s64 unkf0;
-    u8 padf8[0x10];
+    s64 padf8;
+    s64 unk100;
     s64 sprite_tag;
     s64 unk110;
-    u8 pad118[0x18];
+    s32 pad118[4];
+    s8 unk128;
+    s8 unk129;
+    s8 unk12a;
+    s8 unk12b;
+    void* unk12c;
     s32 selectable_targets[11];
     Battle20EB20Object7* self_target;
     LibListObject* name_text;
@@ -530,31 +651,48 @@ public:
     s32 mode_flags;
     s32 allowed_flags;
     s32 mode_index;
-    u8 mode_count[0x4];
+    s32 mode_count;
     s32 target_count;
     s32 selected_index;
-    u8 cursor_count[0x4];
+    s32 cursor_count;
     float name_width;
     float name_slide_x;
     float unk1c0;
 #ifdef SO3_BATTLE_3253
     u8 marker_radius[0x1A];
 #else
-    u8 marker_radius[0x1C];
+    float marker_radius;
+    float unk1c8;
+    float unk1cc;
+    float unk1d0;
+    float unk1d4;
+    u16 unk1d8;
+    u16 unk1da;
+    u16 unk1dc;
+    s8 unk1de;
+    u8 unk1df;
 #endif
     u8 result;
-    u8 selection_kind[0x1];
+    u8 selection_kind;
     u8 selected_side;
-    u8 needs_new_target[0x1];
+    u8 needs_new_target;
     u8 selects_all;
-    u8 is_mode_fixed[0x1];
+    u8 is_mode_fixed;
     u8 steps_forward;
     u8 skips_single_side;
     u8 selects_self;
 #ifdef SO3_BATTLE_3253
     u8 has_no_target[0x109];
 #else
-    u8 has_no_target[0xF7];
+    s8 has_no_target;
+    u8 unk1ea[0xA];
+    float unk1f4;
+    u8 unk1f8[0xC];
+    float unk204;
+    u8 unk208[0x8];
+    FieldVec4A unk210[2];
+    FieldVec4A unk230[1];
+    u8 unk240[0xA0];
 #endif
 };
 
@@ -572,9 +710,33 @@ public:
     /** @brief Draw in bucket 9. */
     virtual void set_default_draw_bucket();
 
-    u8 unke0[0x18C];
+    u8 unke0;
+    s8 unke1;
+    s8 unke2;
+    s8 unke3;
+    u8 unke4[0xC];
+    u8 unkf0;
+    u8 unkf1[0x1];
+    s16 unkf2;
+    s16 unkf4[0xD];
+    s16 unk10e;
+    s32 unk110;
+    s32 unk114;
+    s32 unk118[0x54];
+    BattleActor* unk268;
     LibListObject* text;
-    u8 shaded_quad_tag[0x40];
+    s64 shaded_quad_tag;
+    s64 unk278;
+    s64 unk280;
+    s64 unk288;
+    float unk290;
+    float unk294;
+    float unk298;
+    float unk29c;
+    float unk2a0;
+    float unk2a4;
+    float unk2a8;
+    u8 unk2ac[0x4];
 };
 
 /** Packet object with vtable D_15C500 in main data. */
@@ -591,12 +753,54 @@ public:
     /** @brief Draw in bucket 9. */
     virtual void set_default_draw_bucket();
 
-    u8 unkf0[0x14];
+    s32 unkf0[3];
+    void* unkfc;
+    void* unk100;
     s8 is_closing;
 #ifdef SO3_BATTLE_3253
     u8 unk105[0x15B];
 #else
-    u8 unk105[0x16B];
+    u8 unk105;
+    u8 unk106[0x2];
+    s32 unk108;
+    s32 unk10c;
+    s32 unk110;
+    float unk114;
+    float unk118;
+    float unk11c;
+    float unk120;
+    float unk124;
+    float unk128;
+    float unk12c;
+    s32 unk130;
+    float unk134;
+    s32 unk138;
+    s32 unk13c;
+    s32 unk140;
+    float unk144;
+    s32 unk148;
+    u8 unk14c[0x6C];
+    float unk1b8[3];
+    float unk1c4;
+    float unk1c8;
+    float unk1cc;
+    float unk1d0;
+    float unk1d4;
+    u8 unk1d8[0x40];
+    s32 unk218;
+    s32 unk21c;
+    s32 unk220;
+    s32 unk224;
+    s32 unk228[3];
+    u8 unk234[0x24];
+    s32 unk258;
+    s8 unk25c;
+    s8 unk25d;
+    s8 unk25e;
+    s8 unk25f;
+    u8 unk260[0x3];
+    s8 unk263[3];
+    u8 unk266[0xA];
 #endif
 };
 
@@ -686,6 +890,9 @@ public:
      */
     virtual void on_packet_complete(u32 value);
 
+    /** @brief Choose the file to read next: lowest priority number first, then the oldest. */
+    void choose_next_file_read();
+
     u8 requests[0x620];
     struct BattleDecompressor* decompressor;
     s32 next_serial;
@@ -707,7 +914,20 @@ struct BattleWordPopup
     {
     }
 
-    u8 unk00[0x40];
+    s32 unk00;
+    s32 unk04;
+    s32 unk08;
+    s16 unk0c;
+    s16 unk0e;
+    u32 unk10;
+    float unk14;
+    float unk18;
+    float unk1c;
+    float unk20;
+    float unk24;
+    float unk28;
+    float unk2c;
+    FieldVec4A unk30;
 };
 
 /** Packet object with vtable D_15E690 in main data. */
@@ -746,6 +966,24 @@ public:
     /** @brief Draw in bucket 10. */
     virtual void set_default_draw_bucket();
 
+    /**
+     * @brief Draw the two halves of the banner that slide together when a new bonus is won, with fading copies behind them.
+     * @param buffer Packet buffer to write to.
+     */
+    void draw_bonus_banner(s32 buffer);
+
+    /**
+     * @brief Draw the title above the list of the active bonuses.
+     * @param buffer Packet buffer to write to.
+     */
+    void draw_bonus_title(s32 buffer);
+
+    /**
+     * @brief Run the list of the active bonuses at the start of a battle: wait, fade in, stay for a while, fade out.
+     * @return One when the list is over, else zero.
+     */
+    u8 update_active_bonuses();
+
     u8 step;
     u8 unke1;
     u8 slide_step;
@@ -755,18 +993,20 @@ public:
     u8 unkec[0x4];
     s64 unkf0;
     s64 unkf8;
-    u8 pad100[0x10];
+    s64 pad100;
+    s64 unk108;
     float left;
     float top;
     float slide_offset;
-    u8 pad11c[0x8];
+    float pad11c;
+    float unk120;
     float unk124;
-    u8 unk128[0x4];
+    float unk128;
     float timer;
     s32 confirm_buttons;
     LibListObject* bonus_labels[4];
     LibListObject* prompt_label;
-    u8 unk148[0x4];
+    float unk148;
     float pulse;
     float unk150;
     float unk154[8];
@@ -794,7 +1034,7 @@ public:
     u8 unke3;
     u8 unke4[0x2C];
     float line_opacity;
-    u8 unk114[0x4];
+    float unk114;
     u8 is_finished;
     u8 is_counted;
     u8 image_index;
@@ -804,7 +1044,24 @@ public:
 struct BattleDamageNumber
 {
     u8 step;
-    u8 unk01[0x7F];
+    u8 unk01[0x3];
+    s32 unk04[8];
+    s32 unk24;
+    s32 unk28;
+    s32 unk2c;
+    u8 unk30[0x8];
+    float unk38;
+    float unk3c;
+    float unk40;
+    float unk44;
+    u8 unk48[0x8];
+    FieldVec4A unk50;
+    float unk60;
+    float unk64;
+    u8 unk68[0x8];
+    float unk70;
+    float unk74;
+    u8 unk78[0x8];
 };
 
 /** Packet object with vtable D_15E910 in main data. */
@@ -882,11 +1139,17 @@ public:
     u8 unke3;
     s32 owner;
     s32 target;
-    u8 unkec[0x34];
+    u8 unkec[0x4];
+    FieldVec4A unkf0;
+    FieldVec4A unk100;
+    float unk110;
+    s32 unk114;
+    s32 unk118;
+    float unk11c;
     GsGifTag unk120;
     GsGifTag unk130;
     GsGifTag unk140;
-    u8 unk150[0x4];
+    s32 unk150;
     s32 gauge_blink_time;
 #ifndef SO3_BATTLE_3253
     s32 player_index;
@@ -899,7 +1162,7 @@ public:
     u8 is_color_falling2;
     u8 is_color_falling3;
     u8 is_color_falling4;
-    u8 unk170[0x4];
+    float unk170;
     s32 pulse;
     s32 unk178;
     s32 unk17c;
@@ -938,7 +1201,10 @@ public:
     u8 is_color_falling2;
     u8 is_color_falling3;
     u8 is_color_falling4;
-    u8 unk134[0x1C];
+    float unk134;
+    float unk138;
+    u8 unk13c[0x4];
+    FieldVec4A unk140;
 };
 
 /** Packet object with vtable D_15EC50 in main data. */
@@ -962,13 +1228,14 @@ public:
     u8 unke4[0x4];
     GsGifTag unke8;
     GsGifTag unkf8;
-    u8 unk108[0x4];
+    BattleActor* unk108;
     LibListObject* label;
-    u8 unk110[0x8];
+    s32 unk110;
+    s32 unk114;
     float text_width;
     s32 shown_time;
     float slide_offset;
-    u8 unk124[0x4];
+    float unk124;
     u8 closes_after_name;
     u8 is_finished;
 };
@@ -1005,12 +1272,23 @@ public:
     /** @brief Draw in the bucket chosen when the object was started. */
     virtual void set_default_draw_bucket();
 
-    u8 settings[0x24];
+    s32 settings;
+    u32 unke4;
+    u32 unke8;
+    u8 unkec;
+    u8 unked[0x3];
+    float unkf0;
+    float unkf4;
+    float unkf8;
+    float unkfc;
+    float unk100;
     s32 left;
     s32 top;
     s32 right;
     s32 bottom;
-    u8 unk114[0xC];
+    s32 unk114;
+    u32 unk118;
+    float unk11c;
     u8 step;
     u8 unk121;
     u8 unk122;

@@ -22,13 +22,12 @@ struct Battle3BF890Object3;
  *
  * A battle gives up to six items and an enemy up to two.
  *
- * @param self Enemy.
  * @param retry_count How often to try again.
  * @param shows_effect Nonzero to show the item falling from the enemy.
  * @param uses_chance Nonzero to roll the chance of the item.
  * @return 1 if an item was added.
  */
-s32 drop_enemy_item(BattleEnemyActor* self, s32 retry_count, s32 shows_effect, s32 uses_chance)
+s32 BattleEnemyActor::drop_enemy_item(s32 retry_count, s32 shows_effect, s32 uses_chance)
 {
     if (g_battle->status->phase != 4)
     {
@@ -42,7 +41,7 @@ s32 drop_enemy_item(BattleEnemyActor* self, s32 retry_count, s32 shows_effect, s
         return 0;
     }
 
-    if (self->dropped_item_count >= 2)
+    if (dropped_item_count >= 2)
     {
         return 0;
     }
@@ -51,7 +50,7 @@ s32 drop_enemy_item(BattleEnemyActor* self, s32 retry_count, s32 shows_effect, s
 
     if (uses_chance != 0)
     {
-        if (is_status_immune((const BattleObjectB84*)self) && (s32)(resident_next_random_word() & 0xFFFF) > 0xBB8)
+        if (is_status_immune((const BattleObjectB84*)this) && (s32)(resident_next_random_word() & 0xFFFF) > 0xBB8)
         {
             return 0;
         }
@@ -67,11 +66,11 @@ s32 drop_enemy_item(BattleEnemyActor* self, s32 retry_count, s32 shows_effect, s
     {
         for (s32 i = 0; i < limit; i++)
         {
-            if (self->get_drop_item(i) != 0 && self->get_drop_chance(i) != 0)
+            if (get_drop_item(i) != 0 && get_drop_chance(i) != 0)
             {
                 if (uses_chance != 0)
                 {
-                    s32 chance = self->get_drop_chance(i);
+                    s32 chance = get_drop_chance(i);
 
                     if (resident_random_below(0xFF) >= chance)
                     {
@@ -79,15 +78,15 @@ s32 drop_enemy_item(BattleEnemyActor* self, s32 retry_count, s32 shows_effect, s
                     }
                 }
 
-                g_battle->dropped_items[count] = self->get_drop_item(i);
+                g_battle->dropped_items[count] = get_drop_item(i);
                 g_battle->dropped_item_count = count + 1;
-                self->dropped_item_count++;
+                dropped_item_count++;
 
                 if (shows_effect != 0)
                 {
                     BattleDroppedItemEffect* effect = new (1437, D_3E17F0) BattleDroppedItemEffect;
 
-                    if (effect != 0 && start_dropped_item_effect((Battle3BF890Object3*)effect, self) == 0)
+                    if (effect != 0 && start_dropped_item_effect((Battle3BF890Object3*)effect, this) == 0)
                     {
                         delete effect;
                     }
@@ -103,12 +102,11 @@ s32 drop_enemy_item(BattleEnemyActor* self, s32 retry_count, s32 shows_effect, s
 
 /**
  * @brief Derive the ability mastery of an enemy from its level.
- * @param self Enemy.
  * @return Mastery from 1 to 10.
  */
-s32 get_enemy_ability_mastery(BattleActor* self)
+s32 BattleActor::get_enemy_ability_mastery()
 {
-    s32 level = lib_character_level(self->record);
+    s32 level = lib_character_level(record);
     s32 mastery;
 
     if (level < 60)
@@ -318,7 +316,7 @@ void update_boss_defeat(Battle27CAD0Object5* self)
         g_battle->dying_boss_count--;
         g_battle->pending_boss_file_count--;
         self->resists_status_effects = 0;
-        play_defeat_voice((BattleEnemyActor*)self, 0);
+        ((BattleEnemyActor*)self)->play_defeat_voice(0);
         break;
     }
     case 1:
@@ -333,7 +331,7 @@ void update_boss_defeat(Battle27CAD0Object5* self)
             }
 
             g_battle->dying_boss_count--;
-            battle_effect_body_set_visible((BattleEffectBody*)self, 0);
+            ((BattleEffectBody*)self)->set_visible(0);
             self->has_vanished = 1;
             self->skips_state_update = 1;
             self->unk570++;
@@ -388,49 +386,46 @@ void update_boss_defeat(Battle27CAD0Object5* self)
 }
 #pragma pop
 
-void set_model_render_mode(BattleModelObject* self, u8 value);
-
 void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, s32 index);
 
 /**
  * @brief Update the defeat of an enemy: play its motion, then fade and flatten the model until it is gone.
- * @param self Enemy.
  */
-void update_plain_defeat(BattleEnemyActor* self)
+void BattleEnemyActor::update_plain_defeat()
 {
     FieldVec4A start_color;
     FieldVec4A color;
     FieldVec4A scale_vector;
     FieldVec4A end_color;
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        self->set_motion(9, 0.0f, 0, 0);
-        BattleBodyPart* motion = self->part_set.parts[self->part_set.index];
+        set_motion(9, 0.0f, 0, 0);
+        BattleBodyPart* motion = part_set.parts[part_set.index];
 
         if (motion != 0)
         {
             motion->holds_at_section_end = 1;
         }
 
-        set_model_render_mode((BattleModelObject*)self, 2);
+        set_model_render_mode(2);
         start_color.x = 1.0f;
         start_color.y = 1.0f;
         start_color.z = 1.0f;
         start_color.w = 1.0f;
-        self->model_scale = start_color;
+        model_scale = start_color;
         start_color.x = 0.7f;
         start_color.y = 0.1f;
         start_color.z = 0.25f;
-        set_model_color_factor((Battle2705C0Object6*)self, (const FieldVec4A*)&start_color, 1);
-        play_defeat_voice(self, 0);
-        resident_sound_play_at(g_sound, 0x187, self->sound_emitter, 0, 0, 0x60, 0);
-        self->action_step++;
+        set_model_color_factor((Battle2705C0Object6*)this, (const FieldVec4A*)&start_color, 1);
+        play_defeat_voice(0);
+        resident_sound_play_at(g_sound, 0x187, sound_emitter, 0, 0, 0x60, 0);
+        action_step++;
         break;
     case 1:
-        color = self->color_factor;
-        scale_vector = self->model_scale;
+        color = color_factor;
+        scale_vector = model_scale;
         float ticks = g_battle->frame_ticks;
         color.w -= 0.01f * ticks;
         float growth = 0.0024f * ticks;
@@ -440,8 +435,8 @@ void update_plain_defeat(BattleEnemyActor* self)
 
         if (!(color.w <= 0.0f))
         {
-            set_model_color_factor((Battle2705C0Object6*)self, (const FieldVec4A*)&color, 1);
-            self->model_scale = scale_vector;
+            set_model_color_factor((Battle2705C0Object6*)this, (const FieldVec4A*)&color, 1);
+            model_scale = scale_vector;
             return;
         }
 
@@ -449,29 +444,28 @@ void update_plain_defeat(BattleEnemyActor* self)
         end_color.y = 1.0f;
         end_color.z = 1.0f;
         end_color.w = 1.0f;
-        set_model_color_factor((Battle2705C0Object6*)self, (const FieldVec4A*)&end_color, 1);
-        self->model_scale = end_color;
-        battle_effect_body_set_visible(self, 0);
-        self->has_vanished = 1;
-        self->skips_state_update = 1;
-        self->action_step++;
+        set_model_color_factor((Battle2705C0Object6*)this, (const FieldVec4A*)&end_color, 1);
+        model_scale = end_color;
+        set_visible(0);
+        has_vanished = 1;
+        skips_state_update = 1;
+        action_step++;
         break;
     }
 }
 
 /**
  * @brief Return the state of a tactical skill. Enemies only have skill 5, the aura.
- * @param self Enemy.
  * @param number Number of the skill, starting at 1.
  * @return Kind of the aura for skill 5, 0 for the others.
  */
-u8 get_enemy_tactical_skill_state(BattleEnemyActor* self, s32 number)
+u8 BattleEnemyActor::get_enemy_tactical_skill_state(s32 number)
 {
     u8 skill_state = 0;
 
     if (number == 5)
     {
-        skill_state = self->aura_kind;
+        skill_state = aura_kind;
     }
 
     return skill_state;
@@ -800,13 +794,13 @@ void BattleEnemyActor::update_defeated()
         return;
     }
 
-    update_plain_defeat(this);
+    update_plain_defeat();
 }
 
 /** @brief Update an enemy that was pushed, and let it stand again once that is over. */
 void BattleEnemyActor::update_pushed()
 {
-    if (update_hit_reaction(this))
+    if (update_hit_reaction())
     {
         battle_actor_set_state((Battle2A0720Object4*)this, 0);
     }
@@ -823,7 +817,7 @@ void BattleEnemyActor::update_hurt()
     }
     else
     {
-        is_over = update_hit_reaction(this);
+        is_over = update_hit_reaction();
     }
 
     if (is_over & 0xFF)
@@ -844,13 +838,12 @@ s32 update_enemy_disabled(void* actor)
 
 /**
  * @brief Test the hits of the current action until its motion ends, then start the next state.
- * @param self Enemy.
  * @return 1 while the motion runs, 0 once it has ended.
  */
-s32 battle_enemy_update_action(BattleEnemyActor* self)
+s32 BattleEnemyActor::enemy_update_action()
 {
     u8 is_finished;
-    BattleBodyPart* motion = self->part_set.parts[self->part_set.index];
+    BattleBodyPart* motion = part_set.parts[part_set.index];
 
     if (motion == 0)
     {
@@ -863,11 +856,11 @@ s32 battle_enemy_update_action(BattleEnemyActor* self)
 
     if ((is_finished & 0xFF) == 1)
     {
-        self->start_next_state();
+        start_next_state();
         return 0;
     }
 
-    test_attack_hits((Battle2916B0Object4*)self);
+    test_attack_hits((Battle2916B0Object4*)this);
     return 1;
 }
 

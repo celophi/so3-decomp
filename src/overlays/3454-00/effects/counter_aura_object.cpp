@@ -30,34 +30,6 @@ struct Battle3BAA30Object3;
 struct Battle3C8A10Object6;
 struct Battle3C8B30Object4;
 
-class Battle3B9B70Object7
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    u8 unk04[0x2C];
-    u8 unk30[16];
-    s32 unk40;
-    s32 unk44;
-    s32 unk48;
-    Battle3B9B70Object10* unk4c;
-    u8 unk50[0x8];
-    float unk58;
-    s32 unk5c;
-};
-
 struct Battle3B9B70Object11
 {
     FieldVec4A unk00;
@@ -293,7 +265,7 @@ static inline void set_burst(Battle3B9B70Object4* target, s32 count, s32 first, 
 /** @brief Make a shock wave around the actor at every interval until all of them are out. */
 void BattleCounterAuraAroundEffect::update()
 {
-    Battle3B9B70Object7* self = (Battle3B9B70Object7*)this;
+    BattleCounterAuraAroundEffect* self = (BattleCounterAuraAroundEffect*)this;
     Battle3B9B70Object8 resources;
     FieldVec4A size;
     FieldVec4A extent;
@@ -302,22 +274,22 @@ void BattleCounterAuraAroundEffect::update()
 
     if (status->phase >= 7)
     {
-        self->func_slot20();
+        self->release();
         return;
     }
 
     if (status->pause_flags == 0)
     {
-        float time = self->unk58 - D_1B6688;
-        self->unk58 = time;
+        float time = self->wave_time - D_1B6688;
+        self->wave_time = time;
 
         if (time <= 0.0f)
         {
             set_indexed_data((CachedDescriptorF2520*)&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
             Battle3B9B70Object3* aura_settings = (Battle3B9B70Object3*)battle_get_indexed_entry((BattleIndexedData*)&resources, 0x2C);
-            self->unk58 = aura_settings->unke0.unk38;
+            self->wave_time = aura_settings->unke0.unk38;
             Battle3B9B70Object11* settings = &aura_settings->unke0;
-            resident_sound_play_at(g_sound, 0x224, self->unk4c->unk58, 0, 0, 0x7F, 0);
+            resident_sound_play_at(g_sound, 0x224, ((Battle3B9B70Object10*)self->unk4c)->unk58, 0, 0, 0x7F, 0);
             void* memory = (void*)func_00100AC0(0xAC0, 0);
 
             if (memory != 0)
@@ -329,7 +301,7 @@ void BattleCounterAuraAroundEffect::update()
 
             if (wave != 0)
             {
-                float radius = self->unk4c->unk520;
+                float radius = ((Battle3B9B70Object10*)self->unk4c)->unk520;
                 size = settings->unk00;
                 size.x += 300.0f;
                 size.y += 300.0f;
@@ -348,9 +320,9 @@ void BattleCounterAuraAroundEffect::update()
                 wave->unk964 = outer_color;
                 wave->unk960 = (float)((outer_color >> 0x18) & 0xFF);
                 wave->unk968 = 10.0f;
-                wave->func_slot20(self->unk30);
+                wave->func_slot20(&self->position);
                 wave->unkab8 = 1;
-                set_burst(wave, self->unk48, self->unk40 >> 1, self->unk44 >> 1, settings->unk3c);
+                set_burst(wave, (s32)self->unk48, self->unk40 >> 1, self->unk44 >> 1, settings->unk3c);
                 BattleWaveMotion* first_sheet = &wave->unk970;
                 set_range(first_sheet, size, extent, rise, fall);
                 first_sheet->alpha_acceleration *= 0.5f;
@@ -383,11 +355,11 @@ void BattleCounterAuraAroundEffect::update()
                 }
             }
 
-            self->unk5c++;
+            self->wave_count++;
 
-            if (self->unk5c >= settings->unk34)
+            if (self->wave_count >= settings->unk34)
             {
-                self->func_slot20();
+                self->release();
             }
         }
     }
@@ -578,7 +550,7 @@ void func_003BA0D0(Battle3BA0D0Object2* self, s32 origin, Battle3BA0D0Object3* p
         func_004CF5E0(&direction);
         vu0_load_direction_and_scale(&direction, hit_actor->unk520);
         vu0_end_move_along_xyz(&hit_position);
-        apply_item_hit((BattleActor*)self->unk338, (BattleActor*)hit_actor, kind, self->unk51c, self->unk520, (FieldVec4A*)origin, &hit_position);
+        ((BattleActor*)self->unk338)->apply_item_hit((BattleActor*)hit_actor, kind, self->unk51c, self->unk520, (FieldVec4A*)origin, &hit_position);
         trail = self->unk4c8;
 
         if (trail != 0 && trail->unk224 != 0)
@@ -609,7 +581,7 @@ void func_003BA0D0(Battle3BA0D0Object2* self, s32 origin, Battle3BA0D0Object3* p
     else
     {
         actor_position = hit_actor->unk60;
-        apply_item_hit((BattleActor*)self->unk338, (BattleActor*)hit_actor, kind, self->unk51c, self->unk520, (FieldVec4A*)origin, &actor_position);
+        ((BattleActor*)self->unk338)->apply_item_hit((BattleActor*)hit_actor, kind, self->unk51c, self->unk520, (FieldVec4A*)origin, &actor_position);
         burst_trail = self->unk4c8;
 
         if (burst_trail != 0 && burst_trail->unk224 != 0)

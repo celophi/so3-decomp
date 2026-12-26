@@ -15,151 +15,25 @@ struct BattleIndexedData;
 struct BattlePartSet;
 class BattlePlayerActor;
 
-struct Battle2B9A60Object3
-{
-    u8 unk00[0x8];
-};
-
-class Battle2B9A60Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual u8 func_slotC8();
-
-    u8 unk04[0x1EC];
-    u8 unk1f0[896];
-    u8 unk570;
-    u8 unk571[0x617];
-    s32 unkb88;
-    u8 unkb8c[0x2C];
-    s32 unkbb8;
-    u8 unkbbc[0x115];
-    s8 unkcd1;
-    u8 unkcd2[0xD];
-    u8 unkcdf;
-    u8 unkce0[0xC4];
-    Battle2B9A60Object3 unkda4[1059];
-    u8 unk2ebc[0x4];
-    BattleFrozenDaggers* unk2ec0;
-    s16 unk2ec4;
-    s16 unk2ec6;
-    s32 unk2ec8;
-};
-
 /**
  * @brief Update the ability that throws four frozen daggers.
  * @param self Peppita.
  */
-void update_frozen_dagger_skill(Battle2B9A60Object2* self)
+void update_frozen_dagger_skill(BattlePeppitaActor* self)
 {
-    switch (self->unk570)
+    switch (self->action_step)
     {
     case 0:
-        void* item = (void*)self->unkbb8;
+        void* item = (void*)(s32)self->sequencer;
 
         if (item != 0)
         {
             schedule_sequencer_release(g_battle->app->sequencers, item, 3);
-            self->unkbb8 = 0;
+            self->sequencer = 0;
         }
 
-        void* record = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, self->unkcdf)];
-        self->unkbb8 = (s32)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)record, 0xB));
+        void* record = &self->ability_data[((BattlePlayerActor*)self)->find_ability_slot(self->ability)];
+        self->sequencer = (BattleSequencer*)((s32)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)record, 0xB)));
         BattleFrozenDaggers* new_effect = new (0) BattleFrozenDaggers;
 
         if (new_effect != 0)
@@ -169,17 +43,17 @@ void update_frozen_dagger_skill(Battle2B9A60Object2* self)
 
             if (slot >= 0)
             {
-                new_effect->unk8c = from_sixteenths(self->func_slotC8());
+                new_effect->unk8c = from_sixteenths(self->get_chain_bonus());
                 new_effect->pool = 2;
                 new_effect->slot = slot;
-                s32 target = self->unkb88;
+                s32 target = (s32)self->target;
                 new_effect->unk28 = (BattlePeppitaActor*)self;
                 new_effect->unk2c = target;
                 new_effect->unk30 = (BattleIndexedData*)((s32)record);
                 new_effect->create();
-                self->unk2ec6 = 2;
-                self->unk2ec4 = slot;
-                self->unk2ec8 = battle_get_effect_serial((Battle243E00Object2*)item, 2, slot);
+                self->ability_effect.pool = 2;
+                self->ability_effect.slot = slot;
+                self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)item, 2, slot);
             }
             else
             {
@@ -193,23 +67,23 @@ void update_frozen_dagger_skill(Battle2B9A60Object2* self)
             }
         }
 
-        self->unk2ec0 = (BattleFrozenDaggers*)new_effect;
-        self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
-        self->unk570++;
+        self->ability_effect.object = (BattleEffect*)((BattleFrozenDaggers*)new_effect);
+        self->ability_active = 1;
+        self->set_motion(((BattlePlayerActor*)self)->find_ability_slot(self->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        self->action_step++;
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (battle_part_is_finished((BattlePartSet*)&self->part_set))
         {
-            self->unkcd1 = 0;
-            self->unk2ec0 = 0;
+            self->ability_active = 0;
+            self->ability_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* sequencer = (void*)self->unkbb8;
+            void* sequencer = (void*)(s32)self->sequencer;
 
             if (sequencer != 0)
             {
                 schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                self->unkbb8 = 0;
+                self->sequencer = 0;
             }
         }
 

@@ -316,7 +316,7 @@ void set_up_next_enemy(BattleSetup* self)
                 {
                     self->party_level += lib_character_level(actor->record);
 
-                    if (!battle_actor_is_down(actor))
+                    if (!actor->is_down())
                     {
                         speakers[speaker_count++] = index;
                     }
@@ -703,7 +703,7 @@ void load_common_file(BattleSetup* self)
                         set_magic_file_table((Battle264D20Object*)magic, kind, (Battle264D20Object2*)archive.find(kind + 15));
                     }
 
-                    set_item_effect_data(self->app->item_effects, archive.find(63));
+                    self->app->item_effects->set_item_effect_data(archive.find(63));
                     break;
                 }
                 case 1:
@@ -1931,7 +1931,7 @@ void update_battle_setup(BattleSetup* self)
         {
             g_battle->status->phase = 3;
             BattleOpeningCamera* camera = (BattleOpeningCamera*)self->app->camera;
-            follow_actor_with_camera((BattleCamera*)camera, self->app->characters->actors[g_battle->status->controlled_member]);
+            ((BattleCamera*)camera)->follow_actor_with_camera(self->app->characters->actors[g_battle->status->controlled_member]);
             camera->distance = clamp_distance(500.0f + 1.8f * self->tallest_enemy_height, 1000.0f, 2200.0f);
             probe_block(0x6000);
             self->app->radar = (BattleRadar*)new (522, D_3DFA28) BattleRadar;

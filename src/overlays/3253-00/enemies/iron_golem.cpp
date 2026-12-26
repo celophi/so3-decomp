@@ -103,16 +103,15 @@ struct Battle3525E0Object4
 
 /**
  * @brief Let a limb hit the ground: remember the place and make dust, a sound, two rings and a camera shake.
- * @param self Enemy that acts.
  * @param node_name Name of the node that hits the ground.
  * @param dust_size Size of the dust.
  * @param unused Unused.
  */
-void start_iron_golem_impact(BattleIronGolemActor* self, void* node_name, float dust_size, float unused)
+void BattleIronGolemActor::start_iron_golem_impact(void* node_name, float dust_size, float unused)
 {
     FieldVec4A impact;
 
-    Battle3525E0Object* node = (Battle3525E0Object*)func_004A0B70(self->model, node_name);
+    Battle3525E0Object* node = (Battle3525E0Object*)func_004A0B70(model, node_name);
 
     if (node == 0)
     {
@@ -128,7 +127,7 @@ void start_iron_golem_impact(BattleIronGolemActor* self, void* node_name, float 
     impact.y = node->unkac;
     impact.z = node->unkbc;
     impact.w = 1.0f;
-    battle_sample_ground_height((g_battle->app->stage_holder->stage), &impact, (Battle265660Object3*)&impact.y);
+    (g_battle->app->stage_holder->stage)->sample_ground_height(&impact, (Battle265660Object3*)&impact.y);
     func_003B7F70((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)&impact, 0, dust_size);
     resident_sound_play_at(g_sound, 0x163, (LibTransform*)node, 0, 0, 0x7F, 0);
     FieldVec4A size;
@@ -171,9 +170,8 @@ void start_iron_golem_impact(BattleIronGolemActor* self, void* node_name, float 
 /**
  * @brief Run a smash of the golem: when the fist or foot comes down, hit the ground and everyone near it. Skill 2 hits with both sides and an attack of its
  * own.
- * @param self Enemy that acts.
  */
-void update_iron_golem_smash(BattleIronGolemActor* self)
+void BattleIronGolemActor::update_iron_golem_smash()
 {
     s32 unset_name;
     float unset_size;
@@ -184,23 +182,23 @@ void update_iron_golem_smash(BattleIronGolemActor* self)
 
     if (g_battle->status->phase >= 5)
     {
-        self->action_step = 100;
+        action_step = 100;
     }
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        if (self->action == 0x13)
+        if (action == 0x13)
         {
-            self->attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(self, (Battle27BF90Object6*)D_3E5360, 4,
-                                                                                   (Battle27BF90Object7*)&self->position, (Battle27BF90Object8*)&self->rotation,
-                                                                                   (s32)self->model, (Battle27BF90Object9*)&self->attack.slot, 0.0f);
+            attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5360, 4,
+                                                                                   (Battle27BF90Object7*)&position, (Battle27BF90Object8*)&rotation,
+                                                                                   (s32)model, (Battle27BF90Object9*)&attack.slot, 0.0f);
         }
 
-        self->action_step++;
+        action_step++;
         break;
     case 1:
-        switch (self->action)
+        switch (action)
         {
         case 0:
             dust_size = 85.0f;
@@ -224,23 +222,23 @@ void update_iron_golem_smash(BattleIronGolemActor* self)
             break;
         }
 
-        if (!(battle_get_part_frame(&self->part_set) < impact_frame))
+        if (!(battle_get_part_frame(&part_set) < impact_frame))
         {
-            start_iron_golem_impact(self, node_name, dust_size, 0.0f);
+            start_iron_golem_impact(node_name, dust_size, 0.0f);
 
-            if (self->action == 0x13)
+            if (action == 0x13)
             {
-                start_iron_golem_impact(self, D_3E7B70, dust_size, 0.0f);
-                resident_sound_play_at(g_sound, 0x184, self->sound_emitter, 0, 0, 100, 0x800);
+                start_iron_golem_impact(D_3E7B70, dust_size, 0.0f);
+                resident_sound_play_at(g_sound, 0x184, sound_emitter, 0, 0, 100, 0x800);
             }
 
-            self->action_step++;
+            action_step++;
         }
 
         break;
     }
 
-    battle_enemy_update_action(self);
+    enemy_update_action();
 }
 
 /**
@@ -257,15 +255,15 @@ void BattleIronGolemActor::update_skill_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)(s32)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E5350, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)(s32)enemy_create_attack((Battle27BF90Object6*)D_3E5350, 4, (Battle27BF90Object7*)&position,
                                                                   (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
-            loop_motion_section((BattleActor*)attack, 2, 1, 1, 0);
-            loop_motion_section(this, 2, 1, 1, 0);
+            ((BattleActor*)attack)->loop_motion_section(2, 1, 1, 0);
+            loop_motion_section(2, 1, 1, 0);
         }
 
         action_step++;
@@ -289,7 +287,7 @@ void BattleIronGolemActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -308,7 +306,7 @@ void BattleIronGolemActor::on_state_change(u8 new_state, u8 previous_state)
         this->attack.object = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

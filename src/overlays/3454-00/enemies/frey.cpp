@@ -326,7 +326,7 @@ void BattleFreyActor::update_skill_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E3580, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E3580, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         void* attack = this->attack.get();
@@ -349,7 +349,7 @@ void BattleFreyActor::update_skill_1()
             add_attack_window((Battle3C8390Object2*)this->attack.object, 0x10, start_time2, end_time2);
             set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, 2, action_data->unk56);
             void* attack2 = this->attack.object;
-            start_effect_sequencer((BattleGeneralAttack*)attack2, (void*)battle_get_indexed_entry(&effect_records, 0x25), 0);
+            ((BattleGeneralAttack*)attack2)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x25), 0);
         }
 
         next_step = action_step + 1;
@@ -372,7 +372,7 @@ void BattleFreyActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the special attack: create the attack and start its sequence. */
@@ -388,21 +388,21 @@ void BattleFreyActor::update_special_attack_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E3570, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E3570, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         void* attack = this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
-            start_effect_sequencer((BattleGeneralAttack*)attack, (void*)battle_get_indexed_entry(&effect_records, 0x24), 0);
+            ((BattleGeneralAttack*)attack)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x24), 0);
         }
 
         action_step++;
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -428,7 +428,7 @@ void BattleFreyActor::update_attack()
         {
         case 0:
             effect.object =
-                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E3530, &position,
+                (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E3530, &position,
                                                          &this->rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
             action_step++;
             break;
@@ -473,7 +473,7 @@ void BattleFreyActor::update_attack()
         switch (action_step)
         {
         case 0:
-            this->attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E3560, 4, (Battle27BF90Object7*)&position,
+            this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E3560, 4, (Battle27BF90Object7*)&position,
                                                                                    (Battle27BF90Object8*)&this->rotation, (s32)model,
                                                                                    (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
@@ -481,7 +481,7 @@ void BattleFreyActor::update_attack()
 
             if (is_other_object(attack, 0) != 0)
             {
-                start_effect_sequencer(attack, (void*)battle_get_indexed_entry(&effect_records, 0x23), 0);
+                attack->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x23), 0);
             }
 
             action_step++;
@@ -491,7 +491,7 @@ void BattleFreyActor::update_attack()
 
             if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->start_frame - 20.0f))
             {
-                battle_actor_turn_to_actor(this, this->target, 0.2f);
+                turn_to_actor(this->target, 0.2f);
                 action_step++;
             }
 
@@ -518,7 +518,7 @@ void BattleFreyActor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -546,5 +546,5 @@ void BattleFreyActor::on_state_change(u8 new_state, u8 previous_state)
         this->effect.object = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }

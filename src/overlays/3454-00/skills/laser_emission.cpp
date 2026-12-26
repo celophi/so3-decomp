@@ -68,7 +68,7 @@ void BattleLaserEmissionEffect::fade_out_laser_emission()
  */
 void BattleLaserEmissionEffect::hit_actor_with_laser_emission(void* origin, void* contact_point, void* actor)
 {
-    ((BattleActor*)attacker)->battle_apply_attack_hit((BattleActor*)actor, (const FieldVec4A*)contact_point, attack_kind, attack_index, (const FieldVec4A*)origin, 256.0f * power_rate, 0, 0);
+    battle_apply_attack_hit(attacker, actor, contact_point, attack_kind, attack_index, origin, 256.0f * power_rate, 0, 0);
 }
 
 struct Battle2D8520Object2
@@ -152,10 +152,10 @@ void BattleLaserEmissionEffect::update()
             start_transform->update_transform_matrix();
         }
 
-        Battle2B2050Object* start_node = (Battle2B2050Object*)beam_start_node;
-        beam_start.x = start_node->unk9c;
-        beam_start.y = start_node->unkac;
-        beam_start.z = start_node->unkbc;
+        LibTransform* start_node = (LibTransform*)beam_start_node;
+        beam_start.x = start_node->transform.m[0][3];
+        beam_start.y = start_node->transform.m[1][3];
+        beam_start.z = start_node->transform.m[2][3];
         beam_start.w = 1.0f;
         LibTransform* end_transform = (LibTransform*)beam_end_node;
 
@@ -164,12 +164,12 @@ void BattleLaserEmissionEffect::update()
             end_transform->update_transform_matrix();
         }
 
-        Battle2B2050Object* end_node = (Battle2B2050Object*)beam_end_node;
-        beam_end.x = end_node->unk9c;
-        beam_end.y = end_node->unkac;
-        beam_end.z = end_node->unkbc;
+        LibTransform* end_node = (LibTransform*)beam_end_node;
+        beam_end.x = end_node->transform.m[0][3];
+        beam_end.y = end_node->transform.m[1][3];
+        beam_end.z = end_node->transform.m[2][3];
         beam_end.w = 1.0f;
-        ((BattleEffectOwner*)(&pool))->test_effect_line_hit(&beam_start, &beam_start, &beam_end, 3, 12.0f);
+        test_effect_line_hit((BattleEffectOwner*)&pool, &beam_start, &beam_start, &beam_end, 3, 12.0f);
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 35.0f))
         {
@@ -190,7 +190,7 @@ void BattleLaserEmissionEffect::update()
     case 3:
         blast_center = position;
         blast_center.y -= 80.0f;
-        ((BattleEffectOwner*)(&pool))->test_effect_hit(&blast_center, 0xF, 8);
+        test_effect_hit((BattleEffectOwner*)&pool, &blast_center, 0xF, 8);
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 84.0f))
         {

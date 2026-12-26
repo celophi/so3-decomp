@@ -21,15 +21,11 @@ struct Battle334570Object4
     u8 unk00[0x561];
     u8 unk561;
     u8 unk562[0x696];
-    Battle334570Object6* unkbf8[2288];
+    BattleActionData* unkbf8[2288];
     float unk2fb8[1];
 };
 
-struct Battle334570Object6
-{
-    u8 unk00[0x50];
-    u16 unk50;
-};
+float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
 /**
  * @brief Hit every opponent near a point.
@@ -46,7 +42,7 @@ void hit_actors_near_mechafly_point(Battle334570Object4* self, FieldVec4A* cente
     FieldVec4A direction;
     FieldVec4A other_position;
     center_position = (*center);
-    float hit_delay = (float)(s32)self->unkbf8[self->unk561]->unk50;
+    float hit_delay = (float)(s32)self->unkbf8[self->unk561]->hit_interval;
 
     if (hit_delay == 0.0f)
     {
@@ -60,7 +56,7 @@ void hit_actors_near_mechafly_point(Battle334570Object4* self, FieldVec4A* cente
     {
         BattleActor* member = (BattleActor*)characters->actors[i];
 
-        if (member != 0 && member->battle_get_side(0) == 0 && !member->battle_actor_is_down() &&
+        if (member != 0 && battle_get_side((BattleActor*)member, 0) == 0 && !member->is_down() &&
             !is_out_of_battle((const BattleObjectB84*)member))
         {
             float hit_delay2 = self->unk2fb8[i];
@@ -78,7 +74,7 @@ void hit_actors_near_mechafly_point(Battle334570Object4* self, FieldVec4A* cente
                     direction.w = center_position.w;
                     func_004CF5E0(&direction);
                     vu0_scale_and_add_xyz(&direction, &direction, &other_position, member->radius);
-                    ((BattleActor*)self)->battle_apply_attack_hit(member, &direction, 1, self->unk561, 0, 0x100, 0, 0);
+                    battle_apply_attack_hit(self, member, &direction, 1, self->unk561, 0, 0x100, 0, 0);
                     self->unk2fb8[i] = hit_delay;
                 }
             }
@@ -125,7 +121,7 @@ void BattleMechaflyActor::update_skill_1()
         is_flying = 0;
         is_falling = 1;
         is_on_ground = 0;
-        attack.object = (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E2520, 4, 0, 0, (s32)model,
+        attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2520, 4, 0, 0, (s32)model,
                                                                          (Battle27BF90Object9*)&attack.slot, 15.0f);
 
         if (is_other_object(attack.get(), 0) != 0)
@@ -271,7 +267,7 @@ void BattleMechaflyActor::update_attack()
         }
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /**

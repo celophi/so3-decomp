@@ -172,6 +172,8 @@ struct Battle34A1A0Object6
     u16 unk50;
 };
 
+float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
+
 /**
  * @brief Hit every character within a radius of a point, each one again only after the hit interval.
  * @param machine Enemy that acts.
@@ -202,7 +204,7 @@ void func_0034A1A0(void* machine, void* position, float radius)
     {
         BattleActor* actor = (BattleActor*)characters->actors[i];
 
-        if (actor != 0 && actor->battle_get_side(0) == 0 && !actor->battle_actor_is_down() &&
+        if (actor != 0 && battle_get_side((BattleActor*)actor, 0) == 0 && !actor->is_down() &&
             !is_out_of_battle((const BattleObjectB84*)actor))
         {
             float time_left = self->unk3034[i];
@@ -221,7 +223,7 @@ void func_0034A1A0(void* machine, void* position, float radius)
                     contact.w = center.w;
                     func_004CF5E0(&contact);
                     vu0_scale_and_add_xyz(&contact, &contact, &actor_center, actor->radius);
-                    ((BattleActor*)self)->battle_apply_attack_hit(actor, &contact, 1, self->unk561, 0, 0x100, 0, 0);
+                    battle_apply_attack_hit(self, actor, &contact, 1, self->unk561, 0, 0x100, 0, 0);
                     self->unk3034[i] = hit_interval;
                 }
             }
@@ -488,14 +490,14 @@ void launch_machine07_missile(Battle34A3D0Object10* self, void* offset, s32 join
             BattleState* world = g_battle;
             BattleCharacterManager* characters = world->app->characters;
             s32 lowest_roll = 0x3E8;
-            s32 own_side = ((BattleActor*)self)->battle_get_side(self) & 0xFF;
+            s32 own_side = battle_get_side((BattleActor*)self, self) & 0xFF;
             s32 i = 0;
 
             while (i < 0xB)
             {
                 BattleActor* actor = characters->actors[i];
 
-                if (actor != 0 && (own_side & 0xFF) != (actor->battle_get_side(self) & 0xFF) && !actor->battle_actor_is_down() &&
+                if (actor != 0 && (own_side & 0xFF) != (battle_get_side(actor, self) & 0xFF) && !actor->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)actor))
                 {
                     const FieldVec4A* actor_place = &actor->position;
@@ -900,7 +902,7 @@ void BattleMachine07Actor::update_skill_1()
     {
     case 0:
         self->unk2fd0 =
-            (BattleGeneralAttack*)(s32)((BattleEnemyActor*)self)->battle_enemy_create_attack((Battle27BF90Object6*)D_3E1D10, 4, (Battle27BF90Object7*)self->unk60,
+            (BattleGeneralAttack*)(s32)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E1D10, 4, (Battle27BF90Object7*)self->unk60,
                                                                   (Battle27BF90Object8*)self->unk90, 0, (Battle27BF90Object9*)&self->unk2fc4, 20.0f);
         u8 last_section = self->unkbf8[self->unk561]->unk2a;
 
@@ -1000,7 +1002,7 @@ void BattleMachine07Actor::update_skill_1()
         break;
     }
 
-    ((BattleEnemyActor*)self)->battle_enemy_update_action();
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 struct Battle34AFC0Pool
@@ -1038,17 +1040,10 @@ struct Battle34AFC0Action
     Battle34AFC0Timing unk28;
 };
 
-struct Battle34AFC0Model
-{
-    u8 unk00[0x90];
-    u8 unk90[0x178];
-    LibTransform* unk208;
-};
-
 struct Battle34AFC0Effect
 {
     u8 unk00[0x58];
-    Battle34AFC0Model* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x304];
     s32 unk360;
     u8 unk364[0x45];
@@ -1084,7 +1079,7 @@ struct Battle34AFC0Object
     u8 unk00[0x50];
     void* unk50;
     u8 unk54[0x4];
-    Battle34AFC0Model* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     FieldVec4A unk60;
     u8 unk70[0x180];
@@ -1186,7 +1181,7 @@ void BattleMachine07Actor::update_attack()
 
                     if (effect != 0)
                     {
-                        effect->unk58->unk208 = bone;
+                        effect->unk58->parent_transform = bone;
                     }
 
                     get_slot(self, i)->unk0c = effect;
@@ -1239,7 +1234,7 @@ void BattleMachine07Actor::update_attack()
                 FieldVec4A direction;
                 FieldVec4A rotation;
                 position = self->unk60;
-                func_004CBAC0(&rotation, self->unk58->unk90);
+                func_004CBAC0(&rotation, &self->unk58->transform);
                 func_004CCBE0(&rotation, &direction);
                 vu0_move_along_xyz(&position, &position, &direction, 450.0f);
                 func_0034A1A0(self, &position, 500.0f);
@@ -1293,7 +1288,7 @@ void BattleMachine07Actor::update_attack()
         update_machine07_missile_salvos((Battle34AAB0Object4*)self);
     }
 
-    ((BattleEnemyActor*)self)->battle_enemy_update_action();
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 /**

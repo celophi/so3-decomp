@@ -88,7 +88,7 @@ void BattleMagicScript::update_rock_rain_spell()
         switch (step)
         {
         case 0:
-            create_magic_start_rings(0, 2.5f);
+            ::create_magic_start_rings(this, 0, 2.5f);
             create_rock_rain_attack();
             step = 1;
             break;

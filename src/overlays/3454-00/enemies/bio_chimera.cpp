@@ -37,14 +37,14 @@ void BattleMudmanActor::create_biochimera_shot_explosion(void* position, s32 act
     {
         u8 action2 = this->action;
         this->action = action;
-        BattleGeneralAttack* attack = (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E3120, 4, (Battle27BF90Object7*)position,
+        BattleGeneralAttack* attack = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E3120, 4, (Battle27BF90Object7*)position,
                                                                                        (Battle27BF90Object8*)&rotation, 0, 0, 0.0f);
 
         if (attack != 0)
         {
             BattleActionData* action_data = this->action_data[this->action];
             BattleActionTiming* timing = &action_data->timings[1];
-            attack->set_attack_windows_enabled(0);
+            set_attack_windows_enabled(attack, 0);
             attack->window_count = 0;
             add_attack_window((Battle3C8390Object2*)attack, 4, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame);
             set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, 0, action_data->unk54);
@@ -256,7 +256,7 @@ void shoot_biochimera_shot(void* receiver, void* homing_settings, float homing_t
             flight->unk2b5 = 1;
             flight->unkd8 = 1;
             flight->unkdc = 0x44BB8000;
-            ((BattleEffectOwner*)(&flight->unkd0))->set_hit_flash(0x21, 0);
+            set_hit_flash((BattleEffectOwner*)&flight->unkd0, 0x21, 0);
             void* records = self->unkcc0;
             flight->unk60 = node_position;
             flight->unk90 = facing;
@@ -656,7 +656,7 @@ void BattleBioChimeraActor::update_skill_3()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle317090Object2
@@ -774,7 +774,7 @@ void BattleBioChimeraActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 class Battle3173A0Object2
@@ -885,7 +885,7 @@ void BattleBioChimeraActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle3175D0Object4
@@ -937,7 +937,7 @@ void BattleBioChimeraActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run the current attack: a breath whose length depends on the attack. */
@@ -992,7 +992,7 @@ void BattleBioChimeraActor::update_attack()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Update it once per frame: start the fourth skill when it is due and bend the paths of the four whirls. */

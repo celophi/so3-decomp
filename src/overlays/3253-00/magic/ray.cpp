@@ -163,7 +163,7 @@ void update_ray_spell(BattleMagicScript* self)
                             self->effects[0].pool = 2;
                             has_failed = false;
                             was_added = true;
-                            start_effect_sequencer((BattleGeneralAttack*)sky_circle, (void*)battle_get_indexed_entry(&self->data, 8), 0);
+                            ((BattleGeneralAttack*)sky_circle)->start_effect_sequencer((void*)battle_get_indexed_entry(&self->data, 8), 0);
                         }
                     }
 
@@ -213,7 +213,7 @@ void update_ray_spell(BattleMagicScript* self)
                                 ground_circle->pool = 2;
                                 ground_circle->slot = slot_index;
                                 has_failed = false;
-                                start_effect_sequencer((BattleGeneralAttack*)ground_circle, (void*)battle_get_indexed_entry(&self->data, 9), 0);
+                                ((BattleGeneralAttack*)ground_circle)->start_effect_sequencer((void*)battle_get_indexed_entry(&self->data, 9), 0);
                             }
                         }
 

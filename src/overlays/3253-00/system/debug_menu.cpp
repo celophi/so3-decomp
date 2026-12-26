@@ -72,8 +72,6 @@ s32 func_0024A6D0(void* pools, s32 kind);
 
 s32 func_0042F230(void* object0, u16 value1, s32 value2, s32 value3, s16* value4, s32 value5);
 
-s32 try_instant_defeat(BattleActor* self, s32 force, float rate);
-
 void award_all_trophies(BattleTrophies* trophies);
 
 /** Lines of the main page that do more than hold a value. */
@@ -561,7 +559,7 @@ void BattleDebugMenu::update_character_page()
             {
                 BattleActor* actor = g_battle->app->characters->actors[i];
 
-                if (actor != 0 && side == actor->record->stat_limit_type && !battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor))
+                if (actor != 0 && side == actor->record->stat_limit_type && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
                 {
                     BattleDebugActor* changed = (BattleDebugActor*)actor;
 
@@ -590,7 +588,7 @@ void BattleDebugMenu::update_character_page()
             {
                 BattleActor* actor = g_battle->app->characters->actors[i];
 
-                if (actor != 0 && side == actor->record->stat_limit_type && !battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor))
+                if (actor != 0 && side == actor->record->stat_limit_type && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
                 {
                     s32 new_hp;
                     LibCharacterRecord* record = actor->record;
@@ -615,7 +613,7 @@ void BattleDebugMenu::update_character_page()
             {
                 BattleActor* actor = g_battle->app->characters->actors[i];
 
-                if (actor != 0 && side == actor->record->stat_limit_type && !battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor))
+                if (actor != 0 && side == actor->record->stat_limit_type && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
                 {
                     s32 new_mp;
                     LibCharacterRecord* record = actor->record;
@@ -1234,9 +1232,9 @@ void BattleDebugMenu::update()
                     {
                         BattleActor* actor = g_battle->app->characters->actors[i];
 
-                        if (actor != 0 && ((BattleDebugActor*)actor)->side != 0 && !battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor))
+                        if (actor != 0 && ((BattleDebugActor*)actor)->side != 0 && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
                         {
-                            try_instant_defeat(actor, 1, 1.0f);
+                            actor->try_instant_defeat(1, 1.0f);
                         }
                     }
 

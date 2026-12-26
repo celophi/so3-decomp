@@ -5,16 +5,4 @@
 
 class BattleRogerActor;
 
-/**
- * @brief Stop what is left of Star Fall: release its two moving sounds and fade the effect out.
- * @param self Roger.
- */
-void stop_roger_skill_effects(BattleRogerActor* self);
-
-/**
- * @brief Update Star Fall: at frame 60 create the attack at the target with its ten hit windows, and let two sounds follow nodes of it.
- * @param self Roger.
- */
-void update_star_fall_skill(BattleRogerActor* self);
-
 #endif

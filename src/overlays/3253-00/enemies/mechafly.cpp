@@ -25,14 +25,13 @@ float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 v
  *
  * Each one can be hit again only after a delay.
  *
- * @param self Enemy.
  * @param center Center of the area.
  * @param radius Radius of the area.
  */
-void hit_actors_near_mechafly_point(BattleMechaflyActor* self, const FieldVec4A* center, float radius)
+void BattleMechaflyActor::hit_actors_near_mechafly_point(const FieldVec4A* center, float radius)
 {
     FieldVec4A center_position = *center;
-    float hit_delay = (float)(s32)self->action_data[self->action]->hit_interval;
+    float hit_delay = (float)(s32)action_data[action]->hit_interval;
 
     if (hit_delay == 0.0f)
     {
@@ -45,9 +44,9 @@ void hit_actors_near_mechafly_point(BattleMechaflyActor* self, const FieldVec4A*
     {
         BattleActor* member = characters->actors[i];
 
-        if (member != 0 && member->is_enemy == 0 && !battle_actor_is_down(member) && !is_out_of_battle((const BattleObjectB84*)member))
+        if (member != 0 && member->is_enemy == 0 && !member->is_down() && !is_out_of_battle((const BattleObjectB84*)member))
         {
-            if (self->hit_delays[i] <= 0.0f)
+            if (hit_delays[i] <= 0.0f)
             {
                 if (battle_point_near_actor((Battle3ACC50Object*)&center_position, (BattleActor*)member, radius))
                 {
@@ -62,13 +61,13 @@ void hit_actors_near_mechafly_point(BattleMechaflyActor* self, const FieldVec4A*
                     direction.y += other_position.y;
                     direction.z += other_position.z;
                     direction.w = other_position.w;
-                    battle_apply_attack_hit(self, member, &direction, 1, self->action, 0, 0x100, 0, 0);
-                    self->hit_delays[i] = hit_delay;
+                    battle_apply_attack_hit(this, member, &direction, 1, action, 0, 0x100, 0, 0);
+                    hit_delays[i] = hit_delay;
                 }
             }
             else
             {
-                self->hit_delays[i] -= D_1B66B4;
+                hit_delays[i] -= D_1B66B4;
             }
         }
     }
@@ -99,7 +98,7 @@ void BattleMechaflyActor::update_skill_1()
         is_flying = 0;
         is_falling = 1;
         is_on_ground = 0;
-        attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E6000, 4, 0, 0, (s32)model,
+        attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6000, 4, 0, 0, (s32)model,
                                                                          (Battle27BF90Object9*)&attack.slot, 15.0f);
 
         if (is_other_object(attack.get(), 0) != 0)
@@ -139,7 +138,7 @@ void BattleMechaflyActor::update_skill_1()
         if (is_equal((s32)attack.get(), 0))
         {
             withholds_reward = 1;
-            try_instant_defeat(this, 1, 0.0f);
+            try_instant_defeat(1, 0.0f);
             action_step++;
         }
 
@@ -190,7 +189,7 @@ void BattleMechaflyActor::update_attack()
 
             action_step++;
             flame_effect.object =
-                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E6010, 0, 0, 0, (Battle27BD10Object6*)&flame_effect.slot, -1.0f);
+                (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E6010, 0, 0, 0, (Battle27BD10Object6*)&flame_effect.slot, -1.0f);
             this->sound_handle = resident_sound_play_at(g_sound, 0x170, sound_emitter, 0, 0, 100, 0x7D0);
             memset(hit_delays, 0, 0x2C);
         case 1:
@@ -237,7 +236,7 @@ void BattleMechaflyActor::update_attack()
                 forward.y += origin->y;
                 forward.z += origin->z;
                 forward.w = origin->w;
-                hit_actors_near_mechafly_point(this, &forward, 500.0f);
+                hit_actors_near_mechafly_point(&forward, 500.0f);
 
                 BattleEffect* effect = flame_effect.get();
 
@@ -252,7 +251,7 @@ void BattleMechaflyActor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -287,7 +286,7 @@ void BattleMechaflyActor::on_state_change(u8 new_state, u8 previous_state)
         this->sound_handle = -1;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

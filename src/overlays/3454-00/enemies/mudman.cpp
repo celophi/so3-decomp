@@ -137,7 +137,7 @@ void BattleMudmanActor::update_skill_3()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run Mudman Blast: create the attack and start its sequence. */
@@ -157,7 +157,7 @@ void BattleMudmanActor::update_skill_2()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E3230, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E3230, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 60.0f);
 
         void* attack = (void*)(s32)this->attack.get();
@@ -187,7 +187,7 @@ void BattleMudmanActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 class BattleActor;
@@ -412,7 +412,7 @@ void BattleMudmanActor::update_skill_1()
         break;
     }
 
-    ((BattleEnemyActor*)self)->battle_enemy_update_action();
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 /** @brief Run the special attack: create the attack and play its sound when it starts to hit. */
@@ -428,7 +428,7 @@ void BattleMudmanActor::update_special_attack_1()
     switch (step)
     {
     case 0:
-        attack.object = (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E3220, 4, (Battle27BF90Object7*)&position,
+        attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E3220, 4, (Battle27BF90Object7*)&position,
                                                                          (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 0.0f);
         action_step++;
         break;
@@ -447,8 +447,10 @@ void BattleMudmanActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
+
+float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
 /**
  * @brief Hit every opponent within 500 of a point that this attack has not hit yet, and knock it back.
@@ -456,7 +458,7 @@ void BattleMudmanActor::update_special_attack_1()
  */
 void BattleMudmanActor::hit_actors_near_mudman(FieldVec4A* center)
 {
-    s32 side = target->battle_get_side(0) & 0xFF;
+    s32 side = battle_get_side(target, 0) & 0xFF;
     BattleCharacterManager* characters = (BattleCharacterManager*)g_battle->app->characters;
     s32 index = 0;
 
@@ -464,7 +466,7 @@ void BattleMudmanActor::hit_actors_near_mudman(FieldVec4A* center)
     {
         BattleActor* actor = (BattleActor*)characters->actors[index];
 
-        if (actor != 0 && (side & 0xFF) == (actor->battle_get_side(0) & 0xFF) && !actor->battle_actor_is_down() &&
+        if (actor != 0 && (side & 0xFF) == (battle_get_side((BattleActor*)actor, 0) & 0xFF) && !actor->is_down() &&
             !is_out_of_battle((const BattleObjectB84*)actor))
         {
             bool is_new_target = 1;
@@ -498,7 +500,7 @@ void BattleMudmanActor::hit_actors_near_mudman(FieldVec4A* center)
                 overrides_knockback = 1;
                 knockback_forward = 40.0f;
                 knockback_up = 35.0f;
-                battle_apply_attack_hit(actor, &hit_position, 1, action, center, 0xC0, 0, 0);
+                battle_apply_attack_hit(this, actor, &hit_position, 1, action, center, 0xC0, 0, 0);
                 overrides_knockback = 0;
             }
         }
@@ -666,7 +668,7 @@ void BattleMudmanActor::update_attack()
         {
         case 0:
             attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E3210, 4, (Battle27BF90Object7*)&position,
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E3210, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 0.0f);
             action_step++;
             break;
@@ -693,7 +695,7 @@ void BattleMudmanActor::update_attack()
         start_battle_camera_shake_at(g_battle->app->camera, &shake, 0, 15.0f, 0.0f);
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle3150A0Object2

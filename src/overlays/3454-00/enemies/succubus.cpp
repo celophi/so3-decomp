@@ -112,7 +112,6 @@ struct BattlePartSet;
 struct Battle36B5B0Object3;
 struct Battle36B5B0Object5;
 struct Battle36B5B0Object6;
-struct Battle36BA60Object5;
 extern u8 D_3E10E0[];
 extern u8 D_3E10E8[];
 extern u8 D_3E1100[];
@@ -339,7 +338,7 @@ void charm_actors_near_succubus(Battle36B840Object2* self, void* position, float
     {
         actor = characters->actors[i];
 
-        if (actor != 0 && actor->battle_get_side(0) == 0)
+        if (actor != 0 && battle_get_side(actor, 0) == 0)
         {
             charmed_count = self->unk2ff0;
             s32 j;
@@ -352,7 +351,7 @@ void charm_actors_near_succubus(Battle36B840Object2* self, void* position, float
                 }
             }
 
-            if (j == charmed_count && !actor->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
+            if (j == charmed_count && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
                 battle_point_near_actor((Battle3ACC50Object*)&center, (BattleActor*)((s32)actor), radius) &&
                 ((character_id = actor->record->character_id, character_id == 1) || character_id == 4 || (character_id == 6 || character_id == 7) ||
                  character_id == 9))
@@ -431,7 +430,7 @@ public:
     FieldVec4A unkf0;
     u8 unk100[0x74];
     s32 unk174;
-    Battle36BA60Object5* unk178;
+    BattleSuccubusActor* unk178;
     u8 unk17c[0x1C];
     s32 unk198;
     s32 unk19c;
@@ -451,18 +450,6 @@ public:
     s32 unk2d8;
 };
 
-struct Battle36BA60Object5
-{
-    u8 unk00[0x58];
-    s32 unk58;
-    u8 unk5c[0x505];
-    u8 unk561;
-    u8 unk562[0x626];
-    s32 unkb88;
-    u8 unkb8c[0x134];
-    u8 unkcc0[1];
-};
-
 struct Battle36BA60Object6
 {
     s32 unk00;
@@ -479,7 +466,7 @@ s32 func_00100AC0(u32 value0, s32 value1);
  * @param angle Angle to turn by.
  * @param range Distance it flies.
  */
-void shoot_succubus_shot(Battle36BA60Object5* self, Battle36BA60Object6* record, FieldVec4A* position, float angle, float range)
+void shoot_succubus_shot(BattleSuccubusActor* self, Battle36BA60Object6* record, FieldVec4A* position, float angle, float range)
 {
     FieldVec4A direction;
     FieldVec4A turn[4];
@@ -488,26 +475,26 @@ void shoot_succubus_shot(Battle36BA60Object5* self, Battle36BA60Object6* record,
 
     if (shot != 0)
     {
-        shot->unk174 = self->unkb88;
+        shot->unk174 = (s32)self->target;
         shot->unk178 = self;
         ((BattleEffectOwner*)&shot->unkd0)->link_owner();
-        s32 action = self->unk561;
+        s32 action = self->action;
         shot->unk198 = 1;
         shot->unk19c = action;
         set_flight_homing((Battle3C9A30Object*)&shot->unk220, 0, 0, 0.0f);
         shot->unkd8 = 1;
         shot->unkdc = range;
         shot->unk2b5 = 1;
-        ((BattleEffectOwner*)(&shot->unkd0))->set_hit_flash(0x16, 0);
+        set_hit_flash((BattleEffectOwner*)&shot->unkd0, 0x16, 0);
         shot->unk60 = (*position);
         shot->unk220 = D_3E1140[0];
         func_004CFF50(turn);
         func_004CFEE0(turn, angle);
-        vu0_multiply_matrix_output_first(world_matrix, turn, (void*)(self->unk58 + 0x90));
+        vu0_multiply_matrix_output_first(world_matrix, turn, (void*)((s32)self->sound_emitter + 0x90));
         clear_vector((LibVector4*)&direction);
         direction.z = 1.0f;
         vu0_dot_matrix_rows(world_matrix, &direction, &direction);
-        void* records = self->unkcc0;
+        void* records = (u8*)&self->effect_records;
         shot->unkf0 = direction;
         shot->unk1e2 = 0;
         s32 shape_data = battle_get_indexed_entry((BattleIndexedData*)records, record->unk04);
@@ -625,7 +612,7 @@ void BattleSuccubusActor::update_skill_3()
         direction.w = position.w;
         direction.y = 0.0f;
         func_004CF5E0(&direction);
-        battle_actor_turn_to(&direction, 0.16666667f);
+        turn_to(&direction, 0.16666667f);
     }
 }
 
@@ -654,7 +641,7 @@ void BattleSuccubusActor::update_skill_2()
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame - 30.0f))
         {
             action_step++;
-            battle_actor_turn_to_actor(this->target, 0.5f);
+            turn_to_actor(this->target, 0.5f);
         }
 
         break;
@@ -678,11 +665,11 @@ void BattleSuccubusActor::update_skill_2()
                 if ((s32)shot_index & 1)
                 {
                     angle += 0.017453292f * (float)(u32)timing->end_frame;
-                    shoot_succubus_shot((Battle36BA60Object5*)this, (Battle36BA60Object6*)D_3E10E0, &start, angle, 700.0f);
+                    shoot_succubus_shot((BattleSuccubusActor*)this, (Battle36BA60Object6*)D_3E10E0, &start, angle, 700.0f);
                 }
                 else
                 {
-                    shoot_succubus_shot((Battle36BA60Object5*)this, (Battle36BA60Object6*)D_3E10E0, &start, -angle, 700.0f);
+                    shoot_succubus_shot((BattleSuccubusActor*)this, (Battle36BA60Object6*)D_3E10E0, &start, -angle, 700.0f);
                 }
             }
 
@@ -692,7 +679,7 @@ void BattleSuccubusActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run skill 1: dance, then charm the male characters nearby while the hit window is open. */
@@ -749,7 +736,7 @@ void BattleSuccubusActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run the special attack: make an attack with a second hit window, with three sounds. */
@@ -765,7 +752,7 @@ void BattleSuccubusActor::update_special_attack_1()
     case 0:
         store_model_direction();
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E1100, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1100, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
         void* attack = this->attack.get();
@@ -806,7 +793,7 @@ void BattleSuccubusActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run a normal attack. Attack 0 shoots one shot, attack 6 turns to the target and shoots a fan. */
@@ -839,7 +826,7 @@ void BattleSuccubusActor::update_attack()
                 }
 
                 start = func_004DA6F0(node);
-                shoot_succubus_shot((Battle36BA60Object5*)this, (Battle36BA60Object6*)D_3E10E0, &start, 0.0f, 700.0f);
+                shoot_succubus_shot((BattleSuccubusActor*)this, (Battle36BA60Object6*)D_3E10E0, &start, 0.0f, 700.0f);
                 resident_sound_play_at(g_sound, 530, node, 0, 0, 0x7F, 0);
             }
 
@@ -859,7 +846,7 @@ void BattleSuccubusActor::update_attack()
             if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)action_data->timings[1].start_frame - 30.0f))
             {
                 action_step++;
-                battle_actor_turn_to_actor(this->target, 0.5f);
+                turn_to_actor(this->target, 0.5f);
             }
 
             break;
@@ -888,11 +875,11 @@ void BattleSuccubusActor::update_attack()
                     if (i & 1)
                     {
                         angle += 0.017453292f * (float)(u32)timing->end_frame;
-                        shoot_succubus_shot((Battle36BA60Object5*)this, (Battle36BA60Object6*)D_3E10E0, &fan_start, angle, 700.0f);
+                        shoot_succubus_shot((BattleSuccubusActor*)this, (Battle36BA60Object6*)D_3E10E0, &fan_start, angle, 700.0f);
                     }
                     else
                     {
-                        shoot_succubus_shot((Battle36BA60Object5*)this, (Battle36BA60Object6*)D_3E10E0, &fan_start, -angle, 700.0f);
+                        shoot_succubus_shot((BattleSuccubusActor*)this, (Battle36BA60Object6*)D_3E10E0, &fan_start, -angle, 700.0f);
                     }
                 }
 
@@ -910,7 +897,7 @@ void BattleSuccubusActor::update_attack()
         }
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.

@@ -111,9 +111,8 @@ struct MakousenDrainRequest
 
 /**
  * @brief Create the particle emitter of the effect. It also shows what is drained from the victims.
- * @param self Effect to work on.
  */
-void create_makousen_particles(BattleMakousenEffect* self)
+void BattleMakousenEffect::create_makousen_particles()
 {
     BattleSparkEmitter* emitter = create_spark_emitter(304, D_3E46E0);
 
@@ -121,9 +120,9 @@ void create_makousen_particles(BattleMakousenEffect* self)
     {
         MakousenParticleParams params;
         emitter->set_default_settings(&params);
-        params.position = self->position;
+        params.position = position;
         params.position.y -= 150.0f;
-        self->particle_position = params.position;
+        particle_position = params.position;
         params.unk14 = -0.5f;
         params.unk88 = 0x40;
         params.unk20 = 112.0f;
@@ -174,7 +173,7 @@ void create_makousen_particles(BattleMakousenEffect* self)
         }
     }
 
-    self->emitter = emitter;
+    this->emitter = emitter;
 
     if (emitter == 0)
     {
@@ -235,7 +234,7 @@ void BattleMakousenEffect::update()
             if (!(battle_get_part_frame(&part_set) < 60.0f))
             {
                 state = 1;
-                create_makousen_particles(this);
+                create_makousen_particles();
             }
 
             break;
@@ -259,7 +258,7 @@ void BattleMakousenEffect::update()
                         victim->delay = 40.0f;
                         BattleActor* actor = victim->actor;
 
-                        if (!battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor))
+                        if (!actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
                         {
                             FieldVec4A offset = actor->position;
                             offset.x -= center.x;
@@ -351,7 +350,7 @@ void BattleMakousenEffect::update()
                 has_ended = 1;
             }
 
-            if (battle_part_is_finished(&part_set) && !has_live_particles((BattleEffectOwner*)&pool) && has_ended)
+            if (battle_part_is_finished(&part_set) && !((BattleEffectOwner*)(&pool))->has_live_particles() && has_ended)
             {
                 static_cast<BattleEffectOwner&>(*this).release();
             }
@@ -366,22 +365,21 @@ void BattleMakousenEffect::update()
 
 /**
  * @brief Load the effect and list all actors it can drain.
- * @param self Effect to work on.
  * @param model_data Model file.
  * @param animation_data Animation file, or zero.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero to free the shape file with the effect.
  * @return Whether loading worked.
  */
-s32 load_makousen_effect(BattleMakousenEffect* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleMakousenEffect::load_makousen_effect(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
 
-    bool side = get_side((BattleActor*)self->attacker) == 0;
-    MakousenVictim* victim = self->victims;
+    bool side = get_side((BattleActor*)attacker) == 0;
+    MakousenVictim* victim = victims;
     s32 count = 0;
     s32 i;
     BattleCharacterManager* characters = g_battle->app->characters;
@@ -399,7 +397,7 @@ s32 load_makousen_effect(BattleMakousenEffect* self, void* model_data, s32 anima
         }
     }
 
-    self->victim_count = count;
+    victim_count = count;
     return 1;
 }
 
@@ -412,26 +410,25 @@ BattleMakousenEffect::~BattleMakousenEffect()
 
 /**
  * @brief Stop Makousen early and fade out its effect.
- * @param self Actor to work on.
  */
-void stop_albel_makousen(BattleAlbelActor* self)
+void BattleAlbelActor::stop_albel_makousen()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 6)
     {
-        BattleEffect* effect = self->skill_effect.object;
+        BattleEffect* effect = skill_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->skill_effect.is_registered();
+            bool is_loaded = skill_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -439,14 +436,14 @@ void stop_albel_makousen(BattleAlbelActor* self)
                 effect->fade_rate = 0.035714287f;
             }
 
-            self->skill_effect.object = 0;
-            self->skill_effect.pool = -1;
-            self->skill_effect.slot = -1;
-            self->skill_effect.serial = -1;
+            skill_effect.object = 0;
+            skill_effect.pool = -1;
+            skill_effect.slot = -1;
+            skill_effect.serial = -1;
         }
     }
     else
     {
-        self->skill_effect.object = 0;
+        skill_effect.object = 0;
     }
 }

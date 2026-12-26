@@ -154,7 +154,7 @@ s32 BattleEnemyActor::shoot_enemy_projectile(s32 record, Battle27B1F0Object3* se
         s32 value561 = action;
         target->unk198 = 1;
         target->unk19c = value561;
-        ((BattleEffectOwner*)(&target->unkd0))->set_hit_flash(hit_kind, 0);
+        set_hit_flash((BattleEffectOwner*)&target->unkd0, hit_kind, 0);
         target->unk258 = settings->unk00;
         s32 named26 = settings->unk04;
         target->unk270 = named26;
@@ -463,7 +463,7 @@ s32 battle_enemy_create_flight(Battle27B490Object5* self, Battle27B490Object6* f
         flight->unk460 = *velocity;
         flight->unk298 = 1;
         flight->unk29c = hit_value;
-        ((BattleEffectOwner*)(&flight->unk290))->set_hit_flash(2, 0);
+        set_hit_flash((BattleEffectOwner*)&flight->unk290, 2, 0);
         s32 data_index = files->unk08;
         void* records = self->unkcc0;
 
@@ -792,7 +792,7 @@ s32 battle_enemy_create_flight_model(Battle27B870Object5* self, Battle27B870Obje
         flight->unk220 = velocity->unk00;
         flight->unkd8 = 1;
         flight->unkdc = hit_value;
-        ((BattleEffectOwner*)(&flight->unkd0))->set_hit_flash((s8)2, (Battle3B4160Object2*)0);
+        set_hit_flash((BattleEffectOwner*)&flight->unkd0, (s8)2, (Battle3B4160Object2*)0);
         s32 data_index = files->unk04;
         void* records = self->unkcc0;
 
@@ -1059,7 +1059,7 @@ struct Battle27BF90Object9
  * @param unused Unused.
  * @return Effect, or null if it could not be created.
  */
-void* BattleEnemyActor::battle_enemy_create_attack(Battle27BF90Object6* files, s32 hit_kind, Battle27BF90Object7* position, Battle27BF90Object8* rotation,
+void* BattleEnemyActor::enemy_create_attack(Battle27BF90Object6* files, s32 hit_kind, Battle27BF90Object7* position, Battle27BF90Object8* rotation,
                                  s32 parent, Battle27BF90Object9* handle, float unused)
 {
     s32 motion;

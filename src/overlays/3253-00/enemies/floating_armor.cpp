@@ -122,7 +122,7 @@ void create_ground_slam(Battle33CFB0Object* self, Battle33CFB0Object2* position,
     }
     else
     {
-        (s32) battle_enemy_create_attack((BattleEnemyActor*)self, (Battle27BF90Object6*)D_3E5CD0, 4, (Battle27BF90Object7*)&ground_position,
+        (s32) ((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E5CD0, 4, (Battle27BF90Object7*)&ground_position,
                                          (Battle27BF90Object8*)self->unk90, self->unk50, 0, 60.0f);
     }
 
@@ -208,7 +208,7 @@ void BattleFloatingArmorActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the special attack and repeat its sound while it can hit. */
@@ -222,7 +222,7 @@ void BattleFloatingArmorActor::update_special_attack_1()
     switch (action_step)
     {
     case 0:
-        store_model_direction(this);
+        store_model_direction();
         action_step++;
     case 1:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 0x20);
@@ -255,7 +255,7 @@ void BattleFloatingArmorActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the attacks: hit the ground. */
@@ -316,7 +316,7 @@ void BattleFloatingArmorActor::update_attack()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -332,7 +332,7 @@ void BattleFloatingArmorActor::on_state_change(u8 new_state, u8 previous_state)
         aligns_to_model = 1;
     }
 
-    reset_enemy_plan_on_state_change(this, new_state, previous_state);
+    reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

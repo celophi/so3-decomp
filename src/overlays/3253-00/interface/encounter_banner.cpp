@@ -129,19 +129,6 @@ void draw_encounter_banner(Battle242B00Window* self)
     self->unkbc[self->unkbf] = 1;
 }
 
-struct Battle2435C0Object
-{
-    u8 unk00[0x58];
-    float unk58;
-    u8 unk5c[0xC];
-    BattleStatus* unk68;
-
-    BattleStatus* get_unk68() const
-    {
-        return unk68;
-    }
-};
-
 class Battle2435C0Object3
 {
 public:
@@ -172,8 +159,8 @@ public:
 void BattleEncounterBanner::update()
 {
     Battle2435C0Object3* self = (Battle2435C0Object3*)this;
-    float ticks = ((Battle2435C0Object*)g_battle)->unk58;
-    BattleStatus* status = ((Battle2435C0Object*)g_battle)->unk68;
+    float ticks = ((BattleState*)g_battle)->frame_ticks;
+    BattleStatus* status = ((BattleState*)g_battle)->status;
     s32 whole_ticks = ticks;
 
     if (status->phase >= 9)
@@ -242,7 +229,7 @@ void BattleEncounterBanner::update()
         case 4:
             if (self->unk119 == 0)
             {
-                count_encounter_kind((Battle23C590Object2*)((Battle2435C0Object*)g_battle)->get_unk68()->trophies, status->encounter_kind, self->unkfc);
+                count_encounter_kind((BattleTrophies*)((BattleState*)g_battle)->get_status()->trophies, status->encounter_kind, self->unkfc);
 
                 self->unk119 = 1;
             }
@@ -250,7 +237,7 @@ void BattleEncounterBanner::update()
             self->unk114 += ticks;
             bool is_over = 0;
 
-            if (((Battle2435C0Object*)g_battle)->unk68->phase >= 4)
+            if (((BattleState*)g_battle)->status->phase >= 4)
             {
                 if (!(self->unk114 < 60.0f))
                 {
@@ -357,13 +344,6 @@ struct Battle2439A0Object2
     u8 unk11a;
 };
 
-struct Battle2439A0Object
-{
-    u8 unk00[0x8];
-    u16 unk08;
-    u8 unk0a[0x6];
-};
-
 /**
  * @brief Set up the banner for a rear attack, an ambush or a surrounded party.
  * @param self Encounter banner.
@@ -371,7 +351,7 @@ struct Battle2439A0Object
  */
 s32 init_encounter_banner(Battle2439A0Object2* self)
 {
-    if (!create_screen_packets((BattleScreenCallbackPass*)self, 0x60))
+    if (!((BattleScreenCallbackPass*)self)->create_screen_packets(0x60))
     {
         return 0;
     }
@@ -392,15 +372,15 @@ s32 init_encounter_banner(Battle2439A0Object2* self)
     self->unk100 = -500.0f;
     self->unk104 = 38.0f;
     BattleImageTable* texture_set = g_battle->status->image_table;
-    Battle2439A0Object* images = (Battle2439A0Object*)texture_set->unk04;
-    Battle2439A0Object* title_image = &images[self->unk11a];
-    float title_width = (float)(u32)title_image->unk08;
-    title_width += (float)(u32)images[131].unk08;
+    BattleImageRegion* images = (BattleImageRegion*)texture_set->unk04;
+    BattleImageRegion* title_image = &images[self->unk11a];
+    float title_width = (float)(u32)title_image->width;
+    title_width += (float)(u32)images[131].width;
     self->unk108 = 2.0f + 1.3f * (title_width * self->get_unka8());
-    Battle2439A0Object* line_images = (Battle2439A0Object*)texture_set->unk04;
-    float line_width = (float)(u32)line_images[137].unk08;
-    line_width += (float)(u32)line_images[138].unk08;
-    line_width += (float)(u32)line_images[139].unk08;
+    BattleImageRegion* line_images = (BattleImageRegion*)texture_set->unk04;
+    float line_width = (float)(u32)line_images[137].width;
+    line_width += (float)(u32)line_images[138].width;
+    line_width += (float)(u32)line_images[139].width;
     self->unk10c = 1.1f * (line_width * self->get_unka8());
     self->unk114 = 0;
     return 1;

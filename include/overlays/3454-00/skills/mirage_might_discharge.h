@@ -8,10 +8,4 @@
 
 class BattleMirageActor;
 
-/**
- * @brief Run Mirage's Might Discharge: one attack at her position with one hit window.
- * @param self Actor to work on.
- */
-void update_mirage_might_discharge(BattleMirageActor* self);
-
 #endif

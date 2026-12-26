@@ -32,6 +32,9 @@ public:
 
     virtual void on_hit_actor();
 
+    /** @brief Let the whirlwind end. */
+    void fade_out_fujin();
+
     LibColorModel* wind_model;
     LibColorModel* second_wind_model;
     LibTransform* spin_nodes[3];
@@ -42,17 +45,5 @@ public:
     u8 releases_itself;
     u8 unk482[0xE];
 };
-
-/**
- * @brief Remove the whirlwind once it has finished and end the ability. When the battle is over it is faded out.
- * @param self Nel.
- */
-void update_active_fujin(BattleNelActor* self);
-
-/**
- * @brief Update Fujin: create the whirlwind around Nel. Its time grows with the level of the ability.
- * @param self Nel.
- */
-void update_fujin_skill(BattleNelActor* self);
 
 #endif

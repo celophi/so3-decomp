@@ -21,26 +21,25 @@
 
 /**
  * @brief Let the beam shrink away: a beam that still works skips to its end. Count the ticks since then.
- * @param self Effect to work on.
  */
-void fade_out_thunder_flare(BattleThunderFlareEffect* self)
+void BattleThunderFlareEffect::fade_out_thunder_flare()
 {
-    if (self->fade_timer == 0.0f)
+    if (fade_timer == 0.0f)
     {
-        u8 state = self->state;
+        u8 state = this->state;
 
         if (state < 2)
         {
-            self->state = 2;
-            self->second_step = 1;
+            this->state = 2;
+            second_step = 1;
         }
         else if (state < 4)
         {
-            self->second_step = 1;
+            second_step = 1;
         }
     }
 
-    self->fade_timer += g_frame_ticks;
+    fade_timer += g_frame_ticks;
 }
 
 class Battle37E5E0Object3;
@@ -57,7 +56,6 @@ class Battle37E5E0Object4;
 class Battle37E5E0Object5;
 class Battle37E5E0Object6;
 class Battle37E5E0Object8;
-class Battle37F930Object3;
 struct Battle39C3A0Object;
 struct Battle3AAC80Object2;
 struct FieldArgumentStore12;
@@ -204,10 +202,9 @@ static inline void place(FieldVec4A* vector, float x, float y, float z)
 
 /**
  * @brief Send out two crossing shock waves from the ball of lightning.
- * @param self Effect to work on.
  * @param is_last Zero for the waves while the ball works, nonzero for the last ones.
  */
-void create_thunder_flare_shock_waves(BattleThunderFlareEffect* self, u8 is_last)
+void BattleThunderFlareEffect::create_thunder_flare_shock_waves(u8 is_last)
 {
     float inner_edge;
     float outer_edge;
@@ -220,8 +217,8 @@ void create_thunder_flare_shock_waves(BattleThunderFlareEffect* self, u8 is_last
 
     if (g_battle->status->phase <= 5)
     {
-        position = self->position;
-        size = self->model_scale;
+        position = this->position;
+        size = model_scale;
         clear_vector((LibVector4*)&wave_size);
         clear_vector((LibVector4*)&wave_growth);
         position.y -= 300.0f * size.x;
@@ -491,10 +488,9 @@ public:
 
 /**
  * @brief Make the lightning that strikes out of the ball.
- * @param self Effect to work on.
  * @param height Not used.
  */
-void create_thunder_flare_bolts(BattleThunderFlareEffect* self, float height)
+void BattleThunderFlareEffect::create_thunder_flare_bolts(float height)
 {
     Battle37E480Parameters settings;
     Battle37E480Object* bolts = (Battle37E480Object*)operator new(0x10, 754, D_3E82B0);
@@ -507,12 +503,12 @@ void create_thunder_flare_bolts(BattleThunderFlareEffect* self, float height)
     if (bolts != 0)
     {
         bolts->func_slot10(&settings);
-        settings.position = self->position;
+        settings.position = position;
         settings.position.y -= 300.0f;
         settings.unk58 = 1;
         settings.unk5c = 50.0f;
         settings.unk64 = 300.0f;
-        settings.unk50 = self->thunder_texture;
+        settings.unk50 = thunder_texture;
         settings.unk54 = 1;
         settings.unk68 = 300.0f;
         settings.unk6c = 2000.0f;
@@ -532,7 +528,7 @@ void create_thunder_flare_bolts(BattleThunderFlareEffect* self, float height)
 
         if (bolts->func_slot0C(&settings) != 0)
         {
-            self->bolts = (Battle37FD20Object3*)bolts;
+            this->bolts = (Battle37FD20Object3*)bolts;
         }
         else
         {
@@ -1184,7 +1180,7 @@ void BattleThunderFlareEffect::update()
     }
 
     func_003AD2A0((BattleEffect*)self);
-    update_effect_shape_lines((BattleEffectOwner*)&pool);
+    ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
     float time = self->unk368;
 
     switch (self->unk36c)
@@ -1211,7 +1207,7 @@ void BattleThunderFlareEffect::update()
         if (!(scale < 1.0f))
         {
             self->unk36c = 1;
-            create_thunder_flare_bolts((BattleThunderFlareEffect*)self, ground < height ? height - ground : 0.0f);
+            ((BattleThunderFlareEffect*)self)->create_thunder_flare_bolts(ground < height ? height - ground : 0.0f);
             time = 45.0f;
             create_thunder_flare_sparks((Battle37E2E0Object2*)self);
         }
@@ -1323,7 +1319,7 @@ void BattleThunderFlareEffect::update()
                             self->unk47c->unk00->func_slotFC();
                         }
 
-                        create_thunder_flare_shock_waves((BattleThunderFlareEffect*)self, 0);
+                        ((BattleThunderFlareEffect*)self)->create_thunder_flare_shock_waves(0);
                         self->unk495 = 1;
                         set_all(&burst, 1.2f);
                         self->unk70 = burst;
@@ -1514,7 +1510,7 @@ void BattleThunderFlareEffect::update()
                 {
                     if (self->unk36e == 0)
                     {
-                        create_thunder_flare_shock_waves((BattleThunderFlareEffect*)self, 1);
+                        ((BattleThunderFlareEffect*)self)->create_thunder_flare_shock_waves(1);
                         self->unk36e = 1;
                     }
                     else
@@ -1705,59 +1701,8 @@ struct Battle37F930Object5
     s8 unk39a;
     u8 unk39b[0xD1];
     BattleDiscModel* unk470;
-    Battle37F930Object3* unk474;
+    LibLight* unk474;
 };
-
-class Battle37F930Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-
-    u8 unk04[0x21C];
-    s32 unk220;
-    float unk224;
-    float unk228;
-    s32 unk22c;
-    u8 unk230[16];
-    u8 unk240[16];
-    u8 unk250[16];
-    float unk260;
-    s32 unk264;
-    float unk268;
-    u8 unk26c[0x8];
-    s32 unk274;
-    float unk278;
-    float unk27c;
-    float unk280;
-    u8 unk284[0x4];
-    s8 unk288;
-    s8 unk289;
-    s8 unk28a;
-    u8 unk28b;
-    s8 unk28c;
-    s8 unk28d;
-    s8 unk28e;
-    s8 unk28f;
-    s8 unk290;
-    s8 unk291;
-    u8 unk292[0x2];
-    s32 unk294;
-    s32 unk298;
-};
-
-void set_model_render_mode(BattleModelObject* self, u8 value);
 
 /**
  * @brief Load the ball of lightning and make its glow and its light.
@@ -1780,7 +1725,7 @@ s32 load_thunder_flare(Battle37F930Object5* self, void* model_data, s32 animatio
 
     clear_vector((LibVector4*)&color);
     self->unk70 = color;
-    set_model_render_mode((BattleModelObject*)self, 2);
+    ((BattleModelObject*)self)->set_model_render_mode(2);
     battle_effect_body_set_color((Battle270810Object6*)self, &color);
     BattleDiscModel* glow = (BattleDiscModel*)operator new(0x960, 135, D_3E82B0);
 
@@ -1826,64 +1771,64 @@ s32 load_thunder_flare(Battle37F930Object5* self, void* model_data, s32 animatio
         battle_show_debug_text(new (161, D_3E82B0) BattleDebugText, D_3E8370);
     }
 
-    Battle37F930Object3* light = (Battle37F930Object3*)new (166, D_3E82B0) LibLight;
+    LibLight* light = (LibLight*)new (166, D_3E82B0) LibLight;
 
     if (light != 0)
     {
         self->unk474 = light;
-        light->func_slot20(&self->unk60);
-        light->unk294 = 5;
-        light->unk28b = 2;
+        light->set_translation_vector((const LibVector4*)&self->unk60);
+        light->kind = 5;
+        light->falloff = 2;
 
-        switch (light->unk28b)
+        switch (light->falloff)
         {
         case 0:
         case 1:
-            light->unk280 = light->unk268 / light->unk27c;
+            light->cutoff_attenuation = light->range / light->cutoff_distance;
             break;
         case 2:
-            float value27c = light->unk27c;
-            float value268 = light->unk268;
-            light->unk280 = value268 * value268 / (value27c * value27c);
+            float value27c = light->cutoff_distance;
+            float value268 = light->range;
+            light->cutoff_attenuation = value268 * value268 / (value27c * value27c);
             break;
         }
 
-        light->unk220 = 0;
-        light->unk224 = 0.75f;
-        light->unk228 = 1.0f;
-        light->unk22c = 0;
-        light->unk268 = 400.0f;
+        light->color.x = 0.0f;
+        light->color.y = 0.75f;
+        light->color.z = 1.0f;
+        light->color.w = 0.0f;
+        light->range = 400.0f;
 
-        switch (light->unk28b)
+        switch (light->falloff)
         {
         case 0:
         case 1:
-            light->unk280 = light->unk268 / light->unk27c;
+            light->cutoff_attenuation = light->range / light->cutoff_distance;
             break;
         case 2:
-            float value27c2 = light->unk27c;
-            float value2682 = light->unk268;
-            light->unk280 = value2682 * value2682 / (value27c2 * value27c2);
+            float value27c2 = light->cutoff_distance;
+            float value2682 = light->range;
+            light->cutoff_attenuation = value2682 * value2682 / (value27c2 * value27c2);
             break;
         }
 
-        light->unk298 = 3;
+        light->mask = 3;
         light->unk289 = 1;
         light->unk288 = 1;
         light->unk28e = 1;
-        light->unk28d = 1;
-        light->unk27c = 1000.0f;
+        light->has_cutoff = 1;
+        light->cutoff_distance = 1000.0f;
 
-        switch (light->unk28b)
+        switch (light->falloff)
         {
         case 0:
         case 1:
-            light->unk280 = light->unk268 / light->unk27c;
+            light->cutoff_attenuation = light->range / light->cutoff_distance;
             break;
         case 2:
-            float value27c3 = light->unk27c;
-            float value2683 = light->unk268;
-            light->unk280 = value2683 * value2683 / (value27c3 * value27c3);
+            float value27c3 = light->cutoff_distance;
+            float value2683 = light->range;
+            light->cutoff_attenuation = value2683 * value2683 / (value27c3 * value27c3);
             break;
         }
 

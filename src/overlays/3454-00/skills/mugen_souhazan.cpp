@@ -27,11 +27,6 @@ extern u8 D_3E02C0[];
 
 float func_004CCBE0(void* object0, void* object1);
 
-struct Battle2E78D0Object9
-{
-    u8 unk00[0x8];
-};
-
 class Battle2E78D0Object5
 {
 public:
@@ -151,7 +146,7 @@ public:
     u8 unkcdb[0x4];
     u8 unkcdf;
     u8 unkce0[0xC4];
-    Battle2E78D0Object9 unkda4[1059];
+    BattleIndexedData unkda4[1059];
     u8 unk2ebc[0x4];
     Battle2E78D0Object2* unk2ec0;
     s16 unk2ec4;
@@ -259,7 +254,7 @@ void update_albel_mugen_souhazan(Battle2E78D0Object5* self)
         }
 
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         self->unk570 = 1;
         void* running_sequencer = (void*)self->unkbb8;
 
@@ -269,7 +264,7 @@ void update_albel_mugen_souhazan(Battle2E78D0Object5* self)
             self->unkbb8 = 0;
         }
 
-        void* skill_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+        void* skill_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
         self->unkbb8 = (int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)skill_data, (s32)5));
         settings.unk20 = 0;
         settings.unk1c = 0;
@@ -311,7 +306,7 @@ void update_albel_mugen_souhazan(Battle2E78D0Object5* self)
         self->unk2ec0 = attack;
         break;
     case 1:
-        if (self->unk571 == 0 && check_chain_input((BattlePlayerActor*)((void*)self), (s32)0x1A, (s32)0, -1) != 0)
+        if (self->unk571 == 0 && ((BattlePlayerActor*)((void*)self))->check_chain_input((s32)0x1A, (s32)0, -1) != 0)
         {
             self->unk571 = 1;
         }
@@ -330,13 +325,13 @@ void update_albel_mugen_souhazan(Battle2E78D0Object5* self)
 
             self->unkbb8 = (int)battle_start_sequencer(
                 self, (void*)battle_get_indexed_entry(
-                          (BattleIndexedData*)(void*)(&self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)]), (s32)6));
+                          (BattleIndexedData*)(void*)(&self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)]), (s32)6));
             return;
         }
     default:
         break;
     case 2:
-        if (self->unk571 == 0 && check_chain_input((BattlePlayerActor*)((void*)self), (s32)0x1A, (s32)0, -1) != 0)
+        if (self->unk571 == 0 && ((BattlePlayerActor*)((void*)self))->check_chain_input((s32)0x1A, (s32)0, -1) != 0)
         {
             self->unk571 = 1;
         }
@@ -359,7 +354,7 @@ void update_albel_mugen_souhazan(Battle2E78D0Object5* self)
 
             bool ends_first = 1;
 
-            if (g_battle->status->phase < 6 && self->unk571 != 0 && pay_skill_step_fury((BattlePlayerActor*)((void*)self), (s32)0x1A, (s32)0, (s32)1) != 0)
+            if (g_battle->status->phase < 6 && self->unk571 != 0 && ((BattlePlayerActor*)((void*)self))->pay_skill_step_fury((s32)0x1A, (s32)0, (s32)1) != 0)
             {
                 battle_set_part_frame((BattlePartSet*)self->unk1f0, (float)93.0f);
 
@@ -383,7 +378,7 @@ void update_albel_mugen_souhazan(Battle2E78D0Object5* self)
 
                 self->unkbb8 = (int)battle_start_sequencer(
                     self, (void*)battle_get_indexed_entry(
-                              (BattleIndexedData*)(void*)(&self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)]), (s32)7));
+                              (BattleIndexedData*)(void*)(&self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)]), (s32)7));
             }
 
             if (ends_first)
@@ -405,7 +400,7 @@ void update_albel_mugen_souhazan(Battle2E78D0Object5* self)
 
         break;
     case 3:
-        if (self->unk571 == 0 && check_chain_input((BattlePlayerActor*)((void*)self), (s32)0x1A, (s32)0, -1) != 0)
+        if (self->unk571 == 0 && ((BattlePlayerActor*)((void*)self))->check_chain_input((s32)0x1A, (s32)0, -1) != 0)
         {
             self->unk571 = 1;
         }
@@ -428,7 +423,7 @@ void update_albel_mugen_souhazan(Battle2E78D0Object5* self)
 
             bool ends_second = 1;
 
-            if (g_battle->status->phase < 6 && self->unk571 != 0 && pay_skill_step_fury((BattlePlayerActor*)((void*)self), (s32)0x1A, (s32)0, (s32)1) != 0)
+            if (g_battle->status->phase < 6 && self->unk571 != 0 && ((BattlePlayerActor*)((void*)self))->pay_skill_step_fury((s32)0x1A, (s32)0, (s32)1) != 0)
             {
                 skip_motion_movement((BattlePartSet*)((void*)self->unk1f0));
                 battle_set_part_frame((BattlePartSet*)self->unk1f0, (float)55.0f);
@@ -457,7 +452,7 @@ void update_albel_mugen_souhazan(Battle2E78D0Object5* self)
 
                 self->unkbb8 = (int)battle_start_sequencer(
                     self, (void*)battle_get_indexed_entry(
-                              (BattleIndexedData*)(void*)(&self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)]), (s32)6));
+                              (BattleIndexedData*)(void*)(&self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)]), (s32)6));
             }
 
             if (ends_second)
@@ -522,7 +517,7 @@ void update_albel_mugen_souhazan(Battle2E78D0Object5* self)
 
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < turn->unk00))
         {
-            battle_actor_turn_to_actor((BattleActor*)self, self->unkb88, turn->unk04);
+            ((BattleActor*)self)->turn_to_actor(self->unkb88, turn->unk04);
             self->unk570 += 4;
             return;
         }

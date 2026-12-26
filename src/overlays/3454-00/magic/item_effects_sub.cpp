@@ -16,7 +16,6 @@
 class BattleActor;
 
 struct Battle2AEB40Object;
-struct Battle374C70Object3;
 struct Battle3776F0Object2;
 struct Battle3B5F70Object;
 struct Battle3C9480Object4;
@@ -104,22 +103,6 @@ void* func_00374BB0(Battle374BB0Object* self, s16 flags)
     return self;
 }
 
-struct Battle374C70Object3
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-
-    float get_unk520() const
-    {
-    return unk520;
-    }
-
-    u8 unk524[0x174];
-    float unk698;
-};
-
 class Battle374C70Object4
 {
 public:
@@ -150,15 +133,15 @@ void hit_actors_in_item_range(Battle374C70Object4* area)
 
     while (index < count)
     {
-        Battle374C70Object3* actor = (Battle374C70Object3*)actors->actors[index];
+        BattleActor* actor = (BattleActor*)actors->actors[index];
 
         if (actor != 0)
         {
-            if (area->unk18 != 1 || (((BattleActor*)actor)->battle_get_side(0) & 0xFF) != 1)
+            if (area->unk18 != 1 || (battle_get_side((BattleActor*)actor, 0) & 0xFF) != 1)
             {
-                if (area->unk18 != 2 || ((BattleActor*)actor)->battle_get_side(0) != 0)
+                if (area->unk18 != 2 || battle_get_side((BattleActor*)actor, 0) != 0)
                 {
-                    position = actor->unk60;
+                    position = actor->position;
                     float top;
                     float lowest_y;
                     float actor_y;
@@ -169,7 +152,7 @@ void hit_actors_in_item_range(Battle374C70Object4* area)
 
                     if (lowest_y <= actor_y)
                     {
-                        lowest_y = actor->unk698;
+                        lowest_y = actor->height;
                         actor_y -= lowest_y;
 
                         if (!(top < actor_y))
@@ -179,7 +162,7 @@ void hit_actors_in_item_range(Battle374C70Object4* area)
                             direction.z = position.z - area->unk08;
                             float distance = vector_length(&direction);
 
-                            if (distance < area->unk10 + actor->get_unk520())
+                            if (distance < area->unk10 + actor->get_radius())
                             {
                                 float scale = 1.0f / distance;
                                 direction.x *= scale;
@@ -211,7 +194,7 @@ void hit_actors_in_item_range(Battle374C70Object4* area)
  */
 void apply_item_change(s32 origin, BattleActor* target, s32 hp_change, s32 mp_change, void* push, s32 reaction, void* source)
 {
-    if (target != 0 && !target->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)target) && target->is_actor_invincible() == 0)
+    if (target != 0 && !target->is_down() && !is_out_of_battle((const BattleObjectB84*)target) && target->is_actor_invincible() == 0)
     {
         s32 heals = hp_change > 0;
         heals |= mp_change > 0 ? 2 : 0;
@@ -240,7 +223,7 @@ void apply_item_change(s32 origin, BattleActor* target, s32 hp_change, s32 mp_ch
 
         BattleTrophies* trophies = g_battle->status->trophies;
 
-        if (source != 0 && target->battle_get_side(0) != 0 && ((BattleActor*)source)->battle_get_side(0) == 0 && trophies != 0)
+        if (source != 0 && battle_get_side(target, 0) != 0 && battle_get_side((BattleActor*)source, 0) == 0 && trophies != 0)
         {
             check_damage_trophies(trophies, hp_change - 0x1014, mp_change - 0x39F, 4, 0, (BattleActor*)source, target, &target->position,
                                   target->is_countered != 0);
@@ -248,12 +231,12 @@ void apply_item_change(s32 origin, BattleActor* target, s32 hp_change, s32 mp_ch
 
         target->apply_damage(hp_change - 0x1014, mp_change - 0x39F, heals, (FieldVec4A*)push, reaction, 0, 1, 1);
 
-        if (target->battle_get_side(0) != 0 && source != 0)
+        if (battle_get_side(target, 0) != 0 && source != 0)
         {
             target->is_countered = 0;
         }
 
-        if (target->battle_get_side(0) == 0 && trophies != 0)
+        if (battle_get_side(target, 0) == 0 && trophies != 0)
         {
             count_damage_taken(trophies, target, hp_change - 0x1014, mp_change - 0x39F, 0);
         }

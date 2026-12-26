@@ -98,7 +98,7 @@ void update_lightning_blast(Battle386D60Object* self)
                     {
                         BattleActor* actor = (actors->actors)[actor_index];
 
-                        if (actor != 0 && side == battle_get_side(actor, self->unk50) && !battle_actor_is_down(actor) &&
+                        if (actor != 0 && side == battle_get_side(actor, self->unk50) && !actor->is_down() &&
                             !is_out_of_battle((const BattleObjectB84*)actor))
                         {
                             FieldVec4A hits[2];

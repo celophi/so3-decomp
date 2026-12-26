@@ -10,8 +10,8 @@
 
 struct Battle2EF9F0Object;
 struct Battle2EFD20Object4;
-class Battle2F00B0Object6;
-class Battle2F0510Object3;
+class BattleAdrayActor;
+class BattleAdrayActor;
 class BattleAdrayActor;
 
 /** Battle object with vtable D_1618F0 in main data. */
@@ -56,8 +56,8 @@ void set_emotion_torrent_element(Battle2EFD20Object4* self, s32 element);
  * @param self Actor to work on.
  * TODO: My guess is that a higher response number is a weakness. The numbers 1 and 2 are never chosen.
  */
-void create_emotion_torrent_element(Battle2F00B0Object6* self);
+void create_emotion_torrent_element(BattleAdrayActor* self);
 
-void update_adray_emotion_torrent(Battle2F0510Object3* self);
+void update_adray_emotion_torrent(BattleAdrayActor* self);
 
 #endif

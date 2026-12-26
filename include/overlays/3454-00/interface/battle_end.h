@@ -26,13 +26,32 @@ public:
     /** @brief Advance the object. */
     virtual void update();
 
+    /** @brief Give the party its money, items and recovered HP and MP, then open the window that shows the result. */
+    void give_battle_rewards();
+
+    /** @brief Put the standing party members on free ground, let them celebrate and hide those who are out of the battle. */
+    void place_winning_party();
+
+    /** @brief Point the camera at a random fallen party member after a lost battle and stop any shake. */
+    void start_defeat_camera();
+
+    /** @brief Pick a random close view of the winner and point the camera at it, avoiding walls near the winner. */
+    void start_victory_camera();
+
+    /**
+     * @brief Let all standing actors stop what they are doing at the end of the battle.
+     * @param is_final 1 to stop every action and end stun, freeze and temporary conditions too, 0 for the first pass.
+     */
+    void stop_battle_actors(s32 is_final);
+
     s32 step;
     s32 report_step;
     s32 step_frames;
     s32 unk20;
     s32 music_step;
     s32 music_frames;
-    u8 victory_voice_requests[0x8];
+    u8 victory_voice_requests[0x4];
+    s32 unk30;
     s32 added_exit_frames;
     s32 victory_voice_step;
     s32 level_voice_step;
@@ -42,19 +61,19 @@ public:
     s32 ready_level_voices;
     s32 party_hp;
     s32 leveled_count;
-    u8 pressed_buttons[0x4];
+    s32 pressed_buttons;
     float delay;
     float wait_time;
     float report_time;
     float music_fade_frames;
-    u8 display_scale[0x14];
+    float display_scale[5];
     s32 experience;
     s32 experience_percent;
     s32 icon_step;
-    u8 icon_try_count[0x8];
+    s32 icon_try_count[2];
     s32 trophy_count;
     s32 icon_allocation;
-    u8 icon_data[0x4];
+    s32 icon_data;
     Battle253C80Object2* result_window;
     s32 save_task;
     s32 defeat_menu;
@@ -65,7 +84,8 @@ public:
     s32 victory_voice_data[3];
     BattleActor* leveled_actors[3];
     s32 level_voice_data[3];
-    u8 level_voice_requests[0x10];
+    s32 level_voice_requests[3];
+    void* unkf4;
     struct Battle252F50Object5* rewards;
     u16 confirm_buttons;
     u16 cancel_buttons;

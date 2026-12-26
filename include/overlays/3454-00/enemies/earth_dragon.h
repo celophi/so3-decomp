@@ -82,7 +82,8 @@ public:
 
     BattleObjectRef<BattleEffect> effect;
     BattleBreathObject* breath;
-    u8 unk2fa4[0x2C];
+    float unk2fa4[1];
+    u8 unk2fa8[0x28];
     u8 wants_flight_change;
     u8 unk2fd1[0x3];
     float flight_change_delay;

@@ -116,7 +116,7 @@ void BattleNecromancerActor::update_attack()
         switch (action_step)
         {
         case 0:
-            effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E5658, (FieldVec4A*)&position,
+            effect.object = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E5658, (FieldVec4A*)&position,
                                                                      (FieldVec4A*)&rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
             action_step++;
             break;
@@ -147,7 +147,7 @@ void BattleNecromancerActor::update_attack()
         switch (action_step)
         {
         case 0:
-            effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E5698, (FieldVec4A*)&position,
+            effect.object = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E5698, (FieldVec4A*)&position,
                                                                      (FieldVec4A*)&rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
             action_step++;
             break;
@@ -176,7 +176,7 @@ void BattleNecromancerActor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -198,7 +198,7 @@ void BattleNecromancerActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change(this, new_state, previous_state);
+    reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

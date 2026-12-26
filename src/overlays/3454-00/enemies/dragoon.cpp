@@ -386,7 +386,7 @@ void BattleDragoonActor::update_skill_3()
             }
 
             get_direction_between_nodes(self, self->unk58, self->unkb88->sound_emitter, (FieldVec4A*)&direction);
-            ((BattleActor*)self)->battle_actor_turn_to(&direction, 0.5f);
+            ((BattleActor*)self)->turn_to(&direction, 0.5f);
             break;
         case 2:
             charge_timing = (Battle361A40Object6*)self->unkbf8[self->unk561]->unk28;
@@ -466,7 +466,7 @@ void BattleDragoonActor::update_skill_3()
                     {
                         actor = (void*)(s32)characters->actors[0];
 
-                        if (actor != 0 && ((BattleActor*)actor)->battle_get_side(0) == 0 && !((BattleActor*)actor)->battle_actor_is_down() &&
+                        if (actor != 0 && battle_get_side((BattleActor*)actor, 0) == 0 && !((BattleActor*)actor)->is_down() &&
                             !is_out_of_battle((const BattleObjectB84*)actor))
                         {
                             next_candidate->unk00 = (s32)actor;
@@ -502,7 +502,7 @@ void BattleDragoonActor::update_skill_3()
                 voice = 0x15AA;
             }
 
-            ((BattleEnemyActor*)self)->battle_enemy_play_voice(voice);
+            ((BattleEnemyActor*)self)->enemy_play_voice(voice);
 
             self->overrides_knockback = 1;
 
@@ -531,7 +531,7 @@ void BattleDragoonActor::update_skill_3()
 
             if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)strike_timing->unk02))
             {
-                self->unk2fb0 = (BattleGeneralAttack*)(s32)((BattleEnemyActor*)self)->battle_enemy_create_attack((Battle27BF90Object6*)D_3E1570, (s32)4,
+                self->unk2fb0 = (BattleGeneralAttack*)(s32)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E1570, (s32)4,
                                                                                        (Battle27BF90Object7*)&self->unk60, (Battle27BF90Object8*)self->unk90,
                                                                                        self->unk50, (Battle27BF90Object9*)&self->unk2fa4, (float)40.0f);
                 resident_sound_play_at(g_sound, 0x206, self->unk28c, 0, 0, 0x7F, 0);
@@ -545,7 +545,7 @@ void BattleDragoonActor::update_skill_3()
 
             if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)strike_end_timing->unk04))
             {
-                self->unk2fb0 = (BattleGeneralAttack*)(s32)((BattleEnemyActor*)self)->battle_enemy_create_attack((Battle27BF90Object6*)D_3E1580, (s32)4,
+                self->unk2fb0 = (BattleGeneralAttack*)(s32)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E1580, (s32)4,
                                                                                        (Battle27BF90Object7*)&self->unk60, (Battle27BF90Object8*)self->unk90,
                                                                                        self->unk50, (Battle27BF90Object9*)&self->unk2fa4, (float)40.0f);
 
@@ -566,7 +566,7 @@ void BattleDragoonActor::update_skill_3()
                     attack2 = self->unk2fb0;
                     action_data = self->unkbf8[self->unk561];
                     window_timing = (Battle361A40Object8*)action_data->unk28;
-                    attack2->set_attack_windows_enabled(0);
+                    set_attack_windows_enabled(attack2, 0);
                     attack2->window_count = 0;
                     add_attack_window((Battle3C8390Object2*)self->unk2fb0, (s8)8, (float)(u32)window_timing->unk2, (float)(u32)window_timing->unk04);
                     set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)self->unk2fb0, 0, action_data->unk54);
@@ -618,7 +618,7 @@ void BattleDragoonActor::update_skill_3()
         }
     }
 
-    ((BattleEnemyActor*)self)->battle_enemy_update_action();
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 struct Battle362470Object5
@@ -652,7 +652,7 @@ void BattleDragoonActor::update_skill_2()
     case 0:
         if (variant >> 4 == 1)
         {
-            battle_enemy_play_voice(0x15A6);
+            enemy_play_voice(0x15A6);
         }
 
         action_step++;
@@ -669,7 +669,7 @@ void BattleDragoonActor::update_skill_2()
         }
 
         get_direction_between_nodes(this, sound_emitter, this->target->sound_emitter, (FieldVec4A*)&direction);
-        battle_actor_turn_to(&direction, 0.5f);
+        turn_to(&direction, 0.5f);
         break;
     case 2:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
@@ -693,7 +693,7 @@ void BattleDragoonActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle3626D0Bits541
@@ -774,7 +774,7 @@ void BattleDragoonActor::update_skill_1()
             {
                 impact = position;
                 impact.y = ((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)&position), 0);
-                this->attack.object = (BattleGeneralAttack*)(s32)battle_enemy_create_attack((Battle27BF90Object6*)D_3E1590, 4,
+                this->attack.object = (BattleGeneralAttack*)(s32)enemy_create_attack((Battle27BF90Object6*)D_3E1590, 4,
                                                                                             (Battle27BF90Object7*)&impact, (Battle27BF90Object8*)&rotation,
                                                                                             (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
@@ -828,7 +828,7 @@ void BattleDragoonActor::update_skill_1()
                 voice = 0x15A7;
             }
 
-            battle_enemy_play_voice(voice);
+            enemy_play_voice(voice);
             action_step++;
             break;
         case 1:
@@ -873,7 +873,7 @@ void BattleDragoonActor::update_skill_1()
         }
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /**
@@ -903,7 +903,7 @@ void BattleDragoonActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle362F20Object6
@@ -978,7 +978,7 @@ void BattleDragoonActor::update_attack()
         }
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /**
@@ -1042,7 +1042,7 @@ void BattleDragoonActor::update()
 
     if (variant >> 4 == 0 && magic_slot >= 0 && is_magic_slot_finished((s32)g_battle->app->magic, (void*)magic_slot) != 0)
     {
-        g_battle->app->magic->release_magic_slot(magic_slot);
+        release_magic_slot((BattleMagicManager*)g_battle->app->magic, magic_slot);
         magic_slot = -1;
     }
 }

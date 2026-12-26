@@ -72,7 +72,7 @@ void BattleEarthPlutoActor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        battle_enemy_play_voice(this, 0x1685);
+        enemy_play_voice(0x1685);
         action_step++;
         break;
     case 1:
@@ -109,7 +109,7 @@ void BattleEarthPlutoActor::update_skill_2()
 
             if (this->breath != 0)
             {
-                start_breath_sequencer(this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1A));
+                this->breath->start_breath_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1A));
                 return;
             }
         }
@@ -232,7 +232,7 @@ void create_earth_pluto_ground_attack(s32 enemy)
                                 action_data->unk52);
         set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, add_attack_window((Battle3C8390Object2*)attack, 0x10, 65.0f, 80.0f),
                                 action_data->unk52);
-        start_effect_sequencer((BattleGeneralAttack*)(Battle3B3060Object3*)attack, (void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1B), 0);
+        ((BattleGeneralAttack*)((Battle3B3060Object3*)attack))->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1B), 0);
     }
 
     self->unk2f98 = (s32)attack;
@@ -296,7 +296,7 @@ void BattleEarthPlutoActor::update_skill_1()
     switch (action_step)
     {
     case 0:
-        battle_enemy_play_voice(this, 0x1688);
+        enemy_play_voice(0x1688);
         action_step++;
         break;
     case 1:
@@ -460,5 +460,5 @@ void BattleEarthPlutoActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }

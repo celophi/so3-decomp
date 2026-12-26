@@ -45,6 +45,12 @@ public:
 
     virtual void stop();
 
+    /**
+     * @brief Start a sequence at the node the breath comes from.
+     * @param data Sequence data.
+     */
+    void start_breath_sequencer(void* data);
+
     BattleSequencer* sequencer;
     LibTransform* node;
     Battle3B6750Object3* light;
@@ -54,13 +60,6 @@ public:
 };
 
 BattleBreathObject* battle_create_breath(void* owner, void* settings, s32 node, u8 start_mode, u16 uses_vertical_axis, float distance);
-
-/**
- * @brief Start a sequence at the node the breath comes from.
- * @param self Breath to work on.
- * @param data Sequence data.
- */
-void start_breath_sequencer(BattleBreathObject* self, void* data);
 
 /**
  * @brief Mark the targets that the breath may hit in this frame.

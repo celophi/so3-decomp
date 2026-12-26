@@ -5,8 +5,6 @@
 
 class BattleScreenCallbackPass;
 
-u8 create_screen_packets(BattleScreenCallbackPass* self, s32 size);
-
 /**
  * @brief Move a value towards a target by the part of the distance that the frame time covers.
  * @param self Unused.

@@ -129,7 +129,7 @@ void BattleLesserEyeActor::update_skill_2()
                 {
                     actor = table->actors[i];
 
-                    if (actor != 0 && actor->battle_get_side(0) == 0 && !actor->battle_actor_is_down() &&
+                    if (actor != 0 && battle_get_side(actor, 0) == 0 && !actor->is_down() &&
                         !is_out_of_battle((const BattleObjectB84*)actor))
                     {
                         FieldVec4A offset;
@@ -705,7 +705,7 @@ void BattleLesserEyeActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 class Battle30F0F0Object6
@@ -877,7 +877,7 @@ void BattleLesserEyeActor::update_attack()
         switch (action_step)
         {
         case 0:
-            this->attack.object = (BattleGeneralAttack*)(s32)battle_enemy_create_attack((Battle27BF90Object6*)D_3E3430, (s32)4, (Battle27BF90Object7*)get_position(), (Battle27BF90Object8*)get_rotation(), (s32)model,
+            this->attack.object = (BattleGeneralAttack*)(s32)enemy_create_attack((Battle27BF90Object6*)D_3E3430, (s32)4, (Battle27BF90Object7*)get_position(), (Battle27BF90Object8*)get_rotation(), (s32)model,
                 (Battle27BF90Object9*)&this->attack.slot, (float)30.0f);
 
             BattleGeneralAttack* attack = this->attack.get();
@@ -892,7 +892,7 @@ void BattleLesserEyeActor::update_attack()
         case 1:
             if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 78.0f))
             {
-                battle_actor_turn_to_actor(this->target, (float)0.1f);
+                turn_to_actor(this->target, (float)0.1f);
                 action_step++;
             }
 
@@ -918,7 +918,7 @@ void BattleLesserEyeActor::update_attack()
         }
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /**
@@ -1118,7 +1118,7 @@ void BattleLesserEyeActor::on_state_change(u8 new_state, u8 previous_state)
         {
             shadow->set_motion(0, 0.0f, 1, 0);
             BattleGeneralAttack* shadow2 = this->shadow.object;
-            shadow2->set_attack_windows_enabled(0);
+            set_attack_windows_enabled(shadow2, 0);
             shadow2->window_count = 0;
             BattleEffectOwner* joint = (BattleEffectOwner*)&this->shadow.object->pool;
             void* sequencer = (void*)(s32)joint->sequencer;
@@ -1160,14 +1160,14 @@ void BattleLesserEyeActor::update_appearance()
 {
     if (is_equal((s32)this->shadow.get(), 0))
     {
-        this->shadow.object = (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E34A0, 0, (Battle27BF90Object7*)&position, 0, 0,
+        this->shadow.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E34A0, 0, (Battle27BF90Object7*)&position, 0, 0,
                                                                                (Battle27BF90Object9*)&this->shadow.slot, 0.0f);
 
         BattleGeneralAttack* shadow = this->shadow.get();
 
         if (is_other_object(shadow, 0) != 0)
         {
-            shadow->set_attack_windows_enabled(0);
+            set_attack_windows_enabled(shadow, 0);
             shadow->window_count = 0;
             this->shadow.object->ends_itself = 0;
 

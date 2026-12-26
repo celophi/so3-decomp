@@ -16,12 +16,6 @@ class BattleItemEffectPlayer;
 class BattleItemEffect;
 
 /**
- * @brief Update the item effect and let its light follow the first emitter until the effect fades.
- * @param self Item effect to work on.
- */
-void update_item_effect(BattleItemEffect* self);
-
-/**
  * @brief Load an item effect and let it follow an actor.
  * @param self Item effect to work on.
  * @param model_data Model file.
@@ -71,11 +65,5 @@ void set_up_item_light(Battle377630Object4* self, Battle377630Object5* links);
  * @param has_base_color Nonzero to set the emitters with a second fixed color.
  */
 void set_item_effect_colors(void* self, Battle3776F0Object2* owner, u32 first_color, void* second_color, u32 has_base_color);
-
-/**
- * @brief Free the index of the file with the item effects.
- * @param self Item effect player.
- */
-void release_item_effect_data(BattleItemEffectPlayer* self);
 
 #endif

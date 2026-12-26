@@ -30,7 +30,8 @@ public:
     BattleObjectRef<BattleGeneralAttack> attack;
     BattleObjectRef<BattleEffect> flame_effect;
     s32 sound_handle;
-    u8 hit_delays[0x38];
+    float hit_delays[1];
+    u8 unk2fbc[0x34];
 };
 
 /**

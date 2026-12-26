@@ -235,7 +235,7 @@ s32 create_guard_mark_parts(Battle3A9DD0Object6* object)
         waves->segment_count = 0x20;
         bool is_added = false;
 
-        if (allocate_waves((BattleMultiWaveModel*)waves, 3) != 0)
+        if (waves->allocate_waves(3) != 0)
         {
             waves->set_translation_vector((const LibVector4*)&self->unk30);
             waves->facing = self->unk40;

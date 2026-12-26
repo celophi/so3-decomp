@@ -25,6 +25,22 @@ public:
 
     virtual void update_skill_2();
 
+    /**
+     * @brief Find a character that is casting an attack spell.
+     * @param position Receives the place of the caster, or null.
+     * @return One if there is one, otherwise zero.
+     */
+    s32 find_casting_character(Battle354320Object5* position);
+
+    /**
+     * @brief Play a motion. While the enemy runs away the walking motions are replaced by the escape motion.
+     * @param motion Motion number.
+     * @param blend_frames Frames to blend from the old motion.
+     * @param is_looping Nonzero to repeat the motion.
+     * @param keeps_time Nonzero to go on at the same point of the motion.
+     */
+    void set_demon_imp_motion(s32 motion, float blend_frames, bool is_looping, s32 keeps_time);
+
     s32 variant;
     s32 drained_actors[3];
     s32 drained_count;
@@ -34,13 +50,5 @@ public:
     float unk2fb8;
     s32 unk2fbc;
 };
-
-/**
- * @brief Find a character that is casting an attack spell.
- * @param self Enemy that asks.
- * @param position Receives the place of the caster, or null.
- * @return One if there is one, otherwise zero.
- */
-s32 find_casting_character(BattleDemonImpActor* self, Battle354320Object5* position);
 
 #endif

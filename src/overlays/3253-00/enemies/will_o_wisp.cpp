@@ -29,23 +29,6 @@ struct Battle326250Object5
     u8 unk60c_old[0x14];
 };
 
-struct Battle326250Object
-{
-    u8 unk00[0x18];
-    BattleApp* unk18;
-
-    BattleApp* get_unk18() const
-    {
-        return unk18;
-    }
-};
-
-struct Battle326250Object2
-{
-    u8 unk00[0x78];
-    Battle326250Object3* unk78[1];
-};
-
 struct Battle326250Object3
 {
     u8 unk00[0x60];
@@ -133,11 +116,11 @@ void hit_actors_near_will_o_wisp(Battle326250Object5* self, float reach, s32 att
     FieldVec4A offset2;
     float radius = reach + self->unk520;
     position = self->unk60;
-    Battle326250Object2* characters = (Battle326250Object2*)((Battle326250Object*)g_battle)->get_unk18()->characters;
+    BattleCharacterManager* characters = (BattleCharacterManager*)((BattleState*)g_battle)->get_app()->characters;
 
     for (s32 i = 0; i < 0xB; i++)
     {
-        Battle326250Object3* member = characters->unk78[i];
+        Battle326250Object3* member = (Battle326250Object3*)characters->actors[i];
 
         if (member != 0 && ((BattleActor*)member)->is_enemy == 0)
         {
@@ -149,7 +132,7 @@ void hit_actors_near_will_o_wisp(Battle326250Object5* self, float reach, s32 att
             }
 
             {
-                if (fresh && !battle_actor_is_down((BattleActor*)member) && !is_out_of_battle((const BattleObjectB84*)member))
+                if (fresh && !((BattleActor*)member)->is_down() && !is_out_of_battle((const BattleObjectB84*)member))
                 {
                     offset = member->unk60;
                     subtract_xyz(&offset, &offset, &position);
@@ -200,7 +183,7 @@ void BattleWillOWispActor::update_skill_2()
     switch (step)
     {
     case 0:
-        battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E6490, 4, (Battle27BF90Object7*)&position, (Battle27BF90Object8*)&rotation, (s32)model, 0,
+        enemy_create_attack((Battle27BF90Object6*)D_3E6490, 4, (Battle27BF90Object7*)&position, (Battle27BF90Object8*)&rotation, (s32)model, 0,
                                    30.0f);
         action_step++;
         break;
@@ -220,7 +203,7 @@ void BattleWillOWispActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run skill 1: one big attack with two sounds. */
@@ -235,7 +218,7 @@ void BattleWillOWispActor::update_skill_1()
     switch (action_step)
     {
     case 0:
-        loop_motion_section(this, 5, 1, 1, 0);
+        loop_motion_section(5, 1, 1, 0);
         action_step++;
         break;
     case 1:
@@ -246,14 +229,14 @@ void BattleWillOWispActor::update_skill_1()
             FieldVec4A position = this->position;
             position.y += 50.0f;
             attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E6480, 4, (Battle27BF90Object7*)&position,
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6480, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 45.0f);
 
             BattleGeneralAttack* effect = attack.get();
 
             if (is_other_object(effect, 0) != 0)
             {
-                loop_motion_section((BattleActor*)effect, 3, 1, 1, 0);
+                ((BattleActor*)effect)->loop_motion_section(3, 1, 1, 0);
                 (attack.object)->hit_mode = 2;
             }
 
@@ -307,7 +290,7 @@ void BattleWillOWispActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle326A40Object7
@@ -340,7 +323,7 @@ void BattleWillOWispActor::update_attack()
         switch (action_step)
         {
         case 0:
-            loop_motion_section(this, 4, 1, 1, 0);
+            loop_motion_section(4, 1, 1, 0);
             next_step = action_step + 1;
             action_step = next_step;
             break;
@@ -379,7 +362,7 @@ void BattleWillOWispActor::update_attack()
                     position2.unk08 = 7.0f;
                 }
 
-                burst_effect.object = (BattleModelEffect*)create_enemy_effect(this, 0x13, (FieldVec4A*)&position, (FieldVec4A*)&position3,
+                burst_effect.object = (BattleModelEffect*)create_enemy_effect(0x13, (FieldVec4A*)&position, (FieldVec4A*)&position3,
                                                                               (FieldVec4A*)&position2, 0, (Battle27C2A0Object7*)&burst_effect.slot);
 
                 BattleModelEffect* target2 = burst_effect.get();
@@ -447,7 +430,7 @@ void BattleWillOWispActor::update_attack()
         switch (action_step)
         {
         case 0:
-            battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E6470, 4, (Battle27BF90Object7*)&this->position, (Battle27BF90Object8*)&rotation,
+            enemy_create_attack((Battle27BF90Object6*)D_3E6470, 4, (Battle27BF90Object7*)&this->position, (Battle27BF90Object8*)&rotation,
                                        (s32)model, 0, 30.0f);
             next_step = action_step + 1;
             action_step = next_step;
@@ -468,7 +451,7 @@ void BattleWillOWispActor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -491,7 +474,7 @@ void BattleWillOWispActor::update()
 
             if (variant == 5)
             {
-                LibBlendSubTarget* model_part = (LibBlendSubTarget*)find_model_part(this, 0x100, 0);
+                LibBlendSubTarget* model_part = (LibBlendSubTarget*)find_model_part(0x100, 0);
 
                 if (model_part != 0)
                 {
@@ -607,7 +590,6 @@ struct Obj27E060;
 struct Battle2A8300Object2;
 class Battle327690Object;
 class Battle327750Object;
-struct Battle327750Object3;
 struct Battle327750Object4;
 class Battle327750Object5;
 struct Battle327A20Object6;
@@ -654,7 +636,7 @@ void BattleWillOWispActor::update_appearance()
         position2.unk04 = 1.0f;
         position2.unk08 = 1.0f;
         position2.unk0c = 0;
-        body_effect.object = (BattleModelEffect*)create_enemy_effect(this, 3, &position, &position3,
+        body_effect.object = (BattleModelEffect*)create_enemy_effect(3, &position, &position3,
                                                                      (FieldVec4A*)&position2, 0, (Battle27C2A0Object7*)&body_effect.slot);
 
         BattleColorNodeEntry* entry = (BattleColorNodeEntry*)((LibScene*)body_effect.object->model)->func_00473040((char*)D_3E7458);
@@ -680,7 +662,7 @@ void BattleWillOWispActor::update_appearance()
         color_nodes[1] = entry3->node;
     }
 
-    update_actor_appearance(this);
+    update_actor_appearance();
 }
 
 /** @brief Pick the variant from the character number, find the nodes and create the color tracks. */

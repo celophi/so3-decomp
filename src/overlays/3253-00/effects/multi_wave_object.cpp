@@ -224,7 +224,7 @@ BattleMultiWaveModel* battle_create_multi_wave(BattleMultiWaveSettings* settings
         bool is_added = 0;
         waves->unka54 = settings->segment_count;
 
-        if (allocate_waves((BattleMultiWaveModel*)waves, 1) != 0)
+        if (((BattleMultiWaveModel*)waves)->allocate_waves(1) != 0)
         {
             s16 image_index = settings->texture_region;
 
@@ -283,7 +283,7 @@ BattleMultiWaveModel* battle_create_multi_wave(BattleMultiWaveSettings* settings
                         wave->is_local = 1;
                     }
 
-                    BattleWaveRing* ring = reset_wave_ring((BattleMultiWaveModel*)waves, 0);
+                    BattleWaveRing* ring = ((BattleMultiWaveModel*)waves)->reset_wave_ring(0);
                     ring->alpha_speed = settings->rings[0].alpha_speed;
                     ring->alpha_acceleration = settings->rings[0].alpha_acceleration;
                     ring->radius = settings->rings[0].radius;
@@ -329,13 +329,12 @@ BattleMultiWaveModel* battle_create_multi_wave(BattleMultiWaveSettings* settings
 
 /**
  * @brief Clear the state of a wave so that it can be filled in.
- * @param self Effect that owns the waves.
  * @param index Wave.
  * @return The wave, or null.
  */
-BattleWave* reset_wave(BattleMultiWaveModel* self, s32 index)
+BattleWave* BattleMultiWaveModel::reset_wave(s32 index)
 {
-    BattleWave* wave = &self->waves[index];
+    BattleWave* wave = &waves[index];
 
     if (wave != 0)
     {
@@ -352,13 +351,12 @@ BattleWave* reset_wave(BattleMultiWaveModel* self, s32 index)
 
 /**
  * @brief Clear a pair of wave rings so that it can be filled in.
- * @param self Effect that owns the waves.
  * @param index Wave.
  * @return The first ring of the pair, or null.
  */
-BattleWaveRing* reset_wave_ring(BattleMultiWaveModel* self, s32 index)
+BattleWaveRing* BattleMultiWaveModel::reset_wave_ring(s32 index)
 {
-    BattleWaveRing* ring = &self->rings[index * 2];
+    BattleWaveRing* ring = &rings[index * 2];
 
     if (ring != 0)
     {
@@ -388,14 +386,13 @@ BattleWaveRing* reset_wave_ring(BattleMultiWaveModel* self, s32 index)
 
 /**
  * @brief Find a wave that is not in use.
- * @param self Effect that owns the waves.
  * @return Index of the wave, or minus one if all are running.
  */
-s32 find_free_wave(BattleMultiWaveModel* self)
+s32 BattleMultiWaveModel::find_free_wave()
 {
-    BattleWave* wave = self->waves;
+    BattleWave* wave = waves;
 
-    for (s32 index = 0; index < self->wave_count; index++, wave++)
+    for (s32 index = 0; index < wave_count; index++, wave++)
     {
         if (!wave->is_running)
         {
@@ -409,14 +406,13 @@ s32 find_free_wave(BattleMultiWaveModel* self)
 
 /**
  * @brief Start a wave that has been filled in.
- * @param self Effect that owns the waves.
  * @param wave Wave.
  */
-void start_wave(BattleMultiWaveModel* self, s32 wave)
+void BattleMultiWaveModel::start_wave(s32 wave)
 {
-    self->waves[wave].is_running = 1;
+    waves[wave].is_running = 1;
     s32 ring_index = wave * 2;
-    BattleWaveRing* ring = &self->rings[ring_index];
+    BattleWaveRing* ring = &rings[ring_index];
     ring->alpha = (float)(ring->color >> 24);
     ring[1].alpha = (float)(ring[1].color >> 24);
 }
@@ -565,10 +561,9 @@ static inline void set_alpha(BattleWaveRing* target, u32 alpha)
 
 /**
  * @brief Advance the two circles of a wave and stop the wave at its end: after a time, at a size, or once it is transparent.
- * @param self Wave model to work on.
  * @param index Wave to advance.
  */
-void advance_wave(BattleMultiWaveModel* self, s32 index)
+void BattleMultiWaveModel::advance_wave(s32 index)
 {
     float age;
     float seconds;
@@ -580,11 +575,11 @@ void advance_wave(BattleMultiWaveModel* self, s32 index)
     BattleWaveRing* outer;
     BattleWave* wave;
     s32 end_mode;
-    wave = &self->waves[index];
+    wave = &waves[index];
     age = wave->age + g_frame_ticks;
     wave->age = age;
     index *= 2;
-    outer = &self->rings[index];
+    outer = &rings[index];
     seconds = 0.016666668f * age;
     seconds_squared = seconds * seconds;
     FieldVec4A* acceleration = &outer->acceleration;
@@ -599,8 +594,8 @@ void advance_wave(BattleMultiWaveModel* self, s32 index)
     vu0_mulax_xyz_acc_vf1_vf3x_maddx_xyz_vf1_vf2_vf4x();
     inner_alpha = inner->alpha + (inner->alpha_speed * seconds + inner->alpha_acceleration * seconds_squared);
     vu0_store_grid_frame_vector(&inner->growth);
-    end_mode = self->end_mode;
-    end_limit = self->end_limit;
+    end_mode = this->end_mode;
+    end_limit = this->end_limit;
 
     switch (end_mode)
     {
@@ -812,7 +807,7 @@ s32 draw_waves(Battle3A05E0Object17* self)
         {
             Battle3A05E0Actor* actor = actors->unk78[i];
 
-            if (actor == 0 || other_side != get_actor_side((BattleActor*)actor) || battle_actor_is_down((BattleActor*)actor) ||
+            if (actor == 0 || other_side != get_actor_side((BattleActor*)actor) || ((BattleActor*)actor)->is_down() ||
                 is_out_of_battle((const BattleObjectB84*)actor))
             {
                 timer++;
@@ -841,7 +836,7 @@ s32 draw_waves(Battle3A05E0Object17* self)
         if (entry->is_running)
         {
             running_count++;
-            advance_wave((BattleMultiWaveModel*)self, i);
+            ((BattleMultiWaveModel*)self)->advance_wave(i);
             s32 index = i * 2;
             BattleWaveRing* inner = &self->unka3c[index];
             BattleWaveRing* outer = inner + 1;
@@ -1440,23 +1435,22 @@ s32 BattleMultiWaveModel::owner_slot08()
 
 /**
  * @brief Reserve the waves and the circle tables they are drawn with.
- * @param self Effect that owns the waves.
  * @param wave_count Number of waves.
  * @return One if the memory could be reserved, zero otherwise.
  */
-s32 allocate_waves(BattleMultiWaveModel* self, s32 wave_count)
+s32 BattleMultiWaveModel::allocate_waves(s32 wave_count)
 {
-    self->wave_count = wave_count;
+    this->wave_count = wave_count;
     s32 ring_count = wave_count * 2;
-    self->rings = new (105, D_3E9EA0) BattleWaveRing[ring_count];
+    rings = new (105, D_3E9EA0) BattleWaveRing[ring_count];
 
-    if (self->rings == 0)
+    if (rings == 0)
     {
         return 0;
     }
 
-    self->waves = new (111, D_3E9EA0) BattleWave[wave_count];
-    BattleWave* wave = self->waves;
+    waves = new (111, D_3E9EA0) BattleWave[wave_count];
+    BattleWave* wave = waves;
 
     if (wave != 0)
     {
@@ -1470,13 +1464,13 @@ s32 allocate_waves(BattleMultiWaveModel* self, s32 wave_count)
         return 0;
     }
 
-    u8 segment_count = self->segment_count;
+    u8 segment_count = this->segment_count;
     s32 size = segment_count * 4;
     float* values = (float*)(s32) operator new[](size, 126, D_3E9EA0);
 
     if (values != 0)
     {
-        self->sines = values;
+        this->sines = values;
     }
     else
     {
@@ -1487,15 +1481,15 @@ s32 allocate_waves(BattleMultiWaveModel* self, s32 wave_count)
 
     if (values != 0)
     {
-        self->cosines = values;
+        this->cosines = values;
     }
     else
     {
         return 0;
     }
 
-    float* sines = self->sines;
-    float* cosines = self->cosines;
+    float* sines = this->sines;
+    float* cosines = this->cosines;
 
     float step = 6.2831855f / segment_count;
     *sines = 0.0f;

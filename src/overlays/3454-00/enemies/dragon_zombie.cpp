@@ -29,9 +29,7 @@ struct IndexedRecordTableOwnertext_003C1A40;
 struct Obj27E060;
 
 struct Battle345970Object;
-struct Battle345970Object3;
 struct Battle345970Object4;
-class Battle346700Object2;
 class Battle346700Object5;
 struct Battle3B3AB0Object3;
 
@@ -57,23 +55,12 @@ struct Battle345970Object5
     s32 unk18;
     s32 unk1c;
     s32 unk20;
-    Battle345970Object3* unk24;
+    BattleDragonZombieActor* unk24;
     Battle345970Object4* unk28;
     s32 unk2c;
     s32 unk30;
     float unk34;
     u8 unk38[0x8];
-};
-
-struct Battle345970Object3
-{
-    u8 unk00[0x58];
-    LibTransform* unk58;
-    u8 unk5c[0x4];
-    u8 unk60[2988];
-    Battle345970Object* unkc0c;
-    u8 unkc10[0xB0];
-    u8 unkcc0[1];
 };
 
 struct Battle345970Object4
@@ -101,11 +88,11 @@ struct Battle345970Object2
  * @param self Enemy.
  * @param attacker Actor that hit the enemy.
  */
-void splash_dragon_zombie_attacker(Battle345970Object3* self, Battle345970Object4* attacker)
+void splash_dragon_zombie_attacker(BattleDragonZombieActor* self, Battle345970Object4* attacker)
 {
     Battle345970Object5 settings;
     FieldVec4A hit_direction;
-    settings.unk00 = (s32)self->unkcc0;
+    settings.unk00 = (s32)&self->effect_records;
     settings.unk20 = 0;
     settings.unk1c = 0;
     settings.unk14 = 0;
@@ -114,9 +101,9 @@ void splash_dragon_zombie_attacker(Battle345970Object3* self, Battle345970Object
     settings.unk08 = D_3E1E54[0];
     settings.unk0c = D_3E1E58[0];
     void* emitter = (void*)attacker->unk58;
-    get_direction_between_nodes(self, self->unk58, (LibTransform*)emitter, &hit_direction);
+    get_direction_between_nodes(self, self->sound_emitter, (LibTransform*)emitter, &hit_direction);
     settings.unk14 = (s32)&hit_direction;
-    vu0_add_scaled_xyz(&hit_direction, &hit_direction, self->unk60, 30.0f);
+    vu0_add_scaled_xyz(&hit_direction, &hit_direction, &self->position, 30.0f);
     settings.unk10 = (s32)&hit_direction;
     settings.unk2c = 1;
     settings.unk30 = 5;
@@ -128,8 +115,8 @@ void splash_dragon_zombie_attacker(Battle345970Object3* self, Battle345970Object
 
     if (attack != 0)
     {
-        ((BattleGeneralAttack*)((Battle3B3060Object3*)attack))->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)self->unkcc0, 0x1D), 0);
-        Battle345970Object* action_data = self->unkc0c;
+        ((BattleGeneralAttack*)((Battle3B3060Object3*)attack))->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)&self->effect_records, 0x1D), 0);
+        Battle345970Object* action_data = (Battle345970Object*)self->action_data[5];
         Battle345970Object2* entry = (Battle345970Object2*)action_data->unk20;
         set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack,
                                 add_attack_window((Battle3C8390Object2*)attack, 4, (float)(u32)entry->unk02, (float)(u32)entry->unk04), action_data->unk52);
@@ -401,7 +388,7 @@ void BattleDragonZombieActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle345F80Object3
@@ -495,7 +482,7 @@ void BattleDragonZombieActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 class Battle3461A0Object4
@@ -669,7 +656,7 @@ void BattleDragonZombieActor::update_attack()
         }
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /**
@@ -683,7 +670,7 @@ void BattleDragonZombieActor::update_attack()
  */
 void BattleDragonZombieActor::record_damage_taken(void* attacker, s32 unused, s32 unused2, s32 hp_damage, s32 mp_damage, s32 unused3)
 {
-    splash_dragon_zombie_attacker((Battle345970Object3*)this, (Battle345970Object4*)attacker);
+    splash_dragon_zombie_attacker((BattleDragonZombieActor*)this, (Battle345970Object4*)attacker);
     record_enemy_damage((Battle28BEC0Object18*)this, (BattleActor*)attacker, unused, unused2, hp_damage, mp_damage, unused3);
 }
 

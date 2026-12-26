@@ -86,7 +86,7 @@ void BattleMagicScript::update_blood_scylla_spell()
         case 0:
             if (state.is_file_borrowed == 0)
             {
-                create_magic_start_rings(0, 6.0f);
+                ::create_magic_start_rings(this, 0, 6.0f);
             }
 
             create_blood_scylla();

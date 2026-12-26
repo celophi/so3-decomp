@@ -10,8 +10,8 @@
 class BattleEffect;
 struct Battle2CD5C0Object;
 class BattleFujinEffect;
-struct Battle2CD730Object8;
-class Battle2CDCA0Object6;
+class BattleNelActor;
+class BattleNelActor;
 struct Battle2CE840Object5;
 struct Battle2CF9D0Object;
 class BattleEffect;
@@ -121,7 +121,7 @@ void* func_002CF9D0(Battle2CF9D0Object* self);
  * @brief Update the attack in which Nel hits the ground around her and throws three objects in a fan.
  * @param self Nel.
  */
-void update_nel_dagger_throw(Battle2CD730Object8* self);
+void update_nel_dagger_throw(BattleNelActor* self);
 
 /**
  * @brief Update the heavy attack: rush at the target in a straight line and jump back from the hit.
@@ -130,7 +130,7 @@ void update_nel_dagger_throw(Battle2CD730Object8* self);
  *
  * @param self Nel.
  */
-void update_nel_rush_attack(Battle2CDCA0Object6* self);
+void update_nel_rush_attack(BattleNelActor* self);
 
 /**
  * @brief Update the attack in which Nel rises into the air and dives at the target. The dive ends with a hit, an obstacle or its time.

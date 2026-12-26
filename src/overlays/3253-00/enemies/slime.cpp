@@ -154,65 +154,6 @@ public:
     virtual void func_slot2C();
 };
 
-class Battle34E280Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 struct Battle34E280Object5
 {
     s32 unk00;
@@ -277,21 +218,21 @@ void shoot_slime_ball(Battle34E280Object7* self, float angle, s32 action)
             ball->unkd8 = 1;
             ball->unkdc = 300.0f;
             set_hit_flash((Battle3B4160Object*)&ball->unkd0, 0, 0);
-            Battle34E280Object4* node = (Battle34E280Object4*)func_004A0B70(self->unk50, D_3E7A50);
+            LibTransform* node = (LibTransform*)func_004A0B70(self->unk50, D_3E7A50);
 
             if (node == 0)
             {
                 func_115C20(269, D_3E7A40, 0x18A89, 0, 0, 0, 0);
             }
 
-            if (node->unk61 == 0)
+            if (node->matrix_ready == 0)
             {
-                node->func_slot60();
+                node->update_transform_matrix();
             }
 
-            start.x = node->unk9c;
-            start.y = node->unkac;
-            start.z = node->unkbc;
+            start.x = node->transform.m[0][3];
+            start.y = node->transform.m[1][3];
+            start.z = node->transform.m[2][3];
             start.w = 1.0f;
             func_004E6CF0(angle, &direction);
             records = self->unkcc0;
@@ -387,7 +328,7 @@ void BattleSlimeActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run a normal attack. The second kind of slime changes to a hit motion as soon as it touched someone. */
@@ -436,7 +377,7 @@ void BattleSlimeActor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Update the slime and scroll the textures of its three model parts. */
@@ -450,7 +391,7 @@ void BattleSlimeActor::update()
         {
             for (s32 i = 0; i < 3; i++)
             {
-                LibBlendSubTarget* part = (LibBlendSubTarget*)find_model_part(this, i + 0x100, 0);
+                LibBlendSubTarget* part = (LibBlendSubTarget*)find_model_part(i + 0x100, 0);
 
                 if (part != 0)
                 {

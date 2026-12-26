@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
-struct Battle37DC70Object5;
+class BattleThunderFlareEffect;
 class BattleThunderFlareEffect;
 class Battle37E5E0Object3;
 class Battle37FD20Object2;
@@ -77,6 +77,6 @@ public:
  * @param self Effect to work on.
  * @param power Power of the hit, 256 is normal.
  */
-void hit_actors_with_thunder_flare(Battle37DC70Object5* self, s32 power);
+void hit_actors_with_thunder_flare(BattleThunderFlareEffect* self, s32 power);
 
 #endif

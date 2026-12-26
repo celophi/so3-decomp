@@ -26,6 +26,12 @@ public:
 
     virtual void update_skill_2();
 
+    /**
+     * @brief Shoot one needle upward from a random place on the porcupine's back.
+     * @param unused Unused.
+     */
+    void shoot_porcupine_needle(s32 unused);
+
     s32 variant;
     s32 is_needle_kind;
     s32 has_bounced;
@@ -34,12 +40,5 @@ public:
     s32 roll_sound;
     u8 unk2fb4[0xC];
 };
-
-/**
- * @brief Shoot one needle upward from a random place on the porcupine's back.
- * @param self Enemy that acts.
- * @param unused Unused.
- */
-void shoot_porcupine_needle(BattlePorcupineActor* self, s32 unused);
 
 #endif

@@ -61,21 +61,6 @@ struct Battle315670Object3
     s32 unk960;
 };
 
-struct Battle315670Object5
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-    u8 unk524[0x17C];
-    float unk698;
-
-    float get_unk698()
-    {
-        return unk698;
-    }
-};
-
 struct Battle315670Object6Bits543
 {
     u8 bit0 : 1;
@@ -244,18 +229,18 @@ void update_petrifying_gas(Battle315670Object12* self)
 
                     while (index2 < 0xB)
                     {
-                        Battle315670Object5* actor = (Battle315670Object5*)characters->actors[index2];
+                        BattleActor* actor = (BattleActor*)characters->actors[index2];
 
                         if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0 && self->unk68[index2] <= 0.0f &&
-                            !battle_actor_is_down((BattleActor*)actor) && !is_out_of_battle((const BattleObjectB84*)actor) &&
+                            !((BattleActor*)actor)->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
                             is_actor_in_range(&position, (BattleActor*)((s32)actor), 250.0f))
                         {
-                            hit_position = actor->unk60;
-                            hit_position.y -= 0.25f * actor->get_unk698();
+                            hit_position = actor->position;
+                            hit_position.y -= 0.25f * actor->get_height();
                             float x = position.x - hit_position.x;
                             float z = position.z - hit_position.z;
                             float inverse = ee_rsqrt(1.0f, x * x + z * z);
-                            float radius = actor->unk520;
+                            float radius = actor->radius;
                             x *= inverse;
                             z *= inverse;
                             hit_position.x += x * radius;
@@ -334,7 +319,7 @@ void update_petrifying_gas(Battle315670Object12* self)
 
             Battle315670Object10* particles = self->unk94;
 
-            if (particles != 0 && has_live_particles((BattleEffectOwner*)particles->unkd0))
+            if (particles != 0 && ((BattleEffectOwner*)particles->unkd0)->has_live_particles())
             {
                 is_finished = 0;
             }

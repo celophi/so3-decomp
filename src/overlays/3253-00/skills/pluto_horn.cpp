@@ -20,36 +20,35 @@ struct BattleIndexedData;
 
 /**
  * @brief Update Pluto Horn: aim, then fire 5, 7 or 10 lasers by the level of the ability. All but the first are scattered.
- * @param self Maria.
  */
-void update_pluto_horn_skill(BattleMariaActor* self)
+void BattleMariaActor::update_pluto_horn_skill()
 {
     s32 marker;
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
     {
-        stop_maria_skill_effects(self);
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat(&self->part_set, 0);
-        self->action_step++;
+        stop_maria_skill_effects();
+        ability_active = 1;
+        set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
+        set_motion_repeat(&part_set, 0);
+        action_step++;
 
-        if (self->sequencer != 0)
+        if (sequencer != 0)
         {
-            schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-            self->sequencer = 0;
+            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+            sequencer = 0;
         }
 
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(&self->ability_data[find_ability_slot(self, self->ability)], 4));
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&ability_data[find_ability_slot(ability)], 4));
 
-        if (self->sequencer == 0)
+        if (sequencer == 0)
         {
             battle_show_debug_text(new (74, D_3E3CF8) BattleDebugText, D_3E3D10);
         }
 
-        s32 level = self->get_ability_level(0x2A);
+        s32 level = get_ability_level(0x2A);
 
         if (level < 0)
         {
@@ -59,49 +58,49 @@ void update_pluto_horn_skill(BattleMariaActor* self)
         switch (level)
         {
         case 0:
-            self->action_counter3 = 0;
+            action_counter3 = 0;
             break;
         case 3:
         case 2:
         case 1:
-            self->action_counter3 = 5;
+            action_counter3 = 5;
             break;
         case 7:
         case 6:
         case 5:
         case 4:
-            self->action_counter3 = 7;
+            action_counter3 = 7;
             break;
         default:
-            self->action_counter3 = 10;
+            action_counter3 = 10;
             break;
         }
 
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&self->part_set) < 8.0f))
+        if (!(battle_get_part_frame(&part_set) < 8.0f))
         {
-            self->action_step++;
-            self->is_aiming = 1;
-            self->aim_flags = 1;
+            action_step++;
+            is_aiming = 1;
+            aim_flags = 1;
         }
 
         break;
     case 2:
         if (g_battle->status->phase >= 6)
         {
-            self->action_step++;
+            action_step++;
             return;
         }
 
-        self->is_aiming = 1;
-        self->aim_flags = 1;
+        is_aiming = 1;
+        aim_flags = 1;
 
-        if (get_motion_marker(&self->part_set, (float*)&marker))
+        if (get_motion_marker(&part_set, (float*)&marker))
         {
-            self->action_step++;
-            Battle2B2050Object* gun_node = (Battle2B2050Object*)self->control_joint3;
+            action_step++;
+            Battle2B2050Object* gun_node = (Battle2B2050Object*)control_joint3;
             check_node(gun_node, 133, D_3E3CF8);
 
             if (gun_node->unk61 == 0)
@@ -114,14 +113,14 @@ void update_pluto_horn_skill(BattleMariaActor* self)
             gun_position.y = gun_node->unkac;
             gun_position.z = gun_node->unkbc;
             gun_position.w = 1.0f;
-            FieldVec4A aim_direction = self->aim_direction;
-            play_emitter_sound(self->sound_emitter, 0x130, 0x7F, 0);
-            BattleIndexedData* data = &self->ability_data[find_ability_slot(self, self->ability)];
+            FieldVec4A aim_direction = this->aim_direction;
+            play_emitter_sound(sound_emitter, 0x130, 0x7F, 0);
+            BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
             FieldVec4A zero;
             clear_vector((LibVector4*)&zero);
             float yaw = battle_get_angle_between(&zero, &aim_direction, 0);
             float pitch = battle_get_angle_between(&zero, &aim_direction, 1);
-            s32 laser_count = self->action_counter3;
+            s32 laser_count = action_counter3;
 
             for (s32 i = 0; i < laser_count; i++)
             {
@@ -129,8 +128,8 @@ void update_pluto_horn_skill(BattleMariaActor* self)
 
                 if (laser != 0)
                 {
-                    set_effect_actors(*laser, self->target, self);
-                    set_effect_attack(*laser, 2, self->ability);
+                    set_effect_actors(*laser, target, this);
+                    set_effect_attack(*laser, 2, ability);
                     laser->stretches = 1;
                     laser->max_length = 800.0f;
                     laser->inverse_max_length = 1.0f / 800.0f;
@@ -196,20 +195,20 @@ void update_pluto_horn_skill(BattleMariaActor* self)
             }
 
             FieldVec4A color(255.0f, 0.0f, 0.0f, 128.0f);
-            create_muzzle_flash(self, &color);
+            create_muzzle_flash(&color);
         }
 
         break;
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
+            ability_active = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (self->sequencer != 0)
+            if (sequencer != 0)
             {
-                schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-                self->sequencer = 0;
+                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+                sequencer = 0;
             }
         }
 

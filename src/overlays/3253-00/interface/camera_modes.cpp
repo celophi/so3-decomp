@@ -10,121 +10,119 @@
 
 /**
  * @brief Run the camera's current mode, then move the camera towards the goals the mode has set.
- * @param self Battle camera.
  */
-void update_camera_mode(BattleCamera* self)
+void BattleCamera::update_camera_mode()
 {
-    u8 mode = self->mode;
+    u8 mode = this->mode;
 
     if (mode == 10)
     {
-        update_intro_camera(self);
+        update_intro_camera();
     }
-    else if ((s32)self->followed_actor != 0)
+    else if ((s32)followed_actor != 0)
     {
         switch (mode)
         {
         case 0x10:
-            if (self->mode_step == 0)
+            if (mode_step == 0)
             {
-                self->goal_position.y = self->position.y - 2500.0f;
-                self->goal_target.y = self->target.y - 3800.0f;
-                self->speed = 0.001f;
-                self->max_speed = 11.0f;
-                self->acceleration = 0.02f;
-                self->mode_step++;
+                goal_position.y = position.y - 2500.0f;
+                goal_target.y = target.y - 3800.0f;
+                speed = 0.001f;
+                max_speed = 11.0f;
+                acceleration = 0.02f;
+                mode_step++;
             }
 
             break;
         case 0xE:
-            update_boss_dying_camera(self);
+            update_boss_dying_camera();
             break;
         case 0xF:
-            self->shot_time_left -= g_battle->frame_ticks;
+            shot_time_left -= g_battle->frame_ticks;
 
-            switch (self->mode_step)
+            switch (mode_step)
             {
             case 0:
-                collect_closeup_players(self);
-                self->far_actor = self->followed_actor;
-                self->mode_step++;
+                collect_closeup_players();
+                far_actor = followed_actor;
+                mode_step++;
             case 1:
-                self->near_actor = self->closeup_players[0];
-                self->goal_yaw = self->yaw;
-                self->mode_step++;
+                near_actor = closeup_players[0];
+                goal_yaw = yaw;
+                mode_step++;
             case 2:
-                turn_camera_to_goal(self);
-                frame_closeup_actors(self, 0.0f, 1.0f);
+                turn_camera_to_goal();
+                frame_closeup_actors(0.0f, 1.0f);
                 break;
             }
 
             break;
         case 8:
-            update_closeup_camera(self);
+            update_closeup_camera();
             break;
         case 9:
-            update_defeat_camera(self);
+            update_defeat_camera();
             break;
         case 0x11:
-            update_swinging_camera(self);
+            update_swinging_camera();
             break;
         case 0xD:
         case 7:
-            update_near_camera(self);
+            update_near_camera();
             break;
         case 0xB:
         case 1:
-            update_far_camera(self);
+            update_far_camera();
             break;
         case 2:
-            update_group_camera(self);
+            update_group_camera();
             break;
         case 3:
-            update_target_camera(self);
+            update_target_camera();
             break;
         case 5:
         case 4:
-            update_action_camera(self);
+            update_action_camera();
             break;
         case 0xC:
         case 0:
-            update_follow_camera(self);
+            update_follow_camera();
             break;
         }
     }
 
-    clear_vector((LibVector4*)&self->position_offset);
-    u8 final_mode = self->mode;
+    clear_vector((LibVector4*)&position_offset);
+    u8 final_mode = this->mode;
 
     if ((u32)final_mode <= 1 || (u32)(final_mode - 3) <= 4 || final_mode == 0xD)
     {
-        avoid_camera_obstacles(self);
+        avoid_camera_obstacles();
     }
 
-    move_camera_to_goal(self);
-    move_camera_scale_and_roll(self);
+    move_camera_to_goal();
+    move_camera_scale_and_roll();
 }
 
 /**
  * @brief Let the second controller switch a free camera on and off and fly it around.
  * The directional buttons and two shoulder buttons move the point the camera looks at, or the camera itself while Start is held.
- * @param self Battle camera.
  */
-void move_free_camera(BattleCamera* self)
+void BattleCamera::move_free_camera()
 {
     if (g_battle->pads->pads[1].pressed & g_battle->pads->pads[1].button_mask & 0x1000)
     {
-        if (self->is_free_camera != 0)
+        if (is_free_camera != 0)
         {
-            self->is_free_camera = 0;
+            is_free_camera = 0;
         }
         else
         {
-            self->is_free_camera = 1;
+            is_free_camera = 1;
         }
     }
 
-    if (self->is_free_camera == 0)
+    if (is_free_camera == 0)
     {
         return;
     }
@@ -137,84 +135,84 @@ void move_free_camera(BattleCamera* self)
     {
         if (held & 0x10)
         {
-            self->free_position.y -= 10.0f * ticks;
+            free_position.y -= 10.0f * ticks;
         }
 
         if (held & 0x40)
         {
-            self->free_position.y += 10.0f * ticks;
+            free_position.y += 10.0f * ticks;
         }
 
         if (held & 0x80)
         {
-            self->free_position.x -= 10.0f * ticks;
+            free_position.x -= 10.0f * ticks;
         }
 
         if (held & 0x20)
         {
-            self->free_position.x += 10.0f * ticks;
+            free_position.x += 10.0f * ticks;
         }
 
         if (held & 0x400)
         {
-            self->free_position.z -= 10.0f * ticks;
+            free_position.z -= 10.0f * ticks;
         }
 
         if (held & 0x100)
         {
-            self->free_position.z += 10.0f * ticks;
+            free_position.z += 10.0f * ticks;
         }
 
         if (held & 0x2000)
         {
-            self->distance_scale += 0.05f;
+            distance_scale += 0.05f;
         }
 
         if (held & 0x4000)
         {
-            self->distance_scale -= 0.05f;
+            distance_scale -= 0.05f;
         }
     }
     else
     {
         if (held & 0x10)
         {
-            self->goal_target.y -= 10.0f * ticks;
+            goal_target.y -= 10.0f * ticks;
         }
 
         if (held & 0x40)
         {
-            self->goal_target.y += 10.0f * ticks;
+            goal_target.y += 10.0f * ticks;
         }
 
         if (held & 0x80)
         {
-            self->goal_target.x -= 10.0f * ticks;
+            goal_target.x -= 10.0f * ticks;
         }
 
         if (held & 0x20)
         {
-            self->goal_target.x += 10.0f * ticks;
+            goal_target.x += 10.0f * ticks;
         }
 
         if (held & 0x400)
         {
-            self->goal_target.z -= 10.0f * ticks;
+            goal_target.z -= 10.0f * ticks;
         }
 
         if (held & 0x100)
         {
-            self->goal_target.z += 10.0f * ticks;
+            goal_target.z += 10.0f * ticks;
         }
 
         if (held & 0x2000)
         {
-            self->distance_scale += 0.05f;
+            distance_scale += 0.05f;
         }
 
         if (held & 0x4000)
         {
-            self->distance_scale -= 0.05f;
+            distance_scale -= 0.05f;
         }
     }
 
@@ -228,22 +226,22 @@ void move_free_camera(BattleCamera* self)
         {
             float height;
 
-            if (battle_sample_ground_height(ground, &self->free_position, (Battle265660Object3*)&height))
+            if (ground->sample_ground_height(&free_position, (Battle265660Object3*)&height))
             {
-                if (!(self->free_position.y <= height))
+                if (!(free_position.y <= height))
                 {
-                    self->free_position.y = height - 80.0f;
+                    free_position.y = height - 80.0f;
                 }
             }
         }
     }
 
-    self->goal_position = self->free_position;
-    self->mode = 0;
-    self->move_delays[0] = 20.0f;
-    self->move_delays[1] = 20.0f;
-    move_camera_to_goal(self);
-    move_camera_scale_and_roll(self);
+    goal_position = free_position;
+    mode = 0;
+    move_delays[0] = 20.0f;
+    move_delays[1] = 20.0f;
+    move_camera_to_goal();
+    move_camera_scale_and_roll();
 }
 
 struct Battle24A850Matrix
@@ -310,9 +308,8 @@ static inline void set_angle(LibCamera* camera, float angle)
 
 /**
  * @brief Update the battle camera: run its mode, count its timers down, apply the shake and keep it above the ground.
- * @param self Battle camera.
  */
-void update_battle_camera(BattleCamera* self)
+void BattleCamera::update_battle_camera()
 {
     float height;
     FieldVec4A rotation;
@@ -325,58 +322,58 @@ void update_battle_camera(BattleCamera* self)
     if (g_battle->app->stops_camera == 0 && g_battle->status->phase <= 8 && !(g_battle->status->pause_flags & 0x38))
     {
         FieldVec4A* axis_ptr = &axis;
-        float angle = self->roll;
+        float angle = roll;
         axis.x = 0.0f;
         axis.y = 1.0f;
         axis.z = 0.0f;
         axis.w = angle;
         func_004E8230(&rotation, axis_ptr);
         func_004E93A0(&matrix, &rotation);
-        *(Battle24A850Matrix*)&self->orientation_matrix = matrix;
-        view = *(Battle24A850Matrix*)&self->orientation_matrix;
-        move_free_camera(self);
+        *(Battle24A850Matrix*)&orientation_matrix = matrix;
+        view = *(Battle24A850Matrix*)&orientation_matrix;
+        move_free_camera();
 
-        if (self->is_free_camera == 0)
+        if (is_free_camera == 0)
         {
-            update_camera_mode(self);
+            update_camera_mode();
         }
 
-        if (self->measures_target_distance != 0)
+        if (measures_target_distance != 0)
         {
-            delta = self->goal_position;
-            delta.x -= self->goal_target.x;
-            delta.y -= self->goal_target.y;
-            delta.z -= self->goal_target.z;
-            self->target_distance = vector_length(&delta);
+            delta = goal_position;
+            delta.x -= goal_target.x;
+            delta.y -= goal_target.y;
+            delta.z -= goal_target.z;
+            target_distance = vector_length(&delta);
         }
 
-        self->camera->focus_distance = self->target_distance;
-        set_angle(self->camera, self->aperture);
+        camera->focus_distance = target_distance;
+        set_angle(camera, aperture);
 
         if (g_battle->status->pause_flags == 0 && g_battle->status->phase <= 6)
         {
-            if (!(self->mode_time_left <= 0.0f))
+            if (!(mode_time_left <= 0.0f))
             {
-                self->mode_time_left -= g_battle->frame_ticks;
+                mode_time_left -= g_battle->frame_ticks;
             }
 
-            if (!(self->wide_view_time <= 0.0f))
+            if (!(wide_view_time <= 0.0f))
             {
-                self->wide_view_time -= g_battle->frame_ticks;
+                wide_view_time -= g_battle->frame_ticks;
             }
 
-            if (!(self->shake_time_left <= 0.0f))
+            if (!(shake_time_left <= 0.0f))
             {
-                float strength = get_strength(self->shake_time_left, self->shake_duration * self->shake_falloff);
+                float strength = get_strength(shake_time_left, shake_duration * shake_falloff);
 
                 float amount;
 
-                if (self->shake_origin.w != 999.9f)
+                if (shake_origin.w != 999.9f)
                 {
-                    offset = self->shake_origin;
-                    offset.x -= self->position.x;
-                    offset.y -= self->position.y;
-                    offset.z -= self->position.z;
+                    offset = shake_origin;
+                    offset.x -= position.x;
+                    offset.y -= position.y;
+                    offset.z -= position.z;
                     offset.w = 1.0f;
                     amount = vector_length(&offset);
 
@@ -400,16 +397,16 @@ void update_battle_camera(BattleCamera* self)
                     strength *= amount;
                 }
 
-                amount = strength * get_random(-self->shake_amplitude.x, self->shake_amplitude.x);
-                self->position.x += amount;
-                self->target.x += amount;
-                amount = strength * get_random(-self->shake_amplitude.y, self->shake_amplitude.y);
-                self->position.y += amount;
-                self->target.y += amount;
-                amount = strength * get_random(-self->shake_amplitude.z, self->shake_amplitude.z);
-                self->position.z += amount;
-                self->target.z += amount;
-                self->shake_time_left -= g_battle->frame_step;
+                amount = strength * get_random(-shake_amplitude.x, shake_amplitude.x);
+                position.x += amount;
+                target.x += amount;
+                amount = strength * get_random(-shake_amplitude.y, shake_amplitude.y);
+                position.y += amount;
+                target.y += amount;
+                amount = strength * get_random(-shake_amplitude.z, shake_amplitude.z);
+                position.z += amount;
+                target.z += amount;
+                shake_time_left -= g_battle->frame_step;
             }
         }
 
@@ -421,24 +418,18 @@ void update_battle_camera(BattleCamera* self)
 
             if (ground != 0)
             {
-                battle_sample_ground_height((BattleStage*)ground, &self->goal_position, (Battle265660Object3*)&height);
+                ((BattleStage*)ground)->sample_ground_height(&goal_position, (Battle265660Object3*)&height);
 
-                if (!(self->position.y <= height - 18.0f))
+                if (!(position.y <= height - 18.0f))
                 {
-                    self->position.y = height - 18.0f;
+                    position.y = height - 18.0f;
                 }
             }
         }
 
-        apply_camera_state(self);
+        apply_camera_state();
     }
 }
-
-struct Battle24AD50Object4
-{
-    u8 unk00[0x274];
-    float unk278;
-};
 
 /**
  * @brief Subtract x, y and z of a vector from another one.
@@ -456,9 +447,8 @@ static inline void subtract_in_place(FieldVec4A& vector, const FieldVec4A& other
 
 /**
  * @brief Battle introduction that starts low behind the enemies and sweeps back to an overview of them.
- * @param self Battle camera.
  */
-void update_intro_sweep(BattleCamera* self)
+void BattleCamera::update_intro_sweep()
 {
     float height;
     FieldVec4A probe;
@@ -470,20 +460,20 @@ void update_intro_sweep(BattleCamera* self)
     FieldVec4A moved_copy;
     float ticks = g_battle->frame_ticks;
 
-    switch (self->mode_step)
+    switch (mode_step)
     {
     case 0:
-        self->display_scale = 0.4f;
-        self->distance_scale = 1.45f;
-        self->goal_distance_scale = 0.92f;
-        measure_fighter_bounds(self, 2, 0.0f, 0.0f, 0.0f);
+        display_scale = 0.4f;
+        distance_scale = 1.45f;
+        goal_distance_scale = 0.92f;
+        measure_fighter_bounds(2, 0.0f, 0.0f, 0.0f);
 
-        if (self->yaw != 0.0f)
+        if (this->yaw != 0.0f)
         {
-            measure_fighter_bounds(self, 2, self->yaw, self->bounds_center_x, self->bounds_center_z);
+            measure_fighter_bounds(2, this->yaw, bounds_center_x, bounds_center_z);
         }
 
-        if (self->intro_kind == 3)
+        if (intro_kind == 3)
         {
             BattleStageHolder* stage = g_battle->app->stage_holder;
 
@@ -493,44 +483,44 @@ void update_intro_sweep(BattleCamera* self)
 
                 if (ground != 0)
                 {
-                    probe.x = self->bounds_center_x;
+                    probe.x = bounds_center_x;
                     probe.y = 0.0f;
-                    probe.z = self->bounds_center_z;
+                    probe.z = bounds_center_z;
                     probe.w = 1.0f;
 
-                    if (!battle_sample_ground_height((BattleStage*)ground, &probe, (Battle265660Object3*)&height))
+                    if (!((BattleStage*)ground)->sample_ground_height(&probe, (Battle265660Object3*)&height))
                     {
                         height = -200.0f;
                     }
 
                     height -= 200.0f;
-                    self->bounds_bottom = height;
-                    self->bounds_top = height - 150.0f;
+                    bounds_bottom = height;
+                    bounds_top = height - 150.0f;
                 }
             }
         }
 
-        clear_vector((LibVector4*)&self->position_offset);
-        self->position_offset.w = 1.0f;
-        clear_vector((LibVector4*)&self->target_offset);
-        self->target_offset.w = 1.0f;
-        target.x = self->bounds_center_x - 0.25f * self->bounds_width;
-        target.y = self->bounds_bottom;
-        target.z = self->bounds_center_z + 0.5f * self->bounds_depth;
+        clear_vector((LibVector4*)&position_offset);
+        position_offset.w = 1.0f;
+        clear_vector((LibVector4*)&target_offset);
+        target_offset.w = 1.0f;
+        target.x = bounds_center_x - 0.25f * bounds_width;
+        target.y = bounds_bottom;
+        target.z = bounds_center_z + 0.5f * bounds_depth;
         target.w = 1.0f;
-        float width = self->projection_distance * ((self->bounds_width + 0.31f * self->bounds_width) / 512.0f);
-        float depth = ((Battle24AD50Object4*)self->camera)->unk278 * (self->projection_distance * ((self->bounds_depth + 0.31f * self->bounds_depth) / 416.0f));
+        float width = projection_distance * ((bounds_width + 0.31f * bounds_width) / 512.0f);
+        float depth = ((LibCamera*)camera)->pixel_aspect * (projection_distance * ((bounds_depth + 0.31f * bounds_depth) / 416.0f));
         width = width > depth ? width : depth;
-        eye.x = self->bounds_center_x - 0.1f * self->bounds_width;
-        eye.y = 0.55f * self->bounds_top;
-        eye.z = self->bounds_center_z - 0.35f * width;
+        eye.x = bounds_center_x - 0.1f * bounds_width;
+        eye.y = 0.55f * bounds_top;
+        eye.z = bounds_center_z - 0.35f * width;
         eye.w = 1.0f;
         offset = target;
         offset_copy = subtract_vector(offset, eye);
         float distance = vector_length(&offset);
-        self->target = target;
-        self->goal_target = eye;
-        float zoom = self->intro_duration_scale;
+        this->target = target;
+        goal_target = eye;
+        float zoom = intro_duration_scale;
         float yaw = 20.0f + 0.05f * distance;
 
         if (!(yaw <= 50.0f))
@@ -538,12 +528,12 @@ void update_intro_sweep(BattleCamera* self)
             yaw = 50.0f;
         }
 
-        place_on_orbit(self->position, self->target, yaw, 8.0f, 250.0f);
-        place_on_orbit(self->goal_position, self->goal_target, -12.0f, 20.0f, 1000.0f - (self->bounds_top - self->bounds_bottom));
-        self->goal_target.y -= 0.045f * width;
-        self->move_delays[0] = 40.0f * zoom;
-        self->move_delays[1] = 40.0f * zoom;
-        self->scale_delays[0] = 48.0f * zoom;
+        place_on_orbit(position, this->target, yaw, 8.0f, 250.0f);
+        place_on_orbit(goal_position, goal_target, -12.0f, 20.0f, 1000.0f - (bounds_top - bounds_bottom));
+        goal_target.y -= 0.045f * width;
+        move_delays[0] = 40.0f * zoom;
+        move_delays[1] = 40.0f * zoom;
+        scale_delays[0] = 48.0f * zoom;
         float delay = 0.0425f * distance;
 
         if (!(delay <= 90.0f))
@@ -556,47 +546,40 @@ void update_intro_sweep(BattleCamera* self)
             delay = 9.0f;
         }
 
-        self->speed = 0.1f;
+        speed = 0.1f;
         float scale = 1.0f / zoom;
-        self->max_speed = delay * scale;
-        self->acceleration = 5.0f * scale;
-        self->mode_step++;
+        max_speed = delay * scale;
+        acceleration = 5.0f * scale;
+        mode_step++;
         break;
     case 1:
-        moved = self->position;
-        subtract_in_place(moved, self->goal_position);
+        moved = position;
+        subtract_in_place(moved, goal_position);
         moved_copy = moved;
-        self->mode_time += ticks;
+        mode_time += ticks;
 
-        if (vector_length(&moved) < 95.0f && !(self->mode_time < 65.0f))
+        if (vector_length(&moved) < 95.0f && !(mode_time < 65.0f))
         {
-            self->is_intro_over = 1;
-            self->mode_substep = 0;
-            self->mode_step = 0xFF;
+            is_intro_over = 1;
+            mode_substep = 0;
+            mode_step = 0xFF;
         }
 
         break;
     }
 
-    self->display_scale += 0.02f * ticks;
+    display_scale += 0.02f * ticks;
 
-    if (!(self->display_scale < 1.0f))
+    if (!(display_scale < 1.0f))
     {
-        self->display_scale = 1.0f;
+        display_scale = 1.0f;
     }
 }
 
-struct Battle24B3A0Object4
-{
-    u8 unk00[0x274];
-    float unk278;
-};
-
 /**
  * @brief Battle introduction that starts far away and flies in to the enemies. Used for encounter kind 1.
- * @param self Battle camera.
  */
-void update_intro_fly_in(BattleCamera* self)
+void BattleCamera::update_intro_fly_in()
 {
     FieldVec4A target;
     FieldVec4A eye;
@@ -606,56 +589,56 @@ void update_intro_fly_in(BattleCamera* self)
     FieldVec4A moved_copy;
     float ticks = g_battle->frame_ticks;
 
-    switch (self->mode_step)
+    switch (mode_step)
     {
     case 0:
-        self->display_scale = 0.4f;
-        self->distance_scale = 0.7f;
-        self->goal_distance_scale = 1.08f;
-        measure_fighter_bounds(self, 2, 0.0f, 0.0f, 0.0f);
+        display_scale = 0.4f;
+        distance_scale = 0.7f;
+        goal_distance_scale = 1.08f;
+        measure_fighter_bounds(2, 0.0f, 0.0f, 0.0f);
 
-        if (self->yaw != 0.0f)
+        if (this->yaw != 0.0f)
         {
-            measure_fighter_bounds(self, 2, self->yaw, self->bounds_center_x, self->bounds_center_z);
+            measure_fighter_bounds(2, this->yaw, bounds_center_x, bounds_center_z);
         }
 
-        clear_vector((LibVector4*)&self->position_offset);
-        self->position_offset.w = 1.0f;
-        clear_vector((LibVector4*)&self->target_offset);
-        self->target_offset.w = 1.0f;
-        target.x = self->bounds_center_x - 0.25f * self->bounds_width;
-        target.y = self->bounds_bottom;
-        target.z = self->bounds_center_z + 0.5f * self->bounds_depth;
+        clear_vector((LibVector4*)&position_offset);
+        position_offset.w = 1.0f;
+        clear_vector((LibVector4*)&target_offset);
+        target_offset.w = 1.0f;
+        target.x = bounds_center_x - 0.25f * bounds_width;
+        target.y = bounds_bottom;
+        target.z = bounds_center_z + 0.5f * bounds_depth;
         target.w = 1.0f;
-        float width = self->projection_distance * ((self->bounds_width + 0.31f * self->bounds_width) / 512.0f);
-        float depth = ((Battle24B3A0Object4*)self->camera)->unk278 * (self->projection_distance * ((self->bounds_depth + 0.31f * self->bounds_depth) / 416.0f));
+        float width = projection_distance * ((bounds_width + 0.31f * bounds_width) / 512.0f);
+        float depth = ((LibCamera*)camera)->pixel_aspect * (projection_distance * ((bounds_depth + 0.31f * bounds_depth) / 416.0f));
         width = width > depth ? width : depth;
-        eye.x = self->bounds_center_x - 1.2f * self->bounds_width;
-        eye.y = 0.5f * self->bounds_top;
-        eye.z = self->bounds_center_z - 0.25f * width;
+        eye.x = bounds_center_x - 1.2f * bounds_width;
+        eye.y = 0.5f * bounds_top;
+        eye.z = bounds_center_z - 0.25f * width;
         eye.w = 1.0f;
-        self->target = target;
-        self->goal_target = eye;
-        float zoom = self->intro_duration_scale;
+        this->target = target;
+        goal_target = eye;
+        float zoom = intro_duration_scale;
         float yaw = -130.0f;
-        place_on_orbit(self->position, self->target, yaw, 22.0f, 5300.0f);
-        float distance = 1750.0f - (self->bounds_top - self->bounds_bottom);
+        place_on_orbit(position, this->target, yaw, 22.0f, 5300.0f);
+        float distance = 1750.0f - (bounds_top - bounds_bottom);
 
         if (distance < 2000.0f)
         {
             distance = 2000.0f;
         }
 
-        place_on_orbit(self->goal_position, self->goal_target, -24.0f, 19.0f, distance);
-        self->target.x += 400.0f;
-        self->target.z -= 900.0f;
-        offset = self->target;
-        subtract_in_place(offset, self->goal_target);
+        place_on_orbit(goal_position, goal_target, -24.0f, 19.0f, distance);
+        this->target.x += 400.0f;
+        this->target.z -= 900.0f;
+        offset = this->target;
+        subtract_in_place(offset, goal_target);
         offset_copy = offset;
         float length = vector_length(&offset);
-        self->move_delays[0] = 30.0f * zoom;
-        self->move_delays[1] = 30.0f * zoom;
-        self->scale_delays[0] = 40.0f * zoom;
+        move_delays[0] = 30.0f * zoom;
+        move_delays[1] = 30.0f * zoom;
+        scale_delays[0] = 40.0f * zoom;
         float delay = 0.05f * length;
 
         if (!(delay <= 70.0f))
@@ -668,32 +651,32 @@ void update_intro_fly_in(BattleCamera* self)
             delay = 55.0f;
         }
 
-        self->speed = 0.1f;
+        speed = 0.1f;
         float scale = 1.0f / zoom;
-        self->max_speed = delay * scale;
-        self->acceleration = 12.0f * scale;
-        self->mode_step++;
+        max_speed = delay * scale;
+        acceleration = 12.0f * scale;
+        mode_step++;
         break;
     case 1:
-        moved = self->position;
-        subtract_in_place(moved, self->goal_position);
+        moved = position;
+        subtract_in_place(moved, goal_position);
         moved_copy = moved;
 
         if (vector_length(&moved) < 90.0f)
         {
-            self->is_intro_over = 1;
-            self->mode_substep = 0;
-            self->mode_step = 0xFF;
+            is_intro_over = 1;
+            mode_substep = 0;
+            mode_step = 0xFF;
         }
 
         break;
     }
 
-    self->display_scale += 0.01f * ticks;
+    display_scale += 0.01f * ticks;
 
-    if (!(self->display_scale < 1.0f))
+    if (!(display_scale < 1.0f))
     {
-        self->display_scale = 1.0f;
+        display_scale = 1.0f;
     }
 }
 
@@ -703,18 +686,11 @@ struct Battle24B930ObjectBits2c
     u8 bit7 : 1;
 };
 
-struct Battle24B930Object4
-{
-    u8 unk00[0x274];
-    float unk278;
-};
-
 /**
  * @brief Battle introduction that starts behind the enemies and backs away in a straight line until all of them are visible.
  * Used for encounter kind 3. A versus battle would frame both sides.
- * @param self Battle camera.
  */
-void update_intro_pull_back(BattleCamera* self)
+void BattleCamera::update_intro_pull_back()
 {
     FieldVec4A target;
     FieldVec4A eye;
@@ -724,42 +700,42 @@ void update_intro_pull_back(BattleCamera* self)
     FieldVec4A moved_copy;
     float ticks = g_battle->frame_ticks;
 
-    switch (self->mode_step)
+    switch (mode_step)
     {
     case 0:
         u8 wide = 0;
-        self->display_scale = 0.4f;
-        self->distance_scale = 0.75f;
-        self->goal_distance_scale = 0.92f;
+        display_scale = 0.4f;
+        distance_scale = 0.75f;
+        goal_distance_scale = 0.92f;
 
-        measure_fighter_bounds(self, 2, 0.0f, 0.0f, 0.0f);
+        measure_fighter_bounds(2, 0.0f, 0.0f, 0.0f);
 
-        if (self->yaw != 0.0f)
+        if (yaw != 0.0f)
         {
-            measure_fighter_bounds(self, 2, self->yaw, self->bounds_center_x, self->bounds_center_z);
+            measure_fighter_bounds(2, yaw, bounds_center_x, bounds_center_z);
         }
 
-        clear_vector((LibVector4*)&self->position_offset);
-        self->position_offset.w = 1.0f;
-        clear_vector((LibVector4*)&self->target_offset);
-        self->target_offset.w = 1.0f;
-        target.x = self->bounds_center_x;
-        target.y = self->bounds_bottom - 550.0f;
-        target.z = 2300.0f + (self->bounds_center_z + 1.2f * self->bounds_depth);
+        clear_vector((LibVector4*)&position_offset);
+        position_offset.w = 1.0f;
+        clear_vector((LibVector4*)&target_offset);
+        target_offset.w = 1.0f;
+        target.x = bounds_center_x;
+        target.y = bounds_bottom - 550.0f;
+        target.z = 2300.0f + (bounds_center_z + 1.2f * bounds_depth);
         target.w = 1.0f;
-        float width = self->projection_distance * ((self->bounds_width + 0.31f * self->bounds_width) / 512.0f);
-        float depth = ((Battle24B930Object4*)self->camera)->unk278 * (self->projection_distance * ((self->bounds_depth + 0.31f * self->bounds_depth) / 416.0f));
+        float width = projection_distance * ((bounds_width + 0.31f * bounds_width) / 512.0f);
+        float depth = ((LibCamera*)camera)->pixel_aspect * (projection_distance * ((bounds_depth + 0.31f * bounds_depth) / 416.0f));
         width = width > depth ? width : depth;
 
-        eye.x = self->bounds_center_x;
-        eye.y = 0.5f * self->bounds_top;
-        eye.z = self->bounds_center_z - 0.25f * width;
+        eye.x = bounds_center_x;
+        eye.y = 0.5f * bounds_top;
+        eye.z = bounds_center_z - 0.25f * width;
         eye.w = 1.0f;
 
-        self->target = target;
-        self->goal_target = eye;
-        float zoom = self->intro_duration_scale;
-        place_on_orbit(self->position, self->target, 0.0f, -10.0f, 200.0f);
+        this->target = target;
+        goal_target = eye;
+        float zoom = intro_duration_scale;
+        place_on_orbit(position, this->target, 0.0f, -10.0f, 200.0f);
 
         width = 100.0f + 1.1f * width;
 
@@ -768,17 +744,17 @@ void update_intro_pull_back(BattleCamera* self)
             width = 1750.0f;
         }
 
-        place_on_orbit(self->goal_position, self->goal_target, 0.0f, 20.0f, width);
+        place_on_orbit(goal_position, goal_target, 0.0f, 20.0f, width);
 
-        self->goal_target.z -= 350.0f;
+        goal_target.z -= 350.0f;
 
-        offset = self->target;
-        subtract_in_place(offset, self->goal_target);
+        offset = this->target;
+        subtract_in_place(offset, goal_target);
         offset_copy = offset;
         float distance = vector_length(&offset);
-        self->move_delays[0] = 32.0f * zoom;
-        self->move_delays[1] = 32.0f * zoom;
-        self->scale_delays[0] = 42.0f * zoom;
+        move_delays[0] = 32.0f * zoom;
+        move_delays[1] = 32.0f * zoom;
+        scale_delays[0] = 42.0f * zoom;
         float delay = 0.019f * distance;
 
         if (!(delay <= 95.0f))
@@ -791,89 +767,88 @@ void update_intro_pull_back(BattleCamera* self)
             delay = 65.0f;
         }
 
-        self->speed = 0.1f;
+        speed = 0.1f;
         float scale = 1.0f / zoom;
-        self->max_speed = delay * scale;
-        self->acceleration = 3.5f * scale;
-        self->mode_step++;
+        max_speed = delay * scale;
+        acceleration = 3.5f * scale;
+        mode_step++;
         break;
     case 1:
-        moved = self->position;
-        subtract_in_place(moved, self->goal_position);
+        moved = position;
+        subtract_in_place(moved, goal_position);
         moved_copy = moved;
 
         if (vector_length(&moved) < 90.0f)
         {
-            self->is_intro_over = 1;
-            self->mode_substep = 0;
-            self->mode_step = 0xFF;
+            is_intro_over = 1;
+            mode_substep = 0;
+            mode_step = 0xFF;
         }
 
         break;
     }
 
-    self->display_scale += 0.01f * ticks;
+    display_scale += 0.01f * ticks;
 
-    if (!(self->display_scale < 1.0f))
+    if (!(display_scale < 1.0f))
     {
-        self->display_scale = 1.0f;
+        display_scale = 1.0f;
     }
 }
 
 /**
  * @brief Run the battle introduction, then make all actors visible and hand over to the normal camera.
- * @param self Battle camera.
  */
-void update_intro_camera(BattleCamera* self)
+void BattleCamera::update_intro_camera()
 {
     s32 i;
 
     if (g_battle->status->phase > 0)
     {
-        switch (self->intro_kind)
+        switch (intro_kind)
         {
         case 0:
         case 3:
-            update_intro_sweep(self);
+            update_intro_sweep();
             break;
         case 1:
-            update_intro_fly_in(self);
+            update_intro_fly_in();
             break;
         case 2:
-            update_intro_pull_back(self);
+            update_intro_pull_back();
             break;
         case 4:
-            update_enemy_shot(self);
+            update_enemy_shot();
             break;
         }
 
-        if (self->mode_step == 0xFF && g_battle->status->phase >= 3)
+        if (mode_step == 0xFF && g_battle->status->phase >= 3)
         {
-            self->display_scale = 1.0f;
-            self->speed = 0.0f;
-            self->max_speed = 0.0f;
-            self->acceleration = 0.0f;
-            self->yaw = 0.0f;
-            self->distance_scale = 1.0f;
-            self->goal_distance_scale = 1.0f;
-            self->max_scale_speed = 0.0f;
-            self->scale_acceleration = 0.0f;
+            display_scale = 1.0f;
+            speed = 0.0f;
+            max_speed = 0.0f;
+            acceleration = 0.0f;
+            yaw = 0.0f;
+            distance_scale = 1.0f;
+            goal_distance_scale = 1.0f;
+            max_scale_speed = 0.0f;
+            scale_acceleration = 0.0f;
 
-            self->move_delays[0] = 30.0f;
-            self->move_delays[1] = 35.0f;
-            self->scale_delays[0] = 10.0f;
-            self->scale_delays[1] = 10.0f;
-            self->mode = 1;
-            update_far_camera(self);
+            move_delays[0] = 30.0f;
+            move_delays[1] = 35.0f;
+            scale_delays[0] = 10.0f;
+            scale_delays[1] = 10.0f;
+            mode = 1;
+            update_far_camera();
 
-            self->target = self->goal_target;
-            self->position = self->goal_target;
-            self->position.y -= 220.0f;
-            self->position.z -= 500.0f;
-            self->mode_step = 0;
-            self->mode_substep = 0;
-            self->is_shot_mirrored = 0;
-            self->is_shot_random = 0;
+            target = goal_target;
+            position = goal_target;
+            position.y -= 220.0f;
+            position.z -= 500.0f;
+            mode_step = 0;
+            mode_substep = 0;
+            is_shot_mirrored = 0;
+            is_shot_random = 0;
             BattleCharacterManager* characters = g_battle->app->characters;
 
             for (i = 0; i < 0xB; i++)
@@ -891,31 +866,6 @@ void update_intro_camera(BattleCamera* self)
     }
 }
 
-struct Battle24C1D0Status
-{
-    s16 unk00;
-};
-
-struct Battle24C1D0Actor
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4F1];
-    u8 unk558;
-    u8 unk559[0x13E];
-    float unk698;
-    u8 unk69c[0x4E0];
-    Battle24C1D0Status* unkb84;
-    u8 unkb88[0x15D];
-    u8 unkcd5;
-};
-
-struct Battle24C1D0Lens
-{
-    u8 unk00[0x274];
-    float unk278;
-};
-
 struct Battle24C1D0Shot
 {
     float unk00;
@@ -929,9 +879,8 @@ extern Battle24C1D0Shot D_3DCD30[];
 
 /**
  * @brief Show one actor from close by, using the shot chosen for the victory pose or the level up.
- * @param self Battle camera.
  */
-void update_closeup_camera(BattleCamera* self)
+void BattleCamera::update_closeup_camera()
 {
     float ground_y;
     FieldVec4A focus;
@@ -945,12 +894,12 @@ void update_closeup_camera(BattleCamera* self)
     float distance;
     float side_distance;
 
-    if (self->mode_step == 0)
+    if (mode_step == 0)
     {
-        focus = ((Battle24C1D0Actor*)self->followed_actor)->unk60;
-        float height = ((Battle24C1D0Actor*)self->followed_actor)->unk698;
-        s32 character_id = ((Battle24C1D0Actor*)self->followed_actor)->unkb84->unk00;
-        s32 kind = self->closeup_kind;
+        focus = ((BattlePlayerActor*)followed_actor)->position;
+        float height = ((BattlePlayerActor*)followed_actor)->height;
+        s32 character_id = ((BattlePlayerActor*)followed_actor)->record->character_id;
+        s32 kind = closeup_kind;
 
         if (character_id == 6)
         {
@@ -985,23 +934,23 @@ void update_closeup_camera(BattleCamera* self)
             focus.y -= 0.55f * height;
         }
 
-        self->target = focus;
-        self->goal_target = focus;
-        self->speed = D_3DCD30[kind].unk00;
-        self->max_speed = D_3DCD30[kind].unk04;
-        self->acceleration = D_3DCD30[kind].unk08;
-        self->yaw = 0.0f;
-        self->distance_scale = 1.0f;
-        self->goal_distance_scale = D_3DCD30[kind].unk0c;
-        self->roll = 0.0f;
-        self->goal_roll = 0.0f;
-        depth = ((Battle24C1D0Lens*)self->camera)->unk278 * (self->projection_distance * ((height + 0.38f * height) / 416.0f));
+        target = focus;
+        goal_target = focus;
+        speed = D_3DCD30[kind].unk00;
+        max_speed = D_3DCD30[kind].unk04;
+        acceleration = D_3DCD30[kind].unk08;
+        this->yaw = 0.0f;
+        distance_scale = 1.0f;
+        goal_distance_scale = D_3DCD30[kind].unk0c;
+        roll = 0.0f;
+        goal_roll = 0.0f;
+        depth = ((LibCamera*)camera)->pixel_aspect * (projection_distance * ((height + 0.38f * height) / 416.0f));
         depth *= D_3DCD30[kind].unk10;
-        clear_vector((LibVector4*)&self->position_offset);
-        self->position_offset.w = 1.0f;
-        clear_vector((LibVector4*)&self->target_offset);
-        self->target_offset.w = 1.0f;
-        center = self->goal_target;
+        clear_vector((LibVector4*)&position_offset);
+        position_offset.w = 1.0f;
+        clear_vector((LibVector4*)&target_offset);
+        target_offset.w = 1.0f;
+        center = goal_target;
 
         switch (kind)
         {
@@ -1115,11 +1064,11 @@ void update_closeup_camera(BattleCamera* self)
 
             if ((func_0010DA50() & 0xFFFF) >= 0x8000)
             {
-                self->roll = 0.30543262f;
+                roll = 0.30543262f;
 
                 if ((func_0010DA50() & 0xFFFF) >= 0x8000)
                 {
-                    self->roll = -self->roll;
+                    roll = -roll;
                 }
             }
 
@@ -1133,7 +1082,7 @@ void update_closeup_camera(BattleCamera* self)
 
             if (kind == 7)
             {
-                self->distance_scale = 1.5f;
+                distance_scale = 1.5f;
                 distance = 60.0f;
             }
             else
@@ -1172,17 +1121,17 @@ void update_closeup_camera(BattleCamera* self)
             distance = 580.0f;
             side_pitch = -30.0f;
             side_distance = 145.0f;
-            self->distance_scale = 1.1f;
+            distance_scale = 1.1f;
             break;
         }
 
-        place_on_orbit(self->position, center, yaw, pitch, distance + depth);
-        place_on_orbit(self->goal_position, center, side_yaw, side_pitch, side_distance + depth);
+        place_on_orbit(this->position, center, yaw, pitch, distance + depth);
+        place_on_orbit(goal_position, center, side_yaw, side_pitch, side_distance + depth);
 
         if (kind == 7)
         {
-            self->target.y += 60.0f;
-            self->position.y += 60.0f;
+            target.y += 60.0f;
+            this->position.y += 60.0f;
         }
 
         BattleStageHolder* ground = g_battle->app->stage_holder;
@@ -1193,43 +1142,34 @@ void update_closeup_camera(BattleCamera* self)
 
             if (map != 0)
             {
-                battle_sample_ground_height((BattleStage*)map, &self->goal_position, (Battle265660Object3*)&ground_y);
+                ((BattleStage*)map)->sample_ground_height(&goal_position, (Battle265660Object3*)&ground_y);
 
-                if (!(self->goal_position.y <= ground_y - 45.0f))
+                if (!(goal_position.y <= ground_y - 45.0f))
                 {
-                    self->goal_position.y = ground_y - 45.0f;
+                    goal_position.y = ground_y - 45.0f;
                 }
             }
         }
 
-        self->mode_step++;
+        mode_step++;
     }
-    else if (self->mode_step == 1)
+    else if (mode_step == 1)
     {
-        position = ((Battle24C1D0Actor*)self->followed_actor)->unk60;
-        self->goal_target.x = position.x;
-        self->goal_target.z = position.z;
+        position = ((BattlePlayerActor*)followed_actor)->position;
+        goal_target.x = position.x;
+        goal_target.z = position.z;
 
-        if (((Battle24C1D0Actor*)self->followed_actor)->unkcd5 != 0)
+        if (((BattlePlayerActor*)followed_actor)->is_victory_pose_held != 0)
         {
-            self->mode_step++;
+            mode_step++;
         }
     }
 }
 
-struct Battle24CBA0Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x630];
-    float unk698;
-};
-
 /**
  * @brief Look straight down at a fallen party member and rise slowly while rolling.
- * @param self Battle camera.
  */
-void update_defeat_camera(BattleCamera* self)
+void BattleCamera::update_defeat_camera()
 {
     FieldVec4A focus;
     FieldVec4A center;
@@ -1238,89 +1178,82 @@ void update_defeat_camera(BattleCamera* self)
     FieldVec4A goal_yaw;
     FieldVec4A goal_pitch;
 
-    s32 step = self->mode_step;
+    s32 step = mode_step;
 
     if (step == 0)
     {
-        focus = ((Battle24CBA0Object2*)self->followed_actor)->unk60;
-        focus.y -= 40.0f + 1.6f * ((Battle24CBA0Object2*)self->followed_actor)->unk698;
-        self->target = focus;
-        self->goal_target = focus;
-        self->speed = 0.0025f;
-        self->max_speed = 0.45f;
-        self->acceleration = 0.0085f;
-        self->yaw = 0.0f;
-        self->distance_scale = 0.95f;
-        self->goal_distance_scale = 0.9f;
-        self->scale_speed = 0.0f;
-        self->max_scale_speed = 0.0002f;
-        self->scale_acceleration = 0.000025f;
-        self->roll = 0.0f;
-        self->max_roll_speed = 0.001f;
-        self->roll_acceleration = 0.000005f;
-        self->goal_roll = 600.0f;
-        clear_vector((LibVector4*)&self->position_offset);
-        self->position_offset.w = 1.0f;
-        clear_vector((LibVector4*)&self->target_offset);
-        self->target_offset.w = 1.0f;
-        center = self->goal_target;
+        focus = ((BattleActor*)followed_actor)->position;
+        focus.y -= 40.0f + 1.6f * ((BattleActor*)followed_actor)->height;
+        target = focus;
+        goal_target = focus;
+        speed = 0.0025f;
+        max_speed = 0.45f;
+        acceleration = 0.0085f;
+        yaw = 0.0f;
+        distance_scale = 0.95f;
+        goal_distance_scale = 0.9f;
+        scale_speed = 0.0f;
+        max_scale_speed = 0.0002f;
+        scale_acceleration = 0.000025f;
+        roll = 0.0f;
+        max_roll_speed = 0.001f;
+        roll_acceleration = 0.000005f;
+        goal_roll = 600.0f;
+        clear_vector((LibVector4*)&position_offset);
+        position_offset.w = 1.0f;
+        clear_vector((LibVector4*)&target_offset);
+        target_offset.w = 1.0f;
+        center = goal_target;
         func_004E6CF0(-1.5707964f, &start_yaw);
         func_004E6CF0(1.5446163f, &start_pitch);
-        self->position.x = center.x + start_yaw.z * (50.0f * start_pitch.z);
+        position.x = center.x + start_yaw.z * (50.0f * start_pitch.z);
         float start_distance = 50.0f;
-        self->position.y = center.y - start_pitch.w * start_distance;
-        self->position.z = center.z + start_yaw.w * (start_distance * start_pitch.z);
+        position.y = center.y - start_pitch.w * start_distance;
+        position.z = center.z + start_yaw.w * (start_distance * start_pitch.z);
         func_004E6CF0(-1.5707964f, &goal_yaw);
         func_004E6CF0(1.5446163f, &goal_pitch);
-        self->goal_position.x = center.x + goal_yaw.z * (950.0f * goal_pitch.z);
+        goal_position.x = center.x + goal_yaw.z * (950.0f * goal_pitch.z);
         float goal_distance = 950.0f;
-        self->goal_position.y = center.y - goal_pitch.w * goal_distance;
-        self->goal_position.z = center.z + goal_yaw.w * (950.0f * goal_pitch.z);
-        self->mode_step++;    }
+        goal_position.y = center.y - goal_pitch.w * goal_distance;
+        goal_position.z = center.z + goal_yaw.w * (950.0f * goal_pitch.z);
+        mode_step++;    }
     else if (step == 1)
     {
-        self->mode_substep++;
+        mode_substep++;
 
-        if (self->mode_substep > 20)
+        if (mode_substep > 20)
         {
-            self->speed = 0.0025f;
-            self->mode_substep = 0;
-            self->mode_step++;
+            speed = 0.0025f;
+            mode_substep = 0;
+            mode_step++;
         }
     }
 }
 
-struct Battle24CE20Object4
-{
-    u8 unk00[0x274];
-    float unk274;
-};
-
 /**
  * @brief Keep all actors of the chosen side on the screen, as versus battles do.
- * @param self Battle camera.
  */
-void update_group_camera(BattleCamera* self)
+void BattleCamera::update_group_camera()
 {
     FieldVec4A direction;
-    self->yaw = 0.0f;
-    self->goal_distance_scale = 1.0f;
-    s32 kind = self->framed_side;
-    measure_fighter_bounds(self, kind, 0.0f, 0.0f, 0.0f);
+    yaw = 0.0f;
+    goal_distance_scale = 1.0f;
+    s32 kind = framed_side;
+    measure_fighter_bounds(kind, 0.0f, 0.0f, 0.0f);
 
-    if (self->yaw != 0.0f)
+    if (yaw != 0.0f)
     {
-        measure_fighter_bounds(self, kind, self->yaw, self->bounds_center_x, self->bounds_center_z);
+        measure_fighter_bounds(kind, yaw, bounds_center_x, bounds_center_z);
     }
 
-    self->goal_target.x = self->bounds_center_x;
-    self->goal_target.y = -60.0f;
-    self->goal_target.z = self->bounds_center_z;
-    self->goal_target.w = 1.0f;
-    clear_vector((LibVector4*)&self->target_offset);
-    self->target_offset.w = 1.0f;
-    float width = self->projection_distance * ((self->bounds_width + 0.31f * self->bounds_width) / 512.0f);
-    float depth = ((Battle24CE20Object4*)self->camera)->unk274 * (self->projection_distance * ((self->bounds_depth + 0.31f * self->bounds_depth) / 416.0f));
+    goal_target.x = bounds_center_x;
+    goal_target.y = -60.0f;
+    goal_target.z = bounds_center_z;
+    goal_target.w = 1.0f;
+    clear_vector((LibVector4*)&target_offset);
+    target_offset.w = 1.0f;
+    float width = projection_distance * ((bounds_width + 0.31f * bounds_width) / 512.0f);
+    float depth = ((LibCamera*)camera)->pixel_aspect * (projection_distance * ((bounds_depth + 0.31f * bounds_depth) / 416.0f));
     float distance;
 
     if (width > depth)
@@ -1338,7 +1271,7 @@ void update_group_camera(BattleCamera* self)
             distance = 1100.0f;
         }
 
-        float bottom = self->bounds_top;
+        float bottom = bounds_top;
         float rise = -bottom;
         distance += 0.1f * rise;
 
@@ -1354,48 +1287,47 @@ void update_group_camera(BattleCamera* self)
 
         if (!(distance <= 1200.0f))
         {
-            self->move_delays[0] = 12.0f;
-            self->move_delays[1] = 10.0f;
+            move_delays[0] = 12.0f;
+            move_delays[1] = 10.0f;
         }
         else
         {
-            self->move_delays[0] = 18.0f;
-            self->move_delays[1] = 17.0f;
+            move_delays[0] = 18.0f;
+            move_delays[1] = 17.0f;
         }
 
-        place_on_orbit(self->goal_position, self->goal_target, self->yaw, 35.0f, distance);
+        place_on_orbit(goal_position, goal_target, yaw, 35.0f, distance);
     }
 
-    func_004E6CF0(0.017453292f * self->yaw, &direction);
+    func_004E6CF0(0.017453292f * yaw, &direction);
     float drop;
 
     if (width > depth)
     {
         drop = -(0.25f * distance) - 50.0f;
         float shift = 0.085f * distance;
-        self->goal_target.x += shift * direction.w;
-        self->goal_target.z -= shift * direction.z;
+        goal_target.x += shift * direction.w;
+        goal_target.z -= shift * direction.z;
     }
     else
     {
         drop = -(0.1f * distance) - 50.0f;
         float shift = 0.125f * distance;
-        self->goal_target.x += shift * direction.w;
-        self->goal_target.z -= shift * direction.z;
+        goal_target.x += shift * direction.w;
+        goal_target.z -= shift * direction.z;
     }
 
     float cosine = direction.w;
-    self->goal_position.x += -(0.52f * self->bounds_top) * cosine + -drop * cosine;
+    goal_position.x += -(0.52f * bounds_top) * cosine + -drop * cosine;
     float sine = direction.z;
-    self->goal_position.z += 0.52f * self->bounds_top * sine + drop * sine;
-    self->goal_target.y = -70.0f + 0.25f * self->bounds_top;
+    goal_position.z += 0.52f * bounds_top * sine + drop * sine;
+    goal_target.y = -70.0f + 0.25f * bounds_top;
 }
 
 /**
  * @brief Look at the followed actor from close by, as when the battle menu is open.
- * @param self Battle camera.
  */
-void update_near_camera(BattleCamera* self)
+void BattleCamera::update_near_camera()
 {
     FieldVec4A side;
     FieldVec4A center;
@@ -1403,8 +1335,8 @@ void update_near_camera(BattleCamera* self)
     FieldVec4A slope;
     float pitch;
     float distance;
-    func_004E6CF0(0.017453292f * self->yaw, &side);
-    BattleActor* actor = self->followed_actor;
+    func_004E6CF0(0.017453292f * this->yaw, &side);
+    BattleActor* actor = followed_actor;
     float height = actor->height;
 
     if (character_flags(actor->record) & 1)
@@ -1412,31 +1344,31 @@ void update_near_camera(BattleCamera* self)
         height = 85.0f;
     }
 
-    self->goal_distance_scale = 1.0f;
+    goal_distance_scale = 1.0f;
 
-    if (self->mode == 7)
+    if (mode == 7)
     {
-        self->target_offset.x = 100.0f * side.w;
-        self->target_offset.y = -height;
-        self->target_offset.z = -100.0f * side.z;
+        target_offset.x = 100.0f * side.w;
+        target_offset.y = -height;
+        target_offset.z = -100.0f * side.z;
     }
     else
     {
-        self->target_offset.x = -40.0f * side.w;
-        self->target_offset.y = 0.38f * -height;
-        self->target_offset.z = 40.0f * side.z;
+        target_offset.x = -40.0f * side.w;
+        target_offset.y = 0.38f * -height;
+        target_offset.z = 40.0f * side.z;
     }
 
-    self->target_offset.w = 1.0f;
-    self->goal_target = self->followed_actor->position;
-    self->sight_point = self->followed_actor->position;
-    self->sight_point.y -= 0.74f * self->followed_actor->height;
-    center = self->goal_target;
-    center.x += self->target_offset.x;
-    center.y += self->target_offset.y;
-    center.z += self->target_offset.z;
+    target_offset.w = 1.0f;
+    goal_target = followed_actor->position;
+    sight_point = followed_actor->position;
+    sight_point.y -= 0.74f * followed_actor->height;
+    center = goal_target;
+    center.x += target_offset.x;
+    center.y += target_offset.y;
+    center.z += target_offset.z;
 
-    if (self->mode == 7)
+    if (mode == 7)
     {
         pitch = 16.0f;
         distance = 610.0f + 1.2f * height;
@@ -1447,44 +1379,35 @@ void update_near_camera(BattleCamera* self)
         distance = 350.0f + 1.3f * height;
     }
 
-    func_004E6CF0(0.017453292f * (self->yaw - 90.0f), &yaw);
+    func_004E6CF0(0.017453292f * (this->yaw - 90.0f), &yaw);
     func_004E6CF0(0.017453292f * pitch, &slope);
-    self->goal_position.x = center.x + yaw.z * (distance * slope.z);
-    self->goal_position.y = center.y - slope.w * distance;
-    self->goal_position.z = center.z + yaw.w * (distance * slope.z);
+    goal_position.x = center.x + yaw.z * (distance * slope.z);
+    goal_position.y = center.y - slope.w * distance;
+    goal_position.z = center.z + yaw.w * (distance * slope.z);
 }
-
-struct Battle24D7A0Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x630];
-    float unk698;
-};
 
 /**
  * @brief Follow the actor from far away at a fixed angle, as when nothing happens or the party escapes.
- * @param self Battle camera.
  */
-void update_far_camera(BattleCamera* self)
+void BattleCamera::update_far_camera()
 {
     FieldVec4A center;
     FieldVec4A yaw;
     FieldVec4A slope;
     float distance;
-    self->yaw = 0.0f;
-    self->goal_distance_scale = 1.0f;
-    self->target_offset.x = 0.0f;
-    self->target_offset.y = -100.0f;
-    self->target_offset.z = 200.0f;
-    self->target_offset.w = 1.0f;
-    self->goal_target = ((Battle24D7A0Object2*)self->followed_actor)->unk60;
-    self->sight_point = ((Battle24D7A0Object2*)self->followed_actor)->unk60;
-    self->sight_point.y -= 0.74f * ((Battle24D7A0Object2*)self->followed_actor)->unk698;
-    center = self->goal_target;
-    center.x += self->target_offset.x;
-    center.y += self->target_offset.y;
-    center.z += self->target_offset.z;
+    this->yaw = 0.0f;
+    goal_distance_scale = 1.0f;
+    target_offset.x = 0.0f;
+    target_offset.y = -100.0f;
+    target_offset.z = 200.0f;
+    target_offset.w = 1.0f;
+    goal_target = ((BattleActor*)followed_actor)->position;
+    sight_point = ((BattleActor*)followed_actor)->position;
+    sight_point.y -= 0.74f * ((BattleActor*)followed_actor)->height;
+    center = goal_target;
+    center.x += target_offset.x;
+    center.y += target_offset.y;
+    center.z += target_offset.z;
 
     if (g_battle->status->unk07_bits.is_escaping != 0)
     {
@@ -1495,11 +1418,11 @@ void update_far_camera(BattleCamera* self)
         distance = 2400.0f;
     }
 
-    func_004E6CF0(0.017453292f * (self->yaw - 90.0f), &yaw);
+    func_004E6CF0(0.017453292f * (this->yaw - 90.0f), &yaw);
     func_004E6CF0(0.2617994f, &slope);
-    self->goal_position.x = center.x + yaw.z * (distance * slope.z);
-    self->goal_position.y = center.y - slope.w * distance;
-    self->goal_position.z = center.z + yaw.w * (distance * slope.z);
+    goal_position.x = center.x + yaw.z * (distance * slope.z);
+    goal_position.y = center.y - slope.w * distance;
+    goal_position.z = center.z + yaw.w * (distance * slope.z);
 }
 
 /**
@@ -1514,95 +1437,77 @@ static inline float frame_ticks_of(const BattleState* battle)
 
 /**
  * @brief Watch the followed actor from high up while swinging slowly from side to side. Used by a long skill and a spell.
- * @param self Battle camera.
  */
-void update_swinging_camera(BattleCamera* self)
+void BattleCamera::update_swinging_camera()
 {
     FieldVec4A start_yaw;
     FieldVec4A start_slope;
     FieldVec4A current_yaw;
     FieldVec4A current_slope;
 
-    switch (self->mode_step)
+    switch (mode_step)
     {
     case 0:
-        self->swing_time += frame_ticks_of(g_battle);
+        swing_time += frame_ticks_of(g_battle);
 
-        if (!(self->swing_time <= 30.0f))
+        if (!(swing_time <= 30.0f))
         {
-            self->swing_time = 0.0f;
-            self->yaw = -40.0f;
-            self->goal_distance_scale = 0.82f;
-            self->target_offset.x = 0.0f;
-            self->target_offset.y = 0.0f;
-            self->target_offset.z = 0.0f;
-            self->target_offset.w = 1.0f;
-            self->goal_target = self->followed_actor->position;
-            self->sight_point = self->followed_actor->position;
-            self->sight_point.y -= 0.74f * self->followed_actor->height;
-            float start_distance = self->swing_distance;
-            func_004E6CF0(0.017453292f * (self->yaw - 90.0f), &start_yaw);
+            swing_time = 0.0f;
+            yaw = -40.0f;
+            goal_distance_scale = 0.82f;
+            target_offset.x = 0.0f;
+            target_offset.y = 0.0f;
+            target_offset.z = 0.0f;
+            target_offset.w = 1.0f;
+            goal_target = followed_actor->position;
+            sight_point = followed_actor->position;
+            sight_point.y -= 0.74f * followed_actor->height;
+            float start_distance = swing_distance;
+            func_004E6CF0(0.017453292f * (yaw - 90.0f), &start_yaw);
             func_004E6CF0(0.7330383f, &start_slope);
-            self->goal_position.x = self->goal_target.x + start_yaw.z * (start_distance * start_slope.z);
-            self->goal_position.y = self->goal_target.y - start_slope.w * start_distance;
-            self->goal_position.z = self->goal_target.z + start_yaw.w * (start_distance * start_slope.z);
-            self->mode_step++;
+            goal_position.x = goal_target.x + start_yaw.z * (start_distance * start_slope.z);
+            goal_position.y = goal_target.y - start_slope.w * start_distance;
+            goal_position.z = goal_target.z + start_yaw.w * (start_distance * start_slope.z);
+            mode_step++;
             return;
         }
 
         break;
     case 1:
-        if (self->mode_substep == 0)
+        if (mode_substep == 0)
         {
             float x = 0.1f * frame_ticks_of(g_battle);
-            x = (float)(self->yaw + x);
-            self->yaw = x;
+            x = (float)(yaw + x);
+            yaw = x;
 
             if (!(x < 40.0f))
             {
-                self->yaw = 40.0f;
-                self->mode_substep = 1;
+                yaw = 40.0f;
+                mode_substep = 1;
             }
         }
         else
         {
             float lowered_yaw = 0.1f * frame_ticks_of(g_battle);
-            lowered_yaw = self->yaw - lowered_yaw;
-            self->yaw = lowered_yaw;
+            lowered_yaw = yaw - lowered_yaw;
+            yaw = lowered_yaw;
 
             if (lowered_yaw <= -40.0f)
             {
-                self->yaw = -40.0f;
-                self->mode_substep = 0;
+                yaw = -40.0f;
+                mode_substep = 0;
             }
         }
 
-        float distance = self->swing_distance;
-        func_004E6CF0(0.017453292f * (self->yaw - 90.0f), &current_yaw);
+        float distance = swing_distance;
+        func_004E6CF0(0.017453292f * (yaw - 90.0f), &current_yaw);
         func_004E6CF0(0.7330383f, &current_slope);
-        self->goal_position.x = self->goal_target.x + current_yaw.z * (distance * current_slope.z);
-        self->goal_position.y = self->goal_target.y - current_slope.w * distance;
-        self->goal_position.z = self->goal_target.z + current_yaw.w * (distance * current_slope.z);
+        goal_position.x = goal_target.x + current_yaw.z * (distance * current_slope.z);
+        goal_position.y = goal_target.y - current_slope.w * distance;
+        goal_position.z = goal_target.z + current_yaw.w * (distance * current_slope.z);
         break;
     }
 }
-
-struct Battle24DBF0Object
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4F1];
-    u8 unk558;
-    u8 unk559[0x5];
-    u8 unk55e;
-    u8 unk55f[0x14];
-    u8 unk573;
-    u8 unk574[0x123];
-    float unk698;
-    u8 unk69c[0x3AC];
-    FieldVec4A unka50;
-    FieldVec4A unka60;
-};
 
 /**
  * @brief Test whether a party member is the active one.
@@ -1618,44 +1523,43 @@ static inline bool is_active_member(const BattleStatus* state, s32 member)
 /**
  * @brief Follow the controlled actor and look ahead in the direction it moves.
  * Distance and pitch depend on the player's camera settings.
- * @param self Battle camera.
  */
-void update_follow_camera(BattleCamera* self)
+void BattleCamera::update_follow_camera()
 {
     FieldVec4A goal;
     FieldVec4A delta;
     FieldVec4A motion;
     FieldVec4A last_motion;
     FieldVec4A step;
-    self->yaw = 0.0f;
-    Battle24DBF0Object* actor = (Battle24DBF0Object*)self->followed_actor;
-    s32 kind = actor->unk573;
+    yaw = 0.0f;
+    BattleActor* actor = (BattleActor*)followed_actor;
+    s32 kind = actor->action_counter4;
 
-    if (is_active_member(g_battle->status, actor->unk558) && actor->unk55e == 0xB && kind >= 0 && kind <= 2)
+    if (is_active_member(g_battle->status, actor->battle_slot) && actor->state == 0xB && kind >= 0 && kind <= 2)
     {
-        self->goal_distance_scale = 0.8f;
-        self->mode_substep = 0x18;
+        goal_distance_scale = 0.8f;
+        mode_substep = 0x18;
     }
     else
     {
-        self->mode_substep = self->mode_substep - (s16)(s32)g_battle->frame_ticks;
+        mode_substep = mode_substep - (s16)(s32)g_battle->frame_ticks;
 
-        if (self->mode_substep <= 0)
+        if (mode_substep <= 0)
         {
-            self->mode_substep = 0;
-            self->goal_distance_scale = 1.0f;
+            mode_substep = 0;
+            goal_distance_scale = 1.0f;
         }
     }
 
-    goal = ((Battle24DBF0Object*)self->followed_actor)->unk60;
-    self->sight_point = goal;
-    float height = ((Battle24DBF0Object*)self->followed_actor)->unk698;
-    self->sight_point.y -= 0.74f * height;
+    goal = ((BattleActor*)followed_actor)->position;
+    sight_point = goal;
+    float height = ((BattleActor*)followed_actor)->height;
+    sight_point.y -= 0.74f * height;
 
-    if (self->mode == 0)
+    if (mode == 0)
     {
-        motion = ((Battle24DBF0Object*)self->followed_actor)->unka50;
-        last_motion = ((Battle24DBF0Object*)self->followed_actor)->unka60;
+        motion = ((BattleActor*)followed_actor)->last_movement;
+        last_motion = ((BattleActor*)followed_actor)->previous_movement;
 
         if (!(vector_length(&motion) <= 35.0f))
         {
@@ -1682,7 +1586,7 @@ void update_follow_camera(BattleCamera* self)
         delta.z -= last_motion.z;
         float change = vector_length(&delta);
 
-        if (!(change < 5.0f) || change <= 0.01f || ((Battle24DBF0Object*)self->followed_actor)->unk55e == 0)
+        if (!(change < 5.0f) || change <= 0.01f || ((BattleActor*)followed_actor)->state == 0)
         {
             step.x *= 17.5f;
             step.y *= 12.0f;
@@ -1707,32 +1611,32 @@ void update_follow_camera(BattleCamera* self)
         step.x *= scale;
         step.y *= scale;
         step.z *= scale;
-        step.x -= self->look_ahead.x;
-        step.y -= self->look_ahead.y;
-        step.z -= self->look_ahead.z;
+        step.x -= look_ahead.x;
+        step.y -= look_ahead.y;
+        step.z -= look_ahead.z;
         step.x *= ratio;
         step.y *= ratio;
         step.z *= ratio;
-        self->look_ahead.x += step.x;
-        self->look_ahead.y += step.y;
-        self->look_ahead.z += step.z;
-        goal.x += self->look_ahead.x;
-        goal.y += self->look_ahead.y;
-        goal.z += self->look_ahead.z;
+        look_ahead.x += step.x;
+        look_ahead.y += step.y;
+        look_ahead.z += step.z;
+        goal.x += look_ahead.x;
+        goal.y += look_ahead.y;
+        goal.z += look_ahead.z;
     }
 
-    self->target_offset.x = 0.0f;
-    self->target_offset.y = -160.0f;
-    self->target_offset.z = -150.0f;
-    self->target_offset.w = 1.0f;
+    target_offset.x = 0.0f;
+    target_offset.y = -160.0f;
+    target_offset.z = -150.0f;
+    target_offset.w = 1.0f;
 
-    delta = self->goal_target = goal;
-    delta.x += self->target_offset.x;
-    delta.y += self->target_offset.y;
-    delta.z += self->target_offset.z;
-    float distance = self->follow_distance;
+    delta = goal_target = goal;
+    delta.x += target_offset.x;
+    delta.y += target_offset.y;
+    delta.z += target_offset.z;
+    float distance = follow_distance;
 
-    if (!(self->wide_view_time <= 0.0f))
+    if (!(wide_view_time <= 0.0f))
     {
         distance = 2200.0f;
     }
@@ -1747,7 +1651,7 @@ void update_follow_camera(BattleCamera* self)
         distance = 2200.0f;
     }
 
-    place_on_orbit(self->goal_position, delta, self->yaw, 38.0f, distance);
+    place_on_orbit(goal_position, delta, yaw, 38.0f, distance);
 }
 
 /**
@@ -1793,9 +1697,8 @@ static inline FieldVec4A sum_vectors(const FieldVec4A& first, const FieldVec4A& 
 
 /**
  * @brief Show the followed actor and its target, turning sideways to the line between them.
- * @param self Battle camera.
  */
-void update_target_camera(BattleCamera* self)
+void BattleCamera::update_target_camera()
 {
     float height;
     FieldVec4A view;
@@ -1810,8 +1713,8 @@ void update_target_camera(BattleCamera* self)
     FieldVec4A shake_copy;
     FieldVec4A position_copy;
     FieldVec4A last;
-    motion = self->followed_actor->last_movement;
-    target_motion = self->followed_actor->previous_movement;
+    motion = followed_actor->last_movement;
+    target_motion = followed_actor->previous_movement;
 
     if (!(vector_length(&motion) <= 35.0f))
     {
@@ -1862,21 +1765,21 @@ void update_target_camera(BattleCamera* self)
     }
 
     scale_xyz(step, 1.0f / ticks);
-    subtract_in_place(step, self->look_ahead);
+    subtract_in_place(step, look_ahead);
     step_copy = step;
     step.x *= ratio;
     step.y *= ratio;
     step.z *= ratio;
     step.w *= ratio;
     scaled_copy = step;
-    add_in_place(self->look_ahead, step);
-    shake_copy = self->look_ahead;
-    position = self->followed_actor->position;
-    BattleActor* target = self->followed_actor->target;
+    add_in_place(look_ahead, step);
+    shake_copy = look_ahead;
+    position = followed_actor->position;
+    BattleActor* target = followed_actor->target;
 
     if (target == 0)
     {
-        target_position = self->followed_actor->destination;
+        target_position = followed_actor->destination;
     }
     else
     {
@@ -1895,23 +1798,23 @@ void update_target_camera(BattleCamera* self)
         yaw -= 180.0f;
     }
 
-    self->goal_yaw = yaw;
-    float goal = self->goal_yaw;
-    float turn = self->yaw - goal;
+    goal_yaw = yaw;
+    float goal = goal_yaw;
+    float turn = this->yaw - goal;
     float amount = ee_abs(turn);
 
     if (!(amount <= 25.0f))
     {
-        self->turn_delay += g_battle->frame_step;
+        turn_delay += g_battle->frame_step;
 
-        if (self->turn_delay < 50.0f)
+        if (turn_delay < 50.0f)
         {
             amount *= 0.25f;
         }
     }
     else
     {
-        self->turn_delay = 0.0f;
+        turn_delay = 0.0f;
     }
 
     float move = 0.1f * amount;
@@ -1925,32 +1828,32 @@ void update_target_camera(BattleCamera* self)
 
     if (!(turn <= 0.0f))
     {
-        self->yaw -= move;
+        this->yaw -= move;
 
-        if (self->yaw < goal)
+        if (this->yaw < goal)
         {
-            self->yaw = goal;
+            this->yaw = goal;
         }
     }
     else
     {
-        self->yaw += move;
+        this->yaw += move;
 
-        if (!(self->yaw <= goal))
+        if (!(this->yaw <= goal))
         {
-            self->yaw = goal;
+            this->yaw = goal;
         }
     }
 
     float size;
 
-    if (target != 0 && target->height > self->followed_actor->height)
+    if (target != 0 && target->height > followed_actor->height)
     {
         size = target->height;
     }
     else
     {
-        size = self->followed_actor->height;
+        size = followed_actor->height;
     }
 
     if (!(target_position.y <= position.y))
@@ -1969,12 +1872,12 @@ void update_target_camera(BattleCamera* self)
 
     if (distance < 1200.0f)
     {
-        self->goal_distance_scale = 1200.0f / distance;
+        goal_distance_scale = 1200.0f / distance;
         distance = 1200.0f;
 
-        if (!(self->goal_distance_scale <= 1.4634147f))
+        if (!(goal_distance_scale <= 1.4634147f))
         {
-            self->goal_distance_scale = 1.4634147f;
+            goal_distance_scale = 1.4634147f;
         }
 
         rise = -(0.42f * size);
@@ -1995,24 +1898,24 @@ void update_target_camera(BattleCamera* self)
             tilt = 14.0f;
         }
 
-        self->goal_distance_scale = 1.0f;
+        goal_distance_scale = 1.0f;
     }
 
-    func_004E6CF0(0.017453292f * self->yaw, &direction);
+    func_004E6CF0(0.017453292f * this->yaw, &direction);
     float side = 30.0f * direction.w;
     float forward = -30.0f * direction.z;
-    self->target_offset.x = side;
-    self->target_offset.y = rise;
-    self->target_offset.z = forward;
-    self->target_offset.w = 1.0f;
-    self->sight_point = position;
-    float height2 = self->followed_actor->height;
-    self->sight_point.y -= 0.74f * height2;
-    add_in_place(position, self->look_ahead);
+    target_offset.x = side;
+    target_offset.y = rise;
+    target_offset.z = forward;
+    target_offset.w = 1.0f;
+    sight_point = position;
+    float height2 = followed_actor->height;
+    sight_point.y -= 0.74f * height2;
+    add_in_place(position, look_ahead);
     position_copy = position;
-    view = sum_vectors(self->goal_target = position, self->target_offset);
+    view = sum_vectors(goal_target = position, target_offset);
     last = view;
-    place_on_orbit(self->goal_position, view, self->yaw, 6.0f + tilt, distance);
+    place_on_orbit(goal_position, view, this->yaw, 6.0f + tilt, distance);
 
     BattleStageHolder* stage = g_battle->app->stage_holder;
 
@@ -2022,11 +1925,11 @@ void update_target_camera(BattleCamera* self)
 
         if (ground != 0)
         {
-            battle_sample_ground_height((BattleStage*)ground, &self->goal_position, (Battle265660Object3*)&height);
+            ((BattleStage*)ground)->sample_ground_height(&goal_position, (Battle265660Object3*)&height);
 
-            if (!(self->goal_position.y <= height - 30.0f))
+            if (!(goal_position.y <= height - 30.0f))
             {
-                self->goal_position.y = height - 30.0f;
+                goal_position.y = height - 30.0f;
             }
         }
     }
@@ -2040,9 +1943,8 @@ struct Battle24EB80Lens
 
 /**
  * @brief Keep the acting actor, its target and the focus position on the screen during a skill or a spell.
- * @param self Battle camera.
  */
-void update_action_camera(BattleCamera* self)
+void BattleCamera::update_action_camera()
 {
     float ground_y;
     FieldVec4B near_position;
@@ -2063,10 +1965,10 @@ void update_action_camera(BattleCamera* self)
     float height;
     float rise;
     float tilt;
-    BattleActor* near = self->followed_actor;
+    BattleActor* near = followed_actor;
     near_position.set(near->position);
 
-    if (self->mode == 4 || self->uses_focus_position == 0)
+    if (mode == 4 || uses_focus_position == 0)
     {
         if (near->target == 0)
         {
@@ -2079,11 +1981,11 @@ void update_action_camera(BattleCamera* self)
     }
     else
     {
-        far_position.set(self->focus_position);
+        far_position.set(focus_position);
     }
 
-    float goal = self->goal_yaw;
-    float change = self->yaw - goal;
+    float goal = goal_yaw;
+    float change = this->yaw - goal;
     turn_size = ee_abs(change);
     float step = 0.1f * turn_size;
 
@@ -2096,20 +1998,20 @@ void update_action_camera(BattleCamera* self)
 
     if (!(change <= 0.0f))
     {
-        self->yaw -= step;
+        this->yaw -= step;
 
-        if (self->yaw < goal)
+        if (this->yaw < goal)
         {
-            self->yaw = goal;
+            this->yaw = goal;
         }
     }
     else
     {
-        self->yaw += step;
+        this->yaw += step;
 
-        if (!(self->yaw <= goal))
+        if (!(this->yaw <= goal))
         {
-            self->yaw = goal;
+            this->yaw = goal;
         }
     }
 
@@ -2134,7 +2036,7 @@ void update_action_camera(BattleCamera* self)
             radius = near->radius;
             bottom = point.y - near->height;
         }
-        else if (i == 1 && (self->mode == 4 || (self->framed_objects & 1)))
+        else if (i == 1 && (mode == 4 || (framed_objects & 1)))
         {
             BattleActor* far = near->target;
 
@@ -2151,18 +2053,18 @@ void update_action_camera(BattleCamera* self)
                 bottom = point.y;
             }
         }
-        else if (i == 2 && self->mode != 4 && (self->framed_objects & 2))
+        else if (i == 2 && mode != 4 && (framed_objects & 2))
         {
-            point = self->focus_position;
+            point = focus_position;
 
-            if (self->focus_shape == 1)
+            if (focus_shape == 1)
             {
-                radius = self->focus_radius;
-                bottom = point.y - self->focus_height;
+                radius = focus_radius;
+                bottom = point.y - focus_height;
             }
             else
             {
-                radius = self->focus_radius;
+                radius = focus_radius;
                 point.y += radius;
                 bottom = point.y - 2.0f * radius;
             }
@@ -2203,26 +2105,26 @@ void update_action_camera(BattleCamera* self)
     center.y = max_y;
     center.z += middle * turn.w;
     center.w = 1.0f;
-    distance = self->projection_distance * ((width + 0.45f * width) / 512.0f);
+    distance = projection_distance * ((width + 0.45f * width) / 512.0f);
     float size = 1.5f * height;
-    float depth = self->camera->pixel_aspect * (self->projection_distance * ((size + 0.32f * size) / 416.0f));
+    float depth = camera->pixel_aspect * (projection_distance * ((size + 0.32f * size) / 416.0f));
     distance = distance > depth ? distance : depth;
 
-    if (self->mode == 5)
+    if (mode == 5)
     {
-        distance += self->focus_distance;
+        distance += focus_distance;
     }
 
     tilt = 0.0f;
 
     if (distance < 1200.0f)
     {
-        self->goal_distance_scale = 1200.0f / distance;
+        goal_distance_scale = 1200.0f / distance;
         distance = 1200.0f;
 
-        if (!(self->goal_distance_scale <= 1.7910448f))
+        if (!(goal_distance_scale <= 1.7910448f))
         {
-            self->goal_distance_scale = 1.7910448f;
+            goal_distance_scale = 1.7910448f;
         }
 
         rise = -(0.42f * height);
@@ -2243,46 +2145,46 @@ void update_action_camera(BattleCamera* self)
             tilt = 14.0f;
         }
 
-        self->goal_distance_scale = 1.2f;
+        goal_distance_scale = 1.2f;
     }
 
-    if (self->mode == 5)
+    if (mode == 5)
     {
         tilt += 6.0f;
     }
 
-    if ((self->is_mode_new == 0 && turn_size < 3.5f && !(distance * (1.0f / self->goal_distance_scale) - self->last_distance <= 10.0f)) || !(self->last_distance_scale - self->goal_distance_scale <= 0.02f))
+    if ((is_mode_new == 0 && turn_size < 3.5f && !(distance * (1.0f / goal_distance_scale) - last_distance <= 10.0f)) || !(last_distance_scale - goal_distance_scale <= 0.02f))
     {
-        self->move_delays[0] = 10.0f;
-        self->move_delays[1] = 10.0f;
-        self->scale_delays[0] = 12.0f;
+        move_delays[0] = 10.0f;
+        move_delays[1] = 10.0f;
+        scale_delays[0] = 12.0f;
     }
     else
     {
-        self->move_delays[0] = 22.0f;
-        self->move_delays[1] = 22.0f;
-        self->scale_delays[0] = 24.0f;
+        move_delays[0] = 22.0f;
+        move_delays[1] = 22.0f;
+        scale_delays[0] = 24.0f;
     }
 
-    func_004E6CF0(0.017453292f * self->yaw, &side_turn);
+    func_004E6CF0(0.017453292f * this->yaw, &side_turn);
     float side_x = 30.0f * side_turn.w;
     float side_z = -30.0f * side_turn.z;
-    self->target_offset.x = side_x;
-    self->target_offset.y = rise;
-    self->target_offset.z = side_z;
-    self->target_offset.w = 1.0f;
-    self->goal_target.x = center.x;
-    self->goal_target.y = center.y;
-    self->goal_target.z = center.z;
-    self->goal_target.w = center.w;
-    self->sight_point = *(FieldVec4A*)&center;
-    float target_height = self->followed_actor->height;
-    self->sight_point.y -= 0.74f * target_height;
-    delta = (FieldVec4B&)self->goal_target + (FieldVec4B&)self->target_offset;
-    place_on_orbit(self->goal_position, delta, self->yaw, 6.0f + tilt, distance);
-    self->last_distance = distance * (1.0f / self->distance_scale);
-    self->last_distance_scale = self->distance_scale;
-    self->is_mode_new = 0;
+    target_offset.x = side_x;
+    target_offset.y = rise;
+    target_offset.z = side_z;
+    target_offset.w = 1.0f;
+    goal_target.x = center.x;
+    goal_target.y = center.y;
+    goal_target.z = center.z;
+    goal_target.w = center.w;
+    sight_point = *(FieldVec4A*)&center;
+    float target_height = followed_actor->height;
+    sight_point.y -= 0.74f * target_height;
+    delta = (FieldVec4B&)goal_target + (FieldVec4B&)target_offset;
+    place_on_orbit(goal_position, delta, this->yaw, 6.0f + tilt, distance);
+    last_distance = distance * (1.0f / distance_scale);
+    last_distance_scale = distance_scale;
+    is_mode_new = 0;
 
     BattleStageHolder* ground = g_battle->app->stage_holder;
 
@@ -2292,11 +2194,11 @@ void update_action_camera(BattleCamera* self)
 
         if (map != 0)
         {
-            battle_sample_ground_height((BattleStage*)map, &self->goal_position, (Battle265660Object3*)&ground_y);
+            ((BattleStage*)map)->sample_ground_height(&goal_position, (Battle265660Object3*)&ground_y);
 
-            if (!(self->goal_position.y <= ground_y - 30.0f))
+            if (!(goal_position.y <= ground_y - 30.0f))
             {
-                self->goal_position.y = ground_y - 30.0f;
+                goal_position.y = ground_y - 30.0f;
             }
         }
     }

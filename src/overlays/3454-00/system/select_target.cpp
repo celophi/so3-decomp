@@ -982,7 +982,7 @@ struct Battle20EFD0Object6
 #define IS_SKIPPED(character)                                                                                                                                  \
     ((battle_get_side((BattleActor*)character, 0) == 1 ||                                                                                                      \
       (((Battle20EFD0Object*)g_battle)->unk2c_bits.bit7 != 0 && battle_get_side((BattleActor*)character, 0) == 0)) &&                                          \
-     battle_actor_is_down((BattleActor*)character))
+     ((BattleActor*)character)->is_down())
 
 /**
  * @brief Store the shown target character.
@@ -1081,7 +1081,7 @@ static inline void select_nearest_target(Battle20EFD0Object2* self, const FieldV
 
                 Battle20EFD0Object3* character = self->unk130[i];
 
-                if ()->battle_get_side(((BattleActor*)IS_SKIPPED(character))
+                if (IS_SKIPPED(character))
                 {
                     continue;
                 }
@@ -1135,7 +1135,7 @@ static inline void select_nearest_target(Battle20EFD0Object2* self, const FieldV
 
                     Battle20EFD0Object3* character = self->unk130[i];
 
-                    if (((BattleActor*))->battle_get_side(IS_SKIPPED(character))
+                    if (IS_SKIPPED(character))
                     {
                         continue;
                     }
@@ -1169,7 +1169,7 @@ static inline void select_nearest_target(Battle20EFD0Object2* self, const FieldV
 
                 Battle20EFD0Object3* character = self->unk130[i];
 
-                if (((BattleActor*))->battle_get_side(IS_SKIPPED(character))
+                if (IS_SKIPPED(character))
                 {
                     continue;
                 }
@@ -1203,7 +1203,7 @@ static inline void select_nearest_target(Battle20EFD0Object2* self, const FieldV
         }
 
         self->unk1b0 = nearest;
-        self->unk1e2 = ((BattleActor*)self->unk130[self->unk1b0])->battle_get_side(0);
+        self->unk1e2 = battle_get_side((BattleActor*)self->unk130[self->unk1b0], 0);
 
         if (nearest != current)
         {
@@ -1547,9 +1547,9 @@ void BattleTargetSelector::update()
             {
                 BattleActor* selected = self->unk130[self->unk1b0];
 
-                if ((((BattleActor*)((void*)selected))->battle_get_side((void*)0) == 1 ||
-                     (g_battle->unk2c_bits.is_versus != 0 && ((BattleActor*)((void*)selected))->battle_get_side((void*)0) == 0)) &&
-                    ((BattleActor*)((void*)selected))->battle_actor_is_down())
+                if ((battle_get_side((BattleActor*)((void*)selected), (void*)0) == 1 ||
+                     (g_battle->unk2c_bits.is_versus != 0 && battle_get_side((BattleActor*)((void*)selected), (void*)0) == 0)) &&
+                    ((BattleActor*)((void*)selected))->is_down())
                 {
                     self->unk1e3 = 1;
                 }
@@ -1618,7 +1618,7 @@ void BattleTargetSelector::update()
                     {
                         BattleActor* candidate = self->unk12c->unk78[i];
 
-                        if (candidate != 0 && ((BattleActor*)((void*)candidate))->battle_get_side((void*)0) == 0 && D_1B6024[self->unk1de] == candidate->controller)
+                        if (candidate != 0 && battle_get_side((BattleActor*)((void*)candidate), (void*)0) == 0 && D_1B6024[self->unk1de] == candidate->controller)
                         {
                             member = candidate;
                             break;
@@ -1626,7 +1626,7 @@ void BattleTargetSelector::update()
                     }
                 }
 
-                if (((BattleActor*)((void*)member))->battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)((void*)member)) ||
+                if (((BattleActor*)((void*)member))->is_down() || is_out_of_battle((const BattleObjectB84*)((void*)member)) ||
                     (member->disable_flags & 0x1F) || (character_flags(member->record) & 0x36))
                 {
                     pressed = self->unk1dc;
@@ -1668,7 +1668,7 @@ void BattleTargetSelector::update()
                     {
                         BattleActor* target = self->unk130[self->unk1b0];
 
-                        if (target != 0 && (((BattleActor*)((void*)target))->battle_get_side((void*)0) == 0 || !(character_flags(target->record) & 1)))
+                        if (target != 0 && (battle_get_side((BattleActor*)((void*)target), (void*)0) == 0 || !(character_flags(target->record) & 1)))
                         {
                             func_00112400(D_1B65F8, 1, 0, 0, 0x7F, 0x40, 0);
                             self->unk1e0 = 1;
@@ -2023,7 +2023,7 @@ void list_selectable_targets(Battle210530Object2* self)
         {
             Battle210530Object3* candidate = self->unk12c->unk78[i];
 
-            if (candidate != 0 && ((BattleActor*)candidate)->battle_get_side(0) == 0 && D_1B6020[self->unk1de] == candidate->unk553)
+            if (candidate != 0 && battle_get_side((BattleActor*)candidate, 0) == 0 && D_1B6020[self->unk1de] == candidate->unk553)
             {
                 member = candidate;
                 break;
@@ -2043,14 +2043,14 @@ void list_selectable_targets(Battle210530Object2* self)
         {
             bool found = false;
 
-            if ((flags & 1) && ((BattleActor*)candidate)->battle_get_side(0) == 0)
+            if ((flags & 1) && battle_get_side((BattleActor*)candidate, 0) == 0)
             {
                 found = true;
             }
             else if (enemies != 0 &&
-                     (((BattleActor*)candidate)->battle_get_side(0) == 1 ||
-                      (g_battle->unk2c_bits.is_versus != 0 && ((BattleActor*)candidate)->battle_get_side(0) == 0 && candidate != member)) &&
-                     !((BattleActor*)candidate)->battle_actor_is_down())
+                     (battle_get_side((BattleActor*)candidate, 0) == 1 ||
+                      (g_battle->unk2c_bits.is_versus != 0 && battle_get_side((BattleActor*)candidate, 0) == 0 && candidate != member)) &&
+                     !((BattleActor*)candidate)->is_down())
             {
                 found = true;
             }
@@ -2121,7 +2121,7 @@ void list_selectable_targets(Battle210530Object2* self)
         }
 
         self->unk210[1].y -= shown->unk698;
-        self->unk1e2 = ((BattleActor*)selected)->battle_get_side(0);
+        self->unk1e2 = battle_get_side((BattleActor*)selected, 0);
     }
     else if ((flags & 3) == 3)
     {

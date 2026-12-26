@@ -54,7 +54,7 @@ void BattleSophiaActor::update_sophia_spell()
     case 2:
         if (!(battle_get_part_frame(&part_set) < 82.0f))
         {
-            battle_actor_turn_to_actor(target, 0.2f);
+            turn_to_actor(target, 0.2f);
             action_step++;
             return;
         }
@@ -86,7 +86,7 @@ void BattleSophiaActor::update_sophia_spell()
         {
             if (is_magic_slot_finished((s32)g_battle->app->magic, magic_slot) != 0)
             {
-                g_battle->app->magic->release_magic_slot((s32)magic_slot);
+                release_magic_slot((BattleMagicManager*)g_battle->app->magic, (s32)magic_slot);
                 set_motion_repeat(&part_set, 0);
                 action_step++;
                 return;
@@ -154,9 +154,6 @@ struct BattleIndexedData;
 struct BattleIndexedDataBlock;
 struct BattlePartSet;
 class BattlePlayerActor;
-
-class Battle2E94A0Object;
-struct Battle2E94A0Object6;
 
 /**
  * @brief Run Sophia's dash attack. The dash effect is hidden until the next step.
@@ -304,129 +301,6 @@ void BattleSophiaActor::func_002E92E0()
     }
 }
 
-class Battle2E94A0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    u8 unk04[0x54];
-    Battle2E94A0Object6* unk58;
-    u8 unk5c[0x4];
-    FieldVec4A unk60;
-    u8 unk70[0x180];
-    u8 unk1f0[872];
-    u8 unk558;
-    u8 unk559[0x8];
-    u8 unk561;
-    u8 unk562[0xE];
-    u8 unk570;
-    u8 unk571[0x617];
-    BattleActor* unkb88;
-    u8 unkb8c[0x144];
-    u8 unkcd0;
-    u8 unkcd1[0x222B];
-    Battle2E94A0Object* unk2efc;
-    s16 unk2f00;
-    s16 unk2f02;
-    s32 unk2f04;
-};
-
-class Battle2E94A0Object
-{
-public:
-    virtual void func_slot08(s32 value0);
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x1F0];
-    s32 unk290;
-    s32 unk294;
-    s32 unk298;
-    s32 unk29c;
-    u8 unk2a0[0x8];
-    s32 unk2a8;
-    u8 unk2ac[0x88];
-    s32 unk334;
-    Battle2E94A0Object4* unk338;
-    u8 unk33c[0x1C];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0xC];
-    u8 unk36c;
-    u8 unk36d[0x32];
-    s8 unk39f;
-    u8 unk3a0[0x1];
-    s8 unk3a1;
-    u8 unk3a2[0xBE];
-    s32 unk460;
-    s32 unk464;
-    s32 unk468;
-    s32 unk46c;
-    s8 unk470;
-};
-
-struct Battle2E94A0Object6
-{
-    u8 unk00[0x30];
-    FieldVec4A unk30;
-};
-
 struct Battle2E94A0Object5
 {
     u8 unk00[0x8];
@@ -436,14 +310,14 @@ struct Battle2E94A0Object5
  * @brief Run one of Sophia's three shots: create the charge, which fires by itself, and wait for the end of the motion.
  * @param self Actor to work on.
  */
-void update_sophia_shot_attack(Battle2E94A0Object4* self)
+void update_sophia_shot_attack(BattleSophiaActor* self)
 {
     Battle2E94A0Object5 resource;
     FieldVec4A position;
     FieldVec4A rotation;
     u8 step;
-    Battle2E94A0Object* new_charge;
-    Battle2E94A0Object* charge;
+    BattleSophiaPachinkoCharge* new_charge;
+    BattleSophiaPachinkoCharge* charge;
     s32 action;
     s32 model_data;
     s32 animation_data;
@@ -452,39 +326,39 @@ void update_sophia_shot_attack(Battle2E94A0Object4* self)
     bool has_failed;
     void* effects;
     s32 slot;
-    Battle2E94A0Object* running_charge;
+    BattleSophiaPachinkoCharge* running_charge;
 
-    if (self->unk561 != 0xD || self->unkcd0 == 0 || !check_ability_cancel((Battle278710Object4*)self, 0))
+    if (self->action != 0xD || self->can_cancel == 0 || !check_ability_cancel((Battle278710Object4*)self, 0))
     {
-        step = self->unk570;
+        step = self->action_step;
 
         switch (step)
         {
         case 0:
-            new_charge = (Battle2E94A0Object*)new (0) BattleSophiaPachinkoCharge;
+            new_charge = (BattleSophiaPachinkoCharge*)new (0) BattleSophiaPachinkoCharge;
             charge = new_charge;
 
             if (charge != 0)
             {
-                ((BattleActor*)self)->battle_actor_turn_to_actor(self->unkb88, 0.25f);
-                charge->unk60 = position = self->unk60;
-                charge->unk90 = rotation = self->unk58->unk30;
-                charge->unk334 = (s32)self->unkb88;
-                charge->unk338 = self;
-                ((Battle2B2F50Object2*)&charge->unk290)->func_slot2C();
-                action = self->unk561;
-                charge->unk358 = 1;
-                charge->unk35c = action;
-                set_indexed_data((CachedDescriptorF2520*)&resource, (BattleIndexedDataBlock*)((void*)g_battle->app->characters->files[self->unk558]));
+                ((BattleActor*)self)->turn_to_actor(self->target, 0.25f);
+                charge->position = position = self->position;
+                charge->rotation = rotation = *(FieldVec4A*)&self->sound_emitter->orientation;
+                charge->target = (void*)((s32)self->target);
+                charge->attacker = (void*)self;
+                ((Battle2B2F50Object2*)&charge->pool)->func_slot2C();
+                action = self->action;
+                charge->attack_kind = 1;
+                charge->attack_index = action;
+                set_indexed_data((CachedDescriptorF2520*)&resource, (BattleIndexedDataBlock*)((void*)g_battle->app->characters->files[self->battle_slot]));
                 model_data = battle_get_indexed_entry((BattleIndexedData*)&resource, 0x1F);
 
-                if (self->unk561 == 2)
+                if (self->action == 2)
                 {
                     animation_data = battle_get_indexed_entry((BattleIndexedData*)&resource, 0x20);
                     shot_animation = 0x24;
                     shot_kind = 0;
                 }
-                else if (self->unk561 == 8)
+                else if (self->action == 8)
                 {
                     animation_data = battle_get_indexed_entry((BattleIndexedData*)&resource, 0x21);
                     shot_animation = 0x25;
@@ -499,67 +373,64 @@ void update_sophia_shot_attack(Battle2E94A0Object4* self)
 
                 has_failed = 1;
 
-                if (charge->func_slot54(model_data, animation_data, 0, 0) & 0xFF)
+                if (charge->load((void*)model_data, animation_data, 0, 0) & 0xFF)
                 {
                     effects = (void*)(s32)g_battle->app->effects;
                     slot = battle_add_effect((Battle243E90Object3*)effects, charge, 1, 2);
 
                     if (slot >= 0)
                     {
-                        charge->unk39f = 1;
-                        charge->unk3a1 = 1;
-                        charge->unk298 = 3;
-                        charge->unk29c = 0;
-                        charge->unk290 = 2;
+                        charge->ends_itself = 1;
+                        charge->waits_for_particles = 1;
+                        charge->end_mode = 3;
+                        charge->end_limit = 0.0f;
+                        charge->pool = 2;
                         has_failed = 0;
-                        charge->unk294 = slot;
-                        charge->unk460 = 0;
-                        charge->unk464 = 0x22;
-                        charge->unk468 = shot_animation;
-                        charge->unk46c = 0x23;
-                        charge->unk470 = shot_kind;
-                        self->unk2f02 = 2;
-                        self->unk2f00 = slot;
-                        self->unk2f04 = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
+                        charge->slot = slot;
+                        charge->shot_data = 0;
+                        charge->shot_model_entry = 0x22;
+                        charge->shot_animation_entry = shot_animation;
+                        charge->shot_shape_entry = 0x23;
+                        charge->shot_kind = shot_kind;
+                        self->charge_effect.pool = 2;
+                        self->charge_effect.slot = slot;
+                        self->charge_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
                     }
                 }
 
                 if (has_failed)
                 {
-                    if (charge != 0)
-                    {
-                        charge->func_slot08(1);
-                    }
+                    delete charge;
 
                     charge = 0;
                     func_00121FE0(0);
                 }
             }
 
-            self->unk2efc = charge;
-            self->unk570++;
+            self->charge_effect.object = (BattleEffect*)charge;
+            self->action_step++;
             break;
         case 1:
-            running_charge = self->unk2efc;
+            running_charge = (BattleSophiaPachinkoCharge*)self->charge_effect.object;
 
             if (running_charge != 0)
             {
-                if (running_charge->unk36c == 0)
+                if (running_charge->state == 0)
                 {
                     return;
                 }
 
-                self->unk2efc = 0;
-                self->unk570++;
+                self->charge_effect.object = 0;
+                self->action_step++;
                 return;
             }
 
-            self->unk570 = step + 1;
+            self->action_step = step + 1;
             break;
         default:
-            if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+            if (battle_part_is_finished((BattlePartSet*)&self->part_set))
             {
-                self->func_slot28();
+                self->start_next_state();
             }
 
             break;
@@ -596,7 +467,7 @@ void BattleSophiaActor::update_attack()
     case 2:
     case 8:
     case 0xD:
-        update_sophia_shot_attack((Battle2E94A0Object4*)this);
+        update_sophia_shot_attack((BattleSophiaActor*)this);
         return;
     case 6:
         func_002E92E0();
@@ -783,7 +654,7 @@ void BattleSophiaActor::update_sophia_laser_beams()
         {
             if (is_magic_slot_finished((s32)g_battle->app->magic, magic_slot) != 0)
             {
-                g_battle->app->magic->release_magic_slot((s32)magic_slot);
+                release_magic_slot((BattleMagicManager*)g_battle->app->magic, (s32)magic_slot);
                 set_motion_repeat(&part_set, 0);
                 action_step++;
                 return;
@@ -912,7 +783,7 @@ void BattleSophiaActor::update_sophia_lightning_blast()
     case 1:
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 121.0f))
         {
-            battle_actor_turn_to_actor(target, 0.25f);
+            turn_to_actor(target, 0.25f);
             action_step++;
         }
 

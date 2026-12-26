@@ -3,12 +3,11 @@
 
 #include "types.h"
 
-class Battle2B9A60Object2;
-
+class BattlePeppitaActor;
 /**
  * @brief Update the ability that throws four frozen daggers.
  * @param self Peppita.
  */
-void update_frozen_dagger_skill(Battle2B9A60Object2* self);
+void update_frozen_dagger_skill(BattlePeppitaActor* self);
 
 #endif

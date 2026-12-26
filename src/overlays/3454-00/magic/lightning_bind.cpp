@@ -13,8 +13,6 @@
 class BattleActor;
 class BattleEffect;
 
-struct Battle3AE190Object;
-
 float func_004CCBE0(void* object0, void* object1);
 
 class Battle386850Object
@@ -109,7 +107,7 @@ void BattleMagicScript::create_lightning_blast()
         goal = target_actor->position;
         goal.y -= 0.5f * target_actor->height;
         func_004CCBE0(((u8*)&caster->rotation), &direction);
-        turn_direction_by_yaw_pitch(&position, &goal, (Battle3AE190Object*)&direction, 0.5235988f, 0.7853982f);
+        turn_direction_by_yaw_pitch(&position, &goal, (FieldVec4A*)&direction, 0.5235988f, 0.7853982f);
         direction.w = 0.0f;
         position.x += 20.0f * direction.x;
         position.z += 20.0f * direction.z;
@@ -173,7 +171,7 @@ void BattleMagicScript::update_lightning_blast_spell()
 
             if (state.is_file_borrowed == 0 || character_id != 2)
             {
-                create_magic_start_rings(0, 0.75f);
+                ::create_magic_start_rings(this, 0, 0.75f);
             }
 
             if (state.is_file_borrowed != 0)

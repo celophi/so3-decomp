@@ -72,14 +72,14 @@ void push_actors_near_greater_demon(void* unused, FieldVec4A* position, float ra
     {
         BattleActor* actor = characters->actors[0];
 
-        if (actor != 0 && actor->is_enemy == 0 && !battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor) &&
+        if (actor != 0 && actor->is_enemy == 0 && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
             actor->is_on_ground != 0 && battle_point_near_actor((Battle3ACC50Object*)&center, (BattleActor*)actor, radius))
         {
             velocity.unk00 = 0;
             velocity.unk04 = 0;
             velocity.unk08 = 0;
             velocity.unk0c = 1.0f;
-            apply_damage(actor, 0, 0, 1, (FieldVec4A*)&velocity, 1, 0, 0, 0);
+            actor->apply_damage(0, 0, 1, (FieldVec4A*)&velocity, 1, 0, 0, 0);
         }
 
         i++;
@@ -201,14 +201,13 @@ struct Battle369D00Object3
 
 /**
  * @brief Shoot one shot of the special attack.
- * @param self Enemy that acts.
  * @param records Records of the shot.
  * @param position Place to start from.
  * @param direction Direction to fly in.
  * @param handle Receives the effect slot and the shot, or null.
  * @param range Distance it flies.
  */
-void shoot_greater_demon_wave(BattleGreaterDemonActor* self, Battle369D00Object3* records, FieldVec4A* position, Battle369D00Object5* direction,
+void BattleGreaterDemonActor::shoot_greater_demon_wave(Battle369D00Object3* records, FieldVec4A* position, Battle369D00Object5* direction,
                               FieldVec4A* handle, float range)
 {
     void* records_table;
@@ -216,14 +215,14 @@ void shoot_greater_demon_wave(BattleGreaterDemonActor* self, Battle369D00Object3
 
     if (flight != 0)
     {
-        flight->unk334 = (s32)self->target;
-        flight->unk338 = self;
+        flight->unk334 = (s32)target;
+        flight->unk338 = this;
         ((Battle369D00Object2*)&flight->unk290)->func_slot2C();
-        s32 action = self->action;
+        s32 action = this->action;
         flight->unk358 = 1;
         flight->unk35c = action;
         init_flight_homing((FlightHoming*)&flight->unk460, 0, 0, 0.0f);
-        records_table = &((BattleEnemyActor*)self)->effect_records;
+        records_table = &((BattleEnemyActor*)this)->effect_records;
         flight->unk298 = 1;
         flight->unk29c = range;
         flight->unk4f5 = 1;
@@ -345,7 +344,7 @@ void BattleGreaterDemonActor::update_skill_6()
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 80.0f))
         {
             this->effect.object =
-                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E4C80, &position, &rotation,
+                (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E4C80, &position, &rotation,
                                                          (s32)model, (Battle27BD10Object6*)&this->effect.slot, 0.0f);
             action_step++;
         }
@@ -358,7 +357,7 @@ void BattleGreaterDemonActor::update_skill_6()
         {
             impact = position;
             impact.y = ((Battle369F90Object5*)g_battle->app->stage_holder->stage)->func_slot38((s32)&impact, 0) - 5.0f;
-            battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E4C90, 4, (Battle27BF90Object7*)&impact, (Battle27BF90Object8*)&rotation, 0, 0, 20.0f);
+            enemy_create_attack((Battle27BF90Object6*)D_3E4C90, 4, (Battle27BF90Object7*)&impact, (Battle27BF90Object8*)&rotation, 0, 0, 20.0f);
             amplitude.unk00 = 20.0f;
             amplitude.unk08 = 0.0f;
             amplitude.unk04 = 20.0f;
@@ -422,7 +421,7 @@ void BattleGreaterDemonActor::update_skill_6()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle36A360Object3
@@ -491,7 +490,7 @@ void BattleGreaterDemonActor::update_skill_5()
 
                 if (this->breath != 0)
                 {
-                    start_breath_sequencer((BattleBreathObject*)this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)end_timing, 0x2F));
+                    this->breath->start_breath_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)end_timing, 0x2F));
                 }
 
                 if (this->breath == 0)
@@ -526,7 +525,7 @@ void BattleGreaterDemonActor::update_skill_5()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle36A580Object6
@@ -581,7 +580,7 @@ void BattleGreaterDemonActor::update_skill_4()
     switch (action_step)
     {
     case 0:
-        effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E4C70, (FieldVec4A*)&position,
+        effect.object = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E4C70, (FieldVec4A*)&position,
                                                                  (FieldVec4A*)&rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
         action_step++;
         break;
@@ -609,7 +608,7 @@ void BattleGreaterDemonActor::update_skill_4()
 
                 if (this->breath != 0)
                 {
-                    start_breath_sequencer((BattleBreathObject*)this->breath, (void*)battle_get_indexed_entry(records, 0x30));
+                    this->breath->start_breath_sequencer((void*)battle_get_indexed_entry(records, 0x30));
                 }
 
                 if (this->breath == 0)
@@ -671,7 +670,7 @@ void BattleGreaterDemonActor::update_skill_4()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle36A880Object4
@@ -743,7 +742,7 @@ void BattleGreaterDemonActor::update_skill_3()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run skill 2: play a heavy sound at frame 98. */
@@ -766,7 +765,7 @@ void BattleGreaterDemonActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle36AB40Object5
@@ -830,7 +829,7 @@ void BattleGreaterDemonActor::update_skill_1()
 
                 if (this->breath != 0)
                 {
-                    start_breath_sequencer((BattleBreathObject*)this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)breath2, 0x2F));
+                    this->breath->start_breath_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)breath2, 0x2F));
                 }
 
                 if (this->breath == 0)
@@ -865,7 +864,7 @@ void BattleGreaterDemonActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle36AD60Object2
@@ -896,7 +895,7 @@ void BattleGreaterDemonActor::update_special_attack_1()
         {
             u32 own_rotation = (u32) & this->rotation;
             u32 own_position = (u32) & this->position;
-            effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E4C40, (FieldVec4A*)own_position,
+            effect.object = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E4C40, (FieldVec4A*)own_position,
                                                                      (FieldVec4A*)own_rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
             action_step++;
         }
@@ -917,7 +916,7 @@ void BattleGreaterDemonActor::update_special_attack_1()
             func_004E8EE0(&rotation, (const void*)(s32)&angles);
             vu0_quaternion_multiply_assign((FieldVec4B*)&rotation, (FieldVec4B*)&this->rotation);
             func_004E7600(&rotation, &direction);
-            shoot_greater_demon_wave(this, (Battle369D00Object3*)D_3E4C50, (FieldVec4A*)&start, &direction, (FieldVec4A*)&rotation, 500.0f);
+            shoot_greater_demon_wave((Battle369D00Object3*)D_3E4C50, (FieldVec4A*)&start, &direction, (FieldVec4A*)&rotation, 500.0f);
             resident_sound_play_at(g_sound, 502, sound_emitter, 0, 0, 0x7F, 0);
         }
 
@@ -931,7 +930,7 @@ void BattleGreaterDemonActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run a normal attack. Attack 6 makes an attack and plays two sounds at the weapon. */
@@ -952,7 +951,7 @@ void BattleGreaterDemonActor::update_attack()
         {
         case 0:
             attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E4C60, 4, (Battle27BF90Object7*)&position,
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4C60, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 20.0f);
             action_step++;
             break;
@@ -974,7 +973,7 @@ void BattleGreaterDemonActor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
@@ -1042,6 +1041,6 @@ void BattleGreaterDemonActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change(this, new_state, previous_state);
+    reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 #pragma pop

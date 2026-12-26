@@ -28,7 +28,7 @@ void BattleTutorialEnemyActor::choose_behavior()
                 this->target = (BattleActor*)player;
                 unkabc = 10.0f;
                 set_action(0);
-                start_path_to_destination(this);
+                start_path_to_destination();
                 battle_actor_set_state((Battle2A0720Object4*)this, 1);
                 next_state = 5;
                 tutorial->awaited_action = 0;
@@ -40,7 +40,7 @@ void BattleTutorialEnemyActor::choose_behavior()
                 this->target = (BattleActor*)player;
                 unkabc = 10.0f;
                 set_action(6);
-                start_path_to_destination(this);
+                start_path_to_destination();
                 battle_actor_set_state((Battle2A0720Object4*)this, 1);
                 next_state = 5;
                 tutorial->awaited_action = 0;

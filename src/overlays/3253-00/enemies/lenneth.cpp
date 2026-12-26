@@ -30,7 +30,7 @@ void BattleLennethActor::update_skill_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E7000, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E7000, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -46,7 +46,7 @@ void BattleLennethActor::update_skill_1()
             add_attack_window((Battle3C8390Object2*)attack, 8, start_time, end_time);
             set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, 1, action_data->unk54);
             BattleGeneralAttack* attack2 = this->attack.object;
-            start_effect_sequencer(attack2, (void*)battle_get_indexed_entry(&effect_records, 0x22), 0);
+            attack2->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x22), 0);
         }
 
         action_step++;
@@ -65,7 +65,7 @@ void BattleLennethActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the special attack: create the attack and start its sequence. */
@@ -80,31 +80,30 @@ void BattleLennethActor::update_special_attack_1()
     switch (action_step)
     {
     case 0:
-        store_model_direction(this);
+        store_model_direction();
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E6FF0, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6FF0, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         void* attack = this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
-            start_effect_sequencer((BattleGeneralAttack*)attack, (void*)battle_get_indexed_entry(&effect_records, 0x21), 0);
+            ((BattleGeneralAttack*)attack)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x21), 0);
         }
 
         action_step++;
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
  * @brief Run the current attack: create it with the files of the light or the heavy attack.
- * @param self Enemy that acts.
  * @param unused Not used.
  */
-void update_lenneth_attack(BattleLennethActor* self, s32 unused)
+void BattleLennethActor::update_lenneth_attack(s32 unused)
 {
     s32 unset_entry;
     s32 sequence_entry = unset_entry;
@@ -112,14 +111,14 @@ void update_lenneth_attack(BattleLennethActor* self, s32 unused)
 
     if (g_battle->status->phase >= 5)
     {
-        self->attack.object = 0;
-        self->action_step = 100;
+        this->attack.object = 0;
+        action_step = 100;
     }
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        u8 action = self->action;
+        u8 action = this->action;
 
         if (action == 0)
         {
@@ -132,37 +131,37 @@ void update_lenneth_attack(BattleLennethActor* self, s32 unused)
             settings = D_3E6FE0;
         }
 
-        self->attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(self, (Battle27BF90Object6*)settings, 4, (Battle27BF90Object7*)&self->position,
-                                                                               (Battle27BF90Object8*)&self->rotation, (s32)self->model,
-                                                                               (Battle27BF90Object9*)&self->attack.slot, 0.0f);
+        this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)settings, 4, (Battle27BF90Object7*)&position,
+                                                                               (Battle27BF90Object8*)&rotation, (s32)model,
+                                                                               (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
-        void* attack = self->attack.get();
+        void* attack = this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
-            u8 action2 = self->action;
+            u8 action2 = this->action;
 
             if (action2 == 0)
             {
-                BattleActionData* action_data = self->action_data[action2];
+                BattleActionData* action_data = this->action_data[action2];
                 BattleActionTiming* timing = &action_data->timings[1];
                 s32 start_frame = timing->start_frame;
                 float start_time = (float)(u32)start_frame;
                 s32 end_frame = timing->end_frame;
                 float end_time = (float)(u32)end_frame;
                 add_attack_window((Battle3C8390Object2*)attack, 8, start_time, end_time);
-                set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)self->attack.object, 1, action_data->unk54);
+                set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, 1, action_data->unk54);
             }
 
-            void* attack2 = self->attack.object;
-            start_effect_sequencer((BattleGeneralAttack*)attack2, (void*)battle_get_indexed_entry(&self->effect_records, sequence_entry), 0);
+            void* attack2 = this->attack.object;
+            ((BattleGeneralAttack*)attack2)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, sequence_entry), 0);
         }
 
-        self->action_step++;
+        action_step++;
         break;
     }
 
-    battle_enemy_update_action(self);
+    enemy_update_action();
 }
 
 /**
@@ -187,5 +186,5 @@ void BattleLennethActor::on_state_change(u8 new_state, u8 previous_state)
         this->attack.object = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }

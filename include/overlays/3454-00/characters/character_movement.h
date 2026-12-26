@@ -7,17 +7,28 @@ class BattleActor;
 class FieldVec4A;
 struct Battle29FB00Object;
 class Battle2A0720Object4;
-class Battle2A0C90Object5;
+class BattleActor;
 struct Battle2A1390Object4;
 struct Battle2A1520Object5;
 struct Battle2A2070Object3;
 struct Battle2A2190Object2;
 struct Battle2A2220Object5;
-struct Battle2A2610Object4;
+class BattleActor;
 class BattleActor;
 class BattleEnemyActor;
 class BattleGiantBatActor;
 class FieldVec4A;
+
+/**
+ * @brief Move an actor along the path to its destination.
+ *
+ * The path state becomes 0 while it goes on, 1 on arrival and 2 when there is no way.
+ *
+ * @param self Actor to move.
+ * @param movement Movement of the motion in this frame.
+ * @param position_out Receives the destination.
+ */
+void follow_path(BattleActor* self, FieldVec4A* movement, FieldVec4A* position_out);
 
 /**
  * @brief Set up the path of an actor inside the limits of the stage.
@@ -41,7 +52,7 @@ void battle_actor_set_state(Battle2A0720Object4* self, u8 state);
  * @param self Actor to update.
  * @return True if a new step started.
  */
-bool update_actor_movement_motion(Battle2A0C90Object5* self);
+bool update_actor_movement_motion(BattleActor* self);
 
 /**
  * @brief Turn the movement of a motion into the direction an actor faces or walks.
@@ -89,6 +100,6 @@ void update_trails(Battle2A2220Object5* self);
  *
  * @param self Actor to update.
  */
-void update_ground_contact(Battle2A2610Object4* self);
+void update_ground_contact(BattleActor* self);
 
 #endif

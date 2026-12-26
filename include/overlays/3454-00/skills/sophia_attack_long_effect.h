@@ -35,6 +35,26 @@ public:
 
     virtual u8 load(void* value0, s32 value1, s32 value2, s32 value3);
 
+    /**
+     * @brief Load the flight and make its hits silent.
+     * @param model_data Model file.
+     * @param animation_data Animation file, or zero.
+     * @param shape_data Hit shape file, or zero.
+     * @param owns_shape_data Nonzero to free the shape file with the effect.
+     * @return Whether loading worked.
+     */
+    u8 func_003C90A0(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
+
+    /**
+     * @brief Load the shot and set the time until its first ring.
+     * @param model_data Model file.
+     * @param animation_data Animation file, or zero.
+     * @param shape_data Hit shape file, or zero.
+     * @param owns_shape_data Nonzero to free the shape file with the effect.
+     * @return Whether loading worked.
+     */
+    s32 load_pachinko_shot(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
+
     float ring_timer;
     u8 leaves_rings;
     u8 unk515[0xB];

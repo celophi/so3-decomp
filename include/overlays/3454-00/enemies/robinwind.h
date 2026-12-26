@@ -6,7 +6,7 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 
 class BattleGeneralAttack;
-struct Battle323900Object6;
+class BattleRobinwindActor;
 struct Battle323900Object7;
 
 /** Battle object with vtable D_164330 in main data. */
@@ -46,6 +46,6 @@ public:
  * @param unused Unused.
  * @param duration Life time in ticks.
  */
-void shoot_robinwind_flight(Battle323900Object6* self, Battle323900Object7* files, float unused, float duration);
+void shoot_robinwind_flight(BattleRobinwindActor* self, Battle323900Object7* files, float unused, float duration);
 
 #endif

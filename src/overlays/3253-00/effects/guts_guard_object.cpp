@@ -727,7 +727,7 @@ s32 load_guts_guard_model(Battle3A70E0Object9* self, s32 model_data, s32 shape_d
     }
 
     lib_scene_set_hidden((LibEntryManager*)self->unk540, true);
-    get_target_scale((BattleEffectOwner*)self->unkd0, &target_scale, 1);
+    ((BattleEffectOwner*)self->unkd0)->get_target_scale(&target_scale, 1);
     scale = self->unk70 = target_scale;
     self->unk5f4 = 133.0f * scale.x;
     self->unk0f |= 4;

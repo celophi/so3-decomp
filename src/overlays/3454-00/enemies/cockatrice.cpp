@@ -238,7 +238,7 @@ public:
     FieldVec4A unkf0;
     u8 unk100[0x74];
     s32 unk174;
-    Battle32F6D0Object5* unk178;
+    BattleCockatriceActor* unk178;
     u8 unk17c[0x1C];
     s32 unk198;
     s32 unk19c;
@@ -256,16 +256,6 @@ public:
     s8 unk2d0;
     u8 unk2d1[0xF];
     FieldVec4A unk2e0;
-};
-
-struct Battle32F6D0Object5
-{
-    u8 unk00[0x561];
-    u8 unk561;
-    u8 unk562[0x626];
-    s32 unkb88;
-    u8 unkb8c[0x134];
-    u8 unkcc0[1];
 };
 
 struct Battle32F6D0Object9
@@ -291,7 +281,7 @@ float func_004CE4C0(void* object0, const void* object1);
  * @param direction Direction of the fall.
  * @param velocity Velocity.
  */
-void drop_cockatrice_rock(Battle32F6D0Object5* self, Battle32F6D0Object6* files, FieldVec4A* position, FieldVec4A* direction,
+void drop_cockatrice_rock(BattleCockatriceActor* self, Battle32F6D0Object6* files, FieldVec4A* position, FieldVec4A* direction,
                           Battle32F6D0Object9* velocity)
 {
     FieldVec4A rotation;
@@ -299,10 +289,10 @@ void drop_cockatrice_rock(Battle32F6D0Object5* self, Battle32F6D0Object6* files,
 
     if (rock != 0)
     {
-        rock->unk174 = self->unkb88;
+        rock->unk174 = (s32)self->target;
         rock->unk178 = self;
         ((BattleEffectOwner*)&rock->unkd0)->link_owner();
-        u8 part = self->unk561;
+        u8 part = self->action;
         rock->unk198 = 1;
         rock->unk19c = part;
         rock->unk2b5 = 1;
@@ -314,10 +304,10 @@ void drop_cockatrice_rock(Battle32F6D0Object5* self, Battle32F6D0Object6* files,
         rock->unk220 = velocity->unk00;
         rock->unkd8 = 0;
         rock->unkdc = 0;
-        ((BattleEffectOwner*)(&rock->unkd0))->set_hit_flash(0x12, 0);
+        set_hit_flash((BattleEffectOwner*)&rock->unkd0, 0x12, 0);
         func_004CE4C0(&rotation,
                       &FieldVec4A(6.2831855f * battle_random_fraction(), 6.2831855f * battle_random_fraction(), 6.2831855f * battle_random_fraction(), 1.0f));
-        void* records = self->unkcc0;
+        void* records = (u8*)&self->effect_records;
         rock->unk2e0 = rotation;
         s32 record_entry = battle_get_indexed_entry((BattleIndexedData*)records, files->unk04);
         s32 record_entry2 = battle_copy_aligned(record_entry, battle_get_indexed_entry((BattleIndexedData*)records, files->unk04 + 1) - record_entry);
@@ -429,7 +419,7 @@ void BattleCockatriceActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 #pragma pop
 
@@ -503,7 +493,7 @@ void BattleCockatriceActor::update_skill_1()
             joint_position.z = control_joint4->transform.m[2][3];
             joint_position.w = 1.0f;
             BattleGeneralAttack* attack =
-                (BattleGeneralAttack*)((BattleEnemyActor*)self)->battle_enemy_create_attack((Battle27BF90Object6*)D_3E2600, 4,
+                (BattleGeneralAttack*)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E2600, 4,
                                                                  (Battle27BF90Object7*)&joint_position, (Battle27BF90Object8*)self->unk90, 0, 0, 20.0f);
 
             if (attack != 0)
@@ -518,7 +508,7 @@ void BattleCockatriceActor::update_skill_1()
         break;
     }
 
-    ((BattleEnemyActor*)self)->battle_enemy_update_action();
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 /**
@@ -633,7 +623,7 @@ void BattleCockatriceActor::update_attack()
                     float height = random_between(800.0f, 1200.0f);
                     sine_cosine.y -= height;
                     sine_cosine.w = 1.0f;
-                    drop_cockatrice_rock((Battle32F6D0Object5*)this, (Battle32F6D0Object6*)D_3E2610, &sine_cosine,
+                    drop_cockatrice_rock((BattleCockatriceActor*)this, (Battle32F6D0Object6*)D_3E2610, &sine_cosine,
                                          &angles, (Battle32F6D0Object9*)D_3E2620);
                 }
 
@@ -644,7 +634,7 @@ void BattleCockatriceActor::update_attack()
         }
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct WordSetterOwnertext_00330240

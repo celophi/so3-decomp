@@ -88,6 +88,8 @@ struct Battle355400Object9
     u16 unk02;
 };
 
+float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
+
 /**
  * @brief Run skill 2: grab an actor that the attack touched, drag it along while hitting it, then throw it away.
  */
@@ -123,7 +125,7 @@ void BattleGiantMantisActor::update_skill_2()
             {
                 BattleActor* actor = (BattleActor*)characters->actors[i];
 
-                if (actor != 0 && actor->battle_get_side(0) == 0 && self->unk600[i] != 0 && !actor->get_actor_disable_flags())
+                if (actor != 0 && battle_get_side((BattleActor*)actor, 0) == 0 && self->unk600[i] != 0 && !actor->get_actor_disable_flags())
                 {
                     self->unk2f90 = actor;
                     actor->func_002AA980();
@@ -160,7 +162,7 @@ void BattleGiantMantisActor::update_skill_2()
 
         break;
     case 2:
-        if (self->unk2f90->battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)self->unk2f90))
+        if (self->unk2f90->is_down() || is_out_of_battle((const BattleObjectB84*)self->unk2f90))
         {
             self->unk2f90 = 0;
             self->unk570++;
@@ -171,7 +173,7 @@ void BattleGiantMantisActor::update_skill_2()
         if (held_actor != 0)
         {
             held_actor->func_002AA980();
-            ((BattleActor*)self)->battle_actor_turn_to_actor((BattleActor*)self->unk2f90, 0.5f);
+            ((BattleActor*)self)->turn_to_actor((BattleActor*)self->unk2f90, 0.5f);
             clear_vector((LibVector4*)&pull);
             pull.z = 120.0f;
             vu0_dot_matrix_rows((void*)(self->unk58 + 0x90), &pull, &pull);
@@ -249,7 +251,7 @@ void BattleGiantMantisActor::update_skill_2()
                 subtract_xyz(&contact, (const FieldVec4A*)&self->unk60, &contact);
                 func_004CF5E0(&contact);
                 vu0_scale_and_add_xyz(&contact, &contact, &actor_center, self->unk2f90->radius);
-                ((BattleActor*)self)->battle_apply_attack_hit(self->unk2f90, &contact, 1, self->unk561, 0, 0x100, 0, 0);
+                battle_apply_attack_hit(self, self->unk2f90, &contact, 1, self->unk561, 0, 0x100, 0, 0);
                 self->unk571++;
             }
             else if (!(frame < (float)(u32)last_timing->unk02))
@@ -260,7 +262,7 @@ void BattleGiantMantisActor::update_skill_2()
                 throw_velocity.y = -20.0f;
                 throw_velocity.z *= 25.0f;
                 battle_actor_set_state((Battle2A0720Object4*)self->unk2f90, 6);
-                knock_back_actor((Battle2928D0Object2*)self->unk2f90, (Battle2928D0Object3*)&throw_velocity, 1, 1);
+                knock_back_actor((BattleActor*)self->unk2f90, (Battle2928D0Object3*)&throw_velocity, 1, 1);
                 self->unk570++;
             }
         }
@@ -275,7 +277,7 @@ void BattleGiantMantisActor::update_skill_2()
         break;
     }
 
-    ((BattleEnemyActor*)self)->battle_enemy_update_action();
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 /** @brief Run skill 1: make an attack that follows a node and has four hit windows. */
@@ -292,7 +294,7 @@ void BattleGiantMantisActor::update_skill_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E17F0, 0, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E17F0, 0, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -333,7 +335,7 @@ void BattleGiantMantisActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /**
@@ -357,7 +359,7 @@ void BattleGiantMantisActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /**

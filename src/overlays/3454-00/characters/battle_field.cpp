@@ -106,7 +106,6 @@ struct Battle265BD0Object8;
 class Battle265F20Object;
 class Battle265F20Object2;
 class Battle265F20Object3;
-class Battle270B40Object4;
 class Battle2B1410Object;
 extern u8 D_15EED0[];
 extern u8 D_15EEE0[];
@@ -359,7 +358,7 @@ struct Battle265660Object3
  * @param height Receives the height, or 0 without a height grid.
  * @return 1 if the position lies on the height grid, otherwise 0.
  */
-u8 BattleStage::battle_sample_ground_height(void* position, Battle265660Object3* height)
+u8 BattleStage::sample_ground_height(void* position, Battle265660Object3* height)
 {
     height->unk00 = 0.0f;
     LibHeightGridTransform* grid = height_grid;
@@ -864,7 +863,7 @@ struct Battle265BD0Object7
 
 void func_004DF6E0(void* object0, u32 value1, u32 value2, u32 value3, u32 value4);
 
-u8 create_battle_model(Battle270B40Object4* self, void* object, void* object2, LibLightList* object3, void* object4, LibRenderer* object5, u8 value,
+u8 create_battle_model(BattleStage* self, void* object, void* object2, LibLightList* object3, void* object4, LibRenderer* object5, u8 value,
                        s32 value2, u8 value3);
 
 void* func_00100AC0(s32 value0, s32 value1);
@@ -890,7 +889,7 @@ void func_00265BD0(Battle265BD0Object5* self, s32 file, s32 display, s32 update_
     func_004DF6E0(g_battle->app->display, clear_color & 0xFF, (clear_color >> 8) & 0xFF, (clear_color >> 0x10) & 0xFF, (clear_color >> 0x18) & 0xFF);
     self->unk1ac = clear_color;
     load_model_data((Battle270F90Object2*)self, (void*)battle_get_indexed_entry((BattleIndexedData*)&entries, 0), 1);
-    create_battle_model((Battle270B40Object4*)self, (void*)display, (void*)update_list, (LibLightList*)lights, (void*)display_manager,
+    create_battle_model((BattleStage*)self, (void*)display, (void*)update_list, (LibLightList*)lights, (void*)display_manager,
                         (LibRenderer*)renderer, 0, 0, 0);
     g_battle->app->unk100 = renderer->unk04;
     Battle265BD0Object2* pass = (Battle265BD0Object2*)func_00100AC0(0xB0, 0);

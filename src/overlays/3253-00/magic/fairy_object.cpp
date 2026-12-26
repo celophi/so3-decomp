@@ -63,7 +63,6 @@ class Battle38E0A0Object12;
 class Battle38E0A0Object3;
 struct Battle38E0A0Object5;
 struct Battle38E0A0Object6;
-class Battle38EBB0Object3;
 struct BattleResetFields69020;
 
 void func_0047EF10(void* object0);
@@ -256,23 +255,22 @@ static inline FieldVec4A update_middle(Battle38E0A0Object7* self, float t)
 
 /**
  * @brief Start the particles that surround the target once the light has reached it.
- * @param self Effect to work on.
  */
-void create_fairy_light_particles(BattleFairyLightEffect* self)
+void BattleFairyLightEffect::create_fairy_light_particles()
 {
     BattleModelEffect* effect = new (591, D_3E8E70) BattleModelEffect;
 
     if (effect != 0)
     {
-        effect->target = self->target;
+        effect->target = target;
 
-        if (effect->load((void*)self->hit_effect_data, 0, 0))
+        if (effect->load((void*)hit_effect_data, 0, 0))
         {
-            effect->sound_emitter->set_translation_vector((LibVector4*)&((BattleActorBody*)self->target)->position);
+            effect->sound_emitter->set_translation_vector((LibVector4*)&((BattleActorBody*)target)->position);
             FieldVec4A scale;
-            get_target_scale((BattleEffectOwner*)&effect->pool, &scale, 2);
+            ((BattleEffectOwner*)(&effect->pool))->get_target_scale(&scale, 2);
             effect->model_scale = scale;
-            self->hit_effect = effect;
+            hit_effect = effect;
         }
         else if (effect != 0)
         {
@@ -342,7 +340,7 @@ void BattleFairyLightEffect::update()
 
         if (opacity == 1.0f)
         {
-            set_model_render_mode((BattleModelObject*)self, (u8)0);
+            ((BattleModelObject*)self)->set_model_render_mode((u8)0);
             self->unk4b0 = 0;
         }
     }
@@ -414,7 +412,7 @@ void BattleFairyLightEffect::update()
                 FieldVec4A center = self->unk334->unk60;
                 FieldVec4A position = self->unk60;
                 self->unk4ac = battle_get_angle_between(&center, &position, 0);
-                create_fairy_light_particles(this);
+                create_fairy_light_particles();
 
                 if (self->unk490 != 0)
                 {
@@ -528,7 +526,7 @@ void BattleFairyLightEffect::update()
         }
         else if (fade_step == 0 && !(time <= 60.0f))
         {
-            set_model_render_mode((BattleModelObject*)self, (u8)2);
+            ((BattleModelObject*)self)->set_model_render_mode((u8)2);
             self->unk36d = 1;
             stop_effect_emitters(self->unk290);
         }
@@ -558,58 +556,9 @@ struct Battle38EBB0Object5
     u8 unk00[0x60];
     u8 unk60[0x428];
     BattleDiscModel* unk498;
-    Battle38EBB0Object3* unk49c;
+    LibLight* unk49c;
     u8 unk4a0[0x10];
     s8 unk4b0;
-};
-
-class Battle38EBB0Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-
-    u8 unk04[0x21C];
-    s32 unk220;
-    s32 unk224;
-    s32 unk228;
-    s32 unk22c;
-    u8 unk230[16];
-    u8 unk240[16];
-    u8 unk250[16];
-    float unk260;
-    s32 unk264;
-    float unk268;
-    u8 unk26c[0x8];
-    s32 unk274;
-    float unk278;
-    float unk27c;
-    float unk280;
-    u8 unk284[0x4];
-    s8 unk288;
-    s8 unk289;
-    s8 unk28a;
-    u8 unk28b;
-    s8 unk28c;
-    s8 unk28d;
-    s8 unk28e;
-    s8 unk28f;
-    s8 unk290;
-    s8 unk291;
-    u8 unk292[0x2];
-    s32 unk294;
-    s32 unk298;
 };
 
 /**
@@ -629,7 +578,7 @@ s32 load_fairy_light(Battle38EBB0Object5* self, void* model_data, s32 animation_
         return 0;
     }
 
-    set_model_render_mode((BattleModelObject*)self, 2);
+    ((BattleModelObject*)self)->set_model_render_mode(2);
     FieldVec4A black;
     clear_vector((LibVector4*)&black);
     battle_effect_body_set_color((Battle270810Object6*)self, &black);
@@ -676,64 +625,64 @@ s32 load_fairy_light(Battle38EBB0Object5* self, void* model_data, s32 animation_
         battle_show_debug_text(new (150, D_3E8E70) BattleDebugText, D_3E8EA0);
     }
 
-    Battle38EBB0Object3* light = (Battle38EBB0Object3*)new (153, D_3E8E70) LibLight;
+    LibLight* light = (LibLight*)new (153, D_3E8E70) LibLight;
 
     if (light != 0)
     {
         self->unk49c = light;
-        light->func_slot20(self->unk60);
-        light->unk294 = 5;
-        light->unk28b = 2;
+        light->set_translation_vector((const LibVector4*)self->unk60);
+        light->kind = 5;
+        light->falloff = 2;
 
-        switch (light->unk28b)
+        switch (light->falloff)
         {
         case 0:
         case 1:
-            light->unk280 = light->unk268 / light->unk27c;
+            light->cutoff_attenuation = light->range / light->cutoff_distance;
             break;
         case 2:
-            float falloff_start = light->unk27c;
-            float range = light->unk268;
-            light->unk280 = range * range / (falloff_start * falloff_start);
+            float falloff_start = light->cutoff_distance;
+            float range = light->range;
+            light->cutoff_attenuation = range * range / (falloff_start * falloff_start);
             break;
         }
 
-        light->unk220 = 0x3F59999A;
-        light->unk224 = 0x3F19999A;
-        light->unk228 = 0;
-        light->unk22c = 0;
-        light->unk268 = 200.0f;
+        light->color.x = 0.85f;
+        light->color.y = 0.6f;
+        light->color.z = 0.0f;
+        light->color.w = 0.0f;
+        light->range = 200.0f;
 
-        switch (light->unk28b)
+        switch (light->falloff)
         {
         case 0:
         case 1:
-            light->unk280 = light->unk268 / light->unk27c;
+            light->cutoff_attenuation = light->range / light->cutoff_distance;
             break;
         case 2:
-            float falloff_start2 = light->unk27c;
-            float range2 = light->unk268;
-            light->unk280 = range2 * range2 / (falloff_start2 * falloff_start2);
+            float falloff_start2 = light->cutoff_distance;
+            float range2 = light->range;
+            light->cutoff_attenuation = range2 * range2 / (falloff_start2 * falloff_start2);
             break;
         }
 
-        light->unk298 = 3;
+        light->mask = 3;
         light->unk289 = 1;
         light->unk288 = 1;
         light->unk28e = 1;
-        light->unk28d = 1;
-        light->unk27c = 500.0f;
+        light->has_cutoff = 1;
+        light->cutoff_distance = 500.0f;
 
-        switch (light->unk28b)
+        switch (light->falloff)
         {
         case 0:
         case 1:
-            light->unk280 = light->unk268 / light->unk27c;
+            light->cutoff_attenuation = light->range / light->cutoff_distance;
             break;
         case 2:
-            float falloff_start3 = light->unk27c;
-            float range3 = light->unk268;
-            light->unk280 = range3 * range3 / (falloff_start3 * falloff_start3);
+            float falloff_start3 = light->cutoff_distance;
+            float range3 = light->range;
+            light->cutoff_attenuation = range3 * range3 / (falloff_start3 * falloff_start3);
             break;
         }
 

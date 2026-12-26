@@ -11,7 +11,7 @@ class Battle3BBBB0Object;
 class Battle3BCE80Object5;
 class BattleActor;
 struct Battle3BADF0Object3;
-struct Battle3BBDC0Object6;
+class BattleActor;
 class BattlePoisonEffect;
 class BattleActor;
 struct Battle3BC1D0Object7;
@@ -72,7 +72,7 @@ public:
      */
     s32 start_poison_effect(BattleActor* actor);
 
-    Battle3BBDC0Object6* actor;
+    BattleActor* actor;
     float emission_interval;
     float emission_time;
     float particle_scale;

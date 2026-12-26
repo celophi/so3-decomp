@@ -24,16 +24,13 @@ public:
 
     virtual void update_skill_2();
 
+    /** @brief Make the attack in front of the enemy that spreads in three hit windows. */
+    void create_earth_pluto_ground_attack();
+
     BattleBreathObject* breath;
     BattleBreathObject* hit_breath;
     BattleGeneralAttack* ground_attack;
     u8 unk2f9c[0x4];
 };
-
-/**
- * @brief Make the attack in front of the enemy that spreads in three hit windows.
- * @param self Enemy that attacks.
- */
-void create_earth_pluto_ground_attack(BattleEarthPlutoActor* self);
 
 #endif

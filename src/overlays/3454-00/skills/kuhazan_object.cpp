@@ -193,7 +193,7 @@ void BattleKuhazanEffect::update()
         const void* point = &self->unk60;
         const void* direction = self->unkf0;
         vu0_move_along_xyz_scale_first(&ground_position, point, direction, 50.0f * D_1B6688);
-        g_battle->app->stage_holder->stage->battle_sample_ground_height(&ground_position, (Battle265660Object3*)&ground_position.y);
+        g_battle->app->stage_holder->stage->sample_ground_height(&ground_position, (Battle265660Object3*)&ground_position.y);
         self->unk60 = ground_position;
         break;
     case 0:
@@ -251,7 +251,7 @@ void BattleKuhazanEffect::update()
             hit_test.unk08 = (s32)&hit_actor;
             hit_test.unk0d = 0;
             hit_test.unk0e = 0;
-            hit_kind = ((BattleEffectOwner*)self->unkd0)->find_effect_hit(&hit_test);
+            hit_kind = find_effect_hit((BattleEffectOwner*)self->unkd0, &hit_test);
         }
         else
         {
@@ -260,7 +260,7 @@ void BattleKuhazanEffect::update()
 
         if (hit_kind == 0)
         {
-            ((BattleActor*)self->unk178)->battle_apply_attack_hit((BattleActor*)hit_actor, self->unk220, self->unk198, self->unk19c, &position, (s32)(self->unk1d4 * self->unk1d0), 0, 0);
+            battle_apply_attack_hit(self->unk178, hit_actor, self->unk220, self->unk198, self->unk19c, &position, (s32)(self->unk1d4 * self->unk1d0), 0, 0);
             tube = (Battle2E6550Object3*)func_00473940(self->unk50, (const char*)D_3E0EB0);
 
             if (tube != 0)

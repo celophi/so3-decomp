@@ -5,17 +5,16 @@ struct Battle3AA8D0Object;
 
 /**
  * @brief Get one channel of the first or second color of a faint light.
- * @param self Light to work on.
  * @param channel Color and channel to read, one bit each.
  * @return Value of the channel.
  */
-u8 get_faint_light_channel(BattleFaintLightModelEntry* self, u8 channel)
+u8 BattleFaintLightModelEntry::get_faint_light_channel(u8 channel)
 {
     u8 result = 0;
 
     if (channel & 1)
     {
-        u32 color = self->center_color;
+        u32 color = center_color;
 
         if (channel & 0x10)
         {
@@ -36,7 +35,7 @@ u8 get_faint_light_channel(BattleFaintLightModelEntry* self, u8 channel)
     }
     else if (channel & 2)
     {
-        u32 color = self->edge_color;
+        u32 color = edge_color;
 
         if (channel & 0x10)
         {
@@ -61,17 +60,16 @@ u8 get_faint_light_channel(BattleFaintLightModelEntry* self, u8 channel)
 
 /**
  * @brief Replace the chosen channels in one or both colors of a faint light.
- * @param self Light to work on.
  * @param color New color.
  * @param channels Which colors and which channels to replace, one bit each.
  */
-void set_faint_light_channels(BattleFaintLightModelEntry* self, s32 color, u8 channels)
+void BattleFaintLightModelEntry::set_faint_light_channels(s32 color, u8 channels)
 {
     s32 mask = channels;
 
     if (mask & 1)
     {
-        s32 first_color = self->center_color;
+        s32 first_color = center_color;
 
         if (mask & 0x10)
         {
@@ -93,12 +91,12 @@ void set_faint_light_channels(BattleFaintLightModelEntry* self, s32 color, u8 ch
             first_color = (first_color & 0xFFFFFF) | (color & 0xFF000000);
         }
 
-        self->center_color = first_color;
+        center_color = first_color;
     }
 
     if (mask & 2)
     {
-        s32 second_color = self->edge_color;
+        s32 second_color = edge_color;
 
         if (mask & 0x10)
         {
@@ -120,10 +118,10 @@ void set_faint_light_channels(BattleFaintLightModelEntry* self, s32 color, u8 ch
             second_color = (second_color & 0xFFFFFF) | (color & 0xFF000000);
         }
 
-        self->edge_color = second_color;
+        edge_color = second_color;
     }
 
-    self->has_new_color = 1;
+    has_new_color = 1;
 }
 
 /**
@@ -212,7 +210,7 @@ u32 get_faint_light_color(u8* light, u8 channel)
 
     if (item != 0)
     {
-        return get_faint_light_channel((BattleFaintLightModelEntry*)item, channel);
+        return ((BattleFaintLightModelEntry*)item)->get_faint_light_channel(channel);
     }
 
     return 0;
@@ -230,7 +228,7 @@ void set_faint_light_color(u8* light, s32 color, u8 channels)
 
     if (item != 0)
     {
-        set_faint_light_channels((BattleFaintLightModelEntry*)item, color, channels);
+        ((BattleFaintLightModelEntry*)item)->set_faint_light_channels(color, channels);
     }
 }
 
@@ -459,8 +457,8 @@ s32 BattleFaintLightModel::owner_slot08()
 
     ((LibModelEntry*)self->unk920)->attach((class LibModel*)self, g_update_list);
     void* value920 = self->unk920;
-    set_faint_light_channels((BattleFaintLightModelEntry*)value920, self->unk954, 0xF1);
-    set_faint_light_channels((BattleFaintLightModelEntry*)value920, self->unk958, 0xF2);
+    ((BattleFaintLightModelEntry*)value920)->set_faint_light_channels(self->unk954, 0xF1);
+    ((BattleFaintLightModelEntry*)value920)->set_faint_light_channels(self->unk958, 0xF2);
     self->unk949 = 1;
     self->unk6a |= 0x380;
     return 1;

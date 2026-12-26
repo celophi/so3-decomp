@@ -612,7 +612,7 @@ void BattleMagneticFieldEffect::update()
                     waves->unka54 = 0x18;
                     bool are_waves_added = 0;
 
-                    if (allocate_waves((BattleMultiWaveModel*)waves, 2) != 0)
+                    if (((BattleMultiWaveModel*)waves)->allocate_waves(2) != 0)
                     {
                         set_shared_texture((Battle39B040Object2*)waves, (s16)0x2C, (s32)1);
                         center.y = -15.0f;
@@ -704,7 +704,7 @@ void BattleMagneticFieldEffect::update()
                 {
                     BattleActor* actor = characters->actors[index];
 
-                    if (actor != 0 && (side & 0xFF) == (battle_get_side(actor, self->attacker) & 0xFF) && !battle_actor_is_down(actor) &&
+                    if (actor != 0 && (side & 0xFF) == (battle_get_side(actor, self->attacker) & 0xFF) && !actor->is_down() &&
                         !is_out_of_battle((const BattleObjectB84*)actor) && is_actor_in_range(&center, actor, 550.0f))
                     {
                         const FieldVec4A* position = &actor->position;
@@ -763,7 +763,7 @@ void BattleMagneticFieldEffect::update()
             {
                 BattleActor* field_actor = field_characters->actors[field_index];
 
-                if (field_actor != 0 && (field_side & 0xFF) == (battle_get_side(field_actor, self->attacker) & 0xFF) && !battle_actor_is_down(field_actor) &&
+                if (field_actor != 0 && (field_side & 0xFF) == (battle_get_side(field_actor, self->attacker) & 0xFF) && !field_actor->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)field_actor) && is_actor_in_range(&field_center, field_actor, 550.0f))
                 {
                     extend_slow_time((ObjAAAA0*)field_actor, 10.0f);
@@ -834,7 +834,7 @@ void BattleMagneticFieldEffect::update()
 
             break;
         default:
-            if (!has_live_particles((BattleEffectOwner*)&self->pool))
+            if (!((BattleEffectOwner*)(&self->pool))->has_live_particles())
             {
                 ((BattleModelSettings*)&self->pool)->release();
             }
@@ -851,12 +851,12 @@ void BattleMagneticFieldEffect::update()
             {
                 self->wave_timer = wave_time - 12.0f;
                 Battle2D5D20Object2* wave_object = self->waves;
-                s32 wave_index = find_free_wave((BattleMultiWaveModel*)wave_object);
+                s32 wave_index = ((BattleMultiWaveModel*)wave_object)->find_free_wave();
 
                 if (wave_index >= 0)
                 {
-                    reset_wave((BattleMultiWaveModel*)wave_object, wave_index);
-                    BattleWaveRing* wave_ring = reset_wave_ring((BattleMultiWaveModel*)wave_object, wave_index);
+                    ((BattleMultiWaveModel*)wave_object)->reset_wave(wave_index);
+                    BattleWaveRing* wave_ring = ((BattleMultiWaveModel*)wave_object)->reset_wave_ring(wave_index);
                     BattleWaveRing* layer = wave_ring;
                     layer++;
                     wave_ring->alpha_speed = -500.0f;
@@ -877,7 +877,7 @@ void BattleMagneticFieldEffect::update()
                     wave_values2.x = wave_values2.y = 700.0f;
                     layer->acceleration = wave_values2;
 
-                    start_wave((BattleMultiWaveModel*)wave_object, wave_index);
+                    ((BattleMultiWaveModel*)wave_object)->start_wave(wave_index);
                 }
             }
         }

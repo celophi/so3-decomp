@@ -821,14 +821,6 @@ bool start_freeze_effect(Battle3BBBB0Object* self, BattleActor* actor)
     return is_started;
 }
 
-struct Battle3BBDC0Object6
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x628];
-    float unk698;
-};
-
 struct Battle3BBDC0Object8
 {
     u8 unk00[0x20];
@@ -923,9 +915,9 @@ public:
 void BattlePoisonEffect::update()
 {
     Battle3BBDC0Object5* emitter;
-    FieldVec4A center = (actor)->unk60;
+    FieldVec4A center = (actor)->position;
     FieldVec4A camera_position;
-    float height = (actor)->unk698;
+    float height = (actor)->height;
     center.y -= 0.9f * height;
     position = center;
     func_003B3710((Battle3B3710Object4*)this);
@@ -991,7 +983,7 @@ s32 BattlePoisonEffect::start_poison_effect(BattleActor* actor)
     bool is_loaded;
     float interval;
     float size_scale;
-    this->actor = (Battle3BBDC0Object6*)actor;
+    this->actor = (BattleActor*)actor;
     BattleScene* model = this->model;
     model->unkb0 = 1;
     set_indexed_data((CachedDescriptorF2520*)&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));

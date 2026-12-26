@@ -30,229 +30,9 @@ struct BattlePartSet;
 class BattlePlayerActor;
 struct IndexedRecordTableOwnertext_003C1A40;
 
-class Battle2BE9F0Object2;
 struct Battle3C7E70Object3;
 
 extern float D_3E04C0[];
-
-struct Battle2BE9F0Object5
-{
-    u8 unk00[0x8];
-};
-
-class Battle2BE9F0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual u8 func_slotC8();
-
-    u8 unk04[0x4C];
-    LibEntryManager* unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x150];
-    u8 unk1f0[896];
-    u8 unk570;
-    u8 unk571;
-    u8 unk572;
-    u8 unk573[0x615];
-    BattleActor* unkb88;
-    u8 unkb8c[0x2C];
-    s32 unkbb8;
-    u8 unkbbc[0x115];
-    s8 unkcd1;
-    u8 unkcd2[0xD];
-    u8 unkcdf;
-    u8 unkce0[0xC4];
-    Battle2BE9F0Object5 unkda4[1059];
-    u8 unk2ebc[0x4];
-    Battle2BE9F0Object2* unk2ec0;
-    s16 unk2ec4;
-    s16 unk2ec6;
-    s32 unk2ec8;
-};
-
-class Battle2BE9F0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x4C];
-    BattleScene* unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x1F0];
-    s32 unk290;
-    s32 unk294;
-    u8 unk298[0x10];
-    s32 unk2a8;
-    u8 unk2ac[0x88];
-    s32 unk334;
-    Battle2BE9F0Object4* unk338;
-    s32 unk33c;
-    u8 unk340[0x10];
-    float unk350;
-    u8 unk354[0x4];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0xD];
-    s8 unk36d;
-    u8 unk36e[0x26];
-    float unk394;
-    u8 unk398[0x2];
-    s8 unk39a;
-    u8 unk39b[0xF];
-    s8 unk3aa;
-    u8 unk3ab[0xAD];
-    s8 unk458;
-    u8 unk459[0x7];
-    Battle2BE9F0Object4* unk460;
-    s32 unk464;
-    s32 unk468;
-    u8 unk46c[0x4];
-    s32 unk470;
-    s32 unk474;
-    s32 unk478;
-    u8 unk47c[0x34];
-    s8 unk4b0;
-};
 
 /**
  * @brief Update the ability with random strikes in a row.
@@ -261,56 +41,56 @@ public:
  *
  * @param self Peppita.
  */
-void update_dream_combo_skill(Battle2BE9F0Object4* self)
+void update_dream_combo_skill(BattlePeppitaActor* self)
 {
     float marker;
     u8 next_strike;
 
-    switch (self->unk570)
+    switch (self->action_step)
     {
     case 0:
-        self->unkcd1 = 1;
-        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
-        self->unk570++;
-        self->unk571 = 0;
-        self->unk572 = 0;
-        void* sequencer = (void*)self->unkbb8;
+        self->ability_active = 1;
+        self->set_motion(((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        self->action_step++;
+        self->action_counter2 = 0;
+        self->action_counter3 = 0;
+        void* sequencer = (void*)(s32)self->sequencer;
 
         if (sequencer != 0)
         {
             schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            self->unkbb8 = 0;
+            self->sequencer = 0;
         }
 
-        void* record = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
-        self->unkbb8 = (int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)record, (s32)7));
-        ((BattleActor*)self)->battle_actor_turn_to_actor(self->unkb88, (float)0.5f);
-        Battle2BE9F0Object2* new_effect = (Battle2BE9F0Object2*)new (0) BattleDreamComboEffect;
-        Battle2BE9F0Object2* effect = new_effect;
+        void* record = &self->ability_data[((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability)];
+        self->sequencer = (BattleSequencer*)((int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)record, (s32)7)));
+        ((BattleActor*)self)->turn_to_actor(self->target, (float)0.5f);
+        BattleDreamComboEffect* new_effect = (BattleDreamComboEffect*)new (0) BattleDreamComboEffect;
+        BattleDreamComboEffect* effect = new_effect;
 
         if (effect != 0)
         {
-            effect->unk334 = (s32)self->unkb88;
-            effect->unk338 = self;
-            ((Battle2B2F50Object2*)&effect->unk290)->func_slot2C();
-            s32 index = self->unkcdf;
-            effect->unk358 = 2;
-            effect->unk35c = index;
-            effect->unk458 = 0;
-            effect->unk50->linked = self->unk50;
-            effect->unk460 = self;
-            effect->unk60 = self->unk60;
-            effect->unk90 = self->unk90;
+            effect->target = (void*)((s32)self->target);
+            effect->attacker = (void*)self;
+            ((Battle2B2F50Object2*)&effect->pool)->func_slot2C();
+            s32 index = self->ability;
+            effect->attack_kind = 2;
+            effect->attack_index = index;
+            effect->unk458[0] = 0;
+            effect->model->linked = (LibEntryManager*)self->model;
+            effect->holder = (s32)self;
+            effect->position = self->position;
+            effect->rotation = self->rotation;
             s32 impact_animation = battle_get_indexed_entry((BattleIndexedData*)record, (s32)4);
-            effect->unk464 = battle_get_indexed_entry((BattleIndexedData*)record, (s32)3);
-            effect->unk468 = impact_animation;
+            effect->impact_model_data = battle_get_indexed_entry((BattleIndexedData*)record, (s32)3);
+            effect->impact_animation_data = impact_animation;
             s32 shape_data = battle_get_indexed_entry((BattleIndexedData*)record, (s32)1);
             s32 copy = battle_copy_aligned(shape_data, battle_get_indexed_entry((BattleIndexedData*)record, (s32)2) - shape_data);
             bool has_failed = 1;
 
             if (copy != 0)
             {
-                if (effect->func_slot54(battle_get_indexed_entry((BattleIndexedData*)record, (s32)0),
+                if (effect->load((void*)(battle_get_indexed_entry((BattleIndexedData*)record, (s32)0)),
                                         battle_get_indexed_entry((BattleIndexedData*)record, (s32)2), copy, 1) &
                     0xFF)
                 {
@@ -320,52 +100,52 @@ void update_dream_combo_skill(Battle2BE9F0Object4* self)
 
                     if (slot >= 0)
                     {
-                        effect->unk394 = from_sixteenths(self->func_slotC8());
-                        effect->unk3aa = 1;
-                        effect->unk33c = func_00473390(effect->unk50, D_3E06E0);
-                        effect->unk290 = 4;
-                        effect->unk294 = slot;
-                        effect->unk39a = 2;
-                        self->unk2ec6 = 4;
+                        effect->power_rate = from_sixteenths(self->get_chain_bonus());
+                        effect->shape_follows_node = 1;
+                        effect->shape_node = (void*)func_00473390(effect->model, D_3E06E0);
+                        effect->pool = 4;
+                        effect->slot = slot;
+                        effect->hit_mode = 2;
+                        self->ability_effect.pool = 4;
                         has_failed = 0;
-                        self->unk2ec4 = slot;
-                        self->unk2ec8 = battle_get_effect_serial((Battle243E00Object2*)manager, (s32)4, slot);
+                        self->ability_effect.slot = slot;
+                        self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, (s32)4, slot);
                     }
                 }
             }
 
             if (has_failed)
             {
-                effect->func_slot10();
+                effect->destroy();
                 effect = 0;
                 func_00121FE0(0);
             }
         }
 
-        self->unk2ec0 = effect;
+        self->ability_effect.object = (BattleEffect*)effect;
         break;
     case 1:
-        if (self->unk572 == 0 && ((BattlePlayerActor*)self)->check_chain_input((s32)0x1B, (s32)0, -1) != 0)
+        if (self->action_counter3 == 0 && ((BattlePlayerActor*)self)->check_chain_input((s32)0x1B, (s32)0, -1) != 0)
         {
-            self->unk572 = 1;
+            self->action_counter3 = 1;
         }
 
-        get_motion_marker((BattlePartSet*)self->unk1f0, &marker);
+        get_motion_marker((BattlePartSet*)&self->part_set, &marker);
 
-        if (self->unk571 < (u8)marker)
+        if (self->action_counter2 < (u8)marker)
         {
-            skip_motion_movement((BattlePartSet*)self->unk1f0);
+            skip_motion_movement((BattlePartSet*)&self->part_set);
             u8 is_controlled = ((BattleActor*)self)->func_003AC860();
             bool goes_on = 0;
 
             if (is_controlled != 0)
             {
-                if (self->unk572 != 0 && ((BattlePlayerActor*)self)->pay_skill_step_fury((s32)0x1B, (s32)0, (s32)1) != 0)
+                if (self->action_counter3 != 0 && ((BattlePlayerActor*)self)->pay_skill_step_fury((s32)0x1B, (s32)0, (s32)1) != 0)
                 {
                     goes_on = 1;
                 }
             }
-            else if ((self->unk572 != 0 || func_0010C8E0() <= 0.35f) && ((BattlePlayerActor*)self)->pay_skill_step_fury((s32)0x1B, (s32)0, (s32)1) != 0)
+            else if ((self->action_counter3 != 0 || func_0010C8E0() <= 0.35f) && ((BattlePlayerActor*)self)->pay_skill_step_fury((s32)0x1B, (s32)0, (s32)1) != 0)
             {
                 goes_on = 1;
             }
@@ -374,7 +154,7 @@ void update_dream_combo_skill(Battle2BE9F0Object4* self)
             {
                 next_strike = (u8)(4.99f * func_0010C8E0()) + 1;
 
-                if (next_strike == self->unk571)
+                if (next_strike == self->action_counter2)
                 {
                     next_strike++;
 
@@ -384,48 +164,48 @@ void update_dream_combo_skill(Battle2BE9F0Object4* self)
                     }
                 }
 
-                self->unk571 = next_strike;
-                self->unk572 = 0;
+                self->action_counter2 = next_strike;
+                self->action_counter3 = 0;
             }
             else
             {
                 next_strike = 6;
-                self->unk570++;
+                self->action_step++;
             }
 
-            battle_set_part_frame((BattlePartSet*)self->unk1f0, D_3E04C0[next_strike]);
-            Battle2BE9F0Object2* effect2 = self->unk2ec0;
+            battle_set_part_frame((BattlePartSet*)&self->part_set, D_3E04C0[next_strike]);
+            BattleDreamComboEffect* effect2 = (BattleDreamComboEffect*)self->ability_effect.object;
 
             if (effect2 != 0)
             {
-                bool alive = battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), (s32)self->unk2ec6, (s32)self->unk2ec4, self->unk2ec8);
+                bool alive = battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), (s32)self->ability_effect.pool, (s32)self->ability_effect.slot, self->ability_effect.serial);
 
                 if (alive)
                 {
-                    start_dream_combo_step((Battle2BE170Object*)effect2, next_strike, D_3E04C0[next_strike]);
+                    start_dream_combo_step((BattleDreamComboEffect*)effect2, next_strike, D_3E04C0[next_strike]);
                 }
                 else
                 {
-                    self->unk2ec0 = 0;
+                    self->ability_effect.object = 0;
                 }
             }
 
-            ((BattleActor*)self)->battle_actor_turn_to_actor(self->unkb88, (float)0.2f);
+            ((BattleActor*)self)->turn_to_actor(self->target, (float)0.2f);
         }
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (battle_part_is_finished((BattlePartSet*)&self->part_set))
         {
-            self->unkcd1 = 0;
-            self->unk2ec0 = 0;
+            self->ability_active = 0;
+            self->ability_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* sequencer2 = (void*)self->unkbb8;
+            void* sequencer2 = (void*)(s32)self->sequencer;
 
             if (sequencer2 != 0)
             {
                 schedule_sequencer_release(g_battle->app->sequencers, sequencer2, 3);
-                self->unkbb8 = 0;
+                self->sequencer = 0;
             }
         }
 

@@ -75,7 +75,7 @@ void BattleEarthPlutoActor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        battle_enemy_play_voice(this, 0x11E2);
+        enemy_play_voice(0x11E2);
         action_step++;
         break;
     case 1:
@@ -115,7 +115,7 @@ void BattleEarthPlutoActor::update_skill_2()
 
             if (this->breath != 0)
             {
-                start_breath_sequencer(this->breath, (void*)battle_get_indexed_entry(records, 0x1A));
+                this->breath->start_breath_sequencer((void*)battle_get_indexed_entry(records, 0x1A));
             }
         }
 
@@ -154,13 +154,12 @@ void BattleEarthPlutoActor::update_skill_2()
 
 /**
  * @brief Make the attack in front of the enemy that spreads in three hit windows.
- * @param self Enemy that attacks.
  */
-void create_earth_pluto_ground_attack(BattleEarthPlutoActor* self)
+void BattleEarthPlutoActor::create_earth_pluto_ground_attack()
 {
     FieldVec4A direction;
     FieldVec4A position;
-    BattleIndexedData* records = &self->effect_records;
+    BattleIndexedData* records = &effect_records;
     void* memory = operator new(0x5D0, 288, D_3E7E28);
 
     if (memory != 0)
@@ -172,15 +171,15 @@ void create_earth_pluto_ground_attack(BattleEarthPlutoActor* self)
 
     if (attack != 0)
     {
-        attack->rotation = self->rotation;
-        func_004E7600(&self->rotation, &direction);
+        attack->rotation = rotation;
+        func_004E7600(&rotation, &direction);
         attack->direction = direction;
         attack->takes_rotation_direction = 0;
-        position = self->position;
+        position = this->position;
         position.y = 0.0f;
-        vu0_begin_move_along_xyzw(&position, &direction, self->radius);
-        attack->target = self->target;
-        attack->attacker = self;
+        vu0_begin_move_along_xyzw(&position, &direction, radius);
+        attack->target = target;
+        attack->attacker = this;
         static_cast<BattleEffectOwner&>(*attack).link_owner();
         attack->attack_kind = 1;
         attack->attack_index = 0x12;
@@ -199,7 +198,7 @@ void create_earth_pluto_ground_attack(BattleEarthPlutoActor* self)
                 attack->pool = 2;
                 attack->slot = slot;
                 attack->hit_interval = 20.0f;
-                BattleActionData* action_data = self->action_data[self->action];
+                BattleActionData* action_data = this->action_data[action];
                 s32 window = add_attack_window((Battle3C8390Object2*)attack, 4, 32.0f, 80.0f);
                 set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, window, action_data->hit_sound);
                 window = add_attack_window((Battle3C8390Object2*)attack, 8, 50.0f, 80.0f);
@@ -218,7 +217,7 @@ void create_earth_pluto_ground_attack(BattleEarthPlutoActor* self)
         }
     }
 
-    self->ground_attack = attack;
+    ground_attack = attack;
 
     if (attack == 0)
     {
@@ -227,7 +226,7 @@ void create_earth_pluto_ground_attack(BattleEarthPlutoActor* self)
 
     if (attack != 0)
     {
-        start_effect_sequencer(attack, (void*)battle_get_indexed_entry(records, 0x1B), 0);
+        attack->start_effect_sequencer((void*)battle_get_indexed_entry(records, 0x1B), 0);
     }
 }
 
@@ -288,14 +287,14 @@ void BattleEarthPlutoActor::update_skill_1()
     switch (action_step)
     {
     case 0:
-        battle_enemy_play_voice(this, 0x11E5);
+        enemy_play_voice(0x11E5);
         action_step++;
         break;
     case 1:
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 56.0f))
         {
             action_step++;
-            create_earth_pluto_ground_attack(this);
+            create_earth_pluto_ground_attack();
         }
 
         break;
@@ -447,5 +446,5 @@ void BattleEarthPlutoActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change(this, new_state, previous_state);
+    reset_enemy_plan_on_state_change(new_state, previous_state);
 }

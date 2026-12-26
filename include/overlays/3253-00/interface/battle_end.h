@@ -37,6 +37,18 @@ public:
     /** @brief Advance the object. */
     virtual void update();
 
+    /** @brief Put the standing party members on free ground, let them celebrate and hide those who are out of the battle. */
+    void place_winning_party();
+
+    /** @brief Pick a random close view of the winner and point the camera at it, avoiding walls near the winner. */
+    void start_victory_camera();
+
+    /**
+     * @brief Let all standing actors stop what they are doing at the end of the battle.
+     * @param is_final 1 to stop every action and end stun, freeze and temporary conditions too, 0 for the first pass.
+     */
+    void stop_battle_actors(s32 is_final);
+
     s32 step;
     s32 report_step;
     s32 step_frames;

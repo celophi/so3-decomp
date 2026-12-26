@@ -191,9 +191,9 @@ void update_aiming_device_skill(void* actor)
     switch (self->unk570)
     {
     case 0:
-        stop_maria_skill_effects((BattleMariaActor*)self);
+        ((BattleMariaActor*)self)->stop_maria_skill_effects();
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         set_motion_repeat((BattlePartSet*)self->unk1f0, (u8)0);
         void* old_sequencer = (void*)self->unkbb8;
 
@@ -203,7 +203,7 @@ void update_aiming_device_skill(void* actor)
             self->unkbb8 = 0;
         }
 
-        void* ability_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+        void* ability_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
         self->unkbb8 = (int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)4));
         BattleAimingDeviceEffect* made = new (0) BattleAimingDeviceEffect;
         BattleAimingDeviceEffect* effect = made;
@@ -275,15 +275,15 @@ void update_aiming_device_skill(void* actor)
 
         if (get_motion_marker((BattlePartSet*)self->unk1f0, (float*)&marker))
         {
-            battle_actor_turn_to_actor((BattleActor*)self, self->unkb88, (float)0.0f);
+            ((BattleActor*)self)->turn_to_actor(self->unkb88, (float)0.0f);
             self->unk570++;
-            create_laser_shot((BattleMariaActor*)self, (s32)5, (s32)2, (float)150.0f, (float)800.0f, (float)1500.0f, self->unkcdf,
+            ((BattleMariaActor*)self)->create_laser_shot((s32)5, (s32)2, (float)150.0f, (float)800.0f, (float)1500.0f, self->unkcdf,
                               (FieldVec4A*)self->unk2f70, (s32)(self->func_slotC8()));
             flash_color.unk04 = 255.0f;
             flash_color.unk08 = 255.0f;
             flash_color.unk0c = 128.0f;
             flash_color.unk00 = 0;
-            create_muzzle_flash((BattleMariaActor*)self, (Battle2D6F30Object5*)&flash_color);
+            ((BattleMariaActor*)self)->create_muzzle_flash((Battle2D6F30Object5*)&flash_color);
             self->unk2ec0 = 0;
             return;
         }
@@ -294,7 +294,7 @@ void update_aiming_device_skill(void* actor)
         if (turn_timer <= 0.0f)
         {
             self->unk2f10 = 6.0f;
-            battle_actor_turn_to_actor((BattleActor*)self, self->unkb88, (float)0.1f);
+            ((BattleActor*)self)->turn_to_actor(self->unkb88, (float)0.1f);
             return;
         }
 

@@ -117,21 +117,20 @@ BattleCannonShieldMissile::~BattleCannonShieldMissile()
 void finish_flight_outside_field(void* self)
 {
     finish_flight((Battle3C8A10Object6*)self);
-    count_flight_miss((BattleGeneralFlight*)self);
+    ((BattleGeneralFlight*)self)->count_flight_miss();
 }
 
 /**
  * @brief End the flight where the missile touched the ground, and remember that it did.
- * @param self Effect to work on.
  * @param origin Position the hit comes from.
  * @param point Position of the contact.
  */
-void finish_cannon_shield_missile_on_ground(BattleCannonShieldMissile* self, const FieldVec4A* origin, const FieldVec4A* point)
+void BattleCannonShieldMissile::finish_cannon_shield_missile_on_ground(const FieldVec4A* origin, const FieldVec4A* point)
 {
-    show_hit_flash((BattleEffectOwner*)&self->pool, point);
-    finish_flight((Battle3C8A10Object6*)self);
-    count_flight_miss(self);
-    self->has_hit_ground = 1;
+    ((BattleEffectOwner*)(&pool))->show_hit_flash(point);
+    finish_flight((Battle3C8A10Object6*)this);
+    count_flight_miss();
+    has_hit_ground = 1;
 }
 
 /**
@@ -142,9 +141,9 @@ void finish_cannon_shield_missile_on_ground(BattleCannonShieldMissile* self, con
  */
 void finish_flight_on_object(BattleGeneralFlight* self, const FieldVec4A* origin, const FieldVec4A* point)
 {
-    show_hit_flash((BattleEffectOwner*)&self->pool, point);
+    ((BattleEffectOwner*)(&self->pool))->show_hit_flash(point);
     finish_flight((Battle3C8A10Object6*)self);
-    count_flight_miss(self);
+    self->count_flight_miss();
 }
 
 /** @brief Destroy the object. */
@@ -159,7 +158,7 @@ BattleStreamAttackShell::~BattleStreamAttackShell()
 void finish_model_flight_outside_field(void* self)
 {
     finish_model_flight((Battle3C9360Object6*)self);
-    count_model_flight_miss((BattleGeneralFlightModel*)self);
+    ((BattleGeneralFlightModel*)self)->count_model_flight_miss();
 }
 
 /**
@@ -170,9 +169,9 @@ void finish_model_flight_outside_field(void* self)
  */
 void finish_model_flight_on_ground(BattleGeneralFlightModel* self, const FieldVec4A* origin, const FieldVec4A* point)
 {
-    show_hit_flash((BattleEffectOwner*)&self->pool, point);
+    ((BattleEffectOwner*)(&self->pool))->show_hit_flash(point);
     finish_model_flight((Battle3C9360Object6*)self);
-    count_model_flight_miss(self);
+    self->count_model_flight_miss();
 }
 
 /**
@@ -183,9 +182,9 @@ void finish_model_flight_on_ground(BattleGeneralFlightModel* self, const FieldVe
  */
 void finish_model_flight_on_object(BattleGeneralFlightModel* self, const FieldVec4A* origin, const FieldVec4A* point)
 {
-    show_hit_flash((BattleEffectOwner*)&self->pool, point);
+    ((BattleEffectOwner*)(&self->pool))->show_hit_flash(point);
     finish_model_flight((Battle3C9360Object6*)self);
-    count_model_flight_miss(self);
+    self->count_model_flight_miss();
 }
 
 /** @brief Destroy the actor. */
@@ -206,9 +205,9 @@ BattleKokuyousenEffect::~BattleKokuyousenEffect()
  */
 void finish_flight_on_ground(BattleGeneralFlight* self, const FieldVec4A* origin, const FieldVec4A* point)
 {
-    show_hit_flash((BattleEffectOwner*)&self->pool, point);
+    ((BattleEffectOwner*)(&self->pool))->show_hit_flash(point);
     finish_flight((Battle3C8A10Object6*)self);
-    count_flight_miss(self);
+    self->count_flight_miss();
 }
 
 /** @brief Destroy the actor. */
@@ -218,17 +217,16 @@ BattleMariaActor::~BattleMariaActor()
 
 /**
  * @brief Hit an actor with the power of the bullet.
- * @param self Effect to work on.
  * @param origin Position the hit comes from.
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_gravity_bullet(BattleEffect* self, void* origin, void* point, void* hit_actor)
+void BattleEffect::hit_actor_with_gravity_bullet(void* origin, void* point, void* hit_actor)
 {
-    check_attacker(self->attacker, 53, D_3E4BA0);
-    check_attack_number(self->attack_kind, 54, D_3E4B80);
-    check_attack_number(self->attack_index, 55, D_3E4B60);
-    battle_apply_attack_hit(self->attacker, hit_actor, point, self->attack_kind, self->attack_index, origin, 0x100, 0, 0);
+    check_attacker(attacker, 53, D_3E4BA0);
+    check_attack_number(attack_kind, 54, D_3E4B80);
+    check_attack_number(attack_index, 55, D_3E4B60);
+    battle_apply_attack_hit(attacker, hit_actor, point, attack_kind, attack_index, origin, 0x100, 0, 0);
 }
 
 /** @brief Destroy the object. */

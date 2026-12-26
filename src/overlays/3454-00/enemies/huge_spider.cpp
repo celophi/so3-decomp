@@ -547,7 +547,7 @@ void BattleHugeSpiderActor::shoot_huge_spider_net(s32 plays_sound)
         goal = opponent->position;
         goal.y -= 0.5f * opponent->height;
         func_004CCBE0((void*)((s32)sound_emitter + 0x30), &direction);
-        turn_direction_by_yaw_pitch(&start, &goal, (Battle3AE190Object*)&direction, 30.0f, 30.0f);
+        turn_direction_by_yaw_pitch(&start, &goal, (FieldVec4A*)&direction, 30.0f, 30.0f);
         records = (void*)((s32)this + 0xCC0);
         net->unk2b0 = direction;
         net->unk3a2 = 0;

@@ -265,6 +265,20 @@ public:
 
     virtual s32 func_slot1C(LibTransform* root);
 
+    /**
+     * @brief Get one channel of the first or second color of a faint light.
+     * @param channel Color and channel to read, one bit each.
+     * @return Value of the channel.
+     */
+    u8 get_faint_light_channel(u8 channel);
+
+    /**
+     * @brief Replace the chosen channels in one or both colors of a faint light.
+     * @param color New color.
+     * @param channels Which colors and which channels to replace, one bit each.
+     */
+    void set_faint_light_channels(s32 color, u8 channels);
+
     float radius;
     s32 center_color;
     s32 edge_color;
@@ -299,6 +313,15 @@ public:
 
     virtual s32 owner_slot08();
 
+    /**
+     * @brief Set the texture of a ring or sphere effect.
+     * @param texture Texture to draw.
+     * @param first_texcoord Texture coordinate of the first corner.
+     * @param last_texcoord Texture coordinate of the last corner.
+     * @param texture_setting Setting drawn with the texture.
+     */
+    void set_effect_texture(s32 texture, s32 first_texcoord, s32 last_texcoord, s8 texture_setting);
+
     LibDrawBuffer draw_buffer;
     FieldVec4A facing;
     LibModelEntry* entry;
@@ -332,7 +355,8 @@ public:
 
     virtual s32 owner_slot08();
 
-    u8 unk950[0x8];
+    float unk950;
+    float unk954;
     float radius;
     s32 color;
     s8 side_count;
@@ -467,15 +491,61 @@ public:
 
     virtual s32 owner_slot08();
 
+    /**
+     * @brief Advance the two circles of a wave and stop the wave at its end: after a time, at a size, or once it is transparent.
+     * @param index Wave to advance.
+     */
+    void advance_wave(s32 index);
+
+    /**
+     * @brief Reserve the waves and the circle tables they are drawn with.
+     * @param wave_count Number of waves.
+     * @return One if the memory could be reserved, zero otherwise.
+     */
+    s32 allocate_waves(s32 wave_count);
+
+    /**
+     * @brief Find a wave that is not in use.
+     * @return Index of the wave, or minus one if all are running.
+     */
+    s32 find_free_wave();
+
+    /**
+     * @brief Clear the state of a wave so that it can be filled in.
+     * @param index Wave.
+     * @return The wave, or null.
+     */
+    BattleWave* reset_wave(s32 index);
+
+    /**
+     * @brief Clear a pair of wave rings so that it can be filled in.
+     * @param index Wave.
+     * @return The first ring of the pair, or null.
+     */
+    BattleWaveRing* reset_wave_ring(s32 index);
+
+    /**
+     * @brief Start a wave that has been filled in.
+     * @param wave Wave.
+     */
+    void start_wave(s32 wave);
+
     FieldVec4A spin_velocity;
     FieldVec4A spin_acceleration;
 #ifdef SO3_BATTLE_3253
     u8 unk970[0x94];
 #else
-    u8 unk970[0x98];
+    u8 unk970[0x94];
+    float unka04;
 #endif
     s32 unka08;
-    u8 unka0c[0x30];
+    float unka0c[1];
+    s32 unka10;
+    s32 unka14;
+    s32 unka18;
+    s32 unka1c;
+    u8 unka20[0x18];
+    s32 unka38;
     BattleWaveRing* rings;
     BattleWave* waves;
     float* sines;
@@ -513,7 +583,8 @@ public:
     float half_size;
     s32 color;
     s32 segment_count;
-    u8 unk968[0x8];
+    s32 unk968;
+    float unk96c;
     float size_rate;
     s32 spot_blend_mode;
     float height;
@@ -615,7 +686,7 @@ public:
     u8 unka10[0x98];
     float unkaa8;
     s32 unkaac;
-    u8 unkab0[0x4];
+    s32 unkab0;
     u8 flickers;
     u8 is_finished;
     u8 is_spinning;
@@ -776,6 +847,9 @@ public:
     virtual void set_up_drawing();
 
     virtual void update_emission();
+
+    /** @brief Emit the particles of a breath if its grid is ready. The scratchpad holds the stack when it is free. */
+    void update_breath_emission();
 };
 
 /** BattleParticleModel with vtable D_16FC60 in main data. */

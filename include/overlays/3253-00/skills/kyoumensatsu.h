@@ -5,10 +5,4 @@
 
 class BattleNelActor;
 
-/**
- * @brief Update Kyoumensatsu: create an attack with seven hit windows. Three times Nel turns to the target and the attack is moved to her new position.
- * @param self Nel.
- */
-void update_kyoumensatsu_skill(BattleNelActor* self);
-
 #endif

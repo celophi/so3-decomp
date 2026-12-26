@@ -122,7 +122,7 @@ void BattleMagicScript::create_healing_effect()
     Battle3773A0Object* emitter;
     Battle388630Object2* effect;
     position = target_actor->unk60;
-    caster->battle_apply_attack_hit((BattleActor*)target_actor, &position, 0, 0x12, 0, 0x100, 0, 0);
+    battle_apply_attack_hit((void*)caster, target_actor, &position, 0, 0x12, 0, 0x100, 0, 0);
     effect = (Battle388630Object2*)new (0) BattleModelEffect;
 
     if (effect != 0)
@@ -200,7 +200,7 @@ void BattleMagicScript::update_healing_spell()
         switch (step)
         {
         case 0:
-            create_magic_start_rings(0, 1.0f);
+            ::create_magic_start_rings(this, 0, 1.0f);
             create_healing_effect();
             step = 1;
             break;

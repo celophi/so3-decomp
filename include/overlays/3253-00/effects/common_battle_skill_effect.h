@@ -27,6 +27,15 @@ public:
 
     virtual void update();
 
+    void burst_common_skill_sparks();
+
+    /**
+     * @brief Start the object that falls from high above the actor, with a small random drift.
+     * @param actor Actor whose skill it is.
+     * @return One if the effect was started.
+     */
+    s32 start_common_skill_effect(BattleActor* actor);
+
     Battle3BEDD0Object2* ring;
     u8 unk224[0xC];
 };
@@ -44,16 +53,6 @@ public:
     float toss_speed;
     u8 unk464[0xC];
 };
-
-void burst_common_skill_sparks(BattleCommonSkillEffect* self);
-
-/**
- * @brief Start the object that falls from high above the actor, with a small random drift.
- * @param self Common skill effect.
- * @param actor Actor whose skill it is.
- * @return One if the effect was started.
- */
-s32 start_common_skill_effect(BattleCommonSkillEffect* self, BattleActor* actor);
 
 /**
  * @brief Start the item that an enemy drops, thrown in a random direction.

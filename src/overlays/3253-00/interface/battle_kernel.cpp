@@ -26,6 +26,7 @@
 #include "overlays/3253-00/system/select_target.h"
 #include "overlays/3253-00/system/versus_result.h"
 #include "overlays/3253-00/system/versus_timer.h"
+#include "overlays/3454-00/battle_script.h"
 
 class BattleActor;
 
@@ -39,7 +40,6 @@ struct Battle21F1B0Object12;
 struct Battle21F1B0Object13;
 struct Battle21F1B0Object4;
 struct Battle21F1B0Object6;
-class Battle21F1B0Object7;
 class Battle21F1B0Object8;
 class Battle21F1B0Object9;
 struct Battle21F460Object10;
@@ -47,18 +47,14 @@ struct Battle21F460Object11;
 struct Battle21F460Object12;
 class Battle21FBA0Object5;
 struct Battle21FBA0Object6;
-class Battle21FBA0Object8;
 struct Battle242570Object5;
 struct Battle244290Object2;
 struct Battle24FE90Object;
-struct Battle264E00Object;
 struct Battle273450Object;
 class Battle2A0720Object4;
 struct BattleObjectB84;
 
 void func_0024AD90(void* effects);
-
-void func_0036AEB0(BattleItemEffectPlayer* player);
 
 extern u8 D_158980[];
 extern const char D_3E0B00[];
@@ -721,7 +717,7 @@ bool battle_check_outcome(BattleKernelFields* self)
     {
         BattleActor* actor = characters->actors[i];
 
-        if (actor != 0 && !battle_actor_is_down(actor))
+        if (actor != 0 && !actor->is_down())
         {
             s32 is_out = is_out_of_battle((const BattleObjectB84*)actor) & 0xFF;
 
@@ -823,7 +819,7 @@ s32 update_target_selection(BattleKernelFields* self)
         BattleTargetSelector* selector = self->selector;
         selector->is_active = 1;
         selector->is_packet_ready = 1;
-        set_camera_mode((BattleCamera*)self->camera, 2, 1);
+        ((BattleCamera*)self->camera)->set_camera_mode(2, 1);
 
         if (self->selection_kind == 0)
         {
@@ -868,7 +864,7 @@ s32 update_target_selection(BattleKernelFields* self)
         {
             BattleTargetSelector* closed_selector = self->selector;
             closed_selector->result = 3;
-            finish_target_selection(closed_selector);
+            closed_selector->finish_target_selection();
         }
 
         BattleTargetSelector* open_selector = self->selector;
@@ -918,7 +914,7 @@ void set_player_target(BattleKernelFields* self, BattleActor* new_target, s32 fo
             find_nearest_actor(self->characters, (BattleActor*)actor, (BattleActor**)&new_target, 2);
         }
 
-        if (new_target != 0 && (self->target == 0 || battle_actor_is_down(self->target) || new_target != self->target || forced != 0))
+        if (new_target != 0 && (self->target == 0 || self->target->is_down() || new_target != self->target || forced != 0))
         {
             self->target = new_target;
 
@@ -984,7 +980,7 @@ static inline void follow_actor(BattleKernelCamera* camera, BattleActor* member)
     {
         is_followed = true;
     }
-    else if (g_battle->status->unk07_bits.is_escaping != 0 && !battle_actor_is_down(member) && !is_out_of_battle((const BattleObjectB84*)member))
+    else if (g_battle->status->unk07_bits.is_escaping != 0 && !member->is_down() && !is_out_of_battle((const BattleObjectB84*)member))
     {
         is_followed = true;
     }
@@ -1069,7 +1065,7 @@ void handle_member_switch(BattleKernelFields* self)
 
         if (self->step != 1)
         {
-            set_camera_mode((BattleCamera*)self->camera, 0, 1);
+            ((BattleCamera*)self->camera)->set_camera_mode(0, 1);
             BattleKernelCamera* camera = self->camera;
             camera->unk194 = 1.0f;
             camera->unk198 = 0.0f;
@@ -1100,7 +1096,7 @@ void handle_member_switch(BattleKernelFields* self)
                 i++;
             }
 
-            set_camera_mode((BattleCamera*)self->camera, 7, 1);
+            ((BattleCamera*)self->camera)->set_camera_mode(7, 1);
             BattleKernelCamera* camera = self->camera;
             camera->unk194 = 1.0f;
             camera->unk198 = first;
@@ -1271,7 +1267,7 @@ u8 try_open_menu(BattleKernelFields* self)
     BattleStatus* current = g_battle->status;
     current->pause_flags |= 2;
     menu->step = 1;
-    set_camera_mode((BattleCamera*)self->camera, 7, 1);
+    ((BattleCamera*)self->camera)->set_camera_mode(7, 1);
     self->idle_time = 0;
     self->step = 1;
     ignore_held_attacks(self);
@@ -1320,7 +1316,7 @@ void update_battle_control(BattleKernelFields* self)
         return;
     }
 
-    func_0036AEB0(g_battle->app->item_effects);
+    g_battle->app->item_effects->func_0036AEB0();
     self->has_moved = 0;
 
     if (status_of(g_battle)->pause_flags == 0)
@@ -1354,7 +1350,7 @@ void update_battle_control(BattleKernelFields* self)
         {
             if (self->has_moved && state != 8 && state != 0x10)
             {
-                set_camera_mode((BattleCamera*)self->camera, 0, 1);
+                ((BattleCamera*)self->camera)->set_camera_mode(0, 1);
                 BattleKernelCamera* camera = self->camera;
                 camera->unk194 = 1.0f;
                 camera->unk198 = 0;
@@ -1370,7 +1366,7 @@ void update_battle_control(BattleKernelFields* self)
                 {
                     if (g_battle->app->tutorial == 0 || g_battle->app->tutorial->keeps_target_camera == 0)
                     {
-                        set_camera_mode((BattleCamera*)self->camera, 1, 0);
+                        ((BattleCamera*)self->camera)->set_camera_mode(1, 0);
                         self->idle_time = 95.0f;
                     }
                 }
@@ -1378,12 +1374,12 @@ void update_battle_control(BattleKernelFields* self)
 
             if (state == 0 || state == 4)
             {
-                if (!(g_battle->settings->unk24_bit6 & 0xFF) || self->target == 0 || battle_actor_is_down(self->target))
+                if (!(g_battle->settings->unk24_bit6 & 0xFF) || self->target == 0 || self->target->is_down())
                 {
                     set_player_target(self, 0, 0);
                 }
 
-                if ((member->state == 0 || member->state == 4) && !battle_actor_is_down(member) && !is_out_of_battle((const BattleObjectB84*)member) &&
+                if ((member->state == 0 || member->state == 4) && !member->is_down() && !is_out_of_battle((const BattleObjectB84*)member) &&
                     !(member->disable_flags & 0x1F) && !(character_flags(member->record) & 0x36) &&
                     (g_battle->app->tutorial == 0 || !(g_battle->app->tutorial->flags & 0x200)) && (g_battle->settings->unk24_bit6 & 0xFF) &&
                     (self->pressed_buttons & self->target_buttons))
@@ -1407,7 +1403,7 @@ void update_battle_control(BattleKernelFields* self)
         {
             if (self->escape_view_step == 0)
             {
-                set_camera_mode((BattleCamera*)self->camera, 0xB, 1);
+                ((BattleCamera*)self->camera)->set_camera_mode(0xB, 1);
                 self->escape_view_time = 35.0f;
                 self->escape_view_actor = self->characters->actors[g_battle->status->controlled_member];
                 self->escape_view_step++;
@@ -1422,7 +1418,7 @@ void update_battle_control(BattleKernelFields* self)
                     {
                         BattleActor* other = self->characters->actors[i];
 
-                        if (other != 0 && !battle_actor_is_down(other) && !is_out_of_battle((const BattleObjectB84*)other) &&
+                        if (other != 0 && !other->is_down() && !is_out_of_battle((const BattleObjectB84*)other) &&
                             !(character_flags(other->record) & 4) && other->is_enemy == 0 && self->escape_view_actor != other)
                         {
                             self->escape_view_actor = other;
@@ -1458,7 +1454,7 @@ void update_battle_control(BattleKernelFields* self)
                 if (result == 0)
                 {
                     self->is_item_target_chosen = 0;
-                    set_camera_mode((BattleCamera*)self->camera, 7, 1);
+                    ((BattleCamera*)self->camera)->set_camera_mode(7, 1);
                 }
                 else
                 {
@@ -1472,7 +1468,7 @@ void update_battle_control(BattleKernelFields* self)
 
         if (g_battle->app->menu->step == 0)
         {
-            set_camera_mode((BattleCamera*)self->camera, 0, 1);
+            ((BattleCamera*)self->camera)->set_camera_mode(0, 1);
             BattleKernelCamera* camera = self->camera;
             camera->unk194 = 1.0f;
             camera->unk198 = 0;
@@ -1500,15 +1496,15 @@ void update_battle_control(BattleKernelFields* self)
                     tutorial->awaited_action = 0;
                 }
 
-                set_camera_mode((BattleCamera*)self->camera, 7, 1);
+                ((BattleCamera*)self->camera)->set_camera_mode(7, 1);
             }
             else if (result != 3)
             {
                 member = (BattlePlayerActor*)self->characters->actors[g_battle->status->controlled_member];
 
-                if (!func_00297650(member))
+                if (!member->func_00297650())
                 {
-                    set_camera_mode((BattleCamera*)self->camera, 3, 1);
+                    ((BattleCamera*)self->camera)->set_camera_mode(3, 1);
                     BattleKernelCamera* camera = self->camera;
                     camera->unk194 = 1.0f;
                     camera->unk198 = 110.0f;
@@ -1597,7 +1593,7 @@ struct Battle21F1B0Object12
     u8 unk00[0x80];
     BattleRadar* unk80;
     Battle21F1B0Object6* unk84;
-    Battle21F1B0Object7* unk88;
+    BattleMenuControl* unk88;
     u8 unk8c[0x4];
     Battle21F1B0Object4* unk90;
     BattleHitCounter* unk94;
@@ -1643,16 +1639,6 @@ struct Battle21F1B0Object6
 {
     u8 unk00[0x129];
     s8 unk129;
-};
-
-class Battle21F1B0Object7
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
 };
 
 class Battle21F1B0Object8
@@ -1750,12 +1736,12 @@ void close_battle_interface(Battle21F1B0Object* self)
     }
 
     ((Battle21F1B0Object12*)g_battle->app)->unk84->unk129 = 1;
-    Battle21F1B0Object7* menu = ((Battle21F1B0Object12*)g_battle->app)->unk88;
+    BattleMenuControl* menu = ((Battle21F1B0Object12*)g_battle->app)->unk88;
 
     if (menu != 0)
     {
         func_004D7EB0(menu);
-        menu->func_slot10();
+        menu->destroy();
     }
 
     if (self->unk4c != 0)
@@ -1847,7 +1833,7 @@ s32 func_00100E70(u32 size, s32 line, const char* file);
 inline BattleWordPopups::BattleWordPopups()
 {
     type_id = 0x4011;
-    create_screen_packets(this, 0xC0);
+    create_screen_packets(0xC0);
     opacity = 1.0f;
     memset(popups, 0, sizeof(popups));
     init_sprite_tag(&sprite_tag);
@@ -1928,7 +1914,7 @@ void create_battle_interface(void* kernel)
     {
         BattleActor* other = self->unk40->unk78[i];
 
-        if (other != 0 && ((BattleActor*)other)->is_enemy != 1 && !battle_actor_is_down((BattleActor*)other))
+        if (other != 0 && ((BattleActor*)other)->is_enemy != 1 && !other->is_down())
         {
             ((Battle21F460Object10*)((BattleState*)g_battle)->app)->unk110 = other;
         }
@@ -2020,16 +2006,6 @@ struct Battle21FBA0Object6
 {
     u8 unk00[0x50];
     float unk50;
-};
-
-class Battle21FBA0Object8
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
 };
 
 s32 func_00100E70(u32 size, s32 line, const char* file);
@@ -2149,7 +2125,7 @@ void update_battle_ending(void* kernel)
 
         break;
     case 6:
-        if (are_magic_scripts_idle((Battle264E00Object*)((Battle21FBA0Object8*)g_battle->app->magic)) != 0)
+        if (are_magic_scripts_idle((BattleMagicManager*)((BattleMagicManager*)g_battle->app->magic)) != 0)
         {
             self->unkc0++;
             return;
@@ -2171,12 +2147,12 @@ void update_battle_ending(void* kernel)
                     }
                 }
 
-                Battle21FBA0Object8* magic = (Battle21FBA0Object8*)g_battle->app->magic;
+                BattleMagicManager* magic = (BattleMagicManager*)g_battle->app->magic;
 
                 if (magic != 0)
                 {
                     func_004D7EB0(magic);
-                    magic->func_slot10();
+                    magic->destroy();
                 }
 
                 func_0024AD90(g_battle->app->effects);

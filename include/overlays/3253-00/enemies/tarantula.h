@@ -25,17 +25,16 @@ public:
 
     virtual void update_special_attack_1();
 
+    /**
+     * @brief Shoot one shot out of the tarantula, turned by an angle from where it faces, with a tail line.
+     * @param angle Angle to turn by.
+     * @param unused Unused.
+     */
+    void shoot_tarantula_thread(float angle, s16 unused);
+
     BattleBreathObject* breath;
     s32 variant;
     u8 unk2f98[0x8];
 };
-
-/**
- * @brief Shoot one shot out of the tarantula, turned by an angle from where it faces, with a tail line.
- * @param self Enemy that acts.
- * @param angle Angle to turn by.
- * @param unused Unused.
- */
-void shoot_tarantula_thread(BattleTarantulaActor* self, float angle, s16 unused);
 
 #endif

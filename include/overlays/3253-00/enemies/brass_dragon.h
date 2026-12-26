@@ -41,6 +41,25 @@ public:
 
     virtual void start_skill(s32 value0, s32 value1);
 
+    /**
+     * @brief Create an effect for the dragon and place it.
+     * @param records Records of the effect.
+     * @param position Position, or null.
+     * @param rotation Rotation, or null.
+     * @param parent Model it hangs on, or 0.
+     * @param handle Receives the effect slot and the effect, or null.
+     * @param duration Time it lasts, or 0 to keep it until it is released.
+     * @return Effect, or null if it could not be created.
+     */
+    void* create_brass_dragon_effect(Battle35B6D0Object3* records, FieldVec4A* position, Battle35B6D0Object5* rotation, s32 parent, Battle35B6D0Object6* handle, float duration);
+
+    /**
+     * @brief Hit every character within a radius of a point, each one again only after the hit interval.
+     * @param position Middle of the area.
+     * @param radius Radius of the area.
+     */
+    void hit_actors_near_brass_dragon(FieldVec4A* position, float radius);
+
     s32 variant;
     BattleObjectRef<Battle35C220Object3> aura;
     BattleBreathObject* breath;
@@ -51,26 +70,5 @@ public:
     u8 unk2fd9[0x3];
     float idle_skill_delay;
 };
-
-/**
- * @brief Hit every character within a radius of a point, each one again only after the hit interval.
- * @param self Enemy that acts.
- * @param position Middle of the area.
- * @param radius Radius of the area.
- */
-void hit_actors_near_brass_dragon(BattleBrassDragonActor* self, FieldVec4A* position, float radius);
-
-/**
- * @brief Create an effect for the dragon and place it.
- * @param self Enemy that acts.
- * @param records Records of the effect.
- * @param position Position, or null.
- * @param rotation Rotation, or null.
- * @param parent Model it hangs on, or 0.
- * @param handle Receives the effect slot and the effect, or null.
- * @param duration Time it lasts, or 0 to keep it until it is released.
- * @return Effect, or null if it could not be created.
- */
-void* create_brass_dragon_effect(BattleBrassDragonActor* self, Battle35B6D0Object3* records, FieldVec4A* position, Battle35B6D0Object5* rotation, s32 parent, Battle35B6D0Object6* handle, float duration);
 
 #endif

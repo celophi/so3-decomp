@@ -9,16 +9,4 @@
 
 class BattleCliffActor;
 
-/**
- * @brief Stop Flash Chariot early and fade out its attack.
- * @param self Actor to work on.
- */
-void stop_cliff_flash_chariot(BattleCliffActor* self);
-
-/**
- * @brief Run Cliff's Flash Chariot: one attack with a long window of fast punches and two single ones.
- * @param self Actor to work on.
- */
-void update_cliff_flash_chariot(BattleCliffActor* self);
-
 #endif

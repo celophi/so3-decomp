@@ -85,30 +85,29 @@ void BattleSophiaPachinkoShot::update()
 
 /**
  * @brief Load the shot and set the time until its first ring. Only the shot of attack 8 leaves rings.
- * @param self Effect to work on.
  * @param model_data Model file.
  * @param animation_data Animation file, or zero.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero to free the shape file with the effect.
  * @return Whether loading worked.
  */
-s32 load_pachinko_shot(BattleSophiaPachinkoShot* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleSophiaPachinkoShot::load_pachinko_shot(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(func_003C4680(self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(func_003C4680(model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
 
-    if (self->attack_index == 8)
+    if (attack_index == 8)
     {
-        self->leaves_rings = 1;
+        leaves_rings = 1;
     }
     else
     {
-        self->leaves_rings = 0;
+        leaves_rings = 0;
     }
 
-    self->ring_timer = 5.0f;
+    ring_timer = 5.0f;
     return 1;
 }
 

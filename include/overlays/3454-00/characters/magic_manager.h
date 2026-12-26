@@ -8,10 +8,17 @@ class BattleMagicManager;
 struct Battle2647C0Object3;
 struct Battle264A70Object9;
 struct Battle264D20Object;
-struct Battle264D20Object2;
+struct BattleDataFile;
 struct Battle264D50Object2;
 class BattleMagicManager;
 class BattleActor;
+
+/**
+ * @brief Free a magic slot.
+ * @param self Magic manager.
+ * @param slot Slot to free, from 0 to 3.
+ */
+void release_magic_slot(BattleMagicManager* self, s32 slot);
 
 /**
  * @brief Return whether the magic in a slot has ended.
@@ -65,7 +72,7 @@ s32 queue_magic_file(Battle264A70Object9* self, BattleActor* caster, s32 kind);
  * @param index Magic number, starting at 0.
  * @param table Table entry of the common file; its last part only marks the end.
  */
-void set_magic_file_table(Battle264D20Object* self, s32 index, Battle264D20Object2* table);
+void set_magic_file_table(Battle264D20Object* self, s32 index, BattleDataFile* table);
 
 /**
  * @brief Read the table entry of a symbol.
@@ -75,5 +82,12 @@ void set_magic_file_table(Battle264D20Object* self, s32 index, Battle264D20Objec
  * @return 1 if the number is valid, otherwise 0.
  */
 s32 read_magic_settings(s32 unused, s32 symbol, Battle264D50Object2* settings);
+
+/**
+ * @brief Return whether none of the four magic scripts is at work.
+ * @param self Magic manager.
+ * @return 1 if all are idle, otherwise 0.
+ */
+s32 are_magic_scripts_idle(BattleMagicManager* self);
 
 #endif

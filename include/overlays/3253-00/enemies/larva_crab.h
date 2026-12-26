@@ -53,6 +53,14 @@ public:
 
     virtual void update_special_attack_1();
 
+    void* shoot_larva_crab_shot(Battle320AB0Object4* files, FieldVec4A* position, FieldVec4A* rotation, Battle320AB0Object7* velocity, Battle320AB0Object8* handle, float duration);
+
+    /**
+     * @brief Run the special attack: hop back.
+     * @param unused Unused.
+     */
+    void update_larva_crab_special_attack_1(s32 unused);
+
     s32 variant;
     s32 volley_count;
     LibTransform* billboard_nodes[2];
@@ -61,7 +69,5 @@ public:
     float ring_phase;
     u8 unk2fbc[0x4];
 };
-
-void* shoot_larva_crab_shot(BattleLarvaCrabActor* self, Battle320AB0Object4* files, FieldVec4A* position, FieldVec4A* rotation, Battle320AB0Object7* velocity, Battle320AB0Object8* handle, float duration);
 
 #endif

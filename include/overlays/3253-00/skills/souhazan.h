@@ -3,10 +3,4 @@
 
 #include "types.h"
 
-/**
- * @brief Run Albel's Souhazan: two slashes, turning to the target before the second.
- * @param actor Actor to work on.
- */
-void update_albel_souhazan(void* actor);
-
 #endif

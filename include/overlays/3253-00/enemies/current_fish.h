@@ -25,6 +25,15 @@ public:
 
     virtual void update_special_attack_1();
 
+    /**
+     * @brief Shoot water, turned by an angle.
+     * @param velocity Velocity before the turn.
+     * @param yaw Angle to the side in radians.
+     * @param hit_value Value handed to the flight.
+     * TODO: My guess is that hit_value is the reach or the speed of the shot.
+     */
+    void shoot_current_fish_flight(void* velocity, float yaw, float hit_value);
+
     s32 variant;
     u8 unk2f94[0xC];
     FieldVec4A wave_position;
@@ -39,15 +48,5 @@ public:
  * @param rotation Rotation of the wave.
  */
 void shoot_current_fish_wave(Battle338E20Object6* self, s32 wave_kind, FieldVec4A* position, FieldVec4A* rotation);
-
-/**
- * @brief Shoot water, turned by an angle.
- * @param self Enemy.
- * @param velocity Velocity before the turn.
- * @param yaw Angle to the side in radians.
- * @param hit_value Value handed to the flight.
- * TODO: My guess is that hit_value is the reach or the speed of the shot.
- */
-void shoot_current_fish_flight(BattleCurrentFishActor* self, void* velocity, float yaw, float hit_value);
 
 #endif

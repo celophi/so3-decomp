@@ -10,7 +10,6 @@ struct Battle258A30Object5;
 struct Battle258B80Object4;
 struct Battle258DB0Object4;
 struct Battle258F80Object3;
-struct Battle259260Object4;
 struct Battle2705C0Object6;
 
 extern u8 D_15EA30[];
@@ -1305,33 +1304,6 @@ struct Battle259260Object4Bits545
     u8 bit6 : 2;
 };
 
-struct Battle259260Object4
-{
-    u8 unk00[0xF];
-    u8 unk0f;
-    u8 unk10[0x10];
-    FieldVec4A unk20;
-    u8 unk30[0x264];
-    u8 unk294[686];
-    u8 overrides_knockback_power : 1;
-    u8 overrides_knockback_resistance : 1;
-    u8 unk542_2 : 1;
-    u8 suppresses_hits : 1;
-    u8 renews_disable_2 : 1;
-    u8 is_changing_equipment : 1;
-    u8 renews_disable_4 : 1;
-    u8 is_updating_conditions : 1;
-    u8 unk543[0x2];
-    u8 skips_state_update : 1;
-    u8 has_vanished : 1;
-    u8 unk545_2 : 1;
-    u8 aligns_to_model : 1;
-    u8 is_landing : 1;
-    u8 fades_when_blocking_view : 1;
-    u8 snaps_to_standing : 1;
-    u8 was_restarted : 1;
-};
-
 struct Battle259260Object6
 {
     u8 unk00[0x40];
@@ -1431,11 +1403,11 @@ void FieldLinkFastForwardRequest::update()
 
     do
     {
-        Battle259260Object4* actor = (Battle259260Object4*)characters->actors[index];
+        BattleActor* actor = (BattleActor*)characters->actors[index];
 
-        if (actor != 0 && actor->unk0f == 0 && actor->is_changing_equipment == 0 && actor->fades_when_blocking_view != 0)
+        if (actor != 0 && actor->object_kind == 0 && actor->is_changing_equipment == 0 && actor->fades_when_blocking_view != 0)
         {
-            if (func_0045D590(actor->unk294, self->unk20, &projection, transform_scale) != 0)
+            if (func_0045D590(&actor->ground_shape, self->unk20, &projection, transform_scale) != 0)
             {
                 faded_color = actor->unk20;
                 float lower_alpha = faded_color.w - alpha_step;

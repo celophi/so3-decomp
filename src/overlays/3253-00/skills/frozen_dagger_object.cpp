@@ -204,21 +204,20 @@ void* func_002BFCD0(Battle2B8D30Object* self)
 
 /**
  * @brief Cancel the dagger. One that is already flying fades away, one that still waits bursts.
- * @param self Dagger.
  */
-void fade_out_frozen_dagger(BattleFrozenDagger* self)
+void BattleFrozenDagger::fade_out_frozen_dagger()
 {
-    if (self->fade_timer == 0.0f)
+    if (fade_timer == 0.0f)
     {
-        self->is_canceled = 1;
+        is_canceled = 1;
 
-        if (self->state >= 2)
+        if (state >= 2)
         {
-            self->state = 4;
+            state = 4;
         }
     }
 
-    self->fade_timer += g_frame_ticks;
+    fade_timer += g_frame_ticks;
 }
 
 struct Battle2B8E30Object7
@@ -394,7 +393,7 @@ void BattleFrozenDagger::update()
     }
 
     func_003AD2A0((BattleEffect*)self);
-    update_effect_shape_lines((BattleEffectOwner*)&self->unk290);
+    ((BattleEffectOwner*)(&self->unk290))->update_effect_shape_lines();
     u8 state;
     bool blink = ((s32)self->unk368 & 1) != 0;
     state = self->unk36c;
@@ -695,26 +694,25 @@ void BattleFrozenDagger::update()
 
 /**
  * @brief Load the dagger and place it at its first floating height.
- * @param self Dagger.
  * @param model_data Model file.
  * @param animation_data Animation file, or zero.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero to free the shape file with the effect.
  * @return Whether loading worked.
  */
-s32 load_frozen_dagger(BattleFrozenDagger* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleFrozenDagger::load_frozen_dagger(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
 
-    FieldVec4A position = self->position;
-    self->base_height = position.y;
-    float sine = func_004E70B0(self->float_angle);
+    FieldVec4A position = this->position;
+    base_height = position.y;
+    float sine = func_004E70B0(float_angle);
     position.y += 10.0f * sine;
-    self->position = position;
-    allocate_sound_slots((BattleEffectOwner*)&self->pool, 1);
+    this->position = position;
+    ((BattleEffectOwner*)(&pool))->allocate_sound_slots(1);
     return 1;
 }
 

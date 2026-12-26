@@ -313,8 +313,7 @@ void create_ice_needle(BattleMagicScript* self)
                     needle->tail_line = (Battle387660Object3*)self->effects[11].effect;
                     set_slot(&self->effects[needle_index & 0xFF], slot, 2);
                     has_failed = false;
-                    start_model_effect_sequencer((BattleFireBoltEffect*)needle,
-                                                 (void*)battle_get_indexed_entry(data, 4), 1);
+                    ((BattleFireBoltEffect*)needle)->start_model_effect_sequencer((void*)battle_get_indexed_entry(data, 4), 1);
                 }
             }
 

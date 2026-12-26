@@ -8,8 +8,7 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
 
-class Battle2F0E00Object3;
-
+class BattleAdrayActor;
 /** Battle object with vtable D_1619D0 in main data. */
 class BattleSeaGateEffect : public BattleGeneralAttack
 {
@@ -32,6 +31,6 @@ public:
     float turn_angle;
 };
 
-void update_adray_sea_gate(Battle2F0E00Object3* self);
+void update_adray_sea_gate(BattleAdrayActor* self);
 
 #endif

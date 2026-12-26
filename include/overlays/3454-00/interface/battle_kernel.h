@@ -10,7 +10,7 @@ struct Battle21CBF0Object2;
 struct Battle21CC20Object10;
 class BattlePlayerActor;
 struct Battle21CF80Object;
-class Battle21CF80Object2;
+class BattleActor;
 class FieldVec4A;
 struct Battle21D180Object7;
 class BattleActor;
@@ -85,7 +85,7 @@ void handle_attack_buttons(Battle21CC20Object10* self, s32 slot, BattlePlayerAct
  * @param stick Direction of the stick, relative to the camera.
  * @return One when a dodge was started, else zero.
  */
-s32 try_dodge(Battle21CF80Object* self, Battle21CF80Object2* actor, FieldVec4A* stick);
+s32 try_dodge(Battle21CF80Object* self, BattleActor* actor, FieldVec4A* stick);
 
 /**
  * @brief Move an actor by a player's stick or direction buttons, and start a dodge when the player asks for one.

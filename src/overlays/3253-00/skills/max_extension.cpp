@@ -21,15 +21,14 @@
 
 /**
  * @brief Hit an actor and fly on.
- * @param self Effect to work on.
  * @param origin Position the hit comes from.
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_max_extension(BattleMaxExtensionEffect* self, s32 origin, void* point, void* hit_actor)
+void BattleMaxExtensionEffect::hit_actor_with_max_extension(s32 origin, void* point, void* hit_actor)
 {
-    hit_actor_with_effect((Battle3B41F0Object2*)&self->pool, origin, (s32)point, (s32)hit_actor);
-    self->is_finished = 0;
+    hit_actor_with_effect((Battle3B41F0Object2*)&pool, origin, (s32)point, (s32)hit_actor);
+    is_finished = 0;
 }
 
 /** @brief Find the node of the fire, once the model exists. */
@@ -90,7 +89,7 @@ void BattleMaxExtensionEffect::update()
 
             break;
         default:
-            if (battle_part_is_finished(&part_set) && !has_live_particles((BattleEffectOwner*)&pool))
+            if (battle_part_is_finished(&part_set) && !((BattleEffectOwner*)(&pool))->has_live_particles())
             {
                 static_cast<BattleEffectOwner&>(*this).release();
             }
@@ -112,26 +111,25 @@ void BattleMaxExtensionEffect::update()
 
 /**
  * @brief Stop Max Extension early and fade out its first effect.
- * @param self Actor to work on.
  */
-void stop_cliff_max_extension(BattleCliffActor* self)
+void BattleCliffActor::stop_cliff_max_extension()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        BattleEffect* effect = self->skill_effect.object;
+        BattleEffect* effect = skill_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->skill_effect.is_registered();
+            bool is_loaded = skill_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -139,42 +137,41 @@ void stop_cliff_max_extension(BattleCliffActor* self)
                 effect->fade_rate = 0.035714287f;
             }
 
-            self->skill_effect.object = 0;
-            self->skill_effect.pool = -1;
-            self->skill_effect.slot = -1;
-            self->skill_effect.serial = -1;
+            skill_effect.object = 0;
+            skill_effect.pool = -1;
+            skill_effect.slot = -1;
+            skill_effect.serial = -1;
         }
     }
     else
     {
-        self->skill_effect.object = 0;
+        skill_effect.object = 0;
     }
 }
 
 /**
  * @brief Run Cliff's Max Extension: an effect while he charges, then a shot that flies through its targets.
- * @param self Actor to work on.
  */
-void update_cliff_max_extension(BattleCliffActor* self)
+void BattleCliffActor::update_cliff_max_extension()
 {
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
     {
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        self->action_step++;
+        ability_active = 1;
+        set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step++;
 
-        if (self->sequencer != 0)
+        if (sequencer != 0)
         {
-            schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-            self->sequencer = 0;
+            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+            sequencer = 0;
         }
 
-        BattleIndexedData* data = &self->ability_data[find_ability_slot(self, self->ability)];
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(data, 7));
+        BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(data, 7));
 
-        if (self->sequencer == 0)
+        if (sequencer == 0)
         {
             battle_show_debug_text(new (66, D_3E4310) BattleDebugText, D_3E4330);
         }
@@ -183,10 +180,10 @@ void update_cliff_max_extension(BattleCliffActor* self)
 
         if (effect != 0)
         {
-            FieldVec4A position = self->position;
+            FieldVec4A position = this->position;
             effect->position = position;
-            effect->rotation = self->rotation;
-            set_effect_actors(*effect, self, self);
+            effect->rotation = rotation;
+            set_effect_actors(*effect, this, this);
             bool has_failed = 1;
 
             if (effect->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 1), 0, 0) & 0xFF)
@@ -202,9 +199,9 @@ void update_cliff_max_extension(BattleCliffActor* self)
                     has_failed = 0;
                     effect->pool = 2;
                     effect->slot = slot;
-                    self->skill_effect.pool = 2;
-                    self->skill_effect.slot = slot;
-                    self->skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
+                    skill_effect.pool = 2;
+                    skill_effect.slot = slot;
+                    skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
                 }
             }
 
@@ -216,7 +213,7 @@ void update_cliff_max_extension(BattleCliffActor* self)
             }
         }
 
-        self->skill_effect.object = effect;
+        skill_effect.object = effect;
 
         if (effect == 0)
         {
@@ -226,29 +223,29 @@ void update_cliff_max_extension(BattleCliffActor* self)
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&self->part_set) < 136.0f))
+        if (!(battle_get_part_frame(&part_set) < 136.0f))
         {
-            battle_actor_turn_to_actor(self, self->target, 0.083333336f);
-            self->action_step++;
+            turn_to_actor(target, 0.083333336f);
+            action_step++;
         }
 
         break;
     case 2:
-        if (!(battle_get_part_frame(&self->part_set) < 143.0f))
+        if (!(battle_get_part_frame(&part_set) < 143.0f))
         {
             BattleMaxExtensionEffect* shot = new (125, D_3E4310) BattleMaxExtensionEffect;
 
             if (shot != 0)
             {
-                set_effect_actors(*shot, self->target, self);
+                set_effect_actors(*shot, target, this);
                 shot->emitter_count = 6;
                 shot->unk458[0] = 0;
-                set_effect_attack(*shot, 2, self->ability);
+                set_effect_attack(*shot, 2, ability);
                 get_flight_settings(shot)->homing_mode = 0;
                 get_flight_settings(shot)->homing_time = 0;
                 get_flight_settings(shot)->unk95 = 1;
                 shot->set_range(1, 10000.0f);
-                Battle2B2050Object* hand_node = (Battle2B2050Object*)self->control_joint2;
+                Battle2B2050Object* hand_node = (Battle2B2050Object*)control_joint2;
 
                 if (hand_node->unk61 == 0)
                 {
@@ -261,10 +258,10 @@ void update_cliff_max_extension(BattleCliffActor* self)
                 position.z = hand_node->unkbc;
                 position.w = 1.0f;
                 shot->position = position;
-                shot->rotation = self->rotation;
+                shot->rotation = rotation;
                 FieldVec4A speed(80.0f, -2.5f, 55.0f, 0.0f);
                 get_flight_settings(shot)->speed = speed;
-                BattleIndexedData* data = &self->ability_data[find_ability_slot(self, self->ability)];
+                BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
                 s32 shape_source = battle_get_indexed_entry(data, 3);
                 s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(data, 4) - shape_source);
                 bool has_failed = 1;
@@ -300,22 +297,22 @@ void update_cliff_max_extension(BattleCliffActor* self)
                 battle_show_debug_text(new (178, D_3E4310) BattleDebugText, D_3E4370);
             }
 
-            self->skill_effect.object = 0;
-            self->action_step++;
+            skill_effect.object = 0;
+            action_step++;
         }
 
         break;
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            self->skill_effect.object = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
+            ability_active = 0;
+            skill_effect.object = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (self->sequencer != 0)
+            if (sequencer != 0)
             {
-                schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-                self->sequencer = 0;
+                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+                sequencer = 0;
             }
         }
 

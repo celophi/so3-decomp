@@ -102,7 +102,7 @@ void BattleIceNeedleEffect::update()
     }
 
     BattleModelEffect::update();
-    update_effect_shape_lines((BattleEffectOwner*)&pool);
+    ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
     float time = timer;
 
     switch (state)
@@ -183,7 +183,7 @@ void BattleIceNeedleEffect::update()
             {
                 state = 1;
                 time = 0.0f;
-                set_model_render_mode((BattleModelObject*)this, 2);
+                set_model_render_mode(2);
             }
         }
         else
@@ -230,32 +230,31 @@ void BattleIceNeedleEffect::update()
 
 /**
  * @brief Load the needle and work out how long it flies until it meets the stage.
- * @param self Needle to work on.
  * @param model_data Model file.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero if the needle frees the hit shape.
  * @return One if the needle was loaded, zero otherwise.
  */
-s32 load_ice_needle(BattleIceNeedleEffect* self, void* model_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleIceNeedleEffect::load_ice_needle(void* model_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(load_model_effect((Battle3B3C00Object2*)self, model_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(load_model_effect((Battle3B3C00Object2*)this, model_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
 
     g_ground_test_radius = 5.0f;
-    float distance = cast_battle_ray(&self->position, &self->direction, &self->hit_position, 0, 0, 1, 2000.0f, 100.0f);
+    float distance = cast_battle_ray(&position, &direction, &hit_position, 0, 0, 1, 2000.0f, 100.0f);
     *(s32*)&g_ground_test_radius = 0;
 
     if (!(distance < 0.0f))
     {
-        self->unk2a0 = 0.028571429f * distance;
-        self->end_mode = 0;
+        unk2a0 = 0.028571429f * distance;
+        end_mode = 0;
     }
     else
     {
-        self->unk2a0 = 57.142857f;
-        self->end_mode = 1;
+        unk2a0 = 57.142857f;
+        end_mode = 1;
     }
 
     return 1;

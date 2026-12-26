@@ -5,8 +5,7 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
-struct Battle34E280Object7;
-
+class BattleSlimeActor;
 /** Battle object with vtable D_1689B0 in main data. */
 class BattleSlimeActor : public BattleEnemyActor
 {
@@ -37,6 +36,6 @@ public:
  * @param angle Direction to shoot in.
  * @param action Action that the hit counts for.
  */
-void shoot_slime_ball(Battle34E280Object7* self, float angle, s32 action);
+void shoot_slime_ball(BattleSlimeActor* self, float angle, s32 action);
 
 #endif

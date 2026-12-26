@@ -85,7 +85,7 @@ void BattleMagicScript::update_ifrit_sword_spell()
         case 0:
             if (state.is_file_borrowed == 0)
             {
-                create_magic_start_rings(0, 3.0f);
+                ::create_magic_start_rings(this, 0, 3.0f);
             }
 
             create_ifrit_sword_attack();

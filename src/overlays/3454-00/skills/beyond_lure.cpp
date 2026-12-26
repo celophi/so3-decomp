@@ -24,41 +24,6 @@
 #include "overlays/3454-00/skills/peppita.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-class Battle2BABD0Object7
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
-
-    u8 unk04[0x4C];
-    void* unk50;
-    u8 unk54[0x80];
-    s32 unkd4;
-    u8 unkd8[0x118];
-    u8 unk1f0[35];
-    u8 unk213[2469];
-    s32 unkbb8;
-    u8 unkbbc[0x115];
-    s8 unkcd1;
-    u8 unkcd2[0x2242];
-    float unk2f14;
-    u8 unk2f18[0xC];
-    Battle2BABD0Object* unk2f24;
-    s32 unk2f28;
-    s8 unk2f2c;
-};
-
 class Battle2BABD0Object
 {
 public:
@@ -111,32 +76,32 @@ struct Battle2BABD0Object6
  *
  * TODO: My guess is that the value lowered by 800 is the size used to test whether the shape is visible.
  */
-void reset_beyond_lure(Battle2BABD0Object7* self)
+void reset_beyond_lure(BattlePeppitaActor* self)
 {
     Battle2BABD0Object3* bounds;
     Battle2BABD0Object5* shadow_bounds;
-    self->unk2f2c = 0;
-    self->unkcd1 = 0;
-    void* sequencer = (void*)self->unkbb8;
+    self->is_lure_out = 0;
+    self->ability_active = 0;
+    void* sequencer = (void*)(s32)self->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->unkbb8 = 0;
+        self->sequencer = 0;
     }
 
-    if (!(self->unk2f14 <= 0.0f))
+    if (!(self->lure_length <= 0.0f))
     {
-        Battle2BABD0Object* lure_tip = self->unk2f24;
+        Battle2BABD0Object* lure_tip = (Battle2BABD0Object*)self->lure_tip;
 
         if (lure_tip != 0)
         {
             FieldVec4A tip_position = lure_tip->unk20;
-            tip_position.z += self->unk2f14;
+            tip_position.z += self->lure_length;
             lure_tip->func_slot20(&tip_position);
         }
 
-        Battle2BABD0Object2* block = (Battle2BABD0Object2*)*(s32*)((u8*)func_00473940(self->unk50, (const char*)D_3E07C0) + 0x634);
+        Battle2BABD0Object2* block = (Battle2BABD0Object2*)*(s32*)((u8*)func_00473940(self->model, (const char*)D_3E07C0) + 0x634);
         s32 address = block->unk08;
 
         if (address == 0)
@@ -149,7 +114,7 @@ void reset_beyond_lure(Battle2BABD0Object7* self)
         }
 
         bounds->unk18 -= 800.0f;
-        Battle2BABD0Object2* shadow_block = (Battle2BABD0Object2*)*(s32*)((u8*)func_00473940(self->unk50, (const char*)D_3E07D0) + 0x634);
+        Battle2BABD0Object2* shadow_block = (Battle2BABD0Object2*)*(s32*)((u8*)func_00473940(self->model, (const char*)D_3E07D0) + 0x634);
         s32 shadow_address = shadow_block->unk08;
 
         if (shadow_address == 0)
@@ -164,13 +129,13 @@ void reset_beyond_lure(Battle2BABD0Object7* self)
         shadow_bounds->unk18 -= 800.0f;
     }
 
-    s32 motion = self->unkd4;
-    self->func_slot20(self->unk2f28, 0.0f, 0, 0);
-    s32 part_set = (s32)self->unk1f0;
-    Battle2BABD0Object6* part = (Battle2BABD0Object6*)self->unk213;
+    s32 motion = self->part_index;
+    self->set_motion(self->lure_motion, 0.0f, 0, 0);
+    s32 part_set = (s32)&self->part_set;
+    Battle2BABD0Object6* part = (Battle2BABD0Object6*)&self->part_set.index;
     part = (Battle2BABD0Object6*)(part_set + part->unk00 * 4);
     lib_animation_apply_frame((LibAnimation*)(*(s32*)&part->unk00 + 0xB0), 0, 0.0f);
-    self->func_slot20(motion, 0.0f, 0, 0);
+    self->set_motion(motion, 0.0f, 0, 0);
 }
 
 class Battle2BADB0Object7
@@ -203,7 +168,7 @@ public:
     u8 unkbbc[0x115];
     s8 unkcd1;
     u8 unkcd2[0x21EE];
-    Battle2BADB0Object6* unk2ec0;
+    BattleEffect* unk2ec0;
     s16 unk2ec4;
     s16 unk2ec6;
     s32 unk2ec8;
@@ -246,17 +211,6 @@ struct Battle2BADB0Object5
 {
     u8 unk00[0x18];
     float unk18;
-};
-
-struct Battle2BADB0Object6
-{
-    u8 unk00[0xEB];
-    s8 unkeb;
-    u8 unkec[0x1A4];
-    u8 unk290[269];
-    s8 unk39d;
-    u8 unk39e[0xA];
-    s8 unk3a8;
 };
 
 /**
@@ -318,7 +272,7 @@ void stop_beyond_lure(Battle2BADB0Object7* self)
         shadow_bounds->unk18 -= 800.0f;
     }
 
-    Battle2BADB0Object6* effect = self->unk2ec0;
+    BattleEffect* effect = self->unk2ec0;
 
     if (effect != 0)
     {
@@ -326,11 +280,11 @@ void stop_beyond_lure(Battle2BADB0Object7* self)
 
         if (is_loaded)
         {
-            ((BattleGeneralAttack*)effect)->set_attack_windows_enabled(0);
-            stop_effect_emitters(effect->unk290);
-            effect->unkeb = 0;
-            effect->unk39d = 1;
-            effect->unk3a8 = 1;
+            set_attack_windows_enabled((BattleGeneralAttack*)effect, 0);
+            stop_effect_emitters(&effect->pool);
+            effect->advances_motion = 0;
+            effect->is_finished = 1;
+            effect->stops_emitters_at_end = 1;
         }
 
         self->unk2ec0 = 0;
@@ -363,7 +317,7 @@ void BattlePeppitaActor::retract_beyond_lure()
 
         if (is_loaded != 0)
         {
-            effect->set_attack_windows_enabled(0);
+            set_attack_windows_enabled(effect, 0);
             resume_motion(&effect->part_set);
             battle_set_part_frame(&effect->part_set, 200.0f);
             effect->is_ending = 1;
@@ -394,7 +348,7 @@ s32 BattlePeppitaActor::is_lure_target_caught()
     vu0_move_along_xyz(&tip_position, &tip_position, (u8*)&lure_direction, 80.0f);
 
     if (!(battle_point_near_actor((Battle3ACC50Object*)&tip_position, (BattleActor*)lure_target, 80.0f) & 0xFF) ||
-        ((BattleActor*)lure_target)->is_actor_invincible() != 0 || ((BattleActor*)lure_target)->battle_actor_is_down() ||
+        ((BattleActor*)lure_target)->is_actor_invincible() != 0 || ((BattleActor*)lure_target)->is_down() ||
         is_out_of_battle((const BattleObjectB84*)lure_target))
     {
         return 0;
@@ -560,7 +514,7 @@ void BattlePeppitaActor::update_beyond_lure_skill()
         aim = target->position;
         float height = target->height;
         aim.y -= 0.5f * height;
-        turn_direction_by_yaw_pitch(&start, &aim, (Battle3AE190Object*)&direction, 0.0f, 0.6981317f);
+        turn_direction_by_yaw_pitch(&start, &aim, (FieldVec4A*)&direction, 0.0f, 0.6981317f);
         direction.w = ee_sqrt_in_place(1.0f - direction.y * direction.y);
         lure_direction = direction;
         BattleBeyondLureEffect* effect = new (0) BattleBeyondLureEffect;
@@ -621,7 +575,7 @@ void BattlePeppitaActor::update_beyond_lure_skill()
     case 1:
         if (!(battle_get_part_frame(&part_set) < 37.0f))
         {
-            battle_actor_turn_to_actor(this->target, 0.16666667f);
+            turn_to_actor(this->target, 0.16666667f);
             action_step = 2;
         }
 
@@ -745,7 +699,7 @@ void BattlePeppitaActor::update_beyond_lure_skill()
             s32 kinds[12];
             s32 group = (s32)body_shape;
 
-            if (find_attack_targets((Battle272A10Object*)list, this, (void*)group, targets, 4, (u8)(this->target->battle_get_side(this) + 1), 1, hits, kinds, 0,
+            if (find_attack_targets((Battle272A10Object*)list, this, (void*)group, targets, 4, (u8)(battle_get_side(this->target, this) + 1), 1, hits, kinds, 0,
                                     0, 1) > 0)
             {
                 hit = 1;
@@ -772,7 +726,7 @@ void BattlePeppitaActor::update_beyond_lure_skill()
         {
             this->target = (BattleActor*)lure_target;
 
-            if (((BattleActor*)lure_target)->is_actor_invincible() != 0 || ((BattleActor*)lure_target)->battle_actor_is_down() ||
+            if (((BattleActor*)lure_target)->is_actor_invincible() != 0 || ((BattleActor*)lure_target)->is_down() ||
                 is_out_of_battle((const BattleObjectB84*)lure_target))
             {
                 lure_target = 0;
@@ -833,7 +787,7 @@ void BattlePeppitaActor::update_beyond_lure_skill()
 
                 if (registered)
                 {
-                    launched->set_attack_windows_enabled(0);
+                    set_attack_windows_enabled(launched, 0);
                     resume_motion(&launched->part_set);
                     battle_set_part_frame(&launched->part_set, 187.0f);
                     launched->is_ending = 1;
@@ -870,7 +824,7 @@ void BattlePeppitaActor::update_beyond_lure_skill()
                 float push_speed = -10.0f * strength;
                 push.x *= push_speed;
                 push.z *= push_speed;
-                knock_back_actor((Battle2928D0Object2*)lure_target, (Battle2928D0Object3*)&push, 0, 1);
+                knock_back_actor((BattleActor*)lure_target, (Battle2928D0Object3*)&push, 0, 1);
 
                 if (g_battle->status->phase < 5 && !((BattleActor*)lure_target)->get_actor_disable_flags())
                 {
@@ -1013,7 +967,7 @@ void BattlePeppitaActor::update_beyond_lure_skill()
                 {
                     if (ground <= moved.y)
                     {
-                        ((BattleStage*)grid)->battle_sample_ground_height(&moved, (Battle265660Object3*)&height);
+                        ((BattleStage*)grid)->sample_ground_height(&moved, (Battle265660Object3*)&height);
                         moved.y = height;
                     }
 
@@ -1080,7 +1034,7 @@ void BattlePeppitaActor::update_beyond_lure_skill()
                         place = *position_of(this);
                         float power = get_chain_bonus();
                         power *= 0.0625f;
-                        battle_apply_attack_hit(target, &point, 2, ability, &place, (s32)(256.0f * power), 0, 0);
+                        battle_apply_attack_hit(this, target, &point, 2, ability, &place, (s32)(256.0f * power), 0, 0);
                         overrides_knockback = 0;
                         overrides_knockback_resistance = 0;
                         overrides_down_chance = 0;
@@ -1198,7 +1152,7 @@ BattleBeyondLureEffect::~BattleBeyondLureEffect()
  */
 void BattleGeneralAttack::end_beyond_lure_on_ground()
 {
-    set_attack_windows_enabled(0);
+    set_attack_windows_enabled(this, 0);
     has_hit = 1;
 }
 
@@ -1207,7 +1161,7 @@ void BattleGeneralAttack::end_beyond_lure_on_ground()
  */
 void BattleGeneralAttack::end_beyond_lure_on_object()
 {
-    set_attack_windows_enabled(0);
+    set_attack_windows_enabled(this, 0);
     has_hit = 1;
 }
 
@@ -1219,15 +1173,15 @@ void BattleGeneralAttack::end_beyond_lure_on_object()
  */
 void BattleBeyondLureEffect::hit_actor_with_beyond_lure(void* origin, void* point, void* hit_actor)
 {
-    set_attack_windows_enabled(0);
+    set_attack_windows_enabled(this, 0);
     this->hit_actor = (BattleActor*)((s32)hit_actor);
     has_hit = 1;
-    ((BattleActor*)attacker)->battle_apply_attack_hit((BattleActor*)hit_actor, (const FieldVec4A*)point, attack_kind, attack_index, (const FieldVec4A*)origin, power_rate * power, 0, 0);
+    battle_apply_attack_hit(attacker, hit_actor, point, attack_kind, attack_index, origin, power_rate * power, 0, 0);
 }
 
 struct Battle2BCB50Object
 {
-    Battle2B2050Object* unk00;
+    LibTransform* unk00;
 };
 
 /** @brief Keep the hit effect at the tip of the cord, and end it after the motion. */

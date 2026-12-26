@@ -13,6 +13,7 @@
 #include "overlays/3454-00/system/system_init.h"
 #include "overlays/3454-00/battle_setup.h"
 #include "overlays/3454-00/battle_data.h"
+#include "overlays/3454-00/battle_script.h"
 
 struct Battle1DDA10Object;
 struct Battle1DDB40Object11;

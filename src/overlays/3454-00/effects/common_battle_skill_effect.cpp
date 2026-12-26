@@ -479,7 +479,7 @@ void BattleCommonSkillEffect::update()
         position.y += 25.0f * to_seconds(fall_time);
         position.z += self->direction.z * D_1B6688;
         bool has_ended = false;
-        u8 side = ((BattleActor*)((BattleActor*)self->attacker))->battle_get_side((BattleActor*)self->attacker);
+        u8 side = battle_get_side((BattleActor*)(BattleActor*)self->attacker, (BattleActor*)self->attacker);
         s32 i;
         BattleCharacterManager* actor_list = (BattleCharacterManager*)g_battle->app->characters;
 
@@ -487,7 +487,7 @@ void BattleCommonSkillEffect::update()
         {
             BattleActor* actor = (BattleActor*)actor_list->actors[i];
 
-            if (actor != 0 && side == actor->battle_get_side((BattleActor*)self->attacker) && !actor->battle_actor_is_down() &&
+            if (actor != 0 && side == battle_get_side((BattleActor*)actor, (BattleActor*)self->attacker) && !actor->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)actor) && battle_point_near_actor((Battle3ACC50Object*)&position, (BattleActor*)actor, 30.0f))
             {
                 BattleTrophies* trophies = g_battle->status->trophies;
@@ -718,29 +718,6 @@ void BattleDroppedItemEffect::update()
     }
 }
 
-struct Battle3BF890Object3
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    u8 unk90[352];
-    u8 unk1f0[160];
-    s32 unk290;
-    s32 unk294;
-    u8 unk298[0x18];
-    FieldVec4A unk2b0;
-    u8 unk2c0[0x74];
-    BattleEnemyActor* unk334;
-    BattleEnemyActor* unk338;
-    u8 unk33c[0x8];
-    Battle3BF890Object2* unk344;
-    s32 unk348;
-    u8 unk34c[0x56];
-    s8 unk3a2;
-    u8 unk3a3[0xBD];
-    float unk460;
-};
-
 struct Battle3BF890Object2
 {
     s32 unk00[1];
@@ -757,32 +734,32 @@ struct Battle3BF890Object5
  * @param enemy Enemy that drops the item.
  * @return One if the effect was started.
  */
-s32 start_dropped_item_effect(Battle3BF890Object3* self, BattleEnemyActor* enemy)
+s32 start_dropped_item_effect(BattleDroppedItemEffect* self, BattleEnemyActor* enemy)
 {
     Battle3BF890Object5 resources;
     FieldVec4A start_position;
     FieldVec4A direction;
     FieldVec4A angles;
-    self->unk334 = enemy;
-    self->unk338 = enemy;
+    self->target = (void*)enemy;
+    self->attacker = (void*)enemy;
     start_position = enemy->position;
     float height = enemy->height;
     start_position.y -= 0.5f * height;
-    self->unk60 = start_position;
+    self->position = start_position;
     clear_vector((LibVector4*)&direction);
     direction.x = 0.5f - battle_random_fraction();
     direction.z = 0.5f - battle_random_fraction();
     func_004CF5E0(&direction);
-    self->unk2b0 = direction;
-    self->unk3a2 = 0;
+    self->direction = direction;
+    self->takes_rotation_direction = 0;
     clear_vector((LibVector4*)&angles);
     func_004CEE30(&angles, &direction, 0.0f);
-    func_004CE4C0(self->unk90, &angles);
+    func_004CE4C0(&self->rotation, &angles);
     float enemy_radius = enemy->radius;
     float toss_speed = 0.14285715f * enemy_radius;
     toss_speed = ee_max(toss_speed, 5.0f);
     toss_speed = ee_min(toss_speed, 12.0f);
-    self->unk460 = toss_speed * (0.5f + 0.5f * func_0010C8E0());
+    self->toss_speed = toss_speed * (0.5f + 0.5f * func_0010C8E0());
     set_indexed_data((CachedDescriptorF2520*)&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
 
     if (load_effect((Battle3B31B0Object2*)self, (void*)battle_get_indexed_entry((BattleIndexedData*)&resources, 8),
@@ -791,29 +768,29 @@ s32 start_dropped_item_effect(Battle3BF890Object3* self, BattleEnemyActor* enemy
         return 0;
     }
 
-    set_motion_repeat((BattlePartSet*)self->unk1f0, 1);
+    set_motion_repeat((BattlePartSet*)&self->part_set, 1);
     s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), self, 1, 2);
 
     if (slot >= 0)
     {
-        self->unk290 = 2;
-        self->unk294 = slot;
+        self->pool = 2;
+        self->slot = slot;
     }
     else
     {
         return 0;
     }
 
-    self->unk344 = (Battle3BF890Object2*)func_00100B00(8, 0);
+    self->sounds = (void*)((Battle3BF890Object2*)func_00100B00(8, 0));
 
-    if (self->unk344 != 0)
+    if ((Battle3BF890Object2*)self->sounds != 0)
     {
         for (s32 i = 0; i < 2; i++)
         {
-            self->unk344->unk00[i] = -1;
+            ((Battle3BF890Object2*)self->sounds)->unk00[i] = -1;
         }
 
-        self->unk348 = 2;
+        self->sound_count = 2;
     }
 
     return 1;

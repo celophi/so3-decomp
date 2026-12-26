@@ -347,7 +347,7 @@ s32 memcpy_guess(s32 value0, s32 value1, s32 value2);
  */
 s32 set_up_screen_fade(Battle24FE90Object* self, void* object, s32 value, u16 value2)
 {
-    if (!(create_screen_packets((BattleScreenCallbackPass*)self, 0xA8) & 0xFF))
+    if (!(((BattleScreenCallbackPass*)self)->create_screen_packets(0xA8) & 0xFF))
     {
         return 0;
     }

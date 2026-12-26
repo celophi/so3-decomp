@@ -146,7 +146,6 @@ struct Battle27B1F0Object5
 
 /**
  * @brief Shoot a projectile from an enemy.
- * @param self Enemy that shoots.
  * @param record Effect record of the projectile.
  * @param settings Settings of the projectile.
  * @param position Place to start from.
@@ -155,7 +154,7 @@ struct Battle27B1F0Object5
  * @param handle Receives the effect slot and the projectile, or null.
  * @return Projectile, or 0 if it could not be created.
  */
-s32 shoot_enemy_projectile(BattleEnemyActor* self, s32 record, Battle27B1F0Object3* settings, void* position, FieldVec4A* rotation, u8 hit_kind,
+s32 BattleEnemyActor::shoot_enemy_projectile(s32 record, Battle27B1F0Object3* settings, void* position, FieldVec4A* rotation, u8 hit_kind,
                            Battle27B1F0Object5* handle)
 {
     s32 result2;
@@ -174,10 +173,10 @@ s32 shoot_enemy_projectile(BattleEnemyActor* self, s32 record, Battle27B1F0Objec
 
     if (target != 0)
     {
-        target->unk174 = (s32)self->target;
-        target->unk178 = self;
+        target->unk174 = (s32)this->target;
+        target->unk178 = this;
         ((Battle27B1F0Object2*)&target->unkd0)->func_slot2C();
-        s32 value561 = self->action;
+        s32 value561 = action;
         target->unk198 = 1;
         target->unk19c = value561;
         set_hit_flash((Battle3B4160Object*)&target->unkd0, hit_kind, 0);
@@ -201,7 +200,7 @@ s32 shoot_enemy_projectile(BattleEnemyActor* self, s32 record, Battle27B1F0Objec
         s32 state2 = one & 0xFF;
         target->unk60 = vector2;
 
-        if (target->func_slot50(battle_get_indexed_entry((BattleIndexedData*)((void*)((s32)self + 0xCD0)), record), 0, 0) & 0xFF)
+        if (target->func_slot50(battle_get_indexed_entry((BattleIndexedData*)((void*)((s32)this + 0xCD0)), record), 0, 0) & 0xFF)
         {
             void* valueb4 = g_battle->app->effects;
             result = battle_add_effect((Battle243E90Object3*)valueb4, target, 1, 2);
@@ -867,7 +866,6 @@ struct Battle27BD10Object6
 
 /**
  * @brief Create a model effect for an enemy and place it.
- * @param self Enemy that owns the effect.
  * @param records Records of the effect.
  * @param position Position, or null.
  * @param rotation Rotation, or null.
@@ -876,7 +874,7 @@ struct Battle27BD10Object6
  * @param duration Time it lasts; zero and less pick other modes.
  * @return Effect, or null if it could not be created.
  */
-void* create_enemy_model_effect(BattleEnemyActor* self, Battle27BD10Object3* records, FieldVec4A* position, FieldVec4A* rotation, s32 parent,
+void* BattleEnemyActor::create_enemy_model_effect(Battle27BD10Object3* records, FieldVec4A* position, FieldVec4A* rotation, s32 parent,
                                 Battle27BD10Object6* handle, float duration)
 {
     s32 result;
@@ -903,8 +901,8 @@ void* create_enemy_model_effect(BattleEnemyActor* self, Battle27BD10Object3* rec
     if (target != 0)
     {
         state = 1;
-        target->target = (void*)((s32)self->target);
-        target->attacker = self;
+        target->target = (void*)((s32)this->target);
+        target->attacker = this;
         ((BattleEffectOwner*)&target->pool)->link_owner();
         target->emitter_count = records->unk08;
 
@@ -950,7 +948,7 @@ void* create_enemy_model_effect(BattleEnemyActor* self, Battle27BD10Object3* rec
         }
 
         value4 = records->unk04;
-        state4 = &self->effect_records;
+        state4 = &effect_records;
 
         if (value4 >= 0)
         {
@@ -1026,7 +1024,6 @@ struct Battle27BF90Object9
  *
  * The hit window takes its frames, interval and sound from the current action of the enemy.
  *
- * @param self Enemy that attacks.
  * @param files Indices of the model, motion and data in the records of the enemy.
  * @param hit_kind Kind of the hit window, or 0 for none.
  * @param position Position, or null.
@@ -1036,7 +1033,7 @@ struct Battle27BF90Object9
  * @param unused Unused.
  * @return Effect, or null if it could not be created.
  */
-void* battle_enemy_create_attack(BattleEnemyActor* self, Battle27BF90Object6* files, s32 hit_kind, Battle27BF90Object7* position, Battle27BF90Object8* rotation,
+void* BattleEnemyActor::enemy_create_attack(Battle27BF90Object6* files, s32 hit_kind, Battle27BF90Object7* position, Battle27BF90Object8* rotation,
                                  s32 parent, Battle27BF90Object9* handle, float unused)
 {
     s32 motion;
@@ -1054,10 +1051,10 @@ void* battle_enemy_create_attack(BattleEnemyActor* self, Battle27BF90Object6* fi
 
     if (attack != 0)
     {
-        attack->target = self->target;
-        attack->attacker = self;
+        attack->target = target;
+        attack->attacker = this;
         static_cast<BattleEffectOwner&>(*attack).link_owner();
-        s32 action = self->action;
+        s32 action = this->action;
         attack->attack_kind = 1;
         attack->attack_index = action;
         attack->emitter_count = files->unk0c;
@@ -1083,7 +1080,7 @@ void* battle_enemy_create_attack(BattleEnemyActor* self, Battle27BF90Object6* fi
         }
 
         s32 motion_index = files->unk04;
-        BattleIndexedData* records = &self->effect_records;
+        BattleIndexedData* records = &effect_records;
 
         if (motion_index >= 0)
         {
@@ -1113,7 +1110,7 @@ void* battle_enemy_create_attack(BattleEnemyActor* self, Battle27BF90Object6* fi
 
                 if (window_kind != 0)
                 {
-                    BattleActionData* action_data = self->action_data[self->action];
+                    BattleActionData* action_data = this->action_data[this->action];
                     s32 duration = action_data->hit_interval;
                     BattleActionTiming* timing = action_data->timings;
 
@@ -1197,7 +1194,7 @@ struct Battle27C2A0Object7
  * @return Effect, or null if it could not be created.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* create_enemy_effect(BattleEnemyActor* self, s32 record, FieldVec4A* position, FieldVec4A* rotation, FieldVec4A* scale,
+void* BattleEnemyActor::create_enemy_effect(s32 record, FieldVec4A* position, FieldVec4A* rotation, FieldVec4A* scale,
                           s32 parent, Battle27C2A0Object7* handle)
 {
     s32 state;
@@ -1228,7 +1225,7 @@ void* create_enemy_effect(BattleEnemyActor* self, s32 record, FieldVec4A* positi
         }
 
         target2->target = 0;
-        target2->attacker = self;
+        target2->attacker = this;
         ((Battle27C2A0Object2*)&target2->pool)->func_slot2C();
         target2->ends_itself = 1;
 
@@ -1244,7 +1241,7 @@ void* create_enemy_effect(BattleEnemyActor* self, s32 record, FieldVec4A* positi
 
         bool state3 = 1;
 
-        if (target2->load((void*)battle_get_indexed_entry(&self->effect_records, state), 0, 0) & 0xFF)
+        if (target2->load((void*)battle_get_indexed_entry(&effect_records, state), 0, 0) & 0xFF)
         {
             void* valueb4 = g_battle->app->effects;
             result2 = battle_add_effect((Battle243E90Object3*)valueb4, target2, 1, state2);

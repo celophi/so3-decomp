@@ -54,17 +54,16 @@ float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 v
 
 /**
  * @brief Hit every character within a radius of a point, each one again only after the hit interval.
- * @param self Enemy that acts.
  * @param position Middle of the area.
  * @param radius Radius of the area.
  */
-void hit_actors_near_brass_dragon(BattleBrassDragonActor* self, FieldVec4A* position, float radius)
+void BattleBrassDragonActor::hit_actors_near_brass_dragon(FieldVec4A* position, float radius)
 {
     FieldVec4A center;
     FieldVec4A contact;
     FieldVec4A actor_center;
     center = (*position);
-    float hit_interval = (float)(s32)((BattleActionData*)self->action_data[self->action])->hit_interval;
+    float hit_interval = (float)(s32)((BattleActionData*)action_data[action])->hit_interval;
 
     if (hit_interval == 0.0f)
     {
@@ -78,10 +77,10 @@ void hit_actors_near_brass_dragon(BattleBrassDragonActor* self, FieldVec4A* posi
     {
         BattleActor* actor = (BattleActor*)characters->actors[i];
 
-        if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0 && !battle_actor_is_down((BattleActor*)actor) &&
+        if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0 && !actor->is_down() &&
             !is_out_of_battle((const BattleObjectB84*)actor))
         {
-            float time_left = self->unk2fac[i];
+            float time_left = unk2fac[i];
 
             if (time_left <= 0.0f)
             {
@@ -90,13 +89,13 @@ void hit_actors_near_brass_dragon(BattleBrassDragonActor* self, FieldVec4A* posi
                     actor_center = actor->position;
                     actor_center.y -= 0.5f * ((BattleActor*)actor)->height;
                     find_contact_point(&contact, &center, &actor_center, actor->radius);
-                    battle_apply_attack_hit(self, actor, &contact, 1, self->action, 0, 0x100, 0, 0);
-                    self->unk2fac[i] = hit_interval;
+                    battle_apply_attack_hit(this, actor, &contact, 1, action, 0, 0x100, 0, 0);
+                    unk2fac[i] = hit_interval;
                 }
             }
             else
             {
-                self->unk2fac[i] = time_left - g_frame_ticks;
+                unk2fac[i] = time_left - g_frame_ticks;
             }
         }
 
@@ -155,7 +154,6 @@ struct Battle35B6D0Object6
 
 /**
  * @brief Create an effect for the dragon and place it.
- * @param self Enemy that acts.
  * @param records Records of the effect.
  * @param position Position, or null.
  * @param rotation Rotation, or null.
@@ -164,7 +162,7 @@ struct Battle35B6D0Object6
  * @param duration Time it lasts, or 0 to keep it until it is released.
  * @return Effect, or null if it could not be created.
  */
-void* create_brass_dragon_effect(BattleBrassDragonActor* self, Battle35B6D0Object3* records, FieldVec4A* position, Battle35B6D0Object5* rotation,
+void* BattleBrassDragonActor::create_brass_dragon_effect(Battle35B6D0Object3* records, FieldVec4A* position, Battle35B6D0Object5* rotation,
                                  s32 parent, Battle35B6D0Object6* handle, float duration)
 {
     s32 serial;
@@ -191,8 +189,8 @@ void* create_brass_dragon_effect(BattleBrassDragonActor* self, Battle35B6D0Objec
     if (effect != 0)
     {
         has_failed = 1;
-        effect->target = (void*)((s32)self->target);
-        effect->attacker = self;
+        effect->target = (void*)((s32)target);
+        effect->attacker = this;
         ((Battle35B6D0Object2*)&effect->pool)->func_slot2C();
         effect->emitter_count = records->unk08;
 
@@ -239,7 +237,7 @@ void* create_brass_dragon_effect(BattleBrassDragonActor* self, Battle35B6D0Objec
         }
 
         animation_index = records->unk04;
-        records_table = &self->effect_records;
+        records_table = &effect_records;
         animation_data = animation_index >= 0 ? battle_get_indexed_entry((BattleIndexedData*)records_table, animation_index) : 0;
 
         if (effect->load((void*)(battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk00)), animation_data, 0, 0) & 0xFF)
@@ -561,7 +559,7 @@ void BattleBrassDragonActor::update_skill_1()
             func_004E7600(self->unk90, &direction);
             vu0_move_along_xyz(&front, &self->unk60, &direction, 150.0f);
             front.y -= 200.0f;
-            create_brass_dragon_effect((BattleBrassDragonActor*)self, (Battle35B6D0Object3*)D_3E51A0, (FieldVec4A*)&front, 0, self->unk50,
+            ((BattleBrassDragonActor*)self)->create_brass_dragon_effect((Battle35B6D0Object3*)D_3E51A0, (FieldVec4A*)&front, 0, self->unk50,
                                        (Battle35B6D0Object6*)&self->unk2f94, 0.0f);
             Battle35BA00Object6* new_glow = (Battle35BA00Object6*)func_00100E70(0x970, 342, D_3E7D70);
 
@@ -618,7 +616,7 @@ void BattleBrassDragonActor::update_skill_1()
     case 1:
         center = self->unk60;
         center.y -= 150.0f;
-        hit_actors_near_brass_dragon((BattleBrassDragonActor*)self, (FieldVec4A*)&center, 350.0f);
+        ((BattleBrassDragonActor*)self)->hit_actors_near_brass_dragon((FieldVec4A*)&center, 350.0f);
         timing2 = (Battle35BA00Object7*)(self->unkbf8[self->unk561] + 0x20);
 
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing2->unk04))
@@ -660,7 +658,7 @@ void BattleBrassDragonActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 /**
@@ -676,12 +674,12 @@ void BattleBrassDragonActor::update_special_attack_1()
     switch (action_step)
     {
     case 0:
-        store_model_direction(this);
+        store_model_direction();
         action_step++;
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 class Battle35BF10Object2
@@ -787,7 +785,7 @@ void BattleBrassDragonActor::update_attack()
 
                 if (this->breath != 0)
                 {
-                    start_breath_sequencer((BattleBreathObject*)this->breath, (void*)battle_get_indexed_entry(records, 0x1B));
+                    this->breath->start_breath_sequencer((void*)battle_get_indexed_entry(records, 0x1B));
                 }
             }
 
@@ -826,7 +824,7 @@ void BattleBrassDragonActor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle35C220Object3
@@ -924,7 +922,7 @@ void BattleBrassDragonActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change(this, new_state, previous_state);
+    reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 #pragma pop
 

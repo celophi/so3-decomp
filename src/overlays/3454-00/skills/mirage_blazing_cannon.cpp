@@ -183,11 +183,6 @@ void BattleMirageActor::stop_mirage_blazing_cannon()
     }
 }
 
-struct Battle2EB470Object15
-{
-    u8 unk00[0x8];
-};
-
 class Battle2EB470Object11
 {
 public:
@@ -297,8 +292,8 @@ public:
     FieldVec4A unk90;
     u8 unka0[0x150];
     u8 unk1f0[40];
-    Battle2B2050Object* unk218;
-    Battle2B2050Object* unk21c;
+    LibTransform* unk218;
+    LibTransform* unk21c;
     u8 unk220[0x350];
     u8 unk570;
     s8 unk571;
@@ -313,7 +308,7 @@ public:
     u8 unkcd2[0xD];
     u8 unkcdf;
     u8 unkce0[0xC4];
-    Battle2EB470Object15 unkda4[1059];
+    BattleIndexedData unkda4[1059];
     u8 unk2ebc[0x4];
     Battle2EB470Object3* unk2ec0;
     s16 unk2ec4;
@@ -321,7 +316,7 @@ public:
     s32 unk2ec8;
     BattleActor* unk2ecc;
     u8 unk2ed0[0x8];
-    Battle2EB470Object5* unk2ed8;
+    BattleEffect* unk2ed8;
     s16 unk2edc;
     s16 unk2ede;
     s32 unk2ee0;
@@ -406,22 +401,6 @@ struct Battle2EB470Object12
     s16 unk38;
     s16 unk3a;
     s32 unk3c;
-};
-
-struct Battle2EB470Object5
-{
-    u8 unk00[0x50];
-    void* unk50;
-    u8 unk54[0xC];
-    u8 unk60[48];
-    FieldVec4A unk90;
-    u8 unka0[0x150];
-    u8 unk1f0[332];
-    s32 unk33c;
-    u8 unk340[0x54];
-    float unk394;
-    u8 unk398[0x12];
-    s8 unk3aa;
 };
 
 class Battle2EB470Object9
@@ -533,7 +512,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
     FieldVec4A shot_angles;
     s32 turn_index;
     s32 move_index;
-    Battle2B2050Object* hand_node;
+    LibTransform* hand_node;
 
     switch (self->unk570)
     {
@@ -608,7 +587,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
             self->unk2f08 = 0.0f;
             func_004CCBE0(&self->unk90, &first_direction);
             vu0_scale_xyz(&first_velocity, &first_direction, 30.0f);
-            knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&first_velocity, (s32)0, (s32)1);
+            knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&first_velocity, (s32)0, (s32)1);
             self->unk2ef0 = self->unk60;
             self->unk570++;
         }
@@ -624,12 +603,12 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
         turn_angle = ee_min(turn_angle, 0.43633232f);
         self->unk2f04 = turn_angle;
         func_004CCBE0(&self->unk90, &direction);
-        turn_direction_by_yaw_pitch(&self->unk60, (void*)((s32)self->unkb88 + 0x60), (Battle3AE190Object*)&direction, turn_angle, (float)0.0f);
+        turn_direction_by_yaw_pitch(&self->unk60, (void*)((s32)self->unkb88 + 0x60), (FieldVec4A*)&direction, turn_angle, (float)0.0f);
         clear_vector((LibVector4*)&angles);
         func_004CEE30(&angles, &direction, 0.0f);
         func_004CE4C0(&self->unk90, &angles);
         vu0_scale_xyz(&velocity, &direction, speed);
-        knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&velocity, (s32)0, (s32)1);
+        knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&velocity, (s32)0, (s32)1);
         Battle2EB470Object3* trail_particles = self->unk2ec0;
 
         if (trail_particles != 0)
@@ -649,21 +628,21 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
         reach_position.z += 150.0f * direction.z;
         bool has_hit = 0;
 
-        if (((BattleActor*)self->unkb88)->battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)self->unkb88))
+        if (((BattleActor*)self->unkb88)->is_down() || is_out_of_battle((const BattleObjectB84*)self->unkb88))
         {
             ends_rush = 1;
         }
         else
         {
             BattleCharacterManager* characters = (BattleCharacterManager*)g_battle->app->characters;
-            s32 side = ((BattleActor*)self->unkb88)->battle_get_side(self) & 0xFF;
+            s32 side = battle_get_side((BattleActor*)self->unkb88, self) & 0xFF;
             s32 actor_index = 0;
 
             while (actor_index < 0xB)
             {
                 void* actor = (void*)(int)characters->actors[actor_index];
 
-                if (actor != 0 && (side & 0xFF) == (((BattleActor*)actor)->battle_get_side(self) & 0xFF) && !((BattleActor*)actor)->battle_actor_is_down() &&
+                if (actor != 0 && (side & 0xFF) == (battle_get_side((BattleActor*)actor, self) & 0xFF) && !((BattleActor*)actor)->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)actor) && is_actor_in_range(&reach_position, (BattleActor*)((s32)actor), 120.0f) != 0)
                 {
                     self->unk2ecc = (BattleActor*)actor;
@@ -702,7 +681,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
         if (ends_rush)
         {
             clear_vector((LibVector4*)&zero_velocity);
-            knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&zero_velocity, (s32)0, (s32)1);
+            knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&zero_velocity, (s32)0, (s32)1);
             skip_motion_movement((BattlePartSet*)self->unk1f0);
             set_motion_repeat((BattlePartSet*)self->unk1f0, (u8)0);
 
@@ -764,13 +743,13 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
                 attack_settings.unk2c = 2;
                 attack_settings.unk30 = self->unkcdf;
                 attack_settings.unk34 = 10.0f;
-                Battle2EB470Object5* attack = (Battle2EB470Object5*)create_attack_from_settings((Battle3AC5F0Object5*)&attack_settings);
+                BattleEffect* attack = (BattleEffect*)create_attack_from_settings((Battle3AC5F0Object5*)&attack_settings);
 
                 if (attack != 0)
                 {
-                    attack->unk394 = from_sixteenths(self->func_slotC8());
-                    attack->unk3aa = 1;
-                    attack->unk33c = func_00473390(attack->unk50, D_3E05D0);
+                    attack->power_rate = from_sixteenths(self->func_slotC8());
+                    attack->shape_follows_node = 1;
+                    attack->shape_node = (void*)func_00473390(attack->model, D_3E05D0);
                     s32 first_window = add_attack_window((Battle3C8390Object2*)attack, (s8)4, (float)16.0f, (float)21.0f);
                     s32 second_window = add_attack_window((Battle3C8390Object2*)attack, (s8)4, (float)51.0f, (float)60.0f);
                     s32 third_window = add_attack_window((Battle3C8390Object2*)attack, (s8)4, (float)94.0f, (float)102.0f);
@@ -827,7 +806,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
 
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < turn->unk00))
         {
-            ((BattleActor*)self)->battle_actor_turn_to_actor(self->unk2ecc, (float)turn->unk04);
+            ((BattleActor*)self)->turn_to_actor(self->unk2ecc, (float)turn->unk04);
             self->unk570++;
             return;
         }
@@ -853,14 +832,14 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
 
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < move->unk08))
         {
-            Battle2EB470Object5* moved_attack = self->unk2ed8;
+            BattleEffect* moved_attack = self->unk2ed8;
 
             if (moved_attack != 0)
             {
                 func_004CCBE0(&self->unk90, &attack_direction);
-                vu0_move_against_xyz(moved_attack->unk60, &self->unk60, &attack_direction, move->unk0c);
+                vu0_move_against_xyz(&moved_attack->position, &self->unk60, &attack_direction, move->unk0c);
                 const FieldVec4A* rotation = &self->unk90;
-                moved_attack->unk90 = *rotation;
+                moved_attack->rotation = *rotation;
             }
 
             self->unk570++;
@@ -888,7 +867,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
             }
 
             const Battle2B2050Object2* entry = &D_3E0220[0];
-            ((BattleActor*)self)->battle_actor_turn_to_actor(self->unk2ecc, (float)entry->unk04);
+            ((BattleActor*)self)->turn_to_actor(self->unk2ecc, (float)entry->unk04);
             self->unk572 = 0;
             self->unk2f0c = entry->unk08 - entry->unk00;
             self->unk573 = 0;
@@ -911,7 +890,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
 
             if (move_delay <= 0.0f)
             {
-                Battle2EB470Object5* loop_attack = self->unk2ed8;
+                BattleEffect* loop_attack = self->unk2ed8;
 
                 if (loop_attack != 0)
                 {
@@ -922,9 +901,9 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
                     {
                         const Battle2B2050Object2* entry = &D_3E0220[0];
                         func_004CCBE0(&self->unk90, &loop_direction);
-                        vu0_move_against_xyz(loop_attack->unk60, &self->unk60, &loop_direction, entry->unk0c);
+                        vu0_move_against_xyz(&loop_attack->position, &self->unk60, &loop_direction, entry->unk0c);
                         const FieldVec4A* rotation = &self->unk90;
-                        loop_attack->unk90 = *rotation;
+                        loop_attack->rotation = *rotation;
                     }
                 }
 
@@ -969,14 +948,14 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
                         hand_node = self->unk218;
                     }
 
-                    if (hand_node->unk61 == 0)
+                    if (hand_node->matrix_ready == 0)
                     {
-                        hand_node->func_slot60();
+                        hand_node->update_transform_matrix();
                     }
 
-                    shot_position.x = hand_node->unk9c;
-                    shot_position.y = hand_node->unkac;
-                    shot_position.z = hand_node->unkbc;
+                    shot_position.x = hand_node->transform.m[0][3];
+                    shot_position.y = hand_node->transform.m[1][3];
+                    shot_position.z = hand_node->transform.m[2][3];
                     shot_position.w = 1.0f;
                     shot->unk60 = shot_position;
                     func_004CCBE0(&self->unk90, &shot_direction);
@@ -1034,7 +1013,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
 
         if (is_motion_held((BattlePartSet*)self->unk1f0) != 0)
         {
-            Battle2EB470Object5* held_attack = self->unk2ed8;
+            BattleEffect* held_attack = self->unk2ed8;
 
             if (held_attack != 0)
             {
@@ -1056,11 +1035,11 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
 
                 if (held_attack != 0)
                 {
-                    battle_set_part_frame((BattlePartSet*)held_attack->unk1f0, (float)127.0f);
+                    battle_set_part_frame((BattlePartSet*)&held_attack->part_set, (float)127.0f);
                 }
 
                 const Battle2B2050Object2* entry = &D_3E0220[0];
-                ((BattleActor*)self)->battle_actor_turn_to_actor(self->unk2ecc, (float)entry->unk04);
+                ((BattleActor*)self)->turn_to_actor(self->unk2ecc, (float)entry->unk04);
                 self->unk572 = 0;
                 ends_loop = 0;
                 self->unk2f0c = entry->unk08 - entry->unk00;
@@ -1073,7 +1052,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
 
                 if (held_attack != 0)
                 {
-                    battle_set_part_frame((BattlePartSet*)held_attack->unk1f0, (float)182.0f);
+                    battle_set_part_frame((BattlePartSet*)&held_attack->part_set, (float)182.0f);
                 }
 
                 set_motion_hold((BattlePartSet*)self->unk1f0, (u8)0);

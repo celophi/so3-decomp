@@ -447,7 +447,7 @@ void BattleRobinwindActor::update_skill_2()
         position = this->position;
         move_position(position, scale_copy(forward, 400.0f));
         position.y = ((Battle323C80Object8*)battle->app->stage_holder->stage)->func_slot38((s32)&position, 0);
-        ground_attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E67C0, 4, (Battle27BF90Object7*)get_position(),
+        ground_attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E67C0, 4, (Battle27BF90Object7*)get_position(),
                                                                                 (Battle27BF90Object8*)get_rotation(), (s32)model,
                                                                                 (Battle27BF90Object9*)&ground_attack.slot, 20.0f);
 
@@ -455,13 +455,13 @@ void BattleRobinwindActor::update_skill_2()
 
         if (is_other_object(attack, 0) != 0)
         {
-            start_effect_sequencer(attack, (void*)battle_get_indexed_entry(&effect_records, 30), 0);
+            attack->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 30), 0);
         }
 
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle323F00Matrix
@@ -553,7 +553,7 @@ void BattleRobinwindActor::update_skill_1()
         position = this->position;
         move_position(position, scale_copy(forward, 400.0f));
         position.y = ((Battle323F00Object8*)battle->app->stage_holder->stage)->func_slot38((s32)&position, 0);
-        forward_attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E67B0, 4, (Battle27BF90Object7*)&position,
+        forward_attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E67B0, 4, (Battle27BF90Object7*)&position,
                                                                                  (Battle27BF90Object8*)get_rotation(), (s32)model,
                                                                                  (Battle27BF90Object9*)&forward_attack.slot, 15.0f);
 
@@ -561,7 +561,7 @@ void BattleRobinwindActor::update_skill_1()
 
         if (is_other_object(attack, 0) != 0)
         {
-            start_effect_sequencer(attack, (void*)battle_get_indexed_entry(&effect_records, 0x1D), 0);
+            attack->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1D), 0);
             this->sound_handle = resident_sound_play_at(g_sound, 0x1C2, forward_attack.object->sound_emitter, 0, 0, 0x7F, 0);
         }
 
@@ -575,7 +575,7 @@ void BattleRobinwindActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the attacks: aim at the middle of the target and shoot. */
@@ -667,7 +667,7 @@ void BattleRobinwindActor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -701,7 +701,7 @@ void BattleRobinwindActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Update the enemy and stop the sound of skill 1 when its attack is gone. */

@@ -17,7 +17,6 @@ class LibTransform;
 
 struct BattlePartSet;
 
-struct Battle2A7900Object4;
 class Battle2A7900Object5;
 class Battle2A8300Object;
 
@@ -91,7 +90,7 @@ public:
     FieldVec4A unka0;
     FieldVec4A unkb0;
     u8 unkc0[0x130];
-    Battle2A7900Object4* unk1f0[8];
+    BattleBodyPart* unk1f0[8];
     u8 unk210[0x3];
     u8 unk213;
     u8 unk214[0x31C];
@@ -181,18 +180,6 @@ public:
     LibCharacterRecord* unkb84;
 };
 
-struct Battle2A7900Object4
-{
-    u8 unk00[0x50];
-    Battle2A7900Object5* unk50;
-    u8 unk54[0x3C];
-    float unk90;
-    u8 unk94[0x172];
-    u8 unk206;
-    u8 unk207[0x4];
-    s8 unk20b;
-};
-
 class Battle2A7900Object5
 {
 public:
@@ -240,7 +227,7 @@ float func_004CE4C0(void* object0, const void* object1);
 /** Read the frame the current motion has reached; zero without a motion. */
 static inline float motion_frame(Battle2A7900Object8* self)
 {
-    Battle2A7900Object4* motion = self->unk1f0[self->unk213];
+    BattleBodyPart* motion = self->unk1f0[self->unk213];
 
     if (motion == 0)
     {
@@ -249,9 +236,9 @@ static inline float motion_frame(Battle2A7900Object8* self)
 
     float frame = 0.0f;
 
-    if (motion->unk50 != 0)
+    if ((Battle2A7900Object5*)motion->channels[0] != 0)
     {
-        motion->unk50->func_slot50(&frame, motion->unk90);
+        ((Battle2A7900Object5*)motion->channels[0])->func_slot50(&frame, motion->frame);
     }
 
     return frame;
@@ -295,7 +282,7 @@ void BattleActor::update()
 
         if (!paused)
         {
-            recover_fury((BattleActor*)self);
+            ((BattleActor*)self)->recover_fury();
         }
 
         break;
@@ -324,7 +311,7 @@ void BattleActor::update()
         level += D_1B6688;
         level = ee_min(level, limit);
         self->unk6f8 = level;
-        blend_tint((BattleActor*)self);
+        ((BattleActor*)self)->blend_tint();
     }
 
     if (self->has_vanished != 0)
@@ -340,7 +327,7 @@ void BattleActor::update()
 
             if (self->tracks_with_head != 0)
             {
-                update_head_tracking((BattleActor*)self);
+                ((BattleActor*)self)->update_head_tracking();
             }
         }
 
@@ -357,7 +344,7 @@ void BattleActor::update()
 
     if (self->tracks_with_head != 0)
     {
-        update_head_tracking((BattleActor*)self);
+        ((BattleActor*)self)->update_head_tracking();
     }
 
     FieldVec4A movement;
@@ -439,11 +426,11 @@ void BattleActor::update()
     {
         if (!(motion_frame(self) <= 0.0f))
         {
-            Battle2A7900Object4* motion = self->unk1f0[self->unk213];
+            BattleBodyPart* motion = self->unk1f0[self->unk213];
 
             if (motion != 0)
             {
-                motion->unk20b = 1;
+                motion->skips_movement = 1;
             }
         }
         else
@@ -524,9 +511,9 @@ void BattleActor::update()
         self->skips_push_turn = 0;
     }
 
-    Battle2A7900Object4* motion = self->unk1f0[self->unk213];
+    BattleBodyPart* motion = self->unk1f0[self->unk213];
 
-    if ((motion == 0 ? false : motion->unk206) && self->unk55e != 0x10)
+    if ((motion == 0 ? false : motion->sets_height) && self->unk55e != 0x10)
     {
         self->slows_in_air = 0;
         self->unk530 = 0;
@@ -566,14 +553,14 @@ void BattleActor::update()
     movement.x += self->unka0.x * ticks;
     movement.z += self->unka0.z * ticks;
     update_actor_footsteps((Battle2A1520Object5*)self, &movement);
-    test_movement((BattleActor*)self, &movement, 0, 1);
+    ((BattleActor*)self)->test_movement(&movement, 0, 1);
     self->unk60.x += movement.x;
     self->unk60.y += movement.y;
     self->unk60.z += movement.z;
     place = self->unk60;
     ground = self->unk60;
-    update_face((BattleActor*)self);
-    update_ground_contact((Battle2A2610Object4*)self);
+    ((BattleActor*)self)->update_face();
+    update_ground_contact((BattleActor*)self);
     update_trails((Battle2A2220Object5*)self);
     ((BattleEffectBody*)((Battle2AE610Object3*)self))->BattleEffectBody::update();
     clear_vector((LibVector4*)&self->unkb0);
@@ -629,7 +616,7 @@ void* destroy_battle_actor(Battle2A8300Object2* self, s16 flags)
             }
         }
 
-        free_tint_palettes((BattleActor*)self);
+        ((BattleActor*)self)->free_tint_palettes();
         resident_sound_iclear_target(g_sound, self->unk58);
 
         if (self->unkaa0 != 0)

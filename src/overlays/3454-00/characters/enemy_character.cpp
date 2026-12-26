@@ -14,9 +14,6 @@ class BattleEnemyActor;
 
 struct Battle2705C0Object6;
 class Battle27CAD0Object2;
-struct Battle27CAD0Object4;
-struct Battle3BF890Object3;
-
 /**
  * @brief Try to add an item of an enemy to the items the party gets after the battle.
  *
@@ -86,7 +83,7 @@ s32 BattleEnemyActor::drop_enemy_item(s32 retry_count, s32 shows_effect, s32 use
                 {
                     BattleDroppedItemEffect* effect = new (0) BattleDroppedItemEffect;
 
-                    if (effect != 0 && start_dropped_item_effect((Battle3BF890Object3*)effect, this) == 0)
+                    if (effect != 0 && start_dropped_item_effect((BattleDroppedItemEffect*)effect, this) == 0)
                     {
                         delete effect;
                     }
@@ -144,7 +141,7 @@ public:
     virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
 
     u8 unk04[0x1EC];
-    Battle27CAD0Object4* unk1f0[8];
+    BattleBodyPart* unk1f0[8];
     u8 unk210[0x3];
     u8 unk213;
     u8 unk214[0x32C];
@@ -209,12 +206,6 @@ public:
     u8 unk90[16];
 };
 
-struct Battle27CAD0Object4
-{
-    u8 unk00[0x90];
-    float unk90;
-};
-
 void* func_00100AC0(s32 value0, s32 value1);
 
 /** Object with vtable D_15F5A0 in main data; the battle state points at the one in use. */
@@ -243,13 +234,18 @@ public:
     s32 effect_file;
     s32 voice_file;
     s32 step;
-    u8 unk28[0x4];
+    s32 unk28;
     s32 voice_handle;
-    u8 unk30[0xC];
+    s32 unk30;
+    s32 unk34;
+    float unk38;
     s8 is_finished;
-    u8 unk3d[0x23];
+    u8 unk3d[0x3];
+    FieldVec4A unk40;
+    void* unk50[4];
     FieldVec4B dodge_velocities[3];
-    u8 unk90[0x10];
+    float unk90[3];
+    s8 unk9c[4];
     s32 member_count;
     u8 unka4[0xC];
 };
@@ -316,7 +312,7 @@ void update_boss_defeat(Battle27CAD0Object5* self)
             }
 
             g_battle->dying_boss_count--;
-            ((BattleEffectBody*)self)->battle_effect_body_set_visible(0);
+            ((BattleEffectBody*)self)->set_visible(0);
             self->has_vanished = 1;
             self->skips_state_update = 1;
             self->unk570++;
@@ -325,11 +321,11 @@ void update_boss_defeat(Battle27CAD0Object5* self)
         if (self->unk571 == 0)
         {
             self->func_slot20(7, 0.0f, 0, 0);
-            Battle27CAD0Object4* model = self->unk1f0[self->unk213];
+            BattleBodyPart* model = self->unk1f0[self->unk213];
 
             if (model != 0)
             {
-                model->unk90 = 0.0f;
+                model->frame = 0.0f;
             }
 
             self->unk65c = 0;
@@ -355,11 +351,11 @@ void update_boss_defeat(Battle27CAD0Object5* self)
 
         angle += (float)g_battle->frame_step * (0.9f + battle_random_below(0.45f));
         float offset = height + shake_width * (0.95f * func_004CC690(angle));
-        Battle27CAD0Object4* model = self->unk1f0[self->unk213];
+        BattleBodyPart* model = self->unk1f0[self->unk213];
 
         if (model != 0)
         {
-            model->unk90 = offset;
+            model->frame = offset;
         }
 
         self->unk678 = angle;
@@ -431,7 +427,7 @@ void BattleEnemyActor::update_plain_defeat()
         end_color.w = 1.0f;
         set_model_color_factor((Battle2705C0Object6*)this, (const FieldVec4A*)&end_color, 1);
         model_scale = end_color;
-        battle_effect_body_set_visible(0);
+        set_visible(0);
         has_vanished = 1;
         skips_state_update = 1;
         action_step++;
@@ -818,14 +814,14 @@ void BattleEnemyActor::update_hurt()
  */
 s32 update_enemy_disabled(void* actor)
 {
-    return update_disabled_actor((Battle2AB490Object3*)actor);
+    return update_disabled_actor((BattleActor*)actor);
 }
 
 /**
  * @brief Test the hits of the current action until its motion ends, then start the next state.
  * @return 1 while the motion runs, 0 once it has ended.
  */
-s32 BattleEnemyActor::battle_enemy_update_action()
+s32 BattleEnemyActor::enemy_update_action()
 {
     u8 is_finished;
     BattleBodyPart* motion = part_set.parts[part_set.index];

@@ -143,9 +143,9 @@ void start_escape(Battle2212A0Object* self)
     {
         actor = (BattleActor*)*(s32*)((u8*)characters + i * 4 + 120);
 
-        if (actor != 0 && !actor->battle_actor_is_down())
+        if (actor != 0 && !actor->is_down())
         {
-            if (!(actor->battle_get_side(0) & 0xFF))
+            if (!(battle_get_side(actor, 0) & 0xFF))
             {
                 member_record = actor->record;
                 member_level = lib_character_level(member_record);
@@ -213,7 +213,7 @@ void start_escape(Battle2212A0Object* self)
     {
         member = (BattleActor*)*(s32*)((u8*)characters + 120);
 
-        if (member != 0 && !member->battle_actor_is_down() && (member->battle_get_side(0) & 0xFF) != 1)
+        if (member != 0 && !member->is_down() && (battle_get_side(member, 0) & 0xFF) != 1)
         {
             walk_speed = member->walk_speed;
 
@@ -276,7 +276,7 @@ void update_blocked_commands(Battle2212A0Object* self)
         u8 current_state = member->state;
         blocked = 0;
 
-        if ((current_state != 0 && current_state != 4) || member->battle_actor_is_down() || character_flags(record_of(member)) & 0x36 ||
+        if ((current_state != 0 && current_state != 4) || member->is_down() || character_flags(record_of(member)) & 0x36 ||
             member->disable_flags & 1 || 0.0625f * record_of(member)->scaled_fury <= 0.0f)
         {
             blocked |= 0xF;

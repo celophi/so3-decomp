@@ -26,6 +26,12 @@ public:
 
     virtual void func_slot10() = 0;
 
+    /**
+     * @brief Add to the heights of the ground model and of the ground grid. Each vertex moves by its own weight.
+     * @param rate Change per tick at full weight.
+     */
+    void add_to_field_heights(float rate);
+
     s32* unk0c;
     FieldVec4A unk10;
     float unk20;
@@ -68,22 +74,14 @@ public:
 
     virtual void func_slot10();
 
+    /**
+     * @brief Subtract from the heights of the ground model and of the ground grid. Each vertex moves by its own weight.
+     * @param rate Change per tick at full weight.
+     */
+    void subtract_from_field_heights(float rate);
+
     FieldVec4A unk60;
 };
-
-/**
- * @brief Subtract from the heights of the ground model and of the ground grid. Each vertex moves by its own weight.
- * @param self Modifier with the weights.
- * @param rate Change per tick at full weight.
- */
-void subtract_from_field_heights(BattleRisingGround* self, float rate);
-
-/**
- * @brief Add to the heights of the ground model and of the ground grid. Each vertex moves by its own weight.
- * @param self Modifier with the weights.
- * @param rate Change per tick at full weight.
- */
-void add_to_field_heights(BattleFieldModifier* self, float rate);
 
 /**
  * @brief Let the ground swing up and down. The swing grows at the start and dies down at the end.

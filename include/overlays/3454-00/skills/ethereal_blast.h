@@ -36,12 +36,6 @@ public:
 };
 
 /**
- * @brief Stop the ability and let its beam fade.
- * @param self Fayt.
- */
-void stop_ethereal_blast(BattleFaytActor* self);
-
-/**
  * @brief Update the ability that shoots a beam. It creates a flash and the beam, then waits for the motion to end.
  * @param self Fayt.
  */

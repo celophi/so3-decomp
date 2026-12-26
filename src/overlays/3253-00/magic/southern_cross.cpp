@@ -13,30 +13,29 @@
 
 /**
  * @brief Start the attack of Southern Cross on the ground below the caster.
- * @param self Spell script.
  */
-void create_southern_cross_attack(BattleMagicScript* self)
+void BattleMagicScript::create_southern_cross_attack()
 {
-    BattleActor* target_actor = (BattleActor*)self->targets[0];
+    BattleActor* target_actor = (BattleActor*)targets[0];
     BattleGeneralAttack* attack = new (120, D_3E8420) BattleGeneralAttack;
 
     if (attack != 0)
     {
         attack->target = target_actor;
-        attack->attacker = self->caster;
+        attack->attacker = caster;
         static_cast<BattleEffectOwner&>(*attack).link_owner();
         attack->attack_kind = 0;
         attack->attack_index = 16;
-        FieldVec4A position = self->caster->position;
+        FieldVec4A position = caster->position;
         position.y = get_ground_height(&position);
         attack->position = position;
-        FieldVec4A rotation = self->caster->rotation;
+        FieldVec4A rotation = caster->rotation;
         attack->rotation = rotation;
-        s32 shape_data = battle_get_indexed_entry(&self->data, 0);
-        shape_data = battle_copy_aligned(shape_data, battle_get_indexed_entry(&self->data, 1) - shape_data);
+        s32 shape_data = battle_get_indexed_entry(&data, 0);
+        shape_data = battle_copy_aligned(shape_data, battle_get_indexed_entry(&data, 1) - shape_data);
         bool has_failed = true;
 
-        if (attack->load((void*)battle_get_indexed_entry(&self->data, 1), battle_get_indexed_entry(&self->data, 2), shape_data, 1) & 0xFF)
+        if (attack->load((void*)battle_get_indexed_entry(&data, 1), battle_get_indexed_entry(&data, 2), shape_data, 1) & 0xFF)
         {
             s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, attack, 1, 2);
 
@@ -63,11 +62,11 @@ void create_southern_cross_attack(BattleMagicScript* self)
         battle_show_debug_text(new (162, D_3E8420) BattleDebugText, D_3E8440);
     }
 
-    if (self->state.is_file_borrowed == 0)
+    if (state.is_file_borrowed == 0)
     {
-        self->sequencer = battle_start_sequencer(self->caster, (void*)battle_get_indexed_entry(&self->data, 3));
+        sequencer = battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, 3));
 
-        if (self->sequencer == 0)
+        if (sequencer == 0)
         {
             battle_show_debug_text(new (168, D_3E8420) BattleDebugText, D_3E8460);
         }
@@ -76,47 +75,46 @@ void create_southern_cross_attack(BattleMagicScript* self)
 
 /**
  * @brief Run the spell Southern Cross. The caster is free after 180 ticks and the spell ends after 360.
- * @param self Spell script.
  */
-void update_southern_cross_spell(BattleMagicScript* self)
+void BattleMagicScript::update_southern_cross_spell()
 {
     BattleStatus* status = g_battle->status;
 
     if (status->pause_flags == 0)
     {
-        switch (self->step)
+        switch (step)
         {
         case 0:
-            if (self->state.is_file_borrowed == 0)
+            if (state.is_file_borrowed == 0)
             {
-                create_magic_start_rings(self, 3.0f);
+                ::create_magic_start_rings(this, 3.0f);
             }
 
-            create_southern_cross_attack(self);
-            self->step = 1;
+            create_southern_cross_attack();
+            step = 1;
             break;
         case 1:
-            if (!(self->timer < 180.0f) || status->phase >= 6)
+            if (!(timer < 180.0f) || status->phase >= 6)
             {
-                self->state.is_caster_free = 1;
-                self->step = 2;
+                state.is_caster_free = 1;
+                step = 2;
             }
 
             break;
         case 2:
-            if (!(self->timer < 360.0f))
+            if (!(timer < 360.0f))
             {
-                self->state.is_finished = 1;
-                self->file_index = 0;
-                self->state.is_running = 0;
+                state.is_finished = 1;
+                file_index = 0;
+                state.is_running = 0;
             }
 
             break;
         default:
-            self->step = 2;
+            step = 2;
             break;
         }
 
-        self->timer += g_frame_ticks;
+        timer += g_frame_ticks;
     }
 }

@@ -30,12 +30,11 @@ public:
  *
  * The weaker one returns a quarter of the damage, the stronger one all of it.
  *
- * @param self Actor that was hit.
  * @param attacker Actor to strike back at.
  * @param hp_damage HP damage of the hit.
  * @param mp_damage MP damage of the hit.
  */
-void start_counter_attack(BattleActor* self, BattleActor* attacker, s32 hp_damage, s32 mp_damage)
+void BattleActor::start_counter_attack(BattleActor* attacker, s32 hp_damage, s32 mp_damage)
 {
     BattleAddedAttackSettings weak_request;
     FieldVec4A weak_position;
@@ -46,13 +45,13 @@ void start_counter_attack(BattleActor* self, BattleActor* attacker, s32 hp_damag
 
     if (g_battle->status->phase <= 4)
     {
-        switch (self->choose_counter_attack())
+        switch (choose_counter_attack())
         {
         case 0x1AC:
             weak_request.target = attacker;
-            weak_request.attacker = self;
-            weak_position = self->position;
-            weak_position.y -= 0.5f * self->height;
+            weak_request.attacker = this;
+            weak_position = position;
+            weak_position.y -= 0.5f * height;
             weak_request.position = &weak_position;
             weak_request.hp_damage = hp_damage >> 2;
             weak_request.mp_damage = mp_damage >> 2;
@@ -73,9 +72,9 @@ void start_counter_attack(BattleActor* self, BattleActor* attacker, s32 hp_damag
             break;
         case 0x292:
             full_request.target = attacker;
-            full_request.attacker = self;
-            full_position = self->position;
-            full_position.y -= 0.5f * self->height;
+            full_request.attacker = this;
+            full_position = position;
+            full_position.y -= 0.5f * height;
             full_request.hp_damage = hp_damage;
             full_request.mp_damage = hp_damage;
             full_request.position = &full_position;
@@ -163,7 +162,7 @@ public:
  * @param mp_damage MP damage of the hit.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void start_added_attack(BattleActor* self, BattleActor* target, const FieldVec4A* position, s32 hit_kind, s32 action, s32 hp_damage, s32 mp_damage)
+void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* position, s32 hit_kind, s32 action, s32 hp_damage, s32 mp_damage)
 {
     BattleAddedAttackSettings request;
     s32 added_attack;
@@ -172,11 +171,11 @@ void start_added_attack(BattleActor* self, BattleActor* target, const FieldVec4A
     {
         if (hp_damage > 0 || mp_damage > 0)
         {
-            if (g_battle->status->phase <= 4 && (added_attack = self->choose_added_attack(), added_attack > 0))
+            if (g_battle->status->phase <= 4 && (added_attack = choose_added_attack(), added_attack > 0))
             {
-                if (self->is_enemy != 1 || action <= 0x11)
+                if (is_enemy != 1 || action <= 0x11)
                 {
-                    request.attacker = self;
+                    request.attacker = this;
                     request.target = target;
                     request.position = position;
 
@@ -187,7 +186,7 @@ void start_added_attack(BattleActor* self, BattleActor* target, const FieldVec4A
                         request.mp_damage = mp_damage;
                         BattleAddedRollingShot* effect_179 = new (132, D_3E1B20) BattleAddedRollingShot;
 
-                        if (effect_179 != 0 && start_added_rolling_shot(effect_179, &request) == 0)
+                        if (effect_179 != 0 && effect_179->start_added_rolling_shot(&request) == 0)
                         {
                             effect_179->destroy();
                             func_0013DAA0(0);
@@ -218,7 +217,7 @@ void start_added_attack(BattleActor* self, BattleActor* target, const FieldVec4A
                         request.mp_damage = mp_damage;
                         BattleAddedDivingShot* effect_17b = new (154, D_3E1B20) BattleAddedDivingShot;
 
-                        if (effect_17b != 0 && start_added_diving_shot(effect_17b, &request) == 0)
+                        if (effect_17b != 0 && effect_17b->start_added_diving_shot(&request) == 0)
                         {
                             effect_17b->destroy();
                             func_0013DAA0(0);
@@ -371,7 +370,7 @@ void start_added_attack(BattleActor* self, BattleActor* target, const FieldVec4A
 
                         break;
                     case 380:
-                        show_item_result(g_battle->app->item_effects, 380, (BattleActor*)target, self, 1, 1);
+                        g_battle->app->item_effects->show_item_result(380, (BattleActor*)target, this, 1, 1);
                         s32 target_hp_damage = hp_damage >> 1;
 
                         if (hp_damage < 0)
@@ -386,10 +385,10 @@ void start_added_attack(BattleActor* self, BattleActor* target, const FieldVec4A
                             target_mp_damage = (mp_damage + 1) >> 1;
                         }
 
-                        apply_effect_hit(self, (BattleActor*)target, target_hp_damage, target_mp_damage, (FieldVec4A*)((u8*)target + 0x60), (void*)position, 8);
+                        ::apply_effect_hit(this, (BattleActor*)target, target_hp_damage, target_mp_damage, (FieldVec4A*)((u8*)target + 0x60), (void*)position, 8);
                         break;
                     case 0x17D:
-                        show_item_result(g_battle->app->item_effects, 0x17D, self, self, 1, 1);
+                        g_battle->app->item_effects->show_item_result(0x17D, this, this, 1, 1);
                         s32 own_hp_damage = hp_damage >> 1;
 
                         if (hp_damage < 0)
@@ -404,7 +403,7 @@ void start_added_attack(BattleActor* self, BattleActor* target, const FieldVec4A
                             own_mp_damage = (mp_damage + 1) >> 1;
                         }
 
-                        apply_effect_hit(self, self, own_hp_damage, own_mp_damage, (FieldVec4A*)((u8*)target + 0x60), (void*)position, 8);
+                        ::apply_effect_hit(this, this, own_hp_damage, own_mp_damage, (FieldVec4A*)((u8*)target + 0x60), (void*)position, 8);
                         break;
                     }
                 }

@@ -428,11 +428,6 @@ public:
     float unk26c;
 };
 
-struct Battle2B8480Object4
-{
-    FieldVec4A unk00;
-};
-
 class Battle2B8480Object5
 {
 public:
@@ -582,7 +577,7 @@ s32 create_frozen_daggers(Battle2B8480Object7* self)
     FieldVec4A position;
     FieldVec4A forward;
     FieldVec4A dagger_position;
-    Battle2B8480Object4* rotation;
+    FieldVec4A* rotation;
     s32 shape_data;
     s32 shape_size;
     Battle2B8480Object* mist = (Battle2B8480Object*)operator new(0x240, 0);
@@ -691,7 +686,7 @@ s32 create_frozen_daggers(Battle2B8480Object7* self)
     self->unk54 = splinters;
     position = self->unk28->position;
     position.y -= 150.0f;
-    rotation = (Battle2B8480Object4*)&self->unk28->rotation;
+    rotation = (FieldVec4A*)&self->unk28->rotation;
     func_004CCBE0(rotation, &forward);
     float side = forward.z;
     float front = -forward.x;
@@ -735,7 +730,7 @@ s32 create_frozen_daggers(Battle2B8480Object7* self)
             dagger_position.x += 150.0f * forward.x;
             dagger_position.z += 150.0f * forward.z;
             dagger->unk60 = dagger_position;
-            dagger->unk90 = rotation->unk00;
+            dagger->unk90 = (*rotation);
 
             switch (i)
             {

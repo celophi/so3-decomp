@@ -38,6 +38,9 @@ public:
 
     virtual void update_special_attack_1();
 
+    /** @brief Move the harpy for a dive: rise, fly at the target, then slow down along a curve. It never goes below the ground. */
+    void update_harpy_dive();
+
     s32 variant;
     BattleObjectRef<BattleEffect> effect;
     BattleObjectRef<BattleModelEffect> particle_effect;
@@ -49,11 +52,5 @@ public:
     float hit_delays[11];
     u8 unk300c[0x4];
 };
-
-/**
- * @brief Move the harpy for a dive: rise, fly at the target, then slow down along a curve. It never goes below the ground.
- * @param self Enemy that acts.
- */
-void update_harpy_dive(BattleHarpyActor* self);
 
 #endif

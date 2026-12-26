@@ -24,6 +24,8 @@ public:
     virtual s32 test(const void* value, float* zero_output, float* small_output);
 };
 
+struct Battle265660Object3;
+
 /** Battle object that owns a height grid, with vtable D_15EF90 in main data. */
 class BattleStage : public BattleModelObject, public BattleHeightSampler, public BattleLinkGround
 {
@@ -56,16 +58,56 @@ public:
 
     virtual void on_set_up();
 
-    u8 unkd8[0xA0];
+    /**
+     * @brief Read the height of the ground at a position.
+     * @param position Position to test.
+     * @param height Receives the height, or 0 without a height grid.
+     * @return 1 if the position lies on the height grid, otherwise 0.
+     */
+    u8 sample_ground_height(void* position, Battle265660Object3* height);
+
+    /** @brief Take the limits of the stage from the two marker nodes of its model. */
+    void read_stage_limits();
+
+    /**
+     * @brief Ask for a dark battle field, or take the request back.
+     *
+     * The field gets bright again once every request has been taken back.
+     *
+     * @param is_dimmed Nonzero to darken it.
+     */
+    void set_field_dimmed(s8 is_dimmed);
+
+    u8 unkd8[0x4];
+    s8 unkdc;
+    u8 unkdd[0x1F];
+    float unkfc;
+    float unk100;
+    float unk104;
+    u8 unk108[0x4];
+    float unk10c;
+    s32 unk110;
+    s32 unk114;
+    s32 unk118;
+    s8 unk11c;
+    s8 unk11d;
+    u8 unk11e[0x5A];
     s32 field_modifier;
     void* motion_set;
     BattleObject* motion;
     void* unk184;
     BattleObject* ground;
     void* file;
-    u8 unk190[0x4];
+    s32 unk190;
     LibHeightGridTransform* height_grid;
-    u8 unk198[0x1C];
+    void* unk198;
+    void* unk19c;
+    s32 unk1a0;
+    s32 unk1a4;
+    s32 unk1a8;
+    u32 unk1ac;
+    u8 unk1b0;
+    u8 unk1b1[0x3];
     float min_x;
     float max_x;
     float min_z;
@@ -73,11 +115,21 @@ public:
 #ifdef SO3_BATTLE_3253
     u8 unk1c4[0x8];
 #else
-    u8 unk1c4[0x28];
+    u8 unk1c4[0xC];
+    float unk1d0;
+    float unk1d4;
+    float unk1d8;
+    u8 unk1dc[0x4];
+    float unk1e0;
+    float unk1e4;
+    float unk1e8;
 #endif
     s32 dim_request_count;
     u8 is_ready;
     s8 is_dimmed;
+    u8 unk1f2[0x2];
+    s32 unk1f4;
+    u8 unk1f8[0x8];
 };
 
 /** Entry of BattleRockEmitter. */
@@ -97,7 +149,14 @@ public:
     }
 
     u8 unk0[1];
-    u8 unk1[0x1F];
+    u8 unk1[0x3];
+    u8 unk04;
+    u8 unk05[0x3];
+    float unk08;
+    float unk0c;
+    float unk10;
+    s32 unk14;
+    u8 unk18[0x8];
     BattleRockPath paths[2];
     s32 path_count;
 

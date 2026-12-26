@@ -28,24 +28,20 @@ public:
 
     virtual void update_special_attack_1();
 
+    /**
+     * @brief Let a limb hit the ground: remember the place and make dust, a sound, two rings and a camera shake.
+     * @param node_name Name of the node that hits the ground.
+     * @param dust_size Size of the dust.
+     * @param unused Unused.
+     */
+    void start_iron_golem_impact(void* node_name, float dust_size, float unused);
+
+    /** @brief Run a smash of the golem: when the fist or foot comes down, hit the ground and everyone near it. Skill 2 hits with both sides and an attack of its own. */
+    void update_iron_golem_smash();
+
     s32 variant;
     BattleObjectRef<BattleGeneralAttack> attack;
     u8 unk2fa4[0xC];
 };
-
-/**
- * @brief Let a limb hit the ground: remember the place and make dust, a sound, two rings and a camera shake.
- * @param self Enemy that acts.
- * @param node_name Name of the node that hits the ground.
- * @param dust_size Size of the dust.
- * @param unused Unused.
- */
-void start_iron_golem_impact(BattleIronGolemActor* self, void* node_name, float dust_size, float unused);
-
-/**
- * @brief Run a smash of the golem: when the fist or foot comes down, hit the ground and everyone near it. Skill 2 hits with both sides and an attack of its own.
- * @param self Enemy that acts.
- */
-void update_iron_golem_smash(BattleIronGolemActor* self);
 
 #endif

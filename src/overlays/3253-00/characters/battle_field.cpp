@@ -616,24 +616,23 @@ void update_battle_field(Battle2651E0Object3* self)
  *
  * The field gets bright again once every request has been taken back.
  *
- * @param self Battle field.
  * @param is_dimmed Nonzero to darken it.
  */
-void set_field_dimmed(BattleStage* self, s8 is_dimmed)
+void BattleStage::set_field_dimmed(s8 is_dimmed)
 {
     if (!!is_dimmed)
     {
-        self->is_dimmed = is_dimmed;
-        self->dim_request_count++;
+        this->is_dimmed = is_dimmed;
+        dim_request_count++;
         return;
     }
 
-    self->dim_request_count--;
+    dim_request_count--;
 
-    if (self->dim_request_count <= 0)
+    if (dim_request_count <= 0)
     {
-        self->dim_request_count = 0;
-        self->is_dimmed = is_dimmed;
+        dim_request_count = 0;
+        this->is_dimmed = is_dimmed;
     }
 }
 
@@ -691,15 +690,14 @@ struct Battle265660Object3
 
 /**
  * @brief Read the height of the ground at a position.
- * @param self Stage.
  * @param position Position to test.
  * @param height Receives the height, or 0 without a height grid.
  * @return 1 if the position lies on the height grid, otherwise 0.
  */
-u8 battle_sample_ground_height(BattleStage* self, void* position, Battle265660Object3* height)
+u8 BattleStage::sample_ground_height(void* position, Battle265660Object3* height)
 {
     height->unk00 = 0.0f;
-    LibHeightGridTransform* grid = self->height_grid;
+    LibHeightGridTransform* grid = height_grid;
 
     if (grid == 0)
     {
@@ -729,9 +727,8 @@ struct Battle2656C0Object2
 
 /**
  * @brief Take the limits of the stage from the two marker nodes of its model.
- * @param self Stage.
  */
-void read_stage_limits(BattleStage* self)
+void BattleStage::read_stage_limits()
 {
     float min_x;
     float unset_min_x;
@@ -747,7 +744,7 @@ void read_stage_limits(BattleStage* self)
     min_z = unset_min_z;
     max_x = unset_max_x;
     min_x = unset_min_x;
-    model = (void*)(s32)self->model;
+    model = (void*)(s32)this->model;
 
     for (i = 0; i < 2; i++)
     {
@@ -776,10 +773,10 @@ void read_stage_limits(BattleStage* self)
         }
     }
 
-    self->min_x = min_x;
-    self->max_x = max_x;
-    self->min_z = min_z;
-    self->max_z = max_z;
+    this->min_x = min_x;
+    this->max_x = max_x;
+    this->min_z = min_z;
+    this->max_z = max_z;
 }
 
 struct Battle265780Object5
@@ -1340,7 +1337,7 @@ void func_0026D350(Battle265BD0Object5* self, s32 file, s32 display, s32 update_
 
     self->unk178 = modifier;
     battle_add_effect_entry(g_battle->app->effects, self->unk178, 1, 2);
-    read_stage_limits((BattleStage*)self);
+    ((BattleStage*)self)->read_stage_limits();
     self->unk1d4 = battle_get_indexed_entry((BattleIndexedData*)&entries, 5);
 }
 
@@ -1437,7 +1434,7 @@ void* destroy_battle_field(Battle265F20Object4* self, s16 should_free)
         if (self != 0)
         {
             self->unk00 = (s32)D_15F5F0;
-            release_battle_model((BattleModelObject*)self);
+            ((BattleModelObject*)self)->release_battle_model();
 
             if (self != 0)
             {

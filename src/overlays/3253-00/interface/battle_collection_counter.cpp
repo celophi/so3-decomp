@@ -8,7 +8,6 @@
 
 class BattleActor;
 
-struct Battle23C590Object3;
 struct Battle23C590Object4;
 struct Battle23D9F0Object;
 struct Battle23DAE0Object;
@@ -259,23 +258,6 @@ s32 is_trophy_unavailable(BattleTrophies* self, s32 trophy)
     return ((self->trophy_flags->flags.bytes[trophy_index >> 3] >> (trophy_index & 7)) & 1) != 0;
 }
 
-struct Battle23C590Object2
-{
-    u8 unk00[0x14];
-    u8 unk14;
-    u8 unk15[0x3];
-    s32 unk18;
-    Battle23C590Object3* unk1c;
-    u8 unk20[0x4];
-    s32 unk24;
-};
-
-struct Battle23C590Object3
-{
-    u8 unk00[0x8];
-    Battle23C590Object4* unk08;
-};
-
 struct Battle23C590Object4
 {
     u8 unk00[0x20];
@@ -288,19 +270,19 @@ struct Battle23C590Object4
  * @param bit Bit number of the message.
  * @return True when it must not be shown.
  */
-static inline bool is_message_done(Battle23C590Object2* self, s32 bit)
+static inline bool is_message_done(BattleTrophies* self, s32 bit)
 {
-    if (self->unk14 != 0)
+    if (self->is_disabled != 0)
     {
         return true;
     }
 
-    if (self->unk24 >= 0x20)
+    if (self->awarded_count >= 0x20)
     {
         return true;
     }
 
-    return ((self->unk1c->unk08->unk21 >> bit) & 1) != 0;
+    return ((((Battle23C590Object4*)self->trophy_flags->flags.bytes)->unk21 >> bit) & 1) != 0;
 }
 
 /**
@@ -309,14 +291,14 @@ static inline bool is_message_done(Battle23C590Object2* self, s32 bit)
  * @param encounter_kind 1 rear attack, 2 ambush, 3 surrounded.
  * @param height Unused; the banner passes its vertical position.
  */
-void count_encounter_kind(Battle23C590Object2* self, s32 encounter_kind, float height)
+void count_encounter_kind(BattleTrophies* self, s32 encounter_kind, float height)
 {
-    if (self->unk14 != 0)
+    if (self->is_disabled != 0)
     {
         return;
     }
 
-    LibSealedRecord* record = (LibSealedRecord*)(self->unk18 + 0xD0);
+    LibSealedRecord* record = (LibSealedRecord*)((s32)self->settings + 0xD0);
 
     switch (encounter_kind)
     {
@@ -507,7 +489,7 @@ void update_battle_trophies(BattleTrophies* self)
             continue;
         }
 
-        if (!battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor))
+        if (!actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
         {
             fighting++;
         }

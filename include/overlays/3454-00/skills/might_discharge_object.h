@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
-struct Battle2DD310Object7;
+class BattleMightDischargeEffect;
 class BattleObject;
 union BattleQuaternionView;
 struct BattleVector4View;
@@ -45,7 +45,7 @@ public:
  * @param self Effect to work on.
  * @param part Zero for the ring in front of the actor, one for the two waves on the ground.
  */
-void create_might_discharge_wave(Battle2DD310Object7* self, u8 part);
+void create_might_discharge_wave(BattleMightDischargeEffect* self, u8 part);
 
 /**
  * @brief Set a quaternion to no rotation.

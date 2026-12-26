@@ -26,6 +26,15 @@ public:
 
     virtual u8 load(void* value0, s32 value1, s32 value2);
 
+    /**
+     * @brief Load the needle and work out how long it flies until it meets the stage.
+     * @param model_data Model file.
+     * @param shape_data Hit shape file, or zero.
+     * @param owns_shape_data Nonzero if the needle frees the hit shape.
+     * @return One if the needle was loaded, zero otherwise.
+     */
+    s32 load_ice_needle(void* model_data, s32 shape_data, s32 owns_shape_data);
+
     FieldVec4A hit_position;
     Battle387660Object3* tail_line;
     u8 has_broken;

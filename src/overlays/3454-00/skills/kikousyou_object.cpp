@@ -25,43 +25,6 @@ void BattleKikousyouEffect::fade_out_kikousyou()
     fade_timer += g_frame_ticks;
 }
 
-struct Battle2E3160Object7
-{
-    u8 unk00[0x40];
-    FieldVec4A unk40;
-    void* unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    u8 unk70[0x7B];
-    s8 unkeb;
-    u8 unkec[0x104];
-    u8 unk1f0[160];
-    u8 unk290[8];
-    s32 unk298;
-    u8 unk29c[0x4];
-    float unk2a0;
-    u8 unk2a4;
-    u8 unk2a5[0xB];
-    u8 unk2b0[136];
-    void* unk338;
-    u8 unk33c[0x1C];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0x8];
-    float unk368;
-    u8 unk36c;
-    u8 unk36d[0x23];
-    s32 unk390;
-    float unk394;
-    u8 unk398[0x5];
-    u8 unk39d;
-    u8 unk39e[0xC2];
-    u8 unk460[16];
-    Battle2E3160Object3* unk470;
-    Battle2B5C60Object* unk474;
-    float unk478;
-};
-
 class Battle2E3160Object2
 {
 public:
@@ -269,7 +232,7 @@ struct Battle2E3160Params
 /** @brief Update the shot: move it, test it for hits, then show a burst of sparks and let it fade. */
 void BattleKikousyouEffect::update()
 {
-    Battle2E3160Object7* self = (Battle2E3160Object7*)this;
+    BattleKikousyouEffect* self = (BattleKikousyouEffect*)this;
     void* hit_actor;
     Battle2E3160Params params;
     FieldVec4A slow_position;
@@ -277,18 +240,18 @@ void BattleKikousyouEffect::update()
     FieldVec4A position;
     Battle2B8E30Object8 hit_test;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, self->unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask))
     {
         func_003B2750((Battle3B2750Object11*)self);
 
-        if (self->unk39d != 0 || g_battle->status->phase >= 7)
+        if (self->is_finished != 0 || g_battle->status->phase >= 7)
         {
-            ((Battle2E3160Object2*)self->unk290)->func_slot0C();
+            ((Battle2E3160Object2*)&self->pool)->func_slot0C();
         }
         else
         {
-            u8 state = self->unk36c;
-            float time = self->unk368;
+            u8 state = self->state;
+            float time = self->timer;
 
             switch (state)
             {
@@ -307,7 +270,7 @@ void BattleKikousyouEffect::update()
                 {
                     burst->func_slot10(&params);
                     BattleState* battle = g_battle;
-                    params.unk00 = self->unk60;
+                    params.unk00 = self->position;
                     params.unk88 = 3;
                     params.unk8c = 20.0f;
                     params.unk90 = 10.0f;
@@ -334,7 +297,7 @@ void BattleKikousyouEffect::update()
                     if (burst->func_slot0C(&params) != 0)
                     {
                         burst->unk00->func_slotFC();
-                        self->unk470 = burst;
+                        self->burst = (Battle2E37F0Object*)burst;
                     }
                     else
                     {
@@ -347,29 +310,29 @@ void BattleKikousyouEffect::update()
                     }
                 }
 
-                if (self->unk36c == 2)
+                if (self->state == 2)
                 {
-                    self->unk36c = 4;
+                    self->state = 4;
                 }
                 else
                 {
-                    self->unk36c = 5;
+                    self->state = 5;
                 }
             case 4:
-                const void* point = &self->unk60;
-                const void* direction = self->unk2b0;
+                const void* point = &self->position;
+                const void* direction = (u8*)&self->direction;
                 vu0_move_along_xyz_scale_first(&slow_position, point, direction, 4.4117646f * D_1B6688);
-                self->unk60 = slow_position;
+                self->position = slow_position;
             case 5:
                 float fade = 1.0f - 0.05f * time;
 
-                if (self->unk474 != 0)
+                if ((Battle2B5C60Object*)self->light != 0)
                 {
                     fade = ee_min(fade, 1.0f);
-                    self->unk474->unk22c = self->unk478 * fade;
+                    ((Battle2B5C60Object*)self->light)->unk22c = self->light_strength * fade;
                 }
 
-                const FieldVec4A* color = &self->unk40;
+                const FieldVec4A* color = &self->scale;
                 faded_color = *color;
                 float alpha = 0.75f * fade;
                 alpha = ee_min(faded_color.w, alpha);
@@ -378,34 +341,34 @@ void BattleKikousyouEffect::update()
 
                 if (!(time < 20.0f))
                 {
-                    self->unk474 = 0;
-                    Battle2E3160Object3* running_burst = self->unk470;
+                    self->light = 0;
+                    Battle2E3160Object3* running_burst = (Battle2E3160Object3*)self->burst;
 
                     if (running_burst == 0 || running_burst->func_slot18() == 0)
                     {
-                        Battle2E3160Object3* finished_burst = self->unk470;
+                        Battle2E3160Object3* finished_burst = (Battle2E3160Object3*)self->burst;
 
                         if (finished_burst != 0)
                         {
                             finished_burst->func_slot08(1);
                         }
 
-                        self->unk470 = 0;
-                        ((Battle2E3160Object2*)self->unk290)->func_slot0C();
+                        self->burst = 0;
+                        ((Battle2E3160Object2*)&self->pool)->func_slot0C();
                     }
                 }
 
                 break;
             case 1:
-                if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+                if (battle_part_is_finished((BattlePartSet*)&self->part_set))
                 {
-                    ((Battle2E3160Object2*)self->unk290)->func_slot0C();
+                    ((Battle2E3160Object2*)&self->pool)->func_slot0C();
                 }
             case 0:
-                const void* point2 = &self->unk60;
-                const void* direction2 = self->unk2b0;
+                const void* point2 = &self->position;
+                const void* direction2 = (u8*)&self->direction;
                 vu0_move_along_xyz_scale_first(&position, point2, direction2, 14.705882f * D_1B6688);
-                self->unk60 = position;
+                self->position = position;
 
                 if (time < 34.0f)
                 {
@@ -414,92 +377,80 @@ void BattleKikousyouEffect::update()
                     hit_test.unk0f = one;
                     hit_test.unk11 = 4;
                     hit_test.unk00 = (s32)&position;
-                    hit_test.unk04 = (s32)self->unk460;
+                    hit_test.unk04 = (s32)self->hit_point;
                     hit_test.unk08 = (s32)&hit_actor;
                     hit_test.unk0d = 0;
                     hit_test.unk0e = 0;
-                    s32 hit_kind = ((BattleEffectOwner*)self->unk290)->find_effect_hit(&hit_test);
+                    s32 hit_kind = find_effect_hit((BattleEffectOwner*)&self->pool, &hit_test);
 
                     if (hit_kind == 0)
                     {
-                        ((BattleActor*)self->unk338)->battle_apply_attack_hit((BattleActor*)hit_actor, self->unk460, self->unk358, self->unk35c, &position,
-                                                (s32)(self->unk394 * self->unk390), 0, 0);
-                        Battle2E3160Object4* palm_model = (Battle2E3160Object4*)func_00473940(self->unk50, (const char*)D_3E0E00);
+                        battle_apply_attack_hit(self->attacker, hit_actor, self->hit_point, self->attack_kind, self->attack_index, &position,
+                                                (s32)(self->power_rate * self->power), 0, 0);
+                        Battle2E3160Object4* palm_model = (Battle2E3160Object4*)func_00473940(self->model, (const char*)D_3E0E00);
 
                         if (palm_model != 0)
                         {
                             palm_model->unk6a = 1;
                         }
 
-                        stop_effect_emitters(self->unk290);
-                        self->unk474 = (Battle2B5C60Object*)func_004737E0((s32)self->unk50, D_3E06D8);
-                        Battle2B5C60Object* light = self->unk474;
+                        stop_effect_emitters(&self->pool);
+                        self->light = (void*)((Battle2B5C60Object*)func_004737E0((s32)self->model, D_3E06D8));
+                        Battle2B5C60Object* light = (Battle2B5C60Object*)self->light;
 
                         if (light != 0)
                         {
-                            self->unk478 = light->unk22c;
+                            self->light_strength = light->unk22c;
                         }
 
-                        self->unkeb = 0;
+                        self->advances_motion = 0;
                         time = 0.0f;
-                        self->unk36c = 2;
+                        self->state = 2;
                     }
                     else if (hit_kind == 3)
                     {
-                        ((Battle2E3160Object2*)self->unk290)->func_slot0C();
+                        ((Battle2E3160Object2*)&self->pool)->func_slot0C();
                     }
-                    else if (self->unk298 == 0 && !(time < self->unk2a0))
+                    else if (self->end_mode == 0 && !(time < self->unk2a0))
                     {
-                        Battle2E3160Object6* palm_model2 = (Battle2E3160Object6*)func_00473940(self->unk50, (const char*)D_3E0E00);
+                        Battle2E3160Object6* palm_model2 = (Battle2E3160Object6*)func_00473940(self->model, (const char*)D_3E0E00);
 
                         if (palm_model2 != 0)
                         {
                             palm_model2->unk6a = 1;
                         }
 
-                        stop_effect_emitters(self->unk290);
-                        self->unk474 = (Battle2B5C60Object*)func_004737E0((s32)self->unk50, D_3E06D8);
-                        Battle2B5C60Object* light2 = self->unk474;
+                        stop_effect_emitters(&self->pool);
+                        self->light = (void*)((Battle2B5C60Object*)func_004737E0((s32)self->model, D_3E06D8));
+                        Battle2B5C60Object* light2 = (Battle2B5C60Object*)self->light;
 
                         if (light2 != 0)
                         {
-                            self->unk478 = light2->unk22c;
+                            self->light_strength = light2->unk22c;
                         }
 
-                        self->unkeb = 0;
+                        self->advances_motion = 0;
                         time = 0.0f;
-                        self->unk36c = 3;
+                        self->state = 3;
                     }
                 }
                 else
                 {
-                    self->unk36c = 1;
+                    self->state = 1;
                 }
 
                 break;
             default:
-                self->unk39d = 1;
-                ((Battle2E3160Object2*)self->unk290)->func_slot0C();
+                self->is_finished = 1;
+                ((Battle2E3160Object2*)&self->pool)->func_slot0C();
                 break;
             }
 
             time += D_1B6688;
-            self->unk368 = time;
+            self->timer = time;
         }
     }
 }
-
-struct Battle2E3740Object
-{
-    u8 unk00[0x60];
-    u8 unk60[568];
-    s32 unk298;
-    u8 unk29c[0x4];
-    float unk2a0;
-    u8 unk2a4[0xC];
-    u8 unk2b0[432];
-    u8 unk460[1];
-};
 
 /**
  * @brief Load the shot and work out how long it can fly before it reaches an obstacle.
@@ -510,24 +461,24 @@ struct Battle2E3740Object
  * @param owns_shape_data Nonzero to free the shape file with the effect.
  * @return Whether loading worked.
  */
-s32 load_kikousyou_effect(Battle2E3740Object* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 load_kikousyou_effect(BattleKikousyouEffect* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
     if (!(load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
 
-    float distance = cast_battle_ray(self->unk60, self->unk2b0, self->unk460, 0, 0, 1, 500.0f, 100.0f);
+    float distance = cast_battle_ray(&self->position, &self->direction, self->hit_point, 0, 0, 1, 500.0f, 100.0f);
 
     if (!(distance < 0.0f))
     {
         self->unk2a0 = 0.068f * distance;
-        self->unk298 = 0;
+        self->end_mode = 0;
     }
     else
     {
         self->unk2a0 = 34.0f;
-        self->unk298 = 1;
+        self->end_mode = 1;
     }
 
     return 1;

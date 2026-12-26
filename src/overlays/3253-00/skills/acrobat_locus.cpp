@@ -19,26 +19,25 @@ struct BattleIndexedData;
 
 /**
  * @brief Stop Acrobat Locus early and fade out its attack.
- * @param self Actor to work on.
  */
-void stop_cliff_acrobat_locus(BattleCliffActor* self)
+void BattleCliffActor::stop_cliff_acrobat_locus()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        BattleEffect* effect = self->skill_effect.object;
+        BattleEffect* effect = skill_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->skill_effect.is_registered();
+            bool is_loaded = skill_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -46,15 +45,15 @@ void stop_cliff_acrobat_locus(BattleCliffActor* self)
                 effect->fade_rate = 0.035714287f;
             }
 
-            self->skill_effect.object = 0;
-            self->skill_effect.pool = -1;
-            self->skill_effect.slot = -1;
-            self->skill_effect.serial = -1;
+            skill_effect.object = 0;
+            skill_effect.pool = -1;
+            skill_effect.slot = -1;
+            skill_effect.serial = -1;
         }
     }
     else
     {
-        self->skill_effect.object = 0;
+        skill_effect.object = 0;
     }
 }
 
@@ -63,24 +62,24 @@ void stop_cliff_acrobat_locus(BattleCliffActor* self)
  * @param self Actor to work on.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void update_cliff_acrobat_locus(BattleCliffActor* self)
+void BattleCliffActor::update_cliff_acrobat_locus()
 {
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        self->action_step++;
+        ability_active = 1;
+        set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step++;
 
-        if (self->sequencer != 0)
+        if (sequencer != 0)
         {
-            schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-            self->sequencer = 0;
+            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+            sequencer = 0;
         }
 
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(&self->ability_data[find_ability_slot(self, self->ability)], 5));
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&ability_data[find_ability_slot(ability)], 5));
 
-        if (self->sequencer == 0)
+        if (sequencer == 0)
         {
             battle_show_debug_text(new (62, D_3E3ED0) BattleDebugText, D_3E3EF0);
         }
@@ -89,14 +88,14 @@ void update_cliff_acrobat_locus(BattleCliffActor* self)
 
         if (effect != 0)
         {
-            set_effect_actors(*effect, self->target, self);
-            set_effect_attack(*effect, 2, self->ability);
+            set_effect_actors(*effect, target, this);
+            set_effect_attack(*effect, 2, ability);
             effect->emitter_count = 7;
-            FieldVec4A position = self->position;
+            FieldVec4A position = this->position;
             effect->position = position;
-            FieldVec4A rotation = self->rotation;
+            FieldVec4A rotation = this->rotation;
             effect->rotation = rotation;
-            BattleIndexedData* data = &self->ability_data[find_ability_slot(self, self->ability)];
+            BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
             s32 shape_source = battle_get_indexed_entry(data, 2);
             void* shape_or_effects = (void*)battle_copy_aligned(shape_source, battle_get_indexed_entry(data, 3) - shape_source);
             bool has_failed = 1;
@@ -123,9 +122,9 @@ void update_cliff_acrobat_locus(BattleCliffActor* self)
                     add_attack_window(effect, 8, 164.0f, 166.0f);
                     add_attack_window(effect, 4, 208.0f, 212.0f);
                     add_attack_window(effect, 8, 246.0f, 274.0f);
-                    self->skill_effect.pool = 2;
-                    self->skill_effect.slot = slot;
-                    self->skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)shape_or_effects, 2, slot);
+                    skill_effect.pool = 2;
+                    skill_effect.slot = slot;
+                    skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)shape_or_effects, 2, slot);
                 }
             }
 
@@ -137,7 +136,7 @@ void update_cliff_acrobat_locus(BattleCliffActor* self)
             }
         }
 
-        self->skill_effect.object = effect;
+        skill_effect.object = effect;
 
         if (effect == 0)
         {
@@ -146,16 +145,16 @@ void update_cliff_acrobat_locus(BattleCliffActor* self)
 
         break;
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            self->skill_effect.object = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
+            ability_active = 0;
+            skill_effect.object = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (self->sequencer != 0)
+            if (sequencer != 0)
             {
-                schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-                self->sequencer = 0;
+                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+                sequencer = 0;
             }
         }
 

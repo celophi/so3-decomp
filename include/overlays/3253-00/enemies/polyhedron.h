@@ -27,6 +27,15 @@ public:
 
     virtual void update_skill_2();
 
+    /**
+     * @brief Play a motion. The second kind of polyhedron replaces most motions by the standing one.
+     * @param motion Motion number.
+     * @param is_looping Nonzero to repeat the motion.
+     * @param keeps_time Nonzero to go on at the same point of the motion.
+     * @param blend_frames Frames to blend from the old motion.
+     */
+    void set_polyhedron_motion(s32 motion, bool is_looping, s32 keeps_time, float blend_frames);
+
     s32 variant;
     BattleObjectRef<BattleGeneralAttack> attack;
     u8 unk2fa4[0xC];

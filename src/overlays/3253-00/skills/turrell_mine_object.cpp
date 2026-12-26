@@ -58,7 +58,7 @@ void BattleTurrellMine::update()
     }
 
     BattleEffect::update();
-    update_effect_shape_lines((BattleEffectOwner*)&pool);
+    ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
 
     if (is_finished == 0)
     {
@@ -68,14 +68,14 @@ void BattleTurrellMine::update()
         {
             place.y += fall_speed;
             float ground;
-            battle_sample_ground_height(g_battle->app->stage_holder->stage, &place, (Battle265660Object3*)&ground);
+            g_battle->app->stage_holder->stage->sample_ground_height(&place, (Battle265660Object3*)&ground);
 
             if (place.y >= ground)
             {
                 place.y = ground;
                 is_on_ground = 1;
 
-                if (allocate_sound_slots((BattleEffectOwner*)&pool, (s32)1) != 0)
+                if (((BattleEffectOwner*)(&pool))->allocate_sound_slots((s32)1) != 0)
                 {
                     s32 handle = play_sound(0x121, (s32)sound_emitter, -5000);
 
@@ -97,7 +97,7 @@ void BattleTurrellMine::update()
         {
             BattleActor* other = party->actors[i];
 
-            if (other != 0 && side == get_actor_side(other) && !battle_actor_is_down(other) && !is_out_of_battle((const BattleObjectB84*)other) &&
+            if (other != 0 && side == get_actor_side(other) && !other->is_down() && !is_out_of_battle((const BattleObjectB84*)other) &&
                 is_actor_in_cylinder(&place, (BattleActor*)other, 50.0f, 30.0f))
             {
                 is_finished = 1;
@@ -136,7 +136,7 @@ void BattleTurrellMine::update()
                         explosion->hit_interval = 16.0f;
                         add_attack_window((Battle3C8390Object2*)explosion, 4, 1.0f, 32.0f);
 
-                        if (allocate_sound_slots((BattleEffectOwner*)&explosion->pool, 1) != 0)
+                        if (((BattleEffectOwner*)(&explosion->pool))->allocate_sound_slots(1) != 0)
                         {
                             s32 handle = play_sound(382, (s32)explosion->sound_emitter, 0);
                             set_effect_sound(*explosion, 0, handle);

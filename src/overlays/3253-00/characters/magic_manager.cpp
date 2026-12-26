@@ -650,12 +650,6 @@ s32 read_magic_settings(s32 unused, s32 symbol, Battle264D50Object2* settings)
     return 1;
 }
 
-struct Battle264E00Object
-{
-    u8 unk00[0x8C];
-    Battle264E00Object2* unk8c[1];
-};
-
 struct Battle264E00Object2
 {
     u8 unk00[0xD4];
@@ -667,11 +661,11 @@ struct Battle264E00Object2
  * @param self Magic manager.
  * @return 1 if all are idle, otherwise 0.
  */
-s32 are_magic_scripts_idle(Battle264E00Object* self)
+s32 are_magic_scripts_idle(BattleMagicManager* self)
 {
     for (s32 i = 0; i < MAGIC_SLOT_COUNT; i++)
     {
-        u8 step = self->unk8c[i]->unkd4;
+        u8 step = ((Battle264E00Object2*)self->scripts[i])->unkd4;
 
         if (step != 0 && step != 4)
         {

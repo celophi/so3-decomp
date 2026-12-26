@@ -11,11 +11,19 @@ struct Battle3B41F0Object2;
 class Battle3B4460Object8;
 class Battle3B46E0Object;
 class BattleEffectOwner;
-struct Battle3B4CF0Object2;
+class BattleEffectOwner;
 class BattleEffectOwner;
 struct Battle3B5F70Object;
 struct BattleModelSettingsData;
 class FieldVec4A;
+
+/**
+ * @brief Choose the sparks that the effect shows on a hit.
+ * @param self Effect to work on.
+ * @param kind Color in the low digit and size in the high digit. Zero shows nothing.
+ * @param color Color for the custom kind, or null to keep it.
+ */
+void set_hit_flash(BattleEffectOwner* self, u8 kind, Battle3B4160Object2* color);
 
 /**
  * @brief Hit an actor with the effect. The overrides only last for this hit.
@@ -45,16 +53,35 @@ void trace_effect_line(Battle3B46E0Object* self);
 void trace_effect_line_on_scratchpad(void* self);
 
 /**
+ * @brief Test a line for hits and tell the effect what it touched.
+ * @param self Effect to work on.
+ * @param position Current position of the effect.
+ * @param start Start of the line.
+ * @param end End of the line.
+ * @param target_flags What can be hit: actors, objects or the ground.
+ * @param radius Radius around the line.
+ */
+void test_effect_line_hit(BattleEffectOwner* self, void* position, void* start, void* end, u8 target_flags, float radius);
+
+/**
  * @brief Find the first thing that the shape of an effect touches: an actor, the field shape, the ground, or the border of the field.
  * @param self Effect that stored the request. It receives the kind of the hit.
  */
-void search_effect_hit(Battle3B4CF0Object2* self);
+void search_effect_hit(BattleEffectOwner* self);
 
 /**
  * @brief Look for a hit of an effect with the stack on the scratchpad.
  * @param self Effect that stored the request.
  */
 void search_effect_hit_on_scratchpad(s32 self);
+
+/**
+ * @brief Find the first thing that the effect's shape touches.
+ * @param self Effect to work on.
+ * @param query Position, targets and shapes to test. It receives what was hit.
+ * @return Zero for an actor, one for an object, two for the ground, three outside the field, or minus one for nothing.
+ */
+s32 find_effect_hit(BattleEffectOwner* self, void* query);
 
 /**
  * @brief Test the shape of an effect and report what it touches. In mode 1 the first thing touched counts, in mode 2 every actor whose hit timer has run out.
@@ -67,6 +94,15 @@ void apply_effect_hits(void* effect);
  * @param self Effect that stored the hit test.
  */
 void apply_effect_hits_on_scratchpad(void* self);
+
+/**
+ * @brief Get the position of one of the effect's emitters.
+ * @param self Effect to work on.
+ * @param position Receives the position.
+ * @param index Emitter.
+ * @return Whether the emitter exists.
+ */
+u8 get_emitter_position(BattleEffectOwner* self, FieldVec4A* position, u8 index);
 
 /**
  * @brief Get one of the effect's emitters.

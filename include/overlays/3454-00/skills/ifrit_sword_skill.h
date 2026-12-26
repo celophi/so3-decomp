@@ -5,10 +5,4 @@
 
 class BattleSophiaActor;
 
-/**
- * @brief Run Sophia's cast of Efreet. The spell starts together with the motion.
- * @param self Actor to work on.
- */
-void update_sophia_efreet(BattleSophiaActor* self);
-
 #endif

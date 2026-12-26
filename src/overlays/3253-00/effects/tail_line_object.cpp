@@ -1086,18 +1086,6 @@ BattlePoolCell3BE550::~BattlePoolCell3BE550()
     delete unk70;
 }
 
-class Battle3BE670Object2
-{
-public:
-    u8 unk00[0x28];
-    s32 unk28;
-    u8 unk2c[0x18];
-
-    virtual void func_slot08(s32 value0);
-
-    virtual s32 func_slot0C();
-};
-
 struct Battle3BE670Object
 {
     u8 unk00[0xA80];
@@ -1111,7 +1099,7 @@ struct Battle3BE670Cell
     s32 unk34;
     u8 unk38[0x28];
     LibVector4 unk60;
-    Battle3BE670Object2* unk70;
+    BattleCellTailSource* unk70;
     float unk74;
     u8 unk78[0x4];
     s8 unk7c;
@@ -1134,10 +1122,10 @@ static inline void reset_cell(Battle3BE670Cell* cell)
  * @param cell The cell.
  * @param source The source.
  */
-static inline void bind_cell(Battle3BE670Cell* cell, Battle3BE670Object2* source)
+static inline void bind_cell(Battle3BE670Cell* cell, BattleCellTailSource* source)
 {
     cell->unk70 = source;
-    cell->unk74 = 1.0f / source->unk28;
+    cell->unk74 = 1.0f / source->point_count;
 }
 
 /**
@@ -1146,20 +1134,20 @@ static inline void bind_cell(Battle3BE670Cell* cell, Battle3BE670Object2* source
  * @param line Line to add.
  * @return Index of the line.
  */
-s32 add_tail_line(Battle3BE670Object* pool, Battle3BE670Object2* line)
+s32 add_tail_line(Battle3BE670Object* pool, BattleCellTailSource* line)
 {
     Battle3BE670Cell* cell;
     s32 cell_flags;
     FieldVec4A position;
 
-    if ((line->unk28 > TAIL_LINE_POINT_COUNT) == true)
+    if ((line->point_count > TAIL_LINE_POINT_COUNT) == true)
     {
         func_115C20(71, D_3EA6A0, 0x18A99, 0, 0, 0, 0);
     }
 
     cell = 0;
     cell_flags = 0;
-    position = *(FieldVec4A*)((u8*)line->func_slot0C());
+    position = *(FieldVec4A*)((u8*)line->get_position());
     s32 index = ((LibImageModel*)pool)->claim_cell((LibVector4*)&position, (LibCommonGridCell**)&cell, &cell_flags);
 
     if (cell != 0)
@@ -1172,10 +1160,7 @@ s32 add_tail_line(Battle3BE670Object* pool, Battle3BE670Object2* line)
     {
         printf(D_3EA6C0);
 
-        if (line != 0)
-        {
-            line->func_slot08(1);
-        }
+        delete line;
 
         FlushCache(0);
     }

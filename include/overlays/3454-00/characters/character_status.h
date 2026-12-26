@@ -9,6 +9,13 @@ class BattleActor;
 struct Battle293EA0Object;
 class BattleActor;
 
+/**
+ * @brief Try to petrify an actor.
+ * @param self Actor to change.
+ * @param force Nonzero to skip the resistance.
+ */
+void petrify_actor(BattleActor* self, s32 force);
+
 void* func_00293EA0(Battle293EA0Object* self);
 
 #endif

@@ -69,7 +69,7 @@ void hit_actors_around_demonic_hound(void* hound, s32 hit_kind, s32 action, floa
                 break;
             }
 
-            if (is_enabled && !battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor))
+            if (is_enabled && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
             {
                 contact = actor->position;
                 subtract_xyz(&contact, &contact, &center);
@@ -140,7 +140,7 @@ void BattleDemonicHoundActor::update_skill_4()
             position.y = node->transform.m[1][3];
             position.z = node->transform.m[2][3];
             position.w = 1.0f;
-            effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E5318, (FieldVec4A*)&position, 0, 0,
+            effect.object = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E5318, (FieldVec4A*)&position, 0, 0,
                                                                      (Battle27BD10Object6*)&effect.slot, 1.0f);
             resident_sound_play_at(g_sound, 0x1E6, (LibTransform*)node, 0, 0, 0x7F, 0);
             action_step++;
@@ -166,7 +166,7 @@ void BattleDemonicHoundActor::update_skill_4()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 class BattleActor;
@@ -241,7 +241,7 @@ void BattleDemonicHoundActor::update_skill_3()
 
             if (this->breath != 0)
             {
-                start_breath_sequencer(this->breath, (void*)battle_get_indexed_entry(records, 0x1D));
+                this->breath->start_breath_sequencer((void*)battle_get_indexed_entry(records, 0x1D));
             }
 
             if (this->breath == 0)
@@ -272,7 +272,7 @@ void BattleDemonicHoundActor::update_skill_3()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run skill 2: make an attack that follows a node, with a sound for each of its two swings. */
@@ -287,7 +287,7 @@ void BattleDemonicHoundActor::update_skill_2()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E5340, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5340, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         action_step++;
@@ -310,7 +310,7 @@ void BattleDemonicHoundActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run skill 1: make an attack that follows a node, with a sound when the hit window opens. */
@@ -327,7 +327,7 @@ void BattleDemonicHoundActor::update_skill_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E5330, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5330, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         action_step++;
@@ -347,7 +347,7 @@ void BattleDemonicHoundActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -383,7 +383,7 @@ void BattleDemonicHoundActor::on_state_change(u8 new_state, u8 previous_state)
         this->attack.object = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

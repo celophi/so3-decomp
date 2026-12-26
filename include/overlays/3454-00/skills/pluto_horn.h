@@ -3,12 +3,11 @@
 
 #include "types.h"
 
-class Battle2D9E70Object5;
-
+class BattleMariaActor;
 /**
  * @brief Update Pluto Horn: aim, then fire 5, 7 or 10 lasers by the level of the ability. All but the first are scattered.
  * @param self Maria.
  */
-void update_pluto_horn_skill(Battle2D9E70Object5* self);
+void update_pluto_horn_skill(BattleMariaActor* self);
 
 #endif

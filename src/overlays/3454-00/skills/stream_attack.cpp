@@ -33,11 +33,6 @@ struct Battle3ADD30Object;
 
 float func_004CCBE0(void* object0, void* object1);
 
-struct Battle2C9920Object17
-{
-    u8 unk00[0x8];
-};
-
 struct Battle2C9920Object18
 {
     BattleEffect* unk00;
@@ -167,7 +162,7 @@ public:
     u8 unkcdb[0x4];
     u8 unkcdf;
     u8 unkce0[0xC4];
-    Battle2C9920Object17 unkda4[1059];
+    BattleIndexedData unkda4[1059];
     u8 unk2ebc[0x4];
     Battle2C9920Object5* unk2ec0;
     s16 unk2ec4;
@@ -400,10 +395,10 @@ void update_stream_attack_skill(Battle2C9920Object11* self)
             }
         }
 
-        end_tri_funnel((BattleRogerActor*)self);
-        stop_roger_skill_effects((BattleRogerActor*)self);
+        ((BattleRogerActor*)self)->end_tri_funnel();
+        ((BattleRogerActor*)self)->stop_roger_skill_effects();
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         self->unk570++;
         self->unk2fe1 = 0;
         void* current_sequencer = (void*)self->unkbb8;
@@ -414,7 +409,7 @@ void update_stream_attack_skill(Battle2C9920Object11* self)
             self->unkbb8 = 0;
         }
 
-        void* ability_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+        void* ability_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
         self->unkbb8 = (s32)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)0xB));
         Battle2C9920Object5* made = (Battle2C9920Object5*)new (0) BattleStreamAttackEffect;
         Battle2C9920Object5* effect = made;
@@ -490,7 +485,7 @@ void update_stream_attack_skill(Battle2C9920Object11* self)
     case 1:
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 33.0f))
         {
-            battle_actor_turn_to_actor((BattleActor*)self, self->unkb88, (float)0.083333336f);
+            ((BattleActor*)self)->turn_to_actor(self->unkb88, (float)0.083333336f);
             self->unk570++;
         }
 
@@ -513,16 +508,16 @@ void update_stream_attack_skill(Battle2C9920Object11* self)
             func_004CEE30(&angles, &direction, 0.0f);
             func_004CE4C0(&self->unk90, &angles);
             vu0_scale_xyz(&movement, &direction, 15.0f);
-            knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&movement, (s32)0, (s32)1);
+            knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&movement, (s32)0, (s32)1);
             self->unk2fb0 = self->unk60;
             return;
         }
 
         break;
     case 3:
-        if (battle_actor_is_down(self->unkb88) || is_out_of_battle((const BattleObjectB84*)self->unkb88))
+        if (self->unkb88->is_down() || is_out_of_battle((const BattleObjectB84*)self->unkb88))
         {
-            stop_stream_attack((BattleRogerActor*)self);
+            ((BattleRogerActor*)self)->stop_stream_attack();
             battle_actor_set_state((Battle2A0720Object4*)self, (u8)0);
             return;
         }
@@ -536,12 +531,12 @@ void update_stream_attack_skill(Battle2C9920Object11* self)
         turn_rate = ee_min(turn_rate, 0.43633232f);
         self->unk2fc4 = turn_rate;
         func_004CCBE0(&self->unk90, &run_direction);
-        turn_direction_by_yaw_pitch(&self->unk60, &self->unkb88->position, (Battle3AE190Object*)&run_direction, turn_rate, (float)0.0f);
+        turn_direction_by_yaw_pitch(&self->unk60, &self->unkb88->position, (FieldVec4A*)&run_direction, turn_rate, (float)0.0f);
         clear_vector((LibVector4*)&run_angles);
         func_004CEE30(&run_angles, &run_direction, 0.0f);
         func_004CE4C0(&self->unk90, &run_angles);
         vu0_scale_xyz(&run_movement, &run_direction, speed);
-        knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&run_movement, (s32)0, (s32)1);
+        knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&run_movement, (s32)0, (s32)1);
         Battle2C9920Object5* attack_effect = self->unk2ec0;
         bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, (s32)self->unk2ec6, (s32)self->unk2ec4, self->unk2ec8);
 
@@ -574,7 +569,7 @@ void update_stream_attack_skill(Battle2C9920Object11* self)
 
         bool must_stop = 0;
 
-        if (battle_actor_is_down(self->unkb88) || is_out_of_battle((const BattleObjectB84*)self->unkb88))
+        if (self->unkb88->is_down() || is_out_of_battle((const BattleObjectB84*)self->unkb88))
         {
             must_stop = 1;
         }
@@ -590,7 +585,7 @@ void update_stream_attack_skill(Battle2C9920Object11* self)
             if (vector_distance(&current_position, &previous_position) < 5.0f || vector_distance(&current_position, &goal) < 50.0f || is_time_up)
             {
                 clear_vector((LibVector4*)&no_movement);
-                knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&no_movement, (s32)0, (s32)1);
+                knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&no_movement, (s32)0, (s32)1);
                 search_center = current_position;
                 current_position.x += 80.0f * run_direction.x;
                 current_position.z += 80.0f * run_direction.z;
@@ -603,7 +598,7 @@ void update_stream_attack_skill(Battle2C9920Object11* self)
                 {
                     BattleActor* actor = characters->actors[actor_index];
 
-                    if (actor != 0 && (side & 0xFF) == (battle_get_side(actor, self) & 0xFF) && !battle_actor_is_down(actor) &&
+                    if (actor != 0 && (side & 0xFF) == (battle_get_side(actor, self) & 0xFF) && !actor->is_down() &&
                         !is_out_of_battle((const BattleObjectB84*)actor) && is_actor_in_range(&search_center, (BattleActor*)((s32)actor), 160.0f) != 0)
                     {
                         if (attack_effect != 0)
@@ -611,7 +606,7 @@ void update_stream_attack_skill(Battle2C9920Object11* self)
                             attack_effect->unk334 = actor;
                         }
 
-                        battle_actor_turn_to_actor((BattleActor*)self, actor, (float)0.05f);
+                        ((BattleActor*)self)->turn_to_actor(actor, (float)0.05f);
                         is_actor_near = 1;
                         break;
                     }
@@ -641,7 +636,7 @@ void update_stream_attack_skill(Battle2C9920Object11* self)
 
                     self->unkbb8 = (s32)battle_start_sequencer(
                         self, (void*)battle_get_indexed_entry(
-                                  (BattleIndexedData*)(&self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)]), (s32)0xC));
+                                  (BattleIndexedData*)(&self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)]), (s32)0xC));
                     resume_motion((BattlePartSet*)self->unk1f0);
                     self->unk570++;
                 }
@@ -685,7 +680,7 @@ void update_stream_attack_skill(Battle2C9920Object11* self)
             settings.unk10 = 0;
             settings.unk14 = 0;
             settings.unk30 = 0;
-            s32 effect_data = (s32)&self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+            s32 effect_data = (s32)&self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
             settings.unk00 = effect_data;
             settings.unk04 = 3;
             settings.unk08 = 4;

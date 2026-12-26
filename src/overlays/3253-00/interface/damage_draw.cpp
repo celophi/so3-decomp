@@ -622,7 +622,7 @@ s32 add_damage_number(Battle2510E0Object6* self, BattleLesserEyeActor* object, s
 /** @brief Create the packets and mark all 48 numbers as unused. */
 BattleDamageNumbers::BattleDamageNumbers()
 {
-    if (create_screen_packets(this, 0x1200) == 0)
+    if (create_screen_packets(0x1200) == 0)
     {
         func_115C20(52, D_3E1030, 100041, 0, 0, 0, 0);
         func_001158F0(g_display);

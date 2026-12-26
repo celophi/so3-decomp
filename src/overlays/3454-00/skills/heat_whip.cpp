@@ -35,7 +35,7 @@ struct Battle2C4560Object2
  */
 void BattleHeatWhipEffect::hit_actor_with_heat_whip(void* origin, void* point, void* hit_actor)
 {
-    ((BattleActor*)attacker)->battle_apply_attack_hit((BattleActor*)hit_actor, (const FieldVec4A*)point, attack_kind, attack_index, (const FieldVec4A*)origin, (s32)(power_rate * power), 0, 0);
+    battle_apply_attack_hit(attacker, hit_actor, point, attack_kind, attack_index, origin, (s32)(power_rate * power), 0, 0);
     s32 hit_count = hit_actor_count;
     s32 i = 0;
 
@@ -246,7 +246,7 @@ void BattleHeatWhipEffect::update()
 
         while (j < 4)
         {
-            ((BattleEffectOwner*)self->unk290)->test_effect_line_hit(segment, segment, segment->unk10, 3, 10.0f);
+            test_effect_line_hit((BattleEffectOwner*)self->unk290, segment, segment, segment->unk10, 3, 10.0f);
             segment = (Battle2C4690Object4*)((u8*)segment + 0x10);
             j++;
         }
@@ -268,7 +268,7 @@ void BattleHeatWhipEffect::update()
             {
                 Battle2C4690Object5* hit_actor = self->unk474[k];
 
-                if (!((BattleActor*)hit_actor)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)hit_actor))
+                if (!((BattleActor*)hit_actor)->is_down() && !is_out_of_battle((const BattleObjectB84*)hit_actor))
                 {
                     if (((BattleActor*)hit_actor)->is_actor_invincible() == 0 || hit_actor->unkd4 == 8)
                     {
@@ -285,7 +285,7 @@ void BattleHeatWhipEffect::update()
                         func_004CF5E0(&velocity);
                         velocity.x *= 32.0f;
                         velocity.z *= 32.0f;
-                        knock_back_actor((Battle2928D0Object2*)hit_actor, (Battle2928D0Object3*)&velocity, 0, 1);
+                        knock_back_actor((BattleActor*)hit_actor, (Battle2928D0Object3*)&velocity, 0, 1);
                     }
                 }
 
@@ -352,11 +352,6 @@ void BattleRogerActor::stop_heat_whip()
         ability_effect.object = 0;
     }
 }
-
-struct Battle2C4B60Object6
-{
-    u8 unk00[0x8];
-};
 
 class Battle2C4B60Object5
 {
@@ -475,7 +470,7 @@ public:
     u8 unkcdb[0x4];
     u8 unkcdf;
     u8 unkce0[0xC4];
-    Battle2C4B60Object6 unkda4[1059];
+    BattleIndexedData unkda4[1059];
     u8 unk2ebc[0x4];
     Battle2C4B60Object3* unk2ec0;
     s16 unk2ec4;

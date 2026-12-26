@@ -418,8 +418,7 @@ void create_ice_needle(Battle387B00Object9* self)
                     needle->unk230 = self->unk138;
                     set_slot(&self->unke0[needle_index & 0xFF], slot, 2);
                     has_failed = 0;
-                    start_model_effect_sequencer((BattleFireBoltEffect*)(Battle3B3AB0Object3*)needle,
-                                                 (void*)battle_get_indexed_entry((BattleIndexedData*)file_index, 4), 1);
+                    ((BattleFireBoltEffect*)((Battle3B3AB0Object3*)needle))->start_model_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)file_index, 4), 1);
                 }
             }
 

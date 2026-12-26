@@ -705,8 +705,6 @@ struct Battle2594B0Object;
 struct Battle262A60Object3;
 struct Battle264F40Object3;
 
-void set_up_camera_filter(BattleCamera* camera, Battle2446A0Object3* renderer, s32 display);
-
 void* construct_actor_limits(Battle272100Object* self);
 
 void* construct_decompressor(Battle257F40Object* self);
@@ -769,7 +767,7 @@ void create_battle_managers(Battle1E0520Object16* self)
     BattleStatus* status = g_battle->status;
     probe_largest_free_block();
     probe_block(0x6000);
-    set_up_camera_filter((BattleCamera*)g_battle->app->camera, (Battle2446A0Object3*)g_renderer, *(s32*)&D_1B667C);
+    g_battle->app->camera->set_up_camera_filter((LibRenderer*)g_renderer, (LibDisplay*)D_1B667C);
     printf(D_3DFA10, (u32)(func_004F4050(D_001B660C) * 4) >> 10);
     status->image_address = 0xC00;
     status->palette_address = 0x3FF0;

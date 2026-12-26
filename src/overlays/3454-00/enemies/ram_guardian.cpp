@@ -33,9 +33,6 @@ class BattleEnemyActor;
 struct BattlePartSet;
 struct Obj27E060;
 
-struct Battle3250E0Object6;
-struct Battle326250Object3;
-class Battle326250Object4;
 class Battle326ED0Object2;
 class Battle326ED0Object3;
 struct Battle39AFD0Object;
@@ -58,15 +55,11 @@ struct Battle3250E0Object4
     u8 unk00[0x561];
     u8 unk561;
     u8 unk562[0x696];
-    Battle3250E0Object6* unkbf8[2280];
+    BattleActionData* unkbf8[2280];
     float unk2f98[1];
 };
 
-struct Battle3250E0Object6
-{
-    u8 unk00[0x50];
-    u16 unk50;
-};
+float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
 /**
  * @brief Hit every opponent near a point.
@@ -83,7 +76,7 @@ void hit_actors_in_ram_guardian_blast(Battle3250E0Object4* self, FieldVec4A* cen
     FieldVec4A direction;
     FieldVec4A other_position;
     center_position = (*center);
-    float hit_delay = (float)(s32)self->unkbf8[self->unk561]->unk50;
+    float hit_delay = (float)(s32)self->unkbf8[self->unk561]->hit_interval;
 
     if (hit_delay == 0.0f)
     {
@@ -97,7 +90,7 @@ void hit_actors_in_ram_guardian_blast(Battle3250E0Object4* self, FieldVec4A* cen
     {
         BattleActor* member = (BattleActor*)characters->actors[i];
 
-        if (member != 0 && member->battle_get_side(0) == 0 && !member->battle_actor_is_down() &&
+        if (member != 0 && battle_get_side((BattleActor*)member, 0) == 0 && !member->is_down() &&
             !is_out_of_battle((const BattleObjectB84*)member))
         {
             float hit_delay2 = self->unk2f98[i];
@@ -115,7 +108,7 @@ void hit_actors_in_ram_guardian_blast(Battle3250E0Object4* self, FieldVec4A* cen
                     direction.w = center_position.w;
                     func_004CF5E0(&direction);
                     vu0_scale_and_add_xyz(&direction, &direction, &other_position, member->radius);
-                    ((BattleActor*)self)->battle_apply_attack_hit(member, &direction, 1, self->unk561, 0, 0x100, 0, 0);
+                    battle_apply_attack_hit(self, member, &direction, 1, self->unk561, 0, 0x100, 0, 0);
                     self->unk2f98[i] = hit_delay;
                 }
             }
@@ -256,7 +249,7 @@ void shoot_ram_guardian_flight(void* actor, void* file_data, void* position_data
         flight->unk298 = 1;
         flight->unk29c = duration;
         flight->unk4f5 = 1;
-        ((BattleEffectOwner*)(&flight->unk290))->set_hit_flash(0x12, 0);
+        set_hit_flash((BattleEffectOwner*)&flight->unk290, 0x12, 0);
         void* records = (void*)((s32)self + 0xCC0);
         flight->unk460 = D_3E2BD0[0];
         flight->unk60 = position->unk00;
@@ -758,7 +751,7 @@ void BattleRamGuardianActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle325BD0Object4
@@ -836,7 +829,7 @@ void BattleRamGuardianActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run the special attack. Only the motion plays. */
@@ -856,7 +849,7 @@ void BattleRamGuardianActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run the attacks. */
@@ -875,7 +868,7 @@ void BattleRamGuardianActor::update_attack()
         {
         case 0:
             this->attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E2BA0, 4, (Battle27BF90Object7*)&position,
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2BA0, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
             BattleGeneralAttack* attack = this->attack.get();
@@ -903,7 +896,7 @@ void BattleRamGuardianActor::update_attack()
         }
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /**

@@ -13,34 +13,33 @@ struct Battle265660Object2;
 
 /**
  * @brief Start the gravity field on the ground below the first target.
- * @param self Spell script.
  */
-void create_gravitation_effect(BattleMagicScript* self)
+void BattleMagicScript::create_gravitation_effect()
 {
     float ground;
     FieldVec4A position;
-    BattleModelObject* target_actor = self->targets[0];
+    BattleModelObject* target_actor = targets[0];
     BattleGravitationEffect* effect = new (120, D_3E8BB0) BattleGravitationEffect;
 
     if (effect != 0)
     {
         effect->target = target_actor;
-        effect->attacker = self->caster;
+        effect->attacker = caster;
         static_cast<BattleEffectOwner&>(*effect).link_owner();
         effect->attack_kind = 0;
         effect->attack_index = 24;
         effect->has_filters = 1;
         position = target_actor->position;
-        battle_sample_ground_height((BattleStage*)(Battle265660Object2*)g_battle->app->stage_holder->stage, &position, (Battle265660Object3*)&ground);
+        ((BattleStage*)((Battle265660Object2*)g_battle->app->stage_holder->stage))->sample_ground_height(&position, (Battle265660Object3*)&ground);
         position.y = ground - 20.0f;
         effect->position = position;
-        s32 shape_data = battle_get_indexed_entry(&self->data, 1);
-        shape_data = battle_copy_aligned(shape_data, battle_get_indexed_entry(&self->data, 2) - shape_data);
+        s32 shape_data = battle_get_indexed_entry(&data, 1);
+        shape_data = battle_copy_aligned(shape_data, battle_get_indexed_entry(&data, 2) - shape_data);
         bool has_failed = true;
 
         if (shape_data != 0)
         {
-            if (effect->load((void*)battle_get_indexed_entry(&self->data, 0), battle_get_indexed_entry(&self->data, 2), shape_data, 1) & 0xFF)
+            if (effect->load((void*)battle_get_indexed_entry(&data, 0), battle_get_indexed_entry(&data, 2), shape_data, 1) & 0xFF)
             {
                 s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, effect, 1, 2);
 
@@ -66,9 +65,9 @@ void create_gravitation_effect(BattleMagicScript* self)
         battle_show_debug_text(new (160, D_3E8BB0) BattleDebugText, D_3E8BC0);
     }
 
-    self->sequencer = battle_start_sequencer(self->caster, (void*)battle_get_indexed_entry(&self->data, 3));
+    sequencer = battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, 3));
 
-    if (self->sequencer == 0)
+    if (sequencer == 0)
     {
         battle_show_debug_text(new (165, D_3E8BB0) BattleDebugText, D_3E8BE0);
     }
@@ -81,43 +80,42 @@ BattleGravitationEffect::~BattleGravitationEffect()
 
 /**
  * @brief Run the spell Gravitation. The caster is free after 120 ticks and the spell ends after 720.
- * @param self Spell script.
  */
-void update_gravitation_spell(BattleMagicScript* self)
+void BattleMagicScript::update_gravitation_spell()
 {
     BattleStatus* status = g_battle->status;
 
     if (status->pause_flags == 0)
     {
-        switch (self->step)
+        switch (step)
         {
         case 0:
-            create_magic_start_rings(self, 2.0f);
-            create_gravitation_effect(self);
-            self->step = 1;
+            ::create_magic_start_rings(this, 2.0f);
+            create_gravitation_effect();
+            step = 1;
             break;
         case 1:
-            if (!(self->timer < 120.0f) || status->phase >= 6)
+            if (!(timer < 120.0f) || status->phase >= 6)
             {
-                self->state.is_caster_free = 1;
-                self->step = 2;
+                state.is_caster_free = 1;
+                step = 2;
             }
 
             break;
         case 2:
-            if (!(self->timer < 720.0f))
+            if (!(timer < 720.0f))
             {
-                self->state.is_finished = 1;
-                self->file_index = 0;
-                self->state.is_running = 0;
+                state.is_finished = 1;
+                file_index = 0;
+                state.is_running = 0;
             }
 
             break;
         default:
-            self->step = 2;
+            step = 2;
             break;
         }
 
-        self->timer += g_frame_ticks;
+        timer += g_frame_ticks;
     }
 }

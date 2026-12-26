@@ -27,12 +27,10 @@ void BattleFireBoltEffect::fade_out_fire_bolt()
     }
 }
 
-class Battle38C870Object3;
 class BattleActor;
 
 class Battle38C870Object2;
 class Battle38C870Object7;
-class Battle38D1B0Object2;
 struct Battle3CA3C0Object;
 extern u8 D_170350[];
 extern u8 D_170370[];
@@ -41,42 +39,6 @@ extern u8 D_3E4160[];
 extern u8 D_3E4170[];
 
 float func_004CCBE0(void* object0, void* object1);
-
-struct Battle38C870Object10
-{
-    u8 unk00[0x50];
-    void* unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    u8 unk90[64];
-    u8 unkd0[20];
-    u8 unke4;
-    u8 unke5[0xB];
-    FieldVec4A unkf0;
-    u8 unk100[0x74];
-    BattleActor* unk174;
-    void* unk178;
-    u8 unk17c[0x1C];
-    s32 unk198;
-    s32 unk19c;
-    u8 unk1a0[0x8];
-    float unk1a8;
-    u8 unk1ac;
-    u8 unk1ad[0x23];
-    s32 unk1d0;
-    float unk1d4;
-    u8 unk1d8[0x5];
-    s8 unk1dd;
-    u8 unk1de[0x42];
-    FieldVec4A unk220;
-    Battle38C870Object2* unk230;
-    Battle38C870Object3* unk234;
-    BattleLightMapModel* unk238;
-    Battle38C870Object7* unk23c;
-    s32 unk240;
-    void* unk244;
-};
 
 class Battle38C870Object2
 {
@@ -94,34 +56,6 @@ public:
     virtual void func_slot1C();
 
     virtual void func_slot20(s32 value0);
-};
-
-class Battle38C870Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0);
-
-    u8 unk04[0x228];
-    float unk22c;
-    u8 unk230[0x38];
-    float unk268;
-    u8 unk26c[0x10];
-    float unk27c;
-    float unk280;
-    u8 unk284[0x7];
-    u8 unk28b;
 };
 
 struct Battle38C870Object11
@@ -329,7 +263,7 @@ struct Battle38C870Object8Made2 : Battle38C870Object8Init2
  */
 void BattleFireBoltEffect::update()
 {
-    Battle38C870Object10* self = (Battle38C870Object10*)this;
+    BattleFireBoltEffect* self = (BattleFireBoltEffect*)this;
     void* state;
     FieldVec4A vector;
     FieldVec4A vector2;
@@ -342,39 +276,39 @@ void BattleFireBoltEffect::update()
     FieldVec4A vector8;
     FieldVec4A vector9;
 
-    if (has_missing_bits(g_battle->status->pause_flags, self->unke4) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
     func_003B3710((Battle3B3710Object4*)self);
 
-    if (self->unk1ac <= 3)
+    if (self->state <= 3)
     {
-        Battle38C870Object2* target2 = self->unk230;
+        Battle38C870Object2* target2 = (Battle38C870Object2*)self->glow;
 
         if (target2 != 0)
         {
-            target2->func_slot20((s32)&self->unk60);
+            target2->func_slot20((s32)&self->position);
         }
 
-        Battle38C870Object3* target3 = self->unk234;
+        LibLight* target3 = self->light;
 
         if (target3 != 0)
         {
-            target3->func_slot20((s32)&self->unk60);
+            target3->set_translation_vector((const LibVector4*)((s32)&self->position));
         }
     }
 
-    u8 value1ac = self->unk1ac;
-    float scale2 = self->unk1a8;
+    u8 value1ac = self->state;
+    float scale2 = self->timer;
 
     switch (value1ac)
     {
     case 1:
         if (!(scale2 < 60.0f))
         {
-            self->unk1dd = 1;
+            self->is_finished = 1;
         }
 
         break;
@@ -387,42 +321,42 @@ void BattleFireBoltEffect::update()
         vector.w = result;
         battle_effect_body_set_color((Battle270810Object6*)self, &vector);
 
-        if (self->unk230 != 0)
+        if ((Battle38C870Object2*)self->glow != 0)
         {
             u8 alpha = (u8)(90.0f * result);
-            set_faint_light_color((u8*)self->unk230, alpha << 24, 0x81);
+            set_faint_light_color((u8*)(Battle38C870Object2*)self->glow, alpha << 24, 0x81);
         }
 
-        Battle38C870Object3* target12 = self->unk234;
+        LibLight* target12 = self->light;
 
         if (target12 != 0)
         {
-            target12->unk22c = result;
+            target12->color.w = result;
         }
 
         if (!(result < 1.0f))
         {
-            self->unk1ac = 2;
+            self->state = 2;
             scale2 = 0.0f;
             ((BattleModelObject*)self)->set_model_render_mode((u8)0);
         }
 
         break;
     case 2:
-        void* state3 = &self->unk60;
+        void* state3 = &self->position;
         vu0_load_vf1(state3);
-        vector2 = self->unkf0;
+        vector2 = self->direction;
 
         if (scale2 <= 100.0f)
         {
-            vector3 = self->unk174->position;
-            vector3.y = lowered(vector3.y, self->unk174->height);
+            vector3 = ((BattleActor*)self->target)->position;
+            vector3.y = lowered(vector3.y, ((BattleActor*)self->target)->height);
             float scale = to_radians(0.1f * scale2 * D_1B6688);
-            turn_direction_by_yaw_pitch(state3, &vector3, (Battle3AE190Object*)&vector2, scale, 1.5f * scale);
+            turn_direction_by_yaw_pitch(state3, &vector3, (FieldVec4A*)&vector2, scale, 1.5f * scale);
             clear_vector((LibVector4*)&vector4);
             func_004CEE30(&vector4, &vector2, 0.0f);
-            func_004CE4C0(self->unk90, &vector4);
-            self->unkf0 = vector2;
+            func_004CE4C0(&self->rotation, &vector4);
+            self->direction = vector2;
         }
 
         vu0_advance_vf1(&vector2, 35.0f, D_1B6688);
@@ -433,22 +367,22 @@ void BattleFireBoltEffect::update()
         data.unk0f = 1;
         data.unk11 = 4;
         data.unk00 = (s32)&vector5;
-        data.unk04 = (s32)&self->unk220;
+        data.unk04 = (s32)&self->hit_position;
         data.unk08 = (s32)&state;
 
-        void* finder = self->unkd0;
+        void* finder = (u8*)&self->pool;
 
-        switch (((BattleEffectOwner*)finder)->find_effect_hit(&data))
+        switch (find_effect_hit((BattleEffectOwner*)finder, &data))
         {
         case 0:
-            self->unk1ac = 3;
-            ((BattleActor*)self->unk178)->battle_apply_attack_hit((BattleActor*)state, &self->unk220, self->unk198, self->unk19c, &vector5, (s32)(self->unk1d4 * self->unk1d0), 0, 0);
+            self->state = 3;
+            battle_apply_attack_hit(self->attacker, state, &self->hit_position, self->attack_kind, self->attack_index, &vector5, (s32)(self->power_rate * self->power), 0, 0);
             break;
         case 1:
         case 2:
-            self->unk1ac = 3;
+            self->state = 3;
 
-            if (self->unk174->battle_get_side(self->unk178) == 0)
+            if (battle_get_side((BattleActor*)self->target, self->attacker) == 0)
             {
                 BattleTrophies* valuef0 = g_battle->status->trophies;
 
@@ -461,17 +395,17 @@ void BattleFireBoltEffect::update()
             break;
         case 3:
             vector5.y = 10000.0f;
-            Battle38C870Object3* target6 = self->unk234;
+            LibLight* target6 = self->light;
 
             if (target6 != 0)
             {
-                target6->unk22c = 0.0f;
+                target6->color.w = 0.0f;
             }
 
-            self->unk1ac = 1;
+            self->state = 1;
             scale2 = 0.0f;
 
-            if (self->unk174->battle_get_side(self->unk178) == 0)
+            if (battle_get_side((BattleActor*)self->target, self->attacker) == 0)
             {
                 BattleTrophies* valuef02 = g_battle->status->trophies;
 
@@ -484,27 +418,27 @@ void BattleFireBoltEffect::update()
             break;
         }
 
-        self->unk60 = vector5;
+        self->position = vector5;
         break;
     case 3:
         ((BattleModelObject*)self)->set_model_render_mode((u8)2);
         clear_vector((LibVector4*)&vector6);
         battle_effect_body_set_color((Battle270810Object6*)self, &vector6);
-        Battle38C870Object4* target7 = (Battle38C870Object4*)func_00473040(self->unk50, D_3E4150);
+        Battle38C870Object4* target7 = (Battle38C870Object4*)func_00473040(self->model, D_3E4150);
 
         if (target7 != 0)
         {
             target7->unk3ec = 0;
         }
 
-        Battle38C870Object5* target8 = (Battle38C870Object5*)func_00473040(self->unk50, D_3E4160);
+        Battle38C870Object5* target8 = (Battle38C870Object5*)func_00473040(self->model, D_3E4160);
 
         if (target8 != 0)
         {
             target8->unk3ec = 0;
         }
 
-        Battle38C870Object6* target9 = (Battle38C870Object6*)func_00473040(self->unk50, D_3E4170);
+        Battle38C870Object6* target9 = (Battle38C870Object6*)func_00473040(self->model, D_3E4170);
 
         if (target9 != 0)
         {
@@ -522,7 +456,7 @@ void BattleFireBoltEffect::update()
             target14->unk60 = vector7;
             bool state2 = 1;
 
-            if (target14->func_slot50(self->unk240, 0, 0) & 0xFF)
+            if (target14->func_slot50(self->explosion_data, 0, 0) & 0xFF)
             {
                 s32 result3 = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, target14, 1, 2);
 
@@ -535,7 +469,7 @@ void BattleFireBoltEffect::update()
 
                     if (target11 != 0)
                     {
-                        target11->unk10 = self->unk220;
+                        target11->unk10 = self->hit_position;
                         target11->unk20 = 8.0f;
                         target11->unk2c = 1.0f;
                         target11->unk28 = 1;
@@ -556,24 +490,24 @@ void BattleFireBoltEffect::update()
             }
         }
 
-        self->unk23c = target14;
-        ((BattleFireBoltEffect*)self)->start_model_effect_sequencer(self->unk244, 1);
-        Battle38C870Object3* target5 = self->unk234;
+        self->explosion = (void*)target14;
+        ((BattleFireBoltEffect*)self)->start_model_effect_sequencer((void*)self->explosion_sequence, 1);
+        LibLight* target5 = self->light;
 
         if (target5 != 0)
         {
-            target5->unk268 = 250.0f;
+            target5->range = 250.0f;
 
-            switch (target5->unk28b)
+            switch (target5->falloff)
             {
             case 0:
             case 1:
-                target5->unk280 = target5->unk268 / target5->unk27c;
+                target5->cutoff_attenuation = target5->range / target5->cutoff_distance;
                 break;
             case 2:
-                float value268 = target5->unk268;
-                float value27c = target5->unk27c;
-                target5->unk280 = value268 * value268 / (value27c * value27c);
+                float value268 = target5->range;
+                float value27c = target5->cutoff_distance;
+                target5->cutoff_attenuation = value268 * value268 / (value27c * value27c);
                 break;
             }
 
@@ -585,7 +519,7 @@ void BattleFireBoltEffect::update()
             }
         }
 
-        Battle38C870Object2* target4 = self->unk230;
+        Battle38C870Object2* target4 = (Battle38C870Object2*)self->glow;
 
         if (target4 != 0)
         {
@@ -593,109 +527,52 @@ void BattleFireBoltEffect::update()
         }
 
         scale2 = 0.0f;
-        self->unk1ac = 4;
+        self->state = 4;
         break;
     case 4:
-        func_004CCBE0(self->unk90, &vector8);
-        vu0_load_vf1_advanced(&vector8, &self->unk60, 35.0f, D_1B6688, 0.05f);
+        func_004CCBE0(&self->rotation, &vector8);
+        vu0_load_vf1_advanced(&vector8, &self->position, 35.0f, D_1B6688, 0.05f);
         vu0_store_grid_frame_vector(&vector9);
-        self->unk60 = vector9;
-        Battle38C870Object7* target = self->unk23c;
+        self->position = vector9;
+        Battle38C870Object7* target = (Battle38C870Object7*)self->explosion;
 
         if (target != 0 && !(scale2 <= 30.0f))
         {
             target->unk1dd = 1;
-            self->unk23c = 0;
+            self->explosion = 0;
         }
 
         float result2 = 1.0f - 0.012f * scale2;
         result2 = ee_max_tied(result2, 0.0f);
 
-        if (self->unk230 != 0)
+        if ((Battle38C870Object2*)self->glow != 0)
         {
             u8 alpha = (u8)(90.0f * result2);
-            set_faint_light_color((u8*)self->unk230, alpha << 24, 0x81);
+            set_faint_light_color((u8*)(Battle38C870Object2*)self->glow, alpha << 24, 0x81);
         }
 
-        Battle38C870Object3* target13 = self->unk234;
+        LibLight* target13 = self->light;
 
         if (target13 != 0)
         {
-            target13->unk22c = result2;
+            target13->color.w = result2;
         }
 
         if (!(scale2 < 100.0f))
         {
-            self->unk1ac++;
-            self->unk1dd = 1;
+            self->state++;
+            self->is_finished = 1;
         }
 
         break;
     default:
-        self->unk1dd = 1;
+        self->is_finished = 1;
         break;
     }
 
     scale2 += D_1B6688;
-    self->unk1a8 = scale2;
+    self->timer = scale2;
 }
-
-struct Battle38D1B0Object4
-{
-    u8 unk00[0x60];
-    u8 unk60[464];
-    BattleDiscModel* unk230;
-    Battle38D1B0Object2* unk234;
-};
-
-class Battle38D1B0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-
-    u8 unk04[0x21C];
-    s32 unk220;
-    s32 unk224;
-    s32 unk228;
-    s32 unk22c;
-    u8 unk230[16];
-    u8 unk240[16];
-    u8 unk250[16];
-    float unk260;
-    s32 unk264;
-    float unk268;
-    u8 unk26c[0x8];
-    s32 unk274;
-    float unk278;
-    float unk27c;
-    float unk280;
-    u8 unk284[0x4];
-    s8 unk288;
-    s8 unk289;
-    s8 unk28a;
-    u8 unk28b;
-    s8 unk28c;
-    s8 unk28d;
-    s8 unk28e;
-    s8 unk28f;
-    s8 unk290;
-    s8 unk291;
-    u8 unk292[0x2];
-    s32 unk294;
-    s32 unk298;
-};
 
 /**
  * @brief Load the bolt and make its glow and its light.
@@ -705,7 +582,7 @@ public:
  * @param owns_shape_data Nonzero if the bolt frees the hit shape.
  * @return One if the bolt was loaded, zero otherwise.
  */
-s32 load_fire_bolt(Battle38D1B0Object4* self, void* model_data, s32 shape_data, s32 owns_shape_data)
+s32 load_fire_bolt(BattleFireBoltEffect* self, void* model_data, s32 shape_data, s32 owns_shape_data)
 {
     bool was_added;
     float scale;
@@ -730,7 +607,7 @@ s32 load_fire_bolt(Battle38D1B0Object4* self, void* model_data, s32 shape_data, 
 
     if (glow != 0)
     {
-        glow->set_translation_vector((const LibVector4*)self->unk60);
+        glow->set_translation_vector((const LibVector4*)&self->position);
         glow->radius = 140.0f;
         glow->center_color = 0x40A0;
         glow->edge_color = 0;
@@ -747,7 +624,7 @@ s32 load_fire_bolt(Battle38D1B0Object4* self, void* model_data, s32 shape_data, 
                 was_added = 1;
                 glow->pool = 2;
                 glow->slot = slot;
-                self->unk230 = glow;
+                self->glow = (void*)glow;
             }
         }
 
@@ -758,70 +635,70 @@ s32 load_fire_bolt(Battle38D1B0Object4* self, void* model_data, s32 shape_data, 
         }
     }
 
-    Battle38D1B0Object2* light = (Battle38D1B0Object2*)new (0) LibLight;
+    LibLight* light = (LibLight*)new (0) LibLight;
 
     if (light != 0)
     {
-        self->unk234 = light;
-        light->func_slot20(self->unk60);
-        light->unk294 = 5;
-        light->unk28b = 2;
+        self->light = (LibLight*)light;
+        light->set_translation_vector((const LibVector4*)&self->position);
+        light->kind = 5;
+        light->falloff = 2;
 
-        switch (light->unk28b)
+        switch (light->falloff)
         {
         case 0:
         case 1:
-            scale = light->unk268 / light->unk27c;
-            light->unk280 = scale;
+            scale = light->range / light->cutoff_distance;
+            light->cutoff_attenuation = scale;
             break;
         case 2:
-            float value27c = light->unk27c;
-            float value268 = light->unk268;
+            float value27c = light->cutoff_distance;
+            float value268 = light->range;
             scale = value268 * value268 / (value27c * value27c);
-            light->unk280 = scale;
+            light->cutoff_attenuation = scale;
             break;
         }
 
-        light->unk220 = 0x3F4CCCCD;
-        light->unk224 = 0x3ECCCCCD;
-        light->unk228 = 0;
-        light->unk22c = 0;
-        light->unk268 = 200.0f;
+        light->color.x = 0.8f;
+        light->color.y = 0.4f;
+        light->color.z = 0.0f;
+        light->color.w = 0.0f;
+        light->range = 200.0f;
 
-        switch (light->unk28b)
+        switch (light->falloff)
         {
         case 0:
         case 1:
-            scale2 = light->unk268 / light->unk27c;
-            light->unk280 = scale2;
+            scale2 = light->range / light->cutoff_distance;
+            light->cutoff_attenuation = scale2;
             break;
         case 2:
-            float value27c2 = light->unk27c;
-            float value2682 = light->unk268;
+            float value27c2 = light->cutoff_distance;
+            float value2682 = light->range;
             scale2 = value2682 * value2682 / (value27c2 * value27c2);
-            light->unk280 = scale2;
+            light->cutoff_attenuation = scale2;
             break;
         }
 
-        light->unk298 = 3;
+        light->mask = 3;
         light->unk289 = 1;
         light->unk288 = 1;
         light->unk28e = 1;
-        light->unk28d = 1;
-        light->unk27c = 500.0f;
+        light->has_cutoff = 1;
+        light->cutoff_distance = 500.0f;
 
-        switch (light->unk28b)
+        switch (light->falloff)
         {
         case 0:
         case 1:
-            scale3 = light->unk268 / light->unk27c;
-            light->unk280 = scale3;
+            scale3 = light->range / light->cutoff_distance;
+            light->cutoff_attenuation = scale3;
             break;
         case 2:
-            float value27c3 = light->unk27c;
-            float value2683 = light->unk268;
+            float value27c3 = light->cutoff_distance;
+            float value2683 = light->range;
             scale3 = value2683 * value2683 / (value27c3 * value27c3);
-            light->unk280 = scale3;
+            light->cutoff_attenuation = scale3;
             break;
         }
 
@@ -877,11 +754,11 @@ BattleFireBoltEffect::~BattleFireBoltEffect()
         unk238 = 0;
     }
 
-    Battle38C870Object3* target = light;
+    LibLight* target = light;
 
     if (target != 0)
     {
-        target->func_slot10();
+        target->destroy();
         light = 0;
     }
 }

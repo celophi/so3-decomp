@@ -81,7 +81,7 @@ void splash_dragon_zombie_attacker(BattleEnemyActor* self, BattleActor* attacker
             {
                 attack->pool = 2;
                 attack->slot = slot;
-                start_effect_sequencer(attack, (void*)battle_get_indexed_entry(records, 0x1D), 0);
+                attack->start_effect_sequencer((void*)battle_get_indexed_entry(records, 0x1D), 0);
                 BattleActionData* action_data = self->action_data[5];
                 attack->hit_interval = 80.0f;
                 BattleActionTiming* timing = &action_data->timings[0];
@@ -226,28 +226,27 @@ struct Battle345B10Object3
 
 /**
  * @brief Shoot a flying attack.
- * @param self Enemy.
  * @param files Record numbers of the model and the shape.
  * @param position Start of the flight.
  * @param direction Direction of the flight.
  * @param rotation Rotation.
  * @param duration Life time in ticks.
  */
-void shoot_dragon_zombie_flight(BattleDragonZombieActor* self, Battle345B10Object3* files, FieldVec4A* position, Battle345B10Object5* direction,
+void BattleDragonZombieActor::shoot_dragon_zombie_flight(Battle345B10Object3* files, FieldVec4A* position, Battle345B10Object5* direction,
                                 Battle345B10Object6* rotation, float duration)
 {
     Battle345B10Object* flight = (Battle345B10Object*)new (371, D_3E7840) BattleGeneralFlightModel;
 
     if (flight != 0)
     {
-        flight->unk174 = (s32)self->target;
-        flight->unk178 = self;
+        flight->unk174 = (s32)target;
+        flight->unk178 = this;
         ((Battle345B10Object2*)&flight->unkd0)->func_slot2C();
-        s32 action = self->action;
+        s32 action = this->action;
         flight->unk198 = 1;
         flight->unk19c = action;
         init_flight_homing((FlightHoming*)&flight->unk220, 0, 0, 0.0f);
-        void* records = &((BattleEnemyActor*)self)->effect_records;
+        void* records = &((BattleEnemyActor*)this)->effect_records;
         flight->unkd8 = 1;
         flight->unkdc = duration;
         flight->unk2b5 = 1;
@@ -270,8 +269,7 @@ void shoot_dragon_zombie_flight(BattleDragonZombieActor* self, Battle345B10Objec
                 flight->unk1da = 1;
                 flight->unkd0 = 2;
                 flight->unkd4 = slot;
-                start_model_effect_sequencer((BattleFireBoltEffect*)(Battle3B3AB0Object3*)flight,
-                                             (void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1D), 0);
+                ((BattleFireBoltEffect*)((Battle3B3AB0Object3*)flight))->start_model_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1D), 0);
                 has_failed = 0;
             }
         }
@@ -351,7 +349,7 @@ void BattleDragonZombieActor::update_skill_2()
 
                 if (this->breath != 0)
                 {
-                    start_breath_sequencer(this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1C));
+                    this->breath->start_breath_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1C));
                 }
 
                 if (this->breath == 0)
@@ -386,7 +384,7 @@ void BattleDragonZombieActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle345F80Object3
@@ -455,7 +453,7 @@ void BattleDragonZombieActor::update_skill_1()
 
                 if (this->breath != 0)
                 {
-                    start_breath_sequencer((BattleBreathObject*)this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1B));
+                    this->breath->start_breath_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1B));
                 }
 
                 if (this->breath == 0)
@@ -490,7 +488,7 @@ void BattleDragonZombieActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 class Battle3461A0Object4
@@ -601,7 +599,7 @@ void BattleDragonZombieActor::update_attack()
                     muzzle_position = func_004DA6F0(this->shot_node);
                     func_004E64E0(&rotation, (void*)((s32)sound_emitter + 0x90));
                     func_004E7600(&rotation, &forward);
-                    shoot_dragon_zombie_flight(this, (Battle345B10Object3*)D_3E5920, (FieldVec4A*)&muzzle_position, &forward, &rotation, 700.0f);
+                    shoot_dragon_zombie_flight((Battle345B10Object3*)D_3E5920, (FieldVec4A*)&muzzle_position, &forward, &rotation, 700.0f);
                 }
 
                 action_step++;
@@ -641,7 +639,7 @@ void BattleDragonZombieActor::update_attack()
 
                     if (this->breath != 0)
                     {
-                        start_breath_sequencer((BattleBreathObject*)this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)records, (s32)0x1C));
+                        this->breath->start_breath_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)records, (s32)0x1C));
                     }
 
                     if (this->breath == 0)
@@ -674,7 +672,7 @@ void BattleDragonZombieActor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -707,7 +705,7 @@ void BattleDragonZombieActor::on_state_change(u8 new_state, u8 previous_state)
         this->breath = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number and find the node the shots start at. */

@@ -25,6 +25,16 @@ public:
 
     virtual u8 load(void* value0, s32 value1, s32 value2, s32 value3);
 
+    /**
+     * @brief Load the gravity field. The level of the spell decides how often and how long it holds actors still.
+     * @param model_data Model file.
+     * @param animation_data Animation file.
+     * @param shape_data Hit shape file, or zero.
+     * @param owns_shape_data Nonzero if the effect frees the hit shape.
+     * @return One if the effect was loaded, zero otherwise.
+     */
+    s32 load_gravitation(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
+
     void* first_mesh;
     s32 second_mesh;
     s32 unk608;

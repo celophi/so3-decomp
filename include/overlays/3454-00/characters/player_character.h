@@ -16,7 +16,7 @@ struct Battle275CA0Object3;
 class Battle276030Object;
 struct Battle276030Object2;
 class Battle276C80Actor;
-class Battle2775F0Object2;
+class BattlePlayerActor;
 class BattlePlayerActor;
 struct LibCharacterEquipment;
 
@@ -103,6 +103,6 @@ void update_player_on_state_change(Battle276C80Actor* self, u8 new_state, s32 pr
  *
  * @param self Character.
  */
-void update_victory_pose(Battle2775F0Object2* self);
+void update_victory_pose(BattlePlayerActor* self);
 
 #endif

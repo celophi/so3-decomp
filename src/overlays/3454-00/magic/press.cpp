@@ -174,70 +174,6 @@ struct Battle3852B0Object6
     BattleMagicScriptEffect unke0[3];
 };
 
-class Battle3852B0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    u8 unk90[91];
-    s8 unkeb;
-    u8 unkec[0x1BC];
-    s32 unk2a8;
-    u8 unk2ac[0x4];
-    FieldVec4A unk2b0;
-    u8 unk2c0[0x74];
-    s32 unk334;
-    u8 unk338[0x65];
-    u8 unk39d;
-    u8 unk39e[0x4];
-    s8 unk3a2;
-    u8 unk3a3[0xD5];
-    s8 unk478;
-    s8 unk479;
-    s8 unk47a;
-};
-
 struct Battle3852B0Object4Layout
 {
     u8* unk00;
@@ -312,43 +248,43 @@ void update_press_spell(Battle3852B0Object6* self)
         case 1:
         {
             BattleMagicScriptEffect* slot = &self->unke0[0];
-            Battle3852B0Object4* first = (Battle3852B0Object4*)slot->effect;
+            BattleEffect* first = (BattleEffect*)slot->effect;
 
             if (first != 0)
             {
-                if (first->unk39d != 0)
+                if (first->is_finished != 0)
                 {
                     release_slot(slot);
 
                     if (g_battle->status->phase <= 5)
                     {
                         self->unk14 = 2;
-                        FieldVec4A position = first->unk60;
+                        FieldVec4A position = first->position;
                         position.y -= 50.0f;
                         float heading = battle_random_below(3.1415927f);
 
                         for (s32 bunny_index = 0; bunny_index < 3; bunny_index++)
                         {
-                            Battle3852B0Object4* bunny = (Battle3852B0Object4*)new (0) Battle3852B0Object4LayoutMade;
+                            BattleEffect* bunny = (BattleEffect*)new (0) Battle3852B0Object4LayoutMade;
 
                             if (bunny != 0)
                             {
                                 FieldVec4A heading_vector;
                                 FieldVec4A direction;
-                                bunny->unk334 = self->unk54;
-                                bunny->unk60 = position;
+                                bunny->target = (void*)self->unk54;
+                                bunny->position = position;
                                 func_004CC2D0(heading, &heading_vector);
                                 heading += 2.0943952f + battle_random_below(0.37699112f);
                                 clear_vector((LibVector4*)&direction);
                                 direction.w = 1.0f;
                                 direction.x = heading_vector.w;
                                 direction.z = heading_vector.z;
-                                func_004CCC50(bunny->unk90, &direction, 0.0f);
-                                bunny->unk2b0 = direction;
-                                bunny->unk3a2 = 0;
+                                func_004CCC50(&bunny->rotation, &direction, 0.0f);
+                                bunny->direction = direction;
+                                bunny->takes_rotation_direction = 0;
                                 bool has_failed = true;
 
-                                if (bunny->func_slot54(battle_get_indexed_entry((BattleIndexedData*)self->unkd8, (s32)5),
+                                if (bunny->load((void*)(battle_get_indexed_entry((BattleIndexedData*)self->unkd8, (s32)5)),
                                                        battle_get_indexed_entry((BattleIndexedData*)self->unkd8, (s32)6), 0, 0) &
                                     0xFF)
                                 {
@@ -356,7 +292,7 @@ void update_press_spell(Battle3852B0Object6* self)
 
                                     if (slot_index >= 0)
                                     {
-                                        bunny->unkeb = 0;
+                                        bunny->advances_motion = 0;
                                         self->unke0[bunny_index].slot = slot_index;
                                         has_failed = false;
                                         self->unke0[bunny_index].pool = 2;
@@ -365,7 +301,7 @@ void update_press_spell(Battle3852B0Object6* self)
 
                                 if (has_failed)
                                 {
-                                    bunny->func_slot10();
+                                    bunny->destroy();
                                     bunny = 0;
                                     func_00121FE0(0);
                                 }
@@ -397,7 +333,7 @@ void update_press_spell(Battle3852B0Object6* self)
 
                 if (self->unke0[index].effect != 0)
                 {
-                    if (((Battle3852B0Object4*)self->unke0[index].effect)->unk39d != 0)
+                    if (((BattleEffect*)self->unke0[index].effect)->is_finished != 0)
                     {
                         release_slot(slot);
                     }

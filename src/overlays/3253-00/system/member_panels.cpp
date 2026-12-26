@@ -264,7 +264,7 @@ void draw_strategy_sign(BattleStatusPanel* self, s32 index, s32 buffer)
     {
         BattlePlayerActor* unit = (BattlePlayerActor*)self->unkf0[index];
         unit->strategy = state;
-        apply_ally_tactics(unit);
+        unit->apply_ally_tactics();
         bool changed = false;
 
         if (state != 5 && last == 5)
@@ -911,7 +911,7 @@ void draw_member_numbers(BattleStatusPanel* self, s32 index, s32 buffer)
             {
                 color = 0x802C4490;
             }
-            else if (is_hp_low((BattleActor*)self->unkf0[index]) != 0)
+            else if (self->unkf0[index]->is_hp_low() != 0)
             {
                 color = 0x80207888;
             }
@@ -1769,7 +1769,7 @@ void draw_member_panels(BattleStatusPanel* self)
             draw_member_bars(self, j, (s32)buffer);
             draw_member_numbers(self, j, (s32)buffer);
 
-            if (((Battle204CA0Object4*)g_battle)->unk68->unk07_bits.bit6 != 0 && battle_actor_is_down(self->unkf0[j]) == 0)
+            if (((Battle204CA0Object4*)g_battle)->unk68->unk07_bits.bit6 != 0 && self->unkf0[j]->is_down() == 0)
             {
                 draw_member_escape_sign(self, j, (s32)buffer);
             }

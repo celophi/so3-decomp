@@ -308,43 +308,44 @@ struct Battle293600Object
 
 /**
  * @brief Try to petrify an actor.
+ * @param self Actor to change.
  * @param force Nonzero to skip the resistance.
  */
-void BattleActor::petrify_actor(s32 force)
+void petrify_actor(BattleActor* self, s32 force)
 {
     float scale;
 
-    if (!is_status_immune((const BattleObjectB84*)this) && ((Battle293600Object*)g_battle)->unk2c_bits.bit7 == 0)
+    if (!is_status_immune((const BattleObjectB84*)self) && ((Battle293600Object*)g_battle)->unk2c_bits.bit7 == 0)
     {
         if (force == 0)
         {
-            if (character_flags(record) & 1)
+            if (character_flags(self->record) & 1)
             {
                 return;
             }
 
-            if (is_actor_invincible() != 0 || is_out_of_battle((const BattleObjectB84*)this) || get_status_resistance() > func_0010CAA0(0xFF))
+            if (self->is_actor_invincible() != 0 || is_out_of_battle((const BattleObjectB84*)self) || self->get_status_resistance() > func_0010CAA0(0xFF))
             {
                 return;
             }
 
-            if (get_tactical_skill_state(7) != 0 && (func_0010CF80() & 0xFFFF) >= 0x8000)
+            if (self->get_tactical_skill_state(7) != 0 && (func_0010CF80() & 0xFFFF) >= 0x8000)
             {
                 return;
             }
 
-            if (factor_flags & 0x10000)
+            if (self->factor_flags & 0x10000)
             {
                 return;
             }
 
-            if (item_effect_flags & 0x10)
+            if (self->item_effect_flags & 0x10)
             {
                 return;
             }
         }
 
-        if (!(character_flags(record) & 4) || force != 0)
+        if (!(character_flags(self->record) & 4) || force != 0)
         {
             if (force != 0)
             {
@@ -352,19 +353,19 @@ void BattleActor::petrify_actor(s32 force)
             }
             else
             {
-                play_emitter_sound(sound_emitter, 0x228, 0x7F, 0);
+                play_emitter_sound(self->sound_emitter, 0x228, 0x7F, 0);
                 scale = 30.0f;
             }
 
-            add_character_flags(record, 4);
+            add_character_flags(self->record, 4);
 
-            if (has_petrify_tint == 0)
+            if (self->has_petrify_tint == 0)
             {
-                start_condition_tint(0, scale);
-                has_petrify_tint = 1;
+                self->start_condition_tint(0, scale);
+                self->has_petrify_tint = 1;
             }
 
-            battle_actor_set_state((Battle2A0720Object4*)this, 0x10);
+            battle_actor_set_state((Battle2A0720Object4*)self, 0x10);
         }
     }
 }

@@ -7,7 +7,7 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 
-class Battle2B6A60Object8;
+class BattleFaytActor;
 class BattleFaytActor;
 class BattleGeneralAttack;
 
@@ -38,18 +38,12 @@ public:
 };
 
 /**
- * @brief Stop the ability, fade its effect out and make Fayt visible again.
- * @param self Fayt.
- */
-void stop_strayer_void(BattleFaytActor* self);
-
-/**
  * @brief Update the ability that strikes a wide area and ends next to the target.
  *
  * The first part can be kept up with the button and fury. Then Fayt fades away, appears again beside his target and strikes once more.
  *
  * @param self Fayt.
  */
-void update_strayer_void_skill(Battle2B6A60Object8* self);
+void update_strayer_void_skill(BattleFaytActor* self);
 
 #endif

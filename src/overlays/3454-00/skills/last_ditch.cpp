@@ -47,7 +47,6 @@ void hit_actor_with_last_ditch(Battle2BF390Object* self, void* origin, Battle2BF
     self->unk610 = (s32)hit_actor;
 }
 
-class Battle2B2050Object;
 class BattleActor;
 struct BattleIndexedData;
 class LibTransform;
@@ -69,7 +68,7 @@ void BattleLastDitchEffect::update()
     if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         func_003C83D0((Battle3C83D0Object6*)this);
-        LibTransform* head_joint = (LibTransform*)((Battle2B2050Object*)((BattleActor*)attacker)->head_joint);
+        LibTransform* head_joint = (LibTransform*)((LibTransform*)((BattleActor*)attacker)->head_joint);
 
         if (!head_joint->matrix_ready)
         {
@@ -130,35 +129,27 @@ s32 BattleLastDitchEffect::load_last_ditch(void* model_data, s32 animation_data,
     return 1;
 }
 
-struct Battle2BF560Object3 : public BattlePlayerActor
-{
-    BattleLastDitchEffect* unk2ec0;
-    s16 unk2ec4;
-    s16 unk2ec6;
-    s32 unk2ec8;
-};
-
 /**
  * @brief Check whether the actor that was hit is still in front of Roger and can be hit.
  * @param self Roger.
  * @param uses_body Nonzero to test in front of the body, 0 to test in front of the head.
  * @return Nonzero if it is still there.
  */
-u8 is_last_ditch_target_held(Battle2BF560Object3* self, u8 uses_body)
+u8 is_last_ditch_target_held(BattleRogerActor* self, u8 uses_body)
 {
     FieldVec4A position;
     FieldVec4A forward;
-    BattleLastDitchEffect* effect = self->unk2ec0;
+    BattleLastDitchEffect* effect = (BattleLastDitchEffect*)self->ability_effect.object;
 
     if (effect != 0)
     {
-        bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2ec6, self->unk2ec4, self->unk2ec8);
+        bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->ability_effect.pool, self->ability_effect.slot, self->ability_effect.serial);
 
         if (is_loaded)
         {
             void* hit_actor = (void*)(s32)effect->hit_actor;
 
-            if (((BattleActor*)hit_actor)->is_actor_invincible() != 0 || ((BattleActor*)hit_actor)->battle_actor_is_down() ||
+            if (((BattleActor*)hit_actor)->is_actor_invincible() != 0 || ((BattleActor*)hit_actor)->is_down() ||
                 is_out_of_battle((const BattleObjectB84*)hit_actor))
             {
                 return 0;
@@ -168,16 +159,16 @@ u8 is_last_ditch_target_held(Battle2BF560Object3* self, u8 uses_body)
 
             if (uses_body == 0)
             {
-                Battle2B2050Object* head_joint = (Battle2B2050Object*)self->head_joint;
+                LibTransform* head_joint = (LibTransform*)self->head_joint;
 
-                if (head_joint->unk61 == 0)
+                if (head_joint->matrix_ready == 0)
                 {
-                    head_joint->func_slot60();
+                    head_joint->update_transform_matrix();
                 }
 
-                position.x = head_joint->unk9c;
-                position.y = head_joint->unkac;
-                position.z = head_joint->unkbc;
+                position.x = head_joint->transform.m[0][3];
+                position.y = head_joint->transform.m[1][3];
+                position.z = head_joint->transform.m[2][3];
                 position.w = 1.0f;
             }
             else
@@ -194,16 +185,11 @@ u8 is_last_ditch_target_held(Battle2BF560Object3* self, u8 uses_body)
             return battle_point_near_actor((Battle3ACC50Object*)&position, (BattleActor*)hit_actor, 45.0f);
         }
 
-        self->unk2ec0 = 0;
+        self->ability_effect.object = 0;
     }
 
     return 0;
 }
-
-struct Battle2BF720Object8
-{
-    u8 unk00[0x8];
-};
 
 struct Battle2BF720Object9
 {
@@ -335,7 +321,7 @@ public:
     u8 unkcdb[0x4];
     u8 unkcdf;
     u8 unkce0[0xC4];
-    Battle2BF720Object8 unkda4[1059];
+    BattleIndexedData unkda4[1059];
     u8 unk2ebc[0x4];
     Battle2BF720Object3* unk2ec0;
     s16 unk2ec4;
@@ -573,7 +559,7 @@ void update_last_ditch_skill(Battle2BF720Object5* self)
             velocity.unk04 = 0;
             velocity.unk00 *= 75.0f;
             velocity.unk08 *= 75.0f;
-            knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&velocity, 0, 1);
+            knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&velocity, 0, 1);
             return;
         }
     default:
@@ -595,9 +581,9 @@ void update_last_ditch_skill(Battle2BF720Object5* self)
                     self->unk570 = 3;
                     self->unk571 = 0;
                     clear_vector((LibVector4*)&zero);
-                    knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&zero, 0, 1);
+                    knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&zero, 0, 1);
                     battle_set_part_frame((BattlePartSet*)effect2->unk1f0, (float)65.0f);
-                    ((BattleActor*)self)->battle_actor_turn_to_actor((BattleActor*)effect2->unk610, (float)0.0f);
+                    ((BattleActor*)self)->turn_to_actor((BattleActor*)effect2->unk610, (float)0.0f);
                     s32 record2 = (s32)&self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
                     settings.unk1c = 0;
                     void* effect_data = (void*)record2;
@@ -640,7 +626,7 @@ void update_last_ditch_skill(Battle2BF720Object5* self)
             self->unk570 = 5;
             self->unk571 = 0;
             clear_vector((LibVector4*)&zero2);
-            knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&zero2, 0, 1);
+            knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&zero2, 0, 1);
 
             if (effect2 != 0)
             {
@@ -674,8 +660,8 @@ void update_last_ditch_skill(Battle2BF720Object5* self)
             {
                 void* hit_actor = effect3->unk610;
 
-                if (((BattleActor*)hit_actor)->battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)hit_actor) ||
-                    ((BattleActor*)hit_actor)->is_actor_invincible() != 0 || !is_last_ditch_target_held((Battle2BF560Object3*)self, (u8)0))
+                if (((BattleActor*)hit_actor)->is_down() || is_out_of_battle((const BattleObjectB84*)hit_actor) ||
+                    ((BattleActor*)hit_actor)->is_actor_invincible() != 0 || !is_last_ditch_target_held((BattleRogerActor*)self, (u8)0))
                 {
                     skip_motion_movement((BattlePartSet*)self->unk1f0);
                     resume_motion((BattlePartSet*)self->unk1f0);
@@ -728,15 +714,15 @@ void update_last_ditch_skill(Battle2BF720Object5* self)
 
                 if (battle_get_part_frame((BattlePartSet*)self->unk1f0) < 170.0f)
                 {
-                    if (is_last_ditch_target_held((Battle2BF560Object3*)self, (u8)1))
+                    if (is_last_ditch_target_held((BattleRogerActor*)self, (u8)1))
                     {
                         if (g_battle->status->phase <= 4 && !((BattleActor*)hit_actor2)->get_actor_disable_flags() &&
-                            ((BattleActor*)hit_actor2)->is_actor_invincible() == 0 && !((BattleActor*)hit_actor2)->battle_actor_is_down() &&
+                            ((BattleActor*)hit_actor2)->is_actor_invincible() == 0 && !((BattleActor*)hit_actor2)->is_down() &&
                             !is_out_of_battle((const BattleObjectB84*)hit_actor2))
                         {
                             func_002AAA10((Battle2AAA10Object*)hit_actor2);
                         }
-                        else if (((BattleActor*)hit_actor2)->battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)hit_actor2) ||
+                        else if (((BattleActor*)hit_actor2)->is_down() || is_out_of_battle((const BattleObjectB84*)hit_actor2) ||
                                  ((BattleActor*)hit_actor2)->is_actor_invincible() != 0)
                         {
                             skip_motion_movement((BattlePartSet*)self->unk1f0);
@@ -785,7 +771,7 @@ void update_last_ditch_skill(Battle2BF720Object5* self)
                         }
                     }
                 }
-                else if (!((BattleActor*)hit_actor2)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)hit_actor2) &&
+                else if (!((BattleActor*)hit_actor2)->is_down() && !is_out_of_battle((const BattleObjectB84*)hit_actor2) &&
                          ((BattleActor*)hit_actor2)->is_actor_invincible() == 0)
                 {
                     self->unk2ec0 = 0;
@@ -794,7 +780,7 @@ void update_last_ditch_skill(Battle2BF720Object5* self)
                     throw_velocity.y = -15.0f;
                     throw_velocity.z *= 18.0f;
                     battle_actor_set_state((Battle2A0720Object4*)hit_actor2, 6);
-                    knock_back_actor((Battle2928D0Object2*)hit_actor2, (Battle2928D0Object3*)&throw_velocity, 1, 1);
+                    knock_back_actor((BattleActor*)hit_actor2, (Battle2928D0Object3*)&throw_velocity, 1, 1);
                 }
                 else
                 {

@@ -122,7 +122,7 @@ static inline void show_icon(Battle22A030Object* help, s32 icon, float x, float 
 
     icons.unk00 = icon;
     icons.unk02 = icons.unk04 = icons.unk06 = icons.unk08 = icons.unk0a = icons.unk0c = icons.unk0e = 0;
-    show_factor_tooltip((BattleFactorTooltip*)help, (Battle226F00Object8*)&icons, x, y, z);
+    ((BattleFactorTooltip*)help)->show_factor_tooltip((Battle226F00Object8*)&icons, x, y, z);
 }
 
 /**
@@ -737,25 +737,24 @@ void set_tactical_skills_shown(Battle22AE30Object2* self, s8 is_shown)
 
 /**
  * @brief Set the tactical skill window up with the skills on the left and the options on the right, all hidden.
- * @param self Tactical skill window.
  * @param windows Menu windows that own it.
  * @return One on success, else zero.
  */
-s32 init_tactical_window(BattleTacticalSkillWindow* self, void* windows)
+s32 BattleTacticalSkillWindow::init_tactical_window(void* windows)
 {
     bool is_skill_frame_ready;
     bool is_option_frame_ready;
-    self->windows = (BattleMenuWindows*)((s32)windows);
-    lib_container_init(self, 5, 0, 0, 0.0f, 0.0f, 0.0f);
-    self->type_id = 0x7FF3;
+    this->windows = (BattleMenuWindows*)((s32)windows);
+    lib_container_init(this, 5, 0, 0, 0.0f, 0.0f, 0.0f);
+    type_id = 0x7FF3;
 
-    if (lib_panel_init_rectangle(&self->skill_frame, 0, 8.0f, 8.0f, 312.0f, 0.0f, 88.0f) == 0)
+    if (lib_panel_init_rectangle(&skill_frame, 0, 8.0f, 8.0f, 312.0f, 0.0f, 88.0f) == 0)
     {
         is_skill_frame_ready = 0;
     }
     else
     {
-        self->skill_frame.draws_itself = 0;
+        skill_frame.draws_itself = 0;
         is_skill_frame_ready = 1;
     }
 
@@ -764,16 +763,16 @@ s32 init_tactical_window(BattleTacticalSkillWindow* self, void* windows)
         return 0;
     }
 
-    lib_container_attach_widget(self, &self->skill_frame);
+    lib_container_attach_widget(this, &skill_frame);
 
-    if (lib_image_widget_init(&self->hint_image, 51, 0, 0, 0, 0, 232.0f, 0.0f) == 0)
+    if (lib_image_widget_init(&hint_image, 51, 0, 0, 0, 0, 232.0f, 0.0f) == 0)
     {
         return 0;
     }
 
-    self->hint_image.enabled = 0;
-    lib_container_attach_widget(self, &self->hint_image);
-    BattleTextEntry* skill_row = self->skill_rows;
+    hint_image.enabled = 0;
+    lib_container_attach_widget(this, &hint_image);
+    BattleTextEntry* skill_row = skill_rows;
     s32 skill_index = 0;
 
     do
@@ -784,12 +783,12 @@ s32 init_tactical_window(BattleTacticalSkillWindow* self, void* windows)
         }
 
         skill_row->text.enabled = 0;
-        lib_container_attach_widget(self, (LibWidget*)skill_row);
+        lib_container_attach_widget(this, (LibWidget*)skill_row);
         skill_index++;
         skill_row++;
     } while (skill_index < 7);
 
-    LibImageWidget* arrow = self->option_arrows;
+    LibImageWidget* arrow = option_arrows;
     s32 arrow_index = 0;
 
     do
@@ -800,34 +799,34 @@ s32 init_tactical_window(BattleTacticalSkillWindow* self, void* windows)
         }
 
         arrow->enabled = 0;
-        lib_container_attach_widget(self, arrow);
+        lib_container_attach_widget(this, arrow);
         arrow_index++;
         arrow++;
     } while (arrow_index < 2);
 
-    if (lib_moving_widget_init_position(&self->skill_cursor, 0.0f, 0.0f) == 0)
+    if (lib_moving_widget_init_position(&skill_cursor, 0.0f, 0.0f) == 0)
     {
         return 0;
     }
 
-    self->skill_cursor.enabled = 0;
-    lib_container_attach_widget(self, &self->skill_cursor);
+    skill_cursor.enabled = 0;
+    lib_container_attach_widget(this, &skill_cursor);
 
-    if (lib_marker_init_rectangle(&self->skill_underline, 0.0f, 0.0f, 0.0f, 2.25f) == 0)
+    if (lib_marker_init_rectangle(&skill_underline, 0.0f, 0.0f, 0.0f, 2.25f) == 0)
     {
         return 0;
     }
 
-    self->skill_underline.enabled = 0;
-    lib_container_attach_widget(self, &self->skill_underline);
+    skill_underline.enabled = 0;
+    lib_container_attach_widget(this, &skill_underline);
 
-    if (lib_panel_init_rectangle(&self->option_frame, 0, 312.0f, 0.0f, 0.0f, 0.0f, 88.0f) == 0)
+    if (lib_panel_init_rectangle(&option_frame, 0, 312.0f, 0.0f, 0.0f, 0.0f, 88.0f) == 0)
     {
         is_option_frame_ready = 0;
     }
     else
     {
-        self->option_frame.draws_itself = 0;
+        option_frame.draws_itself = 0;
         is_option_frame_ready = 1;
     }
 
@@ -836,16 +835,16 @@ s32 init_tactical_window(BattleTacticalSkillWindow* self, void* windows)
         return 0;
     }
 
-    lib_container_attach_widget(self, &self->option_frame);
+    lib_container_attach_widget(this, &option_frame);
 
-    if (lib_selection_box_init(&self->option_box, 344.0f, 0.0f, 0.0f, 27.0f) == 0)
+    if (lib_selection_box_init(&option_box, 344.0f, 0.0f, 0.0f, 27.0f) == 0)
     {
         return 0;
     }
 
-    self->option_box.enabled = 0;
-    lib_container_attach_widget(self, &self->option_box);
-    BattleTextEntry* option_row = self->option_rows;
+    option_box.enabled = 0;
+    lib_container_attach_widget(this, &option_box);
+    BattleTextEntry* option_row = option_rows;
     s32 option_index = 0;
 
     do
@@ -856,26 +855,26 @@ s32 init_tactical_window(BattleTacticalSkillWindow* self, void* windows)
         }
 
         option_row->text.enabled = 0;
-        lib_container_attach_widget(self, (LibWidget*)option_row);
+        lib_container_attach_widget(this, (LibWidget*)option_row);
         option_index++;
         option_row++;
     } while (option_index < 7);
 
-    if (lib_moving_widget_init_position(&self->option_cursor, 0.0f, 0.0f) == 0)
+    if (lib_moving_widget_init_position(&option_cursor, 0.0f, 0.0f) == 0)
     {
         return 0;
     }
 
-    self->option_cursor.enabled = 0;
-    lib_container_attach_widget(self, &self->option_cursor);
+    option_cursor.enabled = 0;
+    lib_container_attach_widget(this, &option_cursor);
 
-    if (lib_marker_init_rectangle(&self->option_underline, 0.0f, 0.0f, 0.0f, 2.25f) == 0)
+    if (lib_marker_init_rectangle(&option_underline, 0.0f, 0.0f, 0.0f, 2.25f) == 0)
     {
         return 0;
     }
 
-    self->option_underline.enabled = 0;
-    lib_container_attach_widget(self, &self->option_underline);
-    self->visible = 0;
+    option_underline.enabled = 0;
+    lib_container_attach_widget(this, &option_underline);
+    visible = 0;
     return 1;
 }

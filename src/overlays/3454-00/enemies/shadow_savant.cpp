@@ -30,7 +30,6 @@ class BattleEnemyActor;
 struct BattlePartSet;
 struct Obj27E060;
 
-struct Battle321F10Object5;
 class Battle322D90Object4;
 struct Battle322D90Object5;
 struct Battle322D90Object6;
@@ -223,15 +222,11 @@ struct Battle321F10Object4
     }
 
     u8 unk69c[0x55C];
-    Battle321F10Object5* unkbf8[2293];
+    BattleActionData* unkbf8[2293];
     float unk2fcc[1];
 };
 
-struct Battle321F10Object5
-{
-    u8 unk00[0x50];
-    u16 unk50;
-};
+float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
 /**
  * @brief Hit every opponent near the enemy.
@@ -247,7 +242,7 @@ void hit_actors_near_shadow_savant(Battle321F10Object4* self)
     FieldVec4A other_position;
     position = self->unk60;
     position.y -= 0.5f * self->get_unk698();
-    float hit_delay = (float)(s32)self->unkbf8[self->unk561]->unk50;
+    float hit_delay = (float)(s32)self->unkbf8[self->unk561]->hit_interval;
 
     if (hit_delay <= 0.001f)
     {
@@ -261,13 +256,13 @@ void hit_actors_near_shadow_savant(Battle321F10Object4* self)
     {
         BattleActor* member = (BattleActor*)characters->actors[i];
 
-        if (member != 0 && member->battle_get_side(0) == 0)
+        if (member != 0 && battle_get_side((BattleActor*)member, 0) == 0)
         {
             float hit_delay2 = self->unk2fcc[i];
 
             if (hit_delay2 <= 0.0f)
             {
-                if (!member->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)member) &&
+                if (!member->is_down() && !is_out_of_battle((const BattleObjectB84*)member) &&
                     battle_point_near_actor((Battle3ACC50Object*)&position, (BattleActor*)member, 150.0f))
                 {
                     other_position = member->position;
@@ -279,7 +274,7 @@ void hit_actors_near_shadow_savant(Battle321F10Object4* self)
                     direction.w = position.w;
                     func_004CF5E0(&direction);
                     vu0_scale_and_add_xyz(&direction, &direction, &other_position, member->radius);
-                    ((BattleActor*)self)->battle_apply_attack_hit(member, &direction, 1, self->unk561, 0, 0x100, 0, 0);
+                    battle_apply_attack_hit(self, member, &direction, 1, self->unk561, 0, 0x100, 0, 0);
                     self->unk2fcc[i] = hit_delay;
                 }
             }
@@ -369,7 +364,7 @@ void BattleShadowSavantActor::update_skill_2()
                 vu0_dot_matrix_rows((void*)((s32)sound_emitter + 0x90), &vector, &position);
                 u8* rotation = (u8*)get_rotation();
                 float delay = 20.0f;
-                orbit_attacks[i].object = (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E2D60, 4, (Battle27BF90Object7*)&position, (Battle27BF90Object8*)rotation, (s32)model,
+                orbit_attacks[i].object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2D60, 4, (Battle27BF90Object7*)&position, (Battle27BF90Object8*)rotation, (s32)model,
                     (Battle27BF90Object9*)&orbit_attacks[i], delay);
             }
 
@@ -427,7 +422,7 @@ void BattleShadowSavantActor::update_skill_2()
     }
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run skill 1: play an effect that follows a joint, with sound. */
@@ -462,7 +457,7 @@ void BattleShadowSavantActor::update_skill_1()
     switch (action_step)
     {
     case 0:
-        battle_enemy_play_voice(0x165A);
+        enemy_play_voice(0x165A);
         action_step++;
         break;
     case 1:
@@ -535,7 +530,7 @@ void BattleShadowSavantActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run the special attack: fade out, hit everyone nearby and fade in again. */
@@ -672,7 +667,7 @@ void BattleShadowSavantActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle322D90Object8
@@ -859,7 +854,7 @@ void BattleShadowSavantActor::update_attack()
             forward.z = 200.0f;
             forward.w = 1.0f;
             vu0_dot_matrix_rows((void*)(self->unk58 + 0x90), &forward, &forward);
-            self->unk2fa8 = (BattleGeneralAttack*)((BattleEnemyActor*)self)->battle_enemy_create_attack((Battle27BF90Object6*)D_3E2CF0, 4,
+            self->unk2fa8 = (BattleGeneralAttack*)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E2CF0, 4,
                                                                              (Battle27BF90Object7*)&forward, (Battle27BF90Object8*)self->get_unk90(),
                                                                              self->unk50, (Battle27BF90Object9*)&self->unk2f9c, 30.0f);
             self->unk570++;
@@ -928,7 +923,7 @@ void BattleShadowSavantActor::update_attack()
                 if (is_other_object(flight, 0) != 0)
                 {
                     flight->unk39a = 0;
-                    ((BattleEffectOwner*)self->unk3004->unk290)->set_hit_flash(6, 0);
+                    set_hit_flash((BattleEffectOwner*)self->unk3004->unk290, 6, 0);
                     no_scale.x = 0.0f;
                     no_scale.y = 0.0f;
                     no_scale.z = 0.0f;
@@ -1064,7 +1059,7 @@ void BattleShadowSavantActor::update_attack()
         }
     }
 
-    ((BattleEnemyActor*)self)->battle_enemy_update_action();
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 struct Battle323560Object2

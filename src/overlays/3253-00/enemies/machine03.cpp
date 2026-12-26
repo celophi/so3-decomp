@@ -167,9 +167,8 @@ struct Battle358250Object3
 
 /**
  * @brief Shoot one bullet from the muzzle.
- * @param self Enemy that acts.
  */
-void shoot_machine03_bullet(BattleMachine03Actor* self)
+void BattleMachine03Actor::shoot_machine03_bullet()
 {
     FieldVec4A start;
     Battle358250Object3 rotation;
@@ -178,7 +177,7 @@ void shoot_machine03_bullet(BattleMachine03Actor* self)
 
     if (g_battle->status->phase <= 4)
     {
-        LibTransform* node = self->control_joint3;
+        LibTransform* node = control_joint3;
 
         if (node == 0)
         {
@@ -202,7 +201,7 @@ void shoot_machine03_bullet(BattleMachine03Actor* self)
         func_004E9850(&local_vector, &direction, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&rotation, (float*)&local_vector);
 
-        if (shoot_enemy_projectile(self, 0x1B, (Battle27B1F0Object3*)D_3E5260, &start, (FieldVec4A*)&rotation, 0x11, 0) != 0)
+        if (shoot_enemy_projectile(0x1B, (Battle27B1F0Object3*)D_3E5260, &start, (FieldVec4A*)&rotation, 0x11, 0) != 0)
         {
             resident_sound_play_at(g_sound, 0x16D, node, 0, 0, 0x7F, 0x3E8);
         }
@@ -232,14 +231,14 @@ void BattleMachine03Actor::update_skill_3()
 
         if (time_left <= 0.0f)
         {
-            shoot_machine03_bullet(this);
+            shoot_machine03_bullet();
             time_left = 10.0f;
         }
         else if (time_left <= 6.0f)
         {
             if ((battle_random() & 0xFF) <= 0x1F)
             {
-                shoot_machine03_bullet(this);
+                shoot_machine03_bullet();
                 time_left = 10.0f;
             }
         }
@@ -254,7 +253,7 @@ void BattleMachine03Actor::update_skill_3()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run skill 2: make an attack with a second hit window and a sequence of its own. */
@@ -273,7 +272,7 @@ void BattleMachine03Actor::update_skill_2()
         if (!(battle_get_part_frame(&part_set) < 68.0f))
         {
             action_step++;
-            this->attack.object = ((BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E5250, 4, (Battle27BF90Object7*)&position,
+            this->attack.object = ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5250, 4, (Battle27BF90Object7*)&position,
                                                                                     (Battle27BF90Object8*)&rotation, (s32)model,
                                                                                     (Battle27BF90Object9*)&this->attack.slot, 12.0f));
 
@@ -288,7 +287,7 @@ void BattleMachine03Actor::update_skill_2()
                 float end_time = (float)(u32)end_frame;
                 add_attack_window((Battle3C8390Object2*)target, 8, start_time, end_time);
                 BattleGeneralAttack* attack2 = this->attack.object;
-                start_effect_sequencer(attack2, (void*)battle_get_indexed_entry(&effect_records, 0x1F), 0);
+                attack2->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1F), 0);
             }
 
             if (is_same_object(this->attack.get(), 0) != 0)
@@ -315,7 +314,7 @@ void BattleMachine03Actor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run skill 1: make an attack whose second hit window always knocks the target down. */
@@ -335,7 +334,7 @@ void BattleMachine03Actor::update_skill_1()
         {
             action_step++;
             this->attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E5240, 4, (Battle27BF90Object7*)&position,
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5240, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 12.0f);
 
             void* attack = this->attack.get();
@@ -352,7 +351,7 @@ void BattleMachine03Actor::update_skill_1()
                 set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, window, 0xFF);
                 set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, window, 15.0f, 25.0f);
                 void* attack2 = this->attack.object;
-                start_effect_sequencer((BattleGeneralAttack*)attack2, (void*)battle_get_indexed_entry(&effect_records, 30), 0);
+                ((BattleGeneralAttack*)attack2)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 30), 0);
             }
 
             if (is_same_object(this->attack.get(), 0) != 0)
@@ -372,7 +371,7 @@ void BattleMachine03Actor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run a normal attack. Attack 0 makes one shock wave, attack 6 makes two. */
@@ -391,7 +390,7 @@ void BattleMachine03Actor::update_attack()
         {
         case 0:
             effect.object =
-                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E5220, 0, 0, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
+                (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E5220, 0, 0, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
             action_step++;
             break;
         case 1:
@@ -410,7 +409,7 @@ void BattleMachine03Actor::update_attack()
         {
         case 0:
             effect.object =
-                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E5230, 0, 0, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
+                (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E5230, 0, 0, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
             action_step++;
             break;
         case 1:
@@ -430,31 +429,30 @@ void BattleMachine03Actor::update_attack()
 
 /**
  * @brief Handle a state change: let the effect or the attack of the old action fade.
- * @param self Enemy whose state changes.
  * @param new_state State it enters.
  * @param previous_state State it leaves.
  */
-void handle_machine03_state_change(BattleMachine03Actor* self, s32 new_state, u8 previous_state)
+void BattleMachine03Actor::handle_machine03_state_change(s32 new_state, u8 previous_state)
 {
     if (previous_state == 5)
     {
-        BattleEffect* effect = self->effect.get();
+        BattleEffect* effect = this->effect.get();
 
         if (is_other_object(effect, 0) != 0)
         {
             effect->release();
-            self->effect.object = 0;
+            this->effect.object = 0;
         }
     }
     else if (previous_state == 0xC)
     {
-        BattleGeneralAttack* attack = self->attack.get();
+        BattleGeneralAttack* attack = this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
             attack->is_fading = 1;
             attack->fade_rate = 0.035714287f;
-            self->attack.object = 0;
+            this->attack.object = 0;
         }
     }
 }

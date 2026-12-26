@@ -10,28 +10,27 @@
 
 /**
  * @brief Start the dark circle on the ground below the first target, with its sequence.
- * @param self Spell script.
  */
-void create_dark_circle(BattleMagicScript* self)
+void BattleMagicScript::create_dark_circle()
 {
-    BattleModelObject* target_actor = self->targets[0];
+    BattleModelObject* target_actor = targets[0];
     BattleDarkCircleEffect* effect = new (118, D_3E90C8) BattleDarkCircleEffect;
 
     if (effect != 0)
     {
         effect->target = target_actor;
-        effect->attacker = self->caster;
+        effect->attacker = caster;
         static_cast<BattleEffectOwner&>(*effect).link_owner();
         effect->attack_kind = 0;
         effect->attack_index = 14;
         effect->emitter_count = 8;
-        effect->spell_data = &self->data;
+        effect->spell_data = &data;
         FieldVec4A position = target_actor->position;
         position.y = get_ground_height(&position);
         bool has_failed = true;
         effect->position = position;
 
-        if (effect->load((void*)battle_get_indexed_entry(&self->data, 0), battle_get_indexed_entry(&self->data, 2), 0, 0) & 0xFF)
+        if (effect->load((void*)battle_get_indexed_entry(&data, 0), battle_get_indexed_entry(&data, 2), 0, 0) & 0xFF)
         {
             s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, effect, 1, 2);
 
@@ -56,9 +55,9 @@ void create_dark_circle(BattleMagicScript* self)
         battle_show_debug_text(new (175, D_3E90C8) BattleDebugText, D_3E90E0);
     }
 
-    self->sequencer = battle_start_sequencer(self->caster, (void*)battle_get_indexed_entry(&self->data, 4));
+    sequencer = battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, 4));
 
-    if (self->sequencer == 0)
+    if (sequencer == 0)
     {
         battle_show_debug_text(new (180, D_3E90C8) BattleDebugText, D_3E9100);
     }
@@ -66,43 +65,42 @@ void create_dark_circle(BattleMagicScript* self)
 
 /**
  * @brief Run the spell Dark Circle. The caster is free after 120 ticks, or earlier when the battle is over, and the spell ends after 420.
- * @param self Spell script.
  */
-void update_dark_circle_spell(BattleMagicScript* self)
+void BattleMagicScript::update_dark_circle_spell()
 {
     BattleStatus* status = g_battle->status;
 
     if (status->pause_flags == 0)
     {
-        switch (self->step)
+        switch (step)
         {
         case 0:
-            create_magic_start_rings(self, 2.0f);
-            create_dark_circle(self);
-            self->step = 1;
+            ::create_magic_start_rings(this, 2.0f);
+            create_dark_circle();
+            step = 1;
             break;
         case 1:
-            if (!(self->timer < 120.0f) || status->phase >= 6)
+            if (!(timer < 120.0f) || status->phase >= 6)
             {
-                self->state.is_caster_free = 1;
-                self->step = 2;
+                state.is_caster_free = 1;
+                step = 2;
             }
 
             break;
         case 2:
-            if (!(self->timer < 420.0f))
+            if (!(timer < 420.0f))
             {
-                self->state.is_finished = 1;
-                self->file_index = 0;
-                self->state.is_running = 0;
+                state.is_finished = 1;
+                file_index = 0;
+                state.is_running = 0;
             }
 
             break;
         default:
-            self->step = 2;
+            step = 2;
             break;
         }
 
-        self->timer += g_frame_ticks;
+        timer += g_frame_ticks;
     }
 }

@@ -84,7 +84,7 @@ void BattleLizardManActor::update_skill_1()
 
                 if (this->breath != 0)
                 {
-                    start_breath_sequencer((BattleBreathObject*)this->breath, (void*)battle_get_indexed_entry(records, 0x17));
+                    this->breath->start_breath_sequencer((void*)battle_get_indexed_entry(records, 0x17));
                 }
 
                 if (this->breath == 0)
@@ -117,7 +117,7 @@ void BattleLizardManActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -128,23 +128,22 @@ void BattleLizardManActor::update_special_attack_1()
     switch (action_step)
     {
     case 0:
-        store_model_direction(this);
+        store_model_direction();
         action_step++;
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
  * @brief Play a motion. The standing motion is replaced by an idle gesture in 30 percent of the cases, never twice in a row.
- * @param self Enemy to animate.
  * @param motion Motion number.
  * @param is_looping Nonzero to repeat the motion.
  * @param keeps_time Nonzero to go on at the same point of the motion.
  * @param blend_frames Frames to blend from the old motion.
  */
-void set_lizard_man_motion(BattleLizardManActor* self, s32 motion, bool is_looping, s32 keeps_time, float blend_frames)
+void BattleLizardManActor::set_lizard_man_motion(s32 motion, bool is_looping, s32 keeps_time, float blend_frames)
 {
     is_looping = is_looping;
     motion = motion;
@@ -156,7 +155,7 @@ void set_lizard_man_motion(BattleLizardManActor* self, s32 motion, bool is_loopi
 
     }
 
-    set_actor_motion(self, motion, blend_frames, is_looping, keeps_time);
+    set_actor_motion(motion, blend_frames, is_looping, keeps_time);
 
 }
 
@@ -184,7 +183,7 @@ void BattleLizardManActor::on_state_change(u8 new_state, u8 previous_state)
         aligns_to_model = 1;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

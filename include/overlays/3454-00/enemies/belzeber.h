@@ -6,7 +6,7 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
 
-struct Battle32E520Object6;
+class BattleBelzeberActor;
 class BattleEffect;
 
 /** Battle object with vtable D_165400 in main data. */
@@ -39,6 +39,6 @@ public:
  * @param self Enemy.
  * @param kind Zero for HP, one for MP.
  */
-void drain_all_opponents(Battle32E520Object6* self, s32 kind);
+void drain_all_opponents(BattleBelzeberActor* self, s32 kind);
 
 #endif

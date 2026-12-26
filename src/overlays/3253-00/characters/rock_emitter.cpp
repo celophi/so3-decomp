@@ -930,7 +930,7 @@ s32 func_0026FEB0(void* self)
 /** @brief Advance the effect unless the battle is paused or over. */
 void BattleContactEffect::update()
 {
-    update_effect_shape_lines((BattleEffectOwner*)&pool);
+    ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
     u8 pause_mask = effect_pause_mask;
     BattleStatus* status = g_battle->status;
 

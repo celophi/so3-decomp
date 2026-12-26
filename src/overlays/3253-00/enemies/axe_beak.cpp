@@ -67,7 +67,7 @@ void hit_actors_near_axe_beak_impact(Battle35F5E0Object4* self)
                 j++;
             }
 
-            if (is_new && !battle_actor_is_down((BattleActor*)actor) && !is_out_of_battle((const BattleObjectB84*)actor) &&
+            if (is_new && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
                 battle_point_near_actor((Battle3ACC50Object*)&center, (BattleActor*)actor, 350.0f))
             {
                 actor_center = actor->position;
@@ -93,22 +93,21 @@ struct Battle35F7E0Object4
 
 /**
  * @brief Let the axe beak hit the ground: remember the place and make two sounds, a camera shake, rings and dust.
- * @param self Enemy that acts.
  */
-void start_axe_beak_impact(BattleAxeBeakActor* self)
+void BattleAxeBeakActor::start_axe_beak_impact()
 {
     Battle35F7E0Object4 amplitude;
     FieldVec4A size;
     FieldVec4A end_size;
     BattleMultiWaveSettings particles;
-    resident_sound_play_at(g_sound, 0x204, self->sound_emitter, 0, 0, 0x7F, 0x5DC);
-    resident_sound_play_at(g_sound, 0x1D2, self->sound_emitter, 0, 0, 0x7F, 0);
+    resident_sound_play_at(g_sound, 0x204, sound_emitter, 0, 0, 0x7F, 0x5DC);
+    resident_sound_play_at(g_sound, 0x1D2, sound_emitter, 0, 0, 0x7F, 0);
     amplitude.unk00 = 20.0f;
     amplitude.unk04 = 20.0f;
     amplitude.unk08 = 0.0f;
     amplitude.unk0c = 1.0f;
-    start_battle_camera_shake_at(g_battle->app->camera, &amplitude, self->sound_emitter, 30.0f, 0.0f);
-    LibTransform* node = (LibTransform*)func_004A0B70(self->model, D_3E7ED0);
+    start_battle_camera_shake_at(g_battle->app->camera, &amplitude, sound_emitter, 30.0f, 0.0f);
+    LibTransform* node = (LibTransform*)func_004A0B70(model, D_3E7ED0);
 
     if (node == 0)
     {
@@ -120,10 +119,10 @@ void start_axe_beak_impact(BattleAxeBeakActor* self)
         node->update_transform_matrix();
     }
 
-    self->impact_position.x = node->transform.m[0][3];
-    self->impact_position.y = node->transform.m[1][3];
-    self->impact_position.z = node->transform.m[2][3];
-    self->impact_position.w = 1.0f;
+    impact_position.x = node->transform.m[0][3];
+    impact_position.y = node->transform.m[1][3];
+    impact_position.z = node->transform.m[2][3];
+    impact_position.w = 1.0f;
     clear_vector((LibVector4*)&size);
     clear_vector((LibVector4*)&end_size);
     size.x = size.y = 500.0f;
@@ -144,14 +143,14 @@ void start_axe_beak_impact(BattleAxeBeakActor* self)
     end_size.x = end_size.y = 300.0f;
     particles.rings[1].velocity = size;
     particles.rings[1].acceleration = end_size;
-    particles.position = self->impact_position;
+    particles.position = impact_position;
     particles.position.y = -15.0f;
     particles.segment_count = 0x24;
     particles.texture_region = -1;
     particles.end_mode = 0;
     particles.end_limit = 0;
     (s32) battle_create_multi_wave(&particles, 1, 0);
-    func_003B7F70((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)&self->impact_position, 0, 15.0f);
+    func_003B7F70((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)&impact_position, 0, 15.0f);
 }
 
 /** @brief Run skill 1: hit the ground and everyone near it while the hit window is open. */
@@ -174,7 +173,7 @@ void BattleAxeBeakActor::update_skill_1()
 
         if (!(frame < start_time))
         {
-            start_axe_beak_impact(this);
+            start_axe_beak_impact();
             hit_count = 0;
             action_step++;
         }
@@ -198,7 +197,7 @@ void BattleAxeBeakActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

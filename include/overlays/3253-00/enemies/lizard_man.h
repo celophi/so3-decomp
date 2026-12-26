@@ -25,6 +25,15 @@ public:
 
     virtual void update_special_attack_1();
 
+    /**
+     * @brief Play a motion. The standing motion is replaced by an idle gesture in 30 percent of the cases, never twice in a row.
+     * @param motion Motion number.
+     * @param is_looping Nonzero to repeat the motion.
+     * @param keeps_time Nonzero to go on at the same point of the motion.
+     * @param blend_frames Frames to blend from the old motion.
+     */
+    void set_lizard_man_motion(s32 motion, bool is_looping, s32 keeps_time, float blend_frames);
+
     s32 variant;
     BattleBreathObject* breath;
     u8 unk2f98[0x8];

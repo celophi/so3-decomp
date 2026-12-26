@@ -147,137 +147,6 @@ void BattleCliffActor::stop_cliff_max_extension()
     }
 }
 
-struct Battle2E18D0Object7
-{
-    u8 unk00[0x8];
-};
-
-class Battle2E18D0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual u8 func_slotC8();
-
-    u8 unk04[0x5C];
-    u8 unk60[48];
-    FieldVec4A unk90;
-    u8 unka0[0x150];
-    u8 unk1f0[116];
-    Battle2B2050Object* unk264;
-    u8 unk268[0x308];
-    u8 unk570;
-    u8 unk571[0x617];
-    BattleActor* unkb88;
-    u8 unkb8c[0x2C];
-    s32 unkbb8;
-    u8 unkbbc[0x115];
-    s8 unkcd1;
-    u8 unkcd2[0xD];
-    u8 unkcdf;
-    u8 unkce0[0xC4];
-    Battle2E18D0Object7 unkda4[1059];
-    u8 unk2ebc[0x4];
-    s32 unk2ec0;
-    s16 unk2ec4;
-    s16 unk2ec6;
-    s32 unk2ec8;
-};
-
 struct Battle2E18D0Object6
 {
     s32 unk00;
@@ -288,8 +157,8 @@ struct Battle2E18D0Object6
     s32 unk14;
     s32 unk18;
     s32 unk1c;
-    Battle2E18D0Object4* unk20;
-    Battle2E18D0Object4* unk24;
+    BattleCliffActor* unk20;
+    BattleCliffActor* unk24;
     s16 unk28;
     s16 unk2a;
     s32 unk2c;
@@ -353,7 +222,7 @@ public:
     s32 unk2a8;
     u8 unk2ac[0x88];
     s32 unk334;
-    Battle2E18D0Object4* unk338;
+    BattleCliffActor* unk338;
     u8 unk33c[0x14];
     float unk350;
     u8 unk354[0x4];
@@ -386,102 +255,102 @@ public:
  * @brief Run Cliff's Max Extension: an effect while he charges, then a shot that flies through its targets.
  * @param self Actor to work on.
  */
-void update_cliff_max_extension(Battle2E18D0Object4* self)
+void update_cliff_max_extension(BattleCliffActor* self)
 {
     void* shot_data;
     bool has_failed;
     s32 shape_start;
     void* skill_data;
-    Battle2B2050Object* hand_node;
+    LibTransform* hand_node;
     Battle2E18D0Object6 settings;
     FieldVec4A position;
     FieldVec4A velocity;
 
-    switch (self->unk570)
+    switch (self->action_step)
     {
     case 0:
-        self->unkcd1 = 1;
-        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
-        self->unk570++;
-        void* old_sequencer = (void*)self->unkbb8;
+        self->ability_active = 1;
+        self->set_motion(((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        self->action_step++;
+        void* old_sequencer = (void*)(s32)self->sequencer;
 
         if (old_sequencer != 0)
         {
             schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            self->unkbb8 = 0;
+            self->sequencer = 0;
         }
 
-        skill_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
-        self->unkbb8 = (int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)skill_data, (s32)7));
+        skill_data = &self->ability_data[((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability)];
+        self->sequencer = (BattleSequencer*)((int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)skill_data, (s32)7)));
         settings.unk1c = 0;
         settings.unk18 = 0;
         settings.unk10 = 0;
         settings.unk14 = 0;
         settings.unk00 = (s32)skill_data;
         settings.unk08 = 1;
-        settings.unk0c = (s32)self->unk60;
+        settings.unk0c = (s32)&self->position;
         settings.unk30 = 0;
         settings.unk04 = 0;
-        settings.unk14 = (s32)&self->unk90;
+        settings.unk14 = (s32)&self->rotation;
         settings.unk20 = self;
         settings.unk24 = self;
         s32 effect = (s32)create_effect_from_settings((Battle3AC3F0Object5*)&settings);
 
         if (effect != 0)
         {
-            self->unk2ec6 = settings.unk2a;
-            self->unk2ec4 = settings.unk28;
-            self->unk2ec8 = settings.unk2c;
+            self->skill_effect.pool = settings.unk2a;
+            self->skill_effect.slot = settings.unk28;
+            self->skill_effect.serial = settings.unk2c;
         }
 
-        self->unk2ec0 = effect;
+        self->skill_effect.object = (BattleEffect*)effect;
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 136.0f))
+        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 136.0f))
         {
-            ((BattleActor*)self)->battle_actor_turn_to_actor(self->unkb88, (float)0.083333336f);
-            self->unk570++;
+            ((BattleActor*)self)->turn_to_actor(self->target, (float)0.083333336f);
+            self->action_step++;
         }
 
         break;
     case 2:
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 143.0f))
+        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 143.0f))
         {
             Battle2E18D0Object2* shot = (Battle2E18D0Object2*)new (0) BattleMaxExtensionEffect;
 
             if (shot != 0)
             {
-                shot->unk334 = (s32)self->unkb88;
+                shot->unk334 = (s32)self->target;
                 shot->unk338 = self;
                 ((Battle2B2F50Object2*)&shot->unk290)->func_slot2C();
                 shot->unk399 = 6;
                 shot->unk458 = 0;
-                s32 ability = self->unkcdf;
+                s32 ability = self->ability;
                 shot->unk358 = 2;
                 shot->unk35c = ability;
                 set_flight_homing((Battle3C9A30Object*)&shot->unk460, (s32)0, (FieldVec4A*)0, (float)0.0f);
                 shot->unk4f5 = 1;
                 shot->unk298 = 1;
                 shot->unk29c = 0x461C4000;
-                hand_node = self->unk264;
+                hand_node = (LibTransform*)self->control_joint2;
 
-                if (hand_node->unk61 == 0)
+                if (hand_node->matrix_ready == 0)
                 {
-                    hand_node->func_slot60();
+                    hand_node->update_transform_matrix();
                 }
 
-                position.x = hand_node->unk9c;
-                position.y = hand_node->unkac;
-                position.z = hand_node->unkbc;
+                position.x = hand_node->transform.m[0][3];
+                position.y = hand_node->transform.m[1][3];
+                position.z = hand_node->transform.m[2][3];
                 position.w = 1.0f;
                 shot->unk60 = position;
-                shot->unk90 = self->unk90;
+                shot->unk90 = self->rotation;
                 velocity.x = 25.0f;
                 velocity.y = 0.1f;
                 velocity.z = 36.0f;
                 velocity.w = 0.0f;
                 shot->unk460 = velocity;
-                shot_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
+                shot_data = &self->ability_data[((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability)];
                 shape_start = battle_get_indexed_entry((BattleIndexedData*)shot_data, (s32)3);
                 s32 shape_data = battle_copy_aligned(shape_start, battle_get_indexed_entry((BattleIndexedData*)shot_data, (s32)4) - shape_start);
                 has_failed = 1;
@@ -496,7 +365,7 @@ void update_cliff_max_extension(Battle2E18D0Object4* self)
 
                         if (slot >= 0)
                         {
-                            float chain_rate = from_sixteenths(self->func_slotC8());
+                            float chain_rate = from_sixteenths(self->get_chain_bonus());
                             has_failed = 0;
                             shot->unk394 = chain_rate;
                             shot->unk4e8 = 30.0f;
@@ -518,24 +387,24 @@ void update_cliff_max_extension(Battle2E18D0Object4* self)
                 }
             }
 
-            self->unk2ec0 = 0;
-            self->unk570++;
+            self->skill_effect.object = 0;
+            self->action_step++;
             return;
         }
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (battle_part_is_finished((BattlePartSet*)&self->part_set))
         {
-            self->unkcd1 = 0;
-            self->unk2ec0 = 0;
+            self->ability_active = 0;
+            self->skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* finished_sequencer = (void*)self->unkbb8;
+            void* finished_sequencer = (void*)(s32)self->sequencer;
 
             if (finished_sequencer != 0)
             {
                 schedule_sequencer_release(g_battle->app->sequencers, finished_sequencer, 3);
-                self->unkbb8 = 0;
+                self->sequencer = 0;
             }
         }
 

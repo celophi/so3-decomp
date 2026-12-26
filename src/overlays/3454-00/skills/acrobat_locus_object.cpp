@@ -7,8 +7,6 @@
 
 class BattleActor;
 
-struct Battle2DBCD0Object2;
-
 float func_004CCBE0(void* object0, void* object1);
 
 struct Battle2DB8F0Object2
@@ -156,13 +154,6 @@ void hit_actor_with_acrobat_locus(Battle2DB8F0Object* self, void* origin, Battle
     }
 }
 
-struct Battle2DBCD0Object2
-{
-    u8 unk00[0x60];
-    u8 unk60[48];
-    FieldVec4A unk90;
-};
-
 /** @brief Update the attack. It turns the owner to the target twice and moves the attack to match. */
 void BattleAcrobatLocusEffect::update()
 {
@@ -181,7 +172,7 @@ void BattleAcrobatLocusEffect::update()
         case 0:
             if (!(battle_get_part_frame(&part_set) < 41.0f))
             {
-                battle_actor_turn_to_actor((BattleActor*)(Battle2A23E0Object*)(Battle2DBCD0Object2*)attacker, (BattleActor*)(Battle2A23E0Object2*)target,
+                ((BattleActor*)((Battle2A23E0Object*)(BattleActor*)attacker))->turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target,
                                            0.11666667f);
                 third_step++;
                 return;
@@ -191,11 +182,11 @@ void BattleAcrobatLocusEffect::update()
         case 1:
             if (!(battle_get_part_frame(&part_set) < 48.0f))
             {
-                first_rotation = ((Battle2DBCD0Object2*)attacker)->unk90;
+                first_rotation = ((BattleActor*)attacker)->rotation;
                 rotation = first_rotation;
                 func_004CCBE0(&first_rotation, &first_direction);
                 direction = first_direction;
-                vu0_move_against_xyz(&position, ((Battle2DBCD0Object2*)attacker)->unk60, &first_direction, 187.108f);
+                vu0_move_against_xyz(&position, &((BattleActor*)attacker)->position, &first_direction, 187.108f);
                 third_step++;
                 return;
             }
@@ -204,7 +195,7 @@ void BattleAcrobatLocusEffect::update()
         case 2:
             if (!(battle_get_part_frame(&part_set) < 70.0f))
             {
-                battle_actor_turn_to_actor((BattleActor*)(Battle2A23E0Object*)(Battle2DBCD0Object2*)attacker, (BattleActor*)(Battle2A23E0Object2*)target,
+                ((BattleActor*)((Battle2A23E0Object*)(BattleActor*)attacker))->turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target,
                                            0.16666667f);
                 third_step++;
                 return;
@@ -214,11 +205,11 @@ void BattleAcrobatLocusEffect::update()
         case 3:
             if (!(battle_get_part_frame(&part_set) < 80.0f))
             {
-                second_rotation = ((Battle2DBCD0Object2*)attacker)->unk90;
+                second_rotation = ((BattleActor*)attacker)->rotation;
                 rotation = second_rotation;
                 func_004CCBE0(&second_rotation, &second_direction);
                 direction = second_direction;
-                vu0_move_against_xyz(&position, ((Battle2DBCD0Object2*)attacker)->unk60, &second_direction, 187.771f);
+                vu0_move_against_xyz(&position, &((BattleActor*)attacker)->position, &second_direction, 187.771f);
                 third_step++;
                 return;
             }
@@ -227,7 +218,7 @@ void BattleAcrobatLocusEffect::update()
         case 4:
             if (!(battle_get_part_frame(&part_set) < 160.0f))
             {
-                vu0_move_against_xyz(&last_position, ((Battle2DBCD0Object2*)attacker)->unk60, &direction, 471.304f);
+                vu0_move_against_xyz(&last_position, &((BattleActor*)attacker)->position, &direction, 471.304f);
                 last_position.y = get_ground_height(&last_position);
                 position = last_position;
                 third_step++;

@@ -25,6 +25,15 @@ public:
 
     virtual void update_attack();
 
+    /**
+     * @brief Start a motion. The idle motion is sometimes replaced with a variation.
+     * @param motion Motion number.
+     * @param blend_frames Frames to blend from the last motion.
+     * @param is_looping Nonzero to repeat the motion.
+     * @param keeps_time Nonzero to keep the time of the last motion.
+     */
+    void set_bogle_motion(s32 motion, bool blend_frames, s32 is_looping, float keeps_time);
+
     u8 can_fight;
     u8 unk2f91[0x3];
     s32 kind;

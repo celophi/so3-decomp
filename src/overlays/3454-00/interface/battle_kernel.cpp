@@ -43,7 +43,6 @@ struct Battle21C440Object5;
 class Battle21CA70Object;
 struct Battle21CC20Object10;
 struct Battle21CF80Object;
-class Battle21CF80Object2;
 class Battle21CF80Object4;
 struct Battle21D180Object7;
 struct Battle21D680Object;
@@ -140,7 +139,7 @@ struct Battle20EFD0Object
 #define IS_SKIPPED(character)                                                                                                                                  \
     ((battle_get_side((BattleActor*)character, 0) == 1 ||                                                                                                      \
       (((Battle20EFD0Object*)g_battle)->unk2c_bits.bit7 != 0 && battle_get_side((BattleActor*)character, 0) == 0)) &&                                          \
-     battle_actor_is_down((BattleActor*)character))
+     ((BattleActor*)character)->is_down())
 
 /**
  * @brief Read the newly pressed buttons of a controller.
@@ -997,79 +996,6 @@ void handle_attack_buttons(Battle21CC20Object10* self, s32 slot, BattlePlayerAct
     }
 }
 
-class Battle21CF80Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88(s32 value0, void* value1);
-
-    u8 unk04[0x8C];
-    u8 unk90[1];
-};
-
 struct Battle21CF80Object
 {
     u8 unk00[0x54];
@@ -1099,14 +1025,14 @@ public:
  * @param stick Direction of the stick, relative to the camera.
  * @return One when a dodge was started, else zero.
  */
-s32 try_dodge(Battle21CF80Object* self, Battle21CF80Object2* actor, FieldVec4A* stick)
+s32 try_dodge(Battle21CF80Object* self, BattleActor* actor, FieldVec4A* stick)
 {
     FieldVec4A facing;
     FieldVec4A direction;
     bool can_dodge;
     s32 motion;
     direction = (*stick);
-    func_004CCBE0(actor->unk90, &facing);
+    func_004CCBE0(&actor->rotation, &facing);
     self->unk54->func_slot1C(&direction);
     float turn = atan2f(direction.z, direction.x) - atan2f(facing.z, facing.x);
 
@@ -1147,7 +1073,7 @@ s32 try_dodge(Battle21CF80Object* self, Battle21CF80Object2* actor, FieldVec4A* 
         direction.x *= 22.0f;
         direction.y = -7.5f;
         direction.z *= 22.0f;
-        actor->func_slot88(motion, &direction);
+        actor->start_dodge(motion, &direction);
         return 1;
     }
 
@@ -1333,7 +1259,7 @@ void handle_movement_input(Battle21D180Object7* self, s32 index, BattleActor* ac
                                (dodges_with_stick != 0 && !analog && (u8)self->unkf5[index] != 0)))
             {
                 if ((tutorial == 0 || !(tutorial->flags & 0x80)) &&
-                    try_dodge((Battle21CF80Object*)self, (Battle21CF80Object2*)actor, (FieldVec4A*)&direction))
+                    try_dodge((Battle21CF80Object*)self, (BattleActor*)actor, (FieldVec4A*)&direction))
                 {
                     if (tutorial != 0 && tutorial->awaited_action == 2)
                     {
@@ -1427,7 +1353,7 @@ bool battle_check_outcome(Battle21D680Object* self)
     {
         Battle21D680Object2* target = target7->unk78;
 
-        if (target != 0 && !battle_actor_is_down((BattleActor*)target))
+        if (target != 0 && !((BattleActor*)target)->is_down())
         {
             s32 state = is_out_of_battle((const BattleObjectB84*)target) & 0xFF;
 
@@ -1637,7 +1563,7 @@ s32 update_target_selection(Battle21D990Object2* self, s32 player, void* member)
         Battle21D990Object* selector = self->unk5c[player];
         selector->unke0 = 1;
         selector->unkbe = 1;
-        set_camera_mode((BattleCamera*)self->unk54, 2, 1);
+        ((BattleCamera*)self->unk54)->set_camera_mode(2, 1);
 
         if (self->unkdc == 0)
         {
@@ -1692,7 +1618,7 @@ s32 update_target_selection(Battle21D990Object2* self, s32 player, void* member)
         {
             Battle21D990Object* closed_selector = self->unk5c[player];
             closed_selector->unk1e0 = 3;
-            finish_target_selection((BattleTargetSelector*)closed_selector);
+            ((BattleTargetSelector*)closed_selector)->finish_target_selection();
         }
 
         Battle21D990Object* open_selector = self->unk5c[player];
@@ -1774,7 +1700,7 @@ void set_player_target(Battle21DCB0Object2* self, s32 player, BattleActor* membe
 
         if (chosen != 0)
         {
-            if (current == 0 || battle_actor_is_down((BattleActor*)current) || chosen != current || forced != 0)
+            if (current == 0 || ((BattleActor*)current)->is_down() || chosen != current || forced != 0)
             {
                 self->unk74[player] = (s32)chosen;
 
@@ -2008,7 +1934,7 @@ void handle_member_switch(Battle21DE40Object9* self)
         {
             followed = true;
         }
-        else if (((Battle21DE40Object*)g_battle)->unk68->unk07_bits.bit6 != 0 && !battle_actor_is_down(member) &&
+        else if (((Battle21DE40Object*)g_battle)->unk68->unk07_bits.bit6 != 0 && !member->is_down() &&
                  !is_out_of_battle((const BattleObjectB84*)member))
         {
             followed = true;
@@ -2021,7 +1947,7 @@ void handle_member_switch(Battle21DE40Object9* self)
 
         if (self->unkc0 != 1)
         {
-            set_camera_mode((BattleCamera*)self->unk54, (s32)0, (s32)1);
+            ((BattleCamera*)self->unk54)->set_camera_mode((s32)0, (s32)1);
             Battle21DE40Object4* view = self->unk54;
             view->unk194 = 1.0f;
             view->unk198 = 0.0f;
@@ -2052,7 +1978,7 @@ void handle_member_switch(Battle21DE40Object9* self)
                 i++;
             }
 
-            set_camera_mode((BattleCamera*)self->unk54, (s32)7, (s32)1);
+            ((BattleCamera*)self->unk54)->set_camera_mode((s32)7, (s32)1);
             Battle21DE40Object4* view = self->unk54;
             view->unk194 = 1.0f;
             view->unk198 = first;
@@ -2281,7 +2207,7 @@ u8 try_open_menu(Battle21E410Object* self)
     BattleStatus* target3 = g_battle->status;
     target3->pause_flags |= 2;
     menu->step = 1;
-    set_camera_mode(self->unk54, 7, 1);
+    self->unk54->set_camera_mode(7, 1);
     self->unk9c = 0;
     self->unkc0 = 1;
     self->unka0 = 0;
@@ -2348,7 +2274,7 @@ void update_attack_target_selection(Battle21E570Object2* self, s32 player, Battl
                 tutorial->awaited_action = 0;
             }
 
-            set_camera_mode((BattleCamera*)self->unk54, 7, 1);
+            ((BattleCamera*)self->unk54)->set_camera_mode(7, 1);
         }
         else
         {
@@ -2358,9 +2284,9 @@ void update_attack_target_selection(Battle21E570Object2* self, s32 player, Battl
                 return;
             }
 
-            if (!func_00290C00(member))
+            if (!member->func_00290C00())
             {
-                set_camera_mode((BattleCamera*)self->unk54, 3, 1);
+                ((BattleCamera*)self->unk54)->set_camera_mode(3, 1);
                 Battle21E570Object* camera = self->unk54;
                 camera->unk194 = 1.0f;
                 camera->unk198 = 110.0f;
@@ -2626,7 +2552,7 @@ void update_battle_control(Battle21E710Object6* self)
                 {
                     if (self->unkf5 != 0 && state != 8 && state != 0x10)
                     {
-                        set_camera_mode((BattleCamera*)self->unk54, 0, 1);
+                        ((BattleCamera*)self->unk54)->set_camera_mode(0, 1);
                         Battle21E710Object7* camera = self->unk54;
                         camera->unk194 = 1.0f;
                         camera->unk198 = 0;
@@ -2642,7 +2568,7 @@ void update_battle_control(Battle21E710Object6* self)
                         {
                             if (g_battle->app->tutorial == 0 || g_battle->app->tutorial->keeps_target_camera == 0)
                             {
-                                set_camera_mode((BattleCamera*)self->unk54, 1, 0);
+                                ((BattleCamera*)self->unk54)->set_camera_mode(1, 0);
                                 self->unk9c = 95.0f;
                             }
                         }
@@ -2651,14 +2577,14 @@ void update_battle_control(Battle21E710Object6* self)
 
                 if (state == 0 || state == 4)
                 {
-                    if (!(g_battle->settings->unk24_bit6 & 0xFF) || self->unk74[i] == 0 || battle_actor_is_down((BattleActor*)self->unk74[i]))
+                    if (!(g_battle->settings->unk24_bit6 & 0xFF) || self->unk74[i] == 0 || ((BattleActor*)self->unk74[i])->is_down())
                     {
                         set_player_target((Battle21DCB0Object2*)self, i, member, 0, 0);
                     }
 
                     if (member->state == 0 || member->state == 4)
                     {
-                        if (!battle_actor_is_down(member) && !is_out_of_battle((const BattleObjectB84*)member) && !(member->disable_flags & 0x1F) &&
+                        if (!member->is_down() && !is_out_of_battle((const BattleObjectB84*)member) && !(member->disable_flags & 0x1F) &&
                             !(character_flags(member->record) & 0x36))
                         {
                             if ((g_battle->app->tutorial == 0 || !(g_battle->app->tutorial->flags & 0x200)) && (g_battle->settings->unk24_bit6 & 0xFF) &&
@@ -2694,7 +2620,7 @@ void update_battle_control(Battle21E710Object6* self)
             {
                 if (self->unkd4 == 0)
                 {
-                    set_camera_mode((BattleCamera*)self->unk54, 0xB, 1);
+                    ((BattleCamera*)self->unk54)->set_camera_mode(0xB, 1);
                     self->unkb4 = 35.0f;
                     self->unk84 = self->unk50->unk78[g_battle->status->controlled_member];
                     self->unkd4++;
@@ -2709,7 +2635,7 @@ void update_battle_control(Battle21E710Object6* self)
                         {
                             BattleActor* member = self->unk50->unk78[i];
 
-                            if (member != 0 && !battle_actor_is_down(member) && !is_out_of_battle((const BattleObjectB84*)member) &&
+                            if (member != 0 && !member->is_down() && !is_out_of_battle((const BattleObjectB84*)member) &&
                                 !(character_flags(member->record) & 4))
                             {
                                 if (battle_get_side(member, 0) == 0 && self->unk84 != member)
@@ -2728,7 +2654,7 @@ void update_battle_control(Battle21E710Object6* self)
                         {
                             followed = true;
                         }
-                        else if (g_battle->status->unk07_bits.is_escaping != 0 && !battle_actor_is_down(member) &&
+                        else if (g_battle->status->unk07_bits.is_escaping != 0 && !member->is_down() &&
                                  !is_out_of_battle((const BattleObjectB84*)member))
                         {
                             followed = true;
@@ -2770,7 +2696,7 @@ void update_battle_control(Battle21E710Object6* self)
                 if (result == 0)
                 {
                     self->unkf4_bits.bit2 = 0;
-                    set_camera_mode((BattleCamera*)self->unk54, 7, 1);
+                    ((BattleCamera*)self->unk54)->set_camera_mode(7, 1);
                 }
                 else
                 {
@@ -2784,7 +2710,7 @@ void update_battle_control(Battle21E710Object6* self)
 
         if (g_battle->app->menu->step == 0)
         {
-            set_camera_mode((BattleCamera*)self->unk54, 0, 1);
+            ((BattleCamera*)self->unk54)->set_camera_mode(0, 1);
             Battle21E710Object7* camera = self->unk54;
             camera->unk194 = 1.0f;
             camera->unk198 = 0;
@@ -3152,7 +3078,7 @@ s32 func_00100AC0(u32 value0, s32 value1);
 inline BattleWordPopups::BattleWordPopups()
 {
     type_id = 0x4011;
-    create_screen_packets(this, 0x288);
+    create_screen_packets(0x288);
     opacity = 1.0f;
     random_color = 0;
     memset(popups, 0, sizeof(popups));
@@ -3262,7 +3188,7 @@ void create_battle_interface(void* kernel)
     {
         versus_timer = new (0) BattleVersusTimer;
 
-        if (versus_timer != 0 && !set_up_versus_timer((BattleVersusTimer*)versus_timer))
+        if (versus_timer != 0 && !versus_timer->set_up_versus_timer())
         {
             delete versus_timer;
 
@@ -3351,7 +3277,7 @@ void create_battle_interface(void* kernel)
     {
         BattleActor* member = self->unk50->unk78[i];
 
-        if (member != 0 && battle_get_side((BattleActor*)member, 0) != 1 && !battle_actor_is_down((BattleActor*)member))
+        if (member != 0 && battle_get_side((BattleActor*)member, 0) != 1 && !member->is_down())
         {
             ((Battle21F460Object*)g_battle)->unk18->unk118 = member;
         }
@@ -3508,15 +3434,15 @@ void update_battle_ending(void* kernel)
         {
             BattleVersusResult* versus_result = new (0) BattleVersusResult;
 
-            if (versus_result != 0 && set_up_versus_result(versus_result) != 0)
+            if (versus_result != 0 && versus_result->set_up_versus_result() != 0)
             {
                 if (((Battle21FBA0Object*)g_battle)->unk2d & 1)
                 {
-                    start_versus_result(versus_result, 1);
+                    versus_result->start_versus_result(1);
                 }
                 else
                 {
-                    start_versus_result(versus_result, 0);
+                    versus_result->start_versus_result(0);
                 }
 
                 ((Battle21FBA0Object*)g_battle)->unk18->versus_result = versus_result;
@@ -3841,7 +3767,7 @@ void FieldGlowBurst::update()
         if (((Battle2200F0Object*)g_battle)->unk2c_bits.bit7 != 0)
         {
             self->unk54->unk206 = 0;
-            set_camera_mode((BattleCamera*)self->unk54, 2, 0);
+            ((BattleCamera*)self->unk54)->set_camera_mode(2, 0);
         }
 
         self->unkbc++;
@@ -3903,7 +3829,7 @@ void FieldGlowBurst::update()
 
             if (((Battle2200F0Object*)g_battle)->unk2c_bits.bit7 != 0)
             {
-                set_camera_mode((BattleCamera*)self->unk54, 0x12, 1);
+                ((BattleCamera*)self->unk54)->set_camera_mode(0x12, 1);
             }
 
             if (!opened && !(status_of(((Battle2200F0Object*)g_battle))->unk02 & 0x20))

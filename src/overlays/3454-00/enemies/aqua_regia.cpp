@@ -29,7 +29,7 @@
  */
 void BattleAquaRegiaAttack::hit_actor_with_aqua_regia_attack(void* origin, void* point, void* hit_actor)
 {
-    if (phase == 0 && !((BattleActor*)hit_actor)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)hit_actor) &&
+    if (phase == 0 && !((BattleActor*)hit_actor)->is_down() && !is_out_of_battle((const BattleObjectB84*)hit_actor) &&
         ((BattleActor*)hit_actor)->is_actor_invincible() == 0 && !((BattleActor*)hit_actor)->get_actor_disable_flags())
     {
         held_actor = (Battle2AAA10Object*)((s32)hit_actor);
@@ -260,7 +260,7 @@ void BattleAquaRegiaAttack::update()
 
         if (held_actor != 0)
         {
-            if (((BattleActor*)held_actor)->battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)self->unk604) || g_battle->status->phase >= 5)
+            if (((BattleActor*)held_actor)->is_down() || is_out_of_battle((const BattleObjectB84*)self->unk604) || g_battle->status->phase >= 5)
             {
                 self->unk604 = 0;
                 ((BattleAquaRegiaAttack*)self)->set_aqua_regia_attack_state(2);
@@ -322,20 +322,21 @@ void BattleAquaRegiaAttack::update()
 
 /**
  * @brief Load the attack and look up its spinning node.
+ * @param self Attack to load.
  * @param model_data Model file.
  * @param animation_data Animation file, or zero.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero to free the shape file with the attack.
  * @return Whether loading worked.
  */
-s32 BattleActor::load_aqua_regia_attack(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 load_aqua_regia_attack(BattleActor* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    s32 is_loaded = ((BattleGeneralAttack*)this)->load_general_attack(model_data, animation_data, shape_data, owns_shape_data) & 0xFF;
+    s32 is_loaded = ((BattleGeneralAttack*)self)->load_general_attack(model_data, animation_data, shape_data, owns_shape_data) & 0xFF;
 
     if (is_loaded != 0)
     {
-        unk60c = (s32)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E3EE8);
-        unk614 = 0x3CD67750;
+        self->unk60c = (s32)lib_find_named_entry((LibEntryManager*)self->model, (char*)D_3E3EE8);
+        self->unk614 = 0x3CD67750;
     }
 
     return is_loaded;
@@ -532,7 +533,7 @@ void BattleAquaRegiaActor::update_skill_2()
     {
     case 0:
         set_motion(0xE8, 0.0f, 0, 0);
-        battle_enemy_play_voice(0x1695);
+        enemy_play_voice(0x1695);
         action_step++;
         break;
     case 1:
@@ -552,7 +553,7 @@ void BattleAquaRegiaActor::update_skill_2()
         {
             void* actor = characters->actors[0];
 
-            if (actor != 0 && ((BattleActor*)actor)->battle_get_side(0) == 0)
+            if (actor != 0 && battle_get_side((BattleActor*)actor, 0) == 0)
             {
                 bool is_new = 1;
 
@@ -565,10 +566,10 @@ void BattleAquaRegiaActor::update_skill_2()
                     }
                 }
 
-                if (is_new && !((BattleActor*)actor)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
+                if (is_new && !((BattleActor*)actor)->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
                     is_actor_in_range(&center, (BattleActor*)actor, 300.0f))
                 {
-                    ((BattleActor*)actor)->battle_actor_use_fury(50.0f);
+                    ((BattleActor*)actor)->use_fury(50.0f);
                     drained_actors[drained_count] = (s32)actor;
                     drained_count++;
                 }
@@ -618,7 +619,7 @@ void BattleAquaRegiaActor::update_skill_1()
         vu0_dot_matrix_rows((void*)((s32)sound_emitter + 0x90), &position, &position);
         position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)&position, 0);
         this->attack.object = (BattleGeneralAttack*)create_aqua_regia_attack(this, D_3E16C0, &position, (void*)(s32)&rotation, &this->attack.slot);
-        battle_enemy_play_voice(0x1694);
+        enemy_play_voice(0x1694);
         action_step++;
         break;
     case 1:
@@ -649,7 +650,7 @@ void BattleAquaRegiaActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.

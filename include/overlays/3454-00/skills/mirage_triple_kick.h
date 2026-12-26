@@ -8,10 +8,4 @@
 
 class BattleMirageActor;
 
-/**
- * @brief Run Mirage's Triple Kick: three kicks, turning to the target between them.
- * @param self Actor to work on.
- */
-void update_mirage_triple_kick(BattleMirageActor* self);
-
 #endif

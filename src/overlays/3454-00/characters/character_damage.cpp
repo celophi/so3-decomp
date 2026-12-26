@@ -54,7 +54,6 @@ struct Battle2510E0Object6;
 struct Battle294E40Object2;
 struct Battle29D5B0Object6;
 struct Battle29D5B0Object7;
-class Battle2AAB30Object4;
 class Battle2ABE30Object5;
 class Battle2AC310Object6;
 struct Battle3A5F90Object2;
@@ -188,7 +187,7 @@ u8 BattleActor::try_dark_circle_defeat(BattleActor* attacker)
 
         ((Battle294F80Object*)g_battle)->unk18->result_actor = (BattleActor*)attacker;
 
-        if (attacker->battle_get_side(0) == 0)
+        if (battle_get_side(attacker, 0) == 0)
         {
             BattleTrophies* trophies = (BattleTrophies*)(s32)((Battle294F80Object*)g_battle)->unk68->trophies;
 
@@ -341,6 +340,7 @@ u8 BattleActor::does_attack_land(Battle2952E0Object4* target, FieldVec4A* origin
 
 /**
  * @brief Apply fixed damage of an effect to an actor.
+ * @param self Actor that owns the effect.
  * @param target Actor that is hit.
  * @param hp_damage HP damage.
  * @param mp_damage MP damage.
@@ -349,7 +349,7 @@ u8 BattleActor::does_attack_land(Battle2952E0Object4* target, FieldVec4A* origin
  * @param element Element of the hit.
  * @param index Attack index.
  */
-void BattleActor::apply_effect_hit(BattleActor* target, s32 hp_damage, s32 mp_damage, FieldVec4A* origin, void* hit, s32 element, s32 index)
+void apply_effect_hit(BattleActor* self, BattleActor* target, s32 hp_damage, s32 mp_damage, FieldVec4A* origin, void* hit, s32 element, s32 index)
 {
     FieldVec4A vector;
     FieldVec4A vector2;
@@ -360,12 +360,12 @@ void BattleActor::apply_effect_hit(BattleActor* target, s32 hp_damage, s32 mp_da
         return;
     }
 
-    if (battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)this))
+    if (self->is_down() || is_out_of_battle((const BattleObjectB84*)self))
     {
         return;
     }
 
-    if (target->battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)target) || target->is_actor_invincible() != 0)
+    if (target->is_down() || is_out_of_battle((const BattleObjectB84*)target) || target->is_actor_invincible() != 0)
     {
         return;
     }
@@ -407,7 +407,7 @@ void BattleActor::apply_effect_hit(BattleActor* target, s32 hp_damage, s32 mp_da
 
     if (hp_damage > 0 || mp_damage > 0)
     {
-        float result = get_element_damage_rate(this, target, element);
+        float result = get_element_damage_rate(self, target, element);
 
         if (result == 10.0f && target->try_instant_defeat(0, 1.0f) != 0)
         {
@@ -454,9 +454,9 @@ void BattleActor::apply_effect_hit(BattleActor* target, s32 hp_damage, s32 mp_da
     {
         BattleTrophies* valuef02 = (BattleTrophies*)(s32)g_battle->status->trophies;
 
-        if (is_enemy == 0 && target->battle_get_side(0) != 0 && valuef02 != 0)
+        if (self->is_enemy == 0 && battle_get_side(target, 0) != 0 && valuef02 != 0)
         {
-            check_damage_trophies(valuef02, hp_damage, mp_damage, 1, index, this, target, (FieldVec4A*)(s32)&target->position,
+            check_damage_trophies(valuef02, hp_damage, mp_damage, 1, index, self, target, (FieldVec4A*)(s32)&target->position,
                                   (target->is_countered & 0xFF) != 0);
         }
     }
@@ -466,7 +466,7 @@ void BattleActor::apply_effect_hit(BattleActor* target, s32 hp_damage, s32 mp_da
         target->apply_damage(hp_damage, mp_damage, state4, 0, 0, (FieldVec4A*)hit, 1, 1);
     }
 
-    if (get_tactical_skill_state(4) != 0 && (character_status_flags(target->record) & 1))
+    if (self->get_tactical_skill_state(4) != 0 && (character_status_flags(target->record) & 1))
     {
         state3 = 1;
         target->has_experience_bonus = 1;
@@ -476,15 +476,15 @@ void BattleActor::apply_effect_hit(BattleActor* target, s32 hp_damage, s32 mp_da
         state3 = 0;
     }
 
-    if (state3 && is_player_controlled() != 0)
+    if (state3 && self->is_player_controlled() != 0)
     {
         func_00112400(D_1B65F8, 0xC, 0, 0, 0x7F, 0x40, 0);
     }
 
     if (character_status_flags(target->record) & 1)
     {
-        LibCharacterRecord* record = this->record;
-        set_character_fury(record, defeat_fury_bonus + (30.0f + character_fury(record)));
+        LibCharacterRecord* record = self->record;
+        set_character_fury(record, self->defeat_fury_bonus + (30.0f + character_fury(record)));
     }
 
     if (hp_damage >= 0 || mp_damage >= 0)
@@ -493,11 +493,11 @@ void BattleActor::apply_effect_hit(BattleActor* target, s32 hp_damage, s32 mp_da
         {
             BattleTrophies* valuef0 = (BattleTrophies*)(s32)g_battle->status->trophies;
 
-            if (is_enemy == 0)
+            if (self->is_enemy == 0)
             {
-                if (target->battle_get_side(0) == 0 && valuef0 != 0)
+                if (battle_get_side(target, 0) == 0 && valuef0 != 0)
                 {
-                    count_damage_taken(valuef0, this, hp_damage, mp_damage, 0);
+                    count_damage_taken(valuef0, self, hp_damage, mp_damage, 0);
                 }
             }
             else if (valuef0 != 0)
@@ -505,7 +505,7 @@ void BattleActor::apply_effect_hit(BattleActor* target, s32 hp_damage, s32 mp_da
                 count_damage_taken(valuef0, target, hp_damage, mp_damage, 0);
             }
 
-            g_battle->app->result_actor = (BattleActor*)this;
+            g_battle->app->result_actor = (BattleActor*)self;
         }
 
         target->is_countered = 0;
@@ -560,7 +560,7 @@ void BattleActor::apply_item_hit(BattleActor* target, s32 kind, s32 damage, s32 
 {
     if (target != 0 && !is_out_of_battle((const BattleObjectB84*)this))
     {
-        if (target->battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)target) || target->is_actor_invincible())
+        if (target->is_down() || is_out_of_battle((const BattleObjectB84*)target) || target->is_actor_invincible())
         {
             return;
         }
@@ -700,13 +700,13 @@ void BattleActor::apply_item_hit(BattleActor* target, s32 kind, s32 damage, s32 
 
             if (damage != 0)
             {
-                target->lose_hp((-(damage / 3)), (s32)1, (s32)1, (s32)0);
+                ::lose_hp(target, (-(damage / 3)), (s32)1, (s32)1, (s32)0);
                 healed = true;
             }
 
             if (mp_damage != 0)
             {
-                target->lose_mp((-(mp_damage / 3)), (s32)1, (s32)1, (s32)0);
+                ::lose_mp(target, (-(mp_damage / 3)), (s32)1, (s32)1, (s32)0);
                 healed = true;
             }
 
@@ -718,7 +718,7 @@ void BattleActor::apply_item_hit(BattleActor* target, s32 kind, s32 damage, s32 
             break;
         }
 
-        if (target->battle_get_side(0) == 0 && hit)
+        if (battle_get_side(target, 0) == 0 && hit)
         {
             ((BattlePlayerActor*)target)->wear_protective_accessories(0, 0);
         }
@@ -1074,6 +1074,7 @@ static inline bool mark_defeated(BattleActor* attacker, BattleActor* target)
  *
  * Draws the damage, scales it by the element, the power and the bonuses of both characters, and shows the reaction. Skills
  * that heal or change a status take effect here and return without a reaction.
+ * @param attacker Character that used the skill.
  * @param target Character that was hit.
  * @param hit Point of the hit, or null.
  * @param skill Skill code, from the list of the symbology masteries.
@@ -1082,16 +1083,16 @@ static inline bool mark_defeated(BattleActor* attacker, BattleActor* target)
  * @param value Not used.
  * @param value2 Not used.
  */
-void BattleActor::apply_skill_hit(BattleActor* target, const void* hit, s32 skill, const FieldVec4A* origin, s32 power, s32 unused, u8 unused2)
+void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit, s32 skill, const FieldVec4A* origin, s32 power, s32 unused, u8 unused2)
 {
     s32 damage;
     u32 element;
     s32 mp_damage;
     Battle296390Motion motion;
 
-    if (target->battle_get_side(0) == 1)
+    if (battle_get_side(target, 0) == 1)
     {
-        if (target->battle_actor_is_down() || target->skips_state_update)
+        if (target->is_down() || target->skips_state_update)
         {
             return;
         }
@@ -1121,7 +1122,7 @@ void BattleActor::apply_skill_hit(BattleActor* target, const void* hit, s32 skil
     {
         target->battle_time = 0.0f;
 
-        if (target->battle_get_side(0) == 0)
+        if (battle_get_side(target, 0) == 0)
         {
             ((BattlePlayerActor*)target)->wear_protective_accessories(1, 0);
         }
@@ -1129,7 +1130,7 @@ void BattleActor::apply_skill_hit(BattleActor* target, const void* hit, s32 skil
         return;
     }
 
-    s32 level = get_ability_mastery(skill);
+    s32 level = attacker->get_ability_mastery(skill);
 
     if (level <= -1)
     {
@@ -1139,7 +1140,7 @@ void BattleActor::apply_skill_hit(BattleActor* target, const void* hit, s32 skil
     s32 result = 1;
     mp_damage = 0;
 
-    if (func_00408200(skill, 1, level, this->record, &damage, 0, 0, &element, 0, 0, (s32)&mp_damage) == 0)
+    if (func_00408200(skill, 1, level, attacker->record, &damage, 0, 0, &element, 0, 0, (s32)&mp_damage) == 0)
     {
         return;
     }
@@ -1157,10 +1158,10 @@ void BattleActor::apply_skill_hit(BattleActor* target, const void* hit, s32 skil
     float forward;
     float up;
 
-    if (overrides_knockback)
+    if (attacker->overrides_knockback)
     {
-        forward = knockback_forward;
-        up = knockback_up;
+        forward = attacker->knockback_forward;
+        up = attacker->knockback_up;
     }
     else
     {
@@ -1171,9 +1172,9 @@ void BattleActor::apply_skill_hit(BattleActor* target, const void* hit, s32 skil
     s32 effect = motion.effect;
     s32 sound = motion.sound;
 
-    if (overrides_hit_sound)
+    if (attacker->overrides_hit_sound)
     {
-        sound = hit_sound;
+        sound = attacker->hit_sound;
     }
 
     if (!is_status_immune((const BattleObjectB84*)target))
@@ -1216,9 +1217,9 @@ void BattleActor::apply_skill_hit(BattleActor* target, const void* hit, s32 skil
         power = 0x1000;
     }
 
-    if ((state == 10 || previous_state == 10) && func_slot7C() != 0)
+    if ((attacker->state == 10 || attacker->previous_state == 10) && attacker->func_slot7C() != 0)
     {
-        power = scale_by_cost(skill, this, power);
+        power = scale_by_cost(skill, attacker, power);
 
         if (power > 0x1000)
         {
@@ -1227,20 +1228,20 @@ void BattleActor::apply_skill_hit(BattleActor* target, const void* hit, s32 skil
     }
 
     bool absorbed = false;
-    float rate = get_element_damage_rate(this, target, element);
+    float rate = get_element_damage_rate(attacker, target, element);
 
     if (rate == 10.0f)
     {
         if (target->try_instant_defeat(0, 1.0f) != 0)
         {
-            if (is_enemy == 0)
+            if (attacker->is_enemy == 0)
             {
                 BattleTrophies* numbers = g_battle->status->trophies;
 
                 if (numbers != 0)
                 {
                     FieldVec4A* position = &target->position;
-                    check_damage_trophies(numbers, 99999999, 0, 0, skill, this, target, position, (u8)(::is_countered(target) != 0));
+                    check_damage_trophies(numbers, 99999999, 0, 0, skill, attacker, target, position, (u8)(is_countered(target) != 0));
                 }
             }
 
@@ -1275,13 +1276,13 @@ void BattleActor::apply_skill_hit(BattleActor* target, const void* hit, s32 skil
         {
             s32 whole = damage * (character_max_hp(target->record) / 100);
             whole += damage * (character_max_hp(target->record) % 100) / 100;
-            target->lose_hp(-whole, 1, 0, 0);
-            target->play_line_to_actor(this);
+            lose_hp(target, -whole, 1, 0, 0);
+            target->play_line_to_actor(attacker);
             break;
         }
         case 0x13:
             target->cure_poison(0);
-            target->play_line_to_actor(this);
+            target->play_line_to_actor(attacker);
             break;
         case 0x14:
             if (!(read_character_flags(target->record) & CHARACTER_STATUS_DOWN) && !is_out_of_battle((const BattleObjectB84*)target))
@@ -1303,7 +1304,7 @@ void BattleActor::apply_skill_hit(BattleActor* target, const void* hit, s32 skil
 
             target->cure_paralysis(0);
             target->cure_poison(0);
-            target->play_line_to_actor(this);
+            target->play_line_to_actor(attacker);
             break;
         case 0x15:
             if (target->attack_boost_timer <= status_ticks(level) || (u32)target->attack_boost < 0x180)
@@ -1321,7 +1322,7 @@ void BattleActor::apply_skill_hit(BattleActor* target, const void* hit, s32 skil
             break;
         case 0x19:
         {
-            s32 resistance = debuff_resistance;
+            s32 resistance = attacker->debuff_resistance;
 
             if (resistance <= func_0010CAA0(0xFF))
             {
@@ -1335,7 +1336,7 @@ void BattleActor::apply_skill_hit(BattleActor* target, const void* hit, s32 skil
             break;
         case 0x1C:
         {
-            s32 resistance = debuff_resistance;
+            s32 resistance = attacker->debuff_resistance;
 
             if (resistance <= func_0010CAA0(0xFF))
             {
@@ -1354,23 +1355,23 @@ void BattleActor::apply_skill_hit(BattleActor* target, const void* hit, s32 skil
                 amount = 0.5f;
             }
 
-            revive_actor((Battle2AAB30Object4*)target, amount, amount);
-            target->play_line_to_actor(this);
+            revive_actor((BattleActor*)target, amount, amount);
+            target->play_line_to_actor(attacker);
             break;
         }
         }
 
-        if (battle_get_side(0) == 0)
+        if (battle_get_side(attacker, 0) == 0)
         {
-            wear_equipment((Battle2ABE30Object5*)this, 0);
+            wear_equipment((Battle2ABE30Object5*)attacker, 0);
         }
 
         return;
     }
 
-    if (this->record->stat_limit_type == 0)
+    if (attacker->record->stat_limit_type == 0)
     {
-        fill_bonus_gauge(2, 2);
+        attacker->fill_bonus_gauge(2, 2);
     }
 
     bool special = false;
@@ -1383,7 +1384,7 @@ void BattleActor::apply_skill_hit(BattleActor* target, const void* hit, s32 skil
 
     if (damages)
     {
-        s32 flags = factor_flags2;
+        s32 flags = attacker->factor_flags2;
 
         if (element & 2)
         {
@@ -1494,12 +1495,12 @@ void BattleActor::apply_skill_hit(BattleActor* target, const void* hit, s32 skil
         }
     }
 
-    if (target->answer_hit_with_aura((FieldVec4A*)hit, this, damage, mp_damage, true) != 0)
+    if (target->answer_hit_with_aura((FieldVec4A*)hit, attacker, damage, mp_damage, true) != 0)
     {
         special = true;
     }
 
-    flash_sides(flashing_sides(this, target));
+    flash_sides(flashing_sides(attacker, target));
     s32 critical = draw_critical(target);
 
     s32 status = target->factor_flags3;
@@ -1608,17 +1609,17 @@ void BattleActor::apply_skill_hit(BattleActor* target, const void* hit, s32 skil
         }
     }
 
-    record_damage_dealt(target, 0, skill, damage, mp_damage, special);
-    target->record_damage_taken(this, 0, element, damage, mp_damage, 0);
+    attacker->record_damage_dealt(target, 0, skill, damage, mp_damage, special);
+    target->record_damage_taken(attacker, 0, element, damage, mp_damage, 0);
 
-    if (is_enemy == 0)
+    if (attacker->is_enemy == 0)
     {
         BattleTrophies* numbers = g_battle->status->trophies;
 
         if (numbers != 0)
         {
             FieldVec4A* position = &target->position;
-            check_damage_trophies(numbers, damage, mp_damage, 0, skill, this, target, position, (u8)(::is_countered(target) != 0));
+            check_damage_trophies(numbers, damage, mp_damage, 0, skill, attacker, target, position, (u8)(is_countered(target) != 0));
         }
     }
 
@@ -1629,8 +1630,8 @@ void BattleActor::apply_skill_hit(BattleActor* target, const void* hit, s32 skil
         FieldVec4A heading;
         push = target->position;
         LibCharacterRecord* record = target->record;
-        s32 strength = overrides_knockback_power ? (s32)knockback_power : 0x10;
-        s32 resistance = overrides_knockback_resistance ? (s32)knockback_resistance : character_knockback_resistance(record);
+        s32 strength = attacker->overrides_knockback_power ? (s32)attacker->knockback_power : 0x10;
+        s32 resistance = attacker->overrides_knockback_resistance ? (s32)attacker->knockback_resistance : character_knockback_resistance(record);
         float scale = knockback_scale(strength, resistance);
         scale *= 0.5f;
         forward *= scale;
@@ -1642,7 +1643,7 @@ void BattleActor::apply_skill_hit(BattleActor* target, const void* hit, s32 skil
         }
         else
         {
-            subtract_position(push, &this->position);
+            subtract_position(push, &attacker->position);
         }
 
         func_004CF5E0(&push);
@@ -1660,7 +1661,7 @@ void BattleActor::apply_skill_hit(BattleActor* target, const void* hit, s32 skil
 
     if (damage > 0 || mp_damage > 0)
     {
-        if (this->record->stat_limit_type == 0)
+        if (attacker->record->stat_limit_type == 0)
         {
             g_battle->app->hit_counter->add_hits(1);
             BattleTrophies* numbers = g_battle->status->trophies;
@@ -1671,7 +1672,7 @@ void BattleActor::apply_skill_hit(BattleActor* target, const void* hit, s32 skil
             }
         }
 
-        g_battle->app->result_actor = (BattleActor*)this;
+        g_battle->app->result_actor = (BattleActor*)attacker;
     }
 
     if (power != 0 || damage != 0)
@@ -1690,23 +1691,23 @@ void BattleActor::apply_skill_hit(BattleActor* target, const void* hit, s32 skil
     }
 
     target->is_countered = 0;
-    func_slot30((void*)hit);
+    attacker->func_slot30((void*)hit);
 
-    if (mark_defeated(this, target) && is_player_controlled() != 0)
+    if (mark_defeated(attacker, target) && attacker->is_player_controlled() != 0)
     {
         func_00112400(D_1B65F8, 12, 0, 0, 0x7F, 0x40, 0);
     }
 
     if (read_character_flags(target->record) & CHARACTER_STATUS_DOWN)
     {
-        set_character_fury(this->record, defeat_fury_bonus + (30.0f + character_fury(this->record)));
+        set_character_fury(attacker->record, attacker->defeat_fury_bonus + (30.0f + character_fury(attacker->record)));
     }
 
-    if (battle_get_side(0) == 0)
+    if (battle_get_side(attacker, 0) == 0)
     {
-        wear_equipment((Battle2ABE30Object5*)this, 0);
+        wear_equipment((Battle2ABE30Object5*)attacker, 0);
     }
-    else if (target->battle_get_side(0) == 0)
+    else if (battle_get_side(target, 0) == 0)
     {
         wear_equipment((Battle2ABE30Object5*)target, 1);
         s32 flags = target->factor_flags3;
@@ -2230,6 +2231,7 @@ static inline void draw_reaction(const BattleActor* target, u32 hit_chance, s32 
  *
  * Checks for a guard and a miss, draws the abilities that change the hit, and applies the damage, the status effects, the push
  * and the reaction. Hits of kind 0 go to apply_skill_hit.
+ * @param self Attacking character.
  * @param target Character that was hit.
  * @param hit Point of the hit, or null.
  * @param kind Kind of attack, 0 for a skill with its own power entry.
@@ -2239,13 +2241,13 @@ static inline void draw_reaction(const BattleActor* target, u32 hit_chance, s32 
  * @param skill Only passed on for kind 0.
  * @param value2 Only passed on for kind 0.
  */
-void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A* hit, s32 kind, s32 index, const FieldVec4A* origin, s32 power,
+void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const FieldVec4A* hit, s32 kind, s32 index, const FieldVec4A* origin, s32 power,
                              Battle298760Skill* skill, u8 unused)
 {
     if (g_battle->status->phase == 4 && target != 0)
     {
-        last_hp_damage = 0;
-        last_mp_damage = 0;
+        self->last_hp_damage = 0;
+        self->last_mp_damage = 0;
         target->last_hp_damage = 0;
         target->last_mp_damage = 0;
 
@@ -2259,22 +2261,22 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
             return;
         }
 
-        record_action_time(target, kind, index);
+        self->record_action_time(target, kind, index);
 
-        if (battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)this) || is_out_of_battle((const BattleObjectB84*)target))
+        if (self->is_down() || is_out_of_battle((const BattleObjectB84*)self) || is_out_of_battle((const BattleObjectB84*)target))
         {
             return;
         }
 
         if (kind == 0)
         {
-            apply_skill_hit(target, hit, index, (const FieldVec4A*)((const void*)origin), power, (s32)((void*)skill), unused);
+            apply_skill_hit(self, target, hit, index, (const FieldVec4A*)((const void*)origin), power, (s32)((void*)skill), unused);
             return;
         }
 
         target->battle_time = 0.0f;
 
-        if (target->skips_state_update || target->battle_actor_is_down())
+        if (target->skips_state_update || target->is_down())
         {
             return;
         }
@@ -2294,7 +2296,7 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
 
         if (kind == 1)
         {
-            skill = (Battle298760Skill*)action_data[index];
+            skill = (Battle298760Skill*)self->action_data[index];
 
             if ((index >= 6 && index <= 11) || skill->unk6a != 0)
             {
@@ -2302,23 +2304,23 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
                 flashes = heavy;
             }
 
-            if (get_equipment() != 0 && (index == 0xD || index == 0xC))
+            if (self->get_equipment() != 0 && (index == 0xD || index == 0xC))
             {
                 counter = true;
 
-                if (get_chain_bonus() > 0x10)
+                if (self->get_chain_bonus() > 0x10)
                 {
-                    power += (get_chain_bonus() - 0x10) * 16;
+                    power += (self->get_chain_bonus() - 0x10) * 16;
                 }
 
-                if (func_slot7C() != 0)
+                if (self->func_slot7C() != 0)
                 {
                     heavy = true;
                     flashes = heavy;
                     s32 code = index == 0xD ? 0x82 : 0x81;
                     s32 rate;
 
-                    if (get_skill_rate(this, code, &rate) != 0)
+                    if (get_skill_rate(self, code, &rate) != 0)
                     {
                         power = power * rate / 1024;
                     }
@@ -2326,13 +2328,13 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
             }
             else
             {
-                reset_chain();
+                self->reset_chain();
             }
         }
-        else if (kind == 2 && get_equipment() != 0)
+        else if (kind == 2 && self->get_equipment() != 0)
         {
             s32 code = index;
-            index = func_0040AE00(this->record->character_id, index);
+            index = func_0040AE00(self->record->character_id, index);
 
             if (index == -1)
             {
@@ -2341,9 +2343,9 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
 
             index -= 8;
             origin = 0;
-            skill = (Battle298760Skill*)action_data[index];
-            attack_hit_sound = skill->unk52;
-            s32 mastery = get_ability_level(code);
+            skill = (Battle298760Skill*)self->action_data[index];
+            self->attack_hit_sound = skill->unk52;
+            s32 mastery = self->get_ability_level(code);
 
             if (mastery < 0)
             {
@@ -2352,13 +2354,13 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
 
             level = mastery;
 
-            if (func_slot7C() != 0)
+            if (self->func_slot7C() != 0)
             {
                 heavy = true;
                 flashes = heavy;
                 s32 rate;
 
-                if (get_skill_rate(this, code, &rate) != 0)
+                if (get_skill_rate(self, code, &rate) != 0)
                 {
                     power = power * rate / 1024;
                 }
@@ -2382,11 +2384,11 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
             element |= skill->element;
         }
 
-        element |= attack_elements;
+        element |= self->attack_elements;
 
-        if (get_equipment() != 0)
+        if (self->get_equipment() != 0)
         {
-            element |= ((LibCharacterEquipment*)get_equipment())->attack_element_mask;
+            element |= ((LibCharacterEquipment*)self->get_equipment())->attack_element_mask;
         }
 
         if (power > 0x1000)
@@ -2420,7 +2422,7 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
             down_chance = skill->down_chance;
             critical_chance = skill->critical_chance;
             hit_chance = skill->hit_chance;
-            sound = attack_hit_sound;
+            sound = self->attack_hit_sound;
             recovery = (s32)skill->unk13;
             silent = skill->silent;
             critical_chance *= 129;
@@ -2441,14 +2443,14 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
             extra = 0;
         }
 
-        if (overrides_silent_hit)
+        if (self->overrides_silent_hit)
         {
-            silent = silent_hit;
+            silent = self->silent_hit;
         }
 
         if (target->is_actor_invincible() != 0 && !target->ignores_invincibility)
         {
-            if (target->battle_get_side(0) == 0)
+            if (battle_get_side(target, 0) == 0)
             {
                 ((BattlePlayerActor*)target)->wear_protective_accessories(1, 0);
             }
@@ -2456,19 +2458,19 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
             return;
         }
 
-        if (overrides_hit_sound)
+        if (self->overrides_hit_sound)
         {
-            sound = hit_sound;
+            sound = self->hit_sound;
         }
 
-        if (critical_bonus + character_critical_rate(this->record) > func_0010CAA0(0x240))
+        if (self->critical_bonus + character_critical_rate(self->record) > func_0010CAA0(0x240))
         {
             critical = true;
         }
 
-        if (!blocked && (get_chain_flags() & 1))
+        if (!blocked && (self->get_chain_flags() & 1))
         {
-            announce_ability(this, 0x85);
+            announce_ability(self, 0x85);
             Battle298760Effect* effect = (Battle298760Effect*)new (0) BattleCommonModelEffect;
             // TODO: The second pointer is a guess, it only changes the stack layout
             Battle298760Effect* shown = effect;
@@ -2497,9 +2499,9 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
             critical = true;
         }
 
-        if (overrides_down_chance)
+        if (self->overrides_down_chance)
         {
-            down_chance = this->down_chance;
+            down_chance = self->down_chance;
         }
 
         if (func_0010CAA0(0xFF) < down_chance)
@@ -2507,7 +2509,7 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
             knocks_down = true;
         }
 
-        u8 hits = does_attack_land((Battle2952E0Object4*)target, (FieldVec4A*)((const void*)origin));
+        u8 hits = self->does_attack_land((Battle2952E0Object4*)target, (FieldVec4A*)((const void*)origin));
         s32 damage = 0;
         s32 mp_damage = 0;
         s32 result = 0;
@@ -2545,9 +2547,9 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
                 mp_rate = mp_rate * 4 / 3;
             }
 
-            if (!blocked && (get_chain_flags() & 0x20))
+            if (!blocked && (self->get_chain_flags() & 0x20))
             {
-                announce_ability(this, 0x8A);
+                announce_ability(self, 0x8A);
                 Battle298760Effect* effect = (Battle298760Effect*)new (0) BattleCommonModelEffect;
                 Battle298760Effect* shown = effect;
 
@@ -2556,14 +2558,14 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
                     effect->func_slot08(1);
                 }
 
-                s32 bonus = thisABS(self->get_ability_level(0x8A)) * 2 + 0x1E;
+                s32 bonus = ABS(self->get_ability_level(0x8A)) * 2 + 0x1E;
                 hp_rate += 0x1A;
                 hp_rate += hp_rate * bonus / 64;
             }
 
-            if (!blocked && (get_chain_flags() & 0x40))
+            if (!blocked && (self->get_chain_flags() & 0x40))
             {
-                announce_ability(this, 0x8B);
+                announce_ability(self, 0x8B);
                 Battle298760Effect* effect = (Battle298760Effect*)new (0) BattleCommonModelEffect;
                 Battle298760Effect* shown = effect;
 
@@ -2572,14 +2574,14 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
                     effect->func_slot08(1);
                 }
 
-                s32 bonus = thisABS(self->get_ability_level(0x8B)) * 2 + 0x1E;
+                s32 bonus = ABS(self->get_ability_level(0x8B)) * 2 + 0x1E;
                 mp_rate += 0x1A;
                 mp_rate += mp_rate * bonus / 64;
             }
 
-            if (!blocked && (get_chain_flags() & 0x200))
+            if (!blocked && (self->get_chain_flags() & 0x200))
             {
-                announce_ability(this, 0x8E);
+                announce_ability(self, 0x8E);
                 Battle298760Effect* effect = (Battle298760Effect*)new (0) BattleCommonModelEffect;
                 Battle298760Effect* shown = effect;
 
@@ -2588,20 +2590,20 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
                     effect->func_slot08(1);
                 }
 
-                s32 bonus = thisABS(self->get_ability_level(0x8E)) * 2 + 0x11;
+                s32 bonus = ABS(self->get_ability_level(0x8E)) * 2 + 0x11;
                 hp_rate += 0x1A;
                 mp_rate += 0x1A;
                 hp_rate += hp_rate * bonus / 64;
                 mp_rate += mp_rate * bonus / 64;
             }
 
-            if (func_slotC0() != 0 && is_ability_active() != 0)
+            if (self->func_slotC0() != 0 && self->is_ability_active() != 0)
             {
-                s32 second = get_active_ability();
+                s32 second = self->get_active_ability();
 
                 if (second == 0x1E || second == 0x21 || second == 0x22 || second == 0x25)
                 {
-                    Battle298760Skill* second_skill = (Battle298760Skill*)action_data[second - 12];
+                    Battle298760Skill* second_skill = (Battle298760Skill*)self->action_data[second - 12];
 
                     if (second_skill != 0)
                     {
@@ -2611,18 +2613,18 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
                         element |= second_skill->element;
                     }
 
-                    if (func_slot7C() != 0)
+                    if (self->func_slot7C() != 0)
                     {
                         s32 rate;
 
-                        if (get_skill_rate(this, second, &rate) != 0)
+                        if (get_skill_rate(self, second, &rate) != 0)
                         {
                             hp_rate = hp_rate * rate / 1024;
                             mp_rate = mp_rate * rate / 1024;
                         }
                     }
 
-                    s32 mastery = get_ability_level(second);
+                    s32 mastery = self->get_ability_level(second);
 
                     if (mastery < 0)
                     {
@@ -2633,12 +2635,12 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
                 }
             }
 
-            has_attack_connected = 1;
+            self->has_attack_connected = 1;
 
-            if (battle_get_side(0) == 0 && (target->disable_flags & 1))
+            if (battle_get_side(self, 0) == 0 && (target->disable_flags & 1))
             {
                 play_emitter_sound(target->sound_emitter, 0x181, 0x7F, 0);
-                s32 sides = flashing_sides(this, target);
+                s32 sides = flashing_sides(self, target);
 
                 if (sides != 0)
                 {
@@ -2666,14 +2668,14 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
                 mp_rate *= 2;
             }
 
-            calculate_damage(target, (Battle29D5B0Object6*)&damage, (Battle29D5B0Object7*)&mp_damage, hp_rate, mp_rate, 1, 0);
+            self->calculate_damage(target, (Battle29D5B0Object6*)&damage, (Battle29D5B0Object7*)&mp_damage, hp_rate, mp_rate, 1, 0);
 
             if (kind == 1 && index >= 0x12)
             {
                 s32 guards = target->factor_flags2;
                 s32 guards2 = target->factor_flags3;
 
-                if (enemy_kind == 1)
+                if (self->enemy_kind == 1)
                 {
                     if ((guards & 0x8000000) && (u16)(u32)func_0010CF80() < 0x8000)
                     {
@@ -2686,7 +2688,7 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
                         mp_damage = 0;
                     }
                 }
-                else if (enemy_kind == 2)
+                else if (self->enemy_kind == 2)
                 {
                     if ((guards & 0x20000000) && (u16)(u32)func_0010CF80() < 0x8000)
                     {
@@ -2699,7 +2701,7 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
                         mp_damage = 0;
                     }
                 }
-                else if (enemy_kind == 3)
+                else if (self->enemy_kind == 3)
                 {
                     if ((guards & 0x80000000) && (u16)(u32)func_0010CF80() < 0x8000)
                     {
@@ -2712,7 +2714,7 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
                         mp_damage = 0;
                     }
                 }
-                else if (enemy_kind == 4)
+                else if (self->enemy_kind == 4)
                 {
                     if ((guards2 & 2) && (u16)(u32)func_0010CF80() < 0x8000)
                     {
@@ -2725,7 +2727,7 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
                         mp_damage = 0;
                     }
                 }
-                else if (enemy_kind == 5)
+                else if (self->enemy_kind == 5)
                 {
                     if ((guards2 & 8) && (u16)(u32)func_0010CF80() < 0x8000)
                     {
@@ -2747,25 +2749,25 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
             {
                 damage += damage * level / 20;
 
-                if (get_tactical_skill_state(3) != 0)
+                if (self->get_tactical_skill_state(3) != 0)
                 {
                     damage = damage * 13 / 10;
                 }
 
-                s32 chance = get_ability_level(0x96);
+                s32 chance = self->get_ability_level(0x96);
 
                 if (chance != 0 && damage > 0 && ((u32)func_0010CF80() & 0xFF) < chance * 10)
                 {
-                    if (func_0010CAA0(character_max_hp(this->record)) < character_hp(this->record))
+                    if (func_0010CAA0(character_max_hp(self->record)) < character_hp(self->record))
                     {
-                        announce_ability(this, 0x96);
+                        announce_ability(self, 0x96);
                         Battle298760Effect* effect = (Battle298760Effect*)new (0) BattleCommonModelEffect;
                         Battle298760Effect* shown = effect;
 
                         if (effect != 0)
                         {
-                            FieldVec4A point = position;
-                            float height = this->height;
+                            FieldVec4A point = self->position;
+                            float height = self->height;
                             point.y -= 0.5f * height;
 
                             if (effect->func_slot68(&point, 0x2B) == 0 && shown != 0)
@@ -2782,20 +2784,20 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
             if (mp_damage > 0)
             {
                 mp_damage += mp_damage * level / 20;
-                s32 chance = get_ability_level(0x97);
+                s32 chance = self->get_ability_level(0x97);
 
                 if (chance != 0 && mp_damage > 0 && ((u32)func_0010CF80() & 0xFF) < chance * 10)
                 {
-                    if (func_0010CAA0(character_max_mp(this->record)) < character_mp(this->record))
+                    if (func_0010CAA0(character_max_mp(self->record)) < character_mp(self->record))
                     {
-                        announce_ability(this, 0x97);
+                        announce_ability(self, 0x97);
                         Battle298760Effect* effect = (Battle298760Effect*)new (0) BattleCommonModelEffect;
                         Battle298760Effect* shown = effect;
 
                         if (effect != 0)
                         {
-                            FieldVec4A point = position;
-                            float height = this->height;
+                            FieldVec4A point = self->position;
+                            float height = self->height;
                             point.y -= 0.5f * height;
 
                             if (effect->func_slot68(&point, 0x2D) == 0 && shown != 0)
@@ -2811,7 +2813,7 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
 
             if (damage > 0 || mp_damage > 0)
             {
-                float rate = get_element_damage_rate(this, target, element);
+                float rate = get_element_damage_rate(self, target, element);
 
                 if (rate == 10.0f)
                 {
@@ -2845,11 +2847,11 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
 
             limit_damage(damage, mp_damage, 0xF4, 0x32D);
 
-            if ((factor_flags & 0x100) &&
+            if ((self->factor_flags & 0x100) &&
                 (target->record->character_id == 0x26 || target->record->character_id == 0x116 || target->record->character_id == 0x117 ||
                  target->record->character_id == 0x118 || target->record->character_id == 0x119 || target->record->character_id == 0x241))
             {
-                if (!is_status_immune((const BattleObjectB84*)this) && (u16)(u32)func_0010CF80() < 0x4A38)
+                if (!is_status_immune((const BattleObjectB84*)self) && (u16)(u32)func_0010CF80() < 0x4A38)
                 {
                     target->try_instant_defeat(1, 1.0f);
                     defeated = true;
@@ -2858,19 +2860,19 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
 
             u8 guarded = false;
 
-            if (target->answer_hit_with_aura((FieldVec4A*)hit, this, damage, mp_damage, heavy) != 0)
+            if (target->answer_hit_with_aura((FieldVec4A*)hit, self, damage, mp_damage, heavy) != 0)
             {
                 critical = false;
                 guarded = true;
             }
 
-            if (target->battle_get_side(0) == 0)
+            if (battle_get_side(target, 0) == 0)
             {
                 BattleTrophies* numbers = g_battle->status->trophies;
 
                 if (numbers != 0)
                 {
-                    count_guard(numbers, (bool)guarded, this);
+                    count_guard(numbers, (bool)guarded, self);
                 }
             }
 
@@ -2882,7 +2884,7 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
             {
                 bool freezes = false;
 
-                if (factor_flags & 0x8000000)
+                if (self->factor_flags & 0x8000000)
                 {
                     freezes = true;
                 }
@@ -2921,21 +2923,21 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
                             defeated = true;
                         }
 
-                        if (is_enemy == 0)
+                        if (self->is_enemy == 0)
                         {
                             BattleTrophies* numbers = g_battle->status->trophies;
 
                             if (numbers != 0)
                             {
                                 check_damage_trophies((BattleTrophies*)(Battle234610Object4*)numbers, 99999999, 0, kind, index,
-                                                      (BattleActor*)(Battle234610Object5*)this, (BattleActor*)(Battle234610Object6*)target,
+                                                      (BattleActor*)(Battle234610Object5*)self, (BattleActor*)(Battle234610Object6*)target,
                                                       (FieldVec4A*)(s32)&target->position, ((target->is_countered & 0xFF) != 0));
                             }
                         }
                     }
                 }
 
-                if (!target->battle_actor_is_down() && ((element & 4) || (u16)(u32)func_0010CF80() < 0x2000))
+                if (!target->is_down() && ((element & 4) || (u16)(u32)func_0010CF80() < 0x2000))
                 {
                     target->end_freeze(0, 0);
                 }
@@ -2954,21 +2956,21 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
 
                 if (!silent)
                 {
-                    attack_recovery_timer = recovery;
+                    self->attack_recovery_timer = recovery;
                 }
             }
             else
             {
                 if (absorbed && target->try_instant_defeat(0, 1.0f) != 0)
                 {
-                    if (is_enemy == 0)
+                    if (self->is_enemy == 0)
                     {
                         BattleTrophies* numbers = g_battle->status->trophies;
 
                         if (numbers != 0)
                         {
                             check_damage_trophies((BattleTrophies*)(Battle234610Object4*)numbers, 99999999, 0, kind, index,
-                                                  (BattleActor*)(Battle234610Object5*)this, (BattleActor*)(Battle234610Object6*)target,
+                                                  (BattleActor*)(Battle234610Object5*)self, (BattleActor*)(Battle234610Object6*)target,
                                                   (FieldVec4A*)(s32)&target->position, ((target->is_countered & 0xFF) != 0));
                         }
                     }
@@ -3066,14 +3068,14 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
 
                                     if ((effects & 1) && target->try_instant_defeat(0, 1.0f) != 0)
                                     {
-                                        if (is_enemy == 0)
+                                        if (self->is_enemy == 0)
                                         {
                                             BattleTrophies* numbers = g_battle->status->trophies;
 
                                             if (numbers != 0)
                                             {
                                                 check_damage_trophies((BattleTrophies*)(Battle234610Object4*)numbers, 99999999, 0, kind, index,
-                                                                      (BattleActor*)(Battle234610Object5*)this, (BattleActor*)(Battle234610Object6*)target,
+                                                                      (BattleActor*)(Battle234610Object5*)self, (BattleActor*)(Battle234610Object6*)target,
                                                                       (FieldVec4A*)(s32)&target->position, ((target->is_countered & 0xFF) != 0));
                                             }
                                         }
@@ -3091,7 +3093,7 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
 
                                     if (effects & 4)
                                     {
-                                        target->petrify_actor(0);
+                                        petrify_actor((BattleActor*)target, 0);
                                     }
 
                                     if (effects & 8)
@@ -3119,14 +3121,14 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
                                         if (!g_battle->unk2c_bits.is_versus || ((u32)func_0010CF80() & 0xFF) < 0x41)
                                         {
                                             play_emitter_sound(target->sound_emitter, 0x1C1, 0x7F, 0x1FB8);
-                                            target->battle_actor_use_fury(50.0f);
+                                            target->use_fury(50.0f);
                                         }
                                     }
                                 }
                             }
                         }
 
-                        s32 gifts = factor_flags;
+                        s32 gifts = self->factor_flags;
 
                         if (gifts & 0x800000)
                         {
@@ -3140,7 +3142,7 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
 
                         if (gifts & 0x2000000)
                         {
-                            target->petrify_actor(0);
+                            petrify_actor((BattleActor*)target, 0);
                         }
 
                         if (gifts & 0x4000000)
@@ -3167,9 +3169,9 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
             {
                 protect_from_hit(target, damage, mp_damage);
 
-                if (kind == 1 && echo_count > 0 && !counter)
+                if (kind == 1 && self->echo_count > 0 && !counter)
                 {
-                    for (s32 i = 0; i < echo_count; i++)
+                    for (s32 i = 0; i < self->echo_count; i++)
                     {
                         s32 echo_damage;
                         s32 echo_mp_damage;
@@ -3194,13 +3196,13 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
                             delay = 0.1f * shake;
                         }
 
-                        push_echo(this, target, echo_damage, echo_mp_damage, sound, delay);
+                        push_echo(self, target, echo_damage, echo_mp_damage, sound, delay);
                     }
                 }
 
-                if (!blocked && (get_chain_flags() & 4))
+                if (!blocked && (self->get_chain_flags() & 4))
                 {
-                    announce_ability(this, 0x87);
+                    announce_ability(self, 0x87);
                     Battle298760Effect* effect = (Battle298760Effect*)new (0) BattleCommonModelEffect;
                     Battle298760Effect* shown = effect;
 
@@ -3215,9 +3217,9 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
                     }
                 }
 
-                if (!blocked && (get_chain_flags() & 8))
+                if (!blocked && (self->get_chain_flags() & 8))
                 {
-                    announce_ability(this, 0x88);
+                    announce_ability(self, 0x88);
                     Battle298760Effect* effect = (Battle298760Effect*)new (0) BattleCommonModelEffect;
                     Battle298760Effect* shown = effect;
 
@@ -3226,10 +3228,10 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
                         effect->func_slot08(1);
                     }
 
-                    target->battle_actor_use_fury(50.0f);
+                    target->use_fury(50.0f);
                 }
 
-                if (this->record->stat_limit_type == 0)
+                if (self->record->stat_limit_type == 0)
                 {
                     s32 type;
 
@@ -3249,12 +3251,12 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
                         type = 3;
                     }
 
-                    fill_bonus_gauge(4, type);
+                    self->fill_bonus_gauge(4, type);
                 }
 
-                if (fury_recovery_delay < 15.0f && !silent)
+                if (self->fury_recovery_delay < 15.0f && !silent)
                 {
-                    fury_recovery_delay = 15.0f;
+                    self->fury_recovery_delay = 15.0f;
                 }
 
                 bool resisted = false;
@@ -3302,20 +3304,20 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
 
             if (!counter && target != 0 && target->record != 0)
             {
-                start_added_attack(target, hit, kind, index, damage, mp_damage);
+                self->start_added_attack(target, hit, kind, index, damage, mp_damage);
             }
 
-            record_damage_dealt(target, kind, index, damage, mp_damage, guarded);
-            target->record_damage_taken(this, (s32)skill, element, damage, mp_damage, kind);
+            self->record_damage_dealt(target, kind, index, damage, mp_damage, guarded);
+            target->record_damage_taken(self, (s32)skill, element, damage, mp_damage, kind);
 
-            if (is_enemy == 0)
+            if (self->is_enemy == 0)
             {
                 BattleTrophies* numbers = g_battle->status->trophies;
 
                 if (numbers != 0)
                 {
                     check_damage_trophies((BattleTrophies*)(Battle234610Object4*)numbers, damage, mp_damage, kind, index,
-                                          (BattleActor*)(Battle234610Object5*)this, (BattleActor*)(Battle234610Object6*)target,
+                                          (BattleActor*)(Battle234610Object5*)self, (BattleActor*)(Battle234610Object6*)target,
                                           (FieldVec4A*)(s32)&target->position, ((target->is_countered & 0xFF) != 0));
                 }
             }
@@ -3324,10 +3326,10 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
             float forward;
             float up;
 
-            if (overrides_knockback)
+            if (self->overrides_knockback)
             {
-                forward = knockback_forward;
-                up = knockback_up;
+                forward = self->knockback_forward;
+                up = self->knockback_up;
             }
             else if (skill != 0)
             {
@@ -3340,10 +3342,10 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
                 up = 2.5f;
             }
 
-            LibCharacterRecord* record = this->record;
+            LibCharacterRecord* record = self->record;
             LibCharacterRecord* target_record = target->record;
-            s32 strength = overrides_knockback_power ? (s32)knockback_power : character_knockback_power(record);
-            s32 resistance = overrides_knockback_resistance ? (s32)knockback_resistance : character_knockback_resistance(target_record);
+            s32 strength = self->overrides_knockback_power ? (s32)self->knockback_power : character_knockback_power(record);
+            s32 resistance = self->overrides_knockback_resistance ? (s32)self->knockback_resistance : character_knockback_resistance(target_record);
             float scale = knockback_scale(strength, resistance);
             scale *= 0.5f;
             forward *= scale;
@@ -3355,7 +3357,7 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
             }
             else
             {
-                subtract_position(push, &position);
+                subtract_position(push, &self->position);
             }
 
             func_004CF5E0(&push);
@@ -3383,7 +3385,7 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
                     reaction = knock;
                 }
 
-                if (this->record->stat_limit_type == 0)
+                if (self->record->stat_limit_type == 0)
                 {
                     if (reaction == 1 && push.y <= -15.0f)
                     {
@@ -3402,7 +3404,7 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
                     }
                 }
 
-                s32 sides = flashing_sides(this, target);
+                s32 sides = flashing_sides(self, target);
 
                 if (reaction != 0 && sides != 0)
                 {
@@ -3469,7 +3471,7 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
 
                     if (((u32)func_0010CF80() & 0xFF) < rate * 2 + 10)
                     {
-                        target->lose_hp((-(character_max_hp(target->record) / 5)), 1, 0, 0);
+                        lose_hp(target, (-(character_max_hp(target->record) / 5)), 1, 0, 0);
                         announce_ability(target, 0x99);
                         Battle298760Effect* effect = (Battle298760Effect*)new (0) BattleCommonModelEffect;
                         Battle298760Effect* shown = effect;
@@ -3542,40 +3544,40 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
 
             if (damage > 0 || mp_damage > 0)
             {
-                g_battle->app->result_actor = (BattleActor*)this;
+                g_battle->app->result_actor = (BattleActor*)self;
             }
 
-            func_slot30((void*)hit);
+            self->func_slot30((void*)hit);
 
             if (extra >= 0x40)
             {
-                func_slot34(extra, target, hit);
+                self->func_slot34(extra, target, hit);
             }
 
-            if (mark_defeated(this, target) && is_player_controlled() != 0)
+            if (mark_defeated(self, target) && self->is_player_controlled() != 0)
             {
                 func_00112400(D_1B65F8, 0xC, 0, 0, 0x7F, 0x40, 0);
             }
 
             if (character_status_flags(target->record) & CHARACTER_STATUS_DOWN)
             {
-                set_character_fury(this->record, defeat_fury_bonus + (30.0f + character_fury(this->record)));
+                set_character_fury(self->record, self->defeat_fury_bonus + (30.0f + character_fury(self->record)));
             }
 
-            if (!blocked && (damage > 0 || mp_damage > 0) && (get_chain_flags() & 0x10))
+            if (!blocked && (damage > 0 || mp_damage > 0) && (self->get_chain_flags() & 0x10))
             {
-                target->item_thief = this;
+                target->item_thief = self;
             }
 
             if (guarded && !silent)
             {
-                battle_actor_set_state((Battle2A0720Object4*)((void*)this), 6);
+                battle_actor_set_state((Battle2A0720Object4*)((void*)self), 6);
                 func_004CF5E0(&push);
                 push.y = 0.0f;
                 push.x *= -30.0f;
                 push.z *= -30.0f;
-                knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&push, 2, 1);
-                play_damage_voice(0);
+                knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&push, 2, 1);
+                self->play_damage_voice(0);
             }
 
             if (critical)
@@ -3586,7 +3588,7 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
                 }
 
                 play_emitter_sound(target->sound_emitter, 0x181, 0x7F, 0);
-                s32 sides = flashing_sides(this, target);
+                s32 sides = flashing_sides(self, target);
 
                 if (sides != 0)
                 {
@@ -3611,15 +3613,15 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
 
                     if (is_leader(target))
                     {
-                        clear_full_bonus_gauge((s32)this);
+                        clear_full_bonus_gauge((s32)self);
                     }
                 }
             }
             else if (damage > 0 || mp_damage > 0)
             {
-                if (!blocked && (get_chain_flags() & 2))
+                if (!blocked && (self->get_chain_flags() & 2))
                 {
-                    announce_ability(this, 0x86);
+                    announce_ability(self, 0x86);
                     Battle298760Effect* effect = (Battle298760Effect*)new (0) BattleCommonModelEffect;
                     Battle298760Effect* shown = effect;
 
@@ -3637,7 +3639,7 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
             play_miss_sound(target, 0x19F);
             play_miss_sound(target, 0x1A0);
 
-            if (miss_effect_timer <= 0.0f)
+            if (self->miss_effect_timer <= 0.0f)
             {
                 void* memory = new (0) BattleGuardMark(target, (s32)hit);
 
@@ -3658,9 +3660,9 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
                     }
                 }
 
-                miss_effect_timer = 40.0f;
+                self->miss_effect_timer = 40.0f;
 
-                if (missed_side(this, target) != 0)
+                if (missed_side(self, target) != 0)
                 {
                     if (g_battle->status->hit_stop_time < 6.0f)
                     {
@@ -3671,16 +3673,16 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
                 }
             }
 
-            calculate_damage(target, (Battle29D5B0Object6*)&damage, (Battle29D5B0Object7*)&mp_damage, hp_rate, mp_rate, 1, 0);
-            target->start_counter_attack(this, damage, mp_damage);
+            self->calculate_damage(target, (Battle29D5B0Object6*)&damage, (Battle29D5B0Object7*)&mp_damage, hp_rate, mp_rate, 1, 0);
+            target->start_counter_attack(self, damage, mp_damage);
             FieldVec4A push = target->position;
             float forward;
             float up;
 
-            if (overrides_knockback)
+            if (self->overrides_knockback)
             {
-                forward = knockback_forward;
-                up = knockback_up;
+                forward = self->knockback_forward;
+                up = self->knockback_up;
             }
             else if (skill != 0)
             {
@@ -3693,10 +3695,10 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
                 up = 2.5f;
             }
 
-            LibCharacterRecord* record = this->record;
+            LibCharacterRecord* record = self->record;
             LibCharacterRecord* target_record = target->record;
-            s32 strength = overrides_knockback_power ? (s32)knockback_power : character_knockback_power(record);
-            s32 resistance = overrides_knockback_resistance ? (s32)knockback_resistance : character_knockback_resistance(target_record);
+            s32 strength = self->overrides_knockback_power ? (s32)self->knockback_power : character_knockback_power(record);
+            s32 resistance = self->overrides_knockback_resistance ? (s32)self->knockback_resistance : character_knockback_resistance(target_record);
             float scale = knockback_scale(strength, resistance);
             scale *= 0.25f;
             forward *= scale;
@@ -3708,7 +3710,7 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
             }
             else
             {
-                subtract_position(push, &position);
+                subtract_position(push, &self->position);
             }
 
             func_004CF5E0(&push);
@@ -3729,15 +3731,15 @@ void BattleActor::battle_apply_attack_hit(BattleActor* target, const FieldVec4A*
             }
 
             set_countered(target, 0);
-            g_battle->app->result_actor = (BattleActor*)this;
-            attack_recovery_timer = recovery;
+            g_battle->app->result_actor = (BattleActor*)self;
+            self->attack_recovery_timer = recovery;
         }
 
-        if (battle_get_side(0) == 0)
+        if (battle_get_side(self, 0) == 0)
         {
-            wear_equipment((Battle2ABE30Object5*)this, 0);
+            wear_equipment((Battle2ABE30Object5*)self, 0);
         }
-        else if (target->battle_get_side(0) == 0)
+        else if (battle_get_side(target, 0) == 0)
         {
             ((BattlePlayerActor*)target)->wear_protective_accessories(0, 0);
         }
@@ -3873,7 +3875,7 @@ void BattleActor::calculate_damage(BattleActor* target, Battle29D5B0Object6* hp_
                 mp = mp * 8 / 10;
             }
 
-            if (target->battle_get_side(0) == 1)
+            if (battle_get_side(target, 0) == 1)
             {
                 u16 factor = g_battle->status->enemy_defense_rate;
 
@@ -4191,7 +4193,7 @@ s32 BattleActor::answer_hit_with_aura(FieldVec4A* hit, BattleActor* attacker, s3
         {
             aura_time = 15.0f;
             result_kind = 1;
-            attacker->battle_actor_use_fury(30.0f);
+            attacker->use_fury(30.0f);
         }
 
         if (hit != 0)
@@ -4243,7 +4245,7 @@ s32 BattleActor::answer_hit_with_aura(FieldVec4A* hit, BattleActor* attacker, s3
 
         if (heavy)
         {
-            battle_actor_use_fury(50.0f + attacker->aura_break_fury_damage + aura_break_fury_loss);
+            use_fury(50.0f + attacker->aura_break_fury_damage + aura_break_fury_loss);
             result_kind = 2;
             play_emitter_sound(sound_emitter, 0x19E, 0x34, -0x1F40);
             play_emitter_sound(sound_emitter, 0x1E2, 120, 0x16A8);
@@ -4260,7 +4262,7 @@ s32 BattleActor::answer_hit_with_aura(FieldVec4A* hit, BattleActor* attacker, s3
                 fury_recovery_delay = 20.0f;
             }
 
-            if (attacker->battle_get_side(0) == 0)
+            if (battle_get_side(attacker, 0) == 0)
             {
                 BattleTrophies* trophies = (BattleTrophies*)(s32)((Battle29DC00Object*)g_battle)->unk68->trophies;
 
@@ -4448,7 +4450,7 @@ void BattleActor::apply_damage(s32 hp_damage, s32 mp_damage, s32 flags, FieldVec
 
         if (shows_number != 0)
         {
-            lose_hp(hp_damage, 1, 0, 0);
+            ::lose_hp(this, hp_damage, 1, 0, 0);
         }
     }
 
@@ -4471,7 +4473,7 @@ void BattleActor::apply_damage(s32 hp_damage, s32 mp_damage, s32 flags, FieldVec
 
         if (shows_number != 0)
         {
-            lose_mp(mp_damage, 1, 0, 0);
+            ::lose_mp(this, mp_damage, 1, 0, 0);
         }
     }
 
@@ -4497,7 +4499,7 @@ void BattleActor::apply_damage(s32 hp_damage, s32 mp_damage, s32 flags, FieldVec
                 velocity->z *= 1.1f;
             }
 
-            knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)velocity, reaction, 1);
+            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)velocity, reaction, 1);
         }
     }
 }
@@ -4507,18 +4509,19 @@ void BattleActor::apply_damage(s32 hp_damage, s32 mp_damage, s32 flags, FieldVec
 #pragma optimization_level 4
 /**
  * @brief Take MP from an actor, or give MP back for a negative amount.
+ * @param self Actor to change.
  * @param amount MP to take.
  * @param shows_number Nonzero to show the number.
  * @param skips_record Nonzero to leave out the battle records.
  * @param is_indirect Nonzero if no hit caused it.
  */
-void BattleActor::lose_mp(s32 amount, s32 shows_number, s32 skips_record, s32 is_indirect)
+void lose_mp(BattleActor* self, s32 amount, s32 shows_number, s32 skips_record, s32 is_indirect)
 {
     s32 result = amount;
 
-    if (is_actor_invincible() != 0 && brief_invincibility_timer <= 0.0f && result > 0)
+    if (self->is_actor_invincible() != 0 && self->brief_invincibility_timer <= 0.0f && result > 0)
     {
-        if (ignores_invincibility)
+        if (self->ignores_invincibility)
         {
             result = resident_random_below(2);
         }
@@ -4528,9 +4531,9 @@ void BattleActor::lose_mp(s32 amount, s32 shows_number, s32 skips_record, s32 is
         }
     }
 
-    LibCharacterRecord* target2 = record;
+    LibCharacterRecord* target2 = self->record;
 
-    if (result > 0 && get_tactical_skill_state(6) == 2)
+    if (result > 0 && self->get_tactical_skill_state(6) == 2)
     {
         s32 state3 = result * 0xD;
 
@@ -4550,42 +4553,42 @@ void BattleActor::lose_mp(s32 amount, s32 shows_number, s32 skips_record, s32 is
             result = 0;
         }
 
-        lose_hp(state3, shows_number, skips_record, is_indirect);
+        lose_hp(self, state3, shows_number, skips_record, is_indirect);
     }
 
     const LibCharacterRecord* status = target2;
 
-    if (is_defeat_handled != 0 || character_status_flags(status) & 1)
+    if (self->is_defeat_handled != 0 || character_status_flags(status) & 1)
     {
         return;
     }
 
     lower_mp(target2, character_mp(target2) - result);
 
-    if (result >= 0 && is_enemy == 0 && skips_record == 0)
+    if (result >= 0 && self->is_enemy == 0 && skips_record == 0)
     {
         BattleTrophies* valuef0 = g_battle->status->trophies;
 
         if (valuef0 != 0)
         {
-            count_damage_taken(valuef0, this, 0, result, is_indirect != 0);
+            count_damage_taken(valuef0, self, 0, result, is_indirect != 0);
         }
     }
 
     if (result > 0)
     {
-        try_survive_defeat();
+        self->try_survive_defeat();
 
         if (g_battle->status->unk09_bits.has_shown_final_hit == 0 && battle_check_outcome((Battle21D680Object*)g_battle->app->kernel))
         {
-            BattleCharacterManager* target3 = (BattleCharacterManager*)owner;
+            BattleCharacterManager* target3 = (BattleCharacterManager*)self->owner;
             s32 state5 = 0;
 
             do
             {
                 BattleActor* target = target3->actors[0];
 
-                if (target != 0 && !target->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)target) && target->invincibility_timer < 3316.8f)
+                if (target != 0 && !target->is_down() && !is_out_of_battle((const BattleObjectB84*)target) && target->invincibility_timer < 3316.8f)
                 {
                     target->invincibility_timer = 3316.8f;
                 }
@@ -4602,19 +4605,19 @@ void BattleActor::lose_mp(s32 amount, s32 shows_number, s32 skips_record, s32 is
     {
         if (result >= 0)
         {
-            add_damage_number((Battle2510E0Object6*)g_battle->app->damage_numbers, (BattleLesserEyeActor*)this, result, 1);
+            add_damage_number((Battle2510E0Object6*)g_battle->app->damage_numbers, (BattleLesserEyeActor*)self, result, 1);
         }
         else
         {
-            add_damage_number((Battle2510E0Object6*)g_battle->app->damage_numbers, (BattleLesserEyeActor*)this, -result, 3);
+            add_damage_number((Battle2510E0Object6*)g_battle->app->damage_numbers, (BattleLesserEyeActor*)self, -result, 3);
         }
     }
 
-    last_mp_damage = result;
+    self->last_mp_damage = result;
 
-    if (is_enemy == 0 && result > 0)
+    if (self->is_enemy == 0 && result > 0)
     {
-        shake_member_panel((BattleStatusPanel*)g_battle->app->member_panels, this);
+        shake_member_panel((BattleStatusPanel*)g_battle->app->member_panels, self);
     }
 }
 #pragma pop
@@ -4624,19 +4627,20 @@ void BattleActor::lose_mp(s32 amount, s32 shows_number, s32 skips_record, s32 is
 #pragma optimization_level 4
 /**
  * @brief Take HP from an actor, or give HP back for a negative amount.
+ * @param self Actor to change.
  * @param amount HP to take.
  * @param shows_number Nonzero to show the number.
  * @param skips_record Nonzero to leave out the battle records.
  * @param is_indirect Nonzero if no hit caused it.
  */
-void BattleActor::lose_hp(s32 amount, s32 shows_number, s32 skips_record, s32 is_indirect)
+void lose_hp(BattleActor* self, s32 amount, s32 shows_number, s32 skips_record, s32 is_indirect)
 {
     s32 state;
     s32 result = amount;
 
-    if (is_actor_invincible() != 0 && brief_invincibility_timer <= 0.0f && result > 0)
+    if (self->is_actor_invincible() != 0 && self->brief_invincibility_timer <= 0.0f && result > 0)
     {
-        if (ignores_invincibility)
+        if (self->ignores_invincibility)
         {
             result = func_0010CAA0(4);
         }
@@ -4646,9 +4650,9 @@ void BattleActor::lose_hp(s32 amount, s32 shows_number, s32 skips_record, s32 is
         }
     }
 
-    LibCharacterRecord* target2 = record;
+    LibCharacterRecord* target2 = self->record;
 
-    if (result > 0 && get_tactical_skill_state(6) == 1)
+    if (result > 0 && self->get_tactical_skill_state(6) == 1)
     {
         s32 state5 = result / 7;
 
@@ -4673,41 +4677,41 @@ void BattleActor::lose_hp(s32 amount, s32 shows_number, s32 skips_record, s32 is
             result = 0;
         }
 
-        lose_mp(state5, shows_number, skips_record, is_indirect);
+        lose_mp(self, state5, shows_number, skips_record, is_indirect);
     }
 
     const LibCharacterRecord* status = target2;
 
-    if (is_defeat_handled != 0 || character_status_flags(status) & 1)
+    if (self->is_defeat_handled != 0 || character_status_flags(status) & 1)
     {
         return;
     }
 
     lower_hp(target2, character_hp(target2) - result);
 
-    if (result >= 0 && is_enemy == 0 && skips_record == 0)
+    if (result >= 0 && self->is_enemy == 0 && skips_record == 0)
     {
         BattleTrophies* valuef0 = g_battle->status->trophies;
 
         if (valuef0 != 0)
         {
-            count_damage_taken(valuef0, this, result, 0, is_indirect != 0);
+            count_damage_taken(valuef0, self, result, 0, is_indirect != 0);
         }
     }
 
     if (result > 0)
     {
-        try_survive_defeat();
+        self->try_survive_defeat();
 
         if (g_battle->status->unk09_bits.has_shown_final_hit == 0 && battle_check_outcome((Battle21D680Object*)g_battle->app->kernel))
         {
-            BattleCharacterManager* party = (BattleCharacterManager*)owner;
+            BattleCharacterManager* party = (BattleCharacterManager*)self->owner;
 
             for (s32 i = 0; i < 0xB; i++)
             {
                 BattleActor* target = (BattleActor*)party->actors[i];
 
-                if (target != 0 && !target->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)target) && target->invincibility_timer < 3316.8f)
+                if (target != 0 && !target->is_down() && !is_out_of_battle((const BattleObjectB84*)target) && target->invincibility_timer < 3316.8f)
                 {
                     target->invincibility_timer = 3316.8f;
                 }
@@ -4721,26 +4725,26 @@ void BattleActor::lose_hp(s32 amount, s32 shows_number, s32 skips_record, s32 is
     {
         if (result >= 0)
         {
-            add_damage_number((Battle2510E0Object6*)g_battle->app->damage_numbers, (BattleLesserEyeActor*)this, result, 0);
+            add_damage_number((Battle2510E0Object6*)g_battle->app->damage_numbers, (BattleLesserEyeActor*)self, result, 0);
         }
         else
         {
             state = -result;
-            add_damage_number((Battle2510E0Object6*)g_battle->app->damage_numbers, (BattleLesserEyeActor*)this, state, 2);
+            add_damage_number((Battle2510E0Object6*)g_battle->app->damage_numbers, (BattleLesserEyeActor*)self, state, 2);
 
-            if (get_equipment() != 0)
+            if (self->get_equipment() != 0)
             {
                 BattleTrophies* valuef02 = g_battle->status->trophies;
 
                 if (valuef02 != 0)
                 {
-                    check_recovery_trophies(valuef02, state, this);
+                    check_recovery_trophies(valuef02, state, self);
                 }
             }
         }
     }
 
-    if (is_enemy == 0 && result > 0)
+    if (self->is_enemy == 0 && result > 0)
     {
         s32 total = result + 0x1E4;
 
@@ -4761,7 +4765,7 @@ void BattleActor::lose_hp(s32 amount, s32 shows_number, s32 skips_record, s32 is
             battle->status->party_damage_taken = total;
         }
 
-        shake_member_panel((BattleStatusPanel*)g_battle->app->member_panels, this);
+        shake_member_panel((BattleStatusPanel*)g_battle->app->member_panels, self);
     }
 
     result -= 0x3D6;
@@ -4771,5 +4775,5 @@ void BattleActor::lose_hp(s32 amount, s32 shows_number, s32 skips_record, s32 is
         result = 0x18A75;
     }
 
-    last_hp_damage = result + 0x3D6;
+    self->last_hp_damage = result + 0x3D6;
 }

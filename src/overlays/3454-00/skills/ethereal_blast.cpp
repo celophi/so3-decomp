@@ -20,22 +20,6 @@
 #include "overlays/3454-00/skills/fayt.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-struct Battle2B5C60Object2
-{
-    u8 unk00[0x50];
-    s32 unk50;
-    u8 unk54[0x97];
-    s8 unkeb;
-    u8 unkec[0x1A4];
-    u8 unk290[212];
-    float unk364;
-    s32 unk368;
-    u8 unk36c[0xF4];
-    Battle2B5C60Object* unk460;
-    float unk464;
-    s8 unk468;
-};
-
 struct Battle2B5C60Object
 {
     u8 unk00[0x22C];
@@ -46,26 +30,28 @@ struct Battle2B5C60Object
  * @brief Start to end the beam: stop its emitters and let its light fade.
  * @param self Beam effect.
  */
-void fade_out_ethereal_blast(Battle2B5C60Object2* self)
+void fade_out_ethereal_blast(BattleEtherealBlastEffect* self)
 {
-    if (self->unk364 == 0.0f)
+    if (self->fade_timer == 0.0f)
     {
-        self->unk468 = 1;
-        stop_effect_emitters(self->unk290);
-        self->unkeb = 0;
-        self->unk460 = (Battle2B5C60Object*)func_004737E0(self->unk50, D_3E06D8);
-        Battle2B5C60Object* light = self->unk460;
+        self->is_ending = 1;
+        stop_effect_emitters(&self->pool);
+        self->advances_motion = 0;
+        self->light = (Battle2B5C60Object*)func_004737E0((s32)self->model, D_3E06D8);
+        Battle2B5C60Object* light = self->light;
 
         if (light != 0)
         {
-            self->unk464 = light->unk22c;
+            self->light_brightness = light->unk22c;
         }
 
-        self->unk368 = 0;
+        self->timer = 0.0f;
     }
 
-    self->unk364 += g_frame_ticks;
+    self->fade_timer += g_frame_ticks;
 }
+
+void test_effect_hit(BattleEffectOwner* self, void* object, u8 value, s8 value2);
 
 /** @brief Update the beam. It hits between the times 52 and 80, and its light fades when it ends. */
 void BattleEtherealBlastEffect::update()
@@ -94,14 +80,14 @@ void BattleEtherealBlastEffect::update()
                     this->state = state + 1;
                 }
 
-                if (((BattleEffectOwner*)(&pool))->get_emitter_position(&position, 1) == 0)
+                if (get_emitter_position((BattleEffectOwner*)&pool, &position, 1) == 0)
                 {
                     position = ((BattleActor*)target)->position;
                     float height = ((BattleActor*)target)->height;
                     position.y -= 0.55f * height;
                 }
 
-                ((BattleEffectOwner*)(&pool))->test_effect_hit(&position, 0xF, 4);
+                test_effect_hit((BattleEffectOwner*)&pool, &position, 0xF, 4);
             }
         }
         else if (((BattleEffectOwner*)(&pool))->has_live_particles() == 0)
@@ -194,11 +180,6 @@ void BattleFaytActor::stop_ethereal_blast()
         ability_effect.object = 0;
     }
 }
-
-struct Battle2B60B0Object7
-{
-    u8 unk00[0x8];
-};
 
 class Battle2B60B0Object4
 {
@@ -319,7 +300,7 @@ public:
     u8 unkcd2[0xD];
     u8 unkcdf;
     u8 unkce0[0xC4];
-    Battle2B60B0Object7 unkda4[1059];
+    BattleIndexedData unkda4[1059];
     u8 unk2ebc[0x4];
     Battle2B60B0Object2* unk2ec0;
     s16 unk2ec4;

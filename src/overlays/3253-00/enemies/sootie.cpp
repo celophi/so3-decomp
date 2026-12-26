@@ -50,8 +50,7 @@ void BattleSootieActor::update_skill_3()
     if (g_battle->status->phase <= 4)
     {
         battle_actor_set_state((Battle2A0720Object4*)this, 0);
-        self_destruct_attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(
-            this, (Battle27BF90Object6*)((void*)((s32)((Battle33A430Object*)D_3E5E40) + variant * 0x10)), 4, (Battle27BF90Object7*)&position, 0, (s32)model,
+        self_destruct_attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)((void*)((s32)((Battle33A430Object*)D_3E5E40) + variant * 0x10)), 4, (Battle27BF90Object7*)&position, 0, (s32)model,
             (Battle27BF90Object9*)&self_destruct_attack.slot, 15.0f);
 
         void* effect = self_destruct_attack.get();
@@ -91,8 +90,7 @@ void BattleSootieActor::update_skill_2()
     switch (step)
     {
     case 0:
-        attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(
-            this, (Battle27BF90Object6*)((void*)((s32)((Battle33A590Object*)D_3E5DF0) + variant * 0x10)), 4, (Battle27BF90Object7*)&position,
+        attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)((void*)((s32)((Battle33A590Object*)D_3E5DF0) + variant * 0x10)), 4, (Battle27BF90Object7*)&position,
             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 15.0f);
         next_step = action_step + 1;
         action_step = next_step;
@@ -116,7 +114,7 @@ void BattleSootieActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle33A700Object5
@@ -142,8 +140,7 @@ void BattleSootieActor::update_skill_1()
     switch (step)
     {
     case 0:
-        attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(
-            this, (Battle27BF90Object6*)((void*)((s32)((Battle33A700Object*)D_3E5DA0) + variant * 0x10)), 4, (Battle27BF90Object7*)&position,
+        attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)((void*)((s32)((Battle33A700Object*)D_3E5DA0) + variant * 0x10)), 4, (Battle27BF90Object7*)&position,
             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 15.0f);
         action_step++;
         break;
@@ -182,7 +179,7 @@ void BattleSootieActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Keep the explosion at the enemy and defeat the enemy when it goes off. The party gets no reward. */
@@ -216,7 +213,7 @@ void BattleSootieActor::update()
                     {
                         resident_sound_play_at(g_sound, 0x17D, sound_emitter, 0, 0, 0x7F, -0x3E8);
                         withholds_reward = 1;
-                        try_instant_defeat(this, 1, 0.0f);
+                        try_instant_defeat(1, 0.0f);
                         self_destruct_attack.object = 0;
                     }
                 }

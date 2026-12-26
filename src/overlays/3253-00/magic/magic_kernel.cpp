@@ -139,7 +139,7 @@ void update_magic_voice(Battle380250Object4* self)
                     {
                         func_0013DAA0(0);
                         memcpy((void*)buffer, (void*)self->unka4[self->unkc8], clip_size);
-                        self->unkd0 = play_cast_voice(self->unk54, buffer);
+                        self->unkd0 = self->unk54->play_cast_voice(buffer);
 
                         if (self->unkd0 == -1)
                         {
@@ -568,7 +568,7 @@ void reset_magic_script(Battle380960Object* self)
     self->unk2c0 = end;
     self->unk250 = start;
     self->unk2d0 = end;
-    release_script_effects((BattleThunderFlareEffect*)self, 1);
+    ((BattleThunderFlareEffect*)self)->release_script_effects(1);
     self->unk50 = 0;
     self->unk4c = 0;
     self->unk48 = 0;
@@ -640,12 +640,11 @@ public:
 
 /**
  * @brief Empty the effect list of the script.
- * @param self Spell script.
  * @param releases_effects Nonzero to release the effects first, zero to only clear the list.
  */
-void release_script_effects(BattleThunderFlareEffect* self, s32 releases_effects)
+void BattleThunderFlareEffect::release_script_effects(s32 releases_effects)
 {
-    Battle380BC0Object2* entry = (Battle380BC0Object2*)&self->section_start;
+    Battle380BC0Object2* entry = (Battle380BC0Object2*)&section_start;
     void* effect_manager = g_battle->app->effects;
 
     if (releases_effects != 0)
@@ -739,7 +738,7 @@ void* func_00375040(Battle380D70Object* self, s16 flags)
     if (self != 0)
     {
         self->unk00 = (s32)D_165DD0;
-        release_script_effects((BattleThunderFlareEffect*)self, 1);
+        ((BattleThunderFlareEffect*)self)->release_script_effects(1);
 
         if (self->unkd6_bits.bit3 == 0)
         {
@@ -796,7 +795,7 @@ void* func_00375110(Battle380960Object* self)
     self->unk0 = (s32)D_165DD0;
     self->unkd8 = 0;
     self->unkdc = 0;
-    release_script_effects((BattleThunderFlareEffect*)self, 0);
+    ((BattleThunderFlareEffect*)self)->release_script_effects(0);
     reset_magic_script(self);
     return self;
 }

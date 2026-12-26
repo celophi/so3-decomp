@@ -105,7 +105,7 @@ s32 is_character_casting(Battle35DB90Object2* self)
     {
         Battle35DB90Object* actor = self->unk78;
 
-        if (actor != 0 && (((BattleActor*)actor)->battle_get_side(0) & 0xFF) != 1 && !((BattleActor*)actor)->battle_actor_is_down() && actor->unk55e == 0xB &&
+        if (actor != 0 && (battle_get_side((BattleActor*)actor, 0) & 0xFF) != 1 && !((BattleActor*)actor)->is_down() && actor->unk55e == 0xB &&
             read_magic_settings((s32)g_battle->app->magic, actor->unk563, (Battle264D50Object2*)&magic_settings) != 0 && magic_settings.unk0a == 0)
         {
             return 1;

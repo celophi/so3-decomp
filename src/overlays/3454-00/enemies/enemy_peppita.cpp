@@ -38,14 +38,10 @@ struct Battle2A23E0Object;
 struct Battle2A23E0Object2;
 class BattleFairyArtsEffect;
 struct Battle2BD950Object;
-struct Battle2BDF60Object4;
-struct Battle2BE170Object;
 struct Battle2BE8D0Object;
 class Battle2FBAD0Object;
 struct Battle2FBAD0Object6;
 struct Battle2FC2D0Object2;
-struct Battle3AD460Object;
-struct Battle3AD460Object2;
 struct Battle3ADD30Object;
 struct Battle3B2F80Object;
 extern float D_3E3710[];
@@ -90,7 +86,7 @@ void BattleEnemyPeppitaActor::stop_enemy_peppita_dream_hammer()
 
             if (is_loaded != 0)
             {
-                attach_dream_combo((Battle2BDF60Object4*)skill_effect);
+                attach_dream_combo((BattleDreamComboEffect*)skill_effect);
             }
 
             this->skill_effect.clear();
@@ -264,7 +260,7 @@ void BattleEnemyPeppitaActor::update_skill_4()
         action_counter2 = 0;
         action_counter3 = 0;
         this->sequencer = (BattleSequencer*)(int)battle_start_sequencer(this, (void*)battle_get_indexed_entry((BattleIndexedData*)records, (s32)0x29));
-        battle_actor_turn_to_actor(this->target, (float)0.5f);
+        turn_to_actor(this->target, (float)0.5f);
         Battle2FBAD0Object* effect = (Battle2FBAD0Object*)func_00100AC0(0x4C0, 0);
 
         if (effect != 0)
@@ -355,7 +351,7 @@ void BattleEnemyPeppitaActor::update_skill_4()
 
                 if (!(0.0625f * record->scaled_fury < fury_cost2))
                 {
-                    battle_actor_use_fury(fury_cost2);
+                    use_fury(fury_cost2);
                     this->target = (BattleActor*)(void*)new_target;
                     has_chained = 1;
                     float roll = 4.99f * func_0010C8E0();
@@ -396,7 +392,7 @@ void BattleEnemyPeppitaActor::update_skill_4()
 
                 if (is_loaded2)
                 {
-                    start_dream_combo_step((Battle2BE170Object*)skill_effect, next_step, D_3E3710[next_step & 0xFF]);
+                    start_dream_combo_step((BattleDreamComboEffect*)skill_effect, next_step, D_3E3710[next_step & 0xFF]);
                 }
                 else
                 {
@@ -404,7 +400,7 @@ void BattleEnemyPeppitaActor::update_skill_4()
                 }
             }
 
-            battle_actor_turn_to_actor(this->target, (float)0.2f);
+            turn_to_actor(this->target, (float)0.2f);
         }
 
         break;
@@ -547,15 +543,6 @@ void BattleEnemyPeppitaActor::update_skill_3()
     }
 }
 
-struct Battle2FC2D0Object3
-{
-    u8 unk00[0x60];
-    u8 unk60[1281];
-    u8 unk561;
-    u8 unk562[0x75E];
-    u8 unkcc0[1];
-};
-
 struct Battle2FC2D0Object5
 {
     FieldVec4A unk00;
@@ -571,7 +558,7 @@ struct Battle2FC2D0Object6
     s32 unk14;
     s32 unk18;
     s32 unk1c;
-    Battle2FC2D0Object3* unk20;
+    BattleEnemyPeppitaActor* unk20;
     BattleActor* unk24;
     u8 unk28[0x8];
     s8 unk30;
@@ -596,6 +583,8 @@ struct Battle2FC2D0Object2
     s32 unk04;
 };
 
+float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
+
 /**
  * @brief Hit an actor on the side that faces her and show the blast there.
  * @param self Enemy that acts.
@@ -603,17 +592,17 @@ struct Battle2FC2D0Object2
  * @param hit_point_out Receives the place of the hit. Null for the actors after the first, which also leaves the
  *                      sounds out.
  */
-void hit_actor_with_instanto_blast(Battle2FC2D0Object3* self, BattleActor* target, Battle2FC2D0Object5* hit_point_out)
+void hit_actor_with_instanto_blast(BattleEnemyPeppitaActor* self, BattleActor* target, Battle2FC2D0Object5* hit_point_out)
 {
     FieldVec4A start;
     FieldVec4A hit_position;
     FieldVec4A direction;
     Battle2FC2D0Object6 settings;
-    start = *(FieldVec4A*)self->unk60;
+    start = *(FieldVec4A*)&self->position;
     hit_position = target->position;
     float height = target->height;
     hit_position.y -= 0.5f * height;
-    vu0_subtract_xyz(&direction, self->unk60, &hit_position);
+    vu0_subtract_xyz(&direction, &self->position, &hit_position);
     direction.y = 0.0f;
     func_004CF5E0(&direction);
     bool returns_point = 0;
@@ -628,8 +617,8 @@ void hit_actor_with_instanto_blast(Battle2FC2D0Object3* self, BattleActor* targe
         hit_point_out->unk00 = hit_position;
     }
 
-    ((BattleActor*)self)->battle_apply_attack_hit(target, &hit_position, 1, self->unk561, 0, 0x100, 0, 0);
-    settings.unk00 = (s32)self->unkcc0;
+    battle_apply_attack_hit(self, target, &hit_position, 1, self->action, 0, 0x100, 0, 0);
+    settings.unk00 = (s32)&self->effect_records;
     settings.unk24 = target;
     settings.unk04 = 0x1A;
     settings.unk08 = 0x1B;
@@ -683,7 +672,7 @@ void BattleEnemyPeppitaActor::update_skill_2()
     case 1:
         if (!(battle_get_part_frame(&part_set) < 40.0f))
         {
-            battle_actor_turn_to_actor(this->target, 0.2f);
+            turn_to_actor(this->target, 0.2f);
             action_step++;
         }
 
@@ -700,15 +689,15 @@ void BattleEnemyPeppitaActor::update_skill_2()
             action_step++;
             bool has_hit = 0;
 
-            if (!this->target->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)this->target))
+            if (!this->target->is_down() && !is_out_of_battle((const BattleObjectB84*)this->target))
             {
-                hit_actor_with_instanto_blast((Battle2FC2D0Object3*)this, this->target, &hit_point);
+                hit_actor_with_instanto_blast((BattleEnemyPeppitaActor*)this, this->target, &hit_point);
                 has_hit = 1;
             }
 
             if (has_hit)
             {
-                s32 side = this->target->battle_get_side(0) & 0xFF;
+                s32 side = battle_get_side(this->target, 0) & 0xFF;
                 s32 index = 0;
                 BattleCharacterManager* characters = g_battle->app->characters;
 
@@ -716,11 +705,11 @@ void BattleEnemyPeppitaActor::update_skill_2()
                 {
                     void* nearest = characters->actors[0];
 
-                    if (nearest != 0 && nearest != this->target && side == (((BattleActor*)nearest)->battle_get_side(0) & 0xFF) &&
-                        !((BattleActor*)nearest)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)nearest) &&
+                    if (nearest != 0 && nearest != this->target && side == (battle_get_side((BattleActor*)nearest, 0) & 0xFF) &&
+                        !((BattleActor*)nearest)->is_down() && !is_out_of_battle((const BattleObjectB84*)nearest) &&
                         battle_point_near_actor((Battle3ACC50Object*)&hit_point, (BattleActor*)nearest, 500.0f) != 0)
                     {
-                        hit_actor_with_instanto_blast((Battle2FC2D0Object3*)this, (BattleActor*)nearest, 0);
+                        hit_actor_with_instanto_blast((BattleEnemyPeppitaActor*)this, (BattleActor*)nearest, 0);
                     }
 
                     index++;
@@ -847,7 +836,7 @@ void BattleEnemyPeppitaActor::update_enemy_peppita_far_attack()
         s32 state = target_actor->state;
         bool keeps_distance = 0;
 
-        if ((state == 5 || state == 10) && battle_get_angle_to((Battle3AD460Object*)target_actor, (Battle3AD460Object2*)this) <= 0.5235988f)
+        if ((state == 5 || state == 10) && battle_get_angle_to((BattleEffectBody*)target_actor, (BattleActor*)this) <= 0.5235988f)
         {
             keeps_distance = 1;
             action_step++;
@@ -869,7 +858,7 @@ void BattleEnemyPeppitaActor::update_enemy_peppita_far_attack()
             battle_actor_set_state((Battle2A0720Object4*)this, 5);
             has_attack_connected = 0;
             clear_attack_hits();
-            ((BattleActor*)((Battle2A23E0Object*)this))->battle_actor_turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target, 0.0f);
+            ((BattleActor*)((Battle2A23E0Object*)this))->turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target, 0.0f);
             set_motion(action * 8 + 40, 0.0f, 0, 0);
             next_state = 0;
             func_002709E0(is_heavy, 0);
@@ -918,7 +907,7 @@ void update_enemy_peppita_lunge_attack(void* receiver)
     case 0:
         if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)self + 0x1F0))) < 41.0f))
         {
-            self->battle_actor_turn_to_actor(self->target, 0.1f);
+            self->turn_to_actor(self->target, 0.1f);
             self->action_step++;
         }
 
@@ -948,7 +937,7 @@ void update_enemy_peppita_lunge_attack(void* receiver)
         distance /= self->lunge_time;
         distance = ee_min(distance, 60.0f);
         vu0_scale_xyz(&velocity, &direction, distance);
-        knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&velocity, 0, 1);
+        knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&velocity, 0, 1);
         float time = self->lunge_time - g_frame_ticks;
         self->lunge_time = time;
 
@@ -961,7 +950,7 @@ void update_enemy_peppita_lunge_attack(void* receiver)
         break;
     case 3:
         clear_vector((LibVector4*)&velocity2);
-        knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&velocity2, 0, 1);
+        knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&velocity2, 0, 1);
         self->action_step++;
         break;
     }
@@ -981,7 +970,7 @@ void BattleEnemyPeppitaActor::update_enemy_peppita_close_attack()
         BattleActor* target_actor = target;
         s32 state = target_actor->state;
 
-        if ((state == 5 || state == 10) && battle_get_angle_to((Battle3AD460Object*)target_actor, (Battle3AD460Object2*)this) <= 0.5235988f)
+        if ((state == 5 || state == 10) && battle_get_angle_to((BattleEffectBody*)target_actor, (BattleActor*)this) <= 0.5235988f)
         {
             if (action == 0)
             {
@@ -999,7 +988,7 @@ void BattleEnemyPeppitaActor::update_enemy_peppita_close_attack()
             battle_actor_set_state((Battle2A0720Object4*)this, 5);
             has_attack_connected = 0;
             clear_attack_hits();
-            ((BattleActor*)((Battle2A23E0Object*)this))->battle_actor_turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target, 0.0f);
+            ((BattleActor*)((Battle2A23E0Object*)this))->turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target, 0.0f);
             set_motion(action * 8 + 40, 0.0f, 0, 0);
             next_state = 0;
             func_002709E0(is_heavy, 0);

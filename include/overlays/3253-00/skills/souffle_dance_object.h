@@ -20,6 +20,25 @@ public:
 
     virtual u8 load(void* value0, s32 value1, s32 value2, s32 value3);
 
+    /** @brief Fade out the burst and leave its loop. */
+    void fade_out_burst_emission();
+
+    /** @brief Fade out the effect. If it has filters, the first one is switched to its last mode. */
+    void fade_out_succubus_effect();
+
+    /**
+     * @brief Load the dance, list the actors it works on and create an effect for each of them.
+     *
+     * The dance with number 3 works on the opponents, the others on the own side. A higher level works more often.
+     *
+     * @param model_data Model file.
+     * @param animation_data Animation file, or zero.
+     * @param shape_data Hit shape file, or zero.
+     * @param owns_shape_data Nonzero to free the shape file with the effect.
+     * @return Whether loading worked.
+     */
+    s32 load_souffle_dance(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
+
     FieldVec4A center;
     void* unk470;
     void* unk474;

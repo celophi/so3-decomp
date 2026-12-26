@@ -1385,7 +1385,7 @@ void advance_shock_wave(Battle3968D0Object* self)
             {
                 Battle3968D0Actor* actor = actors->unk78[i];
 
-                if (actor != 0 && other_side == get_actor_side((BattleActor*)actor) && !battle_actor_is_down((BattleActor*)actor) &&
+                if (actor != 0 && other_side == get_actor_side((BattleActor*)actor) && !((BattleActor*)actor)->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)actor))
                 {
                     if (func_00471170(actor->unk294, &bounds, self->unka10, self->unka50, self->unka90.unk18) & 0xFF)
@@ -1402,7 +1402,7 @@ void advance_shock_wave(Battle3968D0Object* self)
                         }
                         else
                         {
-                            apply_item_hit((BattleActor*)hit_data->unk00, (BattleActor*)actor, hit_data->unk08, hit_data->unk10, hit_data->unk10,
+                            ((BattleActor*)hit_data->unk00)->apply_item_hit((BattleActor*)actor, hit_data->unk08, hit_data->unk10, hit_data->unk10,
                                            &position, &hits[nearest_hit]);
                         }
                     }

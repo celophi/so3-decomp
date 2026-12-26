@@ -78,7 +78,7 @@ s32 BattleActor::choose_attack_target(u32 spread_chance)
         {
             BattleActor* candidate = (BattleActor*)(void*)characters->actors[i];
 
-            if (candidate != 0 && side == candidate->battle_get_side(this) && !candidate->battle_actor_is_down() &&
+            if (candidate != 0 && side == battle_get_side(candidate, this) && !candidate->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)candidate))
             {
                 if (!(candidate->unk718 < 1.0f) && ((u32)func_0010CF80() & 0xFFFF) < 0xCB20)
@@ -97,7 +97,7 @@ s32 BattleActor::choose_attack_target(u32 spread_chance)
                     {
                         BattleActor* attacker = (BattleActor*)(void*)characters->actors[j];
 
-                        if (attacker == 0 || side == attacker->battle_get_side(0))
+                        if (attacker == 0 || side == battle_get_side(attacker, 0))
                         {
                             continue;
                         }
@@ -105,7 +105,7 @@ s32 BattleActor::choose_attack_target(u32 spread_chance)
                         s32 attacker_state = attacker->state;
 
                         if (attacker == 0 || attacker_state == 0 || attacker_state == 4 || attacker->target != candidate ||
-                            attacker->battle_actor_is_down())
+                            attacker->is_down())
                         {
                             continue;
                         }
@@ -158,7 +158,7 @@ s32 BattleActor::choose_attack_target(u32 spread_chance)
  */
 void BattleActor::spin_actor(float turns, float speed)
 {
-    if (is_out_of_battle((const BattleObjectB84*)this) || battle_actor_is_down() || is_status_immune((const BattleObjectB84*)this))
+    if (is_out_of_battle((const BattleObjectB84*)this) || is_down() || is_status_immune((const BattleObjectB84*)this))
     {
         return;
     }
@@ -175,7 +175,7 @@ void BattleActor::spin_actor(float turns, float speed)
  */
 void BattleActor::func_002AA980()
 {
-    if (is_out_of_battle((const BattleObjectB84*)this) || battle_actor_is_down() || is_status_immune((const BattleObjectB84*)this))
+    if (is_out_of_battle((const BattleObjectB84*)this) || is_down() || is_status_immune((const BattleObjectB84*)this))
     {
         return;
     }
@@ -213,7 +213,7 @@ struct Battle2AAA10Object
  */
 void func_002AAA10(Battle2AAA10Object* self)
 {
-    if (is_out_of_battle((const BattleObjectB84*)self) || ((BattleActor*)self)->battle_actor_is_down() || is_status_immune((const BattleObjectB84*)self))
+    if (is_out_of_battle((const BattleObjectB84*)self) || ((BattleActor*)self)->is_down() || is_status_immune((const BattleObjectB84*)self))
     {
         return;
     }
@@ -277,76 +277,6 @@ void delay_fury_recovery(ObjAAAA0* actor, float delay)
     }
 }
 
-class Battle2AAB30Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x64];
-    s32 unkd4;
-    u8 unkd8[0x118];
-    Battle2AAB30Object* unk1f0[8];
-    u8 unk210[0x3];
-    u8 unk213;
-    u8 unk214[0x310];
-    s8 unk524;
-    u8 unk525[0x1C];
-    u8 has_played_escape_voice : 1;
-    u8 is_defeat_handled : 1;
-    u8 tracks_with_head : 1;
-    u8 has_experience_bonus : 1;
-    u8 has_aura : 1;
-    u8 unk541_5 : 1;
-    u8 overrides_knockback : 1;
-    u8 overrides_hit_sound : 1;
-    u8 unk542[0x17];
-    u8 unk559;
-    u8 unk55a[0x4];
-    u8 unk55e;
-    s8 unk55f;
-    u8 unk560[0xC];
-    s8 unk56c;
-    s8 unk56d;
-    u8 unk56e[0x14A];
-    float unk6b8;
-    u8 unk6bc[0x80];
-    s32 unk73c;
-    u8 unk740[0x24];
-    float unk764;
-    u8 unk768[0x41C];
-    LibCharacterRecord* unkb84;
-};
-
-struct Battle2AAB30Object
-{
-    u8 unk00[0x90];
-    float unk90;
-};
-
-struct Battle2AAB30Object3
-{
-    u8 unk00[0x26];
-    u8 unk26[2];
-    u8 unk28;
-    u8 unk29[0x7B];
-    u16 unka4;
-    u16 unka6;
-};
-
 u16 func_00457470(u16 value0, void* object1, s32 value2);
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
@@ -360,14 +290,14 @@ u16 func_00457470(u16 value0, void* object1, s32 value2);
  *
  * TODO: My guess is that it is the difficulty; a revived actor only gets its safe time on the two lowest values.
  */
-static inline u8 check_63(u16 checksum, Battle2AAB30Object3* settings)
+static inline u8 check_63(u16 checksum, LibSystemSettings* settings)
 {
-    if (checksum != (func_00457470(settings->unka6, settings->unk26, (s32)&settings->unka4 - (s32)settings->unk26) & 0xFFFF))
+    if (checksum != (func_00457470(settings->key, &settings->checksum_start, (s32)&settings->checksum - (s32)&settings->checksum_start) & 0xFFFF))
     {
         return false;
     }
 
-    return settings->unk28;
+    return settings->difficulty;
 }
 
 /**
@@ -376,18 +306,18 @@ static inline u8 check_63(u16 checksum, Battle2AAB30Object3* settings)
  * @param hp_rate Share of the HP to restore.
  * @param mp_rate Share of the MP to restore.
  */
-void revive_actor(Battle2AAB30Object4* self, float hp_rate, float mp_rate)
+void revive_actor(BattleActor* self, float hp_rate, float mp_rate)
 {
     FieldVec4A vector;
-    s32 result = character_flags(self->unkb84);
+    s32 result = character_flags(self->record);
 
-    if (self->unk559 == 0 && result & 1 && !is_out_of_battle((const BattleObjectB84*)self))
+    if (self->is_enemy == 0 && result & 1 && !is_out_of_battle((const BattleObjectB84*)self))
     {
         if (self->is_defeat_handled != 0)
         {
-            LibCharacterRecord* target = self->unkb84;
+            LibCharacterRecord* target = self->record;
             self->is_defeat_handled = 0;
-            remove_character_flags(self->unkb84, 1);
+            remove_character_flags(self->record, 1);
             s32 state = hp_rate * character_max_hp(target);
 
             if (state <= 0)
@@ -395,7 +325,7 @@ void revive_actor(Battle2AAB30Object4* self, float hp_rate, float mp_rate)
                 state = 1;
             }
 
-            ((BattleActor*)self)->lose_hp(-state, 1, 0, 0);
+            lose_hp((BattleActor*)self, -state, 1, 0, 0);
             s32 state2 = mp_rate * character_max_mp(target);
 
             if (state2 <= 0)
@@ -403,38 +333,38 @@ void revive_actor(Battle2AAB30Object4* self, float hp_rate, float mp_rate)
                 state2 = 1;
             }
 
-            ((BattleActor*)self)->lose_mp(-state2, 1, 0, 0);
-            self->unk55f = 0;
+            lose_mp((BattleActor*)self, -state2, 1, 0, 0);
+            self->next_state = 0;
 
-            if (self->unk55e == 8)
+            if (self->state == 8)
             {
-                self->unkd4 = -1;
-                self->func_slot20(8, 0.0f, 0, 0);
-                Battle2AAB30Object* motion = self->unk1f0[self->unk213];
-                float frame = self->unk764;
+                self->part_index = -1;
+                self->set_motion(8, 0.0f, 0, 0);
+                BattleBodyPart* motion = self->part_set.parts[self->part_set.index];
+                float frame = self->downed_motion_frame;
 
                 if (motion != 0)
                 {
-                    motion->unk90 = frame;
+                    motion->frame = frame;
                 }
 
                 battle_actor_set_state((Battle2A0720Object4*)self, 6);
-                self->unk56d = 3;
-                self->unk56c = 1;
-                self->unk73c = 0;
+                self->reaction_step = 3;
+                self->knockback_kind = 1;
+                self->down_timer = 0.0f;
             }
 
-            self->unk524 = 0xF;
+            self->collision_flags = 0xF;
             ((BattleActor*)self)->find_free_place(&vector, 1, 0, 0, 1, 50.0f);
-            self->unk60 = vector;
-            Battle2AAB30Object3* target2 = (Battle2AAB30Object3*)g_battle->settings;
-            u16 valuea4 = target2->unka4;
+            self->position = vector;
+            LibSystemSettings* target2 = (LibSystemSettings*)g_battle->settings;
+            u16 valuea4 = target2->checksum;
 
             u8 state3 = check_63(valuea4, target2);
 
-            if (state3 <= 1 && self->unk6b8 < 90.0f)
+            if (state3 <= 1 && self->invincibility_timer < 90.0f)
             {
-                self->unk6b8 = 90.0f;
+                self->invincibility_timer = 90.0f;
             }
 
             if (result & 2)
@@ -449,7 +379,7 @@ void revive_actor(Battle2AAB30Object4* self, float hp_rate, float mp_rate)
 
             if (result & 4)
             {
-                ((BattleActor*)self)->petrify_actor(1);
+                petrify_actor((BattleActor*)self, 1);
             }
         }
     }
@@ -593,11 +523,11 @@ void apply_dance_ability(Battle2AB240Object2* self, BattleActor* dancer, s32 abi
             break;
 
         case 0x62:
-            ((BattleActor*)self)->lose_hp(-((chain_bonus * ((rank - 1) * 0x2D + 40 + resident_random_below(6))) >> 4), 1, 0, 0);
+            lose_hp((BattleActor*)self, -((chain_bonus * ((rank - 1) * 0x2D + 40 + resident_random_below(6))) >> 4), 1, 0, 0);
             break;
 
         case 0x63:
-            ((BattleActor*)self)->lose_mp(-((chain_bonus * ((rank - 1) * 0x12 + 20 + resident_random_below(4))) >> 4), 1, 0, 0);
+            lose_mp((BattleActor*)self, -((chain_bonus * ((rank - 1) * 0x12 + 20 + resident_random_below(4))) >> 4), 1, 0, 0);
             break;
 
         case 100:
@@ -681,55 +611,6 @@ void func_002AB440(Battle2AB440Object* self)
     }
 }
 
-class Battle2AB490Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
-
-    u8 unk04[0x8C];
-    u8 unk90[352];
-    Battle2AB490Object2* unk1f0[8];
-    u8 unk210[0x3];
-    u8 unk213;
-    u8 unk214[0x31F];
-    s8 unk533;
-    u8 unk534[0x3C];
-    u8 unk570;
-    u8 unk571[0x5B];
-    s32 unk5cc;
-    u8 unk5d0[0x8C];
-    float unk65c;
-    u8 unk660[0x18];
-    float unk678;
-    float unk67c;
-    float unk680;
-    u8 unk684[0x18];
-    float unk69c;
-    float unk6a0;
-    u8 unk6a4[0x4];
-    float unk6a8;
-    u8 unk6ac[0x4D8];
-    LibCharacterRecord* unkb84;
-};
-
-struct Battle2AB490Object2
-{
-    u8 unk00[0x90];
-    float unk90;
-};
-
 struct Battle2AB490Object4
 {
     u8 unk00[0x8];
@@ -747,13 +628,13 @@ float func_004CE4C0(void* object0, const void* object1);
  * @param self Actor to change.
  * @param speed Frame to store.
  */
-static inline void set_motion_speed(Battle2AB490Object3* self, float speed)
+static inline void set_motion_speed(BattleActor* self, float speed)
 {
-    Battle2AB490Object2* motion = self->unk1f0[self->unk213];
+    BattleBodyPart* motion = self->part_set.parts[self->part_set.index];
 
     if (motion != 0)
     {
-        motion->unk90 = speed;
+        motion->frame = speed;
     }
 }
 
@@ -762,46 +643,46 @@ static inline void set_motion_speed(Battle2AB490Object3* self, float speed)
  * @param self Actor to update.
  * @return 1 once it can act again, otherwise 0.
  */
-s32 update_disabled_actor(Battle2AB490Object3* self)
+s32 update_disabled_actor(BattleActor* self)
 {
     FieldVec4A vector;
     FieldVec4A vector2;
     Battle2AB490Object4 data;
     FieldVec4A vector3;
-    s32 result = character_flags(self->unkb84);
+    s32 result = character_flags(self->record);
 
     if (result & 1)
     {
         return 1;
     }
 
-    if (!(result & 0x26) && !(self->unk5cc & 0x1F))
+    if (!(result & 0x26) && !(self->disable_flags & 0x1F))
     {
         battle_actor_set_state((Battle2A0720Object4*)self, (u8)0);
-        self->unk65c = 1.0f;
-        self->unk69c = self->unk6a0;
+        self->motion_speed = 1.0f;
+        self->stand_blend_frames = self->default_stand_blend_frames;
 
-        if (!(self->unk6a8 <= 0.0f))
+        if (!(self->flight_height <= 0.0f))
         {
-            self->unk533 = 1;
+            self->is_flying = 1;
         }
 
         return 1;
     }
 
-    if (result & 0x24 || self->unk5cc & 2)
+    if (result & 0x24 || self->disable_flags & 2)
     {
-        self->unk65c = 0.0f;
-        self->unk69c = 0.0f;
+        self->motion_speed = 0.0f;
+        self->stand_blend_frames = 0.0f;
     }
-    else if (result & 2 || self->unk5cc & 4)
+    else if (result & 2 || self->disable_flags & 4)
     {
-        float scale4 = self->unk678;
+        float scale4 = self->action_timer;
         scale4 += g_battle->frame_step;
 
         if (scale4 <= 2.0f)
         {
-            self->func_slot20(7, 0.0f, 0, 0);
+            self->set_motion(7, 0.0f, 0, 0);
             set_motion_speed(self, 12.0f);
         }
         else
@@ -814,58 +695,58 @@ s32 update_disabled_actor(Battle2AB490Object3* self)
             }
         }
 
-        self->unk65c = 0.0f;
-        self->unk69c = 0.0f;
-        self->unk678 = scale4;
+        self->motion_speed = 0.0f;
+        self->stand_blend_frames = 0.0f;
+        self->action_timer = scale4;
     }
-    else if (self->unk5cc & 1)
+    else if (self->disable_flags & 1)
     {
-        if (self->unk570 == 0)
+        if (self->action_step == 0)
         {
-            self->func_slot20(7, 0.0f, 0, 0);
+            self->set_motion(7, 0.0f, 0, 0);
             set_motion_speed(self, 12.0f);
 
-            self->unk65c = 0.0f;
-            self->unk570++;
+            self->motion_speed = 0.0f;
+            self->action_step++;
         }
         else
         {
-            float scale2 = self->unk678;
+            float scale2 = self->action_timer;
             scale2 += (float)g_battle->frame_step * (0.062f + battle_random_scaled(0.015f));
             float scale = 12.0f + 1.8f * func_004CC690(scale2);
 
             set_motion_speed(self, scale);
 
-            self->unk678 = scale2;
+            self->action_timer = scale2;
         }
     }
-    else if (self->unk5cc & 0x10)
+    else if (self->disable_flags & 0x10)
     {
-        if (self->unk570 == 0)
+        if (self->action_step == 0)
         {
-            self->func_slot20(7, 0.0f, 0, 0);
-            self->unk570++;
+            self->set_motion(7, 0.0f, 0, 0);
+            self->action_step++;
         }
 
         set_motion_speed(self, 12.0f);
 
-        float value680 = self->unk680;
-        float scale3 = self->unk67c;
+        float value680 = self->action_value2;
+        float scale3 = self->action_value;
 
-        if (!(value680 < self->unk678))
+        if (!(value680 < self->action_timer))
         {
             scale3 *= 0.92f;
-            self->unk67c = scale3;
+            self->action_value = scale3;
 
             if (scale3 <= 0.034906585f)
             {
-                self->unk5cc &= ~0x10;
+                self->disable_flags &= ~0x10;
             }
         }
 
         value680 += scale3;
-        self->unk680 = value680;
-        func_004CCBE0(self->unk90, &vector);
+        self->action_value2 = value680;
+        func_004CCBE0(&self->rotation, &vector);
         clear_vector((LibVector4*)&vector2);
         float result3 = battle_get_angle_between((FieldVec4A*)&vector2, (FieldVec4A*)&vector, 0);
         result3 += scale3;
@@ -876,7 +757,7 @@ s32 update_disabled_actor(Battle2AB490Object3* self)
         func_004CF5E0(&vector);
         clear_vector((LibVector4*)&vector3);
         func_004CEE30(&vector3, &vector, 0.0f);
-        func_004CE4C0(self->unk90, &vector3);
+        func_004CE4C0(&self->rotation, &vector3);
     }
 
     return 0;
@@ -921,8 +802,9 @@ static inline float direction_angle(const FieldVec4A& from, const FieldVec4A& to
 #pragma optimization_level 4
 /**
  * @brief Turn an actor by the turn its motion made, so that the next motion starts in the same direction.
+ * @param self Actor to change.
  */
-void BattleActor::align_actor_to_model()
+void align_actor_to_model(BattleActor* self)
 {
     FieldVec4A direction;
     FieldVec4A forward;
@@ -930,7 +812,7 @@ void BattleActor::align_actor_to_model()
     FieldVec4A origin;
     FieldVec4A turned;
     FieldVec4A angles;
-    LibTransform* body = body_joint;
+    LibTransform* body = self->body_joint;
 
     if (body != 0)
     {
@@ -944,20 +826,20 @@ void BattleActor::align_actor_to_model()
         vu0_dot_matrix_rows((void*)body->get_transform_matrix(), &forward, &direction);
         direction.y = 0.0f;
         func_004CF5E0(&direction);
-        old_direction = model_direction;
+        old_direction = self->model_direction;
         clear_vector((LibVector4*)&origin);
         float turn = direction_angle(origin, old_direction);
         turn -= direction_angle(old_direction, direction);
-        func_004CCBE0(&rotation, &direction);
+        func_004CCBE0(&self->rotation, &direction);
         turn += direction_angle(origin, direction);
         func_004CC2D0(turn, &turned);
         clear_vector((LibVector4*)&angles);
         direction.x = turned.z;
         direction.z = turned.w;
         func_004CEE30(&angles, &direction, 0.0f);
-        lib_quaternion_from_euler((FieldVec4B*)&turn_target_rotation, (float*)&angles);
-        turn_ticks = 0.0f;
-        rotation = turn_target_rotation;
+        lib_quaternion_from_euler((FieldVec4B*)&self->turn_target_rotation, (float*)&angles);
+        self->turn_ticks = 0.0f;
+        self->rotation = self->turn_target_rotation;
     }
 }
 #pragma pop

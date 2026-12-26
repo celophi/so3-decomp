@@ -20,25 +20,6 @@ class BattlePlayerActor;
 s32 func_0027F830(Battle277C90Object4* self, BattleActor* target, s32 action);
 
 /**
- * @brief Test the hits of the current action until its motion ends, then start the next state.
- * @param self Character.
- * @return 1 while the motion runs, 0 once it has ended.
- */
-s32 update_player_action(BattleActor* self);
-
-s32 pay_skill_step_fury(BattlePlayerActor* self, s32 skill, s32 step, s32 can_extend);
-
-/**
- * @brief Check whether the player pressed a button that continues a chain.
- * @param self Character that attacks.
- * @param skill Next skill; negative to fail without a sound.
- * @param step Step of the skill.
- * @param buttons Buttons that count; 0 to pick them.
- * @return Nonzero if the chain goes on.
- */
-s32 check_chain_input(BattlePlayerActor* self, s32 skill, s32 step, u32 buttons);
-
-/**
  * @brief Watch for the button that cancels an attack into an ability, and start the ability.
  * @param self Character that attacks.
  * @param buttons Buttons that count, or 0 to pick them.
@@ -52,14 +33,5 @@ bool check_ability_cancel(Battle278710Object4* self, u8 buttons);
  * @return Nonzero once the dodge is over.
  */
 s32 update_dodge_step(Battle278C40Object2* self);
-
-/**
- * @brief Set the running rate from how far the stick is pushed.
- *
- * The rate is at least 0.6, and 1 from 0.95 on.
- *
- * @param self Character.
- */
-void update_run_input_rate(BattlePlayerActor* self);
 
 #endif

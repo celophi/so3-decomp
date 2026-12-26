@@ -107,7 +107,7 @@ struct Battle252280Object
  */
 s32 compute_victory_recovery(Battle252280Object* self, BattleActor* actor, Battle252280Object4* hp_gain, Battle252280Object5* mp_gain)
 {
-    if (actor == 0 || actor->battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)actor))
+    if (actor == 0 || actor->is_down() || is_out_of_battle((const BattleObjectB84*)actor))
     {
         hp_gain->unk00 = 0;
         mp_gain->unk00 = 0;
@@ -490,7 +490,7 @@ s32 choose_dropped_items(Battle252870Object* self, s32* items)
     {
         Battle252870Actor* actor = (Battle252870Actor*)group->actors[i];
 
-        if (actor != 0 && !((BattleActor*)actor)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor) && actor->unkb84->unk02 == 0)
+        if (actor != 0 && !((BattleActor*)actor)->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) && actor->unkb84->unk02 == 0)
         {
             count++;
             total += get_health(actor->func_slotA0());
@@ -528,7 +528,7 @@ s32 choose_dropped_items(Battle252870Object* self, s32* items)
         defeated[i] = 0;
         Battle252870Actor* actor = (Battle252870Actor*)group->actors[i];
 
-        if (actor != 0 && ((BattleActor*)actor)->battle_actor_is_down() && actor->unkb84->unk02 != 0)
+        if (actor != 0 && ((BattleActor*)actor)->is_down() && actor->unkb84->unk02 != 0)
         {
             defeated[defeated_count++] = actor;
         }
@@ -673,7 +673,7 @@ s32 give_battle_experience(Battle252F50Object5* self)
     {
         BattleActor* unit = team->actors[i];
 
-        if (unit != 0 && !unit->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)unit) && unit->record->stat_limit_type == 0)
+        if (unit != 0 && !unit->is_down() && !is_out_of_battle((const BattleObjectB84*)unit) && unit->record->stat_limit_type == 0)
         {
             units[total++] = unit;
         }
@@ -1327,7 +1327,7 @@ s32 show_next_level_up(Battle2539C0Object3* self)
         s32 old_level;
         Battle2539C0Object4* member = ((Battle2539C0Object11*)g_battle->app->characters)->unk78[i];
 
-        if (member != 0 && !((BattleActor*)member)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)member))
+        if (member != 0 && !((BattleActor*)member)->is_down() && !is_out_of_battle((const BattleObjectB84*)member))
         {
             LibCharacterRecord* record = member->unkb84;
 
@@ -1515,19 +1515,19 @@ void BattleEnd::give_battle_rewards()
             {
                 BattleActor* member = g_battle->app->characters->actors[i];
 
-                if (member != 0 && !member->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)member) &&
+                if (member != 0 && !member->is_down() && !is_out_of_battle((const BattleObjectB84*)member) &&
                     member->record->stat_limit_type == 0)
                 {
                     compute_victory_recovery((Battle252280Object*)rewards, member, (Battle252280Object4*)&hp_gain, (Battle252280Object5*)&mp_gain);
 
                     if (hp_gain > 0)
                     {
-                        member->lose_hp(-hp_gain, 1, 0, 0);
+                        lose_hp(member, -hp_gain, 1, 0, 0);
                     }
 
                     if (mp_gain > 0)
                     {
-                        member->lose_mp(-mp_gain, 1, 0, 0);
+                        lose_mp(member, -mp_gain, 1, 0, 0);
                     }
 
                     if (hp_gain > 0 && mp_gain > 0 && rewards->unk08 > 0)
@@ -1649,7 +1649,7 @@ void BattleEnd::start_defeat_camera()
     {
         BattleActor* target = ((Battle254050Object2*)g_battle)->unk18->characters->actors[i];
 
-        if (target != 0 && target->battle_actor_is_down() && target->record->stat_limit_type == 0)
+        if (target != 0 && target->is_down() && target->record->stat_limit_type == 0)
         {
             candidates[count++] = target;
         }
@@ -1667,7 +1667,7 @@ void BattleEnd::start_defeat_camera()
     {
         visible = true;
     }
-    else if (((Battle254050Object2*)g_battle)->get_unk68()->unk07_bits.bit6 != 0 && !target->battle_actor_is_down() &&
+    else if (((Battle254050Object2*)g_battle)->get_unk68()->unk07_bits.bit6 != 0 && !target->is_down() &&
              !is_out_of_battle((const BattleObjectB84*)target))
     {
         visible = true;
@@ -1808,7 +1808,7 @@ void BattleEnd::place_winning_party()
         {
             s32 stat_limit_type = actor->record->stat_limit_type;
 
-            if (stat_limit_type == 0 && !actor->battle_actor_is_down())
+            if (stat_limit_type == 0 && !actor->is_down())
             {
                 if (!is_out_of_battle((const BattleObjectB84*)actor))
                 {
@@ -1820,7 +1820,7 @@ void BattleEnd::place_winning_party()
                         position.z = 0.0f;
                     }
 
-                    if (((BattleStage*)stage)->battle_sample_ground_height(&position, (Battle265660Object3*)&ground_y))
+                    if (((BattleStage*)stage)->sample_ground_height(&position, (Battle265660Object3*)&ground_y))
                     {
                         position.y = ground_y;
                         actor->position = position;
@@ -1836,11 +1836,11 @@ void BattleEnd::place_winning_party()
                     color.z = 1.0f;
                     color.w = 1.0f;
                     battle_effect_body_set_color((Battle270810Object6*)actor, &color);
-                    actor->battle_effect_body_set_visible(1);
+                    actor->set_visible(1);
                 }
                 else
                 {
-                    actor->battle_effect_body_set_visible(0);
+                    actor->set_visible(0);
                 }
             }
             else if (stat_limit_type == 1)
@@ -1874,7 +1874,7 @@ void BattleEnd::stop_battle_actors(s32 is_final)
 
         if (actor != 0)
         {
-            if (!actor->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
+            if (!actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
             {
                 if (g_battle->status->battle_id != 0xF6)
                 {
@@ -3989,7 +3989,7 @@ BattleEnd::BattleEnd()
         {
             BattleActor* actor = characters->actors[i];
 
-            if (actor != 0 && actor->record->stat_limit_type == 0 && !actor->battle_actor_is_down() &&
+            if (actor != 0 && actor->record->stat_limit_type == 0 && !actor->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)actor))
             {
                 LibCharacterRecord* record = actor->record;

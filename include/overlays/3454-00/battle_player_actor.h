@@ -7,6 +7,9 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_body_parts.h"
 
+class BattleActor;
+struct LibCharacterEquipment;
+
 /** Battle object with vtable D_15F660 in main data. */
 class BattlePlayerActor : public BattleActor
 {
@@ -141,6 +144,236 @@ public:
 
     virtual void reset_plan_on_state_change(u8 value0, u8 value1);
 
+    /** @brief Set how a character plans from its tactic and its skill in attacking and defending. */
+    void apply_ally_tactics();
+
+    /**
+     * @brief Apply the next effect of the item in use to every target.
+     *
+     * A target that is down is skipped only when it is an enemy.
+     *
+     */
+    void apply_next_item_effect();
+
+    /**
+     * @brief Check whether the player pressed a button that continues a chain.
+     * @param skill Next skill; negative to fail without a sound.
+     * @param step Step of the skill.
+     * @param buttons Buttons that count; 0 to pick them.
+     * @return Nonzero if the chain goes on.
+     */
+    s32 check_chain_input(s32 skill, s32 step, u32 buttons);
+
+    /**
+     * @brief Find out whether a character should change its distance to reach the height of its target.
+     * @param target Target actor, or null.
+     * @return 0 if the distance is right, 1 if the fitting attack has a longer reach, 2 if it has a shorter one.
+     */
+    s32 compare_attack_range(BattleActor* target);
+
+    /** @brief Create the lines of light around a character that starts an ability, and play their sound. */
+    void create_skill_start_effect();
+
+    /**
+     * @brief Find the slot an ability is set in.
+     * @param ability Ability number.
+     * @return Slot, or -1 if the ability is not set.
+     */
+    s32 find_ability_slot(s32 ability);
+
+    /**
+     * @brief Find an opponent for a character that the computer controls.
+     *
+     * It takes the nearest one, or the target of the controlled character when the strategy asks for it.
+     *
+     * @param keeps_target Nonzero to keep the last target while it is near, and to store the new one.
+     * @return Opponent, or null.
+     */
+    BattlePlayerActor* find_ally_target(s32 keeps_target);
+
+    /** @brief Called after the actor's model was swapped; nothing to do for this actor. */
+    void func_00263EB0();
+
+    /** @brief Called before the actor's model is swapped; nothing to do for this actor. */
+    void func_00263EC0();
+
+    /**
+     * @brief Return whether an item keeps an actor from attacking.
+     * @return True while the timer runs.
+     */
+    bool func_00290C00();
+
+    /** @brief Empty hook that is called after an attack with an extra effect has hit. */
+    void func_0029D440();
+
+    /** @brief Play one of a character's four voices for an action that lures the enemies. */
+    void func_002AD1C0();
+
+    /**
+     * @brief Return whether an ability of the character has something placed on the field.
+     * @return Nonzero if it has.
+     */
+    u8 func_002B10E0() const;
+
+    /**
+     * @brief Always answer 0; no actor has another answer.
+     * @return Always 0.
+     */
+    s32 func_002B1110();
+
+    /**
+     * @brief Return the ability a character uses.
+     * @return Ability number.
+     */
+    u8 get_player_active_ability() const;
+
+    /**
+     * @brief Return how many attacks a character has chained.
+     * @return Number of attacks.
+     */
+    u8 get_player_chain_count() const;
+
+    /**
+     * @brief Return the special effects of a character's running chain.
+     * @return One bit for each effect.
+     */
+    u32 get_player_chain_flags() const;
+
+    /**
+     * @brief Return the first flags of the item a character uses.
+     * @return Flags of the item.
+     */
+    u32 get_player_used_item_flags() const;
+
+    /**
+     * @brief Return the second flags of the item a character uses.
+     * @return Flags of the item.
+     */
+    u32 get_player_used_item_flags2() const;
+
+    /**
+     * @brief Return whether a character's ability is running.
+     * @return Nonzero if it is.
+     */
+    u8 is_player_ability_active() const;
+
+    s32 pay_skill_step_fury(s32 skill, s32 step, s32 can_extend);
+
+    /**
+     * @brief Store the item a character is about to use, with its effects and flags.
+     * @param item_id Allocation number of the item.
+     * @return 1 if it was stored, 0 if another item is still working.
+     */
+    s32 prepare_item_use(s16 item_id);
+
+    /**
+     * @brief Remember which support ability would help after a hit that did little damage.
+     * @param target Actor that was hit.
+     * @param unused Unused.
+     * @param unused2 Unused.
+     * @param hp_damage HP damage.
+     * @param mp_damage MP damage.
+     * @param is_ignored Nonzero to ignore the hit.
+     */
+    void record_failed_player_hit(BattleActor* target, s32 unused, s32 unused2, s32 hp_damage, s32 mp_damage, s32 is_ignored);
+
+    /** @brief Let the effect of a rushing character fade out. */
+    void release_dash_effect();
+
+    /**
+     * @brief Give a character its equipment and read the abilities of its slots.
+     * @param equipment Equipment of the character.
+     */
+    void set_player_equipment(LibCharacterEquipment* equipment);
+
+    /** @brief Throw a character into the air at random, with a chance of about two percent. */
+    void try_random_stumble();
+
+    /**
+     * @brief Update an attack in which the character rushes forward in one pose.
+     *
+     * The button for an ability can cancel it.
+     *
+     * @param end_frame Frame to go on at after the rush.
+     */
+    void update_dash_attack(float end_frame);
+
+    /**
+     * @brief Update an attack in which the character rushes forward with a repeated motion.
+     *
+     * The button for an ability can cancel it.
+     *
+     * @param run_frame Frame at which the rush starts.
+     * @param end_frame Frame to go on at after the rush.
+     */
+    void update_dash_attack_loop(float run_frame, float end_frame);
+
+    /**
+     * @brief Set the running rate from how far the stick is pushed.
+     *
+     * The rate is at least 0.6, and 1 from 0.95 on.
+     *
+     */
+    void update_run_input_rate();
+
+    /**
+     * @brief Update the state in which a character taunts the enemies.
+     *
+     * The first step turns to the nearest actor and starts the timer that draws the enemies. The state ends with the motion.
+     *
+     * TODO: My guess is that this is a taunt, because the enemies prefer the character while the timer runs.
+     */
+    void update_taunt();
+
+    /**
+     * @brief Let the accessories that protected an actor from a hit break by chance.
+     * @param by_effect Nonzero if an effect hit it.
+     * @param always Nonzero to skip the chance.
+     */
+    void wear_protective_accessories(s32 by_effect, u8 always);
+
+    /** @brief Called after the actor's model was swapped; nothing to do for this actor. */
+    void func_0026A8F0();
+
+    /** @brief Called before the actor's model is swapped; nothing to do for this actor. */
+    void func_0026A970();
+
+    /**
+     * @brief Return whether an item keeps an actor from attacking.
+     * @return True while the timer runs.
+     */
+    bool func_00297650();
+
+    /** @brief Empty hook that is called after an attack with an extra effect has hit. */
+    void func_002A2CB0();
+
+    /** @brief Play one of a character's four voices for an action that lures the enemies. */
+    void func_002B21C0();
+
+    /**
+     * @brief Return whether an ability of the character has something placed on the field.
+     * @return Nonzero if it has.
+     */
+    u8 func_002B6360() const;
+
+    /**
+     * @brief Always answer 0; no actor has another answer.
+     * @return Always 0.
+     */
+    s32 func_002B6380();
+
+    /**
+     * @brief Report whether the player controls an actor.
+     * @return Whether the player controls it.
+     */
+    u8 is_actor_player_controlled() const;
+
+    /**
+     * @brief Report whether the player controlled an actor before.
+     * @return Whether the player controlled it.
+     */
+    u8 was_actor_player_controlled() const;
+
     float unkcc0;
     s32 unkcc4;
     float item_effect_timer;
@@ -214,7 +447,18 @@ public:
     s32 input_index;
     s32 input_count;
     s32 secret_command_flags;
-    u8 unke18[0x1F28];
+    u8 unke18[0xE0];
+    s32 unkef8[2];
+    u8 unkf00[0x4];
+    s32 unkf04;
+    u8 unkf08[0x8];
+    u8 unkf10;
+    u8 unkf11[0x3];
+    u8 unkf14;
+    u8 unkf15[0x1DF3];
+    s8 unk2d08[0xB];
+    u8 unk2d13[0x1];
+    float unk2d14[0xB];
     float unk2d40[36];
     float planned_speed;
     float action_time;
@@ -239,7 +483,7 @@ public:
     u8 is_evading;
     u8 prefers_side_dodge;
     u8 is_following_up;
-    u8 unk2e21[0x1];
+    s8 unk2e21;
     u8 unk2e22;
     u8 continues_chain;
     u8 is_chain_decided;
@@ -252,7 +496,7 @@ public:
     float approach_check_timer;
     float attack_check_timer;
     float support_check_timer;
-    u8 unk2e34[0x4];
+    float unk2e34;
     float reaction_check_timer;
     float sight_range;
 #ifndef SO3_BATTLE_3253

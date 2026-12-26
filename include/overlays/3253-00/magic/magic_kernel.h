@@ -46,13 +46,6 @@ void set_script_targets(Battle3808A0Object3* self, s32 count, Battle3808A0Object
  */
 void reset_magic_script(Battle380960Object* self);
 
-/**
- * @brief Empty the effect list of the script.
- * @param self Spell script.
- * @param releases_effects Nonzero to release the effects first, zero to only clear the list.
- */
-void release_script_effects(BattleThunderFlareEffect* self, s32 releases_effects);
-
 void* func_00375110(Battle380960Object* self);
 
 #endif

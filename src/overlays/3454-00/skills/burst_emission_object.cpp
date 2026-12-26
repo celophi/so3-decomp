@@ -121,7 +121,7 @@ void hit_actor_with_burst_emission(Battle2D5310Object2* self, FieldVec4A* origin
     float actor_radius = actor->unk520;
     hit_position.x += x * actor_radius;
     hit_position.z += z * actor_radius;
-    ((BattleActor*)self->unk338)->battle_apply_attack_hit((BattleActor*)actor, &hit_position, self->unk358, self->unk35c, origin, self->unk394 * self->unk390, 0, 0);
+    battle_apply_attack_hit(self->unk338, actor, &hit_position, self->unk358, self->unk35c, origin, self->unk394 * self->unk390, 0, 0);
     Battle2D5310Object* particles = self->unk470;
 
     if (particles != 0)

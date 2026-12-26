@@ -36,51 +36,50 @@ extern float D_3E1E70[];
  *
  * Each further strike needs the button and fury. The same strike never comes twice in a row.
  *
- * @param self Peppita.
  */
-void update_dream_combo_skill(BattlePeppitaActor* self)
+void BattlePeppitaActor::update_dream_combo_skill()
 {
     float marker;
     u8 next_strike;
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        self->action_step++;
-        self->action_counter2 = 0;
-        self->action_counter3 = 0;
-        void* sequencer = self->sequencer;
+        ability_active = 1;
+        set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step++;
+        action_counter2 = 0;
+        action_counter3 = 0;
+        void* sequencer = this->sequencer;
 
         if (sequencer != 0)
         {
             schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            self->sequencer = 0;
+            this->sequencer = 0;
         }
 
-        BattleIndexedData* record = &self->ability_data[find_ability_slot(self, self->ability)];
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(record, 7));
+        BattleIndexedData* record = &ability_data[find_ability_slot(this->ability)];
+        this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(record, 7));
 
-        if (self->sequencer == 0)
+        if (this->sequencer == 0)
         {
             battle_show_debug_text(new (73, D_3E2918) BattleDebugText, D_3E2930);
         }
 
-        battle_actor_turn_to_actor(self, self->target, (float)0.5f);
+        turn_to_actor(target, (float)0.5f);
         BattleDreamComboEffect* effect = new (79, D_3E2918) BattleDreamComboEffect;
 
         if (effect != 0)
         {
-            effect->target = self->target;
-            effect->attacker = self;
+            effect->target = target;
+            effect->attacker = this;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
-            s32 ability = self->ability;
+            s32 ability = this->ability;
             effect->attack_kind = 2;
             effect->attack_index = ability;
             effect->unk458[0] = 0;
-            effect->model->linked = (LibEntryManager*)self->model;
-            effect->holder = self;
+            effect->model->linked = (LibEntryManager*)model;
+            effect->holder = this;
             s32 impact_animation = battle_get_indexed_entry(record, 4);
             effect->impact_model_data = battle_get_indexed_entry(record, 3);
             effect->impact_animation_data = impact_animation;
@@ -101,10 +100,10 @@ void update_dream_combo_skill(BattlePeppitaActor* self)
                         effect->pool = 4;
                         effect->slot = slot;
                         effect->hit_mode = 2;
-                        self->ability_effect.pool = 4;
+                        ability_effect.pool = 4;
                         has_failed = 0;
-                        self->ability_effect.slot = slot;
-                        self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
+                        ability_effect.slot = slot;
+                        ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
                     }
                 }
             }
@@ -122,25 +121,25 @@ void update_dream_combo_skill(BattlePeppitaActor* self)
             battle_show_debug_text(new (118, D_3E2918) BattleDebugText, D_3E2950);
         }
 
-        self->ability_effect.object = (BattleGeneralAttack*)effect;
+        ability_effect.object = (BattleGeneralAttack*)effect;
         break;
     case 1:
-        if (self->action_counter3 == 0 && check_chain_input(self, 0x1B, 0, -1) != 0)
+        if (action_counter3 == 0 && check_chain_input(0x1B, 0, -1) != 0)
         {
-            self->action_counter3 = 1;
+            action_counter3 = 1;
         }
 
-        get_motion_marker(&self->part_set, &marker);
+        get_motion_marker(&part_set, &marker);
 
-        if (self->action_counter2 < (u8)marker)
+        if (action_counter2 < (u8)marker)
         {
-            skip_motion_movement(&self->part_set);
+            skip_motion_movement(&part_set);
 
-            if (self->action_counter3 != 0 && pay_skill_step_fury(self, 0x1B, 0, 1) != 0)
+            if (action_counter3 != 0 && pay_skill_step_fury(0x1B, 0, 1) != 0)
             {
                 next_strike = (u8)(battle_random_scaled(4.99f)) + 1;
 
-                if (next_strike == self->action_counter2)
+                if (next_strike == action_counter2)
                 {
                     next_strike++;
 
@@ -150,22 +149,22 @@ void update_dream_combo_skill(BattlePeppitaActor* self)
                     }
                 }
 
-                self->action_counter2 = next_strike;
-                self->action_counter3 = 0;
+                action_counter2 = next_strike;
+                action_counter3 = 0;
             }
             else
             {
                 next_strike = 6;
-                self->action_step++;
+                action_step++;
             }
 
-            battle_set_part_frame(&self->part_set, D_3E1E70[next_strike]);
-            BattleDreamComboEffect* effect2 = (BattleDreamComboEffect*)self->ability_effect.object;
+            battle_set_part_frame(&part_set, D_3E1E70[next_strike]);
+            BattleDreamComboEffect* effect2 = (BattleDreamComboEffect*)ability_effect.object;
 
             if (effect2 != 0)
             {
-                bool alive = battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->ability_effect.pool, self->ability_effect.slot,
-                                                     self->ability_effect.serial);
+                bool alive = battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), ability_effect.pool, ability_effect.slot,
+                                                     ability_effect.serial);
 
                 if (alive)
                 {
@@ -173,26 +172,26 @@ void update_dream_combo_skill(BattlePeppitaActor* self)
                 }
                 else
                 {
-                    self->ability_effect.object = 0;
+                    ability_effect.object = 0;
                 }
             }
 
-            battle_actor_turn_to_actor(self, self->target, (float)0.2f);
+            turn_to_actor(target, (float)0.2f);
         }
 
         break;
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            self->ability_effect.object = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* last_sequencer = self->sequencer;
+            ability_active = 0;
+            ability_effect.object = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
+            void* last_sequencer = this->sequencer;
 
             if (last_sequencer != 0)
             {
                 schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                self->sequencer = 0;
+                this->sequencer = 0;
             }
         }
 
@@ -202,32 +201,31 @@ void update_dream_combo_skill(BattlePeppitaActor* self)
 
 /**
  * @brief Update the ability in which Peppita hits in two phases of one motion. The second phase throws the target far away.
- * @param self Peppita.
  */
-void func_002C6FC0(BattlePeppitaActor* self)
+void BattlePeppitaActor::func_002C6FC0()
 {
     if (g_battle->status->phase >= 6)
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        self->action_step++;
-        void* sequencer = self->sequencer;
+        ability_active = 1;
+        set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step++;
+        void* sequencer = this->sequencer;
 
         if (sequencer != 0)
         {
             schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            self->sequencer = 0;
+            this->sequencer = 0;
         }
 
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(&self->ability_data[find_ability_slot(self, self->ability)], 7));
+        this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&ability_data[find_ability_slot(this->ability)], 7));
 
-        if (self->sequencer == 0)
+        if (this->sequencer == 0)
         {
             battle_show_debug_text(new (67, D_3E2970) BattleDebugText, D_3E2990);
         }
@@ -236,17 +234,17 @@ void func_002C6FC0(BattlePeppitaActor* self)
 
         if (attack != 0)
         {
-            attack->target = self->target;
-            attack->attacker = self;
+            attack->target = target;
+            attack->attacker = this;
             static_cast<BattleEffectOwner&>(*attack).link_owner();
-            s32 ability = self->ability;
+            s32 ability = this->ability;
             attack->attack_kind = 2;
             attack->attack_index = ability;
-            FieldVec4A position = self->position;
+            FieldVec4A position = this->position;
             attack->position = position;
-            FieldVec4A rotation = self->rotation;
+            FieldVec4A rotation = this->rotation;
             attack->rotation = rotation;
-            BattleIndexedData* record = &self->ability_data[find_ability_slot(self, self->ability)];
+            BattleIndexedData* record = &ability_data[find_ability_slot(this->ability)];
             s32 shape_source = battle_get_indexed_entry(record, 1);
             s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(record, 2) - shape_source);
             bool has_failed = 1;
@@ -272,9 +270,9 @@ void func_002C6FC0(BattlePeppitaActor* self)
                         set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, window, 0xFF);
                         set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, window, 50.0f, 30.0f);
                         set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, window, 0x145);
-                        self->ability_effect.pool = 2;
-                        self->ability_effect.slot = slot;
-                        self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
+                        ability_effect.pool = 2;
+                        ability_effect.slot = slot;
+                        ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
                     }
                 }
             }
@@ -287,7 +285,7 @@ void func_002C6FC0(BattlePeppitaActor* self)
             }
         }
 
-        self->ability_effect.object = attack;
+        ability_effect.object = attack;
 
         if (attack == 0)
         {
@@ -296,13 +294,13 @@ void func_002C6FC0(BattlePeppitaActor* self)
 
         break;
     case 1:
-        if (!(battle_get_part_frame(&self->part_set) < 105.0f))
+        if (!(battle_get_part_frame(&part_set) < 105.0f))
         {
-            BattleGeneralAttack* effect = (BattleGeneralAttack*)self->ability_effect.object;
+            BattleGeneralAttack* effect = (BattleGeneralAttack*)ability_effect.object;
 
             if (effect != 0)
             {
-                bool is_loaded = self->ability_effect.is_registered();
+                bool is_loaded = ability_effect.is_registered();
 
                 if (is_loaded)
                 {
@@ -310,34 +308,34 @@ void func_002C6FC0(BattlePeppitaActor* self)
                 }
                 else
                 {
-                    self->ability_effect.object = 0;
+                    ability_effect.object = 0;
                 }
             }
 
-            self->action_step++;
+            action_step++;
         }
 
         break;
     case 2:
-        if (!(battle_get_part_frame(&self->part_set) < 150.0f))
+        if (!(battle_get_part_frame(&part_set) < 150.0f))
         {
-            self->ability_effect.object = 0;
-            self->action_step++;
+            ability_effect.object = 0;
+            action_step++;
             return;
         }
 
         break;
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* last_sequencer = self->sequencer;
+            ability_active = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
+            void* last_sequencer = this->sequencer;
 
             if (last_sequencer != 0)
             {
                 schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                self->sequencer = 0;
+                this->sequencer = 0;
             }
         }
 

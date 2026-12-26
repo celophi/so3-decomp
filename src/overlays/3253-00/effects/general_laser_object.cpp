@@ -277,7 +277,7 @@ s32 start_wave_rings(Battle3C6240Object4* self)
         model->unka54 = self->unk100;
         bool is_added = 0;
 
-        if (allocate_waves((BattleMultiWaveModel*)model, self->unk101) != 0)
+        if (((BattleMultiWaveModel*)model)->allocate_waves(self->unk101) != 0)
         {
             model->func_slot20(self->unk30);
             model->unk910 = self->unk40;
@@ -868,7 +868,7 @@ inline u8 Battle3C6D60Object8::get_alpha(u8 channel) const
 
     if (unk920 != 0)
     {
-        alpha = get_faint_light_channel(unk920, channel);
+        alpha = unk920->get_faint_light_channel(channel);
     }
 
     return alpha;
@@ -879,7 +879,7 @@ static inline void set_sprite_alpha(Battle3C6D60Object5* self, u8 alpha, u8 chan
 {
     if (self->unk244->unk920 != 0)
     {
-        set_faint_light_channels(self->unk244->unk920, alpha << 24, channel);
+        self->unk244->unk920->set_faint_light_channels(alpha << 24, channel);
     }
 }
 
@@ -1151,7 +1151,7 @@ void BattleGeneralLaser::update()
                         {
                             BattleActor* actor = (BattleActor*)actor_list->actors[index];
 
-                            if (actor != 0 && side == get_actor_side((BattleActor*)actor) && !battle_actor_is_down((BattleActor*)actor) &&
+                            if (actor != 0 && side == get_actor_side((BattleActor*)actor) && !actor->is_down() &&
                                 !is_out_of_battle((const BattleObjectB84*)actor) && self->unk148[index] <= 0.0f &&
                                 func_0046F370(actor->body_shape, &position, &tip))
                             {
@@ -1207,7 +1207,7 @@ void BattleGeneralLaser::update()
                 }
 
                 battle_apply_attack_hit(self->unk178, hit_object, &self->unk230, self->unk198, self->unk19c, &next, self->power, 0, 0);
-                show_hit_flash((BattleEffectOwner*)self->unkd0, &self->unk230);
+                ((BattleEffectOwner*)self->unkd0)->show_hit_flash(&self->unk230);
 
                 if (self->unk278 == 0)
                 {
@@ -1226,7 +1226,7 @@ void BattleGeneralLaser::update()
                 {
                     if (self->unkd8 == 0)
                     {
-                        show_hit_flash((BattleEffectOwner*)self->unkd0, &position);
+                        ((BattleEffectOwner*)self->unkd0)->show_hit_flash(&position);
                         stopped = true;
                         self->phase = 3;
                     }
@@ -1234,7 +1234,7 @@ void BattleGeneralLaser::update()
                     {
                         self->phase = 1;
                         time = 0.0f;
-                        set_model_render_mode((BattleModelObject*)self, (u8)2);
+                        ((BattleModelObject*)self)->set_model_render_mode((u8)2);
                     }
                 }
                 else if (g_battle->ground_y <= next.y)
@@ -1245,7 +1245,7 @@ void BattleGeneralLaser::update()
                     {
                         self->unk230 = next;
                         self->unk230.y = ground;
-                        show_hit_flash((BattleEffectOwner*)self->unkd0, &self->unk230);
+                        ((BattleEffectOwner*)self->unkd0)->show_hit_flash(&self->unk230);
 
                         if (follows)
                         {

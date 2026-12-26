@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_attack.h"
 
-class Battle2DB2C0Object5;
+class BattleCliffActor;
 class BattleCliffActor;
 struct Battle2DB080Object;
 
@@ -30,6 +30,6 @@ void start_aerial_raid_ending(Battle2DB080Object* self, u8 phase, float distance
  * @brief Run Cliff's Aerial Raid. Chaining the skill chooses the other ending. An actor that no player controls takes one by chance.
  * @param self Actor to work on.
  */
-void update_cliff_aerial_raid(Battle2DB2C0Object5* self);
+void update_cliff_aerial_raid(BattleCliffActor* self);
 
 #endif

@@ -37,6 +37,13 @@ void set_attack_window_power_rate(Battle3C80E0Object2* self, s32 index, float ra
 void set_attack_windows_down_chance(s32 attack, s32 first, s32 last, s32 chance);
 
 /**
+ * @brief Use one knockback resistance for every hit window that was added.
+ * @param self Attack to work on.
+ * @param resistance Knockback resistance.
+ */
+void set_all_attack_windows_resistance(BattleGeneralAttack* self, s32 resistance);
+
+/**
  * @brief Replace the chance that a hit knocks the target down.
  * @param self Attack to work on.
  * @param index Hit window.
@@ -83,6 +90,13 @@ void set_attack_window_knockback(IndexedRecordTableOwnertext_003C1A40* self, s32
  * @param index Index of the window.
  */
 void make_hit_window_silent(IndexedRecordTableOwnertext_003C1A40* attack, s32 index);
+
+/**
+ * @brief Turn all ten hit windows on or off.
+ * @param self Attack to work on.
+ * @param enabled Nonzero to let the windows hit.
+ */
+void set_attack_windows_enabled(BattleGeneralAttack* self, s8 enabled);
 
 /**
  * @brief Add a window of animation frames in which the attack can hit. Its power rate starts at one.

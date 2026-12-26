@@ -20,7 +20,6 @@ class LibTransform;
 class BattleEnemyActor;
 struct BattlePartSet;
 
-struct Battle34EFA0Object2;
 extern u8 D_3E1A40[];
 extern u8 D_3E1A50[];
 extern u8 D_3E1A90[];
@@ -170,7 +169,7 @@ void BattlePorcupineActor::shoot_porcupine_needle(s32 unused)
             flight->unk2a4 = 0x3DCCCCCD;
             flight->unk2a8 = 30.0f;
             flight->unk2b9 = 1;
-            ((BattleEffectOwner*)flight->unkd0)->set_hit_flash(0, 0);
+            set_hit_flash((BattleEffectOwner*)flight->unkd0, 0, 0);
             s32 kind = is_needle_kind;
             s32 color_offset = kind * 0xC;
             Battle34EB00Object5* tail_color = (Battle34EB00Object5*)((s32)D_3E1A50 + color_offset);
@@ -211,19 +210,8 @@ void BattlePorcupineActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
-
-struct Battle34EFA0Object2
-{
-    u8 unk00[0x90];
-    u8 unk90[12];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
 
 /**
  * @brief Run skill 1: roll at the target for a random number of loops, with dust and a rolling sound. Only the kind that shoots needles does this.
@@ -264,10 +252,10 @@ void BattlePorcupineActor::update_skill_1()
         }
         else if (!(marker < 1.0f))
         {
-            Battle34EFA0Object2* own_node = (Battle34EFA0Object2*)sound_emitter;
-            own_position.x = own_node->unk9c;
-            own_position.y = own_node->unkac;
-            own_position.z = own_node->unkbc;
+            LibTransform* own_node = (LibTransform*)sound_emitter;
+            own_position.x = own_node->transform.m[0][3];
+            own_position.y = own_node->transform.m[1][3];
+            own_position.z = own_node->transform.m[2][3];
             own_position.w = 1.0f;
             LibTransform* target_node = this->target->sound_emitter;
             direction.x = target_node->transform.m[0][3];
@@ -277,12 +265,12 @@ void BattlePorcupineActor::update_skill_1()
             subtract_xyz(&direction, &direction, &own_position);
             func_004CF5E0(&direction);
             direction.y = 0.0f;
-            battle_actor_turn_to(&direction, 0.5f);
+            turn_to(&direction, 0.5f);
             step.x = 0.0f;
             step.y = 0.0f;
             step.z = 17.0f;
             step.w = 0.0f;
-            vu0_dot_matrix_rows(((Battle34EFA0Object2*)sound_emitter)->unk90, &step, (u8*)&velocity);
+            vu0_dot_matrix_rows(&((LibTransform*)sound_emitter)->transform, &step, (u8*)&velocity);
             action_timer += D_1B6688;
 
             if (!(action_timer < 8.0f))
@@ -300,7 +288,7 @@ void BattlePorcupineActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle34F290Object2
@@ -463,7 +451,7 @@ void BattlePorcupineActor::update_attack()
         }
     }
 
-    ((BattleEnemyActor*)self)->battle_enemy_update_action();
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 /**

@@ -25,11 +25,6 @@ struct BattlePartSet;
 class BattlePlayerActor;
 
 class Battle2C80E0Object3;
-struct Battle2C80E0Object6
-{
-    u8 unk00[0x8];
-};
-
 class Battle2C80E0Object5
 {
 public:
@@ -147,7 +142,7 @@ public:
     u8 unkcdb[0x4];
     u8 unkcdf;
     u8 unkce0[0xC4];
-    Battle2C80E0Object6 unkda4[1059];
+    BattleIndexedData unkda4[1059];
     u8 unk2ebc[0x4];
     Battle2C80E0Object3* unk2ec0;
     s16 unk2ec4;
@@ -291,10 +286,10 @@ void update_cannon_shield_skill(Battle2C80E0Object5* self)
             }
         }
 
-        end_tri_funnel((BattleRogerActor*)self);
-        stop_roger_skill_effects((BattleRogerActor*)self);
+        ((BattleRogerActor*)self)->end_tri_funnel();
+        ((BattleRogerActor*)self)->stop_roger_skill_effects();
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         self->unk570++;
         void* current_sequencer = (void*)self->unkbb8;
 
@@ -304,7 +299,7 @@ void update_cannon_shield_skill(Battle2C80E0Object5* self)
             self->unkbb8 = 0;
         }
 
-        void* ability_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+        void* ability_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
         self->unkbb8 = (s32)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)0xC));
         Battle2C80E0Object3* made = (Battle2C80E0Object3*)new (0) BattleCannonShieldEffect;
         Battle2C80E0Object3* effect = made;
@@ -381,7 +376,7 @@ void update_cannon_shield_skill(Battle2C80E0Object5* self)
                     effect->unk488 = explosion_shape_end - explosion_shape;
                     effect->unk290 = 4;
                     effect->unk294 = effect_slot;
-                    allocate_sound_slots((BattleEffectOwner*)&effect->unk290, 9);
+                    ((BattleEffectOwner*)(&effect->unk290))->allocate_sound_slots(9);
                     self->unk2ec6 = 4;
                     has_failed = 0;
                     self->unk2ec4 = effect_slot;

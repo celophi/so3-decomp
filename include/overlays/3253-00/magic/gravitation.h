@@ -5,6 +5,4 @@
 
 class BattleMagicScript;
 
-void create_gravitation_effect(BattleMagicScript* self);
-
 #endif

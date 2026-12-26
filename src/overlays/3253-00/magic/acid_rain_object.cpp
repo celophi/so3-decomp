@@ -173,7 +173,7 @@ void BattleAcidRainEffect::update()
                         hit_index++;
                     }
 
-                    if (target != 0 && !battle_actor_is_down(target) && !is_out_of_battle((const BattleObjectB84*)target) &&
+                    if (target != 0 && !target->is_down() && !is_out_of_battle((const BattleObjectB84*)target) &&
                         target_side == get_actor_side(target))
                     {
                         FieldVec4A* position = &target->position;

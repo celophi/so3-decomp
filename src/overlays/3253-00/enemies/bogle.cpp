@@ -161,8 +161,7 @@ void BattleBogleActor::update_attack()
                         break;
                     }
 
-                    this->attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(
-                        this, (Battle27BF90Object6*)attack_files, 4, (Battle27BF90Object7*)&joint_position, (Battle27BF90Object8*)&rotation, (s32)model,
+                    this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)attack_files, 4, (Battle27BF90Object7*)&joint_position, (Battle27BF90Object8*)&rotation, (s32)model,
                         (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
                     action_step++;
@@ -185,18 +184,17 @@ void BattleBogleActor::update_attack()
 
 /**
  * @brief Start a motion. The idle motion is sometimes replaced with a variation.
- * @param self Enemy.
  * @param motion Motion number.
  * @param blend_frames Frames to blend from the last motion.
  * @param is_looping Nonzero to repeat the motion.
  * @param keeps_time Nonzero to keep the time of the last motion.
  */
-void set_bogle_motion(BattleBogleActor* self, s32 motion, bool blend_frames, s32 is_looping, float keeps_time)
+void BattleBogleActor::set_bogle_motion(s32 motion, bool blend_frames, s32 is_looping, float keeps_time)
 {
     switch (motion)
     {
     case 0:
-        if (self->can_fight == 0 && self->kind == 1 && func_0010D3B0() <= 0.2f)
+        if (can_fight == 0 && kind == 1 && func_0010D3B0() <= 0.2f)
         {
             motion = 0x12;
             blend_frames = 0;
@@ -207,7 +205,7 @@ void set_bogle_motion(BattleBogleActor* self, s32 motion, bool blend_frames, s32
     case 3:
     case 4:
     case 2:
-        if (self->state == 0xF)
+        if (state == 0xF)
         {
             motion = 0xE8;
             blend_frames = 1;
@@ -216,7 +214,7 @@ void set_bogle_motion(BattleBogleActor* self, s32 motion, bool blend_frames, s32
         break;
     }
 
-    set_actor_motion(self, motion, keeps_time, blend_frames, is_looping);
+    set_actor_motion(motion, keeps_time, blend_frames, is_looping);
 
 }
 
@@ -236,7 +234,7 @@ void BattleBogleActor::on_state_change(u8 new_state, u8 previous_state)
         attack.object = 0;
     }
 
-    reset_enemy_plan_on_state_change(this, new_state, previous_state);
+    reset_enemy_plan_on_state_change(new_state, previous_state);
 
 }
 
@@ -288,7 +286,7 @@ void BattleBogleActor::update()
 
                     break;
                 case 0xF:
-                    if (update_escape((BattleActor*)this))
+                    if (update_escape())
                     {
                         LibCharacterRecord* record = this->record;
 

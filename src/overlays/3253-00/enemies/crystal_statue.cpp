@@ -47,13 +47,13 @@ void BattleCrystalStatueActor::update_skill_2()
             for (s32 i = 0; i < 3; i++)
             {
                 skill_attacks[i].object =
-                    (BattleEffect*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E5D90, 4, (Battle27BF90Object7*)&position,
+                    (BattleEffect*)enemy_create_attack((Battle27BF90Object6*)D_3E5D90, 4, (Battle27BF90Object7*)&position,
                                                               (Battle27BF90Object8*)&attack_rotation, (s32)model, (Battle27BF90Object9*)&skill_attacks[i], 30.0f);
                 BattleEffect* effect = skill_attacks[i].get();
 
                 if (is_other_object(effect, 0) != 0)
                 {
-                    loop_motion_section((BattleActor*)effect, 6, 1, 1, 0);
+                    ((BattleActor*)effect)->loop_motion_section(6, 1, 1, 0);
                     skill_attacks[i].object->hit_mode = 2;
                 }
 
@@ -118,7 +118,7 @@ void BattleCrystalStatueActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the special attack with its own knockback, first up and then forward. */
@@ -134,7 +134,7 @@ void BattleCrystalStatueActor::update_special_attack_1()
     switch (step)
     {
     case 0:
-        store_model_direction(this);
+        store_model_direction();
         overrides_knockback = 1;
         overrides_knockback_power = 1;
         overrides_knockback_resistance = 1;
@@ -162,7 +162,7 @@ void BattleCrystalStatueActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the attacks and the answer to a hit. */
@@ -191,7 +191,7 @@ void BattleCrystalStatueActor::update_attack()
                 FieldVec4A attack_rotation;
                 clear_vector((LibVector4*)&attack_position);
                 func_004E8EE0(&attack_rotation, &FieldVec4A(1.5707964f, 0.0f, 0.0f, 1.0f));
-                attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E5D80, 4, (Battle27BF90Object7*)&attack_position,
+                attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5D80, 4, (Battle27BF90Object7*)&attack_position,
                                                                                  (Battle27BF90Object8*)&attack_rotation, (s32)model,
                                                                                  (Battle27BF90Object9*)&attack.slot, 0.0f);
                 BattleGeneralAttack* created = attack.get();
@@ -213,7 +213,7 @@ void BattleCrystalStatueActor::update_attack()
                 FieldVec4A direction;
                 get_direction_between_nodes(this, (LibTransform*)sound_emitter, (LibTransform*)target->sound_emitter, &direction);
                 direction.y = 0.0f;
-                battle_actor_turn_to(this, &direction, 0.5f);
+                turn_to(&direction, 0.5f);
                 counter_step = 0;
             }
 
@@ -257,7 +257,7 @@ void BattleCrystalStatueActor::update_attack()
         switch (action_step)
         {
         case 0:
-            store_model_direction(this);
+            store_model_direction();
             overrides_knockback = 1;
             overrides_knockback_power = 1;
             overrides_knockback_resistance = 1;
@@ -290,7 +290,7 @@ void BattleCrystalStatueActor::update_attack()
                 clear_vector((LibVector4*)&attack_position);
                 attack_position.z = -90.0f;
                 func_004E8EE0(&attack_rotation, &FieldVec4A(2.7925268f, -0.7853982f, 0.0f, 1.0f));
-                attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E5D80, 4, (Battle27BF90Object7*)&attack_position,
+                attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5D80, 4, (Battle27BF90Object7*)&attack_position,
                                                                                  (Battle27BF90Object8*)&attack_rotation, (s32)model,
                                                                                  (Battle27BF90Object9*)&attack.slot, 0.0f);
                 BattleGeneralAttack* created = attack.get();
@@ -333,7 +333,7 @@ void BattleCrystalStatueActor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Update the enemy and start its answer to a hit. */
@@ -359,13 +359,12 @@ void BattleCrystalStatueActor::update()
 
 /**
  * @brief Start a motion. The idle motion is sometimes replaced with a variation.
- * @param self Enemy.
  * @param motion Motion number.
  * @param blend_frames Frames to blend from the last motion.
  * @param is_looping Nonzero to repeat the motion.
  * @param keeps_time Nonzero to keep the time of the last motion.
  */
-void set_crystal_statue_motion(BattleCrystalStatueActor* self, s32 motion, float blend_frames, bool is_looping, s32 keeps_time)
+void BattleCrystalStatueActor::set_crystal_statue_motion(s32 motion, float blend_frames, bool is_looping, s32 keeps_time)
 {
     if (motion == 0)
     {
@@ -376,7 +375,7 @@ void set_crystal_statue_motion(BattleCrystalStatueActor* self, s32 motion, float
         }
     }
 
-    set_actor_motion(self, motion, blend_frames, is_looping, keeps_time);
+    set_actor_motion(motion, blend_frames, is_looping, keeps_time);
 }
 
 /**
@@ -452,7 +451,7 @@ void BattleCrystalStatueActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number and clear the attacks. */

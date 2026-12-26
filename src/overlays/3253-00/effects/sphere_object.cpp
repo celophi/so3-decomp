@@ -652,18 +652,17 @@ void set_shared_texture(BattleBufferedModel* self, s16 region, s32 texture_setti
 
 /**
  * @brief Set the texture of a ring or sphere effect.
- * @param self Effect that draws the texture.
  * @param texture Texture to draw.
  * @param first_texcoord Texture coordinate of the first corner.
  * @param last_texcoord Texture coordinate of the last corner.
  * @param texture_setting Setting drawn with the texture.
  */
-void set_effect_texture(BattleBufferedModel* self, s32 texture, s32 first_texcoord, s32 last_texcoord, s8 texture_setting)
+void BattleBufferedModel::set_effect_texture(s32 texture, s32 first_texcoord, s32 last_texcoord, s8 texture_setting)
 {
-    self->texture = (void*)texture;
-    self->uv_start = first_texcoord;
-    self->uv_end = last_texcoord;
-    self->unk946 = texture_setting;
+    this->texture = (void*)texture;
+    uv_start = first_texcoord;
+    uv_end = last_texcoord;
+    unk946 = texture_setting;
 }
 
 struct Battle39B120ObjectBits59d

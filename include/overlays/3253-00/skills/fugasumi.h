@@ -21,16 +21,4 @@ public:
     virtual void update();
 };
 
-/**
- * @brief Stop Fugasumi: release its sounds and end the cloud if it can still hit.
- * @param self Nel.
- */
-void stop_fugasumi(BattleNelActor* self);
-
-/**
- * @brief Update Fugasumi: create the cloud at Nel's place and wait for the end of the motion.
- * @param self Nel.
- */
-void update_fugasumi_skill(BattleNelActor* self);
-
 #endif

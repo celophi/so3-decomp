@@ -197,18 +197,11 @@ public:
     FieldVec4A unk9b0;
 };
 
-struct Battle2D8E80Object4
-{
-    u8 unk00[0x60];
-    u8 unk60[592];
-    FieldVec4A unk2b0;
-};
-
 /**
  * @brief Show two spreading rings where the gravity bullet starts, turned in the direction of its flight.
  * @param bullet Gravity bullet.
  */
-void create_gravity_bullet_rings(Battle2D8E80Object4* bullet)
+void create_gravity_bullet_rings(BattleGravityBulletEffect* bullet)
 {
     FieldVec4A direction;
     FieldVec4A ring_position;
@@ -226,8 +219,8 @@ void create_gravity_bullet_rings(Battle2D8E80Object4* bullet)
     if (rings != 0)
     {
         set_shared_texture((Battle39B040Object2*)rings, 0x12, 4);
-        direction = bullet->unk2b0;
-        vu0_begin_move_along_xyz(bullet->unk60, &direction, 60.0f);
+        direction = bullet->direction;
+        vu0_begin_move_along_xyz(&bullet->position, &direction, 60.0f);
         rings->unk910 = direction;
         vu0_end_move_against_xz(&ring_position);
         rings->func_slot20((s32)&ring_position);
@@ -348,7 +341,7 @@ void update_gravity_bullet(s32 effect)
 
             if (self->unk36d == 1)
             {
-                ((BattleEffectOwner*)self->unk290)->test_effect_hit(&new_position, 0xF, 4);
+                test_effect_hit((BattleEffectOwner*)self->unk290, &new_position, 0xF, 4);
 
                 if (!(self->unk368 < 145.0f))
                 {

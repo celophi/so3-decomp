@@ -3,7 +3,7 @@
 
 #include "types.h"
 
-struct Battle272360Object3;
+class BattleActor;
 struct Battle2901D0Object2;
 struct Battle2901D0Object3;
 struct Battle290590Object3;
@@ -12,7 +12,7 @@ class BattleActor;
 class BattleActor;
 struct Battle2916B0Object4;
 class Battle291A40Object13;
-class Battle2928D0Object2;
+class BattleActor;
 struct Battle2928D0Object3;
 class BattleActor;
 class BattleEnemyActor;
@@ -36,7 +36,7 @@ s32 can_pay_attack_fury(Battle290590Object3* self, s32 action, s32 part, void* c
  * @param self Actor to test.
  * @return 1 if it does, otherwise 0.
  */
-u8 is_aura_active(Battle272360Object3* self);
+u8 is_aura_active(BattleActor* self);
 
 /**
  * @brief Return whether an actor is still open after its own attack.
@@ -80,6 +80,6 @@ s32 update_skill_cast(Battle291A40Object13* self);
  * @param kind 1 to launch, 2 to stagger, 3 to push.
  * @param airborne Nonzero to slow the actor down in the air.
  */
-void knock_back_actor(Battle2928D0Object2* self, Battle2928D0Object3* velocity, s32 kind, s32 airborne);
+void knock_back_actor(BattleActor* self, Battle2928D0Object3* velocity, s32 kind, s32 airborne);
 
 #endif

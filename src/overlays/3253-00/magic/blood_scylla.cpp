@@ -11,9 +11,8 @@
 
 /**
  * @brief Start the effect at the caster, facing the same way, with a second model attached to it. The sequence only starts when the script has start rings.
- * @param self Spell script.
  */
-void create_blood_scylla(BattleMagicScript* self)
+void BattleMagicScript::create_blood_scylla()
 {
     FieldVec4A position;
     FieldVec4A rotation;
@@ -21,25 +20,25 @@ void create_blood_scylla(BattleMagicScript* self)
 
     if (effect != 0)
     {
-        effect->target = self->targets[0];
-        effect->attacker = self->caster;
+        effect->target = targets[0];
+        effect->attacker = caster;
         static_cast<BattleEffectOwner&>(*effect).link_owner();
         effect->attack_kind = 0;
         effect->attack_index = 15;
         bool has_failed = true;
-        effect->position = position = self->caster->position;
-        effect->rotation = rotation = self->caster->rotation;
+        effect->position = position = caster->position;
+        effect->rotation = rotation = caster->rotation;
         effect->unk458[0] = 0;
 
-        if (effect->load((void*)battle_get_indexed_entry(&self->data, 0), battle_get_indexed_entry(&self->data, 1), 0, 0) & 0xFF)
+        if (effect->load((void*)battle_get_indexed_entry(&data, 0), battle_get_indexed_entry(&data, 1), 0, 0) & 0xFF)
         {
             s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, effect, 1, 2);
 
             if (slot >= 0)
             {
-                attach_child_effect((Battle3B2F80Object*)effect, 0, battle_get_indexed_entry(&self->data, 2), battle_get_indexed_entry(&self->data, 3));
-                s32 cure_animation_data = battle_get_indexed_entry(&self->data, 5);
-                effect->cure_model_data = battle_get_indexed_entry(&self->data, 4);
+                attach_child_effect((Battle3B2F80Object*)effect, 0, battle_get_indexed_entry(&data, 2), battle_get_indexed_entry(&data, 3));
+                s32 cure_animation_data = battle_get_indexed_entry(&data, 5);
+                effect->cure_model_data = battle_get_indexed_entry(&data, 4);
                 effect->cure_animation_data = cure_animation_data;
                 effect->pool = 2;
                 effect->slot = slot;
@@ -62,11 +61,11 @@ void create_blood_scylla(BattleMagicScript* self)
         }
     }
 
-    if (self->state.is_file_borrowed == 0)
+    if (state.is_file_borrowed == 0)
     {
-        self->sequencer = battle_start_sequencer(self->caster, (void*)battle_get_indexed_entry(&self->data, 6));
+        sequencer = battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, 6));
 
-        if (self->sequencer == 0)
+        if (sequencer == 0)
         {
             battle_show_debug_text(new (156, D_3E9230) BattleDebugText, D_3E9260);
         }
@@ -75,47 +74,46 @@ void create_blood_scylla(BattleMagicScript* self)
 
 /**
  * @brief Run the spell Blood Scylla. The caster is free after 360 ticks, or earlier when the battle is over, and the spell ends after 570.
- * @param self Spell script.
  */
-void update_blood_scylla_spell(BattleMagicScript* self)
+void BattleMagicScript::update_blood_scylla_spell()
 {
     BattleStatus* status = g_battle->status;
 
     if (status->pause_flags == 0)
     {
-        switch (self->step)
+        switch (step)
         {
         case 0:
-            if (self->state.is_file_borrowed == 0)
+            if (state.is_file_borrowed == 0)
             {
-                create_magic_start_rings(self, 6.0f);
+                ::create_magic_start_rings(this, 6.0f);
             }
 
-            create_blood_scylla(self);
-            self->step = 1;
+            create_blood_scylla();
+            step = 1;
             break;
         case 1:
-            if (!(self->timer < 360.0f) || status->phase >= 6)
+            if (!(timer < 360.0f) || status->phase >= 6)
             {
-                self->state.is_caster_free = 1;
-                self->step = 2;
+                state.is_caster_free = 1;
+                step = 2;
             }
 
             break;
         case 2:
-            if (!(self->timer < 570.0f))
+            if (!(timer < 570.0f))
             {
-                self->state.is_finished = 1;
-                self->file_index = 0;
-                self->state.is_running = 0;
+                state.is_finished = 1;
+                file_index = 0;
+                state.is_running = 0;
             }
 
             break;
         default:
-            self->step = 2;
+            step = 2;
             break;
         }
 
-        self->timer += g_frame_ticks;
+        timer += g_frame_ticks;
     }
 }

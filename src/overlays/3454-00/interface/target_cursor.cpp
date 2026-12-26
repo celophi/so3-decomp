@@ -10,8 +10,6 @@ class BattleActor;
 struct Battle25C070Object;
 struct Battle25DFE0Object11;
 struct Battle25DFE0Object4;
-struct Battle25DFE0Object5;
-
 extern u8 D_1B60A8[8];
 extern u32 D_1B60B0[2];
 
@@ -268,7 +266,7 @@ void draw_target_cursor(Battle25C070Object* self)
         self->unk174 = 0.0f;
     }
 
-    if (!battle_actor_is_down(self->unke8) && self->unk188 == 0 && !(alpha <= 0.0f) && !(self->unke8->scale.w <= 0.0f) &&
+    if (!self->unke8->is_down() && self->unk188 == 0 && !(alpha <= 0.0f) && !(self->unke8->scale.w <= 0.0f) &&
         !(self->unke8->unk20.w <= 0.0f) && !(self->unke8->color_factor.w <= 0.0f))
     {
         Battle25C070GaugePacket* packet = (Battle25C070GaugePacket*)func_0011F860(buffer, (s32)0xB);
@@ -576,16 +574,6 @@ struct Battle25DFE0Object4
     float unk520;
 };
 
-struct Battle25DFE0Object5
-{
-    u8 unk00[0x26];
-    u8 unk26[2];
-    u8 unk28;
-    u8 unk29[0x7B];
-    u16 unka4;
-    u16 unka6;
-};
-
 struct Battle25DFE0Object11
 {
     u8 unk00[0x60];
@@ -601,14 +589,14 @@ u16 func_00457470(u16 value0, const void* object1, s32 value2);
  * @param settings Settings to read.
  * @return Setting, or 0 if the checksum is wrong.
  */
-static inline u8 get_setting(Battle25DFE0Object5* settings)
+static inline u8 get_setting(LibSystemSettings* settings)
 {
-    if (settings->unka4 != func_00457470(settings->unka6, settings->unk26, (u8*)&settings->unka4 - settings->unk26))
+    if (settings->checksum != func_00457470(settings->key, &settings->checksum_start, (u8*)&settings->checksum - (u8*)&settings->checksum_start))
     {
         return 0;
     }
 
-    return settings->unk28;
+    return settings->difficulty;
 }
 
 /**
@@ -651,12 +639,12 @@ void BattleTargetCursor::update()
         switch (self->unke0[i])
         {
         case 0:
-            if (self->unke8 != 0 && self->unke4 != 0 && !battle_actor_is_down((BattleActor*)self->unke8) && !battle_actor_is_down((BattleActor*)self->unke4) &&
+            if (self->unke8 != 0 && self->unke4 != 0 && !((BattleActor*)self->unke8)->is_down() && !((BattleActor*)self->unke4)->is_down() &&
                 i != 0)
             {
                 u8 kind = self->unke4->unk55e;
 
-                if (get_setting((Battle25DFE0Object5*)((BattleState*)g_battle)->settings) == 0 || get_setting((Battle25DFE0Object5*)((BattleState*)g_battle)->settings) == 1)
+                if (get_setting((LibSystemSettings*)((BattleState*)g_battle)->settings) == 0 || get_setting((LibSystemSettings*)((BattleState*)g_battle)->settings) == 1)
                 {
                     self->unke0[i]++;
                 }
@@ -716,7 +704,7 @@ void BattleTargetCursor::update()
                     self->unke0[0]++;
                 }
             }
-            else if (get_setting((Battle25DFE0Object5*)((BattleState*)g_battle)->settings) == 2 && self->unke4->unk55e != 0 && self->unke4->unk55e != 4)
+            else if (get_setting((LibSystemSettings*)((BattleState*)g_battle)->settings) == 2 && self->unke4->unk55e != 0 && self->unke4->unk55e != 4)
             {
                 self->unke0[1]++;
             }
@@ -863,7 +851,7 @@ BattleTargetCursor::BattleTargetCursor()
     is_color_falling3 = 0;
     color_time4 = 0xD;
     is_color_falling4 = 0;
-    create_screen_packets(this, 0x68);
+    create_screen_packets(0x68);
     init_shaded_quad_tag(&unk120);
     init_flat_quad_tag(&unk130);
     init_sprite_tag(&unk140);

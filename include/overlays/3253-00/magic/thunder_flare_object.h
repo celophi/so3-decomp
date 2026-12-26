@@ -36,6 +36,27 @@ public:
 
     virtual u8 load(void* value0, s32 value1, s32 value2, s32 value3);
 
+    /**
+     * @brief Make the lightning that strikes out of the ball.
+     * @param height Not used.
+     */
+    void create_thunder_flare_bolts(float height);
+
+    /**
+     * @brief Send out two crossing shock waves from the ball of lightning.
+     * @param is_last Zero for the waves while the ball works, nonzero for the last ones.
+     */
+    void create_thunder_flare_shock_waves(u8 is_last);
+
+    /** @brief Let the beam shrink away: a beam that still works skips to its end. Count the ticks since then. */
+    void fade_out_thunder_flare();
+
+    /**
+     * @brief Empty the effect list of the script.
+     * @param releases_effects Nonzero to release the effects first, zero to only clear the list.
+     */
+    void release_script_effects(s32 releases_effects);
+
     FieldVec4A base_position;
     void* glow;
     Battle37E5E0Object3* light;
@@ -57,13 +78,6 @@ public:
  * @param power Power of the hit, 256 is normal.
  */
 void hit_actors_with_thunder_flare(Battle37DC70Object5* self, s32 power);
-
-/**
- * @brief Send out two crossing shock waves from the ball of lightning.
- * @param self Effect to work on.
- * @param is_last Zero for the waves while the ball works, nonzero for the last ones.
- */
-void create_thunder_flare_shock_waves(BattleThunderFlareEffect* self, u8 is_last);
 
 /**
  * @brief Make the particles that fly around the ball of lightning.

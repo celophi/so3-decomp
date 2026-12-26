@@ -18,7 +18,6 @@
 class BattleActor;
 struct BattleIndexedData;
 
-class Battle2AAB30Object4;
 struct Battle37BD80Object2;
 struct Battle37D400Object5;
 
@@ -888,7 +887,7 @@ void BattleItemEffectPlayer::change_hp_mp_by_percent(s32 hp_percent, s32 mp_perc
  */
 void BattleItemEffectPlayer::refill_fury(u32 hp_loss_chance)
 {
-    if (!target->battle_actor_is_down())
+    if (!target->is_down())
     {
         if (resident_random_below(100) < hp_loss_chance && character_hp(target->record) > 1)
         {
@@ -924,7 +923,7 @@ void BattleItemEffectPlayer::refill_fury(u32 hp_loss_chance)
  */
 void BattleItemEffectPlayer::change_hp_mp(s32 hp_change, s32 mp_change)
 {
-    if (!target->battle_actor_is_down())
+    if (!target->is_down())
     {
         hp_change += 0x1E4;
         mp_change += 0x129;
@@ -953,14 +952,14 @@ void BattleItemEffectPlayer::change_hp_mp(s32 hp_change, s32 mp_change)
 
         if (hp_gain != 0)
         {
-            target->lose_hp(-hp_gain, 1, 0, 0);
+            lose_hp(target, -hp_gain, 1, 0, 0);
         }
 
         s32 mp_gain = mp_change - 0x129;
 
         if (mp_gain != 0)
         {
-            target->lose_mp(-mp_gain, 1, 0, 0);
+            lose_mp(target, -mp_gain, 1, 0, 0);
         }
 
         if (hp_change - 0x1E4 > 0 || mp_change - 0x129 > 0)
@@ -974,7 +973,7 @@ void BattleItemEffectPlayer::change_hp_mp(s32 hp_change, s32 mp_change)
             ((BattleItemEffectPlayer*)((Battle37BD80Object2*)this))->react_to_item_damage(-(hp_change - 0x1E4 + (mp_change - 0x129)));
             BattleTrophies* trophies = g_battle->status->trophies;
 
-            if (target->battle_get_side(0) == 0)
+            if (battle_get_side(target, 0) == 0)
             {
                 if (trophies != 0)
                 {
@@ -1207,49 +1206,49 @@ void BattleItemEffectPlayer::apply_item_effect(s32 effect_id, BattleActor* targe
         return;
     case 0x1A:
     case 30:
-        if (target->battle_actor_is_down())
+        if (target->is_down())
         {
-            revive_actor((Battle2AAB30Object4*)target, 0.3f, 0.3f);
+            revive_actor((BattleActor*)target, 0.3f, 0.3f);
             target->play_line_to_actor((BattleActor*)source);
         }
 
         return;
     case 0x1B:
-        if (target->battle_actor_is_down())
+        if (target->is_down())
         {
-            revive_actor((Battle2AAB30Object4*)target, 0.6f, 0.6f);
+            revive_actor((BattleActor*)target, 0.6f, 0.6f);
             target->play_line_to_actor((BattleActor*)source);
         }
 
         return;
     case 0x1C:
-        if (target->battle_actor_is_down())
+        if (target->is_down())
         {
-            revive_actor((Battle2AAB30Object4*)target, 0.9f, 0.9f);
+            revive_actor((BattleActor*)target, 0.9f, 0.9f);
             target->play_line_to_actor((BattleActor*)source);
         }
 
         return;
     case 0x1D:
-        if (target->battle_actor_is_down())
+        if (target->is_down())
         {
-            revive_actor((Battle2AAB30Object4*)target, 1.0f, 1.0f);
+            revive_actor((BattleActor*)target, 1.0f, 1.0f);
             target->play_line_to_actor((BattleActor*)source);
         }
 
         return;
     case 0x1F:
-        if (target->battle_actor_is_down())
+        if (target->is_down())
         {
-            revive_actor((Battle2AAB30Object4*)target, 0.5f, 0.5f);
+            revive_actor((BattleActor*)target, 0.5f, 0.5f);
             target->play_line_to_actor((BattleActor*)source);
         }
 
         return;
     case 0x20:
-        if (target->battle_actor_is_down())
+        if (target->is_down())
         {
-            revive_actor((Battle2AAB30Object4*)target, 0.7f, 0.7f);
+            revive_actor((BattleActor*)target, 0.7f, 0.7f);
             target->play_line_to_actor((BattleActor*)source);
         }
 
@@ -1265,7 +1264,7 @@ void BattleItemEffectPlayer::apply_item_effect(s32 effect_id, BattleActor* targe
         target->paralyze_actor(0);
         return;
     case 0x162:
-        target->petrify_actor(0);
+        petrify_actor((BattleActor*)target, 0);
         return;
     case 0x163:
         target->freeze_actor(0);

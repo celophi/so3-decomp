@@ -77,7 +77,7 @@ static inline BattlePlayerActor* find_controlled_target(BattleCharacterManager* 
     {
         BattlePlayerActor* actor = (BattlePlayerActor*)actors->actors[i];
 
-        if (actor != 0 && (actor->battle_get_side(0) & 0xFF) == 0 && actor->player_controlled != 0)
+        if (actor != 0 && (battle_get_side(actor, 0) & 0xFF) == 0 && actor->player_controlled != 0)
         {
             return (BattlePlayerActor*)actor->target;
         }
@@ -102,7 +102,7 @@ BattlePlayerActor* BattlePlayerActor::find_ally_target(s32 keeps_target)
 
     if (nearest_opponent != 0 && keeps_target != 0)
     {
-        if (nearest_opponent->battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)nearest_opponent))
+        if (nearest_opponent->is_down() || is_out_of_battle((const BattleObjectB84*)nearest_opponent))
         {
             nearest_opponent = 0;
         }
@@ -131,7 +131,7 @@ BattlePlayerActor* BattlePlayerActor::find_ally_target(s32 keeps_target)
         {
             BattlePlayerActor* actor = (BattlePlayerActor*)actors->actors[i];
 
-            if (actor != 0 && (void*)actor != (void*)this && !actor->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
+            if (actor != 0 && (void*)actor != (void*)this && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
                 actor->controller != 2)
             {
                 count++;
@@ -162,7 +162,7 @@ BattlePlayerActor* BattlePlayerActor::find_ally_target(s32 keeps_target)
             BattlePlayerActor* actor = (BattlePlayerActor*)actors->actors[i];
             float gap = get_gap(this, actor);
 
-            if (actor != 0 && (actor->battle_get_side(this) & 0xFF) == 1 && !actor->battle_actor_is_down() &&
+            if (actor != 0 && (battle_get_side(actor, this) & 0xFF) == 1 && !actor->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)actor))
             {
                 s32 action = actor->state;
@@ -291,7 +291,7 @@ s32 BattlePlayerActor::compare_attack_range(BattleActor* target)
     void* stage = g_battle->app->stage_holder->stage;
     float ground;
     FieldVec4A position = target->position;
-    bool found = ((BattleStage*)stage)->battle_sample_ground_height(&position, (Battle265660Object3*)&ground);
+    bool found = ((BattleStage*)stage)->sample_ground_height(&position, (Battle265660Object3*)&ground);
 
     if (!found)
     {
@@ -352,7 +352,7 @@ static inline s32 collect_actors(BattleActor* self, BattleActor** members)
     {
         BattleActor* actor = (BattleActor*)(int)characters->actors[i];
 
-        if (actor != 0 && actor->battle_get_side(self) == 0 && !is_out_of_battle((const BattleObjectB84*)actor))
+        if (actor != 0 && battle_get_side(actor, self) == 0 && !is_out_of_battle((const BattleObjectB84*)actor))
         {
             members[count++] = actor;
         }
@@ -579,7 +579,7 @@ s32 plan_attack_spell(Battle2822A0Object4* self, BattleActor* target)
         return 0;
     }
 
-    if ((((BattleActor*)self)->battle_get_side(0) & 0xFF) == (target->battle_get_side(self) & 0xFF))
+    if ((battle_get_side((BattleActor*)self, 0) & 0xFF) == (battle_get_side(target, self) & 0xFF))
     {
         return 0;
     }
@@ -926,7 +926,7 @@ static inline bool has_effect(BattleMagicManager* pool, s32 skill)
 
         if (effect != 0)
         {
-            if (effect->unk54 == 0 || effect->unk54->battle_get_side(0) != 0 || effect->unkd5 != skill)
+            if (effect->unk54 == 0 || battle_get_side(effect->unk54, 0) != 0 || effect->unkd5 != skill)
             {
                 continue;
             }
@@ -1017,7 +1017,7 @@ s32 plan_support_spell(Battle282A00Object8* self)
 
         if (actor != 0)
         {
-            if (actor->battle_get_side(self) == 0)
+            if (battle_get_side(actor, self) == 0)
             {
                 own_level += lib_character_level(actor->record);
                 own_count++;
@@ -1052,7 +1052,7 @@ s32 plan_support_spell(Battle282A00Object8* self)
             {
                 Battle282A00Object5* member = members[i];
 
-                if (member != 0 && !((BattleActor*)member)->battle_actor_is_down() && member->unk2e97 != 0 && member->unk6fc == 0.0f)
+                if (member != 0 && !((BattleActor*)member)->is_down() && member->unk2e97 != 0 && member->unk6fc == 0.0f)
                 {
                     choose_skill(self, 0x15, member);
                     return 1;
@@ -1066,7 +1066,7 @@ s32 plan_support_spell(Battle282A00Object8* self)
             {
                 Battle282A00Object5* member = members[i];
 
-                if (member != 0 && !((BattleActor*)member)->battle_actor_is_down() && member->unk2e98 != 0 && member->unk700 == 0.0f)
+                if (member != 0 && !((BattleActor*)member)->is_down() && member->unk2e98 != 0 && member->unk700 == 0.0f)
                 {
                     choose_skill(self, 0x16, member);
                     return 1;
@@ -1080,7 +1080,7 @@ s32 plan_support_spell(Battle282A00Object8* self)
             {
                 Battle282A00Object5* member = members[i];
 
-                if (member != 0 && !((BattleActor*)member)->battle_actor_is_down() && member->unk2e99 != 0 && member->unk704 == 0.0f)
+                if (member != 0 && !((BattleActor*)member)->is_down() && member->unk2e99 != 0 && member->unk704 == 0.0f)
                 {
                     choose_skill(self, 0x17, member);
                     return 1;
@@ -1092,7 +1092,7 @@ s32 plan_support_spell(Battle282A00Object8* self)
         {
             Battle282A00Object5* target = self->unk2e9c;
 
-            if (target != 0 && ((BattleActor*)target)->battle_get_side(self) == 1 && !((BattleActor*)target)->battle_actor_is_down() &&
+            if (target != 0 && battle_get_side((BattleActor*)target, self) == 1 && !((BattleActor*)target)->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)target) && own_level < enemy_level && target->unk710 == 0.0f && target->unk556 <= 0x80)
             {
                 choose_skill(self, 0x18, target);
@@ -1106,7 +1106,7 @@ s32 plan_support_spell(Battle282A00Object8* self)
         {
             Battle282A00Object5* target = self->unk2ea0;
 
-            if (target != 0 && ((BattleActor*)target)->battle_get_side(self) == 1 && !((BattleActor*)target)->battle_actor_is_down() &&
+            if (target != 0 && battle_get_side((BattleActor*)target, self) == 1 && !((BattleActor*)target)->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)target) && !(character_flags(target->unkb84) & 0x40) && target->unk556 <= 0x80 &&
                 own_level + 5 < enemy_level)
             {
@@ -1123,7 +1123,7 @@ s32 plan_support_spell(Battle282A00Object8* self)
             {
                 Battle282A00Object5* member = members[i];
 
-                if (member != 0 && !((BattleActor*)member)->battle_actor_is_down() && member->unk2e9a != 0 && member->unk708 == 0.0f)
+                if (member != 0 && !((BattleActor*)member)->is_down() && member->unk2e9a != 0 && member->unk708 == 0.0f)
                 {
                     self->unk2e80 = 0x1A;
                     self->unk2e44 = 0xB;
@@ -1146,7 +1146,7 @@ s32 plan_support_spell(Battle282A00Object8* self)
         {
             Battle282A00Object5* target = self->unk2ea4;
 
-            if (target != 0 && ((BattleActor*)target)->battle_get_side(self) == 1 && !((BattleActor*)target)->battle_actor_is_down() &&
+            if (target != 0 && battle_get_side((BattleActor*)target, self) == 1 && !((BattleActor*)target)->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)target) && own_level + 5 < enemy_level && target->unk70c == 0.0f)
             {
                 choose_skill(self, 0x1C, target);
@@ -1384,7 +1384,7 @@ s32 plan_healing_spell(Battle2837D0Object2* self)
             {
                 BattlePlayerActor* member = members[i];
 
-                if (member != 0 && !member->battle_actor_is_down())
+                if (member != 0 && !member->is_down())
                 {
                     if (is_hp_below(get_record(member), 3) || (member->needs_healing != 0 && is_hp_below(get_record(member), 2)))
                     {
@@ -1420,7 +1420,7 @@ s32 plan_healing_spell(Battle2837D0Object2* self)
             {
                 BattlePlayerActor* member = members[i];
 
-                if (member != 0 && !member->battle_actor_is_down() && character_flags(member->record) & 8)
+                if (member != 0 && !member->is_down() && character_flags(member->record) & 8)
                 {
                     choose_skill(self, 0x13, member);
                     return 1;
@@ -1934,7 +1934,7 @@ s32 start_fast_attack(Battle284220Actor* self, s32 attack_kind, BattleActor* tar
     void* ground_map = g_battle->app->stage_holder->stage;
     FieldVec4A position = target->position;
 
-    bool found = ((BattleStage*)ground_map)->battle_sample_ground_height(&position, (Battle265660Object3*)&ground);
+    bool found = ((BattleStage*)ground_map)->sample_ground_height(&position, (Battle265660Object3*)&ground);
 
     if (!found)
     {
@@ -2664,7 +2664,7 @@ s32 start_planned_attack(Battle285480Actor* self, s32 attack_kind, BattleActor* 
     void* ground_map = battle->app->stage_holder->stage;
     FieldVec4A position = target->position;
 
-    bool found = ((BattleStage*)ground_map)->battle_sample_ground_height(&position, (Battle265660Object3*)&ground);
+    bool found = ((BattleStage*)ground_map)->sample_ground_height(&position, (Battle265660Object3*)&ground);
 
     if (!found)
     {
@@ -3723,7 +3723,7 @@ s32 start_ally_plan(Battle287720Object11* self)
                     {
                         void* ground = stage->stage;
 
-                        if (ground != 0 && ((BattleStage*)ground)->battle_sample_ground_height(&position, (Battle265660Object3*)&height))
+                        if (ground != 0 && ((BattleStage*)ground)->sample_ground_height(&position, (Battle265660Object3*)&height))
                         {
                             position.y = height;
                         }
@@ -3818,7 +3818,7 @@ s32 start_ally_plan(Battle287720Object11* self)
 
         break;
     case 7:
-        if (self->unk2e48->battle_get_side(self) != 0 &&
+        if (battle_get_side(self->unk2e48, self) != 0 &&
             start_planned_attack((Battle285480Actor*)self, 0, self->unk2e48, 0) != 0)
         {
             started = true;
@@ -3827,7 +3827,7 @@ s32 start_ally_plan(Battle287720Object11* self)
         break;
     case 4:
     case 5:
-        if (self->unk2e48->battle_get_side(self) != 0)
+        if (battle_get_side(self->unk2e48, self) != 0)
         {
             if (start_planned_attack((Battle285480Actor*)self, 0, self->unk2e48, 1) != 0)
             {
@@ -3843,7 +3843,7 @@ s32 start_ally_plan(Battle287720Object11* self)
     case 6:
         if (func_0010CAA0(100) < 70)
         {
-            if (self->unk2e48->battle_get_side(self) != 0)
+            if (battle_get_side(self->unk2e48, self) != 0)
             {
                 if (start_planned_attack((Battle285480Actor*)self, 0, self->unk2e48, 0) == 0)
                 {
@@ -3872,7 +3872,7 @@ s32 start_ally_plan(Battle287720Object11* self)
 
         break;
     case 8:
-        if (self->unk2e48->battle_get_side(self) != 0 &&
+        if (battle_get_side(self->unk2e48, self) != 0 &&
             start_planned_attack((Battle285480Actor*)self, 1, self->unk2e48, 0) != 0)
         {
             started = true;
@@ -3880,7 +3880,7 @@ s32 start_ally_plan(Battle287720Object11* self)
 
         break;
     case 9:
-        if (self->unk2e48->battle_get_side(self) != 0 &&
+        if (battle_get_side(self->unk2e48, self) != 0 &&
             start_fast_attack((Battle284220Actor*)self, (s32)0, self->unk2e48, (0.0625f * self->unk2e48->record->scaled_fury)) != 0)
         {
             started = true;
@@ -3961,7 +3961,7 @@ s32 start_ally_plan(Battle287720Object11* self)
             {
                 void* ground = stage->stage;
 
-                if (ground != 0 && ((BattleStage*)ground)->battle_sample_ground_height(&position, (Battle265660Object3*)&height))
+                if (ground != 0 && ((BattleStage*)ground)->sample_ground_height(&position, (Battle265660Object3*)&height))
                 {
                     position.y = height;
                 }
@@ -4555,7 +4555,7 @@ void plan_ally_action(Battle2884C0Actor* self)
         {
             Battle2884C0Actor* enemy = actors->unk78[i];
 
-            if (enemy == 0 || ((BattleActor*)enemy)->battle_get_side(self) != side || ((BattleActor*)enemy)->battle_actor_is_down() ||
+            if (enemy == 0 || battle_get_side((BattleActor*)enemy, self) != side || ((BattleActor*)enemy)->is_down() ||
                 is_out_of_battle((const BattleObjectB84*)enemy))
             {
                 continue;
@@ -4806,7 +4806,7 @@ void plan_ally_action(Battle2884C0Actor* self)
             {
                 Battle2884C0Actor* enemy = actors->unk78[i];
 
-                if (enemy == 0 || ((BattleActor*)enemy)->battle_get_side(self) != side || ((BattleActor*)enemy)->battle_actor_is_down() ||
+                if (enemy == 0 || battle_get_side((BattleActor*)enemy, self) != side || ((BattleActor*)enemy)->is_down() ||
                     is_out_of_battle((const BattleObjectB84*)enemy))
                 {
                     continue;
@@ -4837,7 +4837,7 @@ void plan_ally_action(Battle2884C0Actor* self)
         {
             Battle2884C0Actor* enemy = actors->unk78[i];
 
-            if (enemy == 0 || ((BattleActor*)enemy)->battle_get_side(self) != side || ((BattleActor*)enemy)->battle_actor_is_down() ||
+            if (enemy == 0 || battle_get_side((BattleActor*)enemy, self) != side || ((BattleActor*)enemy)->is_down() ||
                 is_out_of_battle((const BattleObjectB84*)enemy))
             {
                 continue;

@@ -418,7 +418,7 @@ void BattleCamera::collect_closeup_players()
 
     if (result_actor != 0)
     {
-        if ((result_actor->battle_get_side(0) & 0xFF) == 1)
+        if ((battle_get_side((BattleActor*)result_actor, 0) & 0xFF) == 1)
         {
             actor = result_actor->target;
 
@@ -444,7 +444,7 @@ void BattleCamera::collect_closeup_players()
     {
         actor = (BattleActor*)*(s32*)((u8*)characters + i * 4 + 120);
 
-        if (actor != 0 && result_actor != actor && !(actor->battle_get_side(0) & 0xFF))
+        if (actor != 0 && result_actor != actor && !(battle_get_side((BattleActor*)actor, 0) & 0xFF))
         {
             BattleCharacterManager* index = (BattleCharacterManager*)closeup_player_count;
             closeup_player_count = (s32)((BattleCharacterManager*)((s32)index + 1));
@@ -644,7 +644,7 @@ void BattleCamera::follow_actor_with_camera(BattleActor* object)
     {
         state = 1;
     }
-    else if (g_battle->get_unk68()->unk07_bits.is_escaping != 0 && !object->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)object))
+    else if (g_battle->get_unk68()->unk07_bits.is_escaping != 0 && !object->is_down() && !is_out_of_battle((const BattleObjectB84*)object))
     {
         state = 1;
     }
@@ -779,8 +779,8 @@ void BattleCamera::measure_fighter_bounds(s32 side, float yaw, float pivot_x, fl
     {
         actor = (BattleActor*)*(s32*)((u8*)characters + i * 4 + 120);
 
-        if (actor != 0 && ((actor_side = actor->battle_get_side(0) & 0xFF, side == 0) || actor_side + 1 == side) &&
-            (!actor->battle_actor_is_down() || (actor_side != 1 && g_battle->unk2c_bits.is_versus == 0)))
+        if (actor != 0 && ((actor_side = battle_get_side(actor, 0) & 0xFF, side == 0) || actor_side + 1 == side) &&
+            (!actor->is_down() || (actor_side != 1 && g_battle->unk2c_bits.is_versus == 0)))
         {
             y = actor->position.y;
             x = actor->position.x;

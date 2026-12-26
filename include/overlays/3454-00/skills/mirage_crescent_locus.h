@@ -8,10 +8,4 @@
 
 class BattleMirageActor;
 
-/**
- * @brief Run Mirage's Crescent Locus: one attack with one hit window.
- * @param self Actor to work on.
- */
-void update_mirage_crescent_locus(BattleMirageActor* self);
-
 #endif

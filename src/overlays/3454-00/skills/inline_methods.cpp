@@ -456,7 +456,7 @@ BattleMariaActor::~BattleMariaActor()
  */
 void BattleEffect::hit_actor_with_gravity_bullet(void* origin, void* point, void* hit_actor)
 {
-    ((BattleActor*)attacker)->battle_apply_attack_hit((BattleActor*)hit_actor, (const FieldVec4A*)point, attack_kind, attack_index, (const FieldVec4A*)origin, power_rate * power, 0, 0);
+    battle_apply_attack_hit(attacker, hit_actor, point, attack_kind, attack_index, origin, power_rate * power, 0, 0);
 }
 
 /** @brief Destroy the object. */

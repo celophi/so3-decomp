@@ -416,10 +416,10 @@ void BattleBloodScyllaEffect::update()
         self->unk36c = 3;
         void* caster = self->unk338;
 
-        if (!((BattleActor*)caster)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)caster))
+        if (!((BattleActor*)caster)->is_down() && !is_out_of_battle((const BattleObjectB84*)caster))
         {
-            ((BattleActor*)caster)->lose_hp(-self->unk4c0, 1, 0, 0);
-            ((BattleActor*)caster)->lose_mp(-self->unk4c4, 1, 0, 0);
+            lose_hp((BattleActor*)caster, -self->unk4c0, 1, 0, 0);
+            lose_mp((BattleActor*)caster, -self->unk4c4, 1, 0, 0);
         }
     }
 
@@ -447,7 +447,7 @@ void BattleBloodScyllaEffect::update()
                 entry->unk04 = 30.0f;
                 BattleActor* target = entry->unk00;
 
-                if (!target->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)target))
+                if (!target->is_down() && !is_out_of_battle((const BattleObjectB84*)target))
                 {
                     offset = target->position;
                     offset.x -= center.x;
@@ -487,7 +487,7 @@ void BattleBloodScyllaEffect::update()
                         direction_z *= inverse_distance;
                         hit_position.x += direction_x * radius;
                         hit_position.z += direction_z * radius;
-                        ((BattleActor*)self->unk338)->battle_apply_attack_hit(target, &hit_position, self->unk358, self->unk35c, &center, (s32)(self->unk394 * self->unk390), 0,
+                        battle_apply_attack_hit(self->unk338, target, &hit_position, self->unk358, self->unk35c, &center, (s32)(self->unk394 * self->unk390), 0,
                                                 0);
                         s32 hp_damage = target->last_hp_damage;
 
@@ -524,10 +524,10 @@ void BattleBloodScyllaEffect::update()
             self->unk36c = 3;
             void* living_caster = self->unk338;
 
-            if (!((BattleActor*)living_caster)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)living_caster))
+            if (!((BattleActor*)living_caster)->is_down() && !is_out_of_battle((const BattleObjectB84*)living_caster))
             {
-                ((BattleActor*)living_caster)->lose_hp(-self->unk4c0, 1, 0, 0);
-                ((BattleActor*)living_caster)->lose_mp(-self->unk4c4, 1, 0, 0);
+                lose_hp((BattleActor*)living_caster, -self->unk4c0, 1, 0, 0);
+                lose_mp((BattleActor*)living_caster, -self->unk4c4, 1, 0, 0);
                 void* effect_position = &self->unk60;
                 void* rotation = self->unk90;
                 settings.unk1c = 0;
@@ -604,7 +604,7 @@ static inline s32 collect_side(BattleBloodScyllaEffect* self, bool state)
     {
         void* actor = (target2->actors)[i];
 
-        if (actor != 0 && state == (((BattleActor*)actor)->battle_get_side(self->attacker) & 0xFF))
+        if (actor != 0 && state == (battle_get_side((BattleActor*)actor, self->attacker) & 0xFF))
         {
             entry->unk00 = (s32)actor;
             count++;
@@ -631,7 +631,7 @@ s32 BattleBloodScyllaEffect::load_blood_scylla(void* model_data, s32 animation_d
         return 0;
     }
 
-    victim_count = collect_side(this, (((BattleActor*)attacker)->battle_get_side(attacker) & 0xFF) == 0);
+    victim_count = collect_side(this, (battle_get_side((BattleActor*)attacker, attacker) & 0xFF) == 0);
     return 1;
 }
 

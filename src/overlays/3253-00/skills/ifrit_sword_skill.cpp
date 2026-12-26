@@ -21,50 +21,49 @@ struct Battle2E8CB0Object3
 
 /**
  * @brief Run Sophia's cast of Efreet. The spell starts together with the motion.
- * @param self Actor to work on.
  */
-void update_sophia_efreet(BattleSophiaActor* self)
+void BattleSophiaActor::update_sophia_efreet()
 {
     Battle2E8CB0Object3 resource;
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        self->action_step++;
-        BattleIndexedData* skill_data = &self->ability_data[find_ability_slot(self, self->ability)];
+        ability_active = 1;
+        set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step++;
+        BattleIndexedData* skill_data = &ability_data[find_ability_slot(ability)];
         void* resource_block = (void*)(s32)skill_data->block;
         set_indexed_data((CachedDescriptorF2520*)&resource, (BattleIndexedDataBlock*)resource_block);
         set_indexed_data((CachedDescriptorF2520*)&resource, (BattleIndexedDataBlock*)battle_get_indexed_entry((BattleIndexedData*)&resource, 0));
-        void* old_sequencer = self->sequencer;
+        void* old_sequencer = sequencer;
 
         if (old_sequencer != 0)
         {
             schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            self->sequencer = 0;
+            sequencer = 0;
         }
 
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)&resource, 5));
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry((BattleIndexedData*)&resource, 5));
 
-        if (self->sequencer == 0)
+        if (sequencer == 0)
         {
             battle_show_debug_text(new (63, D_3E49E0) BattleDebugText, D_3E4A00);
         }
 
-        start_magic_on_target(g_battle->app->magic, self->ability, self, (s32)self->target, resource_block, 0);
+        start_magic_on_target(g_battle->app->magic, ability, this, (s32)target, resource_block, 0);
         break;
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* finished_sequencer = self->sequencer;
+            ability_active = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
+            void* finished_sequencer = sequencer;
 
             if (finished_sequencer != 0)
             {
                 schedule_sequencer_release(g_battle->app->sequencers, finished_sequencer, 3);
-                self->sequencer = 0;
+                sequencer = 0;
             }
         }
 

@@ -29,8 +29,6 @@ struct Obj27E060;
 
 struct Battle320AB0Object3;
 struct Battle320DA0Object8;
-class Battle321930Object3;
-
 extern u8 D_3E2D98[];
 extern u8 D_3E2DB0[];
 extern u8 D_3E2DC8[];
@@ -197,7 +195,7 @@ void* BattleLarvaCrabActor::shoot_larva_crab_shot(Battle320AB0Object4* files, Fi
         shot2->unk460 = velocity->unk00;
         shot2->unk298 = 1;
         shot2->unk29c = duration;
-        ((BattleEffectOwner*)(&shot2->unk290))->set_hit_flash(2, 0);
+        set_hit_flash((BattleEffectOwner*)&shot2->unk290, 2, 0);
         s32 shape_index = files->unk08;
         void* records = (void*)((s32)this + 0xCC0);
 
@@ -668,7 +666,7 @@ void BattleLarvaCrabActor::update_skill_1()
         break;
     }
 
-    ((BattleEnemyActor*)self)->battle_enemy_update_action();
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 /**
@@ -706,7 +704,7 @@ void BattleLarvaCrabActor::update_larva_crab_special_attack_1(s32 unused)
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle321930Object4
@@ -726,63 +724,6 @@ struct Battle321930Object4
     s32 unk2fac;
     s32 unk2fb0;
     void* unk2fb4;
-};
-
-class Battle321930Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x4D];
-    u8 unk51;
-    u8 unk52[0xF];
-    u8 unk61;
-    u8 unk62[0x6E];
-    u8 unkd0[1];
 };
 
 struct Battle321930Object5
@@ -835,7 +776,7 @@ void BattleLarvaCrabActor::update()
                     }
 
                     LibTransform* right_billboard_node2 = self->unk2f98[i];
-                    Battle321930Object3* parent = (Battle321930Object3*)right_billboard_node2->parent_transform;
+                    LibTransform* parent = (LibTransform*)right_billboard_node2->parent_transform;
 
                     if (parent == 0)
                     {
@@ -843,17 +784,17 @@ void BattleLarvaCrabActor::update()
                     }
                     else
                     {
-                        if (parent->unk61 == 0)
+                        if (parent->matrix_ready == 0)
                         {
-                            parent->func_slot60();
+                            parent->update_transform_matrix();
 
-                            if (((Battle321930Object3*)right_billboard_node2->parent_transform)->unk51 != 0)
+                            if (((LibTransform*)right_billboard_node2->parent_transform)->unk51 != 0)
                             {
                                 right_billboard_node2->transform_dirty = 1;
                             }
                         }
 
-                        parent_matrix = ((Battle321930Object3*)right_billboard_node2->parent_transform)->unkd0;
+                        parent_matrix = (u8*)&((LibTransform*)right_billboard_node2->parent_transform)->base_transform;
                     }
 
                     vu0_start_microprogram_2d0_vf1_vf4(parent_matrix);

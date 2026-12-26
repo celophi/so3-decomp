@@ -117,11 +117,7 @@ u8 create_battle_model(Battle270B40Object4* self, void* object, void* object2, L
 
 void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, s32 index);
 
-void set_model_render_mode(BattleModelObject* self, u8 value);
-
 void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, s32 index);
-
-void set_model_render_mode(BattleModelObject* self, u8 value);
 
 /**
  * @brief Once the old model is gone, build the actor's model again from the file with the new weapon.
@@ -144,7 +140,7 @@ void BattleWeaponChanger::update()
     {
         actor = self->unk1c;
         release_motion_set((BattlePartSet*)actor->unk1f0);
-        free_tint_palettes((BattleActor*)actor);
+        ((BattleActor*)actor)->free_tint_palettes();
         resident_decode_resource_block(g_resident_resource_decoder, self->unk20, (void*)self->unk24, 0);
         Battle263530Object* joint = (Battle263530Object*)actor->unk214;
         s32 joint_index = 0;
@@ -165,7 +161,7 @@ void BattleWeaponChanger::update()
         load_model_data((Battle270F90Object2*)actor, (void*)self->unk24, 1);
         create_battle_model((Battle270B40Object4*)actor, g_battle->app->display, g_update_list, g_light_list, g_display_manager,
                             (Battle270B40Object6*)g_renderer, 1, 2, 0);
-        set_model_fog((BattleEffectBody*)(Battle270410Object*)actor, g_battle->app->camera->camera->fog_enabled);
+        ((BattleEffectBody*)((Battle270410Object*)actor))->set_model_fog(g_battle->app->camera->camera->fog_enabled);
         shape_data = (void*)battle_get_indexed_entry((BattleIndexedData*)&self->unk14, 2);
         memcpy(shape_data, (void*)actor->unkd64, battle_get_indexed_entry((BattleIndexedData*)&self->unk14, 3) - (s32)shape_data);
         load_collision_shape((Battle26FE50Object2*)actor, shape_data, 0);
@@ -199,16 +195,16 @@ void BattleWeaponChanger::update()
         actor->func_slot20(0, 0.0f, 1, 0);
         advance_motion((BattlePartSet*)actor->unk1f0, 0, 0, 0.0f);
         find_face_parts((Battle2A2070Object3*)actor);
-        func_00278300((BattleEffectBody*)actor, 0, 1);
+        ((BattleEffectBody*)actor)->func_00278300(0, 1);
         lib_scene_set_part_markers(actor->unk50);
         actor->unk54 = 1;
         reattach_model_effects((Battle243C70Object2*)g_battle->app->effects, (Battle243C70Object3*)actor);
         ((BattlePlayerActor*)actor)->on_equipment_changed();
         FieldVec4A color = actor->unk30;
-        battle_effect_body_set_visible((BattleEffectBody*)actor, 1);
+        ((BattleEffectBody*)actor)->set_visible(1);
         color.w = 0.001f;
         set_model_color_factor((Battle2705C0Object6*)actor, (const FieldVec4A*)&color, 1);
-        set_model_render_mode((BattleModelObject*)actor, 2);
+        ((BattleModelObject*)actor)->set_model_render_mode(2);
         actor->unk0f &= ~1;
         self->unk28 = 0;
     }
@@ -429,8 +425,6 @@ public:
     s8 unk28;
 };
 
-void set_model_render_mode(BattleModelObject* self, u8 value);
-
 void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, s32 index);
 
 /**
@@ -459,7 +453,7 @@ void update_equipment_change(Battle2639A0Object4* self)
     switch (self->unk28)
     {
     case 0:
-        set_model_render_mode((BattleModelObject*)self->unk14, 2);
+        ((BattleModelObject*)self->unk14)->set_model_render_mode(2);
         self->unk28++;
         break;
     case 1:
@@ -483,13 +477,13 @@ void update_equipment_change(Battle2639A0Object4* self)
 
         if (fade_color.w <= 0.0f)
         {
-            battle_effect_body_set_visible((BattleEffectBody*)fading_actor, 0);
+            ((BattleEffectBody*)fading_actor)->set_visible(0);
             fading_actor->func_slot60();
 
             if (character_flags(fading_actor->unkb84) & 8)
             {
                 self->unk2b = 1;
-                cure_poison((BattleActor*)fading_actor, 1);
+                ((BattleActor*)fading_actor)->cure_poison(1);
             }
             else
             {
@@ -542,7 +536,7 @@ void update_equipment_change(Battle2639A0Object4* self)
                 stripped_actor->unk290 = 0;
             }
 
-            release_battle_model((BattleModelObject*)stripped_actor);
+            ((BattleModelObject*)stripped_actor)->release_battle_model();
             self->unk1c->unk28 = 1;
             self->unk28++;
         }
@@ -553,7 +547,7 @@ void update_equipment_change(Battle2639A0Object4* self)
 
         if (self->unk2a >= 4)
         {
-            create_tint_palettes((BattleActor*)self->unk14);
+            ((BattleActor*)self->unk14)->create_tint_palettes();
             self->unk14->func_slot64();
             self->unk2a = 0;
             self->unk28++;
@@ -563,7 +557,7 @@ void update_equipment_change(Battle2639A0Object4* self)
     case 5:
         if (self->unk2b != 0)
         {
-            poison_actor((BattleActor*)self->unk14, 1);
+            ((BattleActor*)self->unk14)->poison_actor(1);
         }
 
         self->unk28++;
@@ -586,7 +580,7 @@ void update_equipment_change(Battle2639A0Object4* self)
 
         if (!(appear_color.w < 1.0f))
         {
-            set_model_render_mode((BattleModelObject*)appearing_actor, 0);
+            ((BattleModelObject*)appearing_actor)->set_model_render_mode(0);
             self->unk28++;
         }
 
@@ -631,17 +625,15 @@ void BattlePlayerActor::on_equipment_changed()
 
 /**
  * @brief Called after the actor's model was swapped; nothing to do for this actor.
- * @param self Player actor.
  */
-void func_0026A8F0(BattlePlayerActor* self)
+void BattlePlayerActor::func_0026A8F0()
 {
 }
 
 /**
  * @brief Called before the actor's model is swapped; nothing to do for this actor.
- * @param self Player actor.
  */
-void func_0026A970(BattlePlayerActor* self)
+void BattlePlayerActor::func_0026A970()
 {
 }
 

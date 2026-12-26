@@ -14,12 +14,11 @@ float func_004E7600(void* object0, void* object1);
 
 /**
  * @brief Hit an actor with the current kick, using the knockback, resistance and sound of that kick.
- * @param self Effect to work on.
  * @param origin Position the hit comes from.
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_acrobat_locus(BattleAcrobatLocusEffect* self, void* origin, const LibVector4* point, void* hit_actor)
+void BattleAcrobatLocusEffect::hit_actor_with_acrobat_locus(void* origin, const LibVector4* point, void* hit_actor)
 {
     FieldVec4A position;
     u8 window;
@@ -27,8 +26,8 @@ void hit_actor_with_acrobat_locus(BattleAcrobatLocusEffect* self, void* origin, 
     bool has_override;
     u8 late_window;
     position = *(const FieldVec4A*)point;
-    window = self->window_index;
-    attacker = (BattleActor*)self->attacker;
+    window = window_index;
+    attacker = (BattleActor*)this->attacker;
 
     switch (window)
     {
@@ -59,7 +58,7 @@ void hit_actor_with_acrobat_locus(BattleAcrobatLocusEffect* self, void* origin, 
         attacker->overrides_knockback = 1;
         attacker->overrides_hit_sound = 1;
         attacker->overrides_knockback_resistance = 1;
-        late_window = self->window_index;
+        late_window = window_index;
 
         if (late_window == 4)
         {
@@ -107,11 +106,11 @@ void hit_actor_with_acrobat_locus(BattleAcrobatLocusEffect* self, void* origin, 
     }
 
     check_attacker(attacker, 258, D_3E3E90);
-    check_attack_number(self->attack_kind, 259, D_3E3E90);
-    check_attack_number(self->attack_index, 260, D_3E3E90);
-    battle_apply_attack_hit(attacker, hit_actor, &position, self->attack_kind, self->attack_index, origin, 0x100, 0, 0);
-    self->is_finished = 1;
-    self->has_hit = 1;
+    check_attack_number(attack_kind, 259, D_3E3E90);
+    check_attack_number(attack_index, 260, D_3E3E90);
+    battle_apply_attack_hit(attacker, hit_actor, &position, attack_kind, attack_index, origin, 0x100, 0, 0);
+    is_finished = 1;
+    has_hit = 1;
 
     if (has_override)
     {
@@ -147,7 +146,7 @@ void BattleAcrobatLocusEffect::update()
         case 0:
             if (!(battle_get_part_frame(&part_set) < 41.0f))
             {
-                battle_actor_turn_to_actor((BattleActor*)(Battle2DBCD0Object2*)attacker, (BattleActor*)target,
+                ((BattleActor*)((Battle2DBCD0Object2*)attacker))->turn_to_actor((BattleActor*)target,
                                            0.11666667f);
                 third_step++;
                 return;
@@ -170,7 +169,7 @@ void BattleAcrobatLocusEffect::update()
         case 2:
             if (!(battle_get_part_frame(&part_set) < 70.0f))
             {
-                battle_actor_turn_to_actor((BattleActor*)(Battle2DBCD0Object2*)attacker, (BattleActor*)target,
+                ((BattleActor*)((Battle2DBCD0Object2*)attacker))->turn_to_actor((BattleActor*)target,
                                            0.16666667f);
                 third_step++;
                 return;

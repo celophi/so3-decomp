@@ -6,8 +6,7 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_flight.h"
 
-class Battle2D2B30Object5;
-
+class BattleNelActor;
 /** Battle object with vtable D_160AA0 in main data. */
 class BattleKokuyousenEffect : public BattleGeneralFlight
 {
@@ -34,6 +33,6 @@ public:
  * @brief Update Kokuyousen: throw the blade at frame 41 and hold the motion until it is over.
  * @param self Nel.
  */
-void update_kokuyousen_skill(Battle2D2B30Object5* self);
+void update_kokuyousen_skill(BattleNelActor* self);
 
 #endif

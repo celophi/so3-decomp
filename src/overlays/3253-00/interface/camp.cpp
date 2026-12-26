@@ -145,7 +145,7 @@ void start_escape(Battle2212A0Object* self)
     {
         actor = (BattleActor*)*(s32*)((u8*)characters + i * 4 + 120);
 
-        if (actor != 0 && !battle_actor_is_down(actor))
+        if (actor != 0 && !actor->is_down())
         {
             if (actor->is_enemy == 0)
             {
@@ -215,7 +215,7 @@ void start_escape(Battle2212A0Object* self)
     {
         member = (BattleActor*)*(s32*)((u8*)characters + 120);
 
-        if (member != 0 && !battle_actor_is_down(member) && member->is_enemy != 1)
+        if (member != 0 && !member->is_down() && member->is_enemy != 1)
         {
             escape_delay = 30.0f * func_0010D3B0() + base_delay * member->walk_speed;
 
@@ -266,13 +266,13 @@ void update_blocked_commands(Battle2212A0Object* self)
         u8 current_state = member->state;
         blocked = 0;
 
-        if ((current_state != 0 && current_state != 4) || battle_actor_is_down(member) || character_flags(record_of(member)) & 0x36 ||
+        if ((current_state != 0 && current_state != 4) || member->is_down() || character_flags(record_of(member)) & 0x36 ||
             member->disable_flags & 1 || 0.0625f * record_of(member)->scaled_fury <= 0.0f)
         {
             blocked |= 0xF;
         }
 
-        if (can_enemy_cast((BattleEnemyActor*)(Battle290CB0Object*)member) == 0 || func_00297650(member))
+        if (((BattleEnemyActor*)((Battle290CB0Object*)member))->can_enemy_cast() == 0 || member->func_00297650())
         {
             blocked |= 1;
         }
@@ -318,7 +318,7 @@ public:
  */
 void create_menu_windows(BattleMenuControl* self, s32 text_slot)
 {
-    init_menu_windows((BattleMenuWindows*)self->windows, text_slot, 0xFFF861, 1);
+    self->windows->init_menu_windows(text_slot, 0xFFF861, 1);
     ((Battle221250Object*)g_update_list)->func_slot24((s32)(BattleMenuWindows*)self->windows, -1);
 }
 
@@ -374,8 +374,6 @@ struct Battle2212A0Object
     u8 unk1c[0x4];
     Battle2212A0Menu* unk20;
 };
-
-void start_cast_on_target(BattleActor* self, s32 value, s32 value2);
 
 void queue_notice(void* self, s32 value, s32 value2, s32 value3);
 
@@ -457,7 +455,7 @@ void update_menu_control(Battle2212A0Object* self)
                 {
                     BattleActor* actor = get_actor(g_battle->get_unk18()->characters, g_battle->status->controlled_member);
 
-                    if (prepare_item_use((BattlePlayerActor*)actor, menu->unk137c) != 0)
+                    if (((BattlePlayerActor*)actor)->prepare_item_use(menu->unk137c) != 0)
                     {
                         g_battle->status->unk07_bits.commands_on_cooldown |= 1;
                         battle_actor_set_state((Battle2A0720Object4*)actor, 9);
@@ -477,7 +475,7 @@ void update_menu_control(Battle2212A0Object* self)
                     s32 ignored2;
                     s32 ignored3;
                     func_004093B0((void*)actor->get_equipment(), actor->record->character_id, menu->unk136c, &skill, &ignored2, &ignored, &ignored3, 0);
-                    start_cast_on_target(actor, g_battle->app->kernel->item_target, skill);
+                    actor->start_cast_on_target(g_battle->app->kernel->item_target, skill);
                     break;
                 }
                 case 3:

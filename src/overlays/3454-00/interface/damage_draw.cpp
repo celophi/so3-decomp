@@ -669,7 +669,7 @@ struct Battle2513B0Object
 /** @brief Create the packets and mark all 64 numbers as unused. */
 BattleDamageNumbers::BattleDamageNumbers()
 {
-    create_screen_packets(this, 0x1800);
+    create_screen_packets(0x1800);
     BattleDamageNumber* entry = numbers;
 
     for (s32 i = 0; i < 0x40; i++)

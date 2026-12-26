@@ -4,10 +4,10 @@
 #include "types.h"
 
 struct Battle2AAA10Object;
-class Battle2AAB30Object4;
+class BattleActor;
 struct Battle2AB240Object2;
 class Battle2AB440Object;
-class Battle2AB490Object3;
+class BattleActor;
 class BattleActor;
 class BattleActor;
 class BattleActor;
@@ -55,7 +55,7 @@ void delay_fury_recovery(ObjAAAA0* actor, float delay);
  * @param hp_rate Share of the HP to restore.
  * @param mp_rate Share of the MP to restore.
  */
-void revive_actor(Battle2AAB30Object4* self, float hp_rate, float mp_rate);
+void revive_actor(BattleActor* self, float hp_rate, float mp_rate);
 
 /**
  * @brief Empty the bonus gauge if it is full.
@@ -86,6 +86,12 @@ void func_002AB440(Battle2AB440Object* self);
  * @param self Actor to update.
  * @return 1 once it can act again, otherwise 0.
  */
-s32 update_disabled_actor(Battle2AB490Object3* self);
+s32 update_disabled_actor(BattleActor* self);
+
+/**
+ * @brief Turn an actor by the turn its motion made, so that the next motion starts in the same direction.
+ * @param self Actor to change.
+ */
+void align_actor_to_model(BattleActor* self);
 
 #endif

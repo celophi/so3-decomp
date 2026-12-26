@@ -2,15 +2,6 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/system/packet_helpers.h"
 
-struct Battle23E7B0Image
-{
-    u32 unk00;
-    u32 unk04;
-    u16 unk08;
-    u16 unk0a;
-    u8 unk0c;
-};
-
 struct Battle23E7B0Buffer
 {
     s32 unk00;
@@ -83,9 +74,9 @@ static inline u32 scale_alpha_23E7B0(u32 color, float factor)
  * @param index Image index.
  * @return Image record.
  */
-static inline Battle23E7B0Image* get_image_23E7B0(BattleState* manager, s32 index)
+static inline BattleImageRegion* get_image_23E7B0(BattleState* manager, s32 index)
 {
-    return &((Battle23E7B0Image*)manager->status->image_table->unk04)[index];
+    return &((BattleImageRegion*)manager->status->image_table->unk04)[index];
 }
 
 /**
@@ -141,16 +132,16 @@ void draw_word_popups(Battle23E7B0Drawer* self)
         *packet++ = 0x256;
         u32* color = (u32*)packet++;
         set_color(color, scale_color_23E7B0(scale_alpha_23E7B0(entry->unk08, alpha), 0.95f + 0.14f * func_004E70B0(entry->unk1c)));
-        Battle23E7B0Image* image = get_image_23E7B0(((BattleState*)g_battle), entry->unk04);
-        width = 1.2f * ((float)(u32)image->unk08 * self->unka8);
-        height = 1.1f * (0.5f * (float)(u32)image->unk0a * self->unkac);
+        BattleImageRegion* image = get_image_23E7B0(((BattleState*)g_battle), entry->unk04);
+        width = 1.2f * ((float)(u32)image->width * self->unka8);
+        height = 1.1f * (0.5f * (float)(u32)image->height * self->unkac);
         x = screen.x;
         x -= 0.5f * width;
         y = screen.y;
         y -= 0.5f * height;
-        set_uv((float*)packet++, image->unk00);
+        set_uv((float*)packet++, image->uv_start);
         *packet++ = pack_position(x, y, 0xFFF285);
-        set_uv((float*)packet++, image->unk04);
+        set_uv((float*)packet++, image->uv_end);
         *packet++ = pack_position((s32)(x + width), (s32)(y + height), 0xFFF285);
 
         func_00123130(buffer, packet);

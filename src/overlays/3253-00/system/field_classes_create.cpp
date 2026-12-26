@@ -11,6 +11,7 @@
 #include "overlays/3253-00/interface/battle_kernel.h"
 #include "overlays/3253-00/interface/camp.h"
 #include "overlays/3253-00/system/character_classes_create.h"
+#include "overlays/3454-00/battle_player_actor.h"
 
 class BattleActor;
 
@@ -103,7 +104,7 @@ void create_stage_and_party(BattleSetup* self)
         {
             actor = (BattleActor*)create_party_actor(self, character_id);
             actor->record = ((BattlePartyRecords*)self->app)->records[member];
-            set_player_equipment((BattlePlayerActor*)actor, (LibCharacterEquipment*)((BattlePartyRecords*)self->app)->equipment[member]);
+            ((BattlePlayerActor*)actor)->set_player_equipment((LibCharacterEquipment*)((BattlePartyRecords*)self->app)->equipment[member]);
             register_battle_actor((Battle273350Object2*)characters, (BattleEnemyActor*)actor, 0);
             s32 file_count = 0;
 

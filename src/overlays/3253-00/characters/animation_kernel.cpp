@@ -82,13 +82,12 @@ struct Battle2AF950Object2
 
 /**
  * @brief Read the start and end times of a motion's sections from its section track.
- * @param self Motion to set up.
  */
-void load_motion_sections(BattleBodyPart* self)
+void BattleBodyPart::load_motion_sections()
 {
     float time;
     float value;
-    Battle2AF950Object* track = (Battle2AF950Object*)self->channels[2];
+    Battle2AF950Object* track = (Battle2AF950Object*)channels[2];
 
     if (track != 0)
     {
@@ -99,8 +98,8 @@ void load_motion_sections(BattleBodyPart* self)
         key_count = (s16)track->func_slot54();
         section_count = key_count / 2;
 
-        self->sections = (s32)((Battle2AF950Object2*)operator new[](section_count * 8, 553, D_3E1C20));
-        section = (Battle2AF950Object2*)self->sections;
+        sections = (s32)((Battle2AF950Object2*)operator new[](section_count * 8, 553, D_3E1C20));
+        section = (Battle2AF950Object2*)sections;
 
         if (key_count & 1)
         {
@@ -130,44 +129,43 @@ void load_motion_sections(BattleBodyPart* self)
             }
         }
 
-        self->section_count = section_count;
+        this->section_count = section_count;
     }
 
-    self->has_sections = 1;
+    has_sections = 1;
 }
 
 /**
  * @brief Put a motion back to its start.
- * @param self Motion to reset.
  * @param is_blending Nonzero to leave the pose to the blend.
  */
-void reset_battle_motion(BattleBodyPart* self, s32 is_blending)
+void BattleBodyPart::reset_battle_motion(s32 is_blending)
 {
-    self->frame = 0.0f;
-    self->wrapped_frame = 0;
-    self->marker = 0.0f;
-    clear_vector((LibVector4*)&self->movement);
-    self->is_looping = 1;
-    self->is_finished = 0;
-    self->holds_at_section_end = 0;
-    self->unk201 = 1;
-    self->sets_height = 0;
-    self->repeats_section = 0;
-    self->holds_at_section_end = 0;
-    self->skips_movement = 0;
-    self->is_at_section_end = 0;
-    self->is_at_section_end = 0;
-    self->is_held = 0;
-    self->play_mode = 2;
+    frame = 0.0f;
+    wrapped_frame = 0;
+    marker = 0.0f;
+    clear_vector((LibVector4*)&movement);
+    is_looping = 1;
+    is_finished = 0;
+    holds_at_section_end = 0;
+    unk201 = 1;
+    sets_height = 0;
+    repeats_section = 0;
+    holds_at_section_end = 0;
+    skips_movement = 0;
+    is_at_section_end = 0;
+    is_at_section_end = 0;
+    is_held = 0;
+    play_mode = 2;
 
-    if (self->has_sections == 0)
+    if (has_sections == 0)
     {
-        load_motion_sections(self);
+        load_motion_sections();
     }
 
     if (is_blending == 0)
     {
-        lib_animation_apply((LibAnimation*)self->unkb0, 0, 0.0f);
+        lib_animation_apply((LibAnimation*)unkb0, 0, 0.0f);
     }
 }
 

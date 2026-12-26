@@ -5,10 +5,4 @@
 
 class BattlePeppitaActor;
 
-/**
- * @brief Update the ability that throws four frozen daggers.
- * @param self Peppita.
- */
-void update_frozen_dagger_skill(BattlePeppitaActor* self);
-
 #endif

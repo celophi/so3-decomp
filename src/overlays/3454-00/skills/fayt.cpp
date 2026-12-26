@@ -90,7 +90,7 @@ bool BattleFaytActor::update_fayt_movement_motion()
         return 0;
     }
 
-    return update_actor_movement_motion((Battle2A0C90Object5*)this);
+    return update_actor_movement_motion((BattleActor*)this);
 }
 
 /**
@@ -119,7 +119,7 @@ void BattleFaytActor::update_ability()
 
         if (tutorial != 0)
         {
-            ((BattleTutorial*)tutorial)->show_tutorial_action_message(1);
+            show_tutorial_action_message((BattleTutorial*)tutorial, 1);
         }
 
         return;
@@ -137,7 +137,7 @@ void BattleFaytActor::update_ability()
         update_blade_reactor();
         return;
     case 0x20:
-        update_sidestep_attack((Battle2B17D0Object3*)this);
+        update_sidestep_attack((BattleFaytActor*)this);
         return;
     case 0x23:
         update_ethereal_blast_skill((Battle2B60B0Object4*)this);
@@ -146,7 +146,7 @@ void BattleFaytActor::update_ability()
         func_002B1DD0();
         return;
     case 0x26:
-        update_strayer_void_skill((Battle2B6A60Object8*)this);
+        update_strayer_void_skill((BattleFaytActor*)this);
         return;
     case 0x27:
         update_swordless_attack();
@@ -169,39 +169,11 @@ void BattleFaytActor::clear_attack_hits()
     self->value = 0;
 }
 
-struct Battle2B3D50Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    u8 unk90[16];
-    FieldVec4A unka0;
-    u8 unkb0[0x140];
-    u8 unk1f0[832];
-    u8 unk530;
-    u8 unk531;
-    u8 unk532[0x12];
-    u8 was_strengthened : 1;
-    u8 has_petrify_tint : 1;
-    u8 has_poison_tint : 1;
-    u8 has_freeze_tint : 1;
-    u8 slows_in_air : 1;
-    u8 is_ready : 1;
-    u8 touches_ground : 1;
-    u8 ignores_gravity : 1;
-    u8 unk545[0x2B];
-    u8 unk570;
-    u8 unk571[0x617];
-    BattleActor* unkb88;
-    u8 unkb8c[0x144];
-    u8 unkcd0;
-};
-
 /**
  * @brief Update the attack in which Fayt jumps toward his target and dives down on it. An ability button can cancel it.
  * @param self Fayt.
  */
-void update_fayt_jump_attack(Battle2B3D50Object2* self)
+void update_fayt_jump_attack(BattleFaytActor* self)
 {
     s32 marker;
     s32 marker2;
@@ -209,39 +181,39 @@ void update_fayt_jump_attack(Battle2B3D50Object2* self)
     FieldVec4A target_position;
     FieldVec4A velocity;
 
-    if (self->unkcd0 != 0 && check_ability_cancel((Battle278710Object4*)self, 0))
+    if (self->can_cancel != 0 && check_ability_cancel((Battle278710Object4*)self, 0))
     {
         void* tutorial = g_battle->app->tutorial;
 
         if (tutorial != 0)
         {
-            ((BattleTutorial*)tutorial)->show_tutorial_action_message(1);
+            show_tutorial_action_message((BattleTutorial*)tutorial, 1);
         }
 
         return;
     }
 
-    switch (self->unk570)
+    switch (self->action_step)
     {
     case 0:
         ((BattleFaytActor*)self)->end_enchant_weapon();
-        self->unk570++;
+        self->action_step++;
         break;
     case 1:
-        if (get_motion_marker((BattlePartSet*)self->unk1f0, (float*)&marker))
+        if (get_motion_marker((BattlePartSet*)&self->part_set, (float*)&marker))
         {
-            self->unk570++;
-            position = self->unk60;
-            Battle2B2050Object* body_node = (Battle2B2050Object*)self->unkb88->body_joint;
+            self->action_step++;
+            position = self->position;
+            LibTransform* body_node = (LibTransform*)self->target->body_joint;
 
-            if (body_node->unk61 == 0)
+            if (body_node->matrix_ready == 0)
             {
-                body_node->func_slot60();
+                body_node->update_transform_matrix();
             }
 
-            target_position.x = body_node->unk9c;
-            target_position.y = body_node->unkac;
-            target_position.z = body_node->unkbc;
+            target_position.x = body_node->transform.m[0][3];
+            target_position.y = body_node->transform.m[1][3];
+            target_position.z = body_node->transform.m[2][3];
             target_position.w = 1.0f;
             float height = position.y - target_position.y;
             height = ee_abs(height);
@@ -251,51 +223,51 @@ void update_fayt_jump_attack(Battle2B3D50Object2* self)
             target_position.y = position.y;
             float reach = 0.01f * vector_distance(&position, &target_position);
             reach = ee_min(reach, 2.5f);
-            func_004CCBE0(self->unk90, &velocity);
+            func_004CCBE0(&self->rotation, &velocity);
             float push = 10.0f * reach;
             velocity.x *= push;
             velocity.y = -2.5f * lift;
             velocity.z *= push;
             velocity.w = 1.0f;
-            knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&velocity, 0, 1);
+            knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&velocity, 0, 1);
             ((BattleActor*)self)->set_fall_motion_speed();
-            set_motion_hold((BattlePartSet*)self->unk1f0, 1);
+            set_motion_hold((BattlePartSet*)&self->part_set, 1);
         }
 
         break;
     case 2:
-        if (!(self->unka0.y < -3.0f))
+        if (!(self->velocity.y < -3.0f))
         {
-            clear_vector((LibVector4*)&self->unka0);
-            battle_set_part_frame((BattlePartSet*)self->unk1f0, 17.0f);
-            set_motion_hold((BattlePartSet*)self->unk1f0, 0);
-            resume_motion((BattlePartSet*)self->unk1f0);
-            self->unk570++;
-            ((BattleActor*)self)->battle_actor_turn_to_actor(self->unkb88, 0.2f);
+            clear_vector((LibVector4*)&self->velocity);
+            battle_set_part_frame((BattlePartSet*)&self->part_set, 17.0f);
+            set_motion_hold((BattlePartSet*)&self->part_set, 0);
+            resume_motion((BattlePartSet*)&self->part_set);
+            self->action_step++;
+            ((BattleActor*)self)->turn_to_actor(self->target, 0.2f);
             return;
         }
 
         break;
     case 3:
-        self->unka0.y = 0.0f;
+        self->velocity.y = 0.0f;
 
-        if (get_motion_marker((BattlePartSet*)self->unk1f0, (float*)&marker2))
+        if (get_motion_marker((BattlePartSet*)&self->part_set, (float*)&marker2))
         {
-            self->unka0.y = 1.0f;
-            self->unk570++;
-            set_motion_hold((BattlePartSet*)self->unk1f0, 1);
+            self->velocity.y = 1.0f;
+            self->action_step++;
+            set_motion_hold((BattlePartSet*)&self->part_set, 1);
             return;
         }
 
         break;
     case 4:
-        if (self->unk530 != 0 || self->unk531 != 0 || self->touches_ground != 0)
+        if (self->is_on_ground != 0 || self->is_blocked != 0 || self->touches_ground != 0)
         {
-            skip_motion_movement((BattlePartSet*)self->unk1f0);
-            battle_set_part_frame((BattlePartSet*)self->unk1f0, 71.0f);
-            set_motion_hold((BattlePartSet*)self->unk1f0, 0);
-            resume_motion((BattlePartSet*)self->unk1f0);
-            self->unk570++;
+            skip_motion_movement((BattlePartSet*)&self->part_set);
+            battle_set_part_frame((BattlePartSet*)&self->part_set, 71.0f);
+            set_motion_hold((BattlePartSet*)&self->part_set, 0);
+            resume_motion((BattlePartSet*)&self->part_set);
+            self->action_step++;
         }
 
         break;
@@ -412,7 +384,7 @@ u8 BattleFaytActor::update_high_heavy_attack()
 
                     if (func_00277C90((Battle277C90Object4*)this, (Battle277C90Object5*)target, 0) != 0)
                     {
-                        battle_actor_turn_to_actor((BattleActor*)((void*)target), (float)0.1f);
+                        turn_to_actor((BattleActor*)((void*)target), (float)0.1f);
                         func_002709E0(0, 0);
                         continues_high_attack = 1;
                         return 1;
@@ -462,7 +434,7 @@ u8 BattleFaytActor::update_long_heavy_attack()
             velocity.unk0c = 1.0f;
             velocity.unk00 = 0;
             velocity.unk08 = 0;
-            knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&velocity, 0, 1);
+            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
             set_fall_motion_speed();
             motion_speed = 33.0f / (25.0f * reaction_motion_speed);
             set_motion_hold((BattlePartSet*)((void*)&part_set), (u8)1);
@@ -574,7 +546,7 @@ u8 BattleFaytActor::update_long_heavy_attack()
 
                         if (func_00277C90((Battle277C90Object4*)this, (Battle277C90Object5*)target, next_action & 0xFF) != 0)
                         {
-                            ((BattleActor*)((void*)this))->battle_actor_turn_to_actor((BattleActor*)((void*)target), (float)0.0f);
+                            ((BattleActor*)((void*)this))->turn_to_actor((BattleActor*)((void*)target), (float)0.0f);
                             return 1;
                         }
                     }
@@ -697,12 +669,12 @@ void BattleFaytActor::update_high_light_attack()
         {
             void* hit_actor = (void*)(s32)hit_actors[i];
 
-            if (!((BattleActor*)hit_actor)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)hit_actor))
+            if (!((BattleActor*)hit_actor)->is_down() && !is_out_of_battle((const BattleObjectB84*)hit_actor))
             {
                 FieldVec4A velocity;
                 clear_vector((LibVector4*)&velocity);
                 velocity.y = -11.5f;
-                knock_back_actor((Battle2928D0Object2*)hit_actor, (Battle2928D0Object3*)&velocity, 0, 1);
+                knock_back_actor((BattleActor*)hit_actor, (Battle2928D0Object3*)&velocity, 0, 1);
             }
         }
 
@@ -720,97 +692,57 @@ void BattleFaytActor::update_high_light_attack()
     }
 }
 
-class Battle2B4BD0Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    u8 unk04[0x5C];
-    u8 unk60[48];
-    u8 unk90[16];
-    float unka0;
-    u8 unka4[0x4];
-    float unka8;
-    u8 unkac[0x144];
-    u8 unk1f0[816];
-    float unk520;
-    u8 unk524[0xC];
-    u8 unk530;
-    u8 unk531;
-    u8 unk532[0x3E];
-    u8 unk570;
-    u8 unk571;
-    u8 unk572[0x106];
-    float unk678;
-};
-
 /**
  * @brief Update the light attack from a distance: slide forward in a cloud of dust and strike. Its second part needs the button and fury.
  * @param self Fayt.
  * @return Nonzero if another action was started.
  */
-u8 update_long_light_attack(Battle2B4BD0Object* self)
+u8 update_long_light_attack(BattleFaytActor* self)
 {
     float marker;
     FieldVec4A velocity;
 
-    switch (self->unk570)
+    switch (self->action_step)
     {
     case 0:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)self->unk1f0)) < 15.0f))
+        if (!(battle_get_part_frame((BattlePartSet*)((void*)&self->part_set)) < 15.0f))
         {
-            func_004CCBE0(self->unk90, &velocity);
+            func_004CCBE0(&self->rotation, &velocity);
             velocity.x *= 34.0f;
             velocity.y = 0.0f;
             velocity.z *= 34.0f;
-            knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&velocity, 0, 1);
-            self->unk570++;
+            knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&velocity, 0, 1);
+            self->action_step++;
         }
 
         break;
     case 1:
-        get_motion_marker((BattlePartSet*)((void*)self->unk1f0), (float*)((void*)&marker));
+        get_motion_marker((BattlePartSet*)((void*)&self->part_set), (float*)((void*)&marker));
 
         if (!(marker < 1.0f))
         {
-            set_motion_repeat((BattlePartSet*)self->unk1f0, 1);
-            self->unk570++;
+            set_motion_repeat((BattlePartSet*)&self->part_set, 1);
+            self->action_step++;
         }
 
         break;
     case 2:
-        float speed_x = ee_abs(self->unka0);
-        float speed_z = ee_abs(self->unka8);
+        float speed_x = ee_abs(self->velocity.x);
+        float speed_z = ee_abs(self->velocity.z);
 
-        if ((speed_x < 8.0f && speed_z < 8.0f && self->unk530 != 0) || self->unk531 != 0)
+        if ((speed_x < 8.0f && speed_z < 8.0f && self->is_on_ground != 0) || self->is_blocked != 0)
         {
-            set_motion_repeat((BattlePartSet*)self->unk1f0, 0);
-            self->unk570++;
+            set_motion_repeat((BattlePartSet*)&self->part_set, 0);
+            self->action_step++;
         }
 
         break;
     case 3:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)self->unk1f0)) < 31.0f))
+        if (!(battle_get_part_frame((BattlePartSet*)((void*)&self->part_set)) < 31.0f))
         {
-            set_motion_hold((BattlePartSet*)((void*)self->unk1f0), (u8)1);
+            set_motion_hold((BattlePartSet*)((void*)&self->part_set), (u8)1);
 
-            if (self->unk571 != 0 && ((BattlePlayerActor*)((void*)self))->pay_skill_step_fury((s32)2, (s32)1, (s32)0) != 0)
+            if (self->action_counter2 != 0 && ((BattlePlayerActor*)((void*)self))->pay_skill_step_fury((s32)2, (s32)1, (s32)0) != 0)
             {
                 if ((resident_next_random_word() & 0xFFFF) < 0x9C40)
                 {
@@ -821,42 +753,42 @@ u8 update_long_light_attack(Battle2B4BD0Object* self)
                     ((BattleActor*)((void*)self))->play_attack_voice((s32)2);
                 }
 
-                battle_set_part_frame((BattlePartSet*)((void*)self->unk1f0), (float)32.0f);
-                self->unk570++;
+                battle_set_part_frame((BattlePartSet*)((void*)&self->part_set), (float)32.0f);
+                self->action_step++;
             }
             else
             {
-                battle_set_part_frame((BattlePartSet*)((void*)self->unk1f0), (float)121.0f);
-                self->unk570++;
+                battle_set_part_frame((BattlePartSet*)((void*)&self->part_set), (float)121.0f);
+                self->action_step++;
             }
         }
 
         break;
     default:
-        if (is_motion_held((BattlePartSet*)((void*)self->unk1f0)) != 0)
+        if (is_motion_held((BattlePartSet*)((void*)&self->part_set)) != 0)
         {
-            self->func_slot28();
+            self->start_next_state();
             return 1;
         }
 
         break;
     }
 
-    if (self->unk571 == 0 && ((BattlePlayerActor*)((void*)self))->check_chain_input((s32)2, (s32)1, (s32)1) != 0)
+    if (self->action_counter2 == 0 && ((BattlePlayerActor*)((void*)self))->check_chain_input((s32)2, (s32)1, (s32)1) != 0)
     {
-        self->unk571 = 1;
+        self->action_counter2 = 1;
     }
 
-    s32 step = self->unk570;
+    s32 step = self->action_step;
 
     if (step > 0 && step <= 2)
     {
-        self->unk678 += g_battle->frame_step;
+        self->action_timer += g_battle->frame_step;
 
-        if (!(self->unk678 < 1.0f))
+        if (!(self->action_timer < 1.0f))
         {
-            func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)self->unk60, 2, self->unk520);
-            self->unk678 = 0.0f;
+            func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&self->position, 2, self->radius);
+            self->action_timer = 0.0f;
         }
     }
 
@@ -946,7 +878,7 @@ void BattleFaytActor::update_attack()
 
         if (tutorial != 0)
         {
-            ((BattleTutorial*)tutorial)->show_tutorial_action_message(1);
+            show_tutorial_action_message((BattleTutorial*)tutorial, 1);
         }
 
         return;
@@ -957,7 +889,7 @@ void BattleFaytActor::update_attack()
     switch (action)
     {
     case 0xD:
-        update_fayt_jump_attack((Battle2B3D50Object2*)this);
+        update_fayt_jump_attack((BattleFaytActor*)this);
         break;
     case 0xC:
         if (action_counter4 == 0)
@@ -975,7 +907,7 @@ void BattleFaytActor::update_attack()
         update_high_light_attack();
         break;
     case 2:
-        has_moved_on = update_long_light_attack((Battle2B4BD0Object*)this) & 0xFF;
+        has_moved_on = update_long_light_attack((BattleFaytActor*)this) & 0xFF;
         break;
     case 6:
         has_moved_on = update_short_heavy_attack() & 0xFF;
@@ -1385,7 +1317,7 @@ void BattleFaytActor::update_swordless_attack()
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 230.0f))
         {
-            battle_actor_turn_to_actor(target, 0.15f);
+            turn_to_actor(target, 0.15f);
             action_step++;
             return;
         }

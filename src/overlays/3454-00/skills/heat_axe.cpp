@@ -166,9 +166,9 @@ void BattleHeatAxeEffect::update()
     bool has_ended;
     float time;
     LibTransform* hit_transform;
-    Battle2B2050Object* hit_node;
+    LibTransform* hit_node;
     LibTransform* hit_transform2;
-    Battle2B2050Object* hit_node2;
+    LibTransform* hit_node2;
     Battle2C5D70Object4* axe_shape;
     float fade_time;
     Battle2C5D70Object4* axe_shape2;
@@ -204,10 +204,10 @@ void BattleHeatAxeEffect::update()
                                 hit_transform->update_transform_matrix();
                             }
 
-                            hit_node = (Battle2B2050Object*)this->hit_node;
-                            hit_position.x = hit_node->unk9c;
-                            hit_position.y = hit_node->unkac;
-                            hit_position.z = hit_node->unkbc;
+                            hit_node = (LibTransform*)this->hit_node;
+                            hit_position.x = hit_node->transform.m[0][3];
+                            hit_position.y = hit_node->transform.m[1][3];
+                            hit_position.z = hit_node->transform.m[2][3];
                             hit_position.w = 1.0f;
                         }
                         else
@@ -215,7 +215,7 @@ void BattleHeatAxeEffect::update()
                             hit_position = position;
                         }
 
-                        ((BattleEffectOwner*)(&pool))->test_effect_hit(&hit_position, 0xF, 4);
+                        test_effect_hit((BattleEffectOwner*)&pool, &hit_position, 0xF, 4);
                     }
                 }
                 else
@@ -230,10 +230,10 @@ void BattleHeatAxeEffect::update()
                             hit_transform2->update_transform_matrix();
                         }
 
-                        hit_node2 = (Battle2B2050Object*)this->hit_node;
-                        blast_position.x = hit_node2->unk9c;
-                        blast_position.y = hit_node2->unkac;
-                        blast_position.z = hit_node2->unkbc;
+                        hit_node2 = (LibTransform*)this->hit_node;
+                        blast_position.x = hit_node2->transform.m[0][3];
+                        blast_position.y = hit_node2->transform.m[1][3];
+                        blast_position.z = hit_node2->transform.m[2][3];
                         blast_position.w = 1.0f;
                     }
                     else
@@ -241,7 +241,7 @@ void BattleHeatAxeEffect::update()
                         blast_position = position;
                     }
 
-                    g_battle->app->stage_holder->stage->battle_sample_ground_height(&blast_position, (Battle265660Object3*)&ground);
+                    g_battle->app->stage_holder->stage->sample_ground_height(&blast_position, (Battle265660Object3*)&ground);
 
                     if (ground <= 60.0f + blast_position.y)
                     {
@@ -775,12 +775,12 @@ void update_heat_axe_skill(void* actor)
         if (frame < 164.0f)
         {
             vu0_scale_xyz(&movement, &direction, speed);
-            knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&movement, 0, 1);
+            knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&movement, 0, 1);
             return;
         }
 
         clear_vector((LibVector4*)&no_movement);
-        knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&no_movement, 0, 1);
+        knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&no_movement, 0, 1);
         self->unk570++;
         break;
     default:

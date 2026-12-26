@@ -45,25 +45,24 @@ class Battle2B9A60Object
 
 /**
  * @brief Update the ability that throws four frozen daggers.
- * @param self Peppita.
  */
-void update_frozen_dagger_skill(BattlePeppitaActor* self)
+void BattlePeppitaActor::update_frozen_dagger_skill()
 {
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        void* item = self->sequencer;
+        void* item = this->sequencer;
 
         if (item != 0)
         {
             schedule_sequencer_release(g_battle->app->sequencers, item, 3);
-            self->sequencer = 0;
+            this->sequencer = 0;
         }
 
-        BattleIndexedData* record = &self->ability_data[find_ability_slot(self, self->ability)];
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(record, 0xB));
+        BattleIndexedData* record = &ability_data[find_ability_slot(ability)];
+        this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(record, 0xB));
 
-        if (self->sequencer == 0)
+        if (this->sequencer == 0)
         {
             battle_show_debug_text(new (52, D_3E25D0) BattleDebugText, D_3E25F0);
         }
@@ -84,14 +83,14 @@ void update_frozen_dagger_skill(BattlePeppitaActor* self)
             {
                 new_effect->unk14 = 2;
                 new_effect->unk18 = slot;
-                s32 target = (s32)self->target;
-                new_effect->unk28 = self;
+                s32 target = (s32)this->target;
+                new_effect->unk28 = this;
                 new_effect->unk2c = target;
                 new_effect->unk30 = (s32)record;
                 new_effect->func_slot1C();
-                self->ability_effect.pool = 2;
-                self->ability_effect.slot = slot;
-                self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)item, 2, slot);
+                ability_effect.pool = 2;
+                ability_effect.slot = slot;
+                ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)item, 2, slot);
             }
             else
             {
@@ -105,29 +104,29 @@ void update_frozen_dagger_skill(BattlePeppitaActor* self)
             }
         }
 
-        self->ability_effect.object = (BattleGeneralAttack*)new_effect;
+        ability_effect.object = (BattleGeneralAttack*)new_effect;
 
         if (new_effect == 0)
         {
             battle_show_debug_text(new (74, D_3E25D0) BattleDebugText, D_3E2610);
         }
 
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        self->action_step++;
+        ability_active = 1;
+        set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step++;
         break;
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            self->ability_effect.object = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* sequencer = self->sequencer;
+            ability_active = 0;
+            ability_effect.object = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
+            void* sequencer = this->sequencer;
 
             if (sequencer != 0)
             {
                 schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                self->sequencer = 0;
+                this->sequencer = 0;
             }
         }
 

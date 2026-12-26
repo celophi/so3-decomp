@@ -82,7 +82,7 @@ void BattleUnholyTerrorActor::update_skill_3()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle335240Object2
@@ -154,7 +154,7 @@ void drain_unholy_terror_target(Battle335240Object2* self, s32 kind)
             effect_files = D_3E5FF0;
         }
 
-        self->unk2fa0 = (s32)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)effect_files, (FieldVec4A*)self->unk60,
+        self->unk2fa0 = (s32)((BattleEnemyActor*)self)->create_enemy_model_effect((Battle27BD10Object3*)effect_files, (FieldVec4A*)self->unk60,
                                                        (FieldVec4A*)self->unk90, self->unk50, (Battle27BD10Object6*)&self->unk2f94, 0.0f);
 
         if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
@@ -170,7 +170,7 @@ void drain_unholy_terror_target(Battle335240Object2* self, s32 kind)
         if (is_other_object(effect, 0) != 0)
         {
             void* files = self->unkcc0;
-            start_effect_sequencer((BattleGeneralAttack*)effect, (void*)battle_get_indexed_entry((BattleIndexedData*)files, kind == 0 ? 0x1B : 0x1C), 0);
+            ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)files, kind == 0 ? 0x1B : 0x1C), 0);
         }
 
         self->unk570++;
@@ -326,7 +326,7 @@ void drain_unholy_terror_target(Battle335240Object2* self, s32 kind)
         break;
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 #pragma pop
 
@@ -395,16 +395,13 @@ struct Battle335A80Object6
     u8 unk00[0x10];
 };
 
-void set_model_render_mode(BattleModelObject* self, u8 value);
-
 float func_004E8EE0(void* object0, const void* object1);
 
 /**
  * @brief Vanish and appear at another place before the hit.
- * @param self Enemy.
  * @param turns_around Zero to appear behind the target, nonzero to stay and turn around.
  */
-void teleport_unholy_terror(BattleUnholyTerrorActor* self, s32 turns_around)
+void BattleUnholyTerrorActor::teleport_unholy_terror(s32 turns_around)
 {
     FieldVec4A color;
     FieldVec4A joint_position;
@@ -415,31 +412,31 @@ void teleport_unholy_terror(BattleUnholyTerrorActor* self, s32 turns_around)
 
     if (g_battle->status->phase >= 5)
     {
-        self->action_step = 100;
+        action_step = 100;
         return;
     }
 
-    BattleActionTiming* timing = (BattleActionTiming*)((int)self->action_data[self->action] + 0x20);
-    float frame = battle_get_part_frame(&self->part_set);
+    BattleActionTiming* timing = (BattleActionTiming*)((int)action_data[action] + 0x20);
+    float frame = battle_get_part_frame(&part_set);
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        if (!(frame < (float)(u32)timing->start_frame - self->fade_out_start))
+        if (!(frame < (float)(u32)timing->start_frame - fade_out_start))
         {
-            set_model_render_mode((BattleModelObject*)self, 2);
-            self->action_step++;
+            set_model_render_mode(2);
+            action_step++;
         }
 
         break;
     case 1:
-        color = self->scale;
+        color = scale;
 
-        if (!(frame < (float)(u32)timing->start_frame - (self->fade_out_start - self->fade_out_time)))
+        if (!(frame < (float)(u32)timing->start_frame - (fade_out_start - fade_out_time)))
         {
             if (turns_around == 0)
             {
-                Battle335A80Object3* body = (Battle335A80Object3*)self->target->body_joint;
+                Battle335A80Object3* body = (Battle335A80Object3*)target->body_joint;
 
                 if (body->unk61 == 0)
                 {
@@ -455,89 +452,89 @@ void teleport_unholy_terror(BattleUnholyTerrorActor* self, s32 turns_around)
                 direction.z = -1.0f;
                 direction.w = 0.0f;
                 vu0_dot_matrix_rows(body->unk90, &direction, &direction);
-                battle_actor_turn_to(self, &direction, 0.0f);
-                float spacing = 100.0f + (self->radius + self->target->radius);
+                turn_to(&direction, 0.0f);
+                float spacing = 100.0f + (radius + target->radius);
                 direction.x *= spacing;
                 direction.y *= spacing;
                 direction.z *= spacing;
                 direction.w *= spacing;
                 new_direction = direction;
-                self->destination.x = joint_position.x - direction.x;
-                self->destination.y = joint_position.y - direction.y;
-                self->destination.z = joint_position.z - direction.z;
-                self->destination.w = joint_position.w;
-                BattleActor* opponent = self->target;
-                self->target = 0;
+                destination.x = joint_position.x - direction.x;
+                destination.y = joint_position.y - direction.y;
+                destination.z = joint_position.z - direction.z;
+                destination.w = joint_position.w;
+                BattleActor* opponent = target;
+                target = 0;
 
-                if (find_reachable_place(self, &joint_position, 1) != 0)
+                if (find_reachable_place(&joint_position, 1) != 0)
                 {
-                    self->position = joint_position;
-                    self->target = opponent;
+                    position = joint_position;
+                    target = opponent;
                 }
                 else
                 {
-                    self->target = opponent;
-                    self->max_reach = 20.0f;
+                    target = opponent;
+                    max_reach = 20.0f;
 
-                    if (find_reachable_place(self, &joint_position, 1) != 0)
+                    if (find_reachable_place(&joint_position, 1) != 0)
                     {
-                        FieldVec4A* origin = &self->position;
+                        FieldVec4A* origin = &position;
                         direction.x = joint_position.x - origin->x;
                         direction.y = joint_position.y - origin->y;
                         direction.z = joint_position.z - origin->z;
                         direction.y = 0.0f;
                         direction.w = joint_position.w;
                         func_004EA000(&direction);
-                        battle_actor_turn_to(self, &direction, 0.0f);
-                        self->position = joint_position;
+                        turn_to(&direction, 0.0f);
+                        position = joint_position;
                     }
                 }
             }
             else
             {
-                turned_rotation = self->rotation;
+                turned_rotation = this->rotation;
                 func_004E8EE0(&rotation, &FieldVec4A(0.0f, 3.1415927f, 0.0f, 1.0f));
                 func_004E9500(&turned_rotation, &rotation);
                 func_004E82C0(&turned_rotation);
-                self->rotation = turned_rotation;
+                this->rotation = turned_rotation;
             }
 
             color.w = 0.0f;
-            self->action_step++;
+            action_step++;
         }
         else
         {
-            color.w = 1.0f - (frame - ((float)(u32)timing->start_frame - self->fade_out_start)) / self->fade_out_time;
+            color.w = 1.0f - (frame - ((float)(u32)timing->start_frame - fade_out_start)) / fade_out_time;
         }
 
-        battle_effect_body_set_color((Battle270810Object6*)self, &color);
+        battle_effect_body_set_color((Battle270810Object6*)this, &color);
         break;
     case 2:
-        if (!(frame < (float)(u32)timing->start_frame - self->fade_in_start))
+        if (!(frame < (float)(u32)timing->start_frame - fade_in_start))
         {
-            self->action_step++;
+            action_step++;
         }
 
         break;
     case 3:
-        color = self->scale;
+        color = scale;
 
-        if (!(frame < (float)(u32)timing->start_frame - (self->fade_in_start - self->fade_in_time)))
+        if (!(frame < (float)(u32)timing->start_frame - (fade_in_start - fade_in_time)))
         {
-            set_model_render_mode((BattleModelObject*)self, 0);
+            set_model_render_mode(0);
             color.w = 1.0f;
-            self->action_step++;
+            action_step++;
         }
         else
         {
-            color.w = (frame - ((float)(u32)timing->start_frame - self->fade_in_start)) / self->fade_in_time;
+            color.w = (frame - ((float)(u32)timing->start_frame - fade_in_start)) / fade_in_time;
         }
 
-        battle_effect_body_set_color((Battle270810Object6*)self, &color);
+        battle_effect_body_set_color((Battle270810Object6*)this, &color);
         break;
     }
 
-    battle_enemy_update_action(self);
+    enemy_update_action();
 }
 
 /**
@@ -550,7 +547,7 @@ void teleport_unholy_terror(BattleUnholyTerrorActor* self, s32 turns_around)
  */
 static inline s32 is_in_reach(BattleUnholyTerrorActor* self, BattleActor* other, float reach, FieldVec4A* direction)
 {
-    if (other != 0 && ((BattleActor*)other)->is_enemy == 0 && !battle_actor_is_down((BattleActor*)other) &&
+    if (other != 0 && ((BattleActor*)other)->is_enemy == 0 && !other->is_down() &&
         !is_out_of_battle((const BattleObjectB84*)other))
     {
         FieldVec4A offset = other->position;
@@ -630,8 +627,6 @@ void BattleUnholyTerrorActor::update()
     }
 }
 
-void set_model_render_mode(BattleModelObject* self, u8 value);
-
 /**
  * @brief Make the enemy visible again and fade out the effect.
  * @param new_state State that starts.
@@ -643,7 +638,7 @@ void BattleUnholyTerrorActor::on_state_change(u8 new_state, u8 previous_state)
 
     if (old_state == 5 || old_state == 0xD)
     {
-        set_model_render_mode((BattleModelObject*)this, 0);
+        set_model_render_mode(0);
         FieldVec4A color = scale;
         color.w = 1.0f;
         battle_effect_body_set_color((Battle270810Object6*)this, &color);
@@ -658,7 +653,7 @@ void BattleUnholyTerrorActor::on_state_change(u8 new_state, u8 previous_state)
         this->effect.object = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number and set the times of the teleport. */

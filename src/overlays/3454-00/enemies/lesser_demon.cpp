@@ -646,7 +646,7 @@ void BattleLesserDemonActor::update_skill_3()
         s32 roll = (resident_random_below(3) + 1) & 0xFF;
         loop_motion_section(roll, 1, 1, 0);
         this->attack.object =
-            ((BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E24E0, 0, (Battle27BF90Object7*)&position,
+            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E24E0, 0, (Battle27BF90Object7*)&position,
                                                               (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f));
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -675,7 +675,7 @@ void BattleLesserDemonActor::update_skill_3()
 
                 if (is_other_object(attack2, 0) != 0)
                 {
-                    attack2->set_attack_windows_enabled(1);
+                    set_attack_windows_enabled(attack2, 1);
                 }
             }
 
@@ -689,7 +689,7 @@ void BattleLesserDemonActor::update_skill_3()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run skill 2: attack. */
@@ -713,7 +713,7 @@ void BattleLesserDemonActor::update_skill_2()
     {
     case 0:
         this->attack.object =
-            ((BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E24D0, 4, (Battle27BF90Object7*)&position,
+            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E24D0, 4, (Battle27BF90Object7*)&position,
                                                               (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 30.0f));
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -734,7 +734,7 @@ void BattleLesserDemonActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 class Battle337800Object7
@@ -984,7 +984,7 @@ void BattleLesserDemonActor::update_skill_1()
         break;
     }
 
-    ((BattleEnemyActor*)self)->battle_enemy_update_action();
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 /** @brief Run the special attack: hit in two time windows. */
@@ -1002,7 +1002,7 @@ void BattleLesserDemonActor::update_special_attack_1()
     case 0:
         store_model_direction();
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E24A0, 0, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E24A0, 0, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 40.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -1049,7 +1049,7 @@ void BattleLesserDemonActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run the attacks: a combo with several hit windows, or a strike with its own knockback. */
@@ -1067,7 +1067,7 @@ void BattleLesserDemonActor::update_attack()
         switch (action_step)
         {
         case 0:
-            this->attack.object = ((BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E2490, 0, (Battle27BF90Object7*)&position,
+            this->attack.object = ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2490, 0, (Battle27BF90Object7*)&position,
                                                                                     (Battle27BF90Object8*)&rotation, (s32)model,
                                                                                     (Battle27BF90Object9*)&this->attack.slot, 20.0f));
 
@@ -1124,7 +1124,7 @@ void BattleLesserDemonActor::update_attack()
         }
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /**

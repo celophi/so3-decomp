@@ -8,10 +8,4 @@
 
 class BattleAlbelActor;
 
-/**
- * @brief Run Albel's Kikousyou: an effect while he prepares, then the shot that flies from his hand.
- * @param self Actor to work on.
- */
-void update_albel_kikousyou(BattleAlbelActor* self);
-
 #endif

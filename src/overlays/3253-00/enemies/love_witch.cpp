@@ -45,7 +45,7 @@ struct Battle346690Object
  */
 void stop_love_witch_attack_on_ground(Battle346690Object* self)
 {
-    loop_motion_section((BattleActor*)self, 0, 1, 1, 0);
+    ((BattleActor*)self)->loop_motion_section(0, 1, 1, 0);
     self->unk298 = 2;
     self->unk29c = 10.0f;
     s32 zero = 0;
@@ -250,14 +250,14 @@ void BattleLoveWitchActor::update_skill_2()
     switch (step)
     {
     case 0:
-        attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E5910, 4, (Battle27BF90Object7*)&position, 0,
+        attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5910, 4, (Battle27BF90Object7*)&position, 0,
                                                                          (s32)model, (Battle27BF90Object9*)&attack.slot, 30.0f);
 
         void* effect = (void*)(s32)attack.get();
 
         if (is_other_object(effect, 0) != 0)
         {
-            start_effect_sequencer((BattleGeneralAttack*)effect, (void*)battle_get_indexed_entry(&effect_records, 30), 0);
+            ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 30), 0);
         }
 
         next_step = action_step + 1;
@@ -280,7 +280,7 @@ void BattleLoveWitchActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 class BattleActor;
@@ -558,7 +558,7 @@ void BattleLoveWitchActor::update_skill_1()
                                 angles.w = 1.0f;
                                 func_004E8EE0(&effect->unk520, &angles);
                                 effect->unk514 = func_004A0B70(effect->unk50, D_3E7898);
-                                loop_motion_section((BattleActor*)effect, 0xFFFF, 1, 1, 0);
+                                ((BattleActor*)effect)->loop_motion_section(0xFFFF, 1, 1, 0);
                                 effect->unk39a = 1;
                                 effect->unk290 = 2;
                                 effect->unk294 = slot2;
@@ -593,7 +593,7 @@ void BattleLoveWitchActor::update_skill_1()
                 self->unk2fa4[i].unk0c = effect;
             }
 
-            self->unk2fe4 = (s32)start_actor_sequencer((BattleEnemyActor*)self, (void*)battle_get_indexed_entry((BattleIndexedData*)names, 0x1D));
+            self->unk2fe4 = (s32)((BattleEnemyActor*)self)->start_actor_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)names, 0x1D));
             self->unk570++;
         }
 
@@ -707,7 +707,7 @@ void BattleLoveWitchActor::update_skill_1()
     }
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 /** @brief Destroy the object. */
@@ -1032,7 +1032,7 @@ void BattleLoveWitchActor::update_attack()
                                 const FieldVec4A* rotation = &angles;
                                 func_004E8EE0(&rotation2->unk520, (void*)rotation);
                                 rotation2->unk514 = func_004A0B70(rotation2->unk50, D_3E78C0);
-                                loop_motion_section((BattleActor*)rotation2, 0xFFFF, 1, 1, 0);
+                                ((BattleActor*)rotation2)->loop_motion_section(0xFFFF, 1, 1, 0);
                                 rotation2->unk39a = 1;
                                 rotation2->unk290 = 2;
                                 rotation2->unk294 = slot2;
@@ -1118,7 +1118,7 @@ void BattleLoveWitchActor::update_attack()
             {
                 get_direction_between_nodes(self, self->unk58, (LibTransform*)self->unkb88->sound_emitter, (FieldVec4A*)&direction);
                 direction.unk04 = 0;
-                battle_actor_turn_to((BattleActor*)self, &direction, 0.25f);
+                ((BattleActor*)self)->turn_to(&direction, 0.25f);
                 self->unk570++;
             }
 
@@ -1126,7 +1126,7 @@ void BattleLoveWitchActor::update_attack()
         }
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 /**
@@ -1163,7 +1163,7 @@ void BattleLoveWitchActor::on_state_change(u8 new_state, u8 previous_state)
         this->sequencer = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number and clear the stars. */

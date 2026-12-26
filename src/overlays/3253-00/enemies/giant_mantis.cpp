@@ -118,7 +118,7 @@ void BattleGiantMantisActor::update_skill_2()
         void* rotation = self->unk90;
         void* position = &self->unk60;
         self->unk2fb0 =
-            (Battle355400Object2*)(s32)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E52F0, (FieldVec4A*)position,
+            (Battle355400Object2*)(s32)((BattleEnemyActor*)self)->create_enemy_model_effect((Battle27BD10Object3*)D_3E52F0, (FieldVec4A*)position,
                                                                  (FieldVec4A*)rotation, self->unk50, (Battle27BD10Object6*)&self->unk2fa4, 0.0f);
         self->unk570++;
         break;
@@ -134,10 +134,10 @@ void BattleGiantMantisActor::update_skill_2()
             {
                 BattleActor* actor = (BattleActor*)characters->actors[i];
 
-                if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0 && self->unk600[i] != 0 && !get_actor_disable_flags((BattleActor*)actor))
+                if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0 && self->unk600[i] != 0 && !actor->get_actor_disable_flags())
                 {
                     self->unk2f90 = actor;
-                    func_002AFE70((BattleActor*)actor);
+                    actor->func_002AFE70();
                     self->unk570++;
                     self->unk571 = 0;
                     break;
@@ -171,7 +171,7 @@ void BattleGiantMantisActor::update_skill_2()
 
         break;
     case 2:
-        if (battle_actor_is_down((BattleActor*)self->unk2f90) || is_out_of_battle((const BattleObjectB84*)self->unk2f90))
+        if (self->unk2f90->is_down() || is_out_of_battle((const BattleObjectB84*)self->unk2f90))
         {
             self->unk2f90 = 0;
             self->unk570++;
@@ -181,8 +181,8 @@ void BattleGiantMantisActor::update_skill_2()
 
         if (held_actor != 0)
         {
-            func_002AFE70((BattleActor*)held_actor);
-            battle_actor_turn_to_actor((BattleActor*)self, (BattleActor*)self->unk2f90, 0.5f);
+            held_actor->func_002AFE70();
+            ((BattleActor*)self)->turn_to_actor((BattleActor*)self->unk2f90, 0.5f);
             clear_vector((LibVector4*)&pull);
             pull.z = 120.0f;
             vu0_dot_matrix_rows((void*)(self->unk58 + 0x90), &pull, &pull);
@@ -295,7 +295,7 @@ void BattleGiantMantisActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 /** @brief Run skill 1: make an attack that follows a node and has four hit windows. */
@@ -312,7 +312,7 @@ void BattleGiantMantisActor::update_skill_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E52E0, 0, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E52E0, 0, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -351,7 +351,7 @@ void BattleGiantMantisActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -362,12 +362,12 @@ void BattleGiantMantisActor::update_special_attack_1()
     switch (action_step)
     {
     case 0:
-        store_model_direction(this);
+        store_model_direction();
         action_step++;
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -401,5 +401,5 @@ void BattleGiantMantisActor::on_state_change(u8 new_state, u8 previous_state)
         aligns_to_model = 1;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }

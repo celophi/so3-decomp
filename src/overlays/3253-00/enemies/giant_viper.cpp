@@ -40,7 +40,7 @@ void BattleGiantViperActor::update_skill_2()
 
             if (this->attack_node != 0)
             {
-                attack.object = ((BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E6300, 4, 0, (Battle27BF90Object8*)&rotation,
+                attack.object = ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6300, 4, 0, (Battle27BF90Object8*)&rotation,
                                                                                   (s32)model, (Battle27BF90Object9*)&attack.slot, 20.0f));
             }
         }
@@ -92,7 +92,7 @@ void BattleGiantViperActor::update_skill_2()
         (attack.object)->position = joint_position;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle328DA0Object4
@@ -163,7 +163,7 @@ void BattleGiantViperActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the special attack. */
@@ -180,8 +180,8 @@ void BattleGiantViperActor::update_special_attack_1()
     switch (step)
     {
     case 0:
-        sequencer = (s32)start_actor_sequencer(this, (void*)battle_get_indexed_entry(&effect_records, 0x1B));
-        store_model_direction(this);
+        sequencer = (s32)start_actor_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1B));
+        store_model_direction();
         action_step++;
         break;
     case 1:
@@ -193,7 +193,7 @@ void BattleGiantViperActor::update_special_attack_1()
         if (!(frame < hit_frame))
         {
             attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E62F0, 4, (Battle27BF90Object7*)&position,
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E62F0, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 20.0f);
             action_step++;
         }
@@ -208,7 +208,7 @@ void BattleGiantViperActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -260,7 +260,7 @@ void BattleGiantViperActor::on_state_change(u8 new_state, u8 previous_state)
         resident_sound_stop(g_sound, sound_handle, 0);
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 extern u8 D_3E58A0[];

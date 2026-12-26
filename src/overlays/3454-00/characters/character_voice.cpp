@@ -16,9 +16,9 @@
  * @param sound Sound number.
  * @return Sound handle, or -1.
  */
-s32 BattleEnemyActor::battle_enemy_play_voice(s32 sound)
+s32 BattleEnemyActor::enemy_play_voice(s32 sound)
 {
-    if (!battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)this) && g_battle->settings->battle_voices != 0)
+    if (!is_down() && !is_out_of_battle((const BattleObjectB84*)this) && g_battle->settings->battle_voices != 0)
     {
         s32 handle = resident_sound_play_voice(g_sound, sound, sound_emitter, 0, 0x7F, 0);
         voice_handles[voice_index] = handle;
@@ -132,7 +132,7 @@ s32 BattleActor::play_start_queue_line(void* data)
  */
 void BattlePlayerActor::func_002AD1C0()
 {
-    if (!battle_actor_is_down() && g_battle->settings->battle_voices != 0)
+    if (!is_down() && g_battle->settings->battle_voices != 0)
     {
         voice_handles[voice_index] = func_0042EB50(sound_emitter, record->character_id);
         voice_index ^= 1;
@@ -145,7 +145,7 @@ void BattlePlayerActor::func_002AD1C0()
  */
 void BattleActor::play_line_to_actor(BattleActor* listener)
 {
-    if (!g_battle->unk2c_bits.is_versus && !battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)this))
+    if (!g_battle->unk2c_bits.is_versus && !is_down() && !is_out_of_battle((const BattleObjectB84*)this))
     {
         if (!record->stat_limit_type && (void*)this != (void*)listener && g_battle->settings->battle_voices != 0)
         {
@@ -275,7 +275,7 @@ s32 BattleEnemyActor::play_defeat_voice(s32 dry_run)
         {
             BattleActor* target = party->actors[i];
 
-            if (target != 0 && target->battle_get_side(0) == 0 && !target->battle_actor_is_down() &&
+            if (target != 0 && battle_get_side(target, 0) == 0 && !target->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)target))
             {
                 s32 other = target->record->character_id;
@@ -493,7 +493,7 @@ s32 BattleEnemyActor::play_defeat_voice(s32 dry_run)
  */
 s32 BattleActor::play_cast_voice(s32 data)
 {
-    if (!battle_actor_is_down() && g_battle->settings->battle_voices != 0)
+    if (!is_down() && g_battle->settings->battle_voices != 0)
     {
         s32 handle = resident_sound_bank_set_play_data((void*)g_battle->app->sound_bank_set, (u8*)data, sound_emitter, 0, 0x7F, 0, 1);
         voice_handles[voice_index] = handle;
@@ -534,7 +534,7 @@ void BattleActor::play_damage_voice(s32 damage)
                 s32 hp = character_hp(record);
                 s32 max_hp = character_max_hp(record);
 
-                if (hp - damage < 0 || battle_actor_is_down())
+                if (hp - damage < 0 || is_down())
                 {
                     return;
                 }
@@ -605,7 +605,7 @@ void BattleActor::play_attack_voice(s32 strength)
     s32 result;
     s32 value55b = voice_id;
 
-    if (!battle_actor_is_down() && g_battle->settings->battle_voices != 0)
+    if (!is_down() && g_battle->settings->battle_voices != 0)
     {
         s32 value584 = voice_set;
 

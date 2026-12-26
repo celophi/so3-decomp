@@ -22,7 +22,6 @@ class Battle3A1D70Object5;
 class Battle3A1D70Object6;
 class Battle3A1D70Object8;
 class Battle3A1D70Object9;
-class Battle3A2630Object10;
 class Battle3A2630Object11;
 class Battle3A2630Object7;
 class Battle3A2630Object;
@@ -294,7 +293,7 @@ void release_magic_charge(Battle3A1C20Object2* self)
             line->unk20 = 15.0f;
             line->unk24 = 3.0f;
             line->unk28 = 0x12;
-            self->unk60 = add_tail_line(g_battle->app->tail_lines->unk00, (Battle3BE670Object2*)line);
+            self->unk60 = add_tail_line(g_battle->app->tail_lines->unk00, (BattleCellTailSource*)line);
         }
     }
 }
@@ -1233,7 +1232,7 @@ struct Battle3A2630Object12
     BattleDiscModel* unk38;
     Battle3A2630Object7* unk3c[2];
     BattleSparkEmitter* unk44;
-    Battle3A2630Object10* unk48;
+    LibLight* unk48;
     u8 unk4c[0xC];
     s32 unk58;
     u8 unk5c[0xC];
@@ -1489,55 +1488,6 @@ public:
     u8 unk9c0[0x30];
     FieldVec4A unk9f0;
     u8 unka00[1];
-};
-
-class Battle3A2630Object10
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-
-    u8 unk04[0x21C];
-    float unk220;
-    float unk224;
-    float unk228;
-    s32 unk22c;
-    u8 unk230[16];
-    u8 unk240[16];
-    u8 unk250[16];
-    float unk260;
-    s32 unk264;
-    float unk268;
-    u8 unk26c[0x8];
-    s32 unk274;
-    float unk278;
-    float unk27c;
-    float unk280;
-    u8 unk284[0x4];
-    s8 unk288;
-    s8 unk289;
-    s8 unk28a;
-    u8 unk28b;
-    s8 unk28c;
-    s8 unk28d;
-    s8 unk28e;
-    s8 unk28f;
-    s8 unk290;
-    s8 unk291;
-    u8 unk292[0x2];
-    s32 unk294;
-    s32 unk298;
 };
 
 class Battle3A2630Object11
@@ -2037,76 +1987,76 @@ s32 create_magic_charge_parts(Battle3A2630Object12* self)
 
     if (self->unk67 != 0)
     {
-        Battle3A2630Object10* light = (Battle3A2630Object10*)new (339, D_3E9EE0) LibLight;
+        LibLight* light = (LibLight*)new (339, D_3E9EE0) LibLight;
 
         if (light != 0)
         {
             self->unk48 = light;
             self->unk58 = 0;
             self->unk64 = 0;
-            light->func_slot20(&position);
-            light->unk294 = 5;
-            light->unk28b = 2;
+            light->set_translation_vector((const LibVector4*)&position);
+            light->kind = 5;
+            light->falloff = 2;
 
-            switch (light->unk28b)
+            switch (light->falloff)
             {
             case 0:
             case 1:
-                light->unk280 = light->unk268 / light->unk27c;
+                light->cutoff_attenuation = light->range / light->cutoff_distance;
                 break;
             case 2:
-                float range = light->unk268;
-                float cutoff = light->unk27c;
-                light->unk280 = range * range / (cutoff * cutoff);
+                float range = light->range;
+                float cutoff = light->cutoff_distance;
+                light->cutoff_attenuation = range * range / (cutoff * cutoff);
                 break;
             }
 
             if (is_player != 0)
             {
-                light->unk220 = 0.1254902f;
-                light->unk224 = 0.2509804f;
-                light->unk228 = 1.0f;
+                light->color.x = 0.1254902f;
+                light->color.y = 0.2509804f;
+                light->color.z = 1.0f;
             }
             else
             {
-                light->unk220 = 1.0f;
-                light->unk224 = 0.2509804f;
-                light->unk228 = 0.1254902f;
+                light->color.x = 1.0f;
+                light->color.y = 0.2509804f;
+                light->color.z = 0.1254902f;
             }
 
-            light->unk22c = 0;
-            light->unk268 = 200.0f;
+            light->color.w = 0.0f;
+            light->range = 200.0f;
 
-            switch (light->unk28b)
+            switch (light->falloff)
             {
             case 0:
             case 1:
-                light->unk280 = light->unk268 / light->unk27c;
+                light->cutoff_attenuation = light->range / light->cutoff_distance;
                 break;
             case 2:
-                float range = light->unk268;
-                float cutoff = light->unk27c;
-                light->unk280 = range * range / (cutoff * cutoff);
+                float range = light->range;
+                float cutoff = light->cutoff_distance;
+                light->cutoff_attenuation = range * range / (cutoff * cutoff);
                 break;
             }
 
-            light->unk298 = 3;
+            light->mask = 3;
             light->unk289 = 1;
             light->unk288 = 1;
             light->unk28e = 1;
-            light->unk28d = 1;
-            light->unk27c = 500.0f;
+            light->has_cutoff = 1;
+            light->cutoff_distance = 500.0f;
 
-            switch (light->unk28b)
+            switch (light->falloff)
             {
             case 0:
             case 1:
-                light->unk280 = light->unk268 / light->unk27c;
+                light->cutoff_attenuation = light->range / light->cutoff_distance;
                 break;
             case 2:
-                float range = light->unk268;
-                float cutoff = light->unk27c;
-                light->unk280 = range * range / (cutoff * cutoff);
+                float range = light->range;
+                float cutoff = light->cutoff_distance;
+                light->cutoff_attenuation = range * range / (cutoff * cutoff);
                 break;
             }
 

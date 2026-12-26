@@ -49,34 +49,33 @@ BattleTougaKunai::~BattleTougaKunai()
 
 /**
  * @brief Update Touga: at frame 36 throw three ice daggers in a fan. They share one particle object.
- * @param self Nel.
  */
-void update_touga_skill(BattleNelActor* self)
+void BattleNelActor::update_touga_skill()
 {
     if (g_battle->status->phase >= 6)
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
     {
-        stop_nel_skill_effects(self);
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        self->action_step++;
+        stop_nel_skill_effects();
+        ability_active = 1;
+        set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step++;
 
-        if (self->sequencer != 0)
+        if (sequencer != 0)
         {
-            schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-            self->sequencer = 0;
+            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+            sequencer = 0;
         }
 
-        BattleIndexedData* data = &self->ability_data[find_ability_slot(self, self->ability)];
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(data, 7));
+        BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(data, 7));
 
-        if (self->sequencer == 0)
+        if (sequencer == 0)
         {
             battle_show_debug_text(new (71, D_3E3660) BattleDebugText, D_3E3670);
         }
@@ -85,12 +84,12 @@ void update_touga_skill(BattleNelActor* self)
 
         if (effect != 0)
         {
-            set_effect_actors(*effect, self->target, self);
-            effect->model->linked = self->model;
+            set_effect_actors(*effect, this->target, this);
+            effect->model->linked = model;
             effect->unk458[0] = 0;
-            FieldVec4A position = self->position;
+            FieldVec4A position = this->position;
             effect->position = position;
-            FieldVec4A rotation = self->rotation;
+            FieldVec4A rotation = this->rotation;
             effect->rotation = rotation;
             bool has_failed = 1;
 
@@ -107,9 +106,9 @@ void update_touga_skill(BattleNelActor* self)
                     effect->set_range(3, 0);
                     effect->pool = 4;
                     effect->slot = slot;
-                    self->ability_effect.pool = 4;
-                    self->ability_effect.slot = slot;
-                    self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
+                    ability_effect.pool = 4;
+                    ability_effect.slot = slot;
+                    ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
                 }
             }
 
@@ -121,7 +120,7 @@ void update_touga_skill(BattleNelActor* self)
             }
         }
 
-        self->ability_effect.object = effect;
+        ability_effect.object = effect;
 
         if (effect == 0)
         {
@@ -131,9 +130,9 @@ void update_touga_skill(BattleNelActor* self)
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&self->part_set) < 36.0f))
+        if (!(battle_get_part_frame(&part_set) < 36.0f))
         {
-            BattleIndexedData* data = &self->ability_data[find_ability_slot(self, self->ability)];
+            BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
             BattleRootParticleObject* particles = (BattleRootParticleObject*)operator new(sizeof(BattleRootParticleObject), 129, D_3E3660);
 
             if (particles != 0)
@@ -175,16 +174,16 @@ void update_touga_skill(BattleNelActor* self)
                 battle_show_debug_text(new (148, D_3E3660) BattleDebugText, D_3E3698);
             }
 
-            self->ability_effect.object = 0;
-            self->action_step++;
+            ability_effect.object = 0;
+            action_step++;
             FieldVec4A hand_position;
             FieldVec4A direction;
-            func_004E7600(&self->rotation, &direction);
-            hand_position = self->position;
+            func_004E7600(&this->rotation, &direction);
+            hand_position = this->position;
             hand_position.x += 50.0f * direction.x;
-            hand_position.y -= 0.5f * self->height;
+            hand_position.y -= 0.5f * height;
             hand_position.z += 50.0f * direction.z;
-            BattleActor* target = self->target;
+            BattleActor* target = this->target;
             FieldVec4A goal = target->position;
             goal.y -= 0.65f * target->height;
             turn_direction_by_yaw_pitch(&hand_position, &goal, &direction, 0.0f, 1.0471976f);
@@ -202,8 +201,8 @@ void update_touga_skill(BattleNelActor* self)
 
                 if (kunai != 0)
                 {
-                    set_effect_actors(*kunai, target, self);
-                    set_effect_attack(*kunai, 2, self->ability);
+                    set_effect_actors(*kunai, target, this);
+                    set_effect_attack(*kunai, 2, ability);
                     get_flight_settings(kunai)->homing_mode = 0;
                     get_flight_settings(kunai)->homing_time = 0;
                     get_flight_settings(kunai)->unk95 = 1;
@@ -273,15 +272,15 @@ void update_touga_skill(BattleNelActor* self)
 
         break;
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
+            ability_active = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (self->sequencer != 0)
+            if (sequencer != 0)
             {
-                schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-                self->sequencer = 0;
+                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+                sequencer = 0;
             }
         }
 

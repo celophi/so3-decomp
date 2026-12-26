@@ -91,7 +91,7 @@ u8 BattleMirageActor::update_mirage_attack_chain()
 
             if (func_00277C90((Battle277C90Object4*)this, (Battle277C90Object5*)target, next_action & 0xFF) != 0)
             {
-                battle_actor_turn_to_actor(target, 0.1f);
+                turn_to_actor(target, 0.1f);
                 return 1;
             }
         }
@@ -234,13 +234,13 @@ void BattleMirageActor::update_ability()
             update_mirage_might_discharge();
             return;
         case 0x77:
-            update_mirage_hammer_of_might((Battle2EEC10Object6*)this);
+            update_mirage_hammer_of_might((BattleMirageActor*)this);
             return;
         case 120:
-            update_mirage_avenger_charge((Battle2EC680Object5*)this);
+            update_mirage_avenger_charge((BattleMirageActor*)this);
             return;
         case 0x79:
-            update_mirage_current_knuckle((Battle2ECF30Object3*)this);
+            update_mirage_current_knuckle((BattleMirageActor*)this);
             return;
         case 0x7A:
             update_mirage_aerial_raid((Battle2EE2E0Object5*)this);

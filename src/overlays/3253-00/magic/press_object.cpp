@@ -27,28 +27,6 @@ struct Battle3ACC50Object;
 struct Battle3B1520Object;
 struct Battle3B1590Object2;
 
-struct Battle384190Object5
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-    u8 unk524[0x17C];
-    float unk698;
-
-    /** @brief Get unk698. */
-    float get_unk698() const
-    {
-        return unk698;
-    }
-
-    /** @brief Get unk520. */
-    float get_unk520() const
-    {
-        return unk520;
-    }
-};
-
 struct Battle384190Object7
 {
     s32 unk00;
@@ -103,7 +81,7 @@ void BattlePressEffect::update()
     }
 
     BattleEffect::update();
-    update_effect_shape_lines((BattleEffectOwner*)&pool);
+    ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
     float time = this->timer;
     this->timer = time + D_1B66B4;
 
@@ -223,31 +201,31 @@ void BattlePressEffect::update()
 
                 for (s32 index = 0; index < 0xB; index++)
                 {
-                    Battle384190Object5* target = (Battle384190Object5*)(targets->actors)[index];
+                    BattleActor* target = (BattleActor*)(targets->actors)[index];
 
-                    if (target != 0 && side == get_actor_side((BattleActor*)target) && !battle_actor_is_down((BattleActor*)target) &&
+                    if (target != 0 && side == get_actor_side((BattleActor*)target) && !((BattleActor*)target)->is_down() &&
                         !is_out_of_battle((const BattleObjectB84*)target) && is_actor_in_range(&position, (BattleActor*)((s32)target), 400.0f))
                     {
-                        FieldVec4A foot = target->unk60;
+                        FieldVec4A foot = target->position;
 
                         BattleStage* stage = g_battle->app->stage_holder->stage;
 
                         if (g_battle->ground_y <= foot.y)
                         {
                             float height;
-                            battle_sample_ground_height(stage, &foot, (Battle265660Object3*)&height);
+                            stage->sample_ground_height(&foot, (Battle265660Object3*)&height);
 
                             if (!(foot.y < height - 30.0f))
                             {
                                 FieldVec4A point = foot;
-                                float push = 0.3f * target->get_unk698();
+                                float push = 0.3f * target->get_height();
                                 point.y -= ee_min_tied(push, 35.0f);
                                 float x = position.x - point.x;
                                 float z = position.z - point.z;
                                 float inverse = ee_rsqrt(1.0f, x * x + z * z);
                                 x *= inverse;
                                 z *= inverse;
-                                float reach = 1.15f * target->get_unk520();
+                                float reach = 1.15f * target->get_radius();
                                 point.x += x * reach;
                                 point.z += z * reach;
                                 battle_apply_attack_hit((BattleActor*)attacker, target, &point, attack_kind, attack_index, &position, 0xC0, 0, 0);
@@ -294,22 +272,22 @@ void BattlePressEffect::update()
 
             for (s32 index = 0; index < 0xB; timer++, index++)
             {
-                Battle384190Object5* target = (Battle384190Object5*)(targets->actors)[index];
+                BattleActor* target = (BattleActor*)(targets->actors)[index];
 
                 if (target != 0 && side == get_actor_side((BattleActor*)target) && *timer <= 0.0f &&
-                    !battle_actor_is_down((BattleActor*)target) && !is_out_of_battle((const BattleObjectB84*)target) &&
+                    !((BattleActor*)target)->is_down() && !is_out_of_battle((const BattleObjectB84*)target) &&
                     battle_point_near_actor((Battle3ACC50Object*)&position, (BattleActor*)((s32)target), 140.0f))
                 {
-                    const FieldVec4A& foot = target->unk60;
+                    const FieldVec4A& foot = target->position;
                     FieldVec4A point = foot;
-                    float height = 0.8f * target->get_unk698();
+                    float height = 0.8f * target->get_height();
                     point.y -= height;
                     float x = position.x - point.x;
                     float z = position.z - point.z;
                     float inverse = ee_rsqrt(1.0f, x * x + z * z);
                     x *= inverse;
                     z *= inverse;
-                    float reach = 1.15f * target->get_unk520();
+                    float reach = 1.15f * target->get_radius();
                     point.x += x * reach;
                     point.z += z * reach;
                     battle_apply_attack_hit((BattleActor*)attacker, target, &point, attack_kind, attack_index, &position, 0x100, 0, 0);
@@ -325,7 +303,7 @@ void BattlePressEffect::update()
         {
             this->timer = 0.0f;
             state = 3;
-            set_model_render_mode((BattleModelObject*)this, (u8)2);
+            set_model_render_mode((u8)2);
         }
 
         break;
@@ -353,23 +331,22 @@ void BattlePressEffect::update()
 
 /**
  * @brief Load the weight 500 above its target.
- * @param self Effect to work on.
  * @param model_data Model file.
  * @param animation_data Animation file.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero if the effect frees the hit shape.
  * @return One if the effect was loaded, zero otherwise.
  */
-s32 load_press(BattlePressEffect* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 BattlePressEffect::load_press(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
 
-    FieldVec4A position = ((BattleActor*)self->target)->position;
+    FieldVec4A position = ((BattleActor*)target)->position;
     position.y = -500.0f;
-    self->position = position;
+    this->position = position;
     return 1;
 }
 
@@ -450,7 +427,7 @@ void BattlePressBunny::update()
         {
             is_fading = 1;
             timer = 0.0f;
-            set_model_render_mode((BattleModelObject*)this, 2);
+            set_model_render_mode(2);
         }
     }
     else
@@ -471,18 +448,17 @@ void BattlePressBunny::update()
 
 /**
  * @brief Load the bunny at 1.15 times its size.
- * @param self Effect to work on.
  * @param model_data Model file.
  * @param animation_data Animation file.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero if the effect frees the hit shape.
  * @return One if the effect was loaded, zero otherwise.
  */
-s32 load_press_bunny(BattleEffectBody* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleEffectBody::load_press_bunny(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
     FieldVec4A scale;
 
-    if (load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) == 0)
+    if (load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) == 0)
     {
         return 0;
     }
@@ -491,7 +467,7 @@ s32 load_press_bunny(BattleEffectBody* self, void* model_data, s32 animation_dat
     scale.w = 1.0f;
     scale.y = 1.15f;
     scale.z = 1.15f;
-    self->model_scale = scale;
+    model_scale = scale;
     return 1;
 }
 

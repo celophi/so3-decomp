@@ -263,7 +263,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
             {
                 BattleActor* other = characters->actors[i];
 
-                if (other != 0 && ally_side == other->battle_get_side(self) && !other->battle_actor_is_down() &&
+                if (other != 0 && ally_side == battle_get_side(other, self) && !other->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)other) && other->attack_boost_timer == 0.0f)
                 {
                     self->unk2f60 = 0x15;
@@ -281,7 +281,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
             {
                 BattleActor* other = characters->actors[i];
 
-                if (other != 0 && ally_side == other->battle_get_side(self) && !other->battle_actor_is_down() &&
+                if (other != 0 && ally_side == battle_get_side(other, self) && !other->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)other) && other->defense_boost_timer == 0.0f)
                 {
                     self->unk2f60 = 0x16;
@@ -299,7 +299,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
             {
                 BattleActor* other = characters->actors[i];
 
-                if (other != 0 && ally_side == other->battle_get_side(self) && !other->battle_actor_is_down() &&
+                if (other != 0 && ally_side == battle_get_side(other, self) && !other->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)other) && other->all_boost_timer == 0.0f)
                 {
                     self->unk2f60 = 0x17;
@@ -317,7 +317,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
             {
                 BattleActor* other = characters->actors[i];
 
-                if (other != 0 && opponent_side == other->battle_get_side(self) && !other->battle_actor_is_down() &&
+                if (other != 0 && opponent_side == battle_get_side(other, self) && !other->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)other) && other->slow_timer == 0.0f)
                 {
                     self->unk2f60 = 0x18;
@@ -335,7 +335,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
             {
                 BattleActor* other = characters->actors[i];
 
-                if (other != 0 && opponent_side == other->battle_get_side(self) && !other->battle_actor_is_down() &&
+                if (other != 0 && opponent_side == battle_get_side(other, self) && !other->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)other))
                 {
                     LibCharacterRecord* record = other->record;
@@ -358,7 +358,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
             {
                 BattleActor* other = characters->actors[i];
 
-                if (other != 0 && ally_side == other->battle_get_side(self) && !other->battle_actor_is_down() &&
+                if (other != 0 && ally_side == battle_get_side(other, self) && !other->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)other) && other->magic_guard_timer == 0.0f)
                 {
                     self->unk2f60 = 0x1A;
@@ -376,7 +376,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
             {
                 BattleActor* other = characters->actors[i];
 
-                if (other != 0 && opponent_side == other->battle_get_side(self) && !other->battle_actor_is_down() &&
+                if (other != 0 && opponent_side == battle_get_side(other, self) && !other->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)other) && other->debuff_resistance < 0x80 && other->defense_down_timer == 0.0f)
                 {
                     self->unk2f60 = 0x1C;
@@ -524,7 +524,7 @@ s32 plan_enemy_healing_spell(Battle28B4F0Object3* self)
             {
                 Battle284220Actor* actor = (Battle284220Actor*)characters->actors[i];
 
-                if (actor == 0 || side != ((BattleActor*)actor)->battle_get_side(self) || ((BattleActor*)actor)->battle_actor_is_down() ||
+                if (actor == 0 || side != battle_get_side((BattleActor*)actor, self) || ((BattleActor*)actor)->is_down() ||
                     is_out_of_battle((const BattleObjectB84*)actor))
                 {
                     continue;
@@ -566,7 +566,7 @@ s32 plan_enemy_healing_spell(Battle28B4F0Object3* self)
             {
                 Battle284220Actor* actor = (Battle284220Actor*)characters->actors[i];
 
-                if (actor != 0 && side == ((BattleActor*)actor)->battle_get_side(self) && !((BattleActor*)actor)->battle_actor_is_down() &&
+                if (actor != 0 && side == battle_get_side((BattleActor*)actor, self) && !((BattleActor*)actor)->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)actor) && (character_flags(actor->unkb84) & 8))
                 {
                     prepare_ability(self, 0x13, actor);
@@ -581,7 +581,7 @@ s32 plan_enemy_healing_spell(Battle28B4F0Object3* self)
             {
                 Battle284220Actor* actor = (Battle284220Actor*)characters->actors[i];
 
-                if (actor != 0 && side == ((BattleActor*)actor)->battle_get_side(self) && !is_out_of_battle((const BattleObjectB84*)actor) &&
+                if (actor != 0 && side == battle_get_side((BattleActor*)actor, self) && !is_out_of_battle((const BattleObjectB84*)actor) &&
                     (character_flags(get_record(actor)) & 0xE) && !(character_flags(get_record(actor)) & 1))
                 {
                     prepare_ability(self, 0x14, actor);
@@ -2457,7 +2457,7 @@ s32 start_enemy_plan(Battle28D2C0Object10* self)
                 {
                     void* ground = stage->stage;
 
-                    if (ground != 0 && ((BattleStage*)ground)->battle_sample_ground_height(&position, (Battle265660Object3*)&height))
+                    if (ground != 0 && ((BattleStage*)ground)->sample_ground_height(&position, (Battle265660Object3*)&height))
                     {
                         position.y = height;
                     }
@@ -2927,7 +2927,7 @@ void plan_enemy_action(Battle28DAA0Actor* self)
     {
         Battle28DAA0Actor* enemy = actors->unk78[i];
 
-        if (enemy == 0 || ((BattleActor*)enemy)->battle_get_side(0) != side || ((BattleActor*)enemy)->battle_actor_is_down() ||
+        if (enemy == 0 || battle_get_side((BattleActor*)enemy, 0) != side || ((BattleActor*)enemy)->is_down() ||
             is_out_of_battle((const BattleObjectB84*)enemy))
         {
             continue;
@@ -3174,7 +3174,7 @@ void plan_enemy_action(Battle28DAA0Actor* self)
                 Battle28DAA0Actor* enemy = actors->unk78[i];
                 float gap = get_gap(self, enemy);
 
-                if (enemy == 0 || ((BattleActor*)enemy)->battle_get_side(self) != side || ((BattleActor*)enemy)->battle_actor_is_down() ||
+                if (enemy == 0 || battle_get_side((BattleActor*)enemy, self) != side || ((BattleActor*)enemy)->is_down() ||
                     is_out_of_battle((const BattleObjectB84*)enemy))
                 {
                     continue;

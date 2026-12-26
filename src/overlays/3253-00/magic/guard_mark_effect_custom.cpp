@@ -230,12 +230,12 @@ void start_protection_wave(Battle37CE00Object3* self, s32 index)
 
     if (ring != 0)
     {
-        s32 wave_index = find_free_wave((BattleMultiWaveModel*)ring);
+        s32 wave_index = ((BattleMultiWaveModel*)ring)->find_free_wave();
 
         if (wave_index >= 0)
         {
-            reset_wave((BattleMultiWaveModel*)ring, wave_index);
-            BattleWaveRing* wave = reset_wave_ring((BattleMultiWaveModel*)ring, wave_index);
+            ((BattleMultiWaveModel*)ring)->reset_wave(wave_index);
+            BattleWaveRing* wave = ((BattleMultiWaveModel*)ring)->reset_wave_ring(wave_index);
             outer_size.x = 400.0f;
             outer_size.y = 400.0f;
             outer_size.z = 400.0f;
@@ -261,7 +261,7 @@ void start_protection_wave(Battle37CE00Object3* self, s32 index)
             wave[1].alpha_acceleration = -2000.0f;
             wave[1].radius = 10.0f;
             wave[1].color = color;
-            start_wave((BattleMultiWaveModel*)ring, wave_index);
+            ((BattleMultiWaveModel*)ring)->start_wave(wave_index);
         }
     }
 }
@@ -332,7 +332,7 @@ bool create_protection_wave_ring(Battle37CFD0Object6* self, s32 index)
         ring->segment_count = 0x10;
         was_added = 0;
 
-        if (allocate_waves((BattleMultiWaveModel*)ring, 1) != 0)
+        if (ring->allocate_waves(1) != 0)
         {
             ring->set_translation_vector((const LibVector4*)((s32)&point->unk30));
             ring->facing = *direction;

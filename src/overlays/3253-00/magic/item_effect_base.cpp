@@ -143,20 +143,19 @@ s32 start_fading_item_effect(Battle376FF0Object2* self, void* model_data, void* 
 
 /**
  * @brief Start the item effect on an actor and let it end after 0.8 seconds.
- * @param self Item effect to work on.
  * @param model_data Model file.
  * @param actor Actor that receives the effect.
  * @return One if the effect started, zero otherwise.
  */
-s32 start_timed_item_effect(BattleEffect* self, void* model_data, void* actor)
+s32 BattleEffect::start_timed_item_effect(void* model_data, void* actor)
 {
-    if (!(start_item_effect_model_on_actor((Battle3772A0Object*)self, model_data, (Battle3772A0Object2*)actor) & 0xFF))
+    if (!(start_item_effect_model_on_actor((Battle3772A0Object*)this, model_data, (Battle3772A0Object2*)actor) & 0xFF))
     {
         return 0;
     }
 
-    self->part_count = 1;
-    self->section_loop_count = 0x3F4CCCCD;
+    part_count = 1;
+    section_loop_count = 0x3F4CCCCD;
     return 1;
 }
 
@@ -167,25 +166,24 @@ struct Battle3770D0Object2
 
 /**
  * @brief Update the item effect and let its light follow the first emitter until the effect fades.
- * @param self Item effect to work on.
  */
-void update_item_effect(BattleItemEffect* self)
+void BattleItemEffect::update_item_effect()
 {
-    func_003AD2A0(self);
+    func_003AD2A0(this);
 
     if (g_battle->status->pause_flags == 0)
     {
-        void* links = self;
-        Battle3770D0Object2* is_fading = (Battle3770D0Object2*)&self->is_fading;
+        void* links = this;
+        Battle3770D0Object2* is_fading = (Battle3770D0Object2*)&this->is_fading;
 
         if (is_fading->unk00 == 0)
         {
-            if (self != 0)
+            if (this != 0)
             {
                 links = (BattleItemEffect*)((u8*)links + 0x290);
             }
 
-            update_item_light((Battle377550Object3*)self->unk460, (Battle377550Object4*)links);
+            update_item_light((Battle377550Object3*)unk460, (Battle377550Object4*)links);
         }
     }
 }
@@ -701,10 +699,9 @@ void set_item_effect_colors(void* self, Battle3776F0Object2* owner, u32 first_co
 
 /**
  * @brief Free the index of the file with the item effects.
- * @param self Item effect player.
  */
-void release_item_effect_data(BattleItemEffectPlayer* self)
+void BattleItemEffectPlayer::release_item_effect_data()
 {
-    operator delete(self->data);
-    self->data = 0;
+    operator delete(data);
+    data = 0;
 }

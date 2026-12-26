@@ -493,7 +493,7 @@ void* destroy_actor_body(Battle2700B0Object2* self, s16 should_free)
             if (self != 0)
             {
                 self->unk00 = (s32)D_15F5F0;
-                release_battle_model((BattleModelObject*)self);
+                ((BattleModelObject*)self)->release_battle_model();
 
                 if (self != 0)
                 {

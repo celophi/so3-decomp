@@ -24,7 +24,6 @@ class BattleEnemyActor;
 struct BattlePartSet;
 struct Obj27E060;
 
-struct Battle34FBC0Object5;
 struct Battle350230Object;
 struct Battle350230Object5;
 extern u8 D_3E19D0[];
@@ -97,7 +96,7 @@ public:
     FieldVec4A unkf0;
     u8 unk100[0x74];
     s32 unk174;
-    Battle34FBC0Object5* unk178;
+    BattleBatActor* unk178;
     u8 unk17c[0x1C];
     s32 unk198;
     s32 unk19c;
@@ -117,16 +116,6 @@ public:
     u8 unk2d8[0x8];
     FieldVec4A unk2e0;
     FieldVec4A unk2f0;
-};
-
-struct Battle34FBC0Object5
-{
-    u8 unk00[0x561];
-    u8 unk561;
-    u8 unk562[0x626];
-    s32 unkb88;
-    u8 unkb8c[0x134];
-    u8 unkcc0[1];
 };
 
 class Battle34FBC0Object2
@@ -176,7 +165,7 @@ s32 func_00100AC0(u32 value0, s32 value1);
  * @param direction Direction to fly in.
  * @param range Distance it flies.
  */
-void shoot_bat_sound_wave(Battle34FBC0Object5* self, Battle34FBC0Object6* record, FieldVec4A* position, Battle34FBC0Object8* direction, float range)
+void shoot_bat_sound_wave(BattleBatActor* self, Battle34FBC0Object6* record, FieldVec4A* position, Battle34FBC0Object8* direction, float range)
 {
     FieldVec4A start_scale;
     FieldVec4A scale_step;
@@ -185,10 +174,10 @@ void shoot_bat_sound_wave(Battle34FBC0Object5* self, Battle34FBC0Object6* record
 
     if (wave != 0)
     {
-        wave->unk174 = self->unkb88;
+        wave->unk174 = (s32)self->target;
         wave->unk178 = self;
         ((Battle34FBC0Object2*)&wave->unkd0)->func_slot2C();
-        s32 action = self->unk561;
+        s32 action = self->action;
         wave->unk198 = 1;
         wave->unk19c = action;
         wave->unk2b5 = 1;
@@ -198,7 +187,7 @@ void shoot_bat_sound_wave(Battle34FBC0Object5* self, Battle34FBC0Object6* record
         wave->unkdc = range;
         set_flight_homing((Battle3C9A30Object*)&wave->unk220, 0, 0, 0.0f);
         wave->unk60 = (*position);
-        void* records = self->unkcc0;
+        void* records = (u8*)&self->effect_records;
         wave->unkf0 = direction->unk00;
         wave->unk1e2 = 0;
         wave->unk220 = D_3E19E0[0];
@@ -267,7 +256,7 @@ void BattleBatActor::update_skill_2()
     {
     case 0:
         this->attack.object =
-            ((BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E1A30, 4, (Battle27BF90Object7*)&position,
+            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1A30, 4, (Battle27BF90Object7*)&position,
                                                               (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f));
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -290,7 +279,7 @@ void BattleBatActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle350030Object6
@@ -350,13 +339,13 @@ void BattleBatActor::update_skill_1()
             start.w = 1.0f;
             lib_matrix_to_quaternion((FieldVec4B*)&rotation, (LibMatrix44Value*)((s32)sound_emitter + 0x90));
             func_004CCBE0(&rotation, &direction);
-            shoot_bat_sound_wave((Battle34FBC0Object5*)this, (Battle34FBC0Object6*)D_3E19D0, &start, &direction, 500.0f);
+            shoot_bat_sound_wave((BattleBatActor*)this, (Battle34FBC0Object6*)D_3E19D0, &start, &direction, 500.0f);
         }
 
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle350230Object5
@@ -449,7 +438,7 @@ void update_bat_dive(Battle350230Object5* self, s32 sound, s32 volume, s32 is_hi
                 }
             }
 
-            battle_actor_turn_to_actor((BattleActor*)self, self->unkb88, 0.05f);
+            ((BattleActor*)self)->turn_to_actor(self->unkb88, 0.05f);
             break;
         case 2:
             if (!(frame < dive_end))
@@ -504,7 +493,7 @@ void BattleBatActor::update_attack()
         update_bat_dive((Battle350230Object5*)this, 0x247, 0x7F, 1);
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -526,7 +515,7 @@ void BattleBatActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

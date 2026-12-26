@@ -112,19 +112,18 @@ static inline void recover_mp(LibCharacterRecord* record, s32 amount)
  * An accessory that revives is used up for it. Otherwise luck, fury and the equipment decide, and 1 HP and MP are
  * left.
  *
- * @param self Actor to test.
  * @return 1 if it survived, otherwise 0.
  */
-s32 try_survive_defeat(BattleActor* self)
+s32 BattleActor::try_survive_defeat()
 {
-    LibCharacterRecord* record = self->record;
+    LibCharacterRecord* record = this->record;
 
     if (character_hp(record) > 0 && character_mp(record) > 0)
     {
         return 0;
     }
 
-    if (self->is_updating_conditions != 0)
+    if (is_updating_conditions != 0)
     {
         return 0;
     }
@@ -163,7 +162,7 @@ s32 try_survive_defeat(BattleActor* self)
     }
 
     bool revives = false;
-    s32 effects = self->factor_flags3;
+    s32 effects = factor_flags3;
 
     if (effects & 0x78000)
     {
@@ -176,27 +175,27 @@ s32 try_survive_defeat(BattleActor* self)
 
         if (effects & 0x8000)
         {
-            consumed = try_break_factor_item(self, 0x83, 0);
+            consumed = try_break_factor_item(this, 0x83, 0);
         }
 
         if (consumed == 0 && effects & 0x10000)
         {
-            consumed = try_break_factor_item(self, 0x84, 0);
+            consumed = try_break_factor_item(this, 0x84, 0);
         }
 
         if (consumed == 0 && effects & 0x20000)
         {
-            consumed = try_break_factor_item(self, 0x85, 0);
+            consumed = try_break_factor_item(this, 0x85, 0);
         }
 
         if (consumed == 0 && effects & 0x40000)
         {
-            try_break_factor_item(self, 0x86, 0);
+            try_break_factor_item(this, 0x86, 0);
         }
     }
     else
     {
-        LibCharacterEquipment* equipment = (LibCharacterEquipment*)self->get_equipment();
+        LibCharacterEquipment* equipment = (LibCharacterEquipment*)get_equipment();
         float bonus;
 
         if (equipment != 0)
@@ -208,7 +207,7 @@ s32 try_survive_defeat(BattleActor* self)
             bonus = 0.0f;
         }
 
-        bonus += self->survive_chance;
+        bonus += survive_chance;
         float chance = bonus + (0.0625f * record->scaled_fury - 40.0f);
 
         if (chance <= 160.0f * func_0010D3B0())
@@ -219,7 +218,7 @@ s32 try_survive_defeat(BattleActor* self)
 
     if (revives)
     {
-        LibCharacterRecord* current_record = self->record;
+        LibCharacterRecord* current_record = this->record;
         s32 hp = 0.2f * character_max_hp(current_record);
 
         if (hp <= 0)
@@ -251,7 +250,7 @@ s32 try_survive_defeat(BattleActor* self)
         }
 
         func_00112FE0(D_1B6624, 0x167, 0, 0, 0x7F, 0x40, 0);
-        add_word_popup((s32)g_battle->app->word_popups, self, 0);
+        add_word_popup((s32)g_battle->app->word_popups, this, 0);
     }
 
     return 1;
@@ -327,22 +326,22 @@ public:
  * @param self Actor to update.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void recover_fury(BattleActor* self)
+void BattleActor::recover_fury()
 {
     s32 level;
 
-    if (!(self->fury_recovery_delay <= 0.0f) || !(self->aura_timer <= 0.0f))
+    if (!(fury_recovery_delay <= 0.0f) || !(aura_timer <= 0.0f))
     {
         return;
     }
 
-    LibCharacterRecord* record = self->record;
+    LibCharacterRecord* record = this->record;
 
     if (!(character_status_flags(record) & 0x27))
     {
         float fury = character_fury(record);
         float new_fury = fury;
-        float step = (float)(u32)self->fury_recovery_rate / 256.0f;
+        float step = (float)(u32)fury_recovery_rate / 256.0f;
         float ticks = g_battle->frame_step;
         float limit = 90.0f;
 
@@ -358,23 +357,23 @@ void recover_fury(BattleActor* self)
             }
         }
 
-        if (self->state == 0 && fury <= 99.0f && self->get_ability_level(0x82) != 0)
+        if (state == 0 && fury <= 99.0f && get_ability_level(0x82) != 0)
         {
-            if (self->get_ability_level(0x82) >= 0)
+            if (get_ability_level(0x82) >= 0)
             {
-                level = self->get_ability_level(0x82);
+                level = get_ability_level(0x82);
             }
             else
             {
-                level = -self->get_ability_level(0x82);
+                level = -get_ability_level(0x82);
             }
 
             if ((resident_next_random_word() & 0xFF) < level + 5)
             {
                 new_fury = 100.0f;
-                self->add_ability_use(0x82);
+                add_ability_use(0x82);
 
-                if (self->is_player_controlled() != 0)
+                if (is_player_controlled() != 0)
                 {
                     resident_sound_play(g_sound, 0xC, 0, 0, 0x7F, 0x40, 0);
                 }
@@ -383,8 +382,8 @@ void recover_fury(BattleActor* self)
 
                 if (effect != 0)
                 {
-                    FieldVec4A position = self->position;
-                    float height = self->height;
+                    FieldVec4A position = this->position;
+                    float height = this->height;
                     position.y -= 0.5f * height;
 
                     if (effect->func_slot68(&position, 0x21) == 0 && effect != 0)
@@ -395,12 +394,12 @@ void recover_fury(BattleActor* self)
             }
         }
 
-        if (self->unkc9b != 0)
+        if (unkc9b != 0)
         {
             return;
         }
 
-        switch (self->state)
+        switch (state)
         {
         case 0:
             set_character_fury(record, new_fury);
@@ -560,7 +559,7 @@ void release_actor_effects(void* actor)
 {
     Battle2A4430Object8* self = (Battle2A4430Object8*)actor;
 
-    if (!battle_actor_is_down((BattleActor*)self) && !is_out_of_battle((const BattleObjectB84*)self))
+    if (!((BattleActor*)self)->is_down() && !is_out_of_battle((const BattleObjectB84*)self))
     {
         self->unk524 = 0;
     }
@@ -1497,7 +1496,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
 
                 if (timer <= 0.0f)
                 {
-                    cure_paralysis((BattleActor*)self, 0);
+                    ((BattleActor*)self)->cure_paralysis(0);
                 }
             }
 
@@ -1534,7 +1533,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
 
                 if (timer <= 0.0f)
                 {
-                    cure_confusion((BattleActor*)self, 0);
+                    ((BattleActor*)self)->cure_confusion(0);
                 }
             }
 
@@ -1547,7 +1546,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
 
                 if (timer <= 0.0f)
                 {
-                    end_freeze((BattleActor*)self, 0, 0);
+                    ((BattleActor*)self)->end_freeze(0, 0);
                 }
             }
 
@@ -1667,7 +1666,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
 
             if (timer <= 0.0f && !is_status_immune((BattleObjectB84*)self))
             {
-                try_instant_defeat((BattleActor*)self, 1, 1.0f);
+                ((BattleActor*)self)->try_instant_defeat(1, 1.0f);
             }
         }
 
@@ -1763,11 +1762,11 @@ void update_actor_conditions(Battle2A4660Object3* self)
         {
             if (!self->has_left_battle)
             {
-                cure_poison((BattleActor*)self, 1);
+                ((BattleActor*)self)->cure_poison(1);
                 finish_silence(self);
-                cure_paralysis((BattleActor*)self, 1);
-                cure_confusion((BattleActor*)self, 1);
-                end_freeze((BattleActor*)self, 0, 1);
+                ((BattleActor*)self)->cure_paralysis(1);
+                ((BattleActor*)self)->cure_confusion(1);
+                ((BattleActor*)self)->end_freeze(0, 1);
                 self->unk5d4 = 0;
                 battle_actor_set_state((Battle2A0720Object4*)self, 6);
                 battle_actor_set_state((Battle2A0720Object4*)self, 8);
@@ -1829,7 +1828,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
         }
         else
         {
-            play_defeat_voice((BattleEnemyActor*)self, 0);
+            ((BattleEnemyActor*)self)->play_defeat_voice(0);
             set_down_count(g_battle, g_battle->status->down_count + 1);
 
             count_incapacitation(g_battle->status->trophies, (BattleActor*)self);

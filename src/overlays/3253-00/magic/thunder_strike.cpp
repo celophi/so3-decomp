@@ -12,17 +12,16 @@
 
 /**
  * @brief Start the attack of Thunder Strike on the ground below the first target, with four windows in which it hits.
- * @param self Spell script.
  */
-void create_thunder_strike_attack(BattleMagicScript* self)
+void BattleMagicScript::create_thunder_strike_attack()
 {
-    BattleActor* target_actor = (BattleActor*)self->targets[0];
+    BattleActor* target_actor = (BattleActor*)targets[0];
     BattleGeneralAttack* attack = new (120, D_3E8250) BattleGeneralAttack;
 
     if (attack != 0)
     {
         attack->target = target_actor;
-        attack->attacker = self->caster;
+        attack->attacker = caster;
         static_cast<BattleEffectOwner&>(*attack).link_owner();
         attack->attack_kind = 0;
         attack->attack_index = 13;
@@ -32,11 +31,11 @@ void create_thunder_strike_attack(BattleMagicScript* self)
         attack->position = position;
         FieldVec4A rotation = target_actor->rotation;
         attack->rotation = rotation;
-        s32 shape_data = battle_get_indexed_entry(&self->data, 2);
-        shape_data = battle_copy_aligned(shape_data, battle_get_indexed_entry(&self->data, 3) - shape_data);
+        s32 shape_data = battle_get_indexed_entry(&data, 2);
+        shape_data = battle_copy_aligned(shape_data, battle_get_indexed_entry(&data, 3) - shape_data);
         bool has_failed = true;
 
-        if (attack->load((void*)battle_get_indexed_entry(&self->data, 0), battle_get_indexed_entry(&self->data, 1), shape_data, 1) & 0xFF)
+        if (attack->load((void*)battle_get_indexed_entry(&data, 0), battle_get_indexed_entry(&data, 1), shape_data, 1) & 0xFF)
         {
             s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, attack, 1, 2);
 
@@ -66,11 +65,11 @@ void create_thunder_strike_attack(BattleMagicScript* self)
         battle_show_debug_text(new (166, D_3E8250) BattleDebugText, D_3E8270);
     }
 
-    if (self->state.is_file_borrowed == 0)
+    if (state.is_file_borrowed == 0)
     {
-        self->sequencer = battle_start_sequencer(self->caster, (void*)battle_get_indexed_entry(&self->data, 3));
+        sequencer = battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, 3));
 
-        if (self->sequencer == 0)
+        if (sequencer == 0)
         {
             battle_show_debug_text(new (172, D_3E8250) BattleDebugText, D_3E8290);
         }
@@ -79,47 +78,46 @@ void create_thunder_strike_attack(BattleMagicScript* self)
 
 /**
  * @brief Run the spell Thunder Strike. The caster is free after 240 ticks and the spell ends after 360.
- * @param self Spell script.
  */
-void update_thunder_strike_spell(BattleMagicScript* self)
+void BattleMagicScript::update_thunder_strike_spell()
 {
     BattleStatus* status = g_battle->status;
 
     if (status->pause_flags == 0)
     {
-        switch (self->step)
+        switch (step)
         {
         case 0:
-            if (self->state.is_file_borrowed == 0)
+            if (state.is_file_borrowed == 0)
             {
-                create_magic_start_rings(self, 4.0f);
+                ::create_magic_start_rings(this, 4.0f);
             }
 
-            create_thunder_strike_attack(self);
-            self->step = 1;
+            create_thunder_strike_attack();
+            step = 1;
             break;
         case 1:
-            if (!(self->timer < 240.0f) || status->phase >= 6)
+            if (!(timer < 240.0f) || status->phase >= 6)
             {
-                self->state.is_caster_free = 1;
-                self->step = 2;
+                state.is_caster_free = 1;
+                step = 2;
             }
 
             break;
         case 2:
-            if (!(self->timer < 360.0f))
+            if (!(timer < 360.0f))
             {
-                self->state.is_finished = 1;
-                self->file_index = 0;
-                self->state.is_running = 0;
+                state.is_finished = 1;
+                file_index = 0;
+                state.is_running = 0;
             }
 
             break;
         default:
-            self->step = 2;
+            step = 2;
             break;
         }
 
-        self->timer += g_frame_ticks;
+        timer += g_frame_ticks;
     }
 }

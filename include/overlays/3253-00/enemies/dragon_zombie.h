@@ -33,6 +33,16 @@ public:
 
     virtual void update_skill_2();
 
+    /**
+     * @brief Shoot a flying attack.
+     * @param files Record numbers of the model and the shape.
+     * @param position Start of the flight.
+     * @param direction Direction of the flight.
+     * @param rotation Rotation.
+     * @param duration Life time in ticks.
+     */
+    void shoot_dragon_zombie_flight(Battle345B10Object3* files, FieldVec4A* position, Battle345B10Object5* direction, Battle345B10Object6* rotation, float duration);
+
     s32 variant;
     Battle3461A0Object4* shot_node;
     BattleBreathObject* breath;
@@ -45,8 +55,5 @@ public:
  * @param attacker Actor that hit the enemy.
  */
 void splash_dragon_zombie_attacker(BattleEnemyActor* self, BattleActor* attacker);
-
-void shoot_dragon_zombie_flight(BattleDragonZombieActor* self, Battle345B10Object3* files, FieldVec4A* position,
-                                Battle345B10Object5* direction, Battle345B10Object6* rotation, float duration);
 
 #endif

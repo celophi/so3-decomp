@@ -19,8 +19,6 @@ struct BattlePartSet;
 class BattlePlayerActor;
 
 class Battle2BDAC0Object2;
-struct Battle2BDF60Object4;
-
 struct Battle2BDAC0Object5
 {
     u8 unk00[0x8];
@@ -231,7 +229,7 @@ void update_fairy_arts_skill(Battle2BDAC0Object4* self)
     {
     case 0:
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         self->unk570++;
         void* sequencer = (void*)self->unkbb8;
 
@@ -242,7 +240,7 @@ void update_fairy_arts_skill(Battle2BDAC0Object4* self)
         }
 
         self->unkbb8 = (int)battle_start_sequencer(
-            self, (void*)battle_get_indexed_entry((BattleIndexedData*)(&self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)]), 5));
+            self, (void*)battle_get_indexed_entry((BattleIndexedData*)(&self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)]), 5));
         Battle2BDAC0Object2* new_effect = (Battle2BDAC0Object2*)new (0) BattleFairyArtsEffect;
         Battle2BDAC0Object2* effect = new_effect;
 
@@ -258,7 +256,7 @@ void update_fairy_arts_skill(Battle2BDAC0Object4* self)
             effect->unk60 = position;
             FieldVec4A rotation = self->unk90;
             effect->unk90 = rotation;
-            void* record = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+            void* record = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
             s32 source = battle_get_indexed_entry((BattleIndexedData*)record, 2);
             s32 copy = battle_copy_aligned(source, battle_get_indexed_entry((BattleIndexedData*)record, 3) - source);
             bool has_failed = 1;

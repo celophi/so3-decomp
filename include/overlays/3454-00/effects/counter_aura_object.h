@@ -77,7 +77,13 @@ public:
     virtual void on_no_hit();
 
     s32 skipped_actor;
-    u8 unk514[0x1C];
+    void* unk514;
+    s32 unk518;
+    s32 unk51c;
+    s32 unk520;
+    s32 unk524;
+    u8 unk528;
+    u8 unk529[0x7];
 };
 
 /**

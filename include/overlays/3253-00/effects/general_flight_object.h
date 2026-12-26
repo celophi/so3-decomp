@@ -35,13 +35,6 @@ public:
 };
 
 /**
- * @brief Count the shot in the battle trophies if it ended without a hit. This happens only once.
- * @param self Flight to work on.
- * TODO: My guess is that the counter is for missed shots. Only Norton's shot raises the flag, and it is cleared in the same way for every flight.
- */
-void count_flight_miss(BattleGeneralFlight* self);
-
-/**
  * @brief Hit an actor, then end the flight, stop hitting, or fly on if the flight pierces.
  * @param self Flight to work on.
  * @param origin Position the hit comes from.
@@ -57,24 +50,6 @@ void hit_actor_with_flight(Battle3C8990Object* self, s32 origin, Battle3C8990Obj
 void finish_flight(Battle3C8A10Object6* self);
 
 /**
- * @brief Load the flight and make its hits silent.
- * @param self Flight.
- * @param model_data Model file.
- * @param animation_data Animation file, or zero.
- * @param shape_data Hit shape file, or zero.
- * @param owns_shape_data Nonzero to free the shape file with the effect.
- * @return Whether loading worked.
- */
-u8 func_003C4680(BattleSophiaPachinkoShot* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
-
-/**
- * @brief Count the shot in the battle trophies if it ended without a hit. This happens only once.
- * @param self Flight to work on.
- * TODO: My guess is that the counter is for missed shots. Only Norton's shot raises the flag, and it is cleared in the same way for every flight.
- */
-void count_model_flight_miss(BattleGeneralFlightModel* self);
-
-/**
  * @brief Hit an actor, then end the flight, stop hitting, or fly on if the flight pierces.
  * @param self Flight to work on.
  * @param origin Position the hit comes from.
@@ -88,16 +63,6 @@ void hit_actor_with_model_flight(Battle3C92E0Object* self, s32 origin, FieldVec4
  * @param self Flight to work on.
  */
 void finish_model_flight(Battle3C9360Object6* self);
-
-/**
- * @brief Load the flight and make its hits silent.
- * @param self Flight.
- * @param model_data Model file.
- * @param shape_data Hit shape file, or zero.
- * @param owns_shape_data Nonzero to free the shape file with the effect.
- * @return Whether loading worked.
- */
-u8 func_003C5010(BattleSuccubusShot* self, void* model_data, s32 shape_data, s32 owns_shape_data);
 
 struct Battle3C9A30Object
 {

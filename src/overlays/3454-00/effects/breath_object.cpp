@@ -22,7 +22,6 @@ class Battle3B6750Object4;
 struct Battle3B6750Object5;
 struct Battle3B6B80Object8;
 struct Battle3B6B80Settings;
-class Battle3B7710Object3;
 struct Battle3B7850Object3;
 struct Battle3B79D0Object4;
 struct Battle3B7A90Object2;
@@ -1080,12 +1079,16 @@ public:
     s32 unk104;
     s32 unk108;
     s32 unk10c;
-    u8 unk110[0x69];
+    s32 unk110;
+    s32 unk114;
+    u8 unk118[0x60];
+    u8 unk178;
     s8 unk179;
     s8 unk17a;
     u8 unk17b;
     s8 unk17c;
-    u8 unk17d[0x3];
+    u8 unk17d;
+    u8 unk17e[0x2];
 
     void set_motion(const FieldVec4A& motion, float speed, float limit)
     {
@@ -1540,7 +1543,7 @@ struct Battle3B7710Object4
     s32 unk00;
     u8 unk04[0x2C];
     s32 unk30;
-    Battle3B7710Object3* unk34;
+    LibListSentinel* unk34;
     u8 unk38[0x4];
     s32 unk3c;
     u8 unk40[0x8];
@@ -1558,12 +1561,6 @@ public:
     virtual void func_slot08();
 
     virtual void func_slot0C();
-};
-
-class Battle3B7710Object3
-{
-public:
-    virtual void func_slot08(s32 value0);
 };
 
 /** @brief Destroy the breath with its light, model and grid. */
@@ -1585,12 +1582,9 @@ BattleBreathObject::~BattleBreathObject()
         ((Battle3B7710Object2*)((u8*)model + 0xAF0))->func_slot0C();
     }
 
-    Battle3B7710Object3* grid = (Battle3B7710Object3*)this->grid;
+    LibListSentinel* grid = (LibListSentinel*)this->grid;
 
-    if (grid != 0)
-    {
-        grid->func_slot08(1);
-    }
+    delete grid;
 
     this->grid = 0;
     FlushCache(0);
@@ -1656,7 +1650,7 @@ u8 choose_breath_victims(Battle3B7850Object2* self)
 
         if (time_left <= 0.0f)
         {
-            if (!((BattleActor*)victim->unk00)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)victim->unk00))
+            if (!((BattleActor*)victim->unk00)->is_down() && !is_out_of_battle((const BattleObjectB84*)victim->unk00))
             {
                 if (has_reach != 0)
                 {
@@ -1724,7 +1718,7 @@ void collect_breath_targets(Battle3B79D0Object4* self, u8 side)
     {
         void* actor = (void*)(int)actors->actors[i];
 
-        if (actor != 0 && side == (((BattleActor*)actor)->battle_get_side(self->unk104) & 0xFF))
+        if (actor != 0 && side == (battle_get_side((BattleActor*)actor, self->unk104) & 0xFF))
         {
             victim->unk00 = (s32)actor;
             victim->unk04 = 0;
@@ -2500,7 +2494,7 @@ void advance_breath_particles(Battle3B7BF0Object12* self, Battle3B7BF0View* mode
 
                                 if (self->unk108 >= 0)
                                 {
-                                    ((BattleActor*)attacker)->battle_apply_attack_hit(victim->unk00, &center, self->unk108, self->unk10c, 0, 0x100, 0, 0);
+                                    battle_apply_attack_hit(attacker, victim->unk00, &center, self->unk108, self->unk10c, 0, 0x100, 0, 0);
                                 }
                                 else
                                 {
@@ -2925,16 +2919,17 @@ void BattleBreathModel::update_breath_emission()
 
 /**
  * @brief Set the primitive, blend mode and image of a breath model.
+ * @param self Breath model to set up.
  */
-void BattleBreathModel::set_up_breath_model()
+void set_up_breath_model(BattleBreathModel* self)
 {
-    type_id = 0x5105;
-    func_00468E50(this, primitive, 0, blend_mode, 0.5f);
-    pauses_when_culled = 0;
-    culled_grace_time = 0.0f;
-    blend_bucket = 1;
-    bounds_padding = 50.0f;
-    func_0046AE20(this, (void*)image_file, (void*)image_index);
+    self->type_id = 0x5105;
+    func_00468E50(self, self->primitive, 0, self->blend_mode, 0.5f);
+    self->pauses_when_culled = 0;
+    self->culled_grace_time = 0.0f;
+    self->blend_bucket = 1;
+    self->bounds_padding = 50.0f;
+    func_0046AE20(self, (void*)self->image_file, (void*)self->image_index);
 }
 
 struct Battle3B9A40Object

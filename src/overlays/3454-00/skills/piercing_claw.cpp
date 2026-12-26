@@ -16,26 +16,25 @@
 
 /**
  * @brief Stop Piercing Claw: release its sounds and fade the hit effect out.
- * @param self Roger.
  */
-void stop_piercing_claw(BattleRogerActor* self)
+void BattleRogerActor::stop_piercing_claw()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        BattleEffect* effect = self->ability_effect.object;
+        BattleEffect* effect = ability_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->ability_effect.is_registered();
+            bool is_loaded = ability_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -43,19 +42,14 @@ void stop_piercing_claw(BattleRogerActor* self)
                 effect->fade_rate = 0.035714287f;
             }
 
-            self->ability_effect.clear();
+            ability_effect.clear();
         }
     }
     else
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 }
-
-struct Battle2C86F0Object5
-{
-    u8 unk00[0x8];
-};
 
 class Battle2C86F0Object3
 {
@@ -176,7 +170,7 @@ public:
     u8 unkcdb[0x4];
     u8 unkcdf;
     u8 unkce0[0xC4];
-    Battle2C86F0Object5 unkda4[1059];
+    BattleIndexedData unkda4[1059];
     u8 unk2ebc[0x4];
     BattleEffect* unk2ec0;
     s16 unk2ec4;
@@ -250,10 +244,10 @@ void update_piercing_claw_skill(Battle2C86F0Object3* self)
             }
         }
 
-        end_tri_funnel((BattleRogerActor*)self);
-        stop_roger_skill_effects((BattleRogerActor*)self);
+        ((BattleRogerActor*)self)->end_tri_funnel();
+        ((BattleRogerActor*)self)->stop_roger_skill_effects();
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot(self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         self->unk570++;
         void* current_sequencer = (void*)self->unkbb8;
 
@@ -263,7 +257,7 @@ void update_piercing_claw_skill(Battle2C86F0Object3* self)
             self->unkbb8 = 0;
         }
 
-        void* ability_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, self->unkcdf)];
+        void* ability_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot(self->unkcdf)];
         self->unkbb8 = (s32)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, 5));
         settings.unk20 = 0;
         settings.unk1c = 0;

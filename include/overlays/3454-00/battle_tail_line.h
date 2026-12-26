@@ -70,6 +70,12 @@ public:
 
     virtual float get_opacity();
 
+    /**
+     * @brief Work out where the particle is, for the front of its tail line.
+     * @return Address of the position.
+     */
+    s32 get_cell_tail_position();
+
     void* cell;
     void* model;
     u8 unk58[0x8];
@@ -100,6 +106,15 @@ public:
     virtual void* get_position();
 
     virtual float get_opacity();
+
+    /** @brief Return how opaque the spark is, for its tail line. */
+    void get_spark_tail_opacity();
+
+    /**
+     * @brief Work out where the spark is, for the front of its tail line.
+     * @return Address of the position.
+     */
+    s32 get_spark_tail_position();
 
     Battle3CD950Object2* grid;
     void* model;

@@ -5,10 +5,4 @@
 
 class BattleAlbelActor;
 
-/**
- * @brief Run Albel's Mugen Souhazan. Two pairs of slashes follow each other for as long as the player chains it.
- * @param self Actor to work on.
- */
-void update_albel_mugen_souhazan(BattleAlbelActor* self);
-
 #endif

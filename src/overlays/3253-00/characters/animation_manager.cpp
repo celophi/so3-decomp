@@ -185,7 +185,7 @@ void start_blended_motion_now(Battle2AF0F0Object9* self)
             first_node++;
         } while (first_index < 0x10);
 
-        reset_battle_motion((BattleBodyPart*)motion, 0);
+        ((BattleBodyPart*)motion)->reset_battle_motion(0);
         motion->unk205 = 0;
         motion->unk202 = loop;
         return;
@@ -240,7 +240,7 @@ void start_blended_motion_now(Battle2AF0F0Object9* self)
             blend_node++;
         } while (blend_index < 0x10);
 
-        reset_battle_motion((BattleBodyPart*)motion, 1);
+        ((BattleBodyPart*)motion)->reset_battle_motion(1);
         motion->unk205 = 1;
         motion->unk202 = loop;
         motion->unk90 = start_frame;
@@ -285,7 +285,7 @@ void start_blended_motion_now(Battle2AF0F0Object9* self)
         node++;
     } while (index < 0x10);
 
-    reset_battle_motion((BattleBodyPart*)motion, 0);
+    ((BattleBodyPart*)motion)->reset_battle_motion(0);
     motion->unk205 = 0;
     motion->unk202 = loop;
 

@@ -41,12 +41,11 @@ void BattleModelObject::update()
 
 /**
  * @brief Turn the fog on a model on or off.
- * @param self Body to change.
  * @param is_enabled Nonzero to turn it on.
  */
-void set_model_fog(BattleEffectBody* self, s32 is_enabled)
+void BattleEffectBody::set_model_fog(s32 is_enabled)
 {
-    void* model = self->model;
+    void* model = this->model;
 
     if (model != 0)
     {
@@ -56,15 +55,14 @@ void set_model_fog(BattleEffectBody* self, s32 is_enabled)
 
 /**
  * @brief Show or hide the model of a body.
- * @param self Body.
  * @param is_visible 1 to show it, anything else to hide it.
  */
-void battle_effect_body_set_visible(BattleEffectBody* self, u32 is_visible)
+void BattleEffectBody::set_visible(u32 is_visible)
 {
-    if (self->model != 0)
+    if (model != 0)
     {
-        self->pause_mask = is_visible;
-        lib_scene_set_hidden(self->model, (is_visible & 0xFF) != 1 != 0);
+        pause_mask = is_visible;
+        lib_scene_set_hidden(model, (is_visible & 0xFF) != 1 != 0);
     }
 }
 
@@ -268,15 +266,14 @@ public:
  *
  * The game uses 2 while a model is see-through and 0 when it is solid.
  *
- * @param self Model object to change.
  * @param mode Draw mode.
  */
-void set_model_render_mode(BattleModelObject* self, u8 mode)
+void BattleModelObject::set_model_render_mode(u8 mode)
 {
-    if (self->render_mode != (mode & 0xFF) && (Battle270480Object*)self->model != 0)
+    if (render_mode != (mode & 0xFF) && (Battle270480Object*)this->model != 0)
     {
-        self->render_mode = mode;
-        Battle270480Object* model = (Battle270480Object*)self->model;
+        render_mode = mode;
+        Battle270480Object* model = (Battle270480Object*)this->model;
         s32 entry_count = model->unk20->count;
 
         for (s32 i = 0; i < entry_count; i++)
@@ -698,20 +695,19 @@ s32 func_004A1120(void* object0, const char* name);
 
 /**
  * @brief Set one drawing flag on every part of a model, and count the models that have it.
- * @param self Body to change.
  * @param is_enabled Whether to set the flag.
  * @param force Nonzero to apply it without a change and without counting.
  *
  * TODO: My guess is that the flag highlights an actor that uses a strong attack.
  */
-void func_00278300(BattleEffectBody* self, bool is_enabled, s32 force)
+void BattleEffectBody::func_00278300(bool is_enabled, s32 force)
 {
-    if ((self->has_part_flag == is_enabled && force == 0) || self->model == 0)
+    if ((has_part_flag == is_enabled && force == 0) || model == 0)
     {
         return;
     }
 
-    Battle2709E0Object* part = (Battle2709E0Object*)func_004A1120(self->model, 0);
+    Battle2709E0Object* part = (Battle2709E0Object*)func_004A1120(model, 0);
 
     while (part != 0)
     {
@@ -728,7 +724,7 @@ void func_00278300(BattleEffectBody* self, bool is_enabled, s32 force)
             part->unk59d_bits.bit0 = 1;
         }
 
-        part = (Battle2709E0Object*)lib_find_next_renderable_entry((LibEntryManager*)self->model, part);
+        part = (Battle2709E0Object*)lib_find_next_renderable_entry((LibEntryManager*)model, part);
     }
 
     if (force == 0)
@@ -743,7 +739,7 @@ void func_00278300(BattleEffectBody* self, bool is_enabled, s32 force)
         }
     }
 
-    self->has_part_flag = is_enabled;
+    has_part_flag = is_enabled;
 }
 
 class Battle270B40Object4
@@ -980,7 +976,7 @@ u8 create_battle_model(Battle270B40Object4* self, void* textures, void* resource
     self->unk58 = new (303, D_3E15E0) BattleDebugLabel;
     self->unk58->followed = (void*)func_004A1120(self->unk50, 0);
     g_update_list->append_node(self->unk58, LibUpdateList::DEFAULT_NODE_KIND);
-    func_00278300((BattleEffectBody*)self, 0, 1);
+    ((BattleEffectBody*)self)->func_00278300(0, 1);
     return 1;
 }
 
@@ -1059,33 +1055,32 @@ void load_model_data(Battle270F90Object2* self, void* data, s32 uses_in_place)
 
 /**
  * @brief Delete the model of an object.
- * @param self Object that owns the model.
  */
-void release_battle_model(BattleModelObject* self)
+void BattleModelObject::release_battle_model()
 {
-    if (self->debug_label != 0)
+    if (debug_label != 0)
     {
-        self->debug_label->followed = 0;
+        debug_label->followed = 0;
 
-        if (self->debug_label != 0)
+        if (debug_label != 0)
         {
-            lib_object_detach_owner(self->debug_label);
-            self->debug_label->destroy();
-            self->debug_label = 0;
+            lib_object_detach_owner(debug_label);
+            debug_label->destroy();
+            debug_label = 0;
         }
     }
 
-    if (self->model_registered != 0)
+    if (model_registered != 0)
     {
-        self->model_registered = 0;
-        ((LibScene*)self->model)->lib_update_renderable_entries();
+        model_registered = 0;
+        ((LibScene*)this->model)->lib_update_renderable_entries();
     }
 
-    BattleScene* model = self->model;
+    BattleScene* model = this->model;
 
     delete model;
 
-    self->model = 0;
+    this->model = 0;
 }
 
 struct Battle271160Object

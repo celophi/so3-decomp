@@ -178,6 +178,8 @@ struct Battle35C9F0Object6
     u16 unk50;
 };
 
+float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
+
 /**
  * @brief Hit every character within a radius of a point, each one again only after the hit interval.
  * @param self Enemy that acts.
@@ -204,7 +206,7 @@ void hit_actors_near_earth_dragon(Battle35C9F0Object4* self, FieldVec4A* positio
     {
         BattleActor* actor = (BattleActor*)characters->actors[i];
 
-        if (actor != 0 && actor->battle_get_side(0) == 0 && !actor->battle_actor_is_down() &&
+        if (actor != 0 && battle_get_side((BattleActor*)actor, 0) == 0 && !actor->is_down() &&
             !is_out_of_battle((const BattleObjectB84*)actor))
         {
             float time_left = self->unk2fa4[i];
@@ -222,7 +224,7 @@ void hit_actors_near_earth_dragon(Battle35C9F0Object4* self, FieldVec4A* positio
                     contact.w = center.w;
                     func_004CF5E0(&contact);
                     vu0_scale_and_add_xyz(&contact, &contact, &actor_center, actor->radius);
-                    ((BattleActor*)self)->battle_apply_attack_hit(actor, &contact, 1, self->unk561, 0, 0x100, 0, 0);
+                    battle_apply_attack_hit(self, actor, &contact, 1, self->unk561, 0, 0x100, 0, 0);
                     self->unk2fa4[i] = hit_interval;
                 }
             }
@@ -690,7 +692,7 @@ void BattleEarthDragonActor::update_skill_3()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle35D2B0Object5
@@ -798,7 +800,7 @@ void BattleEarthDragonActor::update_earth_dragon_breath(s32 kind)
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.

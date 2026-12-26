@@ -406,7 +406,7 @@ s32 create_attack_from_settings(Battle3AC5F0Object5* self)
         func_003B3430(attack);
         *(s32*)attack = (s32)D_170160;
         attack->unk2a8 = (s32)D_170184;
-        ((BattleGeneralAttack*)attack)->set_attack_windows_enabled(0);
+        set_attack_windows_enabled((BattleGeneralAttack*)attack, 0);
         attack->unk5f0 = 0;
         attack->unk5f5 = 0;
         attack->unk5f6 = 0;
@@ -1206,31 +1206,18 @@ float cast_battle_ray(void* self, void* direction, void* hit_point, s32 hits_act
     return query.unk18;
 }
 
-struct Battle3AD460Object
-{
-    u8 unk00[0x60];
-    u8 unk60[48];
-    u8 unk90[1];
-};
-
-struct Battle3AD460Object2
-{
-    u8 unk00[0x60];
-    u8 unk60[1];
-};
-
 /**
  * @brief Get the angle between where an actor looks and where another object is, seen from above.
  * @param self Actor that looks.
  * @param other Object to look at.
  * @return Angle in radians.
  */
-float battle_get_angle_to(Battle3AD460Object* self, Battle3AD460Object2* other)
+float battle_get_angle_to(BattleEffectBody* self, BattleActor* other)
 {
     FieldVec4A facing;
     FieldVec4A direction;
-    func_004CCBE0(self->unk90, &facing);
-    vu0_horizontal_difference_xyz(&direction, other->unk60, self->unk60);
+    func_004CCBE0(&self->rotation, &facing);
+    vu0_horizontal_difference_xyz(&direction, &other->position, &self->position);
     func_004CF5E0(&direction);
     return func_004CD010(facing.x * direction.x + facing.y * direction.y + facing.z * direction.z);
 }
@@ -1719,11 +1706,6 @@ void turn_yaw_toward(void* start, void* goal, FieldVec4A* direction, float max_a
     direction->z = sine_and_cosine.w;
 }
 
-struct Battle3AE190Object
-{
-    FieldVec4A unk00;
-};
-
 /**
  * @brief Turn a direction toward a goal with separate limits for sideways and up.
  * @param self Position to start from.
@@ -1732,11 +1714,11 @@ struct Battle3AE190Object
  * @param yaw_step Largest sideways turn.
  * @param pitch_step Largest turn up or down.
  */
-void turn_direction_by_yaw_pitch(void* self, void* goal, Battle3AE190Object* direction, float yaw_step, float pitch_step)
+void turn_direction_by_yaw_pitch(void* self, void* goal, FieldVec4A* direction, float yaw_step, float pitch_step)
 {
-    FieldVec4A new_direction = direction->unk00;
+    FieldVec4A new_direction = (*direction);
     turn_yaw_toward(self, goal, &new_direction, yaw_step);
     new_direction.y = turn_pitch_toward(self, goal, direction, pitch_step);
     func_004CF5E0(&new_direction);
-    direction->unk00 = new_direction;
+    (*direction) = new_direction;
 }

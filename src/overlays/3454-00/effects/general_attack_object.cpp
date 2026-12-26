@@ -102,7 +102,7 @@ void apply_attack_window_hit(Battle3C7E70Object3* self, void* origin, void* poin
         owner->down_chance = overrides->unk14;
     }
 
-    owner->battle_apply_attack_hit((BattleActor*)hit_actor, (const FieldVec4A*)point, self->unk358, self->unk35c, (const FieldVec4A*)origin, self->unk390 * (self->unk394 * overrides->unk18), 0, 0);
+    battle_apply_attack_hit(owner, hit_actor, point, self->unk358, self->unk35c, origin, self->unk390 * (self->unk394 * overrides->unk18), 0, 0);
     self->unk5f6 = 1;
 
     if ((s32)hit_actor == self->unk334)
@@ -187,12 +187,13 @@ struct Battle3C8150Object
 
 /**
  * @brief Use one knockback resistance for every hit window that was added.
+ * @param self Attack to work on.
  * @param resistance Knockback resistance.
  */
-void BattleGeneralAttack::set_all_attack_windows_resistance(s32 resistance)
+void set_all_attack_windows_resistance(BattleGeneralAttack* self, s32 resistance)
 {
-    s32 window_count = this->window_count;
-    Battle3C8150Object* window = (Battle3C8150Object*)unk460;
+    s32 window_count = self->window_count;
+    Battle3C8150Object* window = (Battle3C8150Object*)self->unk460;
     s32 index = 0;
 
     while (index < window_count)
@@ -291,11 +292,12 @@ struct Battle3C8350Object2
 
 /**
  * @brief Turn all ten hit windows on or off.
+ * @param self Attack to work on.
  * @param enabled Nonzero to let the windows hit.
  */
-void BattleGeneralAttack::set_attack_windows_enabled(s8 enabled)
+void set_attack_windows_enabled(BattleGeneralAttack* self, s8 enabled)
 {
-    Battle3C8350Object2* window = (Battle3C8350Object2*)unk460;
+    Battle3C8350Object2* window = (Battle3C8350Object2*)self->unk460;
 
     for (s32 i = 0; i < 10; i++)
     {
@@ -455,7 +457,7 @@ void BattleGeneralAttack::update()
                         }
 
                         self->unk5f5 = index;
-                        ((BattleEffectOwner*)self->unk290)->test_effect_hit(&hit_origin, self->unk5f4, window->unk25);
+                        test_effect_hit((BattleEffectOwner*)self->unk290, &hit_origin, self->unk5f4, window->unk25);
                     }
 
                     if (!(frame < window->unk20))
@@ -534,7 +536,7 @@ void* func_003C8680(void* object)
     func_003B3430(self);
     self->unk00 = (s32)D_170160;
     self->unk2a8 = (s32)D_170184;
-    ((BattleGeneralAttack*)self)->set_attack_windows_enabled(0);
+    set_attack_windows_enabled((BattleGeneralAttack*)self, 0);
     self->unk5f0 = 0;
     self->unk5f5 = 0;
     self->unk5f6 = 0;

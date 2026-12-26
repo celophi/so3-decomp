@@ -200,11 +200,10 @@ public:
 
 /**
  * @brief Start a sequence at an actor.
- * @param self Actor to work on.
  * @param data Sequence data.
  * @return The sequencer, or null if it could not start.
  */
-void* start_actor_sequencer(BattleEnemyActor* self, void* data)
+void* BattleEnemyActor::start_actor_sequencer(void* data)
 {
     if (data == 0)
     {
@@ -222,9 +221,9 @@ void* start_actor_sequencer(BattleEnemyActor* self, void* data)
     {
         set_sequencer_data((Battle2631D0Object2*)sequencer, (Battle2631D0Object3*)data);
 
-        if (self != 0)
+        if (this != 0)
         {
-            sequencer->unk0c = (s32)self->sound_emitter;
+            sequencer->unk0c = (s32)sound_emitter;
             sequencer->unk1fc = 0;
         }
         else

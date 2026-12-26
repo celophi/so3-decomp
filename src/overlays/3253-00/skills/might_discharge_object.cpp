@@ -22,7 +22,6 @@ struct BattlePartSet;
 class Battle2DD690Object3;
 class Battle2DD690Object4;
 struct Battle2DD690Object7;
-class Battle2DDC90Object4;
 struct Battle3B5870Object;
 union BattleQuaternionView;
 struct BattleVector4View;
@@ -103,10 +102,9 @@ void fade_out_might_discharge(Battle2DD200Object* self)
 
 /**
  * @brief Create one part of the shock wave.
- * @param self Effect to work on.
  * @param part Zero for the ring in front of the actor, one for the two waves on the ground.
  */
-void create_might_discharge_wave(BattleMightDischargeEffect* self, u8 part)
+void BattleMightDischargeEffect::create_might_discharge_wave(u8 part)
 {
     if (part == 0)
     {
@@ -117,10 +115,10 @@ void create_might_discharge_wave(BattleMightDischargeEffect* self, u8 part)
             set_shared_texture(ring, 0x12, 4);
             set_skill_ring_shape(ring, 0x80808080, 0x80808080, 100.0f, -50.0f, 0.0f);
             FieldVec4A direction;
-            func_004E7600(&self->rotation, &direction);
+            func_004E7600(&rotation, &direction);
             direction.y = -1.5f;
             ring->facing = direction;
-            FieldVec4A position = self->position;
+            FieldVec4A position = this->position;
             position.x += 60.0f * direction.x;
             position.y -= 180.0f;
             position.z += 60.0f * direction.z;
@@ -187,7 +185,7 @@ void create_might_discharge_wave(BattleMightDischargeEffect* self, u8 part)
         wave_end_size.x = 700.0f;
         layer->velocity = wave_start_size;
         layer->acceleration = wave_end_size;
-        waves.position = self->position;
+        waves.position = this->position;
         waves.position.y = -15.0f;
         waves.segment_count = 0x18;
         waves.texture_region = 0x12;
@@ -294,7 +292,7 @@ void BattleMightDischargeEffect::update()
     }
 
     func_003AD2A0((BattleEffect*)self);
-    update_effect_shape_lines((BattleEffectOwner*)&pool);
+    ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
     float time = self->unk368;
 
     if (self->unk36e == 0)
@@ -451,7 +449,7 @@ void BattleMightDischargeEffect::update()
         case 0:
             if (!(time < 32.0f))
             {
-                create_might_discharge_wave(this, 0);
+                create_might_discharge_wave(0);
                 self->unk36d++;
             }
 
@@ -459,7 +457,7 @@ void BattleMightDischargeEffect::update()
         case 1:
             if (!(time < 34.0f))
             {
-                create_might_discharge_wave(this, 1);
+                create_might_discharge_wave(1);
                 self->unk36d++;
             }
 
@@ -484,7 +482,7 @@ void BattleMightDischargeEffect::update()
             }
         }
 
-        if (has_faded && !has_live_particles((BattleEffectOwner*)self->unk290))
+        if (has_faded && !((BattleEffectOwner*)self->unk290)->has_live_particles())
         {
             self->unk39d = 1;
             ((BattleModelSettings*)self->unk290)->release();
@@ -495,83 +493,33 @@ void BattleMightDischargeEffect::update()
     self->unk368 = time;
 }
 
-class Battle2DDC90Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-
-    u8 unk04[0x21C];
-    float unk220;
-    s32 unk224;
-    float unk228;
-    s32 unk22c;
-    u8 unk230[16];
-    u8 unk240[16];
-    u8 unk250[16];
-    float unk260;
-    s32 unk264;
-    float unk268;
-    u8 unk26c[0x8];
-    s32 unk274;
-    float unk278;
-    float unk27c;
-    float unk280;
-    float unk284;
-    s8 unk288;
-    s8 unk289;
-    s8 unk28a;
-    u8 unk28b;
-    s8 unk28c;
-    s8 unk28d;
-    s8 unk28e;
-    s8 unk28f;
-    s8 unk290;
-    s8 unk291;
-    u8 unk292[0x2];
-    s32 unk294;
-    s32 unk298;
-};
-
 /**
  * @brief Load the effect, and make its two glows and its light.
- * @param self Effect to work on.
  * @param model_data Model file.
  * @param animation_data Animation file, or zero.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero to free the shape file with the effect.
  * @return Whether loading worked.
  */
-s32 load_might_discharge_effect(BattleMightDischargeEffect* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleMightDischargeEffect::load_might_discharge_effect(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
     s32 i;
     FieldVec4A position;
 
-    if (load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) == 0)
+    if (load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) == 0)
     {
         return 0;
     }
 
-    self->charge_node = lib_find_named_entry(self->model, (const char*)D_3E3390);
-    LibTransform* transform = (LibTransform*)self->charge_node;
+    charge_node = lib_find_named_entry(model, (const char*)D_3E3390);
+    LibTransform* transform = (LibTransform*)charge_node;
 
     if (!transform->matrix_ready)
     {
         transform->update_transform_matrix();
     }
 
-    Battle2B2050Object* node = (Battle2B2050Object*)self->charge_node;
+    Battle2B2050Object* node = (Battle2B2050Object*)charge_node;
     position.x = node->unk9c;
     position.y = node->unkac;
     position.z = node->unkbc;
@@ -597,7 +545,7 @@ s32 load_might_discharge_effect(BattleMightDischargeEffect* self, void* model_da
 
                 if (slot >= 0)
                 {
-                    self->glows[i] = (s32)glow;
+                    glows[i] = (s32)glow;
                     glow->pool = 2;
                     is_added = 1;
                     glow->slot = slot;
@@ -618,64 +566,64 @@ s32 load_might_discharge_effect(BattleMightDischargeEffect* self, void* model_da
         }
     }
 
-    Battle2DDC90Object4* light = (Battle2DDC90Object4*)new (160, D_3E3FE0) LibLight;
+    LibLight* light = (LibLight*)new (160, D_3E3FE0) LibLight;
 
     if (light != 0)
     {
-        self->light = (BattleObject*)light;
-        light->func_slot20(&position);
-        light->unk294 = 5;
-        light->unk28b = 2;
+        this->light = (BattleObject*)light;
+        light->set_translation_vector((const LibVector4*)&position);
+        light->kind = 5;
+        light->falloff = 2;
 
-        switch (light->unk28b)
+        switch (light->falloff)
         {
         case 0:
         case 1:
-            light->unk280 = light->unk268 / light->unk27c;
+            light->cutoff_attenuation = light->range / light->cutoff_distance;
             break;
         case 2:
-            float far_distance = light->unk27c;
-            float near_distance = light->unk268;
-            light->unk280 = near_distance * near_distance / (far_distance * far_distance);
+            float far_distance = light->cutoff_distance;
+            float near_distance = light->range;
+            light->cutoff_attenuation = near_distance * near_distance / (far_distance * far_distance);
             break;
         }
 
-        light->unk220 = 1.0f;
-        light->unk224 = 0x3F333333;
-        light->unk228 = 0.5f;
-        light->unk22c = 0;
-        light->unk268 = 400.0f;
+        light->color.x = 1.0f;
+        light->color.y = 0.7f;
+        light->color.z = 0.5f;
+        light->color.w = 0.0f;
+        light->range = 400.0f;
 
-        switch (light->unk28b)
+        switch (light->falloff)
         {
         case 0:
         case 1:
-            light->unk280 = light->unk268 / light->unk27c;
+            light->cutoff_attenuation = light->range / light->cutoff_distance;
             break;
         case 2:
-            float far_distance2 = light->unk27c;
-            float near_distance2 = light->unk268;
-            light->unk280 = near_distance2 * near_distance2 / (far_distance2 * far_distance2);
+            float far_distance2 = light->cutoff_distance;
+            float near_distance2 = light->range;
+            light->cutoff_attenuation = near_distance2 * near_distance2 / (far_distance2 * far_distance2);
             break;
         }
 
-        light->unk298 = 3;
+        light->mask = 3;
         light->unk289 = 1;
         light->unk288 = 1;
         light->unk28e = 1;
-        light->unk28d = 1;
-        light->unk27c = 1000.0f;
+        light->has_cutoff = 1;
+        light->cutoff_distance = 1000.0f;
 
-        switch (light->unk28b)
+        switch (light->falloff)
         {
         case 0:
         case 1:
-            light->unk280 = light->unk268 / light->unk27c;
+            light->cutoff_attenuation = light->range / light->cutoff_distance;
             break;
         case 2:
-            float far_distance3 = light->unk27c;
-            float near_distance3 = light->unk268;
-            light->unk280 = near_distance3 * near_distance3 / (far_distance3 * far_distance3);
+            float far_distance3 = light->cutoff_distance;
+            float near_distance3 = light->range;
+            light->cutoff_attenuation = near_distance3 * near_distance3 / (far_distance3 * far_distance3);
             break;
         }
 

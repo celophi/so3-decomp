@@ -158,7 +158,7 @@ void BattleGravitationEffect::update()
             if (g_battle->status->phase <= 4)
             {
                 center = self->unk60;
-                s32 target_side = self->unk334->battle_get_side(self->unk338) & 0xFF;
+                s32 target_side = battle_get_side(self->unk334, self->unk338) & 0xFF;
                 s32 i;
                 BattleCharacterManager* actors = g_battle->app->characters;
 
@@ -166,8 +166,8 @@ void BattleGravitationEffect::update()
                 {
                     void* actor = (actors->actors)[i];
 
-                    if (actor != 0 && target_side == (((BattleActor*)actor)->battle_get_side(self->unk338) & 0xFF) &&
-                        !((BattleActor*)actor)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
+                    if (actor != 0 && target_side == (battle_get_side((BattleActor*)actor, self->unk338) & 0xFF) &&
+                        !((BattleActor*)actor)->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
                         is_actor_in_range(&center, (BattleActor*)actor, 1000.0f))
                     {
                         extend_slow_time((ObjAAAA0*)actor, 10.0f);

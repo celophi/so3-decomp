@@ -71,36 +71,6 @@ struct Battle349F70Object4
     FieldVec4A unk00;
 };
 
-class Battle349F70Object6
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual float func_slot38(void* object0, s32 value1);
-};
-
 struct Battle349F70Object2
 {
     s32 unk00;
@@ -133,7 +103,7 @@ void create_follow_up_attack(Battle349F70Object3* self, Battle349F70Object4* pos
             {
                 attack->emitter_count = self->unk00->unk0c;
                 FieldVec4A ground_position = position->unk00;
-                ground_position.y = ((Battle349F70Object6*)g_battle->app->stage_holder->stage)->func_slot38(&ground_position, 0);
+                ground_position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)&ground_position, 0);
                 attack->position = ground_position;
                 records = (void*)self->func_slot08((s32)attack);
                 s32 shape_data = battle_get_indexed_entry((BattleIndexedData*)records, self->unk00->unk08);
@@ -228,7 +198,7 @@ void func_0033C720(void* machine, void* position, float radius)
     {
         BattleActor* actor = (BattleActor*)characters->actors[i];
 
-        if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0 && !battle_actor_is_down((BattleActor*)actor) &&
+        if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0 && !actor->is_down() &&
             !is_out_of_battle((const BattleObjectB84*)actor))
         {
             float time_left = self->unk3034[i];
@@ -863,7 +833,7 @@ void BattleMachine07Actor::update_skill_1()
     {
     case 0:
         self->unk2fd0 =
-            (BattleGeneralAttack*)(s32)battle_enemy_create_attack((BattleEnemyActor*)self, (Battle27BF90Object6*)D_3E57F0, 4, (Battle27BF90Object7*)self->unk60,
+            (BattleGeneralAttack*)(s32)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E57F0, 4, (Battle27BF90Object7*)self->unk60,
                                                                   (Battle27BF90Object8*)self->unk90, 0, (Battle27BF90Object9*)&self->unk2fc4, 20.0f);
         u8 last_section = self->unkbf8[self->unk561]->unk2a;
 
@@ -883,10 +853,10 @@ void BattleMachine07Actor::update_skill_1()
             self->unk2fe4 = (Battle34AC70Object3*)func_004A1120(model, (const char*)D_3E7948);
             self->unk2fe8[0] = (Battle34AC70Object4*)func_004A1120(model, (const char*)D_3E7108);
             self->unk2fe8[1] = (Battle34AC70Object4*)func_004A1120(model, (const char*)D_3E7950);
-            loop_motion_section((BattleActor*)self->unk2fd0, last_section & 0xFF, 1, 1, 0);
+            ((BattleActor*)self->unk2fd0)->loop_motion_section(last_section & 0xFF, 1, 1, 0);
         }
 
-        loop_motion_section((BattleActor*)self, last_section & 0xFF, 1, 1, 0);
+        ((BattleActor*)self)->loop_motion_section(last_section & 0xFF, 1, 1, 0);
         self->unk2ff0 = 0.0f;
         self->unk2ff4 = 0.0f;
         self->unk2ff8 = resident_sound_play_at(g_sound, 0x1B2, self->unk58, 0, 0, 100, -0xBB8);
@@ -963,7 +933,7 @@ void BattleMachine07Actor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 struct Battle34AFC0Names
@@ -997,16 +967,15 @@ static inline void add_salvo(BattleMachine07Salvo* salvo, u8 joint, u8 row)
 
 /**
  * @brief Start the three effects of attack 0 at their joints, each with its sound.
- * @param self Enemy that acts.
  */
-void func_0033D090(BattleMachine07Actor* self)
+void BattleMachine07Actor::func_0033D090()
 {
     Battle34AFC0Names names = D_3DE000;
     LibTransform* joint;
 
     for (s32 i = 0; i < 3; i++)
     {
-        joint = (LibTransform*)lib_find_named_entry((LibEntryManager*)self->model, names.unk00[i]);
+        joint = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, names.unk00[i]);
 
         if (joint == 0)
         {
@@ -1019,15 +988,15 @@ void func_0033D090(BattleMachine07Actor* self)
         }
 
         BattleEffect* effect =
-            (BattleEffect*)create_enemy_model_effect(self, (Battle27BD10Object3*)D_3E57E0, 0, 0, 0, (Battle27BD10Object6*)&self->effects[i].slot, -1.0f);
+            (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E57E0, 0, 0, 0, (Battle27BD10Object6*)&effects[i].slot, -1.0f);
 
         if (effect != 0)
         {
             effect->sound_emitter->parent_transform = joint;
         }
 
-        self->effects[i].object = effect;
-        self->sounds[i] = resident_sound_play_at(g_sound, 0x170, joint, 0, 0, 30, 0);
+        effects[i].object = effect;
+        sounds[i] = resident_sound_play_at(g_sound, 0x170, joint, 0, 0, 30, 0);
     }
 }
 
@@ -1052,7 +1021,7 @@ void BattleMachine07Actor::update_attack()
             if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
             {
                 action_step++;
-                func_0033D090(this);
+                func_0033D090();
                 memset(hit_timers, 0, sizeof(hit_timers));
             }
 
@@ -1146,7 +1115,7 @@ void BattleMachine07Actor::update_attack()
         update_machine07_missile_salvos((Battle34AAB0Object4*)this);
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -1211,7 +1180,7 @@ void BattleMachine07Actor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change(this, new_state, previous_state);
+    reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

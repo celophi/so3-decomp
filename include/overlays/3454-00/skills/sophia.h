@@ -6,7 +6,7 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 
-class Battle2E94A0Object4;
+class BattleSophiaActor;
 class BattleEffect;
 class BattleGeneralAttack;
 
@@ -80,6 +80,6 @@ public:
  * @brief Run one of Sophia's three shots: create the charge, which fires by itself, and wait for the end of the motion.
  * @param self Actor to work on.
  */
-void update_sophia_shot_attack(Battle2E94A0Object4* self);
+void update_sophia_shot_attack(BattleSophiaActor* self);
 
 #endif

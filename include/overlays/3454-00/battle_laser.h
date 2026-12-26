@@ -7,6 +7,8 @@
 
 struct Battle36FC70Object;
 
+class FieldVec4A;
+
 /** Battle object with vtable D_1700F0 in main data. */
 class BattleGeneralLaser : public BattleModelEffect
 {
@@ -27,6 +29,18 @@ public:
 
     virtual void on_hit_ground();
 
+    /**
+     * @brief Show a shock wave in the color of the element where the laser meets the ground, and hit the enemies near it.
+     * @param point Place on the ground.
+     */
+    void explode_laser_on_ground(FieldVec4A* point);
+
+    /** @brief Begin to fade the laser out. */
+    void func_003C66D0();
+
+    /** @brief Release the laser and stop using its trail. This happens only once. */
+    void release_laser();
+
     FieldVec4A start_position;
     FieldVec4A hit_point;
     void* light;
@@ -40,7 +54,8 @@ public:
     float range;
     float ray_radius;
 #else
-    u8 unk25c[0x8];
+    float unk25c;
+    float unk260;
 #endif
     float max_length;
     float inverse_max_length;

@@ -38,7 +38,7 @@ void BattleRivingArmorActor::start_riving_armor_impact()
     impact_y = node->transform.m[1][3];
     impact_z = node->transform.m[2][3];
     unk2f9c = 1.0f;
-    battle_enemy_create_attack((Battle27BF90Object6*)D_3E1660, 4, (Battle27BF90Object7*)&impact_x, (Battle27BF90Object8*)&rotation,
+    enemy_create_attack((Battle27BF90Object6*)D_3E1660, 4, (Battle27BF90Object7*)&impact_x, (Battle27BF90Object8*)&rotation,
                                (s32)model, 0, 60.0f);
     resident_sound_play_at(g_sound, 520, node, 0, 0, 0x7F, -0x3E8);
     resident_sound_play_at(g_sound, 0x20C, node, 0, 0, 0x7F, 0);

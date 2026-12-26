@@ -33,7 +33,7 @@
 void BattleMariaActor::on_model_created()
 {
     find_model_joints((Battle2A1390Object4*)this);
-    gun_joint = (Battle2B2050Object*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E0BE0);
+    gun_joint = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E0BE0);
     support_joint = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E0BF0);
 }
 
@@ -63,9 +63,9 @@ void BattleMariaActor::check_maria_dodge_attack()
             func_004CF5E0(&push);
             push.x *= 20.0f;
             push.z *= 20.0f;
-            knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&push, 0, 1);
+            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&push, 0, 1);
             battle_set_part_frame(&part_set, 12.0f);
-            battle_actor_turn_to_actor((BattleActor*)selected_target, 0.1f);
+            turn_to_actor((BattleActor*)selected_target, 0.1f);
         }
     }
 }
@@ -84,7 +84,6 @@ void BattleMariaActor::update_back_dodge()
     check_maria_dodge_attack();
 }
 
-class Battle2B2050Object;
 struct BattleIndexedData;
 class LibTransform;
 
@@ -284,7 +283,7 @@ void BattleMariaActor::create_laser_shot(s32 step_count, s32 attack_kind, float 
     FieldVec4A angles;
     Battle2D7110Object* laser;
     float inverse_length;
-    Battle2B2050Object* gun_node;
+    LibTransform* gun_node;
     bool has_failed;
     s32 effect_slot;
     float scale2;
@@ -317,21 +316,21 @@ void BattleMariaActor::create_laser_shot(s32 step_count, s32 attack_kind, float 
         }
 
         laser->unk268 = inverse_length;
-        ((BattleEffectOwner*)(&laser->unkd0))->set_hit_flash(20, 0);
+        set_hit_flash((BattleEffectOwner*)&laser->unkd0, 20, 0);
         laser->unk258 = speed;
         laser->unk25c = aim_range;
         laser->unk260 = 0.2f * aim_range;
         laser->unk270 = step_count;
-        gun_node = (Battle2B2050Object*)control_joint3;
+        gun_node = (LibTransform*)control_joint3;
 
-        if (gun_node->unk61 == 0)
+        if (gun_node->matrix_ready == 0)
         {
-            gun_node->func_slot60();
+            gun_node->update_transform_matrix();
         }
 
-        laser_position.x = gun_node->unk9c;
-        laser_position.y = gun_node->unkac;
-        laser_position.z = gun_node->unkbc;
+        laser_position.x = gun_node->transform.m[0][3];
+        laser_position.y = gun_node->transform.m[1][3];
+        laser_position.z = gun_node->transform.m[2][3];
         laser_position.w = 1.0f;
 
         if (fixed_direction != 0)
@@ -377,7 +376,6 @@ void BattleMariaActor::create_laser_shot(s32 step_count, s32 attack_kind, float 
     resident_sound_play_at(g_sound, 0x162, (LibTransform*)(s32)sound_emitter, 0, 0, 0x7F, 0);
 }
 
-class Battle2B2050Object;
 class BattleActor;
 class BattleEffect;
 struct BattleIndexedData;
@@ -391,8 +389,6 @@ struct Battle2D8420Object2;
 class Battle2D8AD0Object2;
 class Battle2D8AD0Object4;
 class Battle2D9570Object5;
-class Battle2D9E70Object5;
-class Battle2DA6B0Object7;
 struct Battle3ADD30Object;
 extern u8 D_160CC0[];
 extern u8 D_160DE0[];
@@ -414,7 +410,7 @@ void BattleMariaActor::update_ability()
             update_aiming_device_skill(this);
             return;
         case 0x2A:
-            update_pluto_horn_skill((Battle2D9E70Object5*)this);
+            update_pluto_horn_skill((BattleMariaActor*)this);
             return;
         case 0x2B:
             update_laser_emission_skill((Battle2D8AD0Object4*)this);
@@ -423,13 +419,13 @@ void BattleMariaActor::update_ability()
             update_crescent_locus_skill();
             return;
         case 0x2D:
-            update_maria_pulse_emission((Battle2DA6B0Object7*)this);
+            update_maria_pulse_emission((BattleMariaActor*)this);
             return;
         case 0x2E:
             update_magnetic_field_skill(this);
             return;
         case 0x2F:
-            update_trident_arts_skill((Battle2D4860Object5*)this);
+            update_trident_arts_skill((BattleMariaActor*)this);
             return;
         case 0x30:
             update_gravity_bullet_skill((Battle2D9570Object5*)this);
@@ -518,31 +514,31 @@ void BattleMariaActor::aim_maria_gun()
     Battle2D7720Object4 random_direction;
     FieldVec4A hand_goal;
     float spread;
-    Battle2B2050Object* gun_joint = this->gun_joint;
+    LibTransform* gun_joint = this->gun_joint;
 
-    if (gun_joint->unk61 == 0)
+    if (gun_joint->matrix_ready == 0)
     {
-        gun_joint->func_slot60();
+        gun_joint->update_transform_matrix();
     }
 
-    Battle2B2050Object* ready_gun_joint = this->gun_joint;
-    gun_position.x = ready_gun_joint->unk9c;
-    gun_position.y = ready_gun_joint->unkac;
-    gun_position.z = ready_gun_joint->unkbc;
+    LibTransform* ready_gun_joint = this->gun_joint;
+    gun_position.x = ready_gun_joint->transform.m[0][3];
+    gun_position.y = ready_gun_joint->transform.m[1][3];
+    gun_position.z = ready_gun_joint->transform.m[2][3];
     gun_position.w = 1.0f;
-    Battle2B2050Object* target_node = (Battle2B2050Object*)target->body_joint;
+    LibTransform* target_node = (LibTransform*)target->body_joint;
 
-    if (target_node->unk61 == 0)
+    if (target_node->matrix_ready == 0)
     {
-        target_node->func_slot60();
+        target_node->update_transform_matrix();
     }
 
-    goal.x = target_node->unk9c;
-    goal.y = target_node->unkac;
-    goal.z = target_node->unkbc;
+    goal.x = target_node->transform.m[0][3];
+    goal.y = target_node->transform.m[1][3];
+    goal.z = target_node->transform.m[2][3];
     goal.w = 1.0f;
     func_004CCBE0((void*)((s32)sound_emitter + 0x30), &direction);
-    turn_direction_by_yaw_pitch(&gun_position, &goal, (Battle3AE190Object*)&direction, 0.0f, 0.55850536f);
+    turn_direction_by_yaw_pitch(&gun_position, &goal, (FieldVec4A*)&direction, 0.0f, 0.55850536f);
 
     if (!(aim_flags & 0x10) && g_battle->status->pause_flags == 0)
     {
@@ -583,10 +579,10 @@ void BattleMariaActor::aim_maria_gun()
     {
         direction.y = 0.0f;
         func_004CF5E0(&direction);
-        Battle2B2050Object* bent_gun_joint = this->gun_joint;
-        hand_goal.x = bent_gun_joint->unk9c;
-        hand_goal.y = bent_gun_joint->unkac;
-        hand_goal.z = bent_gun_joint->unkbc;
+        LibTransform* bent_gun_joint = this->gun_joint;
+        hand_goal.x = bent_gun_joint->transform.m[0][3];
+        hand_goal.y = bent_gun_joint->transform.m[1][3];
+        hand_goal.z = bent_gun_joint->transform.m[2][3];
         hand_goal.x -= 14.0f * direction.z;
         hand_goal.z += 14.0f * direction.x;
         hand_goal.w = 1.0f;
@@ -623,7 +619,7 @@ void BattleMariaActor::update_maria_shot(s32 shot)
         case 0:
             if (!(battle_get_part_frame(&part_set) < D_3E03C0[shot].unk00 - 6.0f))
             {
-                ((BattleActor*)((Battle2A23E0Object*)this))->battle_actor_turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target, 0.1f);
+                ((BattleActor*)((Battle2A23E0Object*)this))->turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target, 0.1f);
 
                 if (shot != 2)
                 {

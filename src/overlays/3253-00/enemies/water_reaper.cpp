@@ -94,8 +94,8 @@ void BattleWaterReaperActor::update_skill_1()
     switch (self->unk570)
     {
     case 0:
-        loop_motion_section((BattleActor*)self, 1, 1, 1, 0);
-        create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E5EA0, (FieldVec4A*)self->get_unk60(),
+        ((BattleActor*)self)->loop_motion_section(1, 1, 1, 0);
+        ((BattleEnemyActor*)self)->create_enemy_model_effect((Battle27BD10Object3*)D_3E5EA0, (FieldVec4A*)self->get_unk60(),
                                   (FieldVec4A*)self->get_unk90(), self->unk50, 0, 0.0f);
         self->unk570++;
         break;
@@ -108,7 +108,7 @@ void BattleWaterReaperActor::update_skill_1()
             position2.w = 1.0f;
             clear_vector((LibVector4*)&position);
             self->unk2fa0 =
-                (BattleWaterReaperActor*)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E5EB0, (FieldVec4A*)&position,
+                (BattleWaterReaperActor*)((BattleEnemyActor*)self)->create_enemy_model_effect((Battle27BD10Object3*)D_3E5EB0, (FieldVec4A*)&position,
                                                                 (FieldVec4A*)&position2, 0, (Battle27BD10Object6*)&self->unk2f94, -1.0f);
 
             if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
@@ -144,7 +144,7 @@ void BattleWaterReaperActor::update_skill_1()
             subtract_xyz(&offset2, &offset2, &own_position);
             func_004EA000(&offset2);
             offset2.y = 0.0f;
-            battle_actor_turn_to((BattleActor*)self, &offset2, 0.5f);
+            ((BattleActor*)self)->turn_to(&offset2, 0.5f);
             offset_value.x = 0.0f;
             offset_value.y = 0.0f;
             offset_value.z = 30.0f;
@@ -177,7 +177,7 @@ void BattleWaterReaperActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 /** @brief Run the special attack. */
@@ -196,7 +196,7 @@ void BattleWaterReaperActor::update_special_attack_1()
     {
     case 0:
         attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E5E90, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5E90, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 30.0f);
         action_timer = 0.0f;
         next_step = action_step + 1;
@@ -232,7 +232,7 @@ void BattleWaterReaperActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the long attacks: move forward during a part of the motion. */
@@ -277,7 +277,7 @@ void BattleWaterReaperActor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -305,7 +305,7 @@ void BattleWaterReaperActor::on_state_change(u8 new_state, u8 previous_state)
         this->attack.object = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

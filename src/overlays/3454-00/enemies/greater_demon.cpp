@@ -70,7 +70,7 @@ void push_actors_near_greater_demon(void* unused, FieldVec4A* position, float ra
     {
         BattleActor* actor = characters->actors[0];
 
-        if (actor != 0 && actor->battle_get_side(0) == 0 && !actor->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
+        if (actor != 0 && battle_get_side(actor, 0) == 0 && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
             actor->is_on_ground != 0 && battle_point_near_actor((Battle3ACC50Object*)&center, actor, radius))
         {
             velocity.unk00 = 0;
@@ -326,7 +326,7 @@ void BattleGreaterDemonActor::update_skill_6()
         {
             impact = position;
             impact.y = ((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)&impact), 0) - 5.0f;
-            battle_enemy_create_attack((Battle27BF90Object6*)D_3E11A0, 4, (Battle27BF90Object7*)&impact, (Battle27BF90Object8*)&rotation, 0, 0, 20.0f);
+            enemy_create_attack((Battle27BF90Object6*)D_3E11A0, 4, (Battle27BF90Object7*)&impact, (Battle27BF90Object8*)&rotation, 0, 0, 20.0f);
             amplitude.unk00 = 20.0f;
             amplitude.unk08 = 0.0f;
             amplitude.unk04 = 20.0f;
@@ -400,7 +400,7 @@ void BattleGreaterDemonActor::update_skill_6()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle36A360Object3
@@ -494,7 +494,7 @@ void BattleGreaterDemonActor::update_skill_5()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle36A580Object6
@@ -619,7 +619,7 @@ void BattleGreaterDemonActor::update_skill_4()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle36A880Object4
@@ -691,7 +691,7 @@ void BattleGreaterDemonActor::update_skill_3()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run skill 2: play a heavy sound at frame 98. */
@@ -714,7 +714,7 @@ void BattleGreaterDemonActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle36AB40Object5
@@ -803,7 +803,7 @@ void BattleGreaterDemonActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle36AD60Object2
@@ -869,7 +869,7 @@ void BattleGreaterDemonActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run a normal attack. Attack 6 makes an attack and plays two sounds at the weapon. */
@@ -890,7 +890,7 @@ void BattleGreaterDemonActor::update_attack()
         {
         case 0:
             attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E1170, 4, (Battle27BF90Object7*)&position,
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1170, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 20.0f);
             action_step++;
             break;
@@ -912,7 +912,7 @@ void BattleGreaterDemonActor::update_attack()
         }
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.

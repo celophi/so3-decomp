@@ -15,22 +15,21 @@
 
 /**
  * @brief Fade out the burst and leave its loop.
- * @param self Burst effect.
  */
-void fade_out_burst_emission(BattleSouffleDanceEffect* self)
+void BattleSouffleDanceEffect::fade_out_burst_emission()
 {
-    fade_out_effect((Battle3B24E0Object6*)self);
+    fade_out_effect((Battle3B24E0Object6*)this);
 
-    if (self->has_started_fading != 0)
+    if (has_started_fading != 0)
     {
-        set_motion_repeat(&self->part_set, 0);
-        self->state = 2;
+        set_motion_repeat(&part_set, 0);
+        state = 2;
     }
 
-    if (self->is_finished != 0)
+    if (is_finished != 0)
     {
-        self->advances_motion = 0;
-        self->state = 3;
+        advances_motion = 0;
+        state = 3;
     }
 }
 
@@ -85,12 +84,11 @@ public:
 
 /**
  * @brief Hit an actor and give off particles at the side of its body that faces the burst.
- * @param self Burst effect.
  * @param origin Point the hit comes from.
  * @param contact_point Point of contact. Only its height is used.
  * @param actor Actor that was hit.
  */
-void hit_actor_with_burst_emission(BattleBurstEmissionEffect* self, FieldVec4A* origin, const FieldVec4A* contact_point, BattleActor* actor)
+void BattleBurstEmissionEffect::hit_actor_with_burst_emission(FieldVec4A* origin, const FieldVec4A* contact_point, BattleActor* actor)
 {
     FieldVec4A hit_position = actor->position;
     hit_position.y = contact_point->y;
@@ -102,14 +100,14 @@ void hit_actor_with_burst_emission(BattleBurstEmissionEffect* self, FieldVec4A* 
     float radius = actor->radius;
     hit_position.x += x * radius;
     hit_position.z += z * radius;
-    check_attacker(self->attacker, 183, D_3E3910);
-    check_attack_number(self->attack_kind, 184, D_3E3910);
-    check_attack_number(self->attack_index, 185, D_3E3910);
-    battle_apply_attack_hit(self->attacker, actor, &hit_position, self->attack_kind, self->attack_index, origin, 0x100, 0, 0);
+    check_attacker(attacker, 183, D_3E3910);
+    check_attack_number(attack_kind, 184, D_3E3910);
+    check_attack_number(attack_index, 185, D_3E3910);
+    battle_apply_attack_hit(attacker, actor, &hit_position, attack_kind, attack_index, origin, 0x100, 0, 0);
 
-    if (self->hit_particles != 0)
+    if (hit_particles != 0)
     {
-        ((Battle2D5310Object*)self->hit_particles)->func_slot5C(&hit_position, 1);
+        ((Battle2D5310Object*)hit_particles)->func_slot5C(&hit_position, 1);
     }
     else
     {
@@ -119,7 +117,7 @@ void hit_actor_with_burst_emission(BattleBurstEmissionEffect* self, FieldVec4A* 
         {
             bool has_failed = 1;
 
-            if (particles->load((void*)self->hit_particle_data, 0, 0) & 0xFF)
+            if (particles->load((void*)hit_particle_data, 0, 0) & 0xFF)
             {
                 s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, particles, 1, 0);
 
@@ -140,7 +138,7 @@ void hit_actor_with_burst_emission(BattleBurstEmissionEffect* self, FieldVec4A* 
             }
         }
 
-        self->hit_particles = particles;
+        hit_particles = particles;
 
         if (particles == 0)
         {

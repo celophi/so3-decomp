@@ -24,15 +24,14 @@ float func_004E7600(void* object0, void* object1);
 
 /**
  * @brief Tell the fish, the ball and the bee to leave, and forget them.
- * @param self Roger.
  */
-void end_tri_funnel(BattleRogerActor* self)
+void BattleRogerActor::end_tri_funnel()
 {
-    BattleTriFunnelFish* fish = self->tri_funnel_fish.object;
+    BattleTriFunnelFish* fish = tri_funnel_fish.object;
 
     if (fish != 0)
     {
-        bool is_loaded = self->tri_funnel_fish.is_registered();
+        bool is_loaded = tri_funnel_fish.is_registered();
 
         if (is_loaded)
         {
@@ -40,11 +39,11 @@ void end_tri_funnel(BattleRogerActor* self)
         }
     }
 
-    BattleTriFunnelBall* ball = self->tri_funnel_ball.object;
+    BattleTriFunnelBall* ball = tri_funnel_ball.object;
 
     if (ball != 0)
     {
-        bool is_loaded = self->tri_funnel_ball.is_registered();
+        bool is_loaded = tri_funnel_ball.is_registered();
 
         if (is_loaded)
         {
@@ -52,11 +51,11 @@ void end_tri_funnel(BattleRogerActor* self)
         }
     }
 
-    BattleTriFunnelBee* bee = self->tri_funnel_bee.object;
+    BattleTriFunnelBee* bee = tri_funnel_bee.object;
 
     if (bee != 0)
     {
-        bool is_loaded = self->tri_funnel_bee.is_registered();
+        bool is_loaded = tri_funnel_bee.is_registered();
 
         if (is_loaded)
         {
@@ -64,9 +63,9 @@ void end_tri_funnel(BattleRogerActor* self)
         }
     }
 
-    self->tri_funnel_fish.clear();
-    self->tri_funnel_ball.clear();
-    self->tri_funnel_bee.clear();
+    tri_funnel_fish.clear();
+    tri_funnel_ball.clear();
+    tri_funnel_bee.clear();
 }
 
 /**
@@ -100,11 +99,11 @@ void update_tri_funnel(void* actor)
             self->mines[i].release(0.035714287f);
         }
 
-        end_tri_funnel(self);
-        stop_roger_skill_effects(self);
+        self->end_tri_funnel();
+        self->stop_roger_skill_effects();
         self->ability_active = 1;
         self->has_placed_object = 0;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        self->set_motion(self->find_ability_slot(self->ability) * 8 + 0xB8, 0.0f, 0, 0);
         self->action_step++;
         self->unkcc0 = 0;
         void* last_sequencer = self->sequencer;
@@ -116,7 +115,7 @@ void update_tri_funnel(void* actor)
         }
 
         self->sequencer = battle_start_sequencer(
-            self, (void*)battle_get_indexed_entry((BattleIndexedData*)(&self->ability_data[find_ability_slot(self, self->ability)]), 0xC));
+            self, (void*)battle_get_indexed_entry((BattleIndexedData*)(&self->ability_data[self->find_ability_slot(self->ability)]), 0xC));
 
         if (self->sequencer == 0)
         {
@@ -164,7 +163,7 @@ void update_tri_funnel(void* actor)
                 break;
             }
 
-            BattleIndexedData* record = &self->ability_data[find_ability_slot(self, self->ability)];
+            BattleIndexedData* record = &self->ability_data[self->find_ability_slot(self->ability)];
             LibTransform* hand_node = (LibTransform*)self->left_hand_joint;
 
             if (hand_node == 0)

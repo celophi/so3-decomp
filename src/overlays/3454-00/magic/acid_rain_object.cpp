@@ -164,7 +164,7 @@ void BattleAcidRainEffect::update()
                         hit_index++;
                     }
 
-                    if (target != 0 && !battle_actor_is_down(target) && !is_out_of_battle((const BattleObjectB84*)target) &&
+                    if (target != 0 && !target->is_down() && !is_out_of_battle((const BattleObjectB84*)target) &&
                         (target_side & 0xFF) == (battle_get_side(target, self->unk178) & 0xFF))
                     {
                         FieldVec4A* position = &target->position;
@@ -236,52 +236,6 @@ struct Battle394640Object4;
 
 extern u8 D_3E41F0[];
 
-class Battle394640Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual u8 func_slot50(s32 value0, s32 value1, s32 value2);
-
-    u8 unk04[0xCC];
-    s32 unkd0;
-    s32 unkd4;
-};
-
 struct Battle394640Object3
 {
     u8 unk00[0x50];
@@ -291,7 +245,7 @@ struct Battle394640Object3
     u8 unk70[0x104];
     Battle394640Object4* unk174;
     u8 unk178[0xD8];
-    Battle394640Object* unk250;
+    BattleBurstEffect* unk250;
     s32 unk254;
     Battle394640Object2* unk258;
     float unk25c;
@@ -319,7 +273,7 @@ struct Battle394640Object2
  */
 s32 load_acid_rain(void* effect, void* model_data, s32 shape_data, s32 owns_shape_data)
 {
-    Battle394640Object* smoke;
+    BattleBurstEffect* smoke;
     Battle394640Object3* self = (Battle394640Object3*)effect;
 
     if (load_model_effect((Battle3B3C00Object2*)self, model_data, shape_data, owns_shape_data) == 0)
@@ -327,18 +281,18 @@ s32 load_acid_rain(void* effect, void* model_data, s32 shape_data, s32 owns_shap
         return 0;
     }
 
-    smoke = (Battle394640Object*)operator new(0x240, 0);
+    smoke = (BattleBurstEffect*)operator new(0x240, 0);
 
     if (smoke != 0)
     {
-        smoke = (Battle394640Object*)func_0039DE90((Battle39DE90Object*)smoke);
+        smoke = (BattleBurstEffect*)func_0039DE90((Battle39DE90Object*)smoke);
     }
 
     if (smoke != 0)
     {
         bool has_failed = true;
 
-        if (smoke->func_slot50(self->unk254, 0, 0) & 0xFF)
+        if (smoke->load((void*)self->unk254, 0, 0) & 0xFF)
         {
             s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, smoke, 1, 0);
 
@@ -346,14 +300,14 @@ s32 load_acid_rain(void* effect, void* model_data, s32 shape_data, s32 owns_shap
             {
                 self->unk250 = smoke;
                 has_failed = 0;
-                smoke->unkd0 = 0;
-                smoke->unkd4 = slot;
+                smoke->pool = 0;
+                smoke->slot = slot;
             }
         }
 
         if (has_failed)
         {
-            smoke->func_slot10();
+            smoke->destroy();
             FlushCache(0);
         }
     }

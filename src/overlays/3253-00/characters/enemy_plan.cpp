@@ -103,8 +103,8 @@ s32 plan_enemy_attack_spell(Battle28AC40Object2* self, void* target)
             {
                 s32 ability = choices[i].unk02;
 
-                if (ability > 0 && ability <= 0x1D && D_3DD5A0[ability] != 0 && can_pay_ability_points((BattleActor*)self, ability, 0, 0) != 0 &&
-                    can_pay_ability_fury((BattleActor*)self, ability, &fury_cost) != 0)
+                if (ability > 0 && ability <= 0x1D && D_3DD5A0[ability] != 0 && ((BattleActor*)self)->can_pay_ability_points(ability, 0, 0) != 0 &&
+                    ((BattleActor*)self)->can_pay_ability_fury(ability, &fury_cost) != 0)
                 {
                     func_00408750(ability, 1, 1, (void*)self->unkb84, &power, 0, 0, &element, 0, 0);
 
@@ -213,7 +213,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
                 s32 ability = choice->unk02;
                 s32 cost;
 
-                if (can_pay_ability_points((BattleActor*)self, ability, 0, 0) != 0 && can_pay_ability_fury((BattleActor*)self, ability, &cost) != 0)
+                if (((BattleActor*)self)->can_pay_ability_points(ability, 0, 0) != 0 && ((BattleActor*)self)->can_pay_ability_fury(ability, &cost) != 0)
                 {
                     switch (ability)
                     {
@@ -263,7 +263,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
             {
                 BattleActor* other = characters->actors[i];
 
-                if (other != 0 && ally_side == other->is_enemy && !battle_actor_is_down(other) &&
+                if (other != 0 && ally_side == other->is_enemy && !other->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)other) && other->attack_boost_timer == 0.0f)
                 {
                     self->unk2f60 = 0x15;
@@ -281,7 +281,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
             {
                 BattleActor* other = characters->actors[i];
 
-                if (other != 0 && ally_side == other->is_enemy && !battle_actor_is_down(other) &&
+                if (other != 0 && ally_side == other->is_enemy && !other->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)other) && other->defense_boost_timer == 0.0f)
                 {
                     self->unk2f60 = 0x16;
@@ -299,7 +299,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
             {
                 BattleActor* other = characters->actors[i];
 
-                if (other != 0 && ally_side == other->is_enemy && !battle_actor_is_down(other) &&
+                if (other != 0 && ally_side == other->is_enemy && !other->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)other) && other->all_boost_timer == 0.0f)
                 {
                     self->unk2f60 = 0x17;
@@ -317,7 +317,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
             {
                 BattleActor* other = characters->actors[i];
 
-                if (other != 0 && opponent_side == other->is_enemy && !battle_actor_is_down(other) &&
+                if (other != 0 && opponent_side == other->is_enemy && !other->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)other) && other->slow_timer == 0.0f)
                 {
                     self->unk2f60 = 0x18;
@@ -335,7 +335,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
             {
                 BattleActor* other = characters->actors[i];
 
-                if (other != 0 && opponent_side == other->is_enemy && !battle_actor_is_down(other) &&
+                if (other != 0 && opponent_side == other->is_enemy && !other->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)other))
                 {
                     LibCharacterRecord* record = other->record;
@@ -358,7 +358,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
             {
                 BattleActor* other = characters->actors[i];
 
-                if (other != 0 && ally_side == other->is_enemy && !battle_actor_is_down(other) &&
+                if (other != 0 && ally_side == other->is_enemy && !other->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)other) && other->magic_guard_timer == 0.0f)
                 {
                     self->unk2f60 = 0x1A;
@@ -376,7 +376,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
             {
                 BattleActor* other = characters->actors[i];
 
-                if (other != 0 && opponent_side == other->is_enemy && !battle_actor_is_down(other) &&
+                if (other != 0 && opponent_side == other->is_enemy && !other->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)other) && other->debuff_resistance < 0x80 && other->defense_down_timer == 0.0f)
                 {
                     self->unk2f60 = 0x1C;
@@ -491,7 +491,7 @@ s32 plan_enemy_healing_spell(Battle28B4F0Object3* self)
             {
                 s32 ability = choices[i].unk02;
 
-                if (can_pay_ability_points((BattleActor*)self, ability, 0, 0) != 0 && can_pay_ability_fury((BattleActor*)self, ability, &fury_cost) != 0)
+                if (((BattleActor*)self)->can_pay_ability_points(ability, 0, 0) != 0 && ((BattleActor*)self)->can_pay_ability_fury(ability, &fury_cost) != 0)
                 {
                     switch (ability)
                     {
@@ -524,7 +524,7 @@ s32 plan_enemy_healing_spell(Battle28B4F0Object3* self)
             {
                 Battle284220Actor* actor = (Battle284220Actor*)characters->actors[i];
 
-                if (actor == 0 || side != ((BattleActor*)actor)->is_enemy || battle_actor_is_down((BattleActor*)actor) ||
+                if (actor == 0 || side != ((BattleActor*)actor)->is_enemy || ((BattleActor*)actor)->is_down() ||
                     is_out_of_battle((const BattleObjectB84*)actor))
                 {
                     continue;
@@ -566,7 +566,7 @@ s32 plan_enemy_healing_spell(Battle28B4F0Object3* self)
             {
                 Battle284220Actor* actor = (Battle284220Actor*)characters->actors[i];
 
-                if (actor != 0 && side == ((BattleActor*)actor)->is_enemy && !battle_actor_is_down((BattleActor*)actor) &&
+                if (actor != 0 && side == ((BattleActor*)actor)->is_enemy && !((BattleActor*)actor)->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)actor) && (character_flags(actor->unkb84) & 8))
                 {
                     prepare_ability(self, 0x13, actor);
@@ -614,18 +614,17 @@ static inline FieldDelta make_delta(const FieldVec4A& vector, const FieldVec4A& 
 
 /**
  * @brief Return whether a target stands behind an enemy and in the range of a special attack.
- * @param self Enemy.
  * @param target Target actor.
  * @return Whether it does.
  * TODO: My guess is that this is behind the enemy, because the target lies against its direction.
  */
-bool is_behind_in_reach(BattleActor* self, BattleActor* target)
+bool BattleActor::is_behind_in_reach(BattleActor* target)
 {
     s32 i;
 
     for (i = 0xF; i <= 0x11; i++)
     {
-        BattleActionData* skill = (BattleActionData*)self->action_data[i];
+        BattleActionData* skill = (BattleActionData*)action_data[i];
 
         if (skill == 0)
         {
@@ -634,7 +633,7 @@ bool is_behind_in_reach(BattleActor* self, BattleActor* target)
 
         float min_distance = skill->min_range * 8;
         float max_distance = skill->max_range * 8;
-        float gap = get_gap(self, target);
+        float gap = get_gap(this, target);
 
         if (gap <= max_distance && !(gap < min_distance))
         {
@@ -648,70 +647,68 @@ bool is_behind_in_reach(BattleActor* self, BattleActor* target)
     }
 
     FieldVec4A direction;
-    func_004E7600(&self->rotation, &direction);
+    func_004E7600(&rotation, &direction);
     FieldDelta offset;
-    offset = make_delta(target->position, self->position);
+    offset = make_delta(target->position, position);
 
     return (direction.x * offset.x + direction.y * offset.y + direction.z * offset.z < -0.7f) ? true : false;
 }
 
 /**
  * @brief Reset the parts of the enemy's plan that end when its state changes.
- * @param self Enemy whose state changes.
  * @param new_state State it enters.
  * @param previous_state State it leaves.
  */
-void reset_enemy_plan_on_state_change(BattleEnemyActor* self, u8 new_state, u8 previous_state)
+void BattleEnemyActor::reset_enemy_plan_on_state_change(u8 new_state, u8 previous_state)
 {
     if (previous_state == 1)
     {
-        self->is_walking_to_evade = 0;
+        is_walking_to_evade = 0;
     }
 
     if (previous_state >= 5 && new_state == 0)
     {
-        self->is_plan_running = 0;
-        self->is_following_up = 0;
+        is_plan_running = 0;
+        is_following_up = 0;
     }
 
     if (new_state == 5 || new_state == 10 || new_state == 12 || new_state == 13)
     {
-        self->action_time = 0.0f;
+        action_time = 0.0f;
     }
 
     if (new_state == 6 || new_state == 7)
     {
-        self->is_plan_running = 0;
+        is_plan_running = 0;
     }
 }
 
 /**
  * @brief Remember the shortest time the current action needed, and end the plan.
- * @param self Enemy.
  * @param unused Unused.
  * @param records_time Nonzero to remember the time.
  */
-void record_enemy_action_time(BattleEnemyActor* self, u32 unused, s32 records_time)
+void BattleEnemyActor::record_enemy_action_time(u32 unused, s32 records_time)
 {
     if (records_time)
     {
-        s32 action = self->action;
+        s32 action = this->action;
 
         if (action >= 0 || action < 36)
         {
-            float previous = self->action_times[action];
-            float time = self->action_time;
+            float previous = action_times[action];
+            float time = action_time;
 
             if (!(previous <= time) || previous == 0.0f)
             {
-                self->action_times[action] = time;
+                action_times[action] = time;
             }
         }
     }
 
-    self->is_following_up = 0;
-    self->is_plan_running = 0;
-    self->hit_streak = 0;
+    is_following_up = 0;
+    is_plan_running = 0;
+    hit_streak = 0;
 }
 
 struct Battle28BEC0Entry
@@ -922,11 +919,10 @@ static inline s32 find_actor(const Battle28C440Object2* list, const BattleActor*
 
 /**
  * @brief Start a random special attack that reaches a target.
- * @param self Enemy.
  * @param target Opponent.
  * @return 1 if an attack started.
  */
-s32 start_planned_special_attack(BattleEnemyActor* self, BattleActor* target)
+s32 BattleEnemyActor::start_planned_special_attack(BattleActor* target)
 {
     s32 fury_cost;
     s32 choices[36];
@@ -937,17 +933,17 @@ s32 start_planned_special_attack(BattleEnemyActor* self, BattleActor* target)
         return 0;
     }
 
-    if (func_0010D570(100) < self->hesitation_chance)
+    if (func_0010D570(100) < hesitation_chance)
     {
         return 0;
     }
 
-    float gap = get_gap(self, target);
+    float gap = get_gap(this, target);
     s32 count = 0;
 
     for (s32 i = 0xF; i <= 0x11; i++)
     {
-        BattleActionData* skill = (BattleActionData*)self->action_data[i];
+        BattleActionData* skill = (BattleActionData*)action_data[i];
 
         if (skill == 0)
         {
@@ -957,7 +953,7 @@ s32 start_planned_special_attack(BattleEnemyActor* self, BattleActor* target)
         float min_distance = skill->min_range * 8;
         float max_distance = skill->max_range * 8;
 
-        if (gap <= max_distance && !(gap < min_distance) && can_pay_attack_fury((Battle290590Object3*)self, i, 0, &fury_cost, 1.0f) != 0)
+        if (gap <= max_distance && !(gap < min_distance) && can_pay_attack_fury((Battle290590Object3*)this, i, 0, &fury_cost, 1.0f) != 0)
         {
             choices[count++] = i;
         }
@@ -969,10 +965,10 @@ s32 start_planned_special_attack(BattleEnemyActor* self, BattleActor* target)
     }
 
     u8 choice = choices[func_0010D570(count)];
-    self->target = target;
-    self->set_action(choice);
-    battle_actor_set_state((Battle2A0720Object4*)self, 0xD);
-    self->begin_special_attack();
+    this->target = target;
+    set_action(choice);
+    battle_actor_set_state((Battle2A0720Object4*)this, 0xD);
+    begin_special_attack();
     return 1;
 }
 
@@ -2377,7 +2373,7 @@ s32 start_enemy_plan(Battle28D2C0Object10* self)
                 {
                     void* ground = stage->stage;
 
-                    if (ground != 0 && battle_sample_ground_height((BattleStage*)ground, &position, (Battle265660Object3*)&height))
+                    if (ground != 0 && ((BattleStage*)ground)->sample_ground_height(&position, (Battle265660Object3*)&height))
                     {
                         position.y = height;
                     }
@@ -2385,13 +2381,13 @@ s32 start_enemy_plan(Battle28D2C0Object10* self)
 
                 self->unka30 = position;
 
-                if (find_reachable_place((BattleActor*)self, &position, 1))
+                if (((BattleActor*)self)->find_reachable_place(&position, 1))
                 {
                     break;
                 }
             }
 
-            if (find_reachable_place((BattleActor*)self, &position, 1))
+            if (((BattleActor*)self)->find_reachable_place(&position, 1))
             {
                 if (is_moving_away)
                 {
@@ -2483,7 +2479,7 @@ s32 start_enemy_plan(Battle28D2C0Object10* self)
     {
         float target_fury = 0.0625f * self->unk2f1c->record->scaled_fury;
 
-        if (start_planned_special_attack((BattleEnemyActor*)self, (BattleActor*)self->unk2f1c) != 0)
+        if (((BattleEnemyActor*)self)->start_planned_special_attack((BattleActor*)self->unk2f1c) != 0)
         {
             started = true;
         }
@@ -2840,7 +2836,7 @@ void plan_enemy_action(Battle28DAA0Actor* self)
     {
         Battle28DAA0Actor* enemy = actors->unk78[i];
 
-        if (enemy == 0 || side != ((BattleActor*)enemy)->is_enemy || battle_actor_is_down((BattleActor*)enemy) ||
+        if (enemy == 0 || side != ((BattleActor*)enemy)->is_enemy || ((BattleActor*)enemy)->is_down() ||
             is_out_of_battle((const BattleObjectB84*)enemy))
         {
             continue;
@@ -2948,7 +2944,7 @@ void plan_enemy_action(Battle28DAA0Actor* self)
                             priority = self->threats[action].entries[i].priority;
                             set_plan(self, BATTLE_PLAN_DODGE_LIGHT, action, enemy);
                         }
-                        else if (has_guard_skill(self) && is_behind_in_reach((BattleActor*)self, (BattleActor*)enemy) &&
+                        else if (has_guard_skill(self) && ((BattleActor*)self)->is_behind_in_reach((BattleActor*)enemy) &&
                                  func_0010D570(100) < self->guard_skill_chance)
                         {
                             priority = self->threats[action].entries[i].priority;
@@ -3036,7 +3032,7 @@ void plan_enemy_action(Battle28DAA0Actor* self)
 
     if (nearest != 0 && self->unk2f5c > 5 && character_fury(self->record) < 90.0f)
     {
-        if (has_guard_skill(self) && is_behind_in_reach((BattleActor*)self, (BattleActor*)nearest))
+        if (has_guard_skill(self) && ((BattleActor*)self)->is_behind_in_reach((BattleActor*)nearest))
         {
             start_plan(self, BATTLE_PLAN_GUARD_SKILL, nearest);
         }
@@ -3087,7 +3083,7 @@ void plan_enemy_action(Battle28DAA0Actor* self)
                 Battle28DAA0Actor* enemy = actors->unk78[i];
                 float gap = get_gap(self, enemy);
 
-                if (enemy == 0 || side != ((BattleActor*)enemy)->is_enemy || battle_actor_is_down((BattleActor*)enemy) ||
+                if (enemy == 0 || side != ((BattleActor*)enemy)->is_enemy || ((BattleActor*)enemy)->is_down() ||
                     is_out_of_battle((const BattleObjectB84*)enemy))
                 {
                     continue;
@@ -3115,7 +3111,7 @@ void plan_enemy_action(Battle28DAA0Actor* self)
 
                 if (priority == 0)
                 {
-                    if (has_guard_skill(self) && is_behind_in_reach((BattleActor*)self, (BattleActor*)target) && func_0010D570(100) < 50 &&
+                    if (has_guard_skill(self) && ((BattleActor*)self)->is_behind_in_reach((BattleActor*)target) && func_0010D570(100) < 50 &&
                         character_fury(target->record) < 95.0f)
                     {
                         start_plan(self, BATTLE_PLAN_GUARD_SKILL, target);
@@ -3173,14 +3169,13 @@ struct Battle28EC90Object
 
 /**
  * @brief Change the chances of an enemy for the chosen difficulty.
- * @param self Enemy.
  */
-void apply_enemy_difficulty(BattleEnemyActor* self)
+void BattleEnemyActor::apply_enemy_difficulty()
 {
     u8 difficulty;
     Battle28EC90Object* settings = (Battle28EC90Object*)resident_find_entry((resident_get_entry_table(resident_get_system())), 1);
     Battle28EC90Object* checked_settings = settings;
-    self->support_spell_chance = 5;
+    support_spell_chance = 5;
     void* checksum_start = checked_settings->unk25;
 
     if (settings->unka4 != (lib_compute_checksum(settings->unka6, checksum_start, (s32)&checked_settings->unka4 - (s32)checksum_start) & 0xFFFF))
@@ -3195,49 +3190,49 @@ void apply_enemy_difficulty(BattleEnemyActor* self)
     switch (difficulty)
     {
     case 0:
-        self->wait_chance += 40;
-        cap_field(self->wait_chance, 100);
+        wait_chance += 40;
+        cap_field(wait_chance, 100);
         break;
     case 1:
-        self->support_spell_chance = 10;
+        support_spell_chance = 10;
         break;
     case 2:
-        self->support_spell_chance = 50;
-        self->wait_chance -= 30;
+        support_spell_chance = 50;
+        wait_chance -= 30;
 
-        if (self->wait_chance > 10)
+        if (wait_chance > 10)
         {
-            self->wait_chance = 10;
+            wait_chance = 10;
         }
 
-        self->guard_skill_chance += 30;
-        cap_field(self->guard_skill_chance, 100);
-        self->follow_up_chance += 50;
-        cap_field(self->follow_up_chance, 100);
-        self->heavy_attack_chance += 20;
-        raise_field(self->heavy_attack_chance, 80);
-        self->forced_heavy_chance -= 30;
-        floor_field(self->forced_heavy_chance, 0);
-        self->heavy_first_chance -= 0xF;
-        floor_field(self->heavy_first_chance, 0);
-        self->attack_chance += 30;
-        raise_field(self->attack_chance, 80);
+        guard_skill_chance += 30;
+        cap_field(guard_skill_chance, 100);
+        follow_up_chance += 50;
+        cap_field(follow_up_chance, 100);
+        heavy_attack_chance += 20;
+        raise_field(heavy_attack_chance, 80);
+        forced_heavy_chance -= 30;
+        floor_field(forced_heavy_chance, 0);
+        heavy_first_chance -= 0xF;
+        floor_field(heavy_first_chance, 0);
+        attack_chance += 30;
+        raise_field(attack_chance, 80);
         break;
     case 3:
-        self->support_spell_chance = 100;
-        self->wait_chance = 0;
-        self->guard_skill_chance += 30;
-        cap_field(self->guard_skill_chance, 100);
-        self->follow_up_chance += 70;
-        cap_field(self->follow_up_chance, 100);
-        self->heavy_attack_chance += 10;
-        raise_field(self->heavy_attack_chance, 80);
-        self->forced_heavy_chance -= 50;
-        floor_field(self->forced_heavy_chance, 0);
-        self->heavy_first_chance -= 20;
-        floor_field(self->heavy_first_chance, 0);
-        self->attack_chance += 50;
-        raise_field(self->attack_chance, 80);
+        support_spell_chance = 100;
+        wait_chance = 0;
+        guard_skill_chance += 30;
+        cap_field(guard_skill_chance, 100);
+        follow_up_chance += 70;
+        cap_field(follow_up_chance, 100);
+        heavy_attack_chance += 10;
+        raise_field(heavy_attack_chance, 80);
+        forced_heavy_chance -= 50;
+        floor_field(forced_heavy_chance, 0);
+        heavy_first_chance -= 20;
+        floor_field(heavy_first_chance, 0);
+        attack_chance += 50;
+        raise_field(attack_chance, 80);
         break;
     }
 }

@@ -11,13 +11,12 @@ void* func_00100E10(u32 size, s32 line, const char* file);
 
 /**
  * @brief Set the colors of the tint palettes of an actor to a point between the old and the new tint.
- * @param self Actor.
  */
-void blend_tint(BattleActor* self)
+void BattleActor::blend_tint()
 {
-    BattleTintTexture* texture = self->tint_textures;
+    BattleTintTexture* texture = tint_textures;
     float old_share;
-    float new_share = self->tint_time / self->tint_duration;
+    float new_share = tint_time / tint_duration;
     old_share = 1.0f - new_share;
 
     for (s32 texture_index = 0; texture_index < 8; texture_index++, texture++)
@@ -62,18 +61,17 @@ void blend_tint(BattleActor* self)
  *
  * A stronger condition that still lasts keeps its tint.
  *
- * @param self Actor.
  * @param tint 0 for petrified, 1 for frozen, 2 for poisoned, 3 and more to end one.
  * @param duration Time the change takes.
  * TODO: My guess is that the three tints belong to these conditions, from the character flags that are tested.
  */
-void start_condition_tint(BattleActor* self, u8 tint, float duration)
+void BattleActor::start_condition_tint(u8 tint, float duration)
 {
     float red;
     float green;
     float blue;
     bool tinted = true;
-    s32 flags = character_flags(self->record);
+    s32 flags = character_flags(record);
 
     switch (tint)
     {
@@ -152,7 +150,7 @@ void start_condition_tint(BattleActor* self, u8 tint, float duration)
         break;
     }
 
-    BattleTintTexture* texture = self->tint_textures;
+    BattleTintTexture* texture = tint_textures;
 
     for (s32 i = 0; i < 8; i++, texture++)
     {
@@ -190,8 +188,8 @@ void start_condition_tint(BattleActor* self, u8 tint, float duration)
         }
     }
 
-    self->tint_duration = duration;
-    self->tint_time = 0;
+    tint_duration = duration;
+    tint_time = 0;
 }
 
 struct Battle281180Section
@@ -378,11 +376,10 @@ static inline void show_colored_debug_text(BattleDebugText* message, const char*
 
 /**
  * @brief Copy the palettes of every texture of an actor's model, and make gray versions for tinting.
- * @param self Actor to set up.
  */
-void create_tint_palettes(BattleActor* self)
+void BattleActor::create_tint_palettes()
 {
-    void* scene = self->model;
+    void* scene = this->model;
     Battle281180Part* part = (Battle281180Part*)func_004A1120(scene, 0);
 
     while (part != 0)
@@ -453,12 +450,12 @@ void create_tint_palettes(BattleActor* self)
                 {
                     if (image->section_offset == 0)
                     {
-                        printf(D_3E1880, self->battle_slot);
+                        printf(D_3E1880, battle_slot);
                     }
                     else
                     {
-                        printf(D_3E18A0, self->battle_slot);
-                        s32 character_id = self->record->character_id;
+                        printf(D_3E18A0, battle_slot);
+                        s32 character_id = record->character_id;
                         char text[0x30];
                         sprintf(text, D_3E18C0);
 
@@ -482,7 +479,7 @@ void create_tint_palettes(BattleActor* self)
                 {
                     s32 count = 1;
                     bool found = false;
-                    BattleTintTexture* entry = self->tint_textures;
+                    BattleTintTexture* entry = tint_textures;
                     index = 0;
 
                     for (; index < 8; index++)
@@ -522,7 +519,7 @@ void create_tint_palettes(BattleActor* self)
 
                             if (is_reference)
                             {
-                                printf(D_3E1920, self->battle_slot, index);
+                                printf(D_3E1920, battle_slot, index);
                             }
 
                             break;
@@ -583,7 +580,7 @@ void create_tint_palettes(BattleActor* self)
                             palette->image = copy;
                             palette->shown_colors = (BattlePaletteColor*)get_palette(copy);
                             image = copy;
-                            image->id = j + (index * 10 + (self->battle_slot * 100 + 200));
+                            image->id = j + (index * 10 + (battle_slot * 100 + 200));
                             image->revision = 1;
 
                             if (section != 0)
@@ -616,7 +613,7 @@ void create_tint_palettes(BattleActor* self)
                                     }
                                 }
 
-                                u8 slot_index = self->battle_slot;
+                                u8 slot_index = battle_slot;
                                 s32 number = j + (index * 10 + (slot_index * 100 + 200));
                                 printf(D_3E1940, slot_index, index, j, size, width, height, palette_width, palette_height, number);
                             }
@@ -636,15 +633,15 @@ void create_tint_palettes(BattleActor* self)
                                     palette_height = image->color_count >> 4;
                                 }
 
-                                s32 number = j + (index * 10 + (self->battle_slot * 100 + 200));
+                                s32 number = j + (index * 10 + (battle_slot * 100 + 200));
 
                                 if (type != 5)
                                 {
-                                    printf(D_3E1990, self->battle_slot, index, j, size, palette_width, palette_height, number);
+                                    printf(D_3E1990, battle_slot, index, j, size, palette_width, palette_height, number);
                                 }
                                 else
                                 {
-                                    printf(D_3E19D0, self->battle_slot, index, j, size, palette_width, palette_height, number);
+                                    printf(D_3E19D0, battle_slot, index, j, size, palette_width, palette_height, number);
                                 }
                             }
 
@@ -697,17 +694,16 @@ void create_tint_palettes(BattleActor* self)
 
 /**
  * @brief Free the palettes that were made for tinting.
- * @param self Actor that owns them.
  */
-void free_tint_palettes(BattleActor* self)
+void BattleActor::free_tint_palettes()
 {
     for (s32 j = 0; j < 8; j++)
     {
-        BattleTintPalette* palettes = self->tint_textures[j].palettes;
+        BattleTintPalette* palettes = tint_textures[j].palettes;
 
         if (palettes != 0)
         {
-            s32 count = self->tint_textures[j].palette_count;
+            s32 count = tint_textures[j].palette_count;
 
             for (s32 i = 0; i < count; i++)
             {
@@ -721,10 +717,10 @@ void free_tint_palettes(BattleActor* self)
                 palettes[i].new_colors = 0;
             }
 
-            delete[] self->tint_textures[j].palettes;
-            self->tint_textures[j].palettes = 0;
+            delete[] tint_textures[j].palettes;
+            tint_textures[j].palettes = 0;
         }
 
-        self->tint_textures[j].palette_count = 0;
+        tint_textures[j].palette_count = 0;
     }
 }

@@ -391,13 +391,12 @@ struct Battle339160Object3
 
 /**
  * @brief Shoot water, turned by an angle.
- * @param self Enemy.
  * @param velocity Velocity before the turn.
  * @param yaw Angle to the side in radians.
  * @param hit_value Value handed to the flight.
  * TODO: My guess is that hit_value is the reach or the speed of the shot.
  */
-void shoot_current_fish_flight(BattleCurrentFishActor* self, void* velocity, float yaw, float hit_value)
+void BattleCurrentFishActor::shoot_current_fish_flight(void* velocity, float yaw, float hit_value)
 {
     FieldVec4A joint_position;
     FieldVec4A rotation;
@@ -407,7 +406,7 @@ void shoot_current_fish_flight(BattleCurrentFishActor* self, void* velocity, flo
 
     if (g_battle->status->phase <= 4)
     {
-        LibTransform* joint = (LibTransform*)self->control_joint3;
+        LibTransform* joint = (LibTransform*)control_joint3;
 
         if (joint == 0)
         {
@@ -423,7 +422,7 @@ void shoot_current_fish_flight(BattleCurrentFishActor* self, void* velocity, flo
         joint_position.y = joint->transform.m[1][3];
         joint_position.z = joint->transform.m[2][3];
         joint_position.w = 1.0f;
-        rotation = self->rotation;
+        rotation = this->rotation;
         aim_angles.y = yaw;
         aim_angles.w = 1.0f;
         aim_angles.x = 0.0f;
@@ -432,7 +431,7 @@ void shoot_current_fish_flight(BattleCurrentFishActor* self, void* velocity, flo
         func_004E9500(&rotation, &rotation2);
         lib_normalize_quaternion((FieldVec4B*)&rotation);
         Battle339160Object2* flight = (Battle339160Object2*)battle_enemy_create_flight_model(
-            (Battle27B870Object5*)self, (Battle27B870Object6*)D_3E5ED0, hit_value, (FieldVec4A*)&joint_position, (FieldVec4A*)&rotation,
+            (Battle27B870Object5*)this, (Battle27B870Object6*)D_3E5ED0, hit_value, (FieldVec4A*)&joint_position, (FieldVec4A*)&rotation,
             (Battle27B870Object9*)velocity, 0);
 
         if (flight != 0)
@@ -480,7 +479,7 @@ void BattleCurrentFishActor::update_skill_2()
 
             do
             {
-                shoot_current_fish_flight(this, D_3E5EF0, shot_angle, 800.0f);
+                shoot_current_fish_flight(D_3E5EF0, shot_angle, 800.0f);
                 i++;
                 shot_angle -= 0.17453292f;
             } while (i < 9);
@@ -492,7 +491,7 @@ void BattleCurrentFishActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle339450Object4
@@ -534,7 +533,7 @@ void BattleCurrentFishActor::update_skill_1()
 
             get_direction_between_nodes(this, (LibTransform*)joint, (LibTransform*)target_joint, (FieldVec4A*)&direction);
             direction.unk04 = 0;
-            battle_actor_turn_to(this, &direction, 0.05f);
+            turn_to(&direction, 0.05f);
         }
         else
         {
@@ -547,7 +546,7 @@ void BattleCurrentFishActor::update_skill_1()
 
         if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->start_frame))
         {
-            shoot_current_fish_flight(this, D_3E5EE0, 0.0f, 800.0f);
+            shoot_current_fish_flight(D_3E5EE0, 0.0f, 800.0f);
             resident_sound_play_at(g_sound, 472, control_joint3, 0, 0, 0x7F, 0x7D0);
             action_step++;
         }
@@ -555,7 +554,7 @@ void BattleCurrentFishActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the attacks: shoot water, or send out five rings in a row. */
@@ -577,7 +576,7 @@ void BattleCurrentFishActor::update_attack()
 
             if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
             {
-                shoot_current_fish_flight(this, D_3E5EF0, 0.0f, 1000.0f);
+                shoot_current_fish_flight(D_3E5EF0, 0.0f, 1000.0f);
                 resident_sound_play_at(g_sound, 472, control_joint3, 0, 0, 0x7F, 0x7D0);
                 action_step++;
             }
@@ -622,7 +621,7 @@ void BattleCurrentFishActor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle339880Object4
@@ -688,7 +687,7 @@ void BattleCurrentFishActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Pick the variant from the character number. */

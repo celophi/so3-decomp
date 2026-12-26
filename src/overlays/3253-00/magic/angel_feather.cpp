@@ -14,20 +14,19 @@ class BattleEffect;
 
 /**
  * @brief Start the effect of Angel Feather on every target and apply the spell to it.
- * @param self Spell script.
  */
-void create_angel_feather_effects(BattleMagicScript* self)
+void BattleMagicScript::create_angel_feather_effects()
 {
-    for (s32 index = 0; index < self->target_count; index++)
+    for (s32 index = 0; index < target_count; index++)
     {
-        BattleModelObject* target_actor = self->targets[index];
+        BattleModelObject* target_actor = targets[index];
         FieldVec4A position = *(FieldVec4A*)&target_actor->sound_emitter->translation;
         BattleAngelFeatherEffect* effect = new (137, D_3E9310) BattleAngelFeatherEffect;
 
         if (effect != 0)
         {
             effect->target = target_actor;
-            effect->attacker = self->caster;
+            effect->attacker = caster;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             effect->attack_kind = 0;
             effect->attack_index = 0x17;
@@ -35,15 +34,15 @@ void create_angel_feather_effects(BattleMagicScript* self)
             effect->position = position;
             effect->unk458[0] = 0;
 
-            if (effect->load((void*)battle_get_indexed_entry(&self->data, 0), battle_get_indexed_entry(&self->data, 1), 0, 0) & 0xFF)
+            if (effect->load((void*)battle_get_indexed_entry(&data, 0), battle_get_indexed_entry(&data, 1), 0, 0) & 0xFF)
             {
                 s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, effect, 1, 2);
 
                 if (slot >= 0)
                 {
-                    self->effects[index].slot = slot;
+                    effects[index].slot = slot;
                     has_failed = false;
-                    self->effects[index].pool = 2;
+                    effects[index].pool = 2;
                 }
             }
 
@@ -55,19 +54,19 @@ void create_angel_feather_effects(BattleMagicScript* self)
             }
         }
 
-        self->effects[index].effect = effect;
+        effects[index].effect = effect;
 
         if (effect == 0)
         {
             battle_show_debug_text(new (164, D_3E9310) BattleDebugText, D_3E9330);
         }
 
-        battle_apply_attack_hit((void*)self->caster, target_actor, &position, 0, 0x17, 0, 0x100, 0, 0);
+        battle_apply_attack_hit((void*)caster, target_actor, &position, 0, 0x17, 0, 0x100, 0, 0);
     }
 
-    self->sequencer = battle_start_sequencer(self->caster, (void*)battle_get_indexed_entry(&self->data, 2));
+    sequencer = battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, 2));
 
-    if (self->sequencer == 0)
+    if (sequencer == 0)
     {
         battle_show_debug_text(new (171, D_3E9310) BattleDebugText, D_3E9350);
     }
@@ -75,33 +74,32 @@ void create_angel_feather_effects(BattleMagicScript* self)
 
 /**
  * @brief Run the spell Angel Feather. It ends when the effects of all targets are over; the caster is free after 60 ticks.
- * @param self Spell script.
  */
-void update_angel_feather_spell(BattleMagicScript* self)
+void BattleMagicScript::update_angel_feather_spell()
 {
     if (g_battle->status->pause_flags == 0)
     {
-        switch (self->step)
+        switch (step)
         {
         case 0:
-            create_magic_start_rings(self, 1.0f);
-            create_angel_feather_effects(self);
-            self->step = 1;
+            ::create_magic_start_rings(this, 1.0f);
+            create_angel_feather_effects();
+            step = 1;
             break;
         case 1:
             s32 all_finished = 1;
             all_finished &= 0xFF;
 
-            for (s32 index = 0; index < self->target_count; index++)
+            for (s32 index = 0; index < target_count; index++)
             {
-                BattleEffect* effect = self->effects[index].effect;
+                BattleEffect* effect = effects[index].effect;
 
                 if (effect != 0)
                 {
                     if (effect->is_finished != 0)
                     {
-                        battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->effects[index].pool, self->effects[index].slot);
-                        self->effects[index].effect = 0;
+                        battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, effects[index].pool, effects[index].slot);
+                        effects[index].effect = 0;
                     }
                     else
                     {
@@ -112,32 +110,32 @@ void update_angel_feather_spell(BattleMagicScript* self)
 
             if (all_finished != 0)
             {
-                self->step = 2;
+                step = 2;
             }
 
             break;
         case 2:
-            if (self->state.is_caster_free != 0)
+            if (state.is_caster_free != 0)
             {
-                self->state.is_finished = 1;
-                self->file_index = 0;
-                self->state.is_running = 0;
+                state.is_finished = 1;
+                file_index = 0;
+                state.is_running = 0;
             }
 
             break;
         default:
-            self->step = 2;
+            step = 2;
             break;
         }
 
-        if (self->state.is_caster_free == 0)
+        if (state.is_caster_free == 0)
         {
-            float time = self->timer + g_frame_ticks;
-            self->timer = time;
+            float time = timer + g_frame_ticks;
+            timer = time;
 
             if (!(time < 60.0f))
             {
-                self->state.is_caster_free = 1;
+                state.is_caster_free = 1;
             }
         }
     }

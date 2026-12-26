@@ -25,28 +25,27 @@ u32 func_0010DA50();
 
 /**
  * @brief Start one of the two endings of the Aerial Raid attack and place it at the actor.
- * @param self Effect to work on.
  * @param step New step of the attack. Ten holds the attack at its next stop, any other value jumps to the second ending.
  */
-void start_aerial_raid_ending(BattleAerialRaidEffect* self, u8 step)
+void BattleAerialRaidEffect::start_aerial_raid_ending(u8 step)
 {
-    self->third_step = step;
+    third_step = step;
 
     if (step == 10)
     {
-        set_motion_hold(&self->part_set, 1);
-        enable_attack_window(self, 0);
+        set_motion_hold(&part_set, 1);
+        enable_attack_window(this, 0);
     }
     else
     {
-        battle_set_part_frame(&self->part_set, 155.0f);
-        enable_attack_window(self, 1);
+        battle_set_part_frame(&part_set, 155.0f);
+        enable_attack_window(this, 1);
     }
 
     FieldVec4A position;
-    vu0_move_against_xyz(&position, &((BattleActor*)self->attacker)->position, &self->direction, 313.558f);
+    vu0_move_against_xyz(&position, &((BattleActor*)attacker)->position, &direction, 313.558f);
     position.y = get_ground_height(&position);
-    self->position = position;
+    this->position = position;
 }
 
 /** @brief Update the attack. In the held ending it waits for its last frame, then for its particles. */
@@ -69,7 +68,7 @@ void BattleAerialRaidEffect::update()
 
             break;
         case 0xB:
-            if (!has_live_particles((BattleEffectOwner*)&pool))
+            if (!((BattleEffectOwner*)(&pool))->has_live_particles())
             {
                 is_finished = 1;
                 static_cast<BattleEffectOwner&>(*this).release();
@@ -82,26 +81,25 @@ void BattleAerialRaidEffect::update()
 
 /**
  * @brief Stop Aerial Raid early and fade out its attack.
- * @param self Actor to work on.
  */
-void stop_cliff_aerial_raid(BattleCliffActor* self)
+void BattleCliffActor::stop_cliff_aerial_raid()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        BattleEffect* effect = (BattleEffect*)self->skill_effect.object;
+        BattleEffect* effect = (BattleEffect*)skill_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->skill_effect.is_registered();
+            bool is_loaded = skill_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -109,15 +107,15 @@ void stop_cliff_aerial_raid(BattleCliffActor* self)
                 effect->fade_rate = 0.035714287f;
             }
 
-            self->skill_effect.object = 0;
-            self->skill_effect.pool = -1;
-            self->skill_effect.slot = -1;
-            self->skill_effect.serial = -1;
+            skill_effect.object = 0;
+            skill_effect.pool = -1;
+            skill_effect.slot = -1;
+            skill_effect.serial = -1;
         }
     }
     else
     {
-        self->skill_effect.object = 0;
+        skill_effect.object = 0;
     }
 }
 
@@ -129,26 +127,25 @@ struct Battle2DB2C0Object4
 
 /**
  * @brief Run Cliff's Aerial Raid. Chaining the skill chooses the other ending. An actor that no player controls takes one by chance.
- * @param self Actor to work on.
  */
-void update_cliff_aerial_raid(BattleCliffActor* self)
+void BattleCliffActor::update_cliff_aerial_raid()
 {
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        self->action_step = 1;
+        ability_active = 1;
+        set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step = 1;
 
-        if (self->sequencer != 0)
+        if (sequencer != 0)
         {
-            schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-            self->sequencer = 0;
+            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+            sequencer = 0;
         }
 
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(&self->ability_data[find_ability_slot(self, self->ability)], 5));
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&ability_data[find_ability_slot(ability)], 5));
 
-        if (self->sequencer == 0)
+        if (sequencer == 0)
         {
             battle_show_debug_text(new (75, D_3E3E30) BattleDebugText, D_3E3E40);
         }
@@ -157,14 +154,14 @@ void update_cliff_aerial_raid(BattleCliffActor* self)
 
         if (effect != 0)
         {
-            set_effect_actors(*effect, self->target, self);
-            set_effect_attack(*effect, 2, self->ability);
+            set_effect_actors(*effect, target, this);
+            set_effect_attack(*effect, 2, ability);
             effect->emitter_count = 6;
-            FieldVec4A position = self->position;
+            FieldVec4A position = this->position;
             effect->position = position;
-            FieldVec4A rotation = self->rotation;
+            FieldVec4A rotation = this->rotation;
             effect->rotation = rotation;
-            BattleIndexedData* data = &self->ability_data[find_ability_slot(self, self->ability)];
+            BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
             s32 shape_source = battle_get_indexed_entry(data, 1);
             void* shape_or_effects = (void*)battle_copy_aligned(shape_source, battle_get_indexed_entry(data, 2) - shape_source);
             bool has_failed = 1;
@@ -185,9 +182,9 @@ void update_cliff_aerial_raid(BattleCliffActor* self)
                     add_attack_window(effect, 4, 69.0f, 77.0f);
                     add_attack_window(effect, 4, 183.0f, 202.0f);
                     set_attack_windows_enabled((Battle3C8350Object*)effect, 0);
-                    self->skill_effect.pool = 2;
-                    self->skill_effect.slot = slot;
-                    self->skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)shape_or_effects, 2, slot);
+                    skill_effect.pool = 2;
+                    skill_effect.slot = slot;
+                    skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)shape_or_effects, 2, slot);
                 }
             }
 
@@ -200,7 +197,7 @@ void update_cliff_aerial_raid(BattleCliffActor* self)
             }
         }
 
-        self->skill_effect.object = effect;
+        skill_effect.object = effect;
 
         if (effect == 0)
         {
@@ -210,56 +207,56 @@ void update_cliff_aerial_raid(BattleCliffActor* self)
         break;
     case 1:
     {
-        if (self->action_counter2 == 0 && check_chain_input(self, 0x16, 0, -1) != 0)
+        if (action_counter2 == 0 && check_chain_input(0x16, 0, -1) != 0)
         {
-            self->action_counter2 = 1;
+            action_counter2 = 1;
         }
 
         float marker;
 
-        if (get_motion_marker(&self->part_set, &marker))
+        if (get_motion_marker(&part_set, &marker))
         {
-            if (self->sequencer != 0)
+            if (sequencer != 0)
             {
-                schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-                self->sequencer = 0;
+                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+                sequencer = 0;
             }
 
-            u8 is_controlled = self->player_controlled;
-            BattleActionData* action_data = self->action_data[22];
+            u8 is_controlled = player_controlled;
+            BattleActionData* action_data = this->action_data[22];
             BattleActionTiming* timing;
             u8 step;
 
-            if ((is_controlled != 0 && self->action_counter2 == 0) || (is_controlled == 0 && (func_0010DA50() & 0xFF) < 0xC0))
+            if ((is_controlled != 0 && action_counter2 == 0) || (is_controlled == 0 && (func_0010DA50() & 0xFF) < 0xC0))
             {
-                self->action_step = 2;
-                set_motion_hold(&self->part_set, 1);
+                action_step = 2;
+                set_motion_hold(&part_set, 1);
                 timing = &action_data->timings[0];
                 step = 10;
-                play_emitter_sound(self->sound_emitter, 0x1D6, 0x7F, 0);
+                play_emitter_sound(sound_emitter, 0x1D6, 0x7F, 0);
             }
             else
             {
-                self->action_step = 4;
-                battle_set_part_frame(&self->part_set, 155.0f);
+                action_step = 4;
+                battle_set_part_frame(&part_set, 155.0f);
                 timing = &action_data->timings[1];
                 step = 20;
             }
 
-            BattleAerialRaidEffect* effect = (BattleAerialRaidEffect*)self->skill_effect.object;
+            BattleAerialRaidEffect* effect = (BattleAerialRaidEffect*)skill_effect.object;
 
             if (effect != 0)
             {
-                bool is_loaded = self->skill_effect.is_registered();
+                bool is_loaded = skill_effect.is_registered();
 
                 if (is_loaded)
                 {
                     effect->power = timing->unk06;
-                    start_aerial_raid_ending(effect, step);
+                    effect->start_aerial_raid_ending(step);
                 }
                 else
                 {
-                    self->skill_effect.object = 0;
+                    skill_effect.object = 0;
                 }
             }
         }
@@ -267,47 +264,47 @@ void update_cliff_aerial_raid(BattleCliffActor* self)
         break;
     }
     case 2:
-        if (!(battle_get_part_frame(&self->part_set) < 76.0f))
+        if (!(battle_get_part_frame(&part_set) < 76.0f))
         {
-            play_emitter_sound(self->sound_emitter, 0x17D, 100, 0);
-            self->action_step = 3;
+            play_emitter_sound(sound_emitter, 0x17D, 100, 0);
+            action_step = 3;
         }
 
         break;
     case 3:
-        if (is_motion_held(&self->part_set) != 0)
+        if (is_motion_held(&part_set) != 0)
         {
-            self->ability_active = 0;
-            self->skill_effect.object = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
+            ability_active = 0;
+            skill_effect.object = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (self->sequencer != 0)
+            if (sequencer != 0)
             {
-                schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-                self->sequencer = 0;
+                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+                sequencer = 0;
             }
         }
 
         break;
     case 4:
-        if (!(battle_get_part_frame(&self->part_set) < 175.0f))
+        if (!(battle_get_part_frame(&part_set) < 175.0f))
         {
-            play_emitter_sound(self->sound_emitter, 0x17E, 0x7F, 0);
-            self->action_step = 5;
+            play_emitter_sound(sound_emitter, 0x17E, 0x7F, 0);
+            action_step = 5;
         }
 
         break;
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            self->skill_effect.object = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
+            ability_active = 0;
+            skill_effect.object = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (self->sequencer != 0)
+            if (sequencer != 0)
             {
-                schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-                self->sequencer = 0;
+                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+                sequencer = 0;
             }
         }
 

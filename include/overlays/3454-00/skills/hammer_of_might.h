@@ -6,13 +6,13 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 
-class Battle2E0040Object5;
+class BattleCliffActor;
 class BattleCliffActor;
 
 /**
  * @brief Run Cliff's Hammer of Might: an effect that follows him, then an attack on the ground in front of him.
  * @param self Actor to work on.
  */
-void update_cliff_hammer_of_might(Battle2E0040Object5* self);
+void update_cliff_hammer_of_might(BattleCliffActor* self);
 
 #endif

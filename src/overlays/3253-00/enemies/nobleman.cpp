@@ -71,7 +71,7 @@ void BattleNoblemanActor::update_skill_2()
                 effect->release();
             }
 
-            money_effect.object = (BattleModelEffect*)create_enemy_effect(this, 0x11, 0, 0, 0, (s32)model, (Battle27C2A0Object7*)&money_effect.slot);
+            money_effect.object = (BattleModelEffect*)create_enemy_effect(0x11, 0, 0, 0, (s32)model, (Battle27C2A0Object7*)&money_effect.slot);
             money_effect_time = 120.0f;
             resident_sound_play_at(g_sound, 0x15F, sound_emitter, 0, 0, 120, 0);
             resident_sound_play_at(g_sound, 392, sound_emitter, 0, 0, 0x7F, 0);
@@ -97,7 +97,7 @@ void BattleNoblemanActor::update_skill_2()
                 }
             }
 
-            battle_enemy_play_voice(this, 0x1190);
+            enemy_play_voice(0x1190);
 
             if (money_raise_count <= 0x63)
             {
@@ -137,7 +137,7 @@ void BattleNoblemanActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 class Battle3203E0Object2
@@ -253,9 +253,9 @@ void BattleNoblemanActor::update_skill_1()
     {
     case 0:
         self->unk2fb0 =
-            (Battle3203E0Object*)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E6900, (FieldVec4A*)self->unk60,
+            (Battle3203E0Object*)((BattleEnemyActor*)self)->create_enemy_model_effect((Battle27BD10Object3*)D_3E6900, (FieldVec4A*)self->unk60,
                                                            (FieldVec4A*)self->unk90, self->unk50, (Battle27BD10Object6*)&self->unk2fa4, 0.0f);
-        battle_enemy_play_voice((BattleEnemyActor*)self, 0x118B);
+        ((BattleEnemyActor*)self)->enemy_play_voice(0x118B);
         self->unk570++;
         break;
     case 1:
@@ -263,7 +263,7 @@ void BattleNoblemanActor::update_skill_1()
         {
             self->func_slot20(0xB9, 0.0f, 1, 0);
             self->unk2fb0 =
-                (Battle3203E0Object*)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E6910, (FieldVec4A*)self->unk60,
+                (Battle3203E0Object*)((BattleEnemyActor*)self)->create_enemy_model_effect((Battle27BD10Object3*)D_3E6910, (FieldVec4A*)self->unk60,
                                                                (FieldVec4A*)self->unk90, self->unk50, (Battle27BD10Object6*)&self->unk2fa4, 0.0f);
             self->unk2fbc = 0.0f;
             self->unk570++;
@@ -299,7 +299,7 @@ void BattleNoblemanActor::update_skill_1()
             else
             {
                 self->unk2fb0 =
-                    (Battle3203E0Object*)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E6910, (FieldVec4A*)self->unk60,
+                    (Battle3203E0Object*)((BattleEnemyActor*)self)->create_enemy_model_effect((Battle27BD10Object3*)D_3E6910, (FieldVec4A*)self->unk60,
                                                                    (FieldVec4A*)self->unk90, self->unk50, (Battle27BD10Object6*)&self->unk2fa4, 0.0f);
                 self->unk571++;
             }
@@ -346,7 +346,7 @@ void BattleNoblemanActor::update_attack()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -375,7 +375,7 @@ void BattleNoblemanActor::update()
                 money_effect_time -= g_frame_ticks;
             }
 
-            if (this->state == 0xF && update_escape((BattleActor*)this))
+            if (this->state == 0xF && update_escape())
             {
                 LibCharacterRecord* record = this->record;
 
@@ -432,7 +432,7 @@ void BattleNoblemanActor::on_state_change(u8 new_state, u8 previous_state)
         skill_effect.object = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

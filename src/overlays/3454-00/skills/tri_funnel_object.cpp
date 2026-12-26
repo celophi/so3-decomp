@@ -13,7 +13,6 @@
 #include "overlays/3454-00/interface/effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-class Battle2B2050Object;
 class BattleActor;
 struct BattleIndexedData;
 class LibTransform;
@@ -119,7 +118,7 @@ struct Battle2C0E00Object6
     float unk394;
     u8 unk398[0xD8];
     BattleIndexedData* unk470;
-    Battle2B2050Object* unk474;
+    LibTransform* unk474;
 };
 
 struct Battle2C0E00Object5
@@ -167,21 +166,21 @@ void shoot_tri_funnel_laser(Battle2C0E00Object6* self, s32 target)
         laser->unk276 = 1;
         laser->unk264 = 400.0f;
         laser->unk268 = 0x3B23D70A;
-        ((BattleEffectOwner*)(&laser->unkd0))->set_hit_flash(1, 0);
+        set_hit_flash((BattleEffectOwner*)&laser->unkd0, 1, 0);
         laser->unk258 = 100.0f;
         laser->unk25c = 800.0f;
         laser->unk260 = 160.0f;
         laser->unk270 = 2;
-        Battle2B2050Object* muzzle_node = self->unk474;
+        LibTransform* muzzle_node = self->unk474;
 
-        if (muzzle_node->unk61 == 0)
+        if (muzzle_node->matrix_ready == 0)
         {
-            muzzle_node->func_slot60();
+            muzzle_node->update_transform_matrix();
         }
 
-        position.x = muzzle_node->unk9c;
-        position.y = muzzle_node->unkac;
-        position.z = muzzle_node->unkbc;
+        position.x = muzzle_node->transform.m[0][3];
+        position.y = muzzle_node->transform.m[1][3];
+        position.z = muzzle_node->transform.m[2][3];
         position.w = 1.0f;
         direction = self->unk2b0;
         clear_vector((LibVector4*)&angles);
@@ -442,14 +441,14 @@ void BattleTriFunnelBee::update()
                 {
                     BattleActor* owner = self->unk338;
                     BattleCharacterManager* party = (BattleCharacterManager*)owner->owner;
-                    s32 side = owner->battle_get_side(owner) & 0xFF;
+                    s32 side = battle_get_side((BattleActor*)owner, owner) & 0xFF;
 
                     for (s32 i = 0; i < 0xB; i++)
                     {
                         BattleActor* other = party->actors[i];
 
-                        if (!other->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)other) &&
-                            differs(other->battle_get_side(self->unk338), side))
+                        if (!other->is_down() && !is_out_of_battle((const BattleObjectB84*)other) &&
+                            differs(battle_get_side(other, self->unk338), side))
                         {
                             target = other;
                             break;
@@ -479,7 +478,7 @@ void BattleTriFunnelBee::update()
                 goal.z += 400.0f * away.z;
                 direction = self->unk2b0;
                 float turn = random_turn(0.20943952f);
-                turn_direction_by_yaw_pitch(&self->unk60, &goal, (Battle3AE190Object*)&direction, turn, turn);
+                turn_direction_by_yaw_pitch(&self->unk60, &goal, (FieldVec4A*)&direction, turn, turn);
                 self->unk2b0 = direction;
                 FieldVec4A moved;
                 const FieldVec4A* place = &self->unk60;
@@ -504,7 +503,7 @@ void BattleTriFunnelBee::update()
     case 1:
         FieldVec4A heading = self->unk2b0;
         float step = 0.08726646f * D_1B6688;
-        turn_direction_by_yaw_pitch(&self->unk60, self->unk460, (Battle3AE190Object*)&heading, step, step);
+        turn_direction_by_yaw_pitch(&self->unk60, self->unk460, (FieldVec4A*)&heading, step, step);
         self->unk2b0 = heading;
         FieldVec4A rotation;
         clear_vector((LibVector4*)&rotation);
@@ -1007,14 +1006,14 @@ void BattleTriFunnelBall::update()
             {
                 BattleActor* owner = self->unk338;
                 BattleCharacterManager* characters = (BattleCharacterManager*)owner->owner;
-                s32 side = owner->battle_get_side(owner) & 0xFF;
+                s32 side = battle_get_side(owner, owner) & 0xFF;
                 s32 i = 0;
 
                 while (i < 0xB)
                 {
                     BattleActor* other = characters->actors[i];
 
-                    if (!other->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)other) && differs(other->battle_get_side(self->unk338), side))
+                    if (!other->is_down() && !is_out_of_battle((const BattleObjectB84*)other) && differs(battle_get_side(other, self->unk338), side))
                     {
                         target = other;
                         break;
@@ -1589,14 +1588,14 @@ void BattleTriFunnelFish::update()
                 {
                     BattleActor* owner = self->unk178;
                     BattleCharacterManager* party = (BattleCharacterManager*)owner->owner;
-                    s32 side = owner->battle_get_side(owner) & 0xFF;
+                    s32 side = battle_get_side(owner, owner) & 0xFF;
 
                     for (s32 i = 0; i < 0xB; i++)
                     {
                         BattleActor* other = party->actors[i];
 
-                        if (!other->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)other) &&
-                            differs(other->battle_get_side(self->unk178), side))
+                        if (!other->is_down() && !is_out_of_battle((const BattleObjectB84*)other) &&
+                            differs(battle_get_side(other, self->unk178), side))
                         {
                             target = other;
                             break;

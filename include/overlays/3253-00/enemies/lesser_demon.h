@@ -85,6 +85,34 @@ public:
 
     virtual void start_special_in_reach();
 
+    /**
+     * @brief Begin a skill. In the air it is canceled.
+     * @param announces Nonzero to show the name of the skill.
+     * @param unused Unused.
+     */
+    void begin_lesser_demon_skill(s32 announces, s32 unused);
+
+    /**
+     * @brief Start a motion. Motion 10 has another version for the air.
+     * @param motion Motion number.
+     * @param blend_frames Frames to blend from the last motion.
+     * @param is_looping Nonzero to repeat the motion.
+     * @param keeps_time Nonzero to keep the time of the last motion.
+     */
+    void set_lesser_demon_motion(s32 motion, float blend_frames, bool is_looping, s32 keeps_time);
+
+    /**
+     * @brief Start the special attack when a character is in reach, but only on the ground.
+     * @return Whether it was started.
+     */
+    s32 start_lesser_demon_special_in_reach();
+
+    /**
+     * @brief Start a ring around the enemy.
+     * @param waves Holder of the rings.
+     */
+    void start_lesser_demon_wave(void* waves);
+
     s32 variant;
     BattleObjectRef<BattleGeneralAttack> attack;
     BattleObjectRef<Battle337800Object2> shot;
@@ -96,13 +124,6 @@ public:
     float vertical_speed;
     u8 unk2fd4[0xC];
 };
-
-/**
- * @brief Start a ring around the enemy.
- * @param self Enemy.
- * @param waves Holder of the rings.
- */
-void start_lesser_demon_wave(BattleLesserDemonActor* self, void* waves);
 
 /**
  * @brief Create the holder of the rings around the enemy.

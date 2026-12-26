@@ -31,7 +31,7 @@ public:
 
     u8 unk460[0x10];
     Battle2D5500Object* hit_particles;
-    u8 hit_particle_data[0x4];
+    s32 hit_particle_data;
     u8 is_looping;
     u8 is_canceled;
     u8 unk47a[0x6];

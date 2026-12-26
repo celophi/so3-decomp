@@ -1797,12 +1797,11 @@ void count_damage_taken(BattleTrophies* self, BattleActor* actor, s32 hp_damage,
 
 /**
  * @brief Report whether the player controls an actor.
- * @param actor Actor.
  * @return Whether the player controls it.
  */
-u8 is_actor_player_controlled(const BattlePlayerActor* actor)
+u8 BattlePlayerActor::is_actor_player_controlled() const
 {
-    return actor->player_controlled;
+    return player_controlled;
 }
 
 /**
@@ -2049,12 +2048,11 @@ void check_damage_trophies(BattleTrophies* self, s32 hp_damage, s32 mp_damage, s
 
 /**
  * @brief Report whether the player controlled an actor before.
- * @param actor Actor.
  * @return Whether the player controlled it.
  */
-u8 was_actor_player_controlled(const BattlePlayerActor* actor)
+u8 BattlePlayerActor::was_actor_player_controlled() const
 {
-    return actor->was_controlled;
+    return was_controlled;
 }
 
 /**

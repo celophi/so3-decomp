@@ -571,7 +571,7 @@ void BattlePyroHydraActor::update_skill_3()
         }
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 struct Battle32ACC0Object4
@@ -666,7 +666,7 @@ void BattlePyroHydraActor::update_skill_2()
 
             if (self->unk2f98 != 0)
             {
-                start_breath_sequencer(self->unk2f98, (void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1C));
+                self->unk2f98->start_breath_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1C));
             }
 
             self->unk570++;
@@ -695,7 +695,7 @@ void BattlePyroHydraActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 struct Battle32AF80Data
@@ -795,7 +795,7 @@ void BattlePyroHydraActor::update_skill_1()
 
                     if (breath != 0)
                     {
-                        start_breath_sequencer((BattleBreathObject*)breath, (void*)battle_get_indexed_entry((BattleIndexedData*)files, (s32)0x1C));
+                        breath->start_breath_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)files, (s32)0x1C));
                     }
 
                     self->unk2f94[i] = breath;
@@ -828,7 +828,7 @@ void BattlePyroHydraActor::update_skill_1()
         }
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 /**
@@ -852,7 +852,7 @@ void BattlePyroHydraActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Update the enemy and keep the joints of the heads current while the time runs. */

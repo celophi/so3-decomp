@@ -21,6 +21,15 @@ public:
 
     virtual void update_skill_3();
 
+    /**
+     * @brief Play a motion. Running away and one character id have motions of their own.
+     * @param motion Motion number.
+     * @param is_looping Nonzero to repeat the motion.
+     * @param keeps_time Nonzero to go on at the same point of the motion.
+     * @param blend_frames Frames to blend from the old motion.
+     */
+    void set_thieving_scumbag_motion(s32 motion, bool is_looping, s32 keeps_time, float blend_frames);
+
     float pose_time;
     u8 unk2f94[0xC];
 };

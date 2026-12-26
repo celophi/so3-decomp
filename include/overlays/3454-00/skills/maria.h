@@ -6,7 +6,7 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 
-class Battle2B2050Object;
+class LibTransform;
 class LibTransform;
 
 struct Battle2D6F30Object5;
@@ -117,7 +117,7 @@ public:
     BattleEffectHandle<BattleEffect> gravity_bullet_effect;
     BattleEffectHandle<BattleEffect> radiation_bits[4];
     FieldVec4A aim_direction;
-    Battle2B2050Object* gun_joint;
+    LibTransform* gun_joint;
     LibTransform* support_joint;
     u8 has_shot;
     u8 is_aiming;

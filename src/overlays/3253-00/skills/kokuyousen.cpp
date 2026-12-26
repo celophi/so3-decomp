@@ -18,15 +18,14 @@
 
 /**
  * @brief Hit an actor without ending the flight.
- * @param effect Flying blade.
  * @param origin Point the hit comes from.
  * @param contact_point Point of contact.
  * @param actor Actor that was hit.
  */
-void hit_actor_with_kokuyousen(BattleKokuyousenEffect* effect, s32 origin, void* contact_point, void* actor)
+void BattleKokuyousenEffect::hit_actor_with_kokuyousen(s32 origin, void* contact_point, void* actor)
 {
-    hit_actor_with_effect((Battle3B41F0Object2*)&effect->pool, origin, (s32)contact_point, (s32)actor);
-    effect->is_finished = 0;
+    hit_actor_with_effect((Battle3B41F0Object2*)&pool, origin, (s32)contact_point, (s32)actor);
+    is_finished = 0;
 }
 
 /** @brief Find the node that stays on the ground below the blade, and set whom the blade can hit. */
@@ -247,36 +246,35 @@ float func_004E7600(void* object0, void* object1);
 
 /**
  * @brief Update Kokuyousen: throw the blade at frame 41 and hold the motion until it is over.
- * @param self Nel.
  */
-void update_kokuyousen_skill(BattleNelActor* self)
+void BattleNelActor::update_kokuyousen_skill()
 {
     if (g_battle->status->phase >= 6)
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
     {
-        stop_nel_skill_effects(self);
-        self->ability_active = 1;
-        self->has_placed_object = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_hold(&self->part_set, 1);
-        self->action_step++;
+        stop_nel_skill_effects();
+        ability_active = 1;
+        has_placed_object = 1;
+        set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
+        set_motion_hold(&part_set, 1);
+        action_step++;
 
-        if (self->sequencer != 0)
+        if (sequencer != 0)
         {
-            schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-            self->sequencer = 0;
+            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+            sequencer = 0;
         }
 
-        BattleIndexedData* data = &self->ability_data[find_ability_slot(self, self->ability)];
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(data, 7));
+        BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(data, 7));
 
-        if (self->sequencer == 0)
+        if (sequencer == 0)
         {
             battle_show_debug_text(new (70, D_3E36B8) BattleDebugText, D_3E36D0);
         }
@@ -285,12 +283,12 @@ void update_kokuyousen_skill(BattleNelActor* self)
 
         if (effect != 0)
         {
-            set_effect_actors(*effect, self->target, self);
-            effect->model->linked = self->model;
+            set_effect_actors(*effect, this->target, this);
+            effect->model->linked = model;
             effect->unk458[0] = 0;
-            FieldVec4A position = self->position;
+            FieldVec4A position = this->position;
             effect->position = position;
-            FieldVec4A rotation = self->rotation;
+            FieldVec4A rotation = this->rotation;
             effect->rotation = rotation;
             bool has_failed = 1;
 
@@ -307,9 +305,9 @@ void update_kokuyousen_skill(BattleNelActor* self)
                     effect->set_range(3, 0);
                     effect->pool = 4;
                     effect->slot = slot;
-                    self->ability_effect.pool = 4;
-                    self->ability_effect.slot = slot;
-                    self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
+                    ability_effect.pool = 4;
+                    ability_effect.slot = slot;
+                    ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
                 }
             }
 
@@ -321,7 +319,7 @@ void update_kokuyousen_skill(BattleNelActor* self)
             }
         }
 
-        self->ability_effect.object = effect;
+        ability_effect.object = effect;
 
         if (effect == 0)
         {
@@ -331,24 +329,24 @@ void update_kokuyousen_skill(BattleNelActor* self)
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&self->part_set) < 41.0f))
+        if (!(battle_get_part_frame(&part_set) < 41.0f))
         {
             BattleKokuyousenEffect* blade = new (125, D_3E36B8) BattleKokuyousenEffect;
 
             if (blade != 0)
             {
-                BattleActor* target = self->target;
-                set_effect_actors(*blade, target, self);
-                set_effect_attack(*blade, 2, self->ability);
+                BattleActor* target = this->target;
+                set_effect_actors(*blade, target, this);
+                set_effect_attack(*blade, 2, ability);
                 get_flight_settings(blade)->homing_mode = 0;
                 get_flight_settings(blade)->homing_time = 0;
                 get_flight_settings(blade)->unk95 = 1;
                 FieldVec4A start_position;
                 FieldVec4A direction;
-                func_004E7600(&self->rotation, &direction);
-                start_position = self->position;
+                func_004E7600(&this->rotation, &direction);
+                start_position = this->position;
                 start_position.x += 50.0f * direction.x;
-                start_position.y -= 0.5f * self->height;
+                start_position.y -= 0.5f * height;
                 start_position.z += 50.0f * direction.z;
                 blade->position = start_position;
                 FieldVec4A goal = target->position;
@@ -362,7 +360,7 @@ void update_kokuyousen_skill(BattleNelActor* self)
                 func_004E8EE0(&blade->rotation, &angles);
                 FieldVec4A speed(38.87f, 0.0f, 38.87f, 0.0f);
                 get_flight_settings(blade)->speed = speed;
-                BattleIndexedData* data = &self->ability_data[find_ability_slot(self, self->ability)];
+                BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
                 s32 shape_source = battle_get_indexed_entry(data, 3);
                 s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(data, 4) - shape_source);
                 bool has_failed = 1;
@@ -379,9 +377,9 @@ void update_kokuyousen_skill(BattleNelActor* self)
                         blade->hit_mode = 2;
                         blade->pool = 2;
                         blade->slot = slot;
-                        self->kokuyousen_effect.pool = 2;
-                        self->kokuyousen_effect.slot = slot;
-                        self->kokuyousen_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
+                        kokuyousen_effect.pool = 2;
+                        kokuyousen_effect.slot = slot;
+                        kokuyousen_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
                     }
                 }
 
@@ -394,29 +392,29 @@ void update_kokuyousen_skill(BattleNelActor* self)
                 }
             }
 
-            self->kokuyousen_effect.object = blade;
+            kokuyousen_effect.object = blade;
 
             if (blade == 0)
             {
                 battle_show_debug_text(new (204, D_3E36B8) BattleDebugText, D_3E3710);
             }
 
-            self->ability_effect.object = 0;
-            self->action_step++;
+            ability_effect.object = 0;
+            action_step++;
         }
 
         break;
     default:
-        if (is_motion_held(&self->part_set) != 0)
+        if (is_motion_held(&part_set) != 0)
         {
-            set_motion_hold(&self->part_set, 0);
-            resume_motion(&self->part_set);
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
+            set_motion_hold(&part_set, 0);
+            resume_motion(&part_set);
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (self->sequencer != 0)
+            if (sequencer != 0)
             {
-                schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-                self->sequencer = 0;
+                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+                sequencer = 0;
             }
         }
 

@@ -242,10 +242,9 @@ public:
 /**
  * @brief Let a soul fly out of the body of an actor and into the circle. It first moves away from the middle; how sharply it turns depends on whether the actor
  * stands near the middle.
- * @param self Effect to work on.
  * @param actor Actor that loses its soul.
  */
-void create_dark_circle_soul(BattleDarkCircleEffect* self, Battle3915D0Object4* actor)
+void BattleDarkCircleEffect::create_dark_circle_soul(Battle3915D0Object4* actor)
 {
     FieldVec4A goal;
     FieldVec4A start_position;
@@ -258,18 +257,18 @@ void create_dark_circle_soul(BattleDarkCircleEffect* self, Battle3915D0Object4* 
     if (soul != 0)
     {
         soul->unk174 = actor;
-        soul->unk178 = (s32)self->attacker;
+        soul->unk178 = (s32)attacker;
         ((Battle3915D0Object2*)&soul->unkd0)->func_slot2C();
         s32 attack_kind;
-        s32 attack_index = self->attack_index;
-        attack_kind = self->attack_kind;
+        s32 attack_index = this->attack_index;
+        attack_kind = this->attack_kind;
         soul->unk198 = attack_kind;
         soul->unk19c = attack_index;
         soul->unk2b5 = 1;
         soul->unkd8 = 3;
         soul->unkdc = 50.0f;
         soul->unk2a4 = 0x3D888889;
-        Battle3915D0Object3* center_node = (Battle3915D0Object3*)lib_find_named_entry((LibEntryManager*)self->model, (char*)D_3E9138);
+        Battle3915D0Object3* center_node = (Battle3915D0Object3*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E9138);
 
         if (center_node->unk61 == 0)
         {
@@ -294,7 +293,7 @@ void create_dark_circle_soul(BattleDarkCircleEffect* self, Battle3915D0Object4* 
         start_position.z = *(float*)((u8*)actor + 0xBC);
         start_position.w = 1.0f;
         soul->unk60 = start_position;
-        center = self->position;
+        center = position;
         clear_vector((LibVector4*)&direction);
         direction.x = start_position.x - center.x;
         direction.z = start_position.z - center.z;
@@ -341,7 +340,7 @@ void create_dark_circle_soul(BattleDarkCircleEffect* self, Battle3915D0Object4* 
         soul->unk220 = speed_settings;
         bool has_failed = 1;
 
-        if (soul->func_slot50(battle_get_indexed_entry(self->spell_data, 3), 0, 0) & 0xFF)
+        if (soul->func_slot50(battle_get_indexed_entry(spell_data, 3), 0, 0) & 0xFF)
         {
             void* effects = g_battle->app->effects;
             s32 slot = battle_add_effect((Battle243E90Object3*)effects, soul, 1, 2);
@@ -352,11 +351,11 @@ void create_dark_circle_soul(BattleDarkCircleEffect* self, Battle3915D0Object4* 
                 soul->unkd0 = 2;
                 soul->unkd4 = slot;
                 has_failed = 0;
-                self->souls[self->soul_count].soul = (BattleGeneralFlightModel*)soul;
-                self->souls[self->soul_count].pool = 2;
-                self->souls[self->soul_count].slot = slot;
-                self->souls[self->soul_count].serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
-                self->soul_count++;
+                souls[soul_count].soul = (BattleGeneralFlightModel*)soul;
+                souls[soul_count].pool = 2;
+                souls[soul_count].slot = slot;
+                souls[soul_count].serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
+                soul_count++;
             }
         }
 
@@ -405,12 +404,12 @@ void BattleDarkCircleEffect::update()
             {
                 void* actor = actors->actors[0];
 
-                if (actor != 0 && target_side == ((BattleActor*)actor)->is_enemy && !battle_actor_is_down((BattleActor*)actor) &&
+                if (actor != 0 && target_side == ((BattleActor*)actor)->is_enemy && !((BattleActor*)actor)->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)actor) && is_actor_in_range(&center, (BattleActor*)actor, 1000.0f) &&
-                    (try_dark_circle_defeat((BattleActor*)actor, (BattleActor*)caster) & 0xFF) != 0)
+                    (((BattleActor*)actor)->try_dark_circle_defeat((BattleActor*)caster) & 0xFF) != 0)
                 {
-                    create_dark_circle_soul(this, (Battle3915D0Object4*)actor);
-                    show_item_result(g_battle->app->item_effects, 0x164, (BattleActor*)actor, 0, 1, 0);
+                    create_dark_circle_soul((Battle3915D0Object4*)actor);
+                    g_battle->app->item_effects->show_item_result(0x164, (BattleActor*)actor, 0, 1, 0);
                 }
 
                 index++;

@@ -286,7 +286,7 @@ void BattleBlairActor::update_skill_2()
     {
     case 0:
         this->attack.object =
-            ((BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E1610, 4, (Battle27BF90Object7*)&position,
+            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1610, 4, (Battle27BF90Object7*)&position,
                                                               (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f));
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -307,7 +307,7 @@ void BattleBlairActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run skill 1: make an attack with two hit windows and a sequence of its own. */
@@ -331,7 +331,7 @@ void BattleBlairActor::update_skill_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E1600, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1600, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -366,7 +366,7 @@ void BattleBlairActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle360CA0Point
@@ -418,7 +418,7 @@ void BattleBlairActor::update_special_attack_1()
     case 0:
         const u8* own_rotation = (const u8*)&this->rotation;
         const u8* own_position = (const u8*)&this->position;
-        this->attack.object = (BattleGeneralAttack*)(s32)battle_enemy_create_attack((Battle27BF90Object6*)D_3E15F0, 4, (Battle27BF90Object7*)((void*)own_position), (Battle27BF90Object8*)((void*)own_rotation), (s32)model,
+        this->attack.object = (BattleGeneralAttack*)(s32)enemy_create_attack((Battle27BF90Object6*)D_3E15F0, 4, (Battle27BF90Object7*)((void*)own_position), (Battle27BF90Object8*)((void*)own_rotation), (s32)model,
             (Battle27BF90Object9*)&this->attack.slot, 20.0f);
         action_step++;
         break;
@@ -495,7 +495,7 @@ void BattleBlairActor::update_special_attack_1()
         }
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run a normal attack. Attack 0 swings, attack 6 swings and shoots a wave. */
@@ -530,7 +530,7 @@ void BattleBlairActor::update_attack()
             if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)action_data->timings[2].start_frame))
             {
                 action_step++;
-                this->attack.object = (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E15B0, 8, (Battle27BF90Object7*)&position,
+                this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E15B0, 8, (Battle27BF90Object7*)&position,
                                                                                        (Battle27BF90Object8*)&rotation, (s32)model,
                                                                                        (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
@@ -573,7 +573,7 @@ void BattleBlairActor::update_attack()
         {
         case 0:
             this->attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E15C0, 4, (Battle27BF90Object7*)&position,
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E15C0, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 10.0f);
 
             BattleGeneralAttack* attack = this->attack.get();
@@ -618,7 +618,7 @@ void BattleBlairActor::update_attack()
         }
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /**

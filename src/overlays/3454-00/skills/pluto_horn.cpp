@@ -14,145 +14,12 @@
 #include "overlays/3454-00/skills/maria.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-class Battle2B2050Object;
 class BattleEffect;
 struct BattleIndexedData;
 class LibTransform;
 
 struct BattlePartSet;
 class BattlePlayerActor;
-
-struct Battle2D9E70Object8
-{
-    u8 unk00[0x8];
-};
-
-class Battle2D9E70Object5
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual s32 func_slot6C(s32 value0);
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual u8 func_slotC8();
-
-    u8 unk04[0x54];
-    LibTransform* unk58;
-    u8 unk5c[0x194];
-    u8 unk1f0[120];
-    Battle2B2050Object* unk268;
-    u8 unk26c[0x304];
-    u8 unk570;
-    u8 unk571[0x1];
-    u8 unk572;
-    u8 unk573[0x615];
-    s32 unkb88;
-    u8 unkb8c[0x2C];
-    s32 unkbb8;
-    u8 unkbbc[0x115];
-    s8 unkcd1;
-    u8 unkcd2[0xD];
-    u8 unkcdf;
-    u8 unkce0[0xC4];
-    Battle2D9E70Object8 unkda4[1081];
-    u8 unk2f6c[0x4];
-    FieldVec4A unk2f70;
-    u8 unk2f80[0x9];
-    s8 unk2f89;
-    s8 unk2f8a;
-};
 
 class Battle2D9E70Object3
 {
@@ -205,7 +72,7 @@ public:
     FieldVec4A unkf0;
     u8 unk100[0x74];
     s32 unk174;
-    Battle2D9E70Object5* unk178;
+    BattleMariaActor* unk178;
     u8 unk17c[0x1C];
     s32 unk198;
     s32 unk19c;
@@ -237,7 +104,7 @@ struct Battle2D9E70Object7
  * @brief Update Pluto Horn: aim, then fire 5, 7 or 10 lasers by the level of the ability. All but the first are scattered.
  * @param self Maria.
  */
-void update_pluto_horn_skill(Battle2D9E70Object5* self)
+void update_pluto_horn_skill(BattleMariaActor* self)
 {
     s32 marker;
     FieldVec4A gun_position;
@@ -248,27 +115,27 @@ void update_pluto_horn_skill(Battle2D9E70Object5* self)
     FieldVec4A angles;
     FieldVec4A laser_position;
     Battle2D9E70Object7 flash_color;
-    u8 step = self->unk570;
+    u8 step = self->action_step;
 
     switch (step)
     {
     case 0:
-        stop_maria_skill_effects((BattleMariaActor*)self);
-        self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat((BattlePartSet*)self->unk1f0, (u8)0);
-        self->unk570++;
-        void* old_sequencer = (void*)self->unkbb8;
+        ((BattleMariaActor*)self)->stop_maria_skill_effects();
+        self->ability_active = 1;
+        self->set_motion(((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        set_motion_repeat((BattlePartSet*)&self->part_set, (u8)0);
+        self->action_step++;
+        void* old_sequencer = (void*)(s32)self->sequencer;
 
         if (old_sequencer != 0)
         {
             schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            self->unkbb8 = 0;
+            self->sequencer = 0;
         }
 
-        self->unkbb8 = (s32)battle_start_sequencer(
-            self, (void*)battle_get_indexed_entry((BattleIndexedData*)(&self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)]), (s32)4));
-        s32 level = self->func_slot6C(0x2A);
+        self->sequencer = (BattleSequencer*)((s32)battle_start_sequencer(
+            self, (void*)battle_get_indexed_entry((BattleIndexedData*)(&self->ability_data[((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability)]), (s32)4)));
+        s32 level = self->get_ability_level(0x2A);
 
         if (level < 0)
         {
@@ -278,65 +145,65 @@ void update_pluto_horn_skill(Battle2D9E70Object5* self)
         switch (level)
         {
         case 0:
-            self->unk572 = 0;
+            self->action_counter3 = 0;
             return;
         case 3:
         case 2:
         case 1:
-            self->unk572 = 5;
+            self->action_counter3 = 5;
             return;
         case 7:
         case 6:
         case 5:
         case 4:
-            self->unk572 = 7;
+            self->action_counter3 = 7;
             return;
         default:
-            self->unk572 = 10;
+            self->action_counter3 = 10;
             return;
         }
 
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 8.0f))
+        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 8.0f))
         {
-            self->unk570++;
-            self->unk2f89 = 1;
-            self->unk2f8a = 0x11;
+            self->action_step++;
+            self->is_aiming = 1;
+            self->aim_flags = 0x11;
         }
 
         break;
     case 2:
         if (g_battle->status->phase >= 6)
         {
-            self->unk570 = step + 1;
+            self->action_step = step + 1;
             return;
         }
 
-        self->unk2f89 = 1;
-        self->unk2f8a = 0x11;
+        self->is_aiming = 1;
+        self->aim_flags = 0x11;
 
-        if (get_motion_marker((BattlePartSet*)self->unk1f0, (float*)&marker))
+        if (get_motion_marker((BattlePartSet*)&self->part_set, (float*)&marker))
         {
-            self->unk570++;
-            Battle2B2050Object* gun_node = self->unk268;
+            self->action_step++;
+            LibTransform* gun_node = (LibTransform*)self->control_joint3;
 
-            if (gun_node->unk61 == 0)
+            if (gun_node->matrix_ready == 0)
             {
-                gun_node->func_slot60();
+                gun_node->update_transform_matrix();
             }
 
-            gun_position.x = gun_node->unk9c;
-            gun_position.y = gun_node->unkac;
-            gun_position.z = gun_node->unkbc;
+            gun_position.x = gun_node->transform.m[0][3];
+            gun_position.y = gun_node->transform.m[1][3];
+            gun_position.z = gun_node->transform.m[2][3];
             gun_position.w = 1.0f;
-            aim_direction = self->unk2f70;
-            resident_sound_play_at(g_sound, 0x162, self->unk58, 0, 0, 0x7F, 0);
-            void* ability_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+            aim_direction = self->aim_direction;
+            resident_sound_play_at(g_sound, 0x162, self->sound_emitter, 0, 0, 0x7F, 0);
+            void* ability_data = &self->ability_data[((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability)];
             clear_vector((LibVector4*)&zero);
             float yaw = battle_get_angle_between(&zero, &aim_direction, (u8)0);
             float pitch = battle_get_angle_between(&zero, &aim_direction, (u8)1);
-            s32 laser_count = self->unk572;
+            s32 laser_count = self->action_counter3;
             s32 laser_index = 0;
 
             while (laser_index < laser_count)
@@ -352,10 +219,10 @@ void update_pluto_horn_skill(Battle2D9E70Object5* self)
 
                 if (laser != 0)
                 {
-                    laser->unk174 = self->unkb88;
+                    laser->unk174 = (s32)self->target;
                     laser->unk178 = self;
                     ((Battle2B2F50Object2*)&laser->unkd0)->func_slot2C();
-                    s32 ability = self->unkcdf;
+                    s32 ability = self->ability;
                     laser->unk198 = 2;
                     laser->unk19c = ability;
                     laser->unk276 = 1;
@@ -398,7 +265,7 @@ void update_pluto_horn_skill(Battle2D9E70Object5* self)
 
                         if (effect_slot >= 0)
                         {
-                            float chain_bonus = from_sixteenths(self->func_slotC8());
+                            float chain_bonus = from_sixteenths(self->get_chain_bonus());
                             has_failed = 0;
                             laser->unk1d4 = chain_bonus;
                             laser->unkd0 = 2;
@@ -420,22 +287,22 @@ void update_pluto_horn_skill(Battle2D9E70Object5* self)
             flash_color.unk04 = 0;
             flash_color.unk0c = 128.0f;
             flash_color.unk08 = 0;
-            create_muzzle_flash((BattleMariaActor*)self, (Battle2D6F30Object5*)&flash_color);
+            ((BattleMariaActor*)self)->create_muzzle_flash((Battle2D6F30Object5*)&flash_color);
             return;
         }
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (battle_part_is_finished((BattlePartSet*)&self->part_set))
         {
-            self->unkcd1 = 0;
+            self->ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* last_sequencer = (void*)self->unkbb8;
+            void* last_sequencer = (void*)(s32)self->sequencer;
 
             if (last_sequencer != 0)
             {
                 schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                self->unkbb8 = 0;
+                self->sequencer = 0;
             }
         }
 

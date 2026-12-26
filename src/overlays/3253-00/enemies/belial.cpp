@@ -103,11 +103,10 @@ static inline s32 find_free_slot(LibLight** slots, s32 count)
 
 /**
  * @brief Create a ring wave and a light that fades.
- * @param self Enemy.
  * @param position Place of both.
  * TODO: My guess is that this is the flash of a shot.
  */
-void func_0031E1F0(BattleBelialActor* self, Battle32CC80Object4* position)
+void BattleBelialActor::func_0031E1F0(Battle32CC80Object4* position)
 {
     FieldVec4A size;
     FieldVec4A end_size;
@@ -140,7 +139,7 @@ void func_0031E1F0(BattleBelialActor* self, Battle32CC80Object4* position)
     particles.end_mode = 0;
     particles.end_limit = 0;
     (s32) battle_create_multi_wave(&particles, 1, 0);
-    s32 free_index = find_free_slot(self->lights, 3);
+    s32 free_index = find_free_slot(lights, 3);
 
     if (free_index >= 0)
     {
@@ -148,7 +147,7 @@ void func_0031E1F0(BattleBelialActor* self, Battle32CC80Object4* position)
 
         if (light != 0)
         {
-            self->lights[free_index] = light;
+            lights[free_index] = light;
             light_position = position->unk00;
             light_position.y -= 30.0f;
             light->set_translation_vector((const LibVector4*)&light_position);
@@ -728,14 +727,14 @@ void BattleBelialActor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        this->attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E6220, 4, 0, 0, (s32)model,
+        this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6220, 4, 0, 0, (s32)model,
                                                                                (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
-            loop_motion_section((BattleActor*)attack, 0, 1, 1, 0);
+            ((BattleActor*)attack)->loop_motion_section(0, 1, 1, 0);
             BattleGeneralAttack* object = this->attack.object;
             object->loops_endlessly = 1;
         }
@@ -749,7 +748,7 @@ void BattleBelialActor::update_skill_2()
             voice_id = 0x1158;
         }
 
-        battle_enemy_play_voice(this, voice_id);
+        enemy_play_voice(voice_id);
         action_step++;
     case 1:
         get_motion_marker((BattlePartSet*)part_set.parts, &marker);
@@ -770,7 +769,7 @@ void BattleBelialActor::update_skill_2()
             set_motion_repeat((BattlePartSet*)part_set.parts, 1);
         }
 
-        battle_actor_turn_to_actor(this, this->target, 0.5f);
+        turn_to_actor(this->target, 0.5f);
         break;
     case 2:
         bool has_arrived = 0;
@@ -798,7 +797,7 @@ void BattleBelialActor::update_skill_2()
         func_004EA000(&offset);
         scale_vector(offset, 20.0f);
         offset.w = 1.0f;
-        battle_actor_turn_to_actor(this, this->target, 0.05f);
+        turn_to_actor(this->target, 0.05f);
         velocity = offset;
 
         if (has_arrived)
@@ -823,7 +822,7 @@ void BattleBelialActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle32DDE0Object3
@@ -877,7 +876,7 @@ void BattleBelialActor::update_skill_1()
     switch (step)
     {
     case 0:
-        battle_enemy_play_voice((BattleEnemyActor*)self, !(func_0010DA50() & 1) ? 0x1156 : 0x1155);
+        ((BattleEnemyActor*)self)->enemy_play_voice(!(func_0010DA50() & 1) ? 0x1156 : 0x1155);
         self->unk570++;
         break;
     case 1:
@@ -892,7 +891,7 @@ void BattleBelialActor::update_skill_1()
             shoot_belial_flight((Battle32D070Object8*)self, 6, 0x5DC, 1);
             shoot_belial_flight((Battle32D070Object8*)self, 7, 0x5DC, 1);
             resident_sound_play_at(g_sound, 0x1D0, self->unk268, 0, 0, 0x7F, 0);
-            func_0031E1F0((BattleBelialActor*)self, (Battle32CC80Object4*)self->unk60);
+            ((BattleBelialActor*)self)->func_0031E1F0((Battle32CC80Object4*)self->unk60);
             func_003B7F70((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)self->unk60, 0, 100.0f);
             self->unk570++;
         }
@@ -900,7 +899,7 @@ void BattleBelialActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 /** @brief Run the special attack. */
@@ -914,9 +913,9 @@ void BattleBelialActor::update_special_attack_1()
     switch (action_step)
     {
     case 0:
-        store_model_direction(this);
+        store_model_direction();
         attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E6210, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6210, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 20.0f);
         action_step++;
         break;
@@ -937,7 +936,7 @@ void BattleBelialActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the attacks: three shots, or ten shots. */
@@ -997,7 +996,7 @@ void BattleBelialActor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -1033,7 +1032,7 @@ void BattleBelialActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Update the enemy and fade its lights. */

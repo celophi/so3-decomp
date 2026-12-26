@@ -2643,7 +2643,7 @@ void check_win_trophies(BattleTrophies* self, BattleActor* actor)
         {
             standing_member = (party->actors)[k];
 
-            if (standing_member != 0 && battle_get_side(standing_member, 0) == 0 && !battle_actor_is_down(standing_member))
+            if (standing_member != 0 && battle_get_side(standing_member, 0) == 0 && !standing_member->is_down())
             {
                 LibCharacterRecord* third_record = standing_member->record;
                 s32 encoded_hp_value = (s32)third_record->encoded_hp;
@@ -2720,7 +2720,7 @@ void check_win_trophies(BattleTrophies* self, BattleActor* actor)
         {
             armed_member = (party->actors)[m];
 
-            if (armed_member != 0 && battle_get_side(armed_member, 0) == 0 && !battle_actor_is_down(armed_member))
+            if (armed_member != 0 && battle_get_side(armed_member, 0) == 0 && !armed_member->is_down())
             {
                 item = find_item_record(D_1B64F8, equipped_item((LibCharacterEquipment*)armed_member->get_equipment(), 0));
 

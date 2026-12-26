@@ -17,6 +17,7 @@
 #include "overlays/3454-00/system/battle_init.h"
 #include "overlays/3454-00/system/battle_setup.h"
 #include "overlays/3454-00/system/character_records.h"
+#include "overlays/3454-00/battle_player_actor.h"
 
 class BattleActor;
 class BattleGeneralAttack;
@@ -486,7 +487,7 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
         {
             void* stage = self->unkd0->unk6c->unk78;
             float height = 0.0f;
-            ((BattleStage*)stage)->battle_sample_ground_height(&self->unk430[index], (Battle265660Object3*)&height);
+            ((BattleStage*)stage)->sample_ground_height(&self->unk430[index], (Battle265660Object3*)&height);
             self->unk430[index].y = height - actor->unk6a8;
             actor->unk60 = self->unk430[index];
             actor->unk533 = 1;
@@ -572,13 +573,13 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
             register_action_data(self, (BattleDataFile*)find_entry(file, entry_count, i), (Battle1E17F0Object3*)actor);
         }
 
-        if (type == 0x8100 && is_enemy != 0 && ((BattleActor*)actor)->battle_get_side(0) == 1)
+        if (type == 0x8100 && is_enemy != 0 && battle_get_side((BattleActor*)actor, 0) == 1)
         {
             read_behavior_settings(self, (u8*)find_entry(file, entry_count, i), (Battle1E1630Object4*)actor);
         }
     }
 
-    if (is_enemy == 0 && ((BattleActor*)actor)->battle_get_side(0) == 0)
+    if (is_enemy == 0 && battle_get_side((BattleActor*)actor, 0) == 0)
     {
         for (s32 i = 0; i < 6; i++)
         {
@@ -677,7 +678,7 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
     battle_set_part_frame(actor->unk1f0, (float)(battle_random() % 90));
     find_face_parts((Battle2A2070Object3*)actor);
     create_actor_aura((Battle2A2190Object2*)actor);
-    ((BattleEffectBody*)actor)->battle_effect_body_set_visible(0);
+    ((BattleEffectBody*)actor)->set_visible(0);
     actor->is_ready = 1;
     FieldVec4A position;
     ((BattleActor*)actor)->find_free_place(&position, 1, 1, 0, 1, 60.0f);

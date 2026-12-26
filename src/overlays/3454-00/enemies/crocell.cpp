@@ -111,7 +111,7 @@ void BattleCrocellActor::update_crocell_breath(s32 breath_index)
         if (get_motion_marker((BattlePartSet*)((void*)((s32)this + 0x1F0)), (float*)&marker))
         {
             action_step++;
-            battle_enemy_play_voice(((Battle31DD20Object2*)D_3E2E9C)[breath_index].unk00);
+            enemy_play_voice(((Battle31DD20Object2*)D_3E2E9C)[breath_index].unk00);
             BattleIndexedData* records = &effect_records;
             s32 joint = (s32)control_joint3;
             memcpy(&settings, (void*)battle_get_indexed_entry(records, ((Battle31DD20Object3*)D_3E2E90)[breath_index].unk00), 0x160);
@@ -207,7 +207,7 @@ void BattleCrocellActor::update_skill_1()
         }
 
         suppresses_hits = 1;
-        battle_enemy_play_voice(0x15BB);
+        enemy_play_voice(0x15BB);
         action_step++;
         break;
     case 1:
@@ -222,7 +222,7 @@ void BattleCrocellActor::update_skill_1()
     case 2:
         if (action_counter2 == 0 && !(battle_get_part_frame((BattlePartSet*)part_set.parts) < 125.0f))
         {
-            BattleGeneralAttack* target = (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E2E70, 4,
+            BattleGeneralAttack* target = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2E70, 4,
                                                                                            (Battle27BF90Object7*)&this->position, 0, 0, 0, 60.0f);
 
             if (target != 0)
@@ -245,7 +245,7 @@ void BattleCrocellActor::update_skill_1()
     case 3:
         if (action_counter2 == 0 && !(battle_get_part_frame((BattlePartSet*)part_set.parts) < 40.0f))
         {
-            BattleGeneralAttack* target2 = (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E2E70, 4,
+            BattleGeneralAttack* target2 = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2E70, 4,
                                                                                             (Battle27BF90Object7*)&this->position, 0, 0, 0, 60.0f);
 
             if (target2 != 0)
@@ -271,7 +271,7 @@ void BattleCrocellActor::update_skill_1()
         case 0:
             if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 40.0f))
             {
-                BattleGeneralAttack* target3 = (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E2E70, 4,
+                BattleGeneralAttack* target3 = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2E70, 4,
                                                                                                 (Battle27BF90Object7*)&this->position, 0, 0, 0, 0.0f);
 
                 if (target3 != 0)
@@ -287,7 +287,7 @@ void BattleCrocellActor::update_skill_1()
         case 1:
             if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 106.0f))
             {
-                BattleGeneralAttack* attack = (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E2E70, 4,
+                BattleGeneralAttack* attack = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2E70, 4,
                                                                                                (Battle27BF90Object7*)&this->position, 0, 0, 0, 0.0f);
 
                 if (attack != 0)
@@ -402,7 +402,7 @@ void BattleCrocellActor::update_attack()
             break;
         }
 
-        battle_enemy_update_action();
+        enemy_update_action();
         return;
     }
 
@@ -447,7 +447,7 @@ void BattleCrocellActor::update_attack()
         {
             get_direction_between_nodes(this, sound_emitter, target->sound_emitter, &direction);
             direction.y = 0.0f;
-            battle_actor_turn_to(&direction, 0.25f);
+            turn_to(&direction, 0.25f);
         }
 
         test_attack_hits((Battle2916B0Object4*)this);

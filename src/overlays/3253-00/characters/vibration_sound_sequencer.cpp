@@ -530,18 +530,18 @@ void update_sequencer(void* sequencer)
                 case 0:
                     if (entry->unk14 > 0 || entry->unk15 > 0)
                     {
-                        self->unk18 = start_pad_motor_fade(g_battle->pads, 0, 1, entry->unk14, entry->unk15, entry->unk12);
+                        self->unk18 = g_battle->pads->start_pad_motor_fade(0, 1, entry->unk14, entry->unk15, entry->unk12);
                     }
 
                     if (entry->unk0f > 0)
                     {
-                        self->unk18 = start_pad_motor_fade(g_battle->pads, 0, 0, entry->unk0f, 0, entry->unk10);
+                        self->unk18 = g_battle->pads->start_pad_motor_fade(0, 0, entry->unk0f, 0, entry->unk10);
                     }
 
                     break;
                 case 0x10:
-                    start_pad_motor_fade(g_battle->pads, 0, 1, 0, 0, 0);
-                    start_pad_motor_fade(g_battle->pads, 0, 0, 0, 0, 0);
+                    g_battle->pads->start_pad_motor_fade(0, 1, 0, 0, 0);
+                    g_battle->pads->start_pad_motor_fade(0, 0, 0, 0, 0);
                     break;
                 case 0x20:
                     Battle262B00Object3* voice_actor = self->unk08;
@@ -551,20 +551,20 @@ void update_sequencer(void* sequencer)
                         switch (option)
                         {
                         case 0:
-                            play_voice_set_line((BattleActor*)voice_actor, entry->unk06, 1);
+                            ((BattleActor*)voice_actor)->play_voice_set_line(entry->unk06, 1);
                             break;
                         case 1:
-                            play_attack_voice((BattleActor*)voice_actor, 1);
+                            ((BattleActor*)voice_actor)->play_attack_voice(1);
                             break;
                         case 2:
-                            play_attack_voice((BattleActor*)voice_actor, 0);
+                            ((BattleActor*)voice_actor)->play_attack_voice(0);
                             break;
                         case 3:
                             u16 voice = entry->unk06;
 
                             if (voice != 0)
                             {
-                                battle_enemy_play_voice((BattleEnemyActor*)voice_actor, voice + 0x10E6);
+                                ((BattleEnemyActor*)voice_actor)->enemy_play_voice(voice + 0x10E6);
                             }
 
                             break;
@@ -805,8 +805,8 @@ BattleSequencer::~BattleSequencer()
 
     if (vibration_id == (s32)g_battle->pads->pads[0].vibration_id)
     {
-        start_pad_motor_fade(g_battle->get_pads(), 0, 1, 0, 0, 0);
-        start_pad_motor_fade(g_battle->pads, 0, 0, 0, 0, 0);
+        g_battle->get_pads()->start_pad_motor_fade(0, 1, 0, 0, 0);
+        g_battle->pads->start_pad_motor_fade(0, 0, 0, 0, 0);
     }
 
     if (owns_transform != 0 && transform != 0)

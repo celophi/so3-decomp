@@ -28,6 +28,87 @@ public:
 
     virtual void update_ability();
 
+    /**
+     * @brief Clean up after a battle skill or attack that was interrupted, then do what every player character does on a state change.
+     * @param new_state State that begins.
+     * @param old_state State that ends.
+     */
+    void change_albel_state(u8 new_state, s32 old_state);
+
+    /**
+     * @brief Remember when Albel hits his target, then do what every player character does after a hit.
+     * @param hit_actor Actor that was hit.
+     * @param kind One for a normal attack, two for a battle skill.
+     * @param index Number of the attack.
+     * @param hp_damage HP damage.
+     * @param mp_damage MP damage.
+     * @param is_guarded Nonzero when the hit was guarded.
+     */
+    void record_albel_hit(void* hit_actor, s32 kind, s32 index, s32 hp_damage, s32 mp_damage, s32 is_guarded);
+
+    /** @brief Stop Makousen early and fade out its effect. */
+    void stop_albel_makousen();
+
+    /** @brief Run Albel's Aura Wall. The wall stays after the motion is over, and a new battle skill ends it. */
+    void update_albel_aura_wall();
+
+    /** @brief Run Albel's flying dash attack. The dash ends when he slows down, is blocked, or after a short time. */
+    void update_albel_dash_attack();
+
+    /** @brief Run Albel's Goumashou: one attack with four hit windows, turning to the target twice. */
+    void update_albel_goumashou();
+
+    /** @brief Run Albel's Kikousyou: an effect while he prepares, then the shot that flies from his hand. */
+    void update_albel_kikousyou();
+
+    /** @brief Run Albel's Kouryuha: one attack with nine hit windows that overlap. */
+    void update_albel_kouryuha();
+
+    /** @brief Run Albel's Kuhazan: an effect at his hand and a blade of air that flies toward the target. */
+    void update_albel_kuhazan();
+
+    /** @brief Run Albel's Makousen. Each time the player chains it, he goes on draining. */
+    void update_albel_makousen();
+
+    /** @brief Run Albel's Mugen Kuhazan. He throws blades of air for as long as the player chains it. */
+    void update_albel_mugen_kuhazan();
+
+    /** @brief Run Albel's Mugen Souhazan. Two pairs of slashes follow each other for as long as the player chains it. */
+    void update_albel_mugen_souhazan();
+
+    /**
+     * @brief Run Albel's attack that goes on while the player presses the button and has fury left.
+     * @return Whether the attack is over.
+     */
+    u8 update_albel_repeated_attack();
+
+    /** @brief Run Albel's Shockwave Swirl: one attack around him with two hit windows. */
+    void update_albel_shockwave_swirl();
+
+    /**
+     * @brief Let Albel step aside before his attack when the target attacks him, or use a high attack when the target is above him.
+     * @return Whether the attack was handled here.
+     */
+    u8 update_albel_sidestep_attack();
+
+    /**
+     * @brief Run Albel's Souhazan: two slashes, turning to the target before the second.
+     * @param actor Actor to work on.
+     */
+    void update_albel_souhazan();
+
+    /**
+     * @brief Run Albel's attack that creates one effect and can go on with a second step.
+     * @return Whether the attack was handled here.
+     */
+    u8 update_albel_two_step_attack();
+
+    /**
+     * @brief Run Albel's attack that swings from side to side. It goes on until it hits, he stops getting further, or he has done it eight times.
+     * @return Whether the attack is over.
+     */
+    u8 update_albel_zigzag_attack();
+
     BattleEffectHandle<BattleGeneralAttack> skill_effect;
     u8 unk2ecc[0x24];
     BattleEffectHandle<BattleGeneralAttack> attack_effect;
@@ -80,40 +161,6 @@ static inline void prepare_albel_skill(BattleAlbelActor* self)
         self->aura_wall.serial = -1;
     }
 }
-
-/**
- * @brief Run Albel's flying dash attack. The dash ends when he slows down, is blocked, or after a short time.
- * @param self Actor to work on.
- */
-void update_albel_dash_attack(BattleAlbelActor* self);
-
-/**
- * @brief Run Albel's attack that swings from side to side. It goes on until it hits, he stops getting further, or he has done it eight times.
- * @param self Actor to work on.
- * @return Whether the attack is over.
- */
-u8 update_albel_zigzag_attack(BattleAlbelActor* self);
-
-/**
- * @brief Let Albel step aside before his attack when the target attacks him, or use a high attack when the target is above him.
- * @param self Actor to work on.
- * @return Whether the attack was handled here.
- */
-u8 update_albel_sidestep_attack(BattleAlbelActor* self);
-
-/**
- * @brief Run Albel's attack that creates one effect and can go on with a second step.
- * @param self Actor to work on.
- * @return Whether the attack was handled here.
- */
-u8 update_albel_two_step_attack(BattleAlbelActor* self);
-
-/**
- * @brief Run Albel's attack that goes on while the player presses the button and has fury left.
- * @param self Actor to work on.
- * @return Whether the attack is over.
- */
-u8 update_albel_repeated_attack(BattleAlbelActor* self);
 
 void* construct_albel_actor(Battle2E5560Object* self);
 

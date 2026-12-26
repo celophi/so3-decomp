@@ -10,14 +10,6 @@ class Battle27F800Object4;
 class BattleActor;
 
 /**
- * @brief Start a random special attack on the first character within its range and angle.
- * @param self Enemy.
- * @return 1 if an attack started.
- * TODO: My guess is that this is for attackers behind the enemy, because the direction is turned around before the test.
- */
-s32 start_enemy_special_in_reach(BattleEnemyActor* self);
-
-/**
  * @brief Start a skill of an enemy, or walk up to the target first when it is out of reach.
  * @param self Enemy that attacks.
  * @param action Skill from 0x12 to 0x23.

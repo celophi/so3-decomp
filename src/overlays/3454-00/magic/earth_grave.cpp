@@ -88,7 +88,7 @@ void BattleMagicScript::update_earth_grave_spell()
         switch (step)
         {
         case 0:
-            create_magic_start_rings(0, 1.5f);
+            ::create_magic_start_rings(this, 0, 1.5f);
             create_earth_grave_attack();
             step = 1;
             break;

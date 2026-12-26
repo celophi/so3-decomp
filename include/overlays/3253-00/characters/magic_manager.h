@@ -10,7 +10,7 @@ struct Battle264A70Object9;
 struct Battle264D20Object;
 struct Battle264D20Object2;
 struct Battle264D50Object2;
-struct Battle264E00Object;
+class BattleMagicManager;
 class BattleActor;
 
 /**
@@ -88,6 +88,6 @@ s32 read_magic_settings(s32 unused, s32 symbol, Battle264D50Object2* settings);
  * @param self Magic manager.
  * @return 1 if all are idle, otherwise 0.
  */
-s32 are_magic_scripts_idle(Battle264E00Object* self);
+s32 are_magic_scripts_idle(BattleMagicManager* self);
 
 #endif

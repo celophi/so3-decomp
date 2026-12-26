@@ -175,22 +175,22 @@ s32 BattleActor::try_survive_defeat()
 
         if (effects & 0x8000)
         {
-            consumed = try_break_factor_item((Battle2AC310Object6*)this, 0x83, 0, 0);
+            consumed = ::try_break_factor_item((Battle2AC310Object6*)this, 0x83, 0, 0);
         }
 
         if (consumed == 0 && effects & 0x10000)
         {
-            consumed = try_break_factor_item((Battle2AC310Object6*)this, 0x84, 0, 0);
+            consumed = ::try_break_factor_item((Battle2AC310Object6*)this, 0x84, 0, 0);
         }
 
         if (consumed == 0 && effects & 0x20000)
         {
-            consumed = try_break_factor_item((Battle2AC310Object6*)this, 0x85, 0, 0);
+            consumed = ::try_break_factor_item((Battle2AC310Object6*)this, 0x85, 0, 0);
         }
 
         if (consumed == 0 && effects & 0x40000)
         {
-            try_break_factor_item((Battle2AC310Object6*)this, 0x86, 0, 0);
+            ::try_break_factor_item((Battle2AC310Object6*)this, 0x86, 0, 0);
         }
     }
     else
@@ -570,7 +570,7 @@ void release_actor_effects(void* actor)
 {
     Battle2A4430Object8* self = (Battle2A4430Object8*)actor;
 
-    if (!((BattleActor*)self)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)self))
+    if (!((BattleActor*)self)->is_down() && !is_out_of_battle((const BattleObjectB84*)self))
     {
         self->unk524 = 0;
     }
@@ -902,16 +902,6 @@ public:
     Battle3BC5C0Object4* unkba4;
 };
 
-struct Battle2A4660Object5
-{
-    u8 unk00[0x26];
-    u8 unk26[18];
-    s32 unk38;
-    u8 unk3c[0x68];
-    u16 unka4;
-    u16 unka6;
-};
-
 u16 func_00457470(u16 value0, void* object1, s32 value2);
 
 /**
@@ -1070,12 +1060,12 @@ static inline void set_earned_money(BattleState* battle, s32 value)
  * @param record Saved record.
  * @return Count, or zero for an invalid checksum.
  */
-static inline s32 get_defeated_count(const Battle2A4660Object5* record)
+static inline s32 get_defeated_count(const LibSystemSettings* record)
 {
-    s32 checksum = record->unka4;
-    const u8* end = (const u8*)&record->unka4;
+    s32 checksum = record->checksum;
+    const u8* end = (const u8*)&record->checksum;
 
-    if (checksum != (func_00457470(record->unka6, (void*)record->unk26, end - record->unk26) & 0xFFFF))
+    if (checksum != (func_00457470(record->key, (void*)&record->checksum_start, end - (u8*)&record->checksum_start) & 0xFFFF))
     {
         return 0;
     }
@@ -1088,18 +1078,18 @@ static inline s32 get_defeated_count(const Battle2A4660Object5* record)
  * @param record Saved record.
  * @param count Count.
  */
-static inline void set_defeated_count(Battle2A4660Object5* record, s32 count)
+static inline void set_defeated_count(LibSystemSettings* record, s32 count)
 {
-    s32 checksum = record->unka4;
-    const u8* end = (const u8*)&record->unka4;
+    s32 checksum = record->checksum;
+    const u8* end = (const u8*)&record->checksum;
 
-    if (checksum == (func_00457470(record->unka6, (void*)record->unk26, end - record->unk26) & 0xFFFF))
+    if (checksum == (func_00457470(record->key, (void*)&record->checksum_start, end - (u8*)&record->checksum_start) & 0xFFFF))
     {
         count = clamp_biased(count, 99999);
         record->unk38 = count ^ 0x7CE3C7F7;
-        record->unka6 = func_0010CF80();
-        end = (const u8*)&record->unka4;
-        record->unka4 = func_00457470(record->unka6, (void*)record->unk26, end - record->unk26);
+        record->key = func_0010CF80();
+        end = (const u8*)&record->checksum;
+        record->checksum = func_00457470(record->key, (void*)&record->checksum_start, end - (u8*)&record->checksum_start);
     }
 }
 
@@ -1249,7 +1239,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
                         points *= 2;
                     }
 
-                    ((BattleActor*)self)->lose_hp(-points, 1, 0, 0);
+                    lose_hp((BattleActor*)self, -points, 1, 0, 0);
                     timer = 0.0f;
                 }
 
@@ -1274,21 +1264,21 @@ void update_actor_conditions(Battle2A4660Object3* self)
                         points = 1;
                     }
 
-                    ((BattleActor*)self)->lose_hp(points, 1, 0, 1);
+                    lose_hp((BattleActor*)self, points, 1, 0, 1);
                     timer = 0.0f;
                 }
 
                 self->unk6e8 = timer;
             }
 
-            if (((BattleActor*)self)->battle_get_side(0) == 0 && !(g_battle->status->hp_loss_timer < 30.0f))
+            if (battle_get_side((BattleActor*)self, 0) == 0 && !(g_battle->status->hp_loss_timer < 30.0f))
             {
-                ((BattleActor*)self)->lose_hp(1, 0, 0, 1);
+                lose_hp((BattleActor*)self, 1, 0, 0, 1);
             }
 
             if ((self->unk5f0 & 8) && !(g_battle->status->mp_loss_timer < 30.0f))
             {
-                ((BattleActor*)self)->lose_mp(1, 0, 0, 1);
+                lose_mp((BattleActor*)self, 1, 0, 0, 1);
             }
 
             if (!(g_battle->status->mp_recovery_timer < 300.0f) && (self->unk5f0 & 0x200))
@@ -1300,7 +1290,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
                     points = 1;
                 }
 
-                ((BattleActor*)self)->lose_mp(-points, 0, 0, 0);
+                lose_mp((BattleActor*)self, -points, 0, 0, 0);
             }
 
             s32 index = self->unk774;
@@ -1310,12 +1300,12 @@ void update_actor_conditions(Battle2A4660Object3* self)
             {
                 if (self->unk778[index].unk04 != 0)
                 {
-                    delayed_target->lose_hp(self->unk778[index].unk04, 1, 0, 0);
+                    lose_hp(delayed_target, self->unk778[index].unk04, 1, 0, 0);
                 }
 
                 if (self->unk778[index].unk08 != 0)
                 {
-                    delayed_target->lose_mp(self->unk778[index].unk08, 1, 0, 0);
+                    lose_mp(delayed_target, self->unk778[index].unk08, 1, 0, 0);
                 }
 
                 if (self->func_slotAC() != 0)
@@ -1581,7 +1571,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
                         points = 1;
                     }
 
-                    ((BattleActor*)self)->lose_hp(points, 1, 0, 1);
+                    lose_hp((BattleActor*)self, points, 1, 0, 1);
                     points = character_max_mp(self->unkb84) / 90;
 
                     if (points <= 0)
@@ -1589,7 +1579,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
                         points = 1;
                     }
 
-                    ((BattleActor*)self)->lose_mp(points, 1, 0, 1);
+                    lose_mp((BattleActor*)self, points, 1, 0, 1);
                     damage_timer = 0.0f;
                 }
 
@@ -1917,7 +1907,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
                     }
 
                     set_earned_money(g_battle, money + get_earned_money(g_battle->status));
-                    Battle2A4660Object5* counts = (Battle2A4660Object5*)g_battle->settings;
+                    LibSystemSettings* counts = (LibSystemSettings*)g_battle->settings;
                     set_defeated_count(counts, get_defeated_count(counts) + 1);
 
                     if (g_battle->status->trophies != 0)
@@ -1943,7 +1933,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
             assign_value(push, 1.0f);
             battle_actor_set_state((Battle2A0720Object4*)self, 6);
             self->unk55f = 8;
-            knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&push, 1, 1);
+            knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&push, 1, 1);
 
             s32 leader = g_battle->status->controlled_member;
 

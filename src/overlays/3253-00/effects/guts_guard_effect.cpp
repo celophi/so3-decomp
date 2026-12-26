@@ -1516,7 +1516,7 @@ void start_counter_aura(Battle3A89C0Object* self)
         {
             BattleActor* actor = actors->actors[i];
 
-            if (actor != 0 && side != get_actor_side(actor) && !battle_actor_is_down(actor) &&
+            if (actor != 0 && side != get_actor_side(actor) && !actor->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)actor))
             {
                 targets[target_count++] = i;
@@ -2766,7 +2766,7 @@ void add_guard_mark_wave(BattleCounterAuraMaker* self)
         if (index >= 0)
         {
             reset_entry(waves, index);
-            BattleWaveRing* ring = reset_wave_ring((BattleMultiWaveModel*)waves, index);
+            BattleWaveRing* ring = ((BattleMultiWaveModel*)waves)->reset_wave_ring(index);
             outer_velocity.x = 400.0f;
             outer_velocity.y = 400.0f;
             outer_velocity.z = 400.0f;

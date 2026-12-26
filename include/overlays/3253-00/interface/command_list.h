@@ -67,12 +67,6 @@ void draw_command_entry(Battle227E70Number* self, Battle227E70Packet* packet, Ba
 void update_command_list(Battle228320Object4* self);
 
 /**
- * @brief Turn the command list to a new selection.
- * @param list Command list.
- */
-void turn_command_list(BattleCommandList* list);
-
-/**
  * @brief Close the command list: the commands slide out one after the other.
  * @param list Command list.
  */

@@ -57,7 +57,7 @@ void BattleMasqueActor::start_skill(s32 action, s32 opponent)
         }
     }
 
-    start_enemy_skill((Battle27E740Object2*)(void*)((s32)this), action, (BattleActor*)opponent);
+    start_enemy_skill((BattleEnemyActor*)(void*)((s32)this), action, (BattleActor*)opponent);
 }
 
 /** @brief Run skill 6: wait for the start frame of the attack. */
@@ -81,7 +81,7 @@ void BattleMasqueActor::update_skill_6()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run skill 5: wait for the start frame of the attack. */
@@ -105,7 +105,7 @@ void BattleMasqueActor::update_skill_5()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle31EEC0Object4
@@ -170,12 +170,12 @@ void BattleMasqueActor::update_skill_4()
 
         offset.y = 0.0f;
         func_004CF5E0(&offset);
-        battle_actor_turn_to(&offset, 0.1f);
+        turn_to(&offset, 0.1f);
         break;
     case 2:
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) <= 0.0f))
         {
-            battle_enemy_update_action();
+            enemy_update_action();
             return;
         }
 
@@ -217,7 +217,7 @@ void BattleMasqueActor::update_skill_3()
             float speed = 0.1f * (distance - 180.0f);
             offset.y = 0.0f;
             func_004CF5E0(&offset);
-            battle_actor_turn_to(&offset, 0.05f);
+            turn_to(&offset, 0.05f);
             offset.x *= speed;
             offset.y *= speed;
             offset.z *= speed;
@@ -233,7 +233,7 @@ void BattleMasqueActor::update_skill_3()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle31F440Object2
@@ -335,7 +335,7 @@ void BattleMasqueActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle31F6D0Object5
@@ -478,7 +478,7 @@ void BattleMasqueActor::update_skill_1()
         break;
     }
 
-    ((BattleEnemyActor*)self)->battle_enemy_update_action();
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 /** @brief Run the special attack and take over the direction of the model at its end. */
@@ -505,7 +505,7 @@ void BattleMasqueActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle31FA20Object5
@@ -553,7 +553,7 @@ void BattleMasqueActor::update()
 
             if (is_other_object((Battle31FA20Object5*)replacement.object, 0) != 0)
             {
-                if (((BattleActor*)this->victim)->battle_actor_is_down() == 0)
+                if (((BattleActor*)this->victim)->is_down() == 0)
                 {
                     ((Battle31FA20Object5*)replacement.object)->unk60 = ((BattleActor*)this->victim)->position;
                     ((Battle31FA20Object5*)replacement.object)->unk90 = ((BattleActor*)this->victim)->rotation;
@@ -563,7 +563,7 @@ void BattleMasqueActor::update()
 
                     if (!(excess_fury <= 1.0f))
                     {
-                        victim->battle_actor_use_fury(excess_fury - 1.0f);
+                        victim->use_fury(excess_fury - 1.0f);
                     }
 
                     if (state == 0)
@@ -616,7 +616,7 @@ void BattleMasqueActor::update()
                     float ticks = replacement_time - D_1B6688;
                     this->replacement_time = ticks;
 
-                    if (!(!(ticks <= 0.0f) && (((BattleActor*)this->victim)->battle_actor_is_down() & 0xFF) != 1) || g_battle->status->phase >= 5)
+                    if (!(!(ticks <= 0.0f) && (((BattleActor*)this->victim)->is_down() & 0xFF) != 1) || g_battle->status->phase >= 5)
                     {
                         create_enemy_model_effect((Battle27BD10Object3*)D_3E2E58, (FieldVec4A*)&((BattleActor*)this->victim)->position, 0, 0, 0,
                                                   0.0f);

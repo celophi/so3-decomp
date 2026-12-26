@@ -16,16 +16,12 @@ struct Battle221C10Object11;
 struct Battle221C10Object12;
 struct Battle221C10Object13;
 struct Battle221C10Object14;
-struct Battle221C10Object19;
 struct Battle221C10Object20;
 struct Battle221C10Object21;
-struct Battle221C10Object22;
 struct Battle221C10Object3;
 struct Battle2225D0Object11;
-struct Battle2225D0Object16;
 struct Battle2225D0Object17;
 struct Battle2225D0Object18;
-struct Battle2225D0Object19;
 struct Battle2225D0Object6;
 class Battle2225D0Object7;
 struct Battle2225D0Object9;
@@ -42,33 +38,23 @@ struct Battle222F80Object3;
 class Battle222F80Object4;
 struct Battle222F80Object5;
 struct Battle222F80Object6;
-struct Battle222F80Object7;
 struct Battle222F80Object8;
-struct Battle222F80Object9;
-struct Battle223260Object10;
 struct Battle223260Object2;
 class Battle223260Object3;
 struct Battle223260Object6;
 struct Battle223260Object7;
-struct Battle223260Object8;
 struct Battle223260Object9;
 struct Battle223730Object;
 struct Battle223730Object2;
 struct Battle2238E0Object;
 struct Battle2238E0Object10;
-struct Battle2238E0Object11;
 class Battle2238E0Object3;
 struct Battle2238E0Object7;
-struct Battle2238E0Object8;
-struct Battle2238E0Object9;
 class Battle223D70Object2;
 struct Battle223D70Object3;
 struct Battle223D70Object4;
 struct Battle223D70Object5;
-struct Battle223D70Object6;
-struct Battle223D70Object7;
 struct Battle223D70Object8;
-struct Battle223D70Object9;
 struct Battle224090Object3;
 struct Battle224120Object5;
 struct Battle2241D0Object;
@@ -396,14 +382,6 @@ struct Battle221C10Object11
     s32 unk954;
 };
 
-struct Battle221C10Object
-{
-    u8 unk00[0x18];
-    Battle221C10Object19* unk18;
-    u8 unk1c[0x4C];
-    Battle221C10Object20* unk68;
-};
-
 struct Battle221C10Object20Bits7
 {
     u8 bit0 : 3;
@@ -432,20 +410,6 @@ struct Battle221C10Object20
     u8 unk08;
     Battle221C10Object20Bits8 unk08_bits;
     };
-};
-
-struct Battle221C10Object19
-{
-    u8 unk00[0x18];
-    Battle221C10Object21* unk18;
-    u8 unk1c[0x54];
-    Battle221C10Object22* unk70;
-};
-
-struct Battle221C10Object22
-{
-    u8 unk00[0x78];
-    BattlePlayerActor* unk78[1];
 };
 
 struct Battle221C10Object14
@@ -612,7 +576,7 @@ static inline void show_pages(u8 mask, Battle221C10Object11* window)
  */
 static inline BattlePlayerActor* member_at(s32 index)
 {
-    return ((Battle221C10Object*)g_battle)->unk18->unk70->unk78[index];
+    return (BattlePlayerActor*)((BattleState*)g_battle)->app->characters->actors[index];
 }
 
 /**
@@ -698,7 +662,7 @@ void update_equipment_page(Battle221C10Object3* self)
     {
         self->unk1358 = 5;
         set_window_state(self->unk1338, 5);
-        self->unk139c = ((Battle221C10Object*)g_battle)->unk68->unk00;
+        self->unk139c = ((Battle221C10Object20*)((BattleState*)g_battle)->status)->unk00;
         BattlePlayerActor* member = member_at(self->unk139c);
         self->unk1350 = member->record;
         self->unk1354 = (LibCharacterEquipment*)member->get_equipment();
@@ -746,7 +710,7 @@ void update_equipment_page(Battle221C10Object3* self)
 
                     if (equipment_change != 0)
                     {
-                        member = ((Battle221C10Object*)g_battle)->unk18->unk70->unk78[((Battle221C10Object*)g_battle)->unk68->unk00];
+                        member = (BattlePlayerActor*)((BattleState*)g_battle)->app->characters->actors[((Battle221C10Object20*)((BattleState*)g_battle)->status)->unk00];
 
                         if (start_equipment_change((Battle263ED0Object14*)equipment_change, (Battle263ED0Object15*)member) != 0)
                         {
@@ -786,11 +750,11 @@ void update_equipment_page(Battle221C10Object3* self)
 
         break;
     case 2:
-        if ((self->unk13a0 == 0 || ((Battle221C10Object*)g_battle)->unk68->unk08_bits.bit6 == 0) && is_equal(self->unk1338->unk908, 0))
+        if ((self->unk13a0 == 0 || ((Battle221C10Object20*)((BattleState*)g_battle)->status)->unk08_bits.bit6 == 0) && is_equal(self->unk1338->unk908, 0))
         {
             self->unk135c = 3;
             self->unk1360 = 0;
-            ((Battle221C10Object*)g_battle)->unk18->unk18->unkf4_bits.bit0 = 1;
+            ((Battle221C10Object21*)((BattleState*)g_battle)->app->kernel)->unkf4_bits.bit0 = 1;
         }
 
         break;
@@ -985,14 +949,6 @@ struct Battle2225D0Object2
     Battle2225D0Object14 unkea60[750];
 };
 
-struct Battle2225D0Object4
-{
-    u8 unk00[0x18];
-    Battle2225D0Object16* unk18;
-    u8 unk1c[0x4C];
-    Battle2225D0Object17* unk68;
-};
-
 struct Battle2225D0Object17Bits7
 {
     u8 bit0 : 7;
@@ -1008,20 +964,6 @@ struct Battle2225D0Object17
     u8 unk07;
     Battle2225D0Object17Bits7 unk07_bits;
     };
-};
-
-struct Battle2225D0Object16
-{
-    u8 unk00[0x18];
-    Battle2225D0Object18* unk18;
-    u8 unk1c[0x54];
-    Battle2225D0Object19* unk70;
-};
-
-struct Battle2225D0Object19
-{
-    u8 unk00[0x78];
-    Battle2225D0Object7* unk78[1];
 };
 
 class Battle2225D0Object7
@@ -1225,14 +1167,14 @@ void update_item_page(Battle2225D0Object6* self)
 
         sort_item_types((Battle224120Object5*)self);
         set_window_state(self->unk1338, 5);
-        self->unk139c = ((Battle2225D0Object4*)g_battle)->unk68->unk00;
-        Battle2225D0Object7* member = ((Battle2225D0Object4*)g_battle)->unk18->unk70->unk78[self->unk139c];
+        self->unk139c = ((Battle2225D0Object17*)((BattleState*)g_battle)->status)->unk00;
+        Battle2225D0Object7* member = (Battle2225D0Object7*)((BattleState*)g_battle)->app->characters->actors[self->unk139c];
         self->unk1350 = member->unkb84;
         self->unk1354 = member->func_slotA0();
         self->unk139d = member->unkcf1;
         self->unk139e = self->unk139b | self->unk139d;
         open_kinds(self->unk133c, 0);
-        ((Battle2225D0Object4*)g_battle)->unk68->unk07_bits.bit7 = 1;
+        ((Battle2225D0Object17*)((BattleState*)g_battle)->status)->unk07_bits.bit7 = 1;
         self->unk1360++;
         break;
     }
@@ -1245,7 +1187,7 @@ void update_item_page(Battle2225D0Object6* self)
         if (choice == 0 || self->unk13a3 != 0)
         {
             close_kinds(list);
-            ((Battle2225D0Object4*)g_battle)->unk68->unk07_bits.bit7 = 0;
+            ((Battle2225D0Object17*)((BattleState*)g_battle)->status)->unk07_bits.bit7 = 0;
             set_window_state(self->unk1338, 4);
             self->unk1360++;
         }
@@ -1280,7 +1222,7 @@ void update_item_page(Battle2225D0Object6* self)
         {
             self->unk135c = 3;
             self->unk1360 = 0;
-            ((Battle2225D0Object4*)g_battle)->unk18->unk18->unkf4_bits.bit0 = 1;
+            ((Battle2225D0Object18*)((BattleState*)g_battle)->app->kernel)->unkf4_bits.bit0 = 1;
         }
 
         break;
@@ -1299,10 +1241,10 @@ void update_item_page(Battle2225D0Object6* self)
         else if (choice > 0)
         {
             self->unk137c = func_004302A0((void*)self->unk11a4[choice]);
-            start_item_target_selection((BattleKernelFields*)(((Battle2225D0Object4*)g_battle)->unk18->unk18), self->unk137c);
+            start_item_target_selection((BattleKernelFields*)((Battle2225D0Object18*)((BattleState*)g_battle)->app->kernel), self->unk137c);
             close_items(self->unk1348);
             close_kinds(self->unk133c);
-            ((Battle2225D0Object4*)g_battle)->unk68->unk07_bits.bit7 = 0;
+            ((Battle2225D0Object17*)((BattleState*)g_battle)->status)->unk07_bits.bit7 = 0;
             self->unk1360 = 5;
         }
 
@@ -1323,13 +1265,13 @@ void update_item_page(Battle2225D0Object6* self)
         Battle2225D0Object9* list = self->unk133c;
 
         if (is_equal(list->unk182c, 0) && is_equal(self->unk1348->unk1071, 0) &&
-            is_different(((Battle2225D0Object4*)g_battle)->unk18->unk18->unkf4_bits.bit1, 1))
+            is_different(((Battle2225D0Object18*)((BattleState*)g_battle)->app->kernel)->unkf4_bits.bit1, 1))
         {
-            if (((Battle2225D0Object4*)g_battle)->unk18->unk18->unkf4_bits.bit2 == 0)
+            if (((Battle2225D0Object18*)((BattleState*)g_battle)->app->kernel)->unkf4_bits.bit2 == 0)
             {
                 open_kinds(list, 1);
                 open_item_list((Battle226C00Object*)self->unk1348, self->unk133c, 0, self->unk138e, self->unk1374, 0);
-                ((Battle2225D0Object4*)g_battle)->unk68->unk07_bits.bit7 = 1;
+                ((Battle2225D0Object17*)((BattleState*)g_battle)->status)->unk07_bits.bit7 = 1;
                 self->unk1360 = 3;
             }
             else
@@ -1337,7 +1279,7 @@ void update_item_page(Battle2225D0Object6* self)
                 self->unk13a1 = 1;
                 self->unk135c = 0;
                 self->unk1360 = 0;
-                ((Battle2225D0Object4*)g_battle)->unk18->unk18->unkf4_bits.bit0 = 1;
+                ((Battle2225D0Object18*)((BattleState*)g_battle)->app->kernel)->unkf4_bits.bit0 = 1;
             }
         }
 
@@ -1754,22 +1696,6 @@ struct Battle222F80Object
     s32 unk954;
 };
 
-struct Battle222F80Object2
-{
-    u8 unk00[0x18];
-    Battle222F80Object7* unk18;
-    u8 unk1c[0x4C];
-    Battle222F80Object8* unk68;
-};
-
-struct Battle222F80Object7
-{
-    u8 unk00[0x18];
-    Battle222F80Object3* unk18;
-    u8 unk1c[0x54];
-    Battle222F80Object9* unk70;
-};
-
 struct Battle222F80Object3Bitsf4
 {
     u8 bit0 : 1;
@@ -1803,12 +1729,6 @@ struct Battle222F80Object8
     u8 unk07;
     Battle222F80Object8Bits7 unk07_bits;
     };
-};
-
-struct Battle222F80Object9
-{
-    u8 unk00[0x78];
-    Battle222F80Object4* unk78[1];
 };
 
 class Battle222F80Object4
@@ -1949,15 +1869,15 @@ void update_strategy_page(Battle222F80Object6* self)
         commands->unk950 = 0;
         commands->unk934 = 0;
         commands->unk954 = 0;
-        Battle222F80Object3* kernel = ((Battle222F80Object2*)g_battle)->unk18->unk18;
+        Battle222F80Object3* kernel = (Battle222F80Object3*)((BattleState*)g_battle)->app->kernel;
         kernel->unkf4_bits.bit4 = 1;
-        self->unk139c = ((Battle222F80Object2*)g_battle)->unk68->unk00;
-        Battle222F80Object4* member = ((Battle222F80Object2*)g_battle)->unk18->unk70->unk78[self->unk139c];
+        self->unk139c = ((Battle222F80Object8*)((BattleState*)g_battle)->status)->unk00;
+        Battle222F80Object4* member = (Battle222F80Object4*)((BattleState*)g_battle)->app->characters->actors[self->unk139c];
         self->unk1350 = member->unkb84;
         self->unk1354 = member->func_slotA0((s32)kernel);
         self->unk139d = member->unkce2;
         self->unk139e = self->unk139b | self->unk139d;
-        ((Battle222F80Object2*)g_battle)->unk68->unk07_bits.bit7 = 1;
+        ((Battle222F80Object8*)((BattleState*)g_battle)->status)->unk07_bits.bit7 = 1;
         Battle222F80Object5* opened_list = self->unk133c;
         opened_list->unk430 = 0;
         opened_list->unk43c = 0;
@@ -1980,7 +1900,7 @@ void update_strategy_page(Battle222F80Object6* self)
 
         list->unk43d = 0;
         list->unk182c = 4;
-        ((Battle222F80Object2*)g_battle)->unk68->unk07_bits.bit7 = 0;
+        ((Battle222F80Object8*)((BattleState*)g_battle)->status)->unk07_bits.bit7 = 0;
         Battle222F80Object* closing_commands = self->unk1338;
         closing_commands->unk908 = 4;
         closing_commands->unk90c = 0;
@@ -2007,10 +1927,10 @@ void update_strategy_page(Battle222F80Object6* self)
     case 2:
         if (is_equal(self->unk1338->unk908, 0))
         {
-            ((Battle222F80Object2*)g_battle)->unk18->unk18->unkf4_bits.bit4 = 0;
+            ((Battle222F80Object3*)((BattleState*)g_battle)->app->kernel)->unkf4_bits.bit4 = 0;
             self->unk135c = 3;
             self->unk1360 = 0;
-            ((Battle222F80Object2*)g_battle)->unk18->unk18->unkf4_bits.bit0 = 1;
+            ((Battle222F80Object3*)((BattleState*)g_battle)->app->kernel)->unkf4_bits.bit0 = 1;
         }
 
         break;
@@ -2041,14 +1961,6 @@ struct Battle223260Object2
     u8 unk13a3;
 };
 
-struct Battle223260Object
-{
-    u8 unk00[0x18];
-    Battle223260Object8* unk18;
-    u8 unk1c[0x4C];
-    Battle223260Object9* unk68;
-};
-
 struct Battle223260Object9Bits7
 {
     u8 bit0 : 7;
@@ -2064,20 +1976,6 @@ struct Battle223260Object9
     u8 unk07;
     Battle223260Object9Bits7 unk07_bits;
     };
-};
-
-struct Battle223260Object8
-{
-    u8 unk00[0x18];
-    BattleKernelFields* unk18;
-    u8 unk1c[0x54];
-    Battle223260Object10* unk70;
-};
-
-struct Battle223260Object10
-{
-    u8 unk00[0x78];
-    Battle223260Object3* unk78[1];
 };
 
 class Battle223260Object3
@@ -2275,13 +2173,13 @@ void update_symbology_page(Battle223260Object2* self)
     {
         self->unk1358 = 1;
         set_window_state(self->unk1338, 5);
-        self->unk139c = ((Battle223260Object*)g_battle)->unk68->unk00;
-        Battle223260Object3* character = ((Battle223260Object*)g_battle)->unk18->unk70->unk78[self->unk139c];
+        self->unk139c = ((Battle223260Object9*)((BattleState*)g_battle)->status)->unk00;
+        Battle223260Object3* character = (Battle223260Object3*)((BattleState*)g_battle)->app->characters->actors[self->unk139c];
         self->unk1350 = character->unkb84;
         self->unk1354 = character->func_slotA0();
         self->unk139d = character->unkce2;
         self->unk139e = self->unk139b | self->unk139d;
-        ((Battle223260Object*)g_battle)->unk68->unk07_bits.bit7 = 1;
+        ((Battle223260Object9*)((BattleState*)g_battle)->status)->unk07_bits.bit7 = 1;
         open_kinds(self->unk133c, 0);
         self->unk1360++;
         break;
@@ -2295,7 +2193,7 @@ void update_symbology_page(Battle223260Object2* self)
         if (choice == 0 || self->unk13a3 != 0)
         {
             close_kinds(list);
-            ((Battle223260Object*)g_battle)->unk68->unk07_bits.bit7 = 0;
+            ((Battle223260Object9*)((BattleState*)g_battle)->status)->unk07_bits.bit7 = 0;
             set_window_state(self->unk1338, 4);
             self->unk1360++;
         }
@@ -2332,9 +2230,9 @@ void update_symbology_page(Battle223260Object2* self)
                 kinds |= 2;
             }
 
-            start_targeting(((Battle223260Object*)g_battle)->unk18->unk18, kinds, range);
+            start_targeting((BattleKernelFields*)((BattleState*)g_battle)->app->kernel, kinds, range);
             close_kinds(self->unk133c);
-            ((Battle223260Object*)g_battle)->unk68->unk07_bits.bit7 = 0;
+            ((Battle223260Object9*)((BattleState*)g_battle)->status)->unk07_bits.bit7 = 0;
             self->unk1360 = 3;
         }
 
@@ -2345,16 +2243,16 @@ void update_symbology_page(Battle223260Object2* self)
         {
             self->unk135c = 3;
             self->unk1360 = 0;
-            ((Battle223260Object*)g_battle)->unk18->unk18->can_switch_member = 1;
+            ((BattleKernelFields*)((BattleState*)g_battle)->app->kernel)->can_switch_member = 1;
         }
 
         break;
     case 3:
-        if (is_equal(self->unk133c->unk182c, 0) && is_different(((Battle223260Object*)g_battle)->unk18->unk18->is_selecting_item_target, 1))
+        if (is_equal(self->unk133c->unk182c, 0) && is_different(((BattleKernelFields*)((BattleState*)g_battle)->app->kernel)->is_selecting_item_target, 1))
         {
-            if (((Battle223260Object*)g_battle)->unk18->unk18->is_item_target_chosen == 0)
+            if (((BattleKernelFields*)((BattleState*)g_battle)->app->kernel)->is_item_target_chosen == 0)
             {
-                ((Battle223260Object*)g_battle)->unk68->unk07_bits.bit7 = 1;
+                ((Battle223260Object9*)((BattleState*)g_battle)->status)->unk07_bits.bit7 = 1;
                 open_kinds(self->unk133c, 0);
                 self->unk1360 = 1;
             }
@@ -2363,7 +2261,7 @@ void update_symbology_page(Battle223260Object2* self)
                 self->unk13a1 = 1;
                 self->unk135c = 0;
                 self->unk1360 = 0;
-                ((Battle223260Object*)g_battle)->unk18->unk18->can_switch_member = 1;
+                ((BattleKernelFields*)((BattleState*)g_battle)->app->kernel)->can_switch_member = 1;
             }
         }
 
@@ -2538,33 +2436,6 @@ struct Battle2238E0Object
     s32 unk99c;
 };
 
-struct Battle2238E0Object2
-{
-    u8 unk00[0x18];
-    Battle2238E0Object8* unk18;
-    u8 unk1c[0x4C];
-    Battle2238E0Object9* unk68;
-};
-
-struct Battle2238E0Object9
-{
-    u8 unk00;
-};
-
-struct Battle2238E0Object8
-{
-    u8 unk00[0x18];
-    Battle2238E0Object10* unk18;
-    u8 unk1c[0x54];
-    Battle2238E0Object11* unk70;
-};
-
-struct Battle2238E0Object11
-{
-    u8 unk00[0x78];
-    Battle2238E0Object3* unk78[1];
-};
-
 class Battle2238E0Object3
 {
 public:
@@ -2717,12 +2588,12 @@ void update_command_page(void* windows)
 
     if (is_equal(commands->unk950, 0))
     {
-        s32 controlled = ((Battle2238E0Object2*)g_battle)->unk68->unk00;
+        s32 controlled = ((BattleState*)g_battle)->status->controlled_member;
 
         if (self->unk139c != controlled)
         {
             self->unk139c = controlled;
-            Battle2238E0Object3* member = ((Battle2238E0Object2*)g_battle)->unk18->unk70->unk78[self->unk139c];
+            Battle2238E0Object3* member = (Battle2238E0Object3*)((BattleState*)g_battle)->app->characters->actors[self->unk139c];
             self->unk1350 = member->unkb84;
             self->unk1354 = member->func_slotA0(controlled);
             self->unk139d = member->unkce2;
@@ -2735,7 +2606,7 @@ void update_command_page(void* windows)
         {
             self->unk135c = 2;
             self->unk1360 = 0;
-            ((Battle2238E0Object2*)g_battle)->unk18->unk18->unkf4_bits.bit0 = 1;
+            ((Battle2238E0Object10*)((BattleState*)g_battle)->app->kernel)->unkf4_bits.bit0 = 1;
             self->unk1368 = self->unk1334->unk5a;
             self->unk13a2 = 0;
             return;
@@ -2747,7 +2618,7 @@ void update_command_page(void* windows)
         {
             self->unk135c = 4;
             self->unk1360 = 0;
-            ((Battle2238E0Object2*)g_battle)->unk18->unk18->unkf4_bits.bit0 = 0;
+            ((Battle2238E0Object10*)((BattleState*)g_battle)->app->kernel)->unkf4_bits.bit0 = 0;
             return;
         }
 
@@ -2770,32 +2641,32 @@ void update_command_page(void* windows)
             case 0:
                 self->unk135c = 5;
                 self->unk1360 = 0;
-                ((Battle2238E0Object2*)g_battle)->unk18->unk18->unkf4_bits.bit0 = 0;
+                ((Battle2238E0Object10*)((BattleState*)g_battle)->app->kernel)->unkf4_bits.bit0 = 0;
                 break;
             case 1:
                 self->unk135c = 8;
                 self->unk1360 = 0;
-                ((Battle2238E0Object2*)g_battle)->unk18->unk18->unkf4_bits.bit0 = 0;
+                ((Battle2238E0Object10*)((BattleState*)g_battle)->app->kernel)->unkf4_bits.bit0 = 0;
                 break;
             case 2:
                 self->unk135c = 9;
                 self->unk1360 = 0;
-                ((Battle2238E0Object2*)g_battle)->unk18->unk18->unkf4_bits.bit0 = 0;
+                ((Battle2238E0Object10*)((BattleState*)g_battle)->app->kernel)->unkf4_bits.bit0 = 0;
                 break;
             case 3:
                 self->unk135c = 6;
                 self->unk1360 = 0;
-                ((Battle2238E0Object2*)g_battle)->unk18->unk18->unkf4_bits.bit0 = 0;
+                ((Battle2238E0Object10*)((BattleState*)g_battle)->app->kernel)->unkf4_bits.bit0 = 0;
                 break;
             case 4:
                 self->unk135c = 7;
                 self->unk1360 = 0;
-                ((Battle2238E0Object2*)g_battle)->unk18->unk18->unkf4_bits.bit0 = 0;
+                ((Battle2238E0Object10*)((BattleState*)g_battle)->app->kernel)->unkf4_bits.bit0 = 0;
                 break;
             case 5:
                 self->unk135c = 2;
                 self->unk1360 = 0;
-                ((Battle2238E0Object2*)g_battle)->unk18->unk18->unkf4_bits.bit0 = 1;
+                ((Battle2238E0Object10*)((BattleState*)g_battle)->app->kernel)->unkf4_bits.bit0 = 1;
                 break;
             }
 
@@ -2809,7 +2680,7 @@ void update_command_page(void* windows)
             self->unk1364 = 2;
             self->unk135c = 2;
             self->unk1360 = 0;
-            ((Battle2238E0Object2*)g_battle)->unk18->unk18->unkf4_bits.bit0 = 1;
+            ((Battle2238E0Object10*)((BattleState*)g_battle)->app->kernel)->unkf4_bits.bit0 = 1;
             self->unk1368 = self->unk1334->unk5a;
             self->unk13a2 = 0;
             return;
@@ -2862,33 +2733,6 @@ struct Battle223D70Object4
     u8 unk139c;
     u8 unk139d;
     u8 unk139e;
-};
-
-struct Battle223D70Object
-{
-    u8 unk00[0x18];
-    Battle223D70Object6* unk18;
-    u8 unk1c[0x4C];
-    Battle223D70Object7* unk68;
-};
-
-struct Battle223D70Object7
-{
-    u8 unk00;
-};
-
-struct Battle223D70Object6
-{
-    u8 unk00[0x18];
-    Battle223D70Object8* unk18;
-    u8 unk1c[0x54];
-    Battle223D70Object9* unk70;
-};
-
-struct Battle223D70Object9
-{
-    u8 unk00[0x78];
-    Battle223D70Object2* unk78[1];
 };
 
 class Battle223D70Object2
@@ -3065,8 +2909,8 @@ void open_command_page(Battle223D70Object4* self)
 {
     if (self->unk1360 == 0)
     {
-        self->unk139c = ((Battle223D70Object*)g_battle)->unk68->unk00;
-        Battle223D70Object2* member = ((Battle223D70Object*)g_battle)->unk18->unk70->unk78[self->unk139c];
+        self->unk139c = ((BattleState*)g_battle)->status->controlled_member;
+        Battle223D70Object2* member = (Battle223D70Object2*)((BattleState*)g_battle)->app->characters->actors[self->unk139c];
         self->unk1350 = member->unkb84;
         self->unk1354 = member->func_slotA0();
         self->unk139d = member->unkce2;
@@ -3081,7 +2925,7 @@ void open_command_page(Battle223D70Object4* self)
     {
         self->unk135c = 3;
         self->unk1360 = 0;
-        ((Battle223D70Object*)g_battle)->unk18->unk18->unkf4_bits.bit0 = 1;
+        ((Battle223D70Object8*)((BattleState*)g_battle)->app->kernel)->unkf4_bits.bit0 = 1;
     }
 }
 
@@ -4172,134 +4016,131 @@ BattleCommandList::~BattleCommandList()
 
 struct BattleMenuWindows;
 
-s32 init_factor_tooltip(BattleFactorTooltip* self, void* object);
-
 #pragma push
 // TODO: this one only matches with bottom-up inlining; I haven't worked out what the original did.
 #pragma inline_bottom_up on
 /**
  * @brief Create the six windows of the battle menu, place them one behind the other and queue them for display.
- * @param self Menu windows.
  * @param text_slot Resource slot of the battle texts.
  * @param base Depth of the first window.
  * @param clear Nonzero to forget the remembered cursor positions.
  * @return One on success, or zero when the memory for the positions or a window is missing.
  */
-s32 init_menu_windows(BattleMenuWindows* self, s32 text_slot, u32 base, s32 clear)
+s32 BattleMenuWindows::init_menu_windows(s32 text_slot, u32 base, s32 clear)
 {
-    self->text_slot = text_slot;
+    this->text_slot = text_slot;
     FieldRuntime* runtime = g_field_runtime;
     runtime->text_banks[0].resource_slot = text_slot;
     runtime->text_banks[0].base_key = 0x544;
-    self->remembered_positions = (void*)resident_find_entry(resident_get_entry_table(resident_get_system()), 0x9525090);
+    remembered_positions = (void*)resident_find_entry(resident_get_entry_table(resident_get_system()), 0x9525090);
 
-    if (self->remembered_positions == 0)
+    if (remembered_positions == 0)
     {
         return 0;
     }
 
     if (clear)
     {
-        memset(self->remembered_positions, 0, 0x5C);
+        memset(remembered_positions, 0, 0x5C);
     }
 
-    self->commands = new (152, D_3E0BB8) BattleCommandList;
+    commands = new (152, D_3E0BB8) BattleCommandList;
 
-    if (self->commands == 0)
+    if (commands == 0)
     {
         return 0;
     }
 
-    if (init_command_list((Battle228B60Object2*)self->commands) == 0)
+    if (init_command_list((Battle228B60Object2*)commands) == 0)
     {
         return 0;
     }
 
-    self->commands->set_codes_and_z(0, 9, 0.0f, base, 0);
+    commands->set_codes_and_z(0, 9, 0.0f, base, 0);
 
-    self->text_list = new (161, D_3E0BB8) BattleTextList;
+    text_list = new (161, D_3E0BB8) BattleTextList;
 
-    if (self->text_list == 0)
+    if (text_list == 0)
     {
         return 0;
     }
 
-    if (init_text_list((Battle229C30Object2*)self->text_list, self) == 0)
+    if (init_text_list((Battle229C30Object2*)text_list, this) == 0)
     {
         return 0;
     }
 
-    self->text_list->set_codes_and_z(0, 9, 0.0f, base + 0x10, 0);
+    text_list->set_codes_and_z(0, 9, 0.0f, base + 0x10, 0);
 
-    self->tactical_window = new (170, D_3E0BB8) BattleTacticalSkillWindow;
+    tactical_window = new (170, D_3E0BB8) BattleTacticalSkillWindow;
 
-    if (self->tactical_window == 0)
+    if (tactical_window == 0)
     {
         return 0;
     }
 
-    if (init_tactical_window((BattleTacticalSkillWindow*)self->tactical_window, self) == 0)
+    if (tactical_window->init_tactical_window(this) == 0)
     {
         return 0;
     }
 
-    self->tactical_window->set_codes_and_z(0, 9, 0.0f, base + 0x10, 0);
+    tactical_window->set_codes_and_z(0, 9, 0.0f, base + 0x10, 0);
 
-    self->equipment_list = new (179, D_3E0BB8) BattleEquipmentList;
+    equipment_list = new (179, D_3E0BB8) BattleEquipmentList;
 
-    if (self->equipment_list == 0)
+    if (equipment_list == 0)
     {
         return 0;
     }
 
-    if (init_equipment_list((Battle230570Object3*)self->equipment_list, self) == 0)
+    if (init_equipment_list((Battle230570Object3*)equipment_list, this) == 0)
     {
         return 0;
     }
 
-    self->equipment_list->set_codes_and_z(0, 9, 0.0f, base + 0x10, 0);
+    equipment_list->set_codes_and_z(0, 9, 0.0f, base + 0x10, 0);
 
-    self->item_list = new (188, D_3E0BB8) BattleCampItemList;
+    item_list = new (188, D_3E0BB8) BattleCampItemList;
 
-    if (self->item_list == 0)
+    if (item_list == 0)
     {
         return 0;
     }
 
-    if (init_item_list((Battle227580Object2*)self->item_list, self) == 0)
+    if (init_item_list((Battle227580Object2*)item_list, this) == 0)
     {
         return 0;
     }
 
-    self->item_list->set_codes_and_z(0, 9, 0.0f, base + 0x20, 1);
+    item_list->set_codes_and_z(0, 9, 0.0f, base + 0x20, 1);
 
-    self->factor_tooltip = new (197, D_3E0BB8) BattleFactorTooltip;
+    factor_tooltip = new (197, D_3E0BB8) BattleFactorTooltip;
 
-    if (self->factor_tooltip == 0)
+    if (factor_tooltip == 0)
     {
         return 0;
     }
 
-    if (init_factor_tooltip((BattleFactorTooltip*)self->factor_tooltip, self) == 0)
+    if (factor_tooltip->init_factor_tooltip(this) == 0)
     {
         return 0;
     }
 
-    self->factor_tooltip->set_codes_and_z(0, 9, 0.0f, base + 0x30, 0);
-    lib_queue_display_object(g_field_runtime, self->commands);
-    lib_queue_display_object(g_field_runtime, self->text_list);
-    lib_queue_display_object(g_field_runtime, self->tactical_window);
-    lib_queue_display_object(g_field_runtime, self->equipment_list);
-    lib_queue_display_object(g_field_runtime, self->item_list);
-    lib_queue_display_object(g_field_runtime, self->factor_tooltip);
-    self->page_kind = 0;
-    self->step = 0;
-    self->page_step = 0;
-    self->pending_sound = -1;
-    self->is_closed = 1;
-    self->has_toggled_training = 0;
-    self->unk1399 = 0;
-    self->unk139a = 0;
+    factor_tooltip->set_codes_and_z(0, 9, 0.0f, base + 0x30, 0);
+    lib_queue_display_object(g_field_runtime, commands);
+    lib_queue_display_object(g_field_runtime, text_list);
+    lib_queue_display_object(g_field_runtime, tactical_window);
+    lib_queue_display_object(g_field_runtime, equipment_list);
+    lib_queue_display_object(g_field_runtime, item_list);
+    lib_queue_display_object(g_field_runtime, factor_tooltip);
+    page_kind = 0;
+    step = 0;
+    page_step = 0;
+    pending_sound = -1;
+    is_closed = 1;
+    has_toggled_training = 0;
+    unk1399 = 0;
+    unk139a = 0;
     return 1;
 }
 

@@ -5,10 +5,4 @@
 
 class BattleAlbelActor;
 
-/**
- * @brief Run Albel's Makousen. Each time the player chains it, he goes on draining.
- * @param self Actor to work on.
- */
-void update_albel_makousen(BattleAlbelActor* self);
-
 #endif

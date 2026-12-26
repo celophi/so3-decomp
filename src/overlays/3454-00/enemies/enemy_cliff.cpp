@@ -412,7 +412,7 @@ void BattleEnemyCliffActor::update_skill_5()
     case 2:
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 136.0f))
         {
-            battle_actor_turn_to_actor(this->target, (float)0.083333336f);
+            turn_to_actor(this->target, (float)0.083333336f);
             action_step++;
         }
 
@@ -619,19 +619,6 @@ void BattleEnemyCliffActor::update_skill_4()
     }
 }
 
-struct Battle3037D0Object5
-{
-    u8 unk00[0x90];
-    u8 unk90[352];
-    u8 unk1f0[11680];
-    BattleEffect* unk2f90;
-    s16 unk2f94;
-    s16 unk2f96;
-    s32 unk2f98;
-    u8 unk2f9c[0x24];
-    u8 unk2fc0[1];
-};
-
 class Battle3037D0Object3
 {
 public:
@@ -788,19 +775,19 @@ s32 func_00100AC0(u32 value0, s32 value1);
  * @brief End Fiery Tackle: go on to the last part of the motion and show a ring wave at the place of the impact.
  * @param self Enemy that acts.
  */
-void end_enemy_cliff_tackle(Battle3037D0Object5* self)
+void end_enemy_cliff_tackle(BattleEnemyCliffActor* self)
 {
     FieldVec4A direction;
     FieldVec4A start_size;
     FieldVec4A end_size;
-    set_motion_repeat((BattlePartSet*)self->unk1f0, 0);
-    skip_motion_movement((BattlePartSet*)self->unk1f0);
-    battle_set_part_frame((BattlePartSet*)self->unk1f0, 27.0f);
-    BattleEffect* skill_effect = self->unk2f90;
+    set_motion_repeat((BattlePartSet*)&self->part_set, 0);
+    skip_motion_movement((BattlePartSet*)&self->part_set);
+    battle_set_part_frame((BattlePartSet*)&self->part_set, 27.0f);
+    BattleEffect* skill_effect = self->skill_effect.object;
 
     if (skill_effect != 0)
     {
-        bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2f96, self->unk2f94, self->unk2f98);
+        bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->skill_effect.pool, self->skill_effect.slot, self->skill_effect.serial);
 
         if (is_loaded)
         {
@@ -809,7 +796,7 @@ void end_enemy_cliff_tackle(Battle3037D0Object5* self)
             battle_set_part_frame(&skill_effect->part_set, 27.0f);
         }
 
-        self->unk2f90 = 0;
+        self->skill_effect.object = 0;
     }
 
     if (g_battle->status->phase <= 5)
@@ -827,9 +814,9 @@ void end_enemy_cliff_tackle(Battle3037D0Object5* self)
         {
             set_shared_texture((Battle39B040Object2*)wave, 0x12, 4);
             set_ring_shape((Battle3AE210Object*)wave, 0x80808080, 0x80808080, 100.0f, -50.0f, 0.0f);
-            func_004CCBE0(self->unk90, &direction);
+            func_004CCBE0(&self->rotation, &direction);
             wave->unk910 = direction;
-            wave->func_slot20((s32)self->unk2fc0);
+            wave->func_slot20((s32)&self->tackle_position);
             start_size.x = 500.0f;
             start_size.w = 1.0f;
             end_size.w = 1.0f;
@@ -887,6 +874,8 @@ struct Battle303A80Object2
     BattleActor* unk78[1];
 };
 
+float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
+
 /**
  * @brief Hit every opponent within 120 of a point.
  * @param point Center of the area.
@@ -903,14 +892,14 @@ u8 BattleEnemyCliffActor::hit_enemies_near_enemy_cliff(FieldVec4A* point)
     {
         Battle303A80Object* app = (Battle303A80Object*)&g_battle->app;
         Battle303A80Object2* model_scale = app->unk00->unk70;
-        s32 side = target->battle_get_side(0) & 0xFF;
+        s32 side = battle_get_side(target, 0) & 0xFF;
         s32 index = 0;
 
         while (index < 0xB)
         {
             BattleActor* actor = model_scale->unk78[index];
 
-            if (actor != 0 && (side & 0xFF) == (actor->battle_get_side(0) & 0xFF) && !actor->battle_actor_is_down() &&
+            if (actor != 0 && (side & 0xFF) == (battle_get_side(actor, 0) & 0xFF) && !actor->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)actor) &&
                 battle_point_near_actor((Battle3ACC50Object*)point, actor, 120.0f) != 0)
             {
@@ -922,7 +911,7 @@ u8 BattleEnemyCliffActor::hit_enemies_near_enemy_cliff(FieldVec4A* point)
                 hit_position.y = this->position.y - 100.0f;
                 hit_position.z = point->z + 150.0f * direction.z;
                 tackle_position = hit_position;
-                battle_apply_attack_hit(actor, &hit_position, 1, action, 0, 0x100, 0, 0);
+                battle_apply_attack_hit(this, actor, &hit_position, 1, action, 0, 0x100, 0, 0);
                 has_hit = 1;
             }
 
@@ -1029,7 +1018,7 @@ void BattleEnemyCliffActor::update_skill_3()
 
             if (has_hit)
             {
-                end_enemy_cliff_tackle((Battle3037D0Object5*)this);
+                end_enemy_cliff_tackle((BattleEnemyCliffActor*)this);
                 action_step = 100;
                 return;
             }
@@ -1041,7 +1030,7 @@ void BattleEnemyCliffActor::update_skill_3()
             direction2.x *= 125.0f;
             direction2.y = 0.0f;
             direction2.z *= 125.0f;
-            knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&direction2, 0, 1);
+            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&direction2, 0, 1);
             this->turn_limit = 0.08726646f;
             tackle_time = 0.0f;
             set_motion_repeat((BattlePartSet*)part_set.parts, (u8)1);
@@ -1102,12 +1091,12 @@ void BattleEnemyCliffActor::update_skill_3()
         turn_limit = ee_min(turn_limit, 0.43633232f);
         this->turn_limit = turn_limit;
         func_004CCBE0(&this->rotation, &direction3);
-        turn_direction_by_yaw_pitch(&this->position, (void*)((s32)this->target + 0x60), (Battle3AE190Object*)&direction3, turn_limit, (float)0.0f);
+        turn_direction_by_yaw_pitch(&this->position, (void*)((s32)this->target + 0x60), (FieldVec4A*)&direction3, turn_limit, (float)0.0f);
         velocity = direction3;
         velocity.x *= 125.0f;
         velocity.y = 0.0f;
         velocity.z *= 125.0f;
-        knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&velocity, 0, 1);
+        knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
         clear_vector((LibVector4*)&angles);
         func_004CEE30(&angles, &direction3, 0.0f);
         func_004CE4C0((void*)&this->rotation, (const void*)(void*)&angles);
@@ -1117,7 +1106,7 @@ void BattleEnemyCliffActor::update_skill_3()
 
         if (has_hit2 == 0)
         {
-            if (!this->target->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)this->target))
+            if (!this->target->is_down() && !is_out_of_battle((const BattleObjectB84*)this->target))
             {
                 if (vector_distance(&position2, &tackle_position) < 30.0f)
                 {
@@ -1133,12 +1122,12 @@ void BattleEnemyCliffActor::update_skill_3()
         else
         {
             clear_vector((LibVector4*)&velocity2);
-            knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&velocity2, 0, 1);
+            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity2, 0, 1);
         }
 
         if (has_hit2 || is_blocked)
         {
-            end_enemy_cliff_tackle((Battle3037D0Object5*)this);
+            end_enemy_cliff_tackle((BattleEnemyCliffActor*)this);
             action_step++;
             return;
         }
@@ -1171,7 +1160,7 @@ void BattleEnemyCliffActor::update_skill_3()
             velocity3.x *= 25.0f;
             velocity3.y = 0.0f;
             velocity3.z *= 25.0f;
-            knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&velocity3, 0, 1);
+            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity3, 0, 1);
             return;
         }
 
@@ -1276,7 +1265,7 @@ void BattleEnemyCliffActor::update_skill_2()
     case 2:
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 33.0f))
         {
-            battle_actor_turn_to_actor(this->target, (float)0.050000004f);
+            turn_to_actor(this->target, (float)0.050000004f);
             action_step++;
         }
 
@@ -1311,7 +1300,7 @@ void BattleEnemyCliffActor::update_skill_2()
     case 4:
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 68.0f))
         {
-            battle_actor_turn_to_actor(this->target, (float)0.083333336f);
+            turn_to_actor(this->target, (float)0.083333336f);
             action_step++;
             return;
         }
@@ -1445,7 +1434,7 @@ void BattleEnemyCliffActor::update_skill_1()
             s32 window7 = add_attack_window((Battle3C8390Object2*)attack, 4, 204.0f, 213.0f);
             s32 window8 = add_attack_window((Battle3C8390Object2*)attack, 4, 234.0f, 242.0f);
             s32 window9 = add_attack_window((Battle3C8390Object2*)attack, 4, 264.0f, 270.0f);
-            ((BattleGeneralAttack*)attack)->set_all_attack_windows_resistance(0x20);
+            set_all_attack_windows_resistance((BattleGeneralAttack*)attack, 0x20);
             set_attack_windows_down_chance((s32)attack, window2, window9, 0xFF);
             set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, window, (float)30.0f, (float)0.0f);
             set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, window2, (float)24.0f, (float)38.0f);
@@ -1477,7 +1466,7 @@ void BattleEnemyCliffActor::update_skill_1()
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < row->unk00))
         {
-            battle_actor_turn_to_actor(this->target, row->unk04);
+            turn_to_actor(this->target, row->unk04);
             action_step++;
         }
 
@@ -1658,10 +1647,10 @@ u8 BattleEnemyCliffActor::try_enemy_cliff_follow_up_attack()
             battle_actor_set_state((Battle2A0720Object4*)this, 5);
             has_attack_connected = 0;
             clear_attack_hits();
-            ((BattleActor*)((Battle2A23E0Object*)this))->battle_actor_turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target, 0.05f);
+            ((BattleActor*)((Battle2A23E0Object*)this))->turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target, 0.05f);
             set_motion(this->action * 8 + 40, 0.0f, 0, 0);
             next_state = 0;
-            battle_actor_use_fury(reach);
+            use_fury(reach);
             play_attack_voice(1);
 
             if (next_action >= 6)
@@ -1696,7 +1685,7 @@ void BattleEnemyCliffActor::update_enemy_cliff_light_attack()
             battle_actor_set_state((Battle2A0720Object4*)this, 5);
             has_attack_connected = 0;
             clear_attack_hits();
-            battle_actor_turn_to_actor(target, 0.0f);
+            turn_to_actor(target, 0.0f);
             set_motion(action * 8 + 40, 0.0f, 0, 0);
             next_state = 0;
             func_002709E0(0, 0);

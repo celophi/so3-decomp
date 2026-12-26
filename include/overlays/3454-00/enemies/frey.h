@@ -27,6 +27,14 @@ public:
 
     virtual void on_hit_ground();
 
+    /**
+     * @brief Hit an actor. Only the first hit counts, but the shot flies on.
+     * @param origin Position the hit comes from.
+     * @param point Position of the contact.
+     * @param hit_actor Actor that was hit.
+     */
+    void hit_actor_with_frey_shot(s32 origin, void* point, void* hit_actor);
+
     void* shooter;
     s32 unk2d4;
     u8 unk2d8[0x8];

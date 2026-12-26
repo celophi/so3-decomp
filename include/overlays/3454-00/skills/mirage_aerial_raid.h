@@ -10,12 +10,6 @@ class Battle2EE2E0Object5;
 class BattleMirageActor;
 
 /**
- * @brief Stop Aerial Raid early and fade out its attack.
- * @param self Actor to work on.
- */
-void stop_mirage_aerial_raid(BattleMirageActor* self);
-
-/**
  * @brief Run Mirage's Aerial Raid. Chaining the skill chooses the other ending. An actor that no player controls takes one by chance.
  * @param self Actor to work on.
  */

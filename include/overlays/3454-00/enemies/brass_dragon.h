@@ -57,7 +57,8 @@ public:
     BattleObjectRef<Battle35C220Object3> aura;
     BattleBreathObject* breath;
     Battle35BF10Object2* second_breath;
-    u8 unk2fac[0x2C];
+    float unk2fac[1];
+    u8 unk2fb0[0x28];
     u8 wants_idle_skill;
     u8 unk2fd9[0x3];
     float idle_skill_delay;

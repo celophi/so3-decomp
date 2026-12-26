@@ -48,7 +48,7 @@ s32 BattleDemonImpActor::find_casting_character(Battle354320Object5* position)
     {
         BattleActor* actor = character_entry->actors[0];
 
-        if (actor != 0 && (actor->battle_get_side(0) & 0xFF) != 1 && !actor->battle_actor_is_down() && actor->state == 0xB &&
+        if (actor != 0 && (battle_get_side(actor, 0) & 0xFF) != 1 && !actor->is_down() && actor->state == 0xB &&
             read_magic_settings((s32)g_battle->app->magic, actor->cast_ability, (Battle264D50Object2*)&magic_settings) != 0 && magic_settings.unk0a == 0)
         {
             if (position != 0)
@@ -189,7 +189,7 @@ void BattleDemonImpActor::update_skill_1()
         {
             actor = characters->actors[0];
 
-            if (actor != 0 && ((BattleActor*)actor)->battle_get_side(0) == 0)
+            if (actor != 0 && battle_get_side((BattleActor*)actor, 0) == 0)
             {
                 is_new = 1;
 
@@ -202,10 +202,10 @@ void BattleDemonImpActor::update_skill_1()
                     }
                 }
 
-                if (is_new && !((BattleActor*)actor)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
+                if (is_new && !((BattleActor*)actor)->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
                     is_actor_in_range(&center, (BattleActor*)actor, 300.0f))
                 {
-                    ((BattleActor*)actor)->battle_actor_use_fury(50.0f);
+                    ((BattleActor*)actor)->use_fury(50.0f);
                     drained_actors[drained_count] = (s32)actor;
                     drained_count++;
 
@@ -281,7 +281,7 @@ void BattleDemonImpActor::update()
                     {
                         if (battle_random_fraction() < 0.001f * hp_rate)
                         {
-                            battle_enemy_play_voice(0x1697);
+                            enemy_play_voice(0x1697);
                             battle_actor_set_state((Battle2A0720Object4*)this, 0xC);
                             set_action(0x12);
                             show_technique_name((Battle2603B0Object*)g_battle->app->technique_name, this, 0xBD, 1);
@@ -298,7 +298,7 @@ void BattleDemonImpActor::update()
                         }
                         else if (battle_random_fraction() < chance && find_casting_character((Battle354320Object5*)&unk2fb0) != 0)
                         {
-                            battle_enemy_play_voice(0x1698);
+                            enemy_play_voice(0x1698);
                             battle_actor_set_state((Battle2A0720Object4*)this, 0xC);
                             set_action(0x13);
                         }

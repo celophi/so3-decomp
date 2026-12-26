@@ -463,7 +463,7 @@ void BattleChimeraActor::update_skill_4()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle342340Object3
@@ -493,7 +493,7 @@ void BattleChimeraActor::update_skill_2()
             {
                 void* member = characters->actors[i];
 
-                if (member != 0 && ((BattleActor*)member)->battle_get_side(0) == 0 && (&hit_counts)[i] != 0)
+                if (member != 0 && battle_get_side((BattleActor*)member, 0) == 0 && (&hit_counts)[i] != 0)
                 {
                     next_opponent = member;
                     break;
@@ -508,14 +508,14 @@ void BattleChimeraActor::update_skill_2()
                 BattlePartSet* current_part = (BattlePartSet*)part_set.parts;
                 current_part = (BattlePartSet*)((s32)current_part + part_set.index * 4);
                 ((Battle342340Object3*)*(s32*)((u8*)current_part))->unk203 = 0;
-                battle_actor_turn_to_actor((BattleActor*)next_opponent, 0.06666667f);
+                turn_to_actor((BattleActor*)next_opponent, 0.06666667f);
             }
         }
 
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /**
@@ -533,37 +533,6 @@ void BattleChimeraActor::begin_chimera_skill(s32 announces, s32 unused)
 
     BattleEnemyActor::begin_skill(announces);
 }
-
-struct Battle342510Object6
-{
-    u8 unk00[0x50];
-    void* unk50;
-    u8 unk54[0x3C];
-    u8 unk90[352];
-    u8 unk1f0[881];
-    u8 unk561;
-    u8 unk562[0xE];
-    u8 unk570;
-    u8 unk571;
-    u8 unk572[0x106];
-    float unk678;
-    u8 unk67c[0x50C];
-    BattleActor* unkb88;
-    u8 unkb8c[0x6C];
-    s32 unkbf8[1];
-};
-
-struct Battle342510Object2
-{
-    u8 unk00[0x2];
-    u16 unk02;
-};
-
-struct Battle342510Object3
-{
-    u8 unk00[0x2];
-    u16 unk02;
-};
 
 class Battle342510Object4
 {
@@ -634,7 +603,7 @@ float func_004CE4C0(void* object0, const void* object1);
 /** @brief Run skill 1: turn a head to the target and shoot three fireballs. */
 void BattleChimeraActor::update_skill_1()
 {
-    Battle342510Object6* self = (Battle342510Object6*)this;
+    BattleChimeraActor* self = (BattleChimeraActor*)this;
     FieldVec4A joint_position;
     FieldVec4A angle;
     FieldVec4A sine_cosine;
@@ -643,37 +612,37 @@ void BattleChimeraActor::update_skill_1()
 
     if (g_battle->status->phase >= 5)
     {
-        self->unk570 = 100;
+        self->action_step = 100;
     }
 
-    switch (self->unk570)
+    switch (self->action_step)
     {
     case 0:
-        Battle342510Object2* timing = (Battle342510Object2*)(self->unkbf8[self->unk561] + 0x20);
+        BattleActionTiming* timing = (BattleActionTiming*)((int)self->action_data[self->action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02 - 10.0f))
+        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < (float)(u32)timing->start_frame - 10.0f))
         {
-            ((BattleActor*)self)->battle_actor_turn_to_actor(self->unkb88, 0.16666667f);
-            self->unk570++;
+            ((BattleActor*)self)->turn_to_actor(self->target, 0.16666667f);
+            self->action_step++;
         }
 
         break;
     case 1:
-        Battle342510Object3* timing2 = (Battle342510Object3*)(self->unkbf8[self->unk561] + 0x20);
+        BattleActionTiming* timing2 = (BattleActionTiming*)((int)self->action_data[self->action] + 0x20);
 
-        if (battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing2->unk02)
+        if (battle_get_part_frame((BattlePartSet*)&self->part_set) < (float)(u32)timing2->start_frame)
         {
             break;
         }
 
-        self->unk571 = 3;
-        self->unk570++;
+        self->action_counter2 = 3;
+        self->action_step++;
     case 2:
-        float turn_time = self->unk678;
+        float turn_time = self->action_timer;
 
         if (turn_time <= 0.0f)
         {
-            Battle342510Object4* head_node = (Battle342510Object4*)func_00473390(self->unk50, D_3E3E10);
+            Battle342510Object4* head_node = (Battle342510Object4*)func_00473390(self->model, D_3E3E10);
 
             if (head_node->unk61 == 0)
             {
@@ -684,7 +653,7 @@ void BattleChimeraActor::update_skill_1()
             joint_position.y = head_node->unkac;
             joint_position.z = head_node->unkbc;
             joint_position.w = 1.0f;
-            BattleActor* opponent = self->unkb88;
+            BattleActor* opponent = self->target;
             const FieldVec4A* from = &joint_position;
             float x_distance = opponent->position.x - from->x;
             float y_distance = opponent->position.y - from->y;
@@ -700,7 +669,7 @@ void BattleChimeraActor::update_skill_1()
             }
 
             float* yaw = &angle.y;
-            func_004CDA40(&angles, self->unk90);
+            func_004CDA40(&angles, &self->rotation);
             *yaw = angles.y;
             angle.z = 0.0f;
             angle.w = 1.0f;
@@ -709,22 +678,22 @@ void BattleChimeraActor::update_skill_1()
             func_004CE4C0(&rotation, &angle);
             shoot_chimera_fireball(self, D_3E1F40, &joint_position, &rotation, 1500.0f);
             turn_time = 3.0f;
-            u8 shots_left = self->unk571 - 1;
-            self->unk571 = shots_left;
+            u8 shots_left = self->action_counter2 - 1;
+            self->action_counter2 = shots_left;
 
             if (!(shots_left & 0xFF))
             {
-                self->unk570++;
+                self->action_step++;
             }
         }
 
         turn_time -= D_1B6688;
-        self->unk678 = turn_time;
+        self->action_timer = turn_time;
 
         break;
     }
 
-    ((BattleEnemyActor*)self)->battle_enemy_update_action();
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 struct Battle342890Object5
@@ -813,7 +782,7 @@ void BattleChimeraActor::update_special_attack_2()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run the long attack. */
@@ -830,7 +799,7 @@ void BattleChimeraActor::update_attack()
         {
         case 0:
             this->attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E1F30, 4, (Battle27BF90Object7*)&position,
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1F30, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
             BattleGeneralAttack* attack = this->attack.get();
@@ -861,7 +830,7 @@ void BattleChimeraActor::update_attack()
         }
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
@@ -963,6 +932,8 @@ struct Battle342F80Object6
 s32 find_attack_targets(Battle272A10Object* value, void* value2, void* value3, void* value4, s8 value5, u8 value6, s8 value7, void* value8, void* value9,
                         s32 value10, u8 value11, u8 value12);
 
+float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
+
 /**
  * @brief Hit opponents the body touches, and update the height and the wish to take off or land.
  *
@@ -1000,7 +971,7 @@ void BattleChimeraActor::update()
                         {
                             overrides_hit_sound = 1;
                             hit_sound = action_data[5]->hit_sound;
-                            battle_apply_attack_hit((BattleActor*)hit_actor, (const FieldVec4A*)&hit_positions.unk00[j], 1, 5, 0, 0x100, 0, 0);
+                            battle_apply_attack_hit(this, hit_actor, &hit_positions.unk00[j], 1, 5, 0, 0x100, 0, 0);
                             overrides_hit_sound = 0;
                             *(float*)((u8*)self2 + 0x2FAC) = (float)(s32)timing->hit_interval;
                         }

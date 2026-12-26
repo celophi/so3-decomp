@@ -28,23 +28,22 @@
 
 /**
  * @brief Create the attack a shot leaves at the place it hit, with the values of the action that shot it.
- * @param self Enemy that shot.
  * @param position Place of the hit.
  * @param action Action whose values the attack uses.
  * @param target Actor the attack is meant for.
  */
-void create_biochimera_shot_explosion(BattleMudmanActor* self, void* position, s32 action, s32 target)
+void BattleMudmanActor::create_biochimera_shot_explosion(void* position, s32 action, s32 target)
 {
     if (g_battle->status->phase <= 4)
     {
-        u8 action2 = self->action;
-        self->action = action;
-        BattleGeneralAttack* attack = (BattleGeneralAttack*)battle_enemy_create_attack(self, (Battle27BF90Object6*)D_3E6C00, 4, (Battle27BF90Object7*)position,
-                                                                                       (Battle27BF90Object8*)&self->rotation, 0, 0, 0.0f);
+        u8 action2 = this->action;
+        this->action = action;
+        BattleGeneralAttack* attack = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6C00, 4, (Battle27BF90Object7*)position,
+                                                                                       (Battle27BF90Object8*)&rotation, 0, 0, 0.0f);
 
         if (attack != 0)
         {
-            BattleActionData* action_data = self->action_data[self->action];
+            BattleActionData* action_data = this->action_data[this->action];
             BattleActionTiming* timing = &action_data->timings[1];
             set_attack_windows_enabled((Battle3C8350Object*)attack, 0);
             attack->window_count = 0;
@@ -55,7 +54,7 @@ void create_biochimera_shot_explosion(BattleMudmanActor* self, void* position, s
             resident_sound_play_at(g_sound, 382, attack->sound_emitter, 0, 0, 100, 0);
         }
 
-        self->action = action2;
+        this->action = action2;
     }
 }
 
@@ -411,7 +410,7 @@ void start_biochimera_breath(Battle3169E0Object2* self, Battle3169E0Object3* bre
 
         if (self->unk2f94 != 0)
         {
-            start_breath_sequencer(self->unk2f94, (void*)battle_get_indexed_entry((BattleIndexedData*)records, breath_entries->unk0c));
+            self->unk2f94->start_breath_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)records, breath_entries->unk0c));
         }
 
         if (self->unk2f94 == 0)
@@ -467,7 +466,6 @@ struct Battle316B20Object6
 
 /**
  * @brief Create an effect from the file of the enemy.
- * @param self Enemy that acts.
  * @param entries File entries of the effect.
  * @param position Place of the effect. May be null.
  * @param rotation Rotation of the effect. May be null.
@@ -477,7 +475,7 @@ struct Battle316B20Object6
  * @return The effect, or null when it could not be created.
  * TODO: My guess is that a time of zero means until the animation ends and a negative one means no limit.
  */
-void* create_biochimera_effect(BattleBioChimeraActor* self, Battle316B20Object3* entries, FieldVec4A* position, FieldVec4A* rotation,
+void* BattleBioChimeraActor::create_biochimera_effect(Battle316B20Object3* entries, FieldVec4A* position, FieldVec4A* rotation,
                                s32 model, Battle316B20Object6* ref, float duration)
 {
     s32 serial;
@@ -504,8 +502,8 @@ void* create_biochimera_effect(BattleBioChimeraActor* self, Battle316B20Object3*
     if (effect != 0)
     {
         has_failed = 1;
-        effect->target = (void*)((s32)self->target);
-        effect->attacker = self;
+        effect->target = (void*)((s32)target);
+        effect->attacker = this;
         ((Battle316B20Object2*)&effect->pool)->func_slot2C();
         effect->emitter_count = entries->unk08;
 
@@ -552,7 +550,7 @@ void* create_biochimera_effect(BattleBioChimeraActor* self, Battle316B20Object3*
         }
 
         animation_index = entries->unk04;
-        records = &self->effect_records;
+        records = &effect_records;
         animation = animation_index >= 0 ? battle_get_indexed_entry((BattleIndexedData*)records, animation_index) : 0;
 
         if (effect->load((void*)(battle_get_indexed_entry((BattleIndexedData*)records, entries->unk00)), animation, 0, 0) & 0xFF)
@@ -600,7 +598,7 @@ void BattleBioChimeraActor::update_pushed()
     switch (action_step)
     {
     case 0:
-        create_biochimera_effect(this, (Battle316B20Object3*)D_3E6C90, &position, &rotation, 0, 0, 0.0f);
+        create_biochimera_effect((Battle316B20Object3*)D_3E6C90, &position, &rotation, 0, 0, 0.0f);
         action_step++;
         break;
     }
@@ -621,7 +619,7 @@ void BattleBioChimeraActor::update_skill_4()
     case 0:
         set_motion(0xE8, 0.0f, 0, 0);
         skill_effect.object =
-            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E6C80, (FieldVec4A*)&position, (FieldVec4A*)&rotation,
+            (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E6C80, (FieldVec4A*)&position, (FieldVec4A*)&rotation,
                                                      (s32)model, (Battle27BD10Object6*)&skill_effect.slot, 0.0f);
         action_step++;
         break;
@@ -700,7 +698,7 @@ void BattleBioChimeraActor::update_skill_3()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle317090Object2
@@ -767,7 +765,7 @@ void BattleBioChimeraActor::update_skill_2()
                 {
                     vortex->unk4f6 = 0;
                     ((Battle317090Object2*)vortices[i].object)->unk39a = 2;
-                    allocate_sound_slots((BattleEffectOwner*)((Battle317090Object2*)vortices[i].object)->unk290, 1);
+                    ((BattleEffectOwner*)((Battle317090Object2*)vortices[i].object)->unk290)->allocate_sound_slots(1);
                     s32 sound = resident_sound_play_at(g_sound, 0x1C1, ((Battle317090Object2*)vortices[i].object)->unk58, 0, 0, 40, 0);
                     set_effect_sound(*vortices[i].object, 0, sound);
                     vortices[i].object->sound_fade_time = 20;
@@ -809,7 +807,7 @@ void BattleBioChimeraActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 class Battle3173A0Object2
@@ -920,7 +918,7 @@ void BattleBioChimeraActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle3175D0Object4
@@ -972,7 +970,7 @@ void BattleBioChimeraActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the current attack: a breath whose length depends on the attack. */
@@ -1027,7 +1025,7 @@ void BattleBioChimeraActor::update_attack()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Update it once per frame: start the fourth skill when it is due and bend the paths of the four whirls. */
@@ -1136,7 +1134,7 @@ void BattleBioChimeraActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change(this, new_state, previous_state);
+    reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 #pragma pop
 

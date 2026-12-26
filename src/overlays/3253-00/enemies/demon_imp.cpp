@@ -37,21 +37,20 @@ struct Battle354320Object5
 
 /**
  * @brief Find a character that is casting an attack spell.
- * @param self Enemy that asks.
  * @param position Receives the place of the caster, or null.
  * @return One if there is one, otherwise zero.
  */
-s32 find_casting_character(BattleDemonImpActor* self, Battle354320Object5* position)
+s32 BattleDemonImpActor::find_casting_character(Battle354320Object5* position)
 {
     Battle354320Object6 magic_settings;
-    BattleCharacterManager* character_entry = (BattleCharacterManager*)self->owner;
+    BattleCharacterManager* character_entry = (BattleCharacterManager*)owner;
     s32 i = 0;
 
     do
     {
         BattleActor* actor = character_entry->actors[0];
 
-        if (actor != 0 && actor->is_enemy != 1 && !battle_actor_is_down(actor) && actor->state == 0xB &&
+        if (actor != 0 && actor->is_enemy != 1 && !actor->is_down() && actor->state == 0xB &&
             read_magic_settings((s32)g_battle->app->magic, actor->cast_ability, (Battle264D50Object2*)&magic_settings) != 0 && magic_settings.unk0a == 0)
         {
             if (position != 0)
@@ -205,10 +204,10 @@ void BattleDemonImpActor::update_skill_1()
                     }
                 }
 
-                if (is_new && !battle_actor_is_down((BattleActor*)actor) && !is_out_of_battle((const BattleObjectB84*)actor) &&
+                if (is_new && !((BattleActor*)actor)->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
                     is_actor_in_range(&center, (BattleActor*)actor, 300.0f))
                 {
-                    battle_actor_use_fury((BattleActor*)actor, 50.0f);
+                    ((BattleActor*)actor)->use_fury(50.0f);
                     drained_actors[drained_count] = (s32)actor;
                     drained_count++;
 
@@ -232,22 +231,21 @@ void BattleDemonImpActor::update_skill_1()
 
 /**
  * @brief Play a motion. While the enemy runs away the walking motions are replaced by the escape motion.
- * @param self Enemy to animate.
  * @param motion Motion number.
  * @param blend_frames Frames to blend from the old motion.
  * @param is_looping Nonzero to repeat the motion.
  * @param keeps_time Nonzero to go on at the same point of the motion.
  */
-void set_demon_imp_motion(BattleDemonImpActor* self, s32 motion, float blend_frames, bool is_looping, s32 keeps_time)
+void BattleDemonImpActor::set_demon_imp_motion(s32 motion, float blend_frames, bool is_looping, s32 keeps_time)
 {
     u32 new_motion = motion;
 
-    if (self->state == 0xF && (new_motion - 3 <= 1 || new_motion == 2))
+    if (state == 0xF && (new_motion - 3 <= 1 || new_motion == 2))
     {
         new_motion = 0xE8;
     }
 
-    set_actor_motion(self, new_motion, blend_frames, is_looping, keeps_time);
+    set_actor_motion(new_motion, blend_frames, is_looping, keeps_time);
 }
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
@@ -279,7 +277,7 @@ void BattleDemonImpActor::update()
 
                     if (!(hp_rate < 0.9f) && battle_random_fraction() < 0.001f * hp_rate)
                     {
-                        battle_enemy_play_voice(this, 0x11F4);
+                        enemy_play_voice(0x11F4);
                         battle_actor_set_state((Battle2A0720Object4*)this, 0xC);
                         set_action(0x12);
                         show_technique_name((Battle2603B0Object*)g_battle->app->technique_name, this, 0xBD, 1);
@@ -290,16 +288,16 @@ void BattleDemonImpActor::update()
                         show_technique_name((Battle2603B0Object*)g_battle->app->technique_name, this, 0xBC, 1);
                     }
                     else if (hp_rate <= 0.5f && battle_random_fraction() < 0.001f * hp_rate &&
-                             find_casting_character(this, (Battle354320Object5*)&unk2fb0) != 0)
+                             find_casting_character((Battle354320Object5*)&unk2fb0) != 0)
                     {
-                        battle_enemy_play_voice(this, 0x11F5);
+                        enemy_play_voice(0x11F5);
                         battle_actor_set_state((Battle2A0720Object4*)this, 0xC);
                         set_action(0x13);
                     }
 
                     break;
                 case 0xF:
-                    if (update_escape((BattleActor*)this))
+                    if (update_escape())
                     {
                         LibCharacterRecord* record2 = this->record;
 

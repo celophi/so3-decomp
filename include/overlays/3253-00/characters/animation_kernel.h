@@ -18,19 +18,6 @@ class BattleBodyPart;
 u8 bind_motion_model(Battle2B0020Object2* self, void* model);
 
 /**
- * @brief Read the start and end times of a motion's sections from its section track.
- * @param self Motion to set up.
- */
-void load_motion_sections(BattleBodyPart* self);
-
-/**
- * @brief Put a motion back to its start.
- * @param self Motion to reset.
- * @param is_blending Nonzero to leave the pose to the blend.
- */
-void reset_battle_motion(BattleBodyPart* self, s32 is_blending);
-
-/**
  * @brief Advance a motion by one frame and read how it moves the actor.
  *
  * Sections can stop or repeat. A looping motion wraps to its start, any other one is marked as finished at its end.

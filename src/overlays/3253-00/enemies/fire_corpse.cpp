@@ -133,8 +133,7 @@ void hit_ground_with_fire_corpse_missile(Battle34C0A0Object4* self, s32 origin, 
         {
             s32 old_action = owner->unk561;
             owner->unk561 = 0x12;
-            BattleEffect* attack = (BattleEffect*)battle_enemy_create_attack(
-                (BattleEnemyActor*)owner, (Battle27BF90Object6*)((void*)((s32)((Battle34C0A0Object2*)D_3E5740) + owner->unk2f90 * 0x10)), 4,
+            BattleEffect* attack = (BattleEffect*)((BattleEnemyActor*)owner)->enemy_create_attack((Battle27BF90Object6*)((void*)((s32)((Battle34C0A0Object2*)D_3E5740) + owner->unk2f90 * 0x10)), 4,
                 (Battle27BF90Object7*)position, (Battle27BF90Object8*)owner->unk90, 0, 0, 0.0f);
 
             if (attack != 0)
@@ -441,7 +440,7 @@ void BattleFireCorpseActor::update_skill_2()
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
         {
-            battle_enemy_create_attack(this, (Battle27BF90Object6*)((void*)((s32)((Battle34C620Object2*)D_3E56C0) + variant * 0x10)), 4,
+            enemy_create_attack((Battle27BF90Object6*)((void*)((s32)((Battle34C620Object2*)D_3E56C0) + variant * 0x10)), 4,
                                        (Battle27BF90Object7*)&position, (Battle27BF90Object8*)&rotation, (s32)model, 0, 65535.0f);
             dissolve_time = 1.0f;
             action_step++;
@@ -465,14 +464,14 @@ void BattleFireCorpseActor::update_skill_2()
             BattlePartSet* motion = (BattlePartSet*)part_set.parts;
             motion = (BattlePartSet*)((s32)motion + part_set.index * 4);
             motion = (BattlePartSet*)((u8*)motion + 0);
-            battle_set_part_frame((BattlePartSet*)part_set.parts, *(float*)((u8*)get_motion_section((BattleBodyPart*)((void*)*(s32*)((u8*)motion)), 6)));
+            battle_set_part_frame((BattlePartSet*)part_set.parts, *(float*)((u8*)((BattleBodyPart*)((void*)*(s32*)((u8*)motion)))->get_motion_section(6)));
             action_step++;
         }
 
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 float func_004E8EE0(void* object0, const void* object1);
@@ -525,7 +524,7 @@ void BattleFireCorpseActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -535,7 +534,7 @@ void BattleFireCorpseActor::update_skill_1()
  */
 void BattleFireCorpseActor::on_state_change(u8 new_state, u8 previous_state)
 {
-    reset_enemy_plan_on_state_change(this, new_state, previous_state);
+    reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** Model part that can be hidden. */

@@ -5,10 +5,4 @@
 
 class BattlePeppitaActor;
 
-/**
- * @brief Update the ability that calls a fairy to attack.
- * @param self Peppita.
- */
-void update_fairy_arts_skill(BattlePeppitaActor* self);
-
 #endif

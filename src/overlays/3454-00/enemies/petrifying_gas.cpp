@@ -143,6 +143,8 @@ public:
     virtual void func_slot0C();
 };
 
+float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
+
 /**
  * @brief Update the gas once per frame: grow, hold and fade its four clouds and hit the actors inside them, each one
  *        only after a delay. The object ends when no cloud is left.
@@ -229,8 +231,8 @@ void update_petrifying_gas(Battle315670Object12* self)
                     {
                         BattleActor* actor = (BattleActor*)characters->actors[index2];
 
-                        if (actor != 0 && actor->battle_get_side(0) == 0 && self->unk68[index2] <= 0.0f &&
-                            !actor->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
+                        if (actor != 0 && battle_get_side((BattleActor*)actor, 0) == 0 && self->unk68[index2] <= 0.0f &&
+                            !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
                             is_actor_in_range(&position, (BattleActor*)((s32)actor), 250.0f))
                         {
                             hit_position = actor->position;
@@ -246,7 +248,7 @@ void update_petrifying_gas(Battle315670Object12* self)
                             Battle315670Object6* owner = self->unk98;
                             owner->overrides_silent_hit = 1;
                             owner->silent_hit = 1;
-                            ((BattleActor*)owner)->battle_apply_attack_hit(actor, &hit_position, 1, 0x12, 0, 0x100, 0, 0);
+                            battle_apply_attack_hit(owner, actor, &hit_position, 1, 0x12, 0, 0x100, 0, 0);
                             owner->overrides_silent_hit = 0;
                             self->unk68[index2] = 45.0f;
                         }
@@ -640,56 +642,10 @@ void add_petrifying_gas_cloud(Battle315DD0Object3* self)
     }
 }
 
-class Battle316030Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual u8 func_slot50(s32 value0, s32 value1, s32 value2);
-
-    u8 unk04[0xCC];
-    s32 unkd0;
-    s32 unkd4;
-};
-
 struct Battle316030Object2
 {
     u8 unk00[0x94];
-    Battle316030Object* unk94;
+    BattleBurstEffect* unk94;
 };
 
 struct Battle316030Object3
@@ -705,11 +661,11 @@ struct Battle316030Object3
 s32 create_petrifying_gas_particles(Battle316030Object2* self)
 {
     Battle316030Object3 records;
-    Battle316030Object* particles = (Battle316030Object*)operator new(0x240, 0);
+    BattleBurstEffect* particles = (BattleBurstEffect*)operator new(0x240, 0);
 
     if (particles != 0)
     {
-        particles = (Battle316030Object*)func_0039DE90((Battle39DE90Object*)particles);
+        particles = (BattleBurstEffect*)func_0039DE90((Battle39DE90Object*)particles);
     }
 
     if (particles != 0)
@@ -717,21 +673,21 @@ s32 create_petrifying_gas_particles(Battle316030Object2* self)
         set_indexed_data((CachedDescriptorF2520*)&records, (BattleIndexedDataBlock*)g_battle->status->common_file);
         bool has_failed = 1;
 
-        if (particles->func_slot50(battle_get_indexed_entry((BattleIndexedData*)&records, 0x3E), 0, 0) & 0xFF)
+        if (particles->load((void*)(battle_get_indexed_entry((BattleIndexedData*)&records, 0x3E)), 0, 0) & 0xFF)
         {
             s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, particles, 1, 2);
 
             if (slot >= 0)
             {
                 has_failed = 0;
-                particles->unkd0 = 2;
-                particles->unkd4 = slot;
+                particles->pool = 2;
+                particles->slot = slot;
             }
         }
 
         if (has_failed)
         {
-            particles->func_slot10();
+            particles->destroy();
             particles = 0;
             FlushCache(0);
         }

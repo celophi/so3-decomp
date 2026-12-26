@@ -1636,7 +1636,7 @@ void read_actor_settings(void* self, Battle1E5B90Object* actor, const u8* source
     actor->unk2f7c = *data++;
     actor->unk2f7e = *data++;
     actor->unk2f80 = *data++;
-    apply_enemy_difficulty((BattleEnemyActor*)actor);
+    ((BattleEnemyActor*)actor)->apply_enemy_difficulty();
 
     s32 character_id = record->character_id;
 

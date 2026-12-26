@@ -38,13 +38,26 @@ public:
 
     virtual void update_skill_5();
 
+    /**
+     * @brief Run attack 6: if the target attacks him, Albel steps to its side and strikes at once.
+     * @return One while the side step runs, otherwise zero.
+     */
+    u8 update_enemy_albel_counter_attack();
+
+    /**
+     * @brief Run attack 1: strike, and strike again if the first one hit and the fury is enough.
+     * @return One when it is over, otherwise zero.
+     */
+    u8 update_enemy_albel_double_attack();
+
     BattleEffectHandle<BattleGeneralAttack> skill_attack;
     BattleEffectHandle<BattleEffect> unk2f9c;
     BattleEffectHandle<BattleEffect> unk2fa8;
     BattleEffectHandle<BattleEffect> unk2fb4;
     BattleEffectHandle<BattleDashEffect> dash_effect;
     BattleEffectHandle<BattleGeneralAttack> attack;
-    u8 unk2fd8[0x18];
+    u8 unk2fd8[0x8];
+    FieldVec4A unk2fe0;
     s32 last_hit_actor;
     u8 repeat_count;
     s8 side_step_motion;
@@ -68,20 +81,6 @@ s32 update_enemy_albel_side_step(Battle36E620Object* self);
  * @return One when it is over, otherwise zero.
  */
 u8 update_enemy_albel_zigzag_attack(Battle36E800Object* self);
-
-/**
- * @brief Run attack 6: if the target attacks him, Albel steps to its side and strikes at once.
- * @param self Albel who attacks.
- * @return One while the side step runs, otherwise zero.
- */
-u8 update_enemy_albel_counter_attack(BattleEnemyAlbelActor* self);
-
-/**
- * @brief Run attack 1: strike, and strike again if the first one hit and the fury is enough.
- * @param self Albel who attacks.
- * @return One when it is over, otherwise zero.
- */
-u8 update_enemy_albel_double_attack(BattleEnemyAlbelActor* self);
 
 /**
  * @brief Run attack 0: go on with one strike after another as long as they hit. The chance to go on falls with each strike.

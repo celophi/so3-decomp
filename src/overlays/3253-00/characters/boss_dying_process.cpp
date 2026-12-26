@@ -307,7 +307,7 @@ void gather_party_for_dying_boss(Battle26F0F0Object* self)
     {
         BattleActor* actor = slots->actors[0];
 
-        if (actor != 0 && !actor->is_enemy && !battle_actor_is_down(actor))
+        if (actor != 0 && !actor->is_enemy && !actor->is_down())
         {
             u8 actor_state = actor->state;
 
@@ -451,16 +451,16 @@ void update_boss_dying_process(Battle26F220Object3* self)
     switch (self->unk24)
     {
     case 0:
-        s32 resource = get_dying_effect_kind((BattleActor*)self->unk14) + 0x1252;
+        s32 resource = ((BattleActor*)self->unk14)->get_dying_effect_kind() + 0x1252;
         self->unk28 = queue_load((s32)g_battle->app->file_reader, resource);
 
         if (self->unk28 >= 0)
         {
-            if (get_dying_effect_kind((BattleActor*)self->unk14) == 4)
+            if (((BattleActor*)self->unk14)->get_dying_effect_kind() == 4)
             {
                 void* camera = g_battle->app->camera;
-                set_camera_actor((BattleCamera*)camera, (s32)self->unk14);
-                set_camera_mode((BattleCamera*)camera, (s32)0xE, (s32)1);
+                ((BattleCamera*)camera)->set_camera_actor((s32)self->unk14);
+                ((BattleCamera*)camera)->set_camera_mode((s32)0xE, (s32)1);
                 gather_party_for_dying_boss((Battle26F0F0Object*)self);
             }
 
@@ -487,7 +487,7 @@ void update_boss_dying_process(Battle26F220Object3* self)
         break;
     case 2:
         bool has_no_voice = 0;
-        s32 voice = play_defeat_voice((BattleEnemyActor*)self->unk14, (s32)1);
+        s32 voice = ((BattleEnemyActor*)self->unk14)->play_defeat_voice((s32)1);
         s32 battle_id = g_battle->status->battle_id;
 
         if (func_00102FF0(D_1B6614) == 0 && battle_id != 0xF6 && battle_id != 0xF5)
@@ -550,7 +550,7 @@ void update_boss_dying_process(Battle26F220Object3* self)
 
         if (voice_file != 0)
         {
-            self->unk2c = play_dying_voice((BattleActor*)self->unk14, voice_file);
+            self->unk2c = ((BattleActor*)self->unk14)->play_dying_voice(voice_file);
 
             if (self->unk2c <= -1)
             {

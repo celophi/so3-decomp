@@ -446,7 +446,7 @@ void BattleEnemyMirageActor::update_skill_4()
             rush_time = 0.0f;
             func_004CCBE0(&rotation, &direction3);
             vu0_scale_xyz(&velocity, &direction3, 32.0f);
-            knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&velocity, (s32)0, (s32)1);
+            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, (s32)0, (s32)1);
             this->last_rush_position = this->position;
             action_step++;
         }
@@ -462,12 +462,12 @@ void BattleEnemyMirageActor::update_skill_4()
         turn_limit = ee_min(turn_limit, 0.43633232f);
         this->turn_limit = turn_limit;
         func_004CCBE0(&rotation, &direction4);
-        turn_direction_by_yaw_pitch(&this->position, (void*)((s32)this->target + 0x60), (Battle3AE190Object*)&direction4, turn_limit, (float)0.0f);
+        turn_direction_by_yaw_pitch(&this->position, (void*)((s32)this->target + 0x60), (FieldVec4A*)&direction4, turn_limit, (float)0.0f);
         clear_vector((LibVector4*)&angles);
         func_004CEE30(&angles, &direction4, 0.0f);
         func_004CE4C0(&rotation, (const void*)&angles);
         vu0_scale_xyz(&velocity2, &direction4, rush_speed);
-        knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&velocity2, (s32)0, (s32)1);
+        knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity2, (s32)0, (s32)1);
         Battle2F6F40Object3* skill_effect = (Battle2F6F40Object3*)this->skill_effect.object;
 
         if (skill_effect != 0)
@@ -489,21 +489,21 @@ void BattleEnemyMirageActor::update_skill_4()
         front_position.z += 150.0f * direction4.z;
         bool has_struck = 0;
 
-        if (this->target->battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)this->target))
+        if (this->target->is_down() || is_out_of_battle((const BattleObjectB84*)this->target))
         {
             has_ended = 1;
         }
         else
         {
             BattleCharacterManager* characters = (BattleCharacterManager*)g_battle->app->characters;
-            s32 side = this->target->battle_get_side(this) & 0xFF;
+            s32 side = battle_get_side(this->target, this) & 0xFF;
             s32 index2 = 0;
 
             while (index2 < 0xB)
             {
                 void* actor = (void*)(int)characters->actors[index2];
 
-                if (actor != 0 && (side & 0xFF) == (((BattleActor*)actor)->battle_get_side(this) & 0xFF) && !((BattleActor*)actor)->battle_actor_is_down() &&
+                if (actor != 0 && (side & 0xFF) == (battle_get_side((BattleActor*)actor, this) & 0xFF) && !((BattleActor*)actor)->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)actor) && is_actor_in_range(&front_position, (BattleActor*)((s32)actor), 120.0f) != 0)
                 {
                     has_ended = 1;
@@ -543,7 +543,7 @@ void BattleEnemyMirageActor::update_skill_4()
         if (has_ended)
         {
             clear_vector((LibVector4*)&velocity3);
-            knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&velocity3, (s32)0, (s32)1);
+            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity3, (s32)0, (s32)1);
             skip_motion_movement((BattlePartSet*)part_set.parts);
             set_motion_repeat((BattlePartSet*)part_set.parts, 0);
 
@@ -662,7 +662,7 @@ void BattleEnemyMirageActor::update_skill_4()
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < blow_data->unk00))
         {
-            battle_actor_turn_to_actor(struck_actor.object, (float)blow_data->unk04);
+            turn_to_actor(struck_actor.object, (float)blow_data->unk04);
             action_step++;
             return;
         }
@@ -721,7 +721,7 @@ void BattleEnemyMirageActor::update_skill_4()
             }
 
             const Battle2F6F40Object8* entry = &D_3E37D0[0];
-            battle_actor_turn_to_actor(struck_actor.object, (float)entry->unk04);
+            turn_to_actor(struck_actor.object, (float)entry->unk04);
             action_counter3 = 0;
             shot_delay = entry->unk08 - entry->unk00;
             action_counter4 = 0;
@@ -888,7 +888,7 @@ void BattleEnemyMirageActor::update_skill_4()
 
                 if (!(strength < cost_value))
                 {
-                    battle_actor_use_fury(cost_value);
+                    use_fury(cost_value);
                     battle_set_part_frame((BattlePartSet*)part_set.parts, (float)181.0f);
 
                     if (cannon_attack3 != 0)
@@ -897,7 +897,7 @@ void BattleEnemyMirageActor::update_skill_4()
                     }
 
                     const Battle2F6F40Object8* entry3 = &D_3E37D0[0];
-                    battle_actor_turn_to_actor(struck_actor.object, (float)entry3->unk04);
+                    turn_to_actor(struck_actor.object, (float)entry3->unk04);
                     action_counter3 = 0;
                     has_failed3 = 0;
                     shot_delay = entry3->unk08 - entry3->unk00;
@@ -1079,7 +1079,7 @@ void BattleEnemyMirageActor::update_skill_3()
             s32 window8 = add_attack_window((Battle3C8390Object2*)attack, (s8)4, (float)150.0f, (float)157.0f);
             s32 window9 = add_attack_window((Battle3C8390Object2*)attack, (s8)4, (float)187.0f, (float)209.0f);
             s32 window10 = add_attack_window((Battle3C8390Object2*)attack, (s8)4, (float)232.0f, (float)242.0f);
-            ((BattleGeneralAttack*)attack)->set_all_attack_windows_resistance(0x20);
+            set_all_attack_windows_resistance((BattleGeneralAttack*)attack, 0x20);
             set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, window, 0x17D);
             set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, window2, 0x17F);
             set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, window3, 0x180);
@@ -1123,7 +1123,7 @@ void BattleEnemyMirageActor::update_skill_3()
             resume_motion((BattlePartSet*)part_set.parts);
             Battle2F8070Object2* skill_effect2 = (Battle2F8070Object2*)this->skill_effect.object;
 
-            if (skill_effect2 == 0 || skill_effect2->unk5f7 == 0 || this->target->battle_actor_is_down() ||
+            if (skill_effect2 == 0 || skill_effect2->unk5f7 == 0 || this->target->is_down() ||
                 is_out_of_battle((const BattleObjectB84*)this->target))
             {
                 has_failed = 0;
@@ -1167,7 +1167,7 @@ void BattleEnemyMirageActor::update_skill_3()
 
             if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < blow->unk00))
             {
-                battle_actor_turn_to_actor(this->target, blow->unk04);
+                turn_to_actor(this->target, blow->unk04);
                 action_step++;
             }
         }
@@ -1208,7 +1208,7 @@ void BattleEnemyMirageActor::update_skill_3()
                 func_004CCBE0(&rotation, &direction3);
                 direction3.x *= 24.0f;
                 direction3.z *= 24.0f;
-                knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&direction3, (s32)0, (s32)1);
+                knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&direction3, (s32)0, (s32)1);
                 action_counter3++;
                 return;
             }
@@ -1501,10 +1501,10 @@ u8 BattleEnemyMirageActor::try_enemy_mirage_follow_up_attack()
             battle_actor_set_state((Battle2A0720Object4*)this, 5);
             has_attack_connected = 0;
             clear_attack_hits();
-            battle_actor_turn_to_actor(target, 0.05f);
+            turn_to_actor(target, 0.05f);
             set_motion(action * 8 + 40, 0.0f, 0, 0);
             next_state = 0;
-            battle_actor_use_fury(reach);
+            use_fury(reach);
             play_attack_voice(1);
 
             if (is_less(next_action, 6) == 0)
@@ -1587,7 +1587,7 @@ void BattleEnemyMirageActor::update_enemy_mirage_light_attack()
             battle_actor_set_state((Battle2A0720Object4*)this, 5);
             has_attack_connected = 0;
             clear_attack_hits();
-            battle_actor_turn_to_actor(target, 0.0f);
+            turn_to_actor(target, 0.0f);
             set_motion(action * 8 + 40, 0.0f, 0, 0);
             next_state = 0;
             func_002709E0(0, 0);

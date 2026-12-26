@@ -45,7 +45,7 @@ void BattleAdrayActor::update_adray_spell()
     case 1:
         if (!(battle_get_part_frame(&part_set) < 59.0f))
         {
-            battle_actor_turn_to_actor(target, 0.2f);
+            turn_to_actor(target, 0.2f);
             action_step++;
         }
 
@@ -76,7 +76,7 @@ void BattleAdrayActor::update_adray_spell()
         {
             if (is_magic_slot_finished((s32)g_battle->app->magic, magic_slot) != 0)
             {
-                g_battle->app->magic->release_magic_slot((s32)magic_slot);
+                release_magic_slot((BattleMagicManager*)g_battle->app->magic, (s32)magic_slot);
                 set_motion_repeat(&part_set, 0);
                 action_step++;
                 return;
@@ -273,7 +273,7 @@ public:
     u8 unk33c[0x63];
     s8 unk39f;
     u8 unk3a0[0xC0];
-    Battle2B2050Object* unk460;
+    LibTransform* unk460;
 };
 
 class Battle2F1CE0Object4
@@ -386,7 +386,7 @@ void update_adray_charged_shot_attack(Battle2F1CE0Object6* self)
     s32 shape_start;
     void* shot_effects;
     bool has_failed;
-    Battle2B2050Object* ball_node;
+    LibTransform* ball_node;
     FieldVec4A position;
     Battle2F1CE0Object* new_charge;
     s32 charge_slot;
@@ -467,14 +467,14 @@ void update_adray_charged_shot_attack(Battle2F1CE0Object6* self)
                 shot->unk4f5 = 1;
                 ball_node = charge->unk460;
 
-                if (ball_node->unk61 == 0)
+                if (ball_node->matrix_ready == 0)
                 {
-                    ball_node->func_slot60();
+                    ball_node->update_transform_matrix();
                 }
 
-                ball_position.x = ball_node->unk9c;
-                ball_position.y = ball_node->unkac;
-                ball_position.z = ball_node->unkbc;
+                ball_position.x = ball_node->transform.m[0][3];
+                ball_position.y = ball_node->transform.m[1][3];
+                ball_position.z = ball_node->transform.m[2][3];
                 ball_position.w = 1.0f;
                 shot->unk60 = ball_position;
                 shot->unk90 = self->unk90;
@@ -505,7 +505,7 @@ void update_adray_charged_shot_attack(Battle2F1CE0Object6* self)
                             shot->unk39a = 1;
                             shot->unk290 = 2;
                             shot->unk294 = shot_slot;
-                            ((BattleEffectOwner*)(&shot->unk290))->set_hit_flash((s8)0x26, (Battle3B4160Object2*)0);
+                            set_hit_flash((BattleEffectOwner*)&shot->unk290, (s8)0x26, (Battle3B4160Object2*)0);
                             shot->unk4f8 = 0;
                             shot->unk4f6 = 0;
                             self->unk2f02 = 2;
@@ -548,7 +548,7 @@ struct Battle2F21C0Object6
     u8 unk60[48];
     u8 unk90[352];
     u8 unk1f0[116];
-    Battle2B2050Object* unk264;
+    LibTransform* unk264;
     u8 unk268[0x2F0];
     u8 unk558;
     u8 unk559[0x8];
@@ -735,16 +735,16 @@ void update_adray_shot_attack(Battle2F21C0Object6* self)
                 shot->unk298 = 1;
                 shot->unk29c = 0x44548000;
                 shot->unk4f5 = 1;
-                Battle2B2050Object* hand_node = self->unk264;
+                LibTransform* hand_node = self->unk264;
 
-                if (hand_node->unk61 == 0)
+                if (hand_node->matrix_ready == 0)
                 {
-                    hand_node->func_slot60();
+                    hand_node->update_transform_matrix();
                 }
 
-                position.x = hand_node->unk9c;
-                position.y = hand_node->unkac;
-                position.z = hand_node->unkbc;
+                position.x = hand_node->transform.m[0][3];
+                position.y = hand_node->transform.m[1][3];
+                position.z = hand_node->transform.m[2][3];
                 position.w = 1.0f;
                 func_004CCBE0(self->unk90, &direction);
                 position.x += 30.0f * direction.x;
@@ -752,7 +752,7 @@ void update_adray_shot_attack(Battle2F21C0Object6* self)
                 shot->unk60 = position;
                 target_position = self->unkb88->position;
                 target_position.y -= 0.5f * self->unkb88->height;
-                turn_direction_by_yaw_pitch(&position, &target_position, (Battle3AE190Object*)&direction, (float)0.0f, (float)0.20943952f);
+                turn_direction_by_yaw_pitch(&position, &target_position, (FieldVec4A*)&direction, (float)0.0f, (float)0.20943952f);
                 shot->unk2b0 = direction;
                 shot->unk3a2 = 0;
                 clear_vector((LibVector4*)&angles);
@@ -776,7 +776,7 @@ void update_adray_shot_attack(Battle2F21C0Object6* self)
                             shot->unk39a = 1;
                             shot->unk290 = 2;
                             shot->unk294 = slot;
-                            ((BattleEffectOwner*)(&shot->unk290))->set_hit_flash((s8)20, (Battle3B4160Object2*)0);
+                            set_hit_flash((BattleEffectOwner*)&shot->unk290, (s8)20, (Battle3B4160Object2*)0);
                             has_failed = 0;
                             resident_sound_play_at(g_sound, 530, self->unk58, 0, 0, 0x7F, 0x1F40);
                         }
@@ -839,16 +839,16 @@ void BattleAdrayActor::update_ability()
             update_adray_sirocco();
             return;
         case 0x6C:
-            update_adray_titan_fist((Battle2F3850Object4*)this);
+            update_adray_titan_fist((BattleAdrayActor*)this);
             return;
         case 0x6D:
-            update_adray_chaos_tide((Battle2F3190Object5*)this);
+            update_adray_chaos_tide((BattleAdrayActor*)this);
             return;
         case 110:
-            update_adray_sea_gate((Battle2F0E00Object3*)this);
+            update_adray_sea_gate((BattleAdrayActor*)this);
             return;
         case 0x6F:
-            update_adray_emotion_torrent((Battle2F0510Object3*)this);
+            update_adray_emotion_torrent((BattleAdrayActor*)this);
             return;
         default:
             update_adray_spell();
@@ -881,7 +881,7 @@ void BattleAdrayActor::reset_adray_skill_effects()
 
 struct Battle2F28D0Object3
 {
-    Battle2F28D0Object2* unk00;
+    BattleGeneralAttack* unk00;
     s16 unk04;
     s16 unk06;
     s32 unk08;
@@ -890,18 +890,6 @@ struct Battle2F28D0Object3
 struct Battle2F28D0Object : public BattlePlayerActor
 {
     Battle2F28D0Object3 unk2ec0[1];
-};
-
-struct Battle2F28D0Object2
-{
-    u8 unk00[0x360];
-    s32 unk360;
-    u8 unk364[0x41];
-    s8 unk3a5;
-    s8 unk3a6;
-    s8 unk3a7;
-    u8 unk3a8[0x1];
-    s8 unk3a9;
 };
 
 /**
@@ -925,7 +913,7 @@ void stop_adray_skill(Battle2F28D0Object* self, s32 count)
     {
         for (s32 i = 0; i < count; i++)
         {
-            Battle2F28D0Object2* effect = self2->unk2ec0[i].unk00;
+            BattleGeneralAttack* effect = self2->unk2ec0[i].unk00;
 
             if (effect != 0)
             {
@@ -934,11 +922,11 @@ void stop_adray_skill(Battle2F28D0Object* self, s32 count)
 
                 if (is_loaded)
                 {
-                    effect->unk3a5 = 0;
-                    effect->unk3a6 = 0;
-                    effect->unk3a7 = 0;
-                    effect->unk3a9 = 1;
-                    effect->unk360 = 0x3D124925;
+                    effect->follows_owner_position = 0;
+                    effect->follows_owner_rotation = 0;
+                    effect->follows_owner_direction = 0;
+                    effect->is_fading = 1;
+                    effect->fade_rate = 0.035714287f;
                 }
 
                 self2->unk2ec0[i].unk00 = 0;

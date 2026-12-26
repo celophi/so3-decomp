@@ -173,7 +173,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
         {
             if (g_battle->status->phase <= 4 && (added_attack = choose_added_attack(), added_attack > 0))
             {
-                if ((battle_get_side(0) & 0xFF) != 1 || action <= 0x11)
+                if ((battle_get_side(this, 0) & 0xFF) != 1 || action <= 0x11)
                 {
                     request.attacker = this;
                     request.target = target;
@@ -440,7 +440,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                             target_mp_damage = (mp_damage + 1) >> 1;
                         }
 
-                        apply_effect_hit((BattleActor*)target, target_hp_damage, target_mp_damage, (FieldVec4A*)((u8*)target + 0x60), (void*)position, 8,
+                        ::apply_effect_hit(this, (BattleActor*)target, target_hp_damage, target_mp_damage, (FieldVec4A*)((u8*)target + 0x60), (void*)position, 8,
                                          action);
                         break;
                     case 0x17D:
@@ -459,7 +459,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                             own_mp_damage = (mp_damage + 1) >> 1;
                         }
 
-                        apply_effect_hit(this, own_hp_damage, own_mp_damage, (FieldVec4A*)((u8*)target + 0x60), (void*)position, 8, action);
+                        ::apply_effect_hit(this, this, own_hp_damage, own_mp_damage, (FieldVec4A*)((u8*)target + 0x60), (void*)position, 8, action);
                         break;
                     }
                 }
@@ -519,22 +519,23 @@ float get_element_damage_rate(void* self, BattleActor* target, u32 elements)
  *
  * Outside a versus battle, or without a viewer, it only tells whether the actor is an enemy.
  *
+ * @param self Actor to test.
  * @param viewer Actor whose view counts in a versus battle, or null.
  * @return 0 for the own side, 1 for the opponents.
  */
-u8 BattleActor::battle_get_side(void* viewer)
+u8 battle_get_side(BattleActor* self, void* viewer)
 {
     if (g_battle->unk2c_bits.is_versus == 0 || viewer == 0)
     {
-        return is_enemy;
+        return self->is_enemy;
     }
 
-    if (viewer == (void*)this)
+    if (viewer == (void*)self)
     {
-        return is_enemy;
+        return self->is_enemy;
     }
 
-    if (is_enemy == 0)
+    if (self->is_enemy == 0)
     {
         return 1;
     }

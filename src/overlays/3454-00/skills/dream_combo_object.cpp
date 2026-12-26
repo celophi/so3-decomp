@@ -20,21 +20,18 @@ void BattleEffect::fade_out_dream_combo()
 {
     if (fade_timer == 0.0f)
     {
-        attach_dream_combo((Battle2BDF60Object4*)this);
+        attach_dream_combo((BattleDreamComboEffect*)this);
     }
 
     fade_timer += g_frame_ticks;
 }
 
-class Battle2B2050Object;
 class BattleEffect;
 class LibTransform;
 
 class BattleDreamComboEffect;
 struct BattlePartSet;
 
-struct Battle2BE170Object2;
-struct Battle2BE170Object3;
 struct Battle2BE290Object2;
 class Battle2BE3D0Object;
 extern u8 D_15FFD0[];
@@ -65,7 +62,7 @@ void BattleDreamComboEffect::miss_with_dream_combo(void* position)
  */
 void BattleEffect::hit_actor_with_dream_combo(void* origin, void* point, void* hit_actor)
 {
-    ((BattleActor*)attacker)->battle_apply_attack_hit((BattleActor*)hit_actor, (const FieldVec4A*)point, attack_kind, attack_index, (const FieldVec4A*)origin, power_rate * power, 0, 0);
+    battle_apply_attack_hit(attacker, hit_actor, point, attack_kind, attack_index, origin, power_rate * power, 0, 0);
     ((BattleDreamComboEffect*)this)->create_dream_combo_impact(origin, hit_actor);
 }
 
@@ -75,30 +72,6 @@ void BattleDreamComboEffect::on_model_created()
     hit_node = (void*)func_473390((u32)model, D_3E0878);
 }
 
-struct Battle2BDF60Object4
-{
-    u8 unk00[0x50];
-    LibEntryManager* unk50;
-    u8 unk54[0x4];
-    LibTransform* unk58;
-    u8 unk5c[0x4];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    u8 unk90[91];
-    s8 unkeb;
-    u8 unkec[0x1A4];
-    u8 unk290[216];
-    s32 unk368;
-    u8 unk36c[0x31];
-    s8 unk39d;
-    u8 unk39e[0xC2];
-    s32 unk460;
-    u8 unk464[0x1C];
-    FieldVec4A unk480;
-    FieldVec4A unk490;
-    FieldVec4A unk4a0;
-};
-
 /**
  * @brief Take the weapon off its owner and throw it away.
  *
@@ -106,13 +79,13 @@ struct Battle2BDF60Object4
  *
  * @param self Combo effect.
  */
-void attach_dream_combo(Battle2BDF60Object4* self)
+void attach_dream_combo(BattleDreamComboEffect* self)
 {
     FieldVec4A start;
     FieldVec4A end;
     FieldVec4A direction;
     FieldVec4A angles;
-    LibTransform* start_node = (LibTransform*)lib_find_named_entry(self->unk50, (char*)D_3E0888);
+    LibTransform* start_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)self->model, (char*)D_3E0888);
 
     if (start_node != 0)
     {
@@ -125,20 +98,20 @@ void attach_dream_combo(Battle2BDF60Object4* self)
         start.y = start_node->transform.m[1][3];
         start.z = start_node->transform.m[2][3];
         start.w = 1.0f;
-        self->unk60 = start;
-        self->unk490 = start;
-        Battle2B2050Object* end_node = (Battle2B2050Object*)lib_find_named_entry(self->unk50, (char*)D_3E0898);
+        self->position = start;
+        self->throw_position = start;
+        LibTransform* end_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)self->model, (char*)D_3E0898);
 
         if (end_node != 0)
         {
-            if (end_node->unk61 == 0)
+            if (end_node->matrix_ready == 0)
             {
-                end_node->func_slot60();
+                end_node->update_transform_matrix();
             }
 
-            end.x = end_node->unk9c;
-            end.y = end_node->unkac;
-            end.z = end_node->unkbc;
+            end.x = end_node->transform.m[0][3];
+            end.y = end_node->transform.m[1][3];
+            end.z = end_node->transform.m[2][3];
             end.w = 1.0f;
             vu0_subtract_xyz(&direction, &end, &start);
             func_004CF5E0(&direction);
@@ -146,28 +119,28 @@ void attach_dream_combo(Battle2BDF60Object4* self)
             float z = direction.z;
             direction.x = z;
             direction.z = -x;
-            self->unk4a0 = direction;
-            self->unk4a0.x *= -8.0f;
-            self->unk4a0.z *= 8.0f;
+            self->throw_velocity = direction;
+            self->throw_velocity.x *= -8.0f;
+            self->throw_velocity.z *= 8.0f;
             clear_vector((LibVector4*)&angles);
             func_004CEE30(&angles, &direction, 0.0f);
             angles.z += 1.5707964f;
-            self->unk480 = angles;
-            lib_quaternion_from_euler((FieldVec4B*)self->unk90, (float*)&angles);
+            self->throw_angles = angles;
+            lib_quaternion_from_euler((FieldVec4B*)&self->rotation, (float*)&angles);
         }
         else
         {
-            self->unk39d = 1;
-            stop_effect_emitters(self->unk290);
+            self->is_finished = 1;
+            stop_effect_emitters(&self->pool);
             return;
         }
 
-        start_node->parent_transform = self->unk58;
-        self->unk368 = 0;
-        self->unk460 = 0;
-        self->unkeb = 0;
+        start_node->parent_transform = self->sound_emitter;
+        self->timer = 0.0f;
+        self->holder = 0;
+        self->advances_motion = 0;
         ((BattleModelObject*)self)->set_model_render_mode((bool)1);
-        Battle2B7510Object4* emitter = (Battle2B7510Object4*)get_effect_emitter(self->unk290, 0);
+        Battle2B7510Object4* emitter = (Battle2B7510Object4*)get_effect_emitter((u8*)&self->pool, 0);
 
         if (emitter != 0)
         {
@@ -176,40 +149,10 @@ void attach_dream_combo(Battle2BDF60Object4* self)
     }
     else
     {
-        self->unk39d = 1;
-        stop_effect_emitters(self->unk290);
+        self->is_finished = 1;
+        stop_effect_emitters(&self->pool);
     }
 }
-
-struct Battle2BE170Object
-{
-    u8 unk00[0x60];
-    u8 unk60[48];
-    u8 unk90[352];
-    u8 unk1f0[192];
-    FieldVec4A unk2b0;
-    u8 unk2c0[0x74];
-    Battle2BE170Object2* unk334;
-    Battle2BE170Object3* unk338;
-    u8 unk33c[0x2C];
-    float unk368;
-    u8 unk36c[0x1];
-    s8 unk36d;
-    u8 unk36e[0x142];
-    s8 unk4b0;
-};
-
-struct Battle2BE170Object3
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-};
-
-struct Battle2BE170Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-};
 
 /**
  * @brief Start one strike of the combo: set its frame and turn the effect to the target.
@@ -217,31 +160,31 @@ struct Battle2BE170Object2
  * @param step Number of the strike.
  * @param frame Frame of the motion to go on at.
  */
-void start_dream_combo_step(Battle2BE170Object* self, u8 step, float frame)
+void start_dream_combo_step(BattleDreamComboEffect* self, u8 step, float frame)
 {
     float ground;
     FieldVec4A position;
     FieldVec4A direction2;
     FieldVec4A angles;
-    battle_set_part_frame((BattlePartSet*)self->unk1f0, frame);
-    self->unk368 = frame;
-    self->unk36d = step;
-    self->unk4b0 = 0;
-    position = self->unk338->unk60;
-    direction2 = self->unk334->unk60;
+    battle_set_part_frame((BattlePartSet*)&self->part_set, frame);
+    self->timer = frame;
+    self->second_step = step;
+    self->has_tested_hit = 0;
+    position = ((BattleActor*)self->attacker)->position;
+    direction2 = ((BattleActor*)self->target)->position;
     direction2.x -= position.x;
     direction2.y = 0.0f;
     direction2.z -= position.z;
     func_004CF5E0(&direction2);
-    self->unk2b0 = direction2;
-    g_battle->app->stage_holder->stage->battle_sample_ground_height(&position, (Battle265660Object3*)&ground);
+    self->direction = direction2;
+    g_battle->app->stage_holder->stage->sample_ground_height(&position, (Battle265660Object3*)&ground);
     position.y = ground;
     FieldVec4A* start = &position;
     FieldVec4A* direction = &direction2;
-    vu0_move_against_xyz(self->unk60, start, direction, D_3E0520[step & 0xFF]);
+    vu0_move_against_xyz(&self->position, start, direction, D_3E0520[step & 0xFF]);
     clear_vector((LibVector4*)&angles);
     func_004CEE30(&angles, &direction2, 0.0f);
-    lib_quaternion_from_euler((FieldVec4B*)self->unk90, (float*)&angles);
+    lib_quaternion_from_euler((FieldVec4B*)&self->rotation, (float*)&angles);
 }
 
 struct Battle2BE290Object4
@@ -342,7 +285,7 @@ struct Battle2BE3D0Object5
     u8 unk39e[0xC2];
     s32 unk460;
     u8 unk464[0x8];
-    Battle2B2050Object* unk46c;
+    LibTransform* unk46c;
     Battle2BE3D0Object* unk470[4];
     FieldVec4A unk480;
     FieldVec4A unk490;
@@ -443,10 +386,10 @@ void update_dream_combo(s32 effect)
                                 hit_transform->update_transform_matrix();
                             }
 
-                            Battle2B2050Object* hit_node = self->unk46c;
-                            hit_position.x = hit_node->unk9c;
-                            hit_position.y = hit_node->unkac;
-                            hit_position.z = hit_node->unkbc;
+                            LibTransform* hit_node = self->unk46c;
+                            hit_position.x = hit_node->transform.m[0][3];
+                            hit_position.y = hit_node->transform.m[1][3];
+                            hit_position.z = hit_node->transform.m[2][3];
                             hit_position.w = 1.0f;
                         }
                         else
@@ -454,7 +397,7 @@ void update_dream_combo(s32 effect)
                             hit_position = self->unk60;
                         }
 
-                        ((BattleEffectOwner*)self->unk290)->test_effect_hit(&hit_position, 0xF, 4);
+                        test_effect_hit((BattleEffectOwner*)self->unk290, &hit_position, 0xF, 4);
                         self->unk4b0 = 1;
                     }
                 }
@@ -593,7 +536,7 @@ void BattlePeppitaActor::stop_dream_combo()
 
             if (is_loaded != 0)
             {
-                attach_dream_combo((Battle2BDF60Object4*)effect);
+                attach_dream_combo((BattleDreamComboEffect*)effect);
             }
 
             ability_effect.clear();

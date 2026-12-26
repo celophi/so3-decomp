@@ -112,7 +112,7 @@ void BattlePuppetGolemActor::update_skill_1()
         if (!(battle_get_part_frame(&part_set) < 25.0f))
         {
             this->attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E2120, 4, (Battle27BF90Object7*)&attack_position,
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2120, 4, (Battle27BF90Object7*)&attack_position,
                                                                  (Battle27BF90Object8*)&rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 60.0f);
 
             BattleGeneralAttack* attack = this->attack.get();
@@ -129,7 +129,7 @@ void BattlePuppetGolemActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /**

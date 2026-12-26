@@ -19,26 +19,25 @@
 
 /**
  * @brief Stop Hammer of Might early and fade out its effect.
- * @param self Actor to work on.
  */
-void stop_cliff_hammer_of_might(BattleCliffActor* self)
+void BattleCliffActor::stop_cliff_hammer_of_might()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        BattleEffect* effect = (BattleEffect*)self->skill_effect.object;
+        BattleEffect* effect = (BattleEffect*)skill_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->skill_effect.is_registered();
+            bool is_loaded = skill_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -46,42 +45,41 @@ void stop_cliff_hammer_of_might(BattleCliffActor* self)
                 effect->fade_rate = 0.035714287f;
             }
 
-            self->skill_effect.object = 0;
-            self->skill_effect.pool = -1;
-            self->skill_effect.slot = -1;
-            self->skill_effect.serial = -1;
+            skill_effect.object = 0;
+            skill_effect.pool = -1;
+            skill_effect.slot = -1;
+            skill_effect.serial = -1;
         }
     }
     else
     {
-        self->skill_effect.object = 0;
+        skill_effect.object = 0;
     }
 }
 
 /**
  * @brief Run Cliff's Hammer of Might: an effect that follows him, then an attack on the ground in front of him.
- * @param self Actor to work on.
  */
-void update_cliff_hammer_of_might(BattleCliffActor* self)
+void BattleCliffActor::update_cliff_hammer_of_might()
 {
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
     {
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        self->action_step++;
+        ability_active = 1;
+        set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step++;
 
-        if (self->sequencer != 0)
+        if (sequencer != 0)
         {
-            schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-            self->sequencer = 0;
+            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+            sequencer = 0;
         }
 
-        BattleIndexedData* data = &self->ability_data[find_ability_slot(self, self->ability)];
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(data, 7));
+        BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(data, 7));
 
-        if (self->sequencer == 0)
+        if (sequencer == 0)
         {
             battle_show_debug_text(new (63, D_3E41C0) BattleDebugText, D_3E41D0);
         }
@@ -90,11 +88,11 @@ void update_cliff_hammer_of_might(BattleCliffActor* self)
 
         if (effect != 0)
         {
-            FieldVec4A position = self->position;
+            FieldVec4A position = this->position;
             effect->position = position;
-            effect->model->linked = self->model;
-            set_effect_actors(*effect, self, self);
-            set_effect_attack(*effect, 2, self->ability);
+            effect->model->linked = model;
+            set_effect_actors(*effect, this, this);
+            set_effect_attack(*effect, 2, ability);
             bool has_failed = 1;
             effect->unk458[0] = 0;
             effect->ends_itself = 1;
@@ -113,9 +111,9 @@ void update_cliff_hammer_of_might(BattleCliffActor* self)
                     effect->slot = slot;
                     has_failed = 0;
                     effect->set_range(3, 0);
-                    self->skill_effect.pool = 4;
-                    self->skill_effect.slot = slot;
-                    self->skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
+                    skill_effect.pool = 4;
+                    skill_effect.slot = slot;
+                    skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
                 }
             }
 
@@ -128,7 +126,7 @@ void update_cliff_hammer_of_might(BattleCliffActor* self)
             }
         }
 
-        self->skill_effect.object = effect;
+        skill_effect.object = effect;
 
         if (effect == 0)
         {
@@ -140,18 +138,18 @@ void update_cliff_hammer_of_might(BattleCliffActor* self)
     case 1:
         if (g_battle->status->phase >= 6)
         {
-            self->action_step++;
+            action_step++;
         }
-        else if (!(battle_get_part_frame(&self->part_set) < 69.0f))
+        else if (!(battle_get_part_frame(&part_set) < 69.0f))
         {
-            self->action_step++;
+            action_step++;
             FieldVec4A hit_position;
             bool has_position = 0;
-            BattleEffect* emitters = self->skill_effect.object;
+            BattleEffect* emitters = skill_effect.object;
 
             if (emitters != 0)
             {
-                bool is_loaded = self->skill_effect.is_registered();
+                bool is_loaded = skill_effect.is_registered();
 
                 if (is_loaded && get_effect_emitter((u8*)&emitters->pool, 2) != 0)
                 {
@@ -173,26 +171,26 @@ void update_cliff_hammer_of_might(BattleCliffActor* self)
             if (!has_position)
             {
                 FieldVec4A direction;
-                func_004E7600(&self->rotation, &direction);
-                hit_position = self->position;
+                func_004E7600(&this->rotation, &direction);
+                hit_position = this->position;
                 hit_position.x += 530.0f * direction.x;
                 hit_position.z += 530.0f * direction.z;
             }
 
-            self->skill_effect.object = 0;
+            skill_effect.object = 0;
             float ground_height;
-            battle_sample_ground_height((g_battle->app->stage_holder->stage), &hit_position, (Battle265660Object3*)&ground_height);
+            (g_battle->app->stage_holder->stage)->sample_ground_height(&hit_position, (Battle265660Object3*)&ground_height);
             hit_position.y = ground_height;
             BattleGeneralAttack* attack = new (153, D_3E41C0) BattleGeneralAttack;
 
             if (attack != 0)
             {
-                set_effect_actors(*attack, self->target, self);
-                set_effect_attack(*attack, 2, self->ability);
+                set_effect_actors(*attack, target, this);
+                set_effect_attack(*attack, 2, ability);
                 attack->position = hit_position;
-                FieldVec4A rotation = self->rotation;
+                FieldVec4A rotation = this->rotation;
                 attack->rotation = rotation;
-                BattleIndexedData* data = &self->ability_data[find_ability_slot(self, self->ability)];
+                BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
                 s32 shape_source = battle_get_indexed_entry(data, 4);
                 s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(data, 5) - shape_source);
                 bool has_failed = 1;
@@ -227,15 +225,15 @@ void update_cliff_hammer_of_might(BattleCliffActor* self)
 
         break;
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
+            ability_active = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (self->sequencer != 0)
+            if (sequencer != 0)
             {
-                schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-                self->sequencer = 0;
+                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+                sequencer = 0;
             }
         }
 

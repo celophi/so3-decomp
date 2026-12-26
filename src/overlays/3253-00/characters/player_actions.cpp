@@ -55,18 +55,17 @@ void BattlePlayerActor::update_cast()
 
 /**
  * @brief Start to cast a spell on a target, unless attacks are banned.
- * @param self Caster.
  * @param target Target actor.
  * @param ability Ability number of the spell.
  */
-void start_cast_on_target(BattleActor* self, s32 target, s8 ability)
+void BattleActor::start_cast_on_target(s32 target, s32 ability)
 {
-    if (self->attack_ban_timer <= 0.0f)
+    if (attack_ban_timer <= 0.0f)
     {
-        clear_vector((LibVector4*)&self->destination);
-        self->target = (BattleActor*)target;
-        self->cast_ability = ability;
-        battle_actor_set_state((Battle2A0720Object4*)self, 0xB);
+        clear_vector((LibVector4*)&destination);
+        this->target = (BattleActor*)target;
+        cast_ability = ability;
+        battle_actor_set_state((Battle2A0720Object4*)this, 0xB);
     }
 }
 
@@ -303,7 +302,7 @@ static inline s32 can_use_slot(Battle277C90Object4* self, s32 slot, s32* reason)
             cost = cost2;
         }
 
-        return (u8)can_pay_fury((BattleActor*)self, 0, cost, 1.0f);
+        return (u8)((BattleActor*)self)->can_pay_fury(0, cost, 1.0f);
     }
 
     return 0;
@@ -389,7 +388,7 @@ s32 func_0027F830(Battle277C90Object4* self, BattleActor* target, s32 action)
         return 0;
     }
 
-    if (battle_actor_is_down(target))
+    if (target->is_down())
     {
         return 0;
     }
@@ -523,7 +522,7 @@ void BattlePlayerActor::update_defeated()
 /** @brief Update a push and go back to standing once it is over. */
 void BattlePlayerActor::update_pushed()
 {
-    if (update_hit_reaction(this))
+    if (update_hit_reaction())
     {
         battle_actor_set_state((Battle2A0720Object4*)this, 0);
     }
@@ -540,7 +539,7 @@ void BattlePlayerActor::update_hurt()
     }
     else
     {
-        is_over = update_hit_reaction(this);
+        is_over = update_hit_reaction();
     }
 
     if (is_over & 0xFF)
@@ -551,13 +550,12 @@ void BattlePlayerActor::update_hurt()
 
 /**
  * @brief Test the hits of the current action until its motion ends, then start the next state.
- * @param self Character.
  * @return 1 while the motion runs, 0 once it has ended.
  */
-s32 update_player_action(BattleActor* self)
+s32 BattleActor::update_player_action()
 {
     u8 is_finished;
-    BattleBodyPart* motion = self->part_set.parts[self->part_set.index];
+    BattleBodyPart* motion = part_set.parts[part_set.index];
 
     if (motion == 0)
     {
@@ -570,11 +568,11 @@ s32 update_player_action(BattleActor* self)
 
     if ((is_finished & 0xFF) == 1)
     {
-        self->start_next_state();
+        start_next_state();
         return 0;
     }
 
-    test_attack_hits((Battle2916B0Object4*)self);
+    test_attack_hits((Battle2916B0Object4*)this);
     return 1;
 }
 
@@ -671,38 +669,38 @@ public:
  * @return Nonzero if there was enough fury.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-s32 pay_skill_step_fury(BattlePlayerActor* self, s32 skill, s32 step, s32 can_extend)
+s32 BattlePlayerActor::pay_skill_step_fury(s32 skill, s32 step, s32 can_extend)
 {
     float scale;
     FieldVec4A vector;
     s32 state = step;
 
-    if (can_extend != 0 && self->func_slot7C() != 0)
+    if (can_extend != 0 && func_slot7C() != 0)
     {
         state++;
     }
 
-    float result = roll_attack_effects((Battle274A90Object3*)self, skill, 0);
+    float result = roll_attack_effects((Battle274A90Object3*)this, skill, 0);
 
-    if (can_pay_attack_fury((Battle290590Object3*)self, skill, state, &scale, result) != 0)
+    if (can_pay_attack_fury((Battle290590Object3*)this, skill, state, &scale, result) != 0)
     {
         if (result != 1.0f)
         {
-            self->add_ability_use(0x77);
+            add_ability_use(0x77);
 
-            if (self->is_player_controlled() != 0)
+            if (is_player_controlled() != 0)
             {
                 resident_sound_play(g_sound, 0xC, 0, 0, 0x7F, 0x40, 0);
             }
 
-            self->chain_flags |= 0x100;
-            self->chain_flags |= 0x100;
+            chain_flags |= 0x100;
+            chain_flags |= 0x100;
             Battle2783A0Object* target = (Battle2783A0Object*)new (2971, D_3E1658) BattleCommonModelEffect;
 
             if (target != 0)
             {
-                vector = self->position;
-                vector.y -= 0.5f * self->height;
+                vector = position;
+                vector.y -= 0.5f * height;
 
                 if (target->func_slot68(&vector, 0x2F) == 0 && target != 0)
                 {
@@ -711,7 +709,7 @@ s32 pay_skill_step_fury(BattlePlayerActor* self, s32 skill, s32 step, s32 can_ex
             }
         }
 
-        battle_actor_use_fury(self, scale);
+        use_fury(scale);
         return 1;
     }
 
@@ -731,13 +729,12 @@ u8 uses_player_long_slot(const void* actor)
 
 /**
  * @brief Check whether the player pressed a button that continues a chain.
- * @param self Character that attacks.
  * @param skill Next skill; negative to fail without a sound.
  * @param step Step of the skill.
  * @param buttons Buttons that count; 0 to pick them.
  * @return Nonzero if the chain goes on.
  */
-s32 check_chain_input(BattlePlayerActor* self, s32 skill, s32 step, u32 buttons)
+s32 BattlePlayerActor::check_chain_input(s32 skill, s32 step, u32 buttons)
 {
     s32 state;
     s32 state4 = step;
@@ -753,7 +750,7 @@ s32 check_chain_input(BattlePlayerActor* self, s32 skill, s32 step, u32 buttons)
             state2 = 1;
         }
 
-        if (self->func_slot7C() != 0)
+        if (func_slot7C() != 0)
         {
             if (!state2)
             {
@@ -778,7 +775,7 @@ s32 check_chain_input(BattlePlayerActor* self, s32 skill, s32 step, u32 buttons)
 
     bool state3 = 1;
 
-    if (self->buttons & state6)
+    if (this->buttons & state6)
     {
         if (state5 < 0)
         {
@@ -786,20 +783,20 @@ s32 check_chain_input(BattlePlayerActor* self, s32 skill, s32 step, u32 buttons)
             state3 = 0;
         }
 
-        if (can_pay_attack_fury((Battle290590Object3*)self, state5, state4, &state, roll_attack_effects((Battle274A90Object3*)self, state5, 1)) != 0)
+        if (can_pay_attack_fury((Battle290590Object3*)this, state5, state4, &state, roll_attack_effects((Battle274A90Object3*)this, state5, 1)) != 0)
         {
-            self->is_chain_window_open = 0;
+            is_chain_window_open = 0;
             return 1;
         }
 
-        if (self->player_controlled != 0 && state3)
+        if (player_controlled != 0 && state3)
         {
             resident_sound_play(g_sound, 0x11, 0, 0, 0x7F, 0x40, 0);
         }
     }
 
-    self->is_chain_window_open = 1;
-    self->expected_chain_buttons = state6;
+    is_chain_window_open = 1;
+    expected_chain_buttons = state6;
     return 0;
 }
 
@@ -1100,7 +1097,7 @@ bool check_ability_cancel(Battle278710Object4* self, u8 buttons)
 
                     if (chosen)
                     {
-                        func_00278300((BattleEffectBody*)self, 0, 0);
+                        ((BattleEffectBody*)self)->func_00278300(0, 0);
                     }
 
                     return 1;
@@ -1120,7 +1117,7 @@ bool check_ability_cancel(Battle278710Object4* self, u8 buttons)
 
                             if (chosen)
                             {
-                                func_00278300((BattleEffectBody*)self, 0, 0);
+                                ((BattleEffectBody*)self)->func_00278300(0, 0);
                             }
 
                             return 1;
@@ -1132,7 +1129,7 @@ bool check_ability_cancel(Battle278710Object4* self, u8 buttons)
 
                         if (chosen)
                         {
-                            func_00278300((BattleEffectBody*)self, 0, 0);
+                            ((BattleEffectBody*)self)->func_00278300(0, 0);
                         }
 
                         return 1;
@@ -1250,7 +1247,7 @@ s32 update_dodge_step(Battle278C40Object2* self)
 
         if (!(0.0625f * self->unkb84->scaled_fury < 100.0f))
         {
-            battle_actor_use_fury((BattleActor*)self, 1.0f);
+            ((BattleActor*)self)->use_fury(1.0f);
         }
 
         play_emitter_sound(self->unk58, 0x11C, 0x68, 0x5DC);
@@ -1411,7 +1408,7 @@ void BattlePlayerActor::update_approach()
 
     if (target != 0)
     {
-        if (battle_actor_is_down(target) || is_out_of_battle((const BattleObjectB84*)target))
+        if (target->is_down() || is_out_of_battle((const BattleObjectB84*)target))
         {
             battle_actor_set_state((Battle2A0720Object4*)this, (u8)0);
             return;
@@ -1433,7 +1430,7 @@ void BattlePlayerActor::update_approach()
 
     if (g_battle->status->phase == 4 && (factor_flags & 0x80000000))
     {
-        try_random_stumble(this);
+        try_random_stumble();
     }
 }
 
@@ -1472,7 +1469,7 @@ static inline s32 can_use_slot(BattlePlayerActor* self, s32 slot, float* time)
             cost = cost2;
         }
 
-        return (u8)can_pay_fury(self, (Battle290620Object2*)time, (float)cost, (float)1.0f);
+        return (u8)self->can_pay_fury((Battle290620Object2*)time, (float)cost, (float)1.0f);
     }
 
     return 0;
@@ -1556,7 +1553,7 @@ void BattlePlayerActor::begin_ability()
         return;
     }
 
-    battle_actor_use_fury((BattleActor*)self, fury_cost);
+    self->use_fury(fury_cost);
     record = self->record;
 
     if (g_battle->app->is_invincible == 0)
@@ -1575,7 +1572,7 @@ void BattlePlayerActor::begin_ability()
     if (slot == 2 || slot == 3)
     {
         self->is_long_slot_ability = 1;
-        func_00278300((BattleEffectBody*)self, (s32)1, (s32)0);
+        self->func_00278300((s32)1, (s32)0);
     }
     else
     {
@@ -1583,7 +1580,7 @@ void BattlePlayerActor::begin_ability()
     }
 
     show_technique_name((Battle2603B0Object*)g_battle->app->technique_name, self, (s32)self->ability, (s32)0);
-    create_skill_start_effect((BattlePlayerActor*)self);
+    self->create_skill_start_effect();
 
     if (self->ability < 0x1E)
     {
@@ -1594,7 +1591,7 @@ void BattlePlayerActor::begin_ability()
         self->add_ability_use(self->ability);
     }
 
-    if (self->player_controlled != 0 && !func_00297650((BattlePlayerActor*)self))
+    if (self->player_controlled != 0 && !self->func_00297650())
     {
         bool usual;
         s32 ability = self->ability;
@@ -1615,7 +1612,7 @@ void BattlePlayerActor::begin_ability()
         {
             if (ability == 0x11 || ability == 0x5E)
             {
-                set_camera_mode((BattleCamera*)camera, (s32)0x11, (s32)0);
+                camera->set_camera_mode((s32)0x11, (s32)0);
 
                 switch (ability)
                 {
@@ -1631,14 +1628,14 @@ void BattlePlayerActor::begin_ability()
             }
             else
             {
-                set_camera_mode((BattleCamera*)camera, (s32)4, (s32)0);
+                camera->set_camera_mode((s32)4, (s32)0);
             }
         }
         else if (ability == 0x48)
         {
             if (get_gap(self, self->target) <= 1100.0f)
             {
-                set_camera_mode((BattleCamera*)camera, (s32)4, (s32)0);
+                camera->set_camera_mode((s32)4, (s32)0);
             }
         }
         else
@@ -1651,11 +1648,11 @@ void BattlePlayerActor::begin_ability()
                 float lift = 85.0f;
                 FieldVec4A* position = &self->position;
                 radius = self->radius;
-                set_camera_focus(camera, (FieldVec4A*)position, 1, near_range + radius, lift + height);
+                camera->set_camera_focus((FieldVec4A*)position, 1, near_range + radius, lift + height);
             }
 
-            set_camera_framing(camera, 1, 2, 0.0f);
-            set_camera_mode((BattleCamera*)camera, (s32)5, (s32)0);
+            camera->set_camera_framing(1, 2, 0.0f);
+            camera->set_camera_mode((s32)5, (s32)0);
         }
     }
 
@@ -1699,7 +1696,7 @@ static inline s32 can_pay_slot(BattlePlayerActor* self, s32 slot, float* scale)
             cost = cost2;
         }
 
-        return (u8)can_pay_fury(self, (Battle290620Object2*)scale, cost, 1.0f);
+        return (u8)self->can_pay_fury((Battle290620Object2*)scale, cost, 1.0f);
     }
 
     return 0;
@@ -1748,7 +1745,7 @@ void BattlePlayerActor::begin_attack()
             return;
         }
 
-        battle_actor_use_fury(this, fury_cost);
+        use_fury(fury_cost);
         LibCharacterRecord* character = record;
 
         if (g_battle->app->is_invincible == 0)
@@ -1767,21 +1764,21 @@ void BattlePlayerActor::begin_attack()
         if (slot == 2 || slot == 3)
         {
             is_long_slot_ability = 1;
-            func_00278300((BattleEffectBody*)this, 1, 0);
+            func_00278300(1, 0);
         }
         else
         {
             is_long_slot_ability = 0;
         }
 
-        play_attack_voice(this, 1);
+        play_attack_voice(1);
         show_technique_name((Battle2603B0Object*)g_battle->app->technique_name, this, used_ability, 0);
-        create_skill_start_effect(this);
+        create_skill_start_effect();
         add_ability_use(used_ability);
 
-        if (player_controlled != 0 && !func_00297650(this))
+        if (player_controlled != 0 && !func_00297650())
         {
-            set_camera_mode((BattleCamera*)g_battle->app->camera, 4, 0);
+            g_battle->app->camera->set_camera_mode(4, 0);
         }
 
         clear_attack_hits();
@@ -1827,27 +1824,27 @@ void BattlePlayerActor::begin_attack()
 
         float fury_cost;
         can_pay_attack_fury((Battle290590Object3*)this, action, 0, &fury_cost, fury_factor);
-        battle_actor_use_fury(this, fury_cost);
+        use_fury(fury_cost);
         clear_attack_hits();
         part_index = -1;
         set_motion(action * 8 + 40, 0.0f, 0, 0);
         next_state = 0;
 
-        if (player_controlled != 0 && !func_00297650(this))
+        if (player_controlled != 0 && !func_00297650())
         {
-            set_camera_mode((BattleCamera*)g_battle->app->camera, 4, 0);
+            g_battle->app->camera->set_camera_mode(4, 0);
         }
 
         s32 attack = action;
 
         if (attack >= 0 && attack < 6)
         {
-            play_attack_voice(this, 0);
+            play_attack_voice(0);
         }
         else
         {
-            play_attack_voice(this, 1);
-            func_00278300((BattleEffectBody*)this, 1, 0);
+            play_attack_voice(1);
+            func_00278300(1, 0);
         }
     }
 
@@ -1904,11 +1901,10 @@ void BattlePlayerActor::start_next_state()
  *
  * The rate is at least 0.6, and 1 from 0.95 on.
  *
- * @param self Character.
  */
-void update_run_input_rate(BattlePlayerActor* self)
+void BattlePlayerActor::update_run_input_rate()
 {
-    FieldVec4A direction = self->path_movement;
+    FieldVec4A direction = path_movement;
     float rate = ee_max(ee_abs(direction.x), ee_abs(direction.z));
 
     if (rate < 0.6f)
@@ -1921,7 +1917,7 @@ void update_run_input_rate(BattlePlayerActor* self)
         rate = 1.0f;
     }
 
-    self->run_input_rate = rate;
+    run_input_rate = rate;
 }
 
 class Battle27A6A0Object2
@@ -2208,7 +2204,7 @@ void BattlePlayerActor::update()
                 {
                     if (!(self->unk76c < 3600.0f))
                     {
-                        wear_protective_accessories((BattlePlayerActor*)self, 1, 1);
+                        ((BattlePlayerActor*)self)->wear_protective_accessories(1, 1);
                     }
 
                     if (!(self->unk5cc & 1))
@@ -2220,12 +2216,12 @@ void BattlePlayerActor::update()
                             if (!(self->unkccc <= 60.0f))
                             {
                                 self->unkccc = 0.0f;
-                                stun_actor((BattleActor*)self, 1, 1);
+                                ((BattleActor*)self)->stun_actor(1, 1);
                             }
                         }
                         else if (g_battle->status->unk07_bits.is_escaping == 0)
                         {
-                            stun_actor((BattleActor*)self, 1, 1);
+                            ((BattleActor*)self)->stun_actor(1, 1);
                         }
                     }
                 }
@@ -2250,7 +2246,7 @@ void BattlePlayerActor::update()
                 {
                     if (read_character_flags(self->unkb84) & 0x10)
                     {
-                        if ((u32)(func_0010DA50() & 0xFFFF) <= 0xBB7 && choose_random_destination((BattleActor*)self, 50.0f) != 0)
+                        if ((u32)(func_0010DA50() & 0xFFFF) <= 0xBB7 && ((BattleActor*)self)->choose_random_destination(50.0f) != 0)
                         {
                             vu0_difference_xyz(&vector, self->unkaf0, self->unkb00);
                             self->unkaac = 0.0f;
@@ -2294,13 +2290,13 @@ void BattlePlayerActor::update()
                         {
                             if (self->unk5f0 & 0x80000000)
                             {
-                                try_random_stumble((BattlePlayerActor*)self);
+                                ((BattlePlayerActor*)self)->try_random_stumble();
                             }
 
                             self->func_slot108();
                         }
 
-                        update_run_input_rate((BattlePlayerActor*)self);
+                        ((BattlePlayerActor*)self)->update_run_input_rate();
                     }
                 }
 
@@ -2338,13 +2334,13 @@ void BattlePlayerActor::update()
                 self->func_slotFC();
                 break;
             case 0x11:
-                update_taunt((BattlePlayerActor*)self);
+                ((BattlePlayerActor*)self)->update_taunt();
                 break;
             case 9:
                 update_item_use((Battle2743D0Object5*)self);
                 break;
             case 0xF:
-                if (update_escape((BattleActor*)self))
+                if (((BattleActor*)self)->update_escape())
                 {
                     battle_actor_set_state((Battle2A0720Object4*)self, (u8)0xFF);
                     self->func_slot20(0, 0.0f, 0, 0);
@@ -2362,7 +2358,7 @@ void BattlePlayerActor::update()
 
                 if (self->unkcc8 <= 0.0f)
                 {
-                    apply_next_item_effect((BattlePlayerActor*)self);
+                    ((BattlePlayerActor*)self)->apply_next_item_effect();
                 }
             }
         }

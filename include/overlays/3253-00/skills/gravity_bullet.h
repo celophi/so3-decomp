@@ -40,6 +40,22 @@ public:
         smoke_particle_data = particle_data;
     }
 
+    /** @brief Go to the end of the bullet's motion and stop the effect on the ground. */
+    void fade_out_gravity_bullet();
+
+    /**
+     * @brief Load the bullet and create the effect that follows it on the ground.
+     * @param model_data Model file.
+     * @param animation_data Animation file, or zero.
+     * @param shape_data Hit shape file, or zero.
+     * @param owns_shape_data Nonzero to free the shape file with the effect.
+     * @return Whether loading worked.
+     */
+    s32 load_gravity_bullet(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
+
+    /** @brief Update the bullet: it gets faster on its way and can hit until tick 145. An effect follows it on the ground while it is less than 250 units above it. */
+    void update_gravity_bullet();
+
     float speed;
     BattleEffect* ground_effect;
     s16 ground_effect_slot;
@@ -49,11 +65,5 @@ public:
     u8 has_ground_effect;
     u8 unk479[0xB];
 };
-
-/**
- * @brief Update Gravity Bullet: create the bullet in front of the gun and let it go at the marker of the motion.
- * @param self Maria.
- */
-void update_gravity_bullet_skill(BattleMariaActor* self);
 
 #endif

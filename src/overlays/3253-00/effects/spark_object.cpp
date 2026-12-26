@@ -11,7 +11,6 @@
 #include "overlays/3253-00/interface/effect_manager.h"
 
 class Battle39C0E0Object2;
-class Battle3BE670Object2;
 class LibImageModel;
 struct Battle39C3A0Object;
 struct Battle39C420Object7;
@@ -1893,7 +1892,7 @@ void emit_sparks(Battle39C420Object5* self)
                     tail_line->unk2c = tail_line_settings->unk2c != 0;
                     tail_line->unk2d = tail_line_settings->unk2d != 0;
                     tail_line->unk2e = tail_line_settings->unk2e;
-                    tail_line_index = add_tail_line(g_battle->app->tail_lines->unk00, (Battle3BE670Object2*)((s32)tail_line));
+                    tail_line_index = add_tail_line(g_battle->app->tail_lines->unk00, (BattleCellTailSource*)((s32)tail_line));
                 }
             }
 

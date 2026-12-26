@@ -353,15 +353,14 @@ struct Battle3CA360Object4
 
 /**
  * @brief Set the particle size of the first two emitters.
- * @param self Effect to work on.
  * @param first_size Size for the first emitter.
  * @param second_size Size for the second emitter.
  */
-void set_burst_particle_sizes(BattleBurstEffect* self, float first_size, float second_size)
+void BattleBurstEffect::set_burst_particle_sizes(float first_size, float second_size)
 {
     Battle3CA360Object3* first_emitter;
     Battle3CA360Object4* second_emitter;
-    Battle3BFB60Object10* emitters = (Battle3BFB60Object10*)self->emitters;
+    Battle3BFB60Object10* emitters = (Battle3BFB60Object10*)this->emitters;
 
     if (emitters != 0)
     {
@@ -378,7 +377,7 @@ void set_burst_particle_sizes(BattleBurstEffect* self, float first_size, float s
         first_emitter->unk384 = first_size;
     }
 
-    Battle3BFB60Object10* emitters2 = (Battle3BFB60Object10*)self->emitters;
+    Battle3BFB60Object10* emitters2 = (Battle3BFB60Object10*)this->emitters;
 
     if (emitters2 != 0)
     {
@@ -404,23 +403,22 @@ struct Battle3CA3C0Object2
 
 /**
  * @brief Add a burst to the list and give it the emitters.
- * @param self Effect to work on.
  * @param burst Burst to add.
  */
-void add_burst(BattleBurstEffect* self, BattleParticleBurst* burst)
+void BattleBurstEffect::add_burst(BattleParticleBurst* burst)
 {
     s32 second_emitter;
     s32 first_emitter;
-    BattleParticleBurst* first = (BattleParticleBurst*)self->bursts;
+    BattleParticleBurst* first = (BattleParticleBurst*)bursts;
 
     if (first != 0)
     {
         first->previous = (LibListSentinel*)burst;
-        burst->next = (LibListSentinel*)(BattleParticleBurst*)self->bursts;
+        burst->next = (LibListSentinel*)(BattleParticleBurst*)bursts;
     }
 
-    self->bursts = (void*)burst;
-    Battle3CA3C0Object2* emitters = (Battle3CA3C0Object2*)self->emitters;
+    bursts = (void*)burst;
+    Battle3CA3C0Object2* emitters = (Battle3CA3C0Object2*)this->emitters;
 
     if (emitters != 0)
     {
@@ -523,7 +521,7 @@ void BattleBurstEffect::update()
             } while (next_burst != 0);
         }
 
-        if (is_finished != 0 && !has_live_particles((BattleEffectOwner*)&pool))
+        if (is_finished != 0 && !((BattleEffectOwner*)(&pool))->has_live_particles())
         {
             ((Battle3CA420Object*)&pool)->func_slot0C();
         }
@@ -738,14 +736,13 @@ void* func_003C6060(Battle3CA640Object* self, s16 delete_flag)
 
 /**
  * @brief Work out where the particle is, for the front of its tail line.
- * @param source Tail line source.
  * @return Address of the position.
  */
-s32 get_cell_tail_position(BattleCellTailSource* source)
+s32 BattleCellTailSource::get_cell_tail_position()
 {
-    void* model_position = (void*)((s32)source->model + 0x20);
-    vu0_add_xyz(source->position, model_position, (void*)((s32)source->cell + 0x10));
-    return (s32)source->position;
+    void* model_position = (void*)((s32)model + 0x20);
+    vu0_add_xyz(position, model_position, (void*)((s32)cell + 0x10));
+    return (s32)position;
 }
 
 struct Func003CA700Target
@@ -930,23 +927,21 @@ void* func_003C6440(Battle3CAA20Object* self, s16 delete_flag)
 
 /**
  * @brief Work out where the spark is, for the front of its tail line.
- * @param source Tail line source.
  * @return Address of the position.
  */
-s32 get_spark_tail_position(BattleSparkTailSource* source)
+s32 BattleSparkTailSource::get_spark_tail_position()
 {
-    void* model_position = (void*)((s32)source->model + 0x20);
-    vu0_add_xyz(source->position, model_position, (void*)get_tiled_spark_position(source->grid, source->cell_index));
-    return (s32)source->position;
+    void* model_position = (void*)((s32)model + 0x20);
+    vu0_add_xyz(position, model_position, (void*)get_tiled_spark_position(grid, cell_index));
+    return (s32)position;
 }
 
 /**
  * @brief Return how opaque the spark is, for its tail line.
- * @param self Tail line source.
  */
-void get_spark_tail_opacity(BattleSparkTailSource* self)
+void BattleSparkTailSource::get_spark_tail_opacity()
 {
-    get_tiled_spark_opacity(self->grid, self->cell_index);
+    get_tiled_spark_opacity(grid, cell_index);
 }
 
 /** @brief Copy the image model's state and the settings of the second base. */
@@ -2794,7 +2789,7 @@ void update_tiled_sparks(Battle3CC0B0Grid* self, BattleSuspendableImageModel* mo
                         color.w = 0.0f;
                         void* actor = cell->unkcc;
 
-                        if (actor != 0 && !battle_actor_is_down((BattleActor*)actor) && !is_out_of_battle((const BattleObjectB84*)actor))
+                        if (actor != 0 && !((BattleActor*)actor)->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
                         {
                             if (cell->unkd0 < 0x989680)
                             {
@@ -3968,7 +3963,7 @@ void update_sparks(Battle3CDED0Grid* self, BattleSuspendableImageModel* model)
                         color.w = 0.0f;
                         void* actor = cell->unkcc;
 
-                        if (actor != 0 && !battle_actor_is_down((BattleActor*)actor) && !is_out_of_battle((const BattleObjectB84*)actor))
+                        if (actor != 0 && !((BattleActor*)actor)->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
                         {
                             if (cell->unkd0 < 0x989680)
                             {

@@ -13,7 +13,6 @@
 #include "overlays/3454-00/skills/roger.h"
 #include "overlays/3454-00/skills/tri_funnel_object.h"
 
-class Battle2B2050Object;
 struct BattleIndexedData;
 
 struct BattlePartSet;
@@ -199,7 +198,7 @@ public:
     FieldVec4A unk90;
     u8 unka0[0x150];
     u8 unk1f0[40];
-    Battle2B2050Object* unk218;
+    LibTransform* unk218;
     u8 unk21c[0x354];
     u8 unk570;
     u8 unk571[0x647];
@@ -483,7 +482,7 @@ void update_tri_funnel(void* actor)
     bool has_failed3;
     void* manager;
     BattleEffect* old_effect;
-    Battle2B2050Object* hand_node;
+    LibTransform* hand_node;
     Battle2C04B0Object8* self = (Battle2C04B0Object8*)actor;
     void* record;
     FieldVec4A position;
@@ -587,14 +586,14 @@ void update_tri_funnel(void* actor)
             record = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
             hand_node = self->unk218;
 
-            if (hand_node->unk61 == 0)
+            if (hand_node->matrix_ready == 0)
             {
-                hand_node->func_slot60();
+                hand_node->update_transform_matrix();
             }
 
-            position.x = hand_node->unk9c;
-            position.y = hand_node->unkac;
-            position.z = hand_node->unkbc;
+            position.x = hand_node->transform.m[0][3];
+            position.y = hand_node->transform.m[1][3];
+            position.z = hand_node->transform.m[2][3];
             position.w = 1.0f;
             rotation = self->unk90;
             func_004CCBE0(&rotation, &forward);

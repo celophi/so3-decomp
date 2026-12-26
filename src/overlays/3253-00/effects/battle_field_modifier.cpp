@@ -64,7 +64,7 @@ void FieldEffect::release()
         switch (self->unk74)
         {
         case 0:
-            add_to_field_heights((BattleFieldModifier*)self, self->unk70);
+            ((BattleFieldModifier*)self)->add_to_field_heights(self->unk70);
             float time = self->unk50 + g_frame_ticks;
             self->unk50 = time;
 
@@ -110,7 +110,7 @@ void BattleRisingGround::func_slot10()
 
     if (!has_missing_bits(g_battle->status->pause_flags, self->unk55))
     {
-        subtract_from_field_heights(self, self->unk60.x);
+        self->subtract_from_field_heights(self->unk60.x);
         float time = self->unk50 + g_frame_ticks;
         self->unk50 = time;
 
@@ -128,7 +128,7 @@ void BattleSinkingGround::func_slot10()
 
     if (!has_missing_bits(g_battle->status->pause_flags, self->unk55))
     {
-        add_to_field_heights(self, self->unk60.x);
+        self->add_to_field_heights(self->unk60.x);
         float time = self->unk50 + g_frame_ticks;
         self->unk50 = time;
 
@@ -162,19 +162,18 @@ struct Battle3AFDF0Model
 
 /**
  * @brief Subtract from the heights of the ground model and of the ground grid. Each vertex moves by its own weight.
- * @param self Modifier with the weights.
  * @param rate Change per tick at full weight.
  */
-void subtract_from_field_heights(BattleRisingGround* self, float rate)
+void BattleRisingGround::subtract_from_field_heights(float rate)
 {
     float change = rate * g_frame_ticks;
-    Battle3AFDF0Model* model = (Battle3AFDF0Model*)self->unk0c;
+    Battle3AFDF0Model* model = (Battle3AFDF0Model*)unk0c;
     vu0_set_vf1(change);
     s32 element_count = model->unk1c;
 
     for (s32 i = 0; i < element_count; i++)
     {
-        float* weight = ((float**)self->unk44)[i];
+        float* weight = ((float**)unk44)[i];
 
         if (weight != 0)
         {
@@ -212,15 +211,15 @@ void subtract_from_field_heights(BattleRisingGround* self, float rate)
         }
     }
 
-    s32 row = self->unk34;
+    s32 row = unk34;
     s32 stride = model->unk30;
-    s32 column = self->unk30;
-    s32 width = self->unk38;
-    s32 height = self->unk3c;
+    s32 column = unk30;
+    s32 width = unk38;
+    s32 height = unk3c;
     u8* row_changed = model->unk34;
     row_changed += row;
     float* values = model->unk28;
-    float* weights = (float*)self->unk40;
+    float* weights = (float*)unk40;
 
     if (weights != 0)
     {
@@ -278,19 +277,18 @@ struct Battle3B0060Model
 
 /**
  * @brief Add to the heights of the ground model and of the ground grid. Each vertex moves by its own weight.
- * @param self Modifier with the weights.
  * @param rate Change per tick at full weight.
  */
-void add_to_field_heights(BattleFieldModifier* self, float rate)
+void BattleFieldModifier::add_to_field_heights(float rate)
 {
     float change = rate * g_frame_ticks;
-    Battle3B0060Model* model = (Battle3B0060Model*)self->unk0c;
+    Battle3B0060Model* model = (Battle3B0060Model*)unk0c;
     vu0_set_vf1(change);
     s32 element_count = model->unk1c;
 
     for (s32 i = 0; i < element_count; i++)
     {
-        float* weight = ((float**)self->unk44)[i];
+        float* weight = ((float**)unk44)[i];
 
         if (weight != 0)
         {
@@ -328,15 +326,15 @@ void add_to_field_heights(BattleFieldModifier* self, float rate)
         }
     }
 
-    s32 row = self->unk34;
+    s32 row = unk34;
     s32 stride = model->unk30;
-    s32 column = self->unk30;
-    s32 width = self->unk38;
-    s32 height = self->unk3c;
+    s32 column = unk30;
+    s32 width = unk38;
+    s32 height = unk3c;
     u8* row_changed = model->unk34;
     row_changed += row;
     float* values = model->unk28;
-    float* weights = (float*)self->unk40;
+    float* weights = (float*)unk40;
 
     if (weights != 0)
     {

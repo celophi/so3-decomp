@@ -8,10 +8,4 @@
 
 class BattleAlbelActor;
 
-/**
- * @brief Run Albel's Aura Wall. The wall stays after the motion is over, and a new battle skill ends it.
- * @param self Actor to work on.
- */
-void update_albel_aura_wall(BattleAlbelActor* self);
-
 #endif

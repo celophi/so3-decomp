@@ -22,12 +22,6 @@ public:
     virtual void update();
 };
 
-/**
- * @brief Stop Fugasumi: release its sounds and end the cloud if it can still hit.
- * @param self Nel.
- */
-void stop_fugasumi(BattleNelActor* self);
-
 void update_fugasumi_skill(Battle2CFD50Object3* self);
 
 #endif

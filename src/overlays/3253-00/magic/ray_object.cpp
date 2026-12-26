@@ -78,9 +78,8 @@ public:
 
 /**
  * @brief Burst the bullet in sparks and a shock wave.
- * @param self Bullet to work on.
  */
-void create_ray_bullet_burst(BattleRayBullet* self)
+void BattleRayBullet::create_ray_bullet_burst()
 {
     BattleTimedSparkEmitter* object = new (754, D_3E85C8) BattleTimedSparkEmitter;
 
@@ -89,7 +88,7 @@ void create_ray_bullet_burst(BattleRayBullet* self)
         Battle382610Object9 settings;
         ((Battle382610Object2*)&object->model)->func_slot10(&settings);
         BattleState* battle = g_battle;
-        settings.unk00 = self->position;
+        settings.unk00 = position;
         settings.unk88 = 3;
         settings.unk8c = 50.0f;
         settings.unk90 = 25.0f;
@@ -145,7 +144,7 @@ void create_ray_bullet_burst(BattleRayBullet* self)
     if (wave != 0)
     {
         set_shared_texture(wave, 0x1C, -1);
-        FieldVec4A wave_position = self->position;
+        FieldVec4A wave_position = position;
         wave->set_translation_vector((LibVector4*)&wave_position);
         set_ring_shape((Battle3AE210Object*)wave, 0x804060FF, 0x804060FF, 120.0f, 20.0f, 0.0f);
         wave->end_mode = 0;
@@ -193,12 +192,11 @@ void create_ray_bullet_burst(BattleRayBullet* self)
 
 /**
  * @brief Fade the bullet out without a burst.
- * @param self Bullet to work on.
  */
-void fade_out_ray_bullet(BattleRayBullet* self)
+void BattleRayBullet::fade_out_ray_bullet()
 {
-    self->skips_burst = 1;
-    fade_out_effect((Battle3B24E0Object6*)self);
+    skips_burst = 1;
+    fade_out_effect((Battle3B24E0Object6*)this);
 }
 
 void turn_direction_toward(void* self, void* object, FieldVec4A* object2, float amount, s32 value);
@@ -215,7 +213,7 @@ void BattleRayBullet::update()
     }
 
     func_003AD2A0((BattleEffect*)this);
-    update_effect_shape_lines((BattleEffectOwner*)&pool);
+    ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
     position = this->position;
     direction = this->direction;
 
@@ -235,33 +233,32 @@ void BattleRayBullet::update()
 
     if (!!is_finished && skips_burst == 0 && g_battle->status->phase <= 4)
     {
-        create_ray_bullet_burst(this);
+        create_ray_bullet_burst();
     }
 }
 
 /**
  * @brief Load the bullet and work out a speed from the way to the place above its target.
- * @param self Bullet to work on.
  * @param model_data Model file.
  * @param animation_data Animation file.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero if the bullet frees the hit shape.
  * @return One if the bullet was loaded, zero otherwise.
  */
-s32 load_ray_bullet(BattleRayBullet* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleRayBullet::load_ray_bullet(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
     FieldVec4A position;
     FieldVec4A goal;
 
-    if (load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) == 0)
+    if (load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) == 0)
     {
         return 0;
     }
 
-    position = self->position;
-    goal = ((BattleActor*)self->target)->position;
+    position = this->position;
+    goal = ((BattleActor*)target)->position;
     goal.y = -1200.0f;
-    self->speed = 0.02f * vector_distance(&position, &goal);
+    speed = 0.02f * vector_distance(&position, &goal);
     return 1;
 }
 
@@ -272,46 +269,44 @@ BattleRayBullet::~BattleRayBullet()
 
 /**
  * @brief Skip to the fading state and stop the motion once the animation is over.
- * @param self Effect to work on.
  */
-void fade_out_ray_sky_circle(BattleRaySkyCircle* self)
+void BattleRaySkyCircle::fade_out_ray_sky_circle()
 {
-    self->state = 2;
+    state = 2;
 
-    if (battle_part_is_finished(&self->part_set))
+    if (battle_part_is_finished(&part_set))
     {
-        self->advances_motion = 0;
+        advances_motion = 0;
     }
 }
 
 /**
  * @brief Hit an actor at three quarters of its height.
- * @param self Effect to work on.
  * @param origin Place where the hit comes from.
  * @param emitter Not used.
  * @param target Actor that was hit.
  */
-void hit_actor_with_ray(BattleRaySkyCircle* self, void* origin, s32 emitter, BattleActor* target)
+void BattleRaySkyCircle::hit_actor_with_ray(void* origin, s32 emitter, BattleActor* target)
 {
     FieldVec4A hit_position = target->position;
     hit_position.y -= 0.75f * target->height;
 
-    if (self->attacker == 0)
+    if (attacker == 0)
     {
         func_115C20(568, D_3E85C8, 0x18A97, 0, 0, 0, 0);
     }
 
-    if (self->attack_kind == -1)
+    if (attack_kind == -1)
     {
         func_115C20(569, D_3E85C8, 0x18A98, 0, 0, 0, 0);
     }
 
-    if (self->attack_index == -1)
+    if (attack_index == -1)
     {
         func_115C20(570, D_3E85C8, 0x18A98, 0, 0, 0, 0);
     }
 
-    battle_apply_attack_hit(self->attacker, target, &hit_position, self->attack_kind, self->attack_index, origin, 0x100, 0, 0);
+    battle_apply_attack_hit(attacker, target, &hit_position, attack_kind, attack_index, origin, 0x100, 0, 0);
 }
 
 /** @brief Find the light in the model of the effect. */
@@ -357,9 +352,8 @@ void test_effect_hit(Battle3B5870Object* self, void* object, u8 value, u8 value2
 
 /**
  * @brief Let spheres burst on the ground below the circle, one for every tick that has passed, and start a wave with each.
- * @param self Effect to work on.
  */
-void start_ray_explosions(BattleRaySkyCircle* self)
+void BattleRaySkyCircle::start_ray_explosions()
 {
     s32 count = g_frame_ticks;
 
@@ -372,7 +366,7 @@ void start_ray_explosions(BattleRaySkyCircle* self)
         float z_random;
         *(u32*)&z_random = (lib_light_random() & 0x7FFFFF) | 0x3F800000;
         float z = offset->unk04 + (200.0f - 400.0f * (z_random - 1.0f));
-        FieldVec4A place = self->get_position();
+        FieldVec4A place = get_position();
         place.x += x;
         place.y = 0.0f;
         place.z += z;
@@ -380,7 +374,7 @@ void start_ray_explosions(BattleRaySkyCircle* self)
 
         for (s32 sphere_index = 0; sphere_index < 6; sphere_index++)
         {
-            if (self->spheres[sphere_index] == 0)
+            if (spheres[sphere_index] == 0)
             {
                 free_index = sphere_index;
                 break;
@@ -411,7 +405,7 @@ void start_ray_explosions(BattleRaySkyCircle* self)
                         sphere->pool = 2;
                         sphere->slot = slot;
                         was_added = true;
-                        self->spheres[free_index] = sphere;
+                        spheres[free_index] = sphere;
                     }
                 }
 
@@ -433,7 +427,7 @@ void start_ray_explosions(BattleRaySkyCircle* self)
             printf(D_3E8650);
         }
 
-        BattleMultiWaveModel* waves = self->waves;
+        BattleMultiWaveModel* waves = this->waves;
 
         if (waves != 0)
         {
@@ -443,14 +437,14 @@ void start_ray_explosions(BattleRaySkyCircle* self)
             speed.x = speed.y = 1750.0f;
             clear_vector((LibVector4*)&acceleration);
             acceleration.x = acceleration.y = 2800.0f;
-            s32 wave_index = find_free_wave((BattleMultiWaveModel*)waves);
+            s32 wave_index = waves->find_free_wave();
 
             if (wave_index >= 0)
             {
-                BattleRayWave* wave = (BattleRayWave*)reset_wave((BattleMultiWaveModel*)waves, wave_index);
+                BattleRayWave* wave = (BattleRayWave*)waves->reset_wave(wave_index);
                 wave->unk00 = place;
                 wave->unk15 = 0;
-                BattleWaveRing* inner = reset_wave_ring((BattleMultiWaveModel*)waves, wave_index);
+                BattleWaveRing* inner = waves->reset_wave_ring(wave_index);
                 BattleWaveRing* outer = inner;
                 outer++;
                 inner->alpha_speed = -730.0f;
@@ -469,7 +463,7 @@ void start_ray_explosions(BattleRaySkyCircle* self)
                 speed.z = -340.0f;
                 inner->velocity = speed;
                 inner->acceleration = acceleration;
-                start_wave((BattleMultiWaveModel*)waves, wave_index);
+                waves->start_wave(wave_index);
             }
         }
     }
@@ -489,7 +483,7 @@ void BattleRaySkyCircle::update()
         }
 
         BattleEffect::update();
-        update_effect_shape_lines((BattleEffectOwner*)&pool);
+        ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
         float time = timer;
 
         switch (state)
@@ -544,7 +538,7 @@ void BattleRaySkyCircle::update()
             if (explosion_timer <= 0.0f)
             {
                 explosion_timer = 3.0f;
-                start_ray_explosions(this);
+                start_ray_explosions();
             }
 
             if (!(time < 120.0f))
@@ -656,27 +650,26 @@ struct Battle3832B0Object3
 
 /**
  * @brief Load the circle 1200 above its target and make the objects that draw its lasers and its waves.
- * @param self Effect to work on.
  * @param model_data Model file.
  * @param animation_data Animation file.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero if the effect frees the hit shape.
  * @return One if the effect was loaded, zero otherwise.
  */
-s32 load_ray_sky_circle(BattleRaySkyCircle* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleRaySkyCircle::load_ray_sky_circle(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
     FieldVec4A position;
     Battle3832B0Object3 settings;
     FieldVec4A settings_position;
 
-    if (load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) == 0)
+    if (load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) == 0)
     {
         return 0;
     }
 
-    position = ((BattleActor*)self->target)->position;
+    position = ((BattleActor*)target)->position;
     position.y = -1200.0f;
-    self->position = position;
+    this->position = position;
     Battle3832B0Object* lasers = (Battle3832B0Object*)operator new(0x10, 149, D_3E85C8);
 
     if (lasers != 0)
@@ -687,12 +680,12 @@ s32 load_ray_sky_circle(BattleRaySkyCircle* self, void* model_data, s32 animatio
     if (lasers != 0)
     {
         lasers->func_slot10(&settings_position);
-        settings_position = self->position;
+        settings_position = this->position;
         settings.unk04 = 1.0f;
         func_004EA000(&settings);
         settings.unk44 = 0x3F860A92;
         settings.unk68 = 3.0f;
-        settings.unk20 = self->laser_texture;
+        settings.unk20 = laser_texture;
         settings.unk2c = 1.0f;
         settings.unk34 = 1;
         settings.unk48 = 600.0f;
@@ -710,7 +703,7 @@ s32 load_ray_sky_circle(BattleRaySkyCircle* self, void* model_data, s32 animatio
 
         if (lasers->func_slot0C(&settings_position) != 0)
         {
-            self->lasers = lasers;
+            this->lasers = lasers;
         }
         else
         {
@@ -732,11 +725,11 @@ s32 load_ray_sky_circle(BattleRaySkyCircle* self, void* model_data, s32 animatio
         waves->segment_count = 10;
         bool was_added = false;
 
-        if (allocate_waves((BattleMultiWaveModel*)waves, 6) != 0)
+        if (waves->allocate_waves(6) != 0)
         {
             waves->blend_mode = 1;
             set_shared_texture((BattleBufferedModel*)waves, 0x29, 0);
-            FieldVec4A place = self->position;
+            FieldVec4A place = this->position;
             place.y = -15.0f;
             waves->set_translation_vector((LibVector4*)&place);
             waves->end_mode = 0;
@@ -763,7 +756,7 @@ s32 load_ray_sky_circle(BattleRaySkyCircle* self, void* model_data, s32 animatio
         }
     }
 
-    self->waves = waves;
+    this->waves = waves;
 
     if (waves == 0)
     {

@@ -10,18 +10,27 @@ struct BattleFlightStateData
 {
     u8 unk460[0x60];
     s32 homing_mode;
-    u8 unk4c4[0x1C];
+    s32 unk4c4;
+    void* unk4c8;
+    s32 unk4cc;
+    float unk4d0;
+    float unk4d4;
+    s32 unk4d8;
+    u8 unk4dc[0x4];
     float distance;
     u8 unk4e4[0xC];
     s8 hit_target_flags;
-    u8 unk4f1[0x2];
+    s8 unk4f1;
+    u8 unk4f2[0x1];
     u8 is_homing;
     u8 unk4f4[0x4];
     s8 can_hit;
-    u8 unk4f9[0x2];
+    s8 unk4f9;
+    u8 unk4fa;
     u8 counts_miss;
     s8 has_ended;
-    u8 unk4fd[0x3];
+    u8 unk4fd;
+    u8 unk4fe[0x2];
 };
 
 /** Extra base of many battle effects, with vtable D_15EE20 in main data. */
@@ -63,6 +72,18 @@ public:
 
     virtual void finish_at();
 
+    /**
+     * @brief Count the shot in the battle trophies if it ended without a hit. This happens only once.
+     * TODO: My guess is that the counter is for missed shots. Only Norton's shot raises the flag, and it is cleared in the same way for every flight.
+     */
+    void count_flight_miss();
+
+    /**
+     * @brief Show the hit flash at a position, end the flight and count it if it missed.
+     * @param position Position of the hit.
+     */
+    void finish_flight_at(void* position);
+
     u8 unk504[0xC];
 };
 
@@ -89,6 +110,18 @@ public:
     virtual void on_leave_field();
 
     virtual void finish_at();
+
+    /**
+     * @brief Count the shot in the battle trophies if it ended without a hit. This happens only once.
+     * TODO: My guess is that the counter is for missed shots. Only Norton's shot raises the flag, and it is cleared in the same way for every flight.
+     */
+    void count_model_flight_miss();
+
+    /**
+     * @brief Show the hit flash at a position, end the flight and count it if it missed.
+     * @param position Position of the hit.
+     */
+    void finish_model_flight_at(void* position);
 
     u8 unk2c4[0xC];
 };

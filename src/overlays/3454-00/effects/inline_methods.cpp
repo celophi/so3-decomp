@@ -2718,16 +2718,16 @@ void update_tiled_sparks(Battle3CC0B0Grid* self, BattleSuspendableImageModel* mo
                         color.w = 0.0f;
                         void* actor = cell->unkcc;
 
-                        if (actor != 0 && !((BattleActor*)actor)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
+                        if (actor != 0 && !((BattleActor*)actor)->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
                         {
                             if (cell->unkd0 < 0x989725)
                             {
-                                ((BattleActor*)actor)->lose_hp(cell->unkd0, 1, 0, 0);
+                                lose_hp((BattleActor*)actor, cell->unkd0, 1, 0, 0);
                             }
 
                             if (cell->unkd4 < 0x98973D)
                             {
-                                ((BattleActor*)actor)->lose_mp(cell->unkd4, 1, 0, 0);
+                                lose_mp((BattleActor*)actor, cell->unkd4, 1, 0, 0);
                             }
                         }
                     }
@@ -3887,16 +3887,16 @@ void update_sparks(Battle3CDED0Grid* self, BattleSuspendableImageModel* model)
                         color.w = 0.0f;
                         void* actor = cell->unkcc;
 
-                        if (actor != 0 && !((BattleActor*)actor)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
+                        if (actor != 0 && !((BattleActor*)actor)->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
                         {
                             if (cell->unkd0 < 0x989725)
                             {
-                                ((BattleActor*)actor)->lose_hp(cell->unkd0, 1, 0, 0);
+                                lose_hp((BattleActor*)actor, cell->unkd0, 1, 0, 0);
                             }
 
                             if (cell->unkd4 < 0x98973D)
                             {
-                                ((BattleActor*)actor)->lose_mp(cell->unkd4, 1, 0, 0);
+                                lose_mp((BattleActor*)actor, cell->unkd4, 1, 0, 0);
                             }
                         }
                     }

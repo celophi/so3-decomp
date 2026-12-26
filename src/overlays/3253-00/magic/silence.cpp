@@ -67,7 +67,7 @@ void fade_out_silence(Battle381180Object2* self)
             {
                 self->unkeb = 0;
 
-                if (!has_live_particles((BattleEffectOwner*)self->unk290))
+                if (!((BattleEffectOwner*)self->unk290)->has_live_particles())
                 {
                     self->unk39d = 1;
                 }
@@ -186,7 +186,7 @@ void BattleSilenceEffect::update()
 
     if (battle_part_is_finished(&part_set))
     {
-        if ((bool)!has_live_particles((BattleEffectOwner*)&pool))
+        if ((bool)!((BattleEffectOwner*)(&pool))->has_live_particles())
         {
             is_finished = 1;
         }
@@ -225,33 +225,32 @@ BattleSilenceEffect::~BattleSilenceEffect()
 
 /**
  * @brief Start the effect of Silence on every target and apply the spell to it.
- * @param self Spell script.
  */
-void create_silence_effects(BattleMagicScript* self)
+void BattleMagicScript::create_silence_effects()
 {
-    for (s32 index = 0; index < self->target_count; index++)
+    for (s32 index = 0; index < target_count; index++)
     {
-        BattleActorBody* target_actor = (BattleActorBody*)self->targets[index];
+        BattleActorBody* target_actor = (BattleActorBody*)targets[index];
         BattleSilenceEffect* effect = new (128, D_3E8490) BattleSilenceEffect;
 
         if (effect != 0)
         {
             effect->target = target_actor;
-            effect->attacker = self->caster;
+            effect->attacker = caster;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             effect->attack_kind = 0;
             effect->attack_index = 0x19;
             bool has_failed = 1;
 
-            if (effect->load((void*)battle_get_indexed_entry(&self->data, (s32)0), battle_get_indexed_entry(&self->data, (s32)1), 0, 0) & 0xFF)
+            if (effect->load((void*)battle_get_indexed_entry(&data, (s32)0), battle_get_indexed_entry(&data, (s32)1), 0, 0) & 0xFF)
             {
                 s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, effect, 1, 2);
 
                 if (slot >= 0)
                 {
-                    self->effects[index].slot = slot;
+                    effects[index].slot = slot;
                     has_failed = 0;
-                    self->effects[index].pool = 2;
+                    effects[index].pool = 2;
                 }
             }
 
@@ -263,7 +262,7 @@ void create_silence_effects(BattleMagicScript* self)
             }
         }
 
-        self->effects[index].effect = effect;
+        effects[index].effect = effect;
 
         if (effect == 0)
         {
@@ -272,12 +271,12 @@ void create_silence_effects(BattleMagicScript* self)
 
         FieldVec4A hit_position = target_actor->position;
         hit_position.y -= 0.75f * target_actor->height;
-        battle_apply_attack_hit((void*)self->caster, target_actor, &hit_position, 0, 0x19, 0, 0x100, 0, 0);
+        battle_apply_attack_hit((void*)caster, target_actor, &hit_position, 0, 0x19, 0, 0x100, 0, 0);
     }
 
-    self->sequencer = (BattleSequencer*)(int)battle_start_sequencer(self->caster, (void*)battle_get_indexed_entry(&self->data, (s32)2));
+    sequencer = (BattleSequencer*)(int)battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, (s32)2));
 
-    if (self->sequencer == 0)
+    if (sequencer == 0)
     {
         battle_show_debug_text(new (164, D_3E8490) BattleDebugText, D_3E84C0);
     }
@@ -285,33 +284,32 @@ void create_silence_effects(BattleMagicScript* self)
 
 /**
  * @brief Run the spell Silence. It ends when the effects of all targets are over; the caster is free after 60 ticks.
- * @param self Spell script.
  */
-void update_silence_spell(BattleMagicScript* self)
+void BattleMagicScript::update_silence_spell()
 {
     if (g_battle->status->pause_flags == 0)
     {
-        switch (self->step)
+        switch (step)
         {
         case 0:
-            create_magic_start_rings(self, 1.0f);
-            create_silence_effects(self);
-            self->step = 1;
+            ::create_magic_start_rings(this, 1.0f);
+            create_silence_effects();
+            step = 1;
             break;
         case 1:
             s32 all_finished = 1;
             all_finished &= 0xFF;
 
-            for (s32 index = 0; index < self->target_count; index++)
+            for (s32 index = 0; index < target_count; index++)
             {
-                BattleEffect* effect = self->effects[index].effect;
+                BattleEffect* effect = effects[index].effect;
 
                 if (effect != 0)
                 {
                     if (effect->is_finished != 0)
                     {
-                        battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->effects[index].pool, self->effects[index].slot);
-                        self->effects[index].effect = 0;
+                        battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, effects[index].pool, effects[index].slot);
+                        effects[index].effect = 0;
                     }
                     else
                     {
@@ -322,35 +320,35 @@ void update_silence_spell(BattleMagicScript* self)
 
             if (all_finished != 0)
             {
-                self->step = 2;
+                step = 2;
             }
 
             break;
         case 2:
-            if (self->state.is_caster_free != 0)
+            if (state.is_caster_free != 0)
             {
-                self->state.is_finished = 1;
-                self->file_index = 0;
-                self->state.is_running = 0;
+                state.is_finished = 1;
+                file_index = 0;
+                state.is_running = 0;
             }
 
             break;
         default:
-            self->step = 2;
+            step = 2;
             break;
         }
 
-        if (self->state.is_caster_free == 0)
+        if (state.is_caster_free == 0)
         {
-            float time = self->timer;
+            float time = timer;
             time += g_frame_ticks;
 
             if (!(time < 60.0f))
             {
-                self->state.is_caster_free = 1;
+                state.is_caster_free = 1;
             }
 
-            self->timer = time;
+            timer = time;
         }
     }
 }

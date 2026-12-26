@@ -13,26 +13,19 @@
 #include "overlays/3454-00/magic/magic_start_effect.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-struct Battle393170Object
-{
-    u8 unk00[0x290];
-    u8 unk290[212];
-    float unk364;
-};
-
 /**
  * @brief Stop the particles and the sounds on the first call and count the ticks since then.
  * @param self Effect to work on.
  */
-void fade_out_antidote(Battle393170Object* self)
+void fade_out_antidote(BattleAntidoteEffect* self)
 {
-    if (self->unk364 == 0.0f)
+    if (self->fade_timer == 0.0f)
     {
-        stop_effect_emitters(self->unk290);
-        ((BattleEffectOwner*)self->unk290)->BattleEffectOwner::fade_out();
+        stop_effect_emitters(&self->pool);
+        ((BattleEffectOwner*)&self->pool)->BattleEffectOwner::fade_out();
     }
 
-    self->unk364 += g_frame_ticks;
+    self->fade_timer += g_frame_ticks;
 }
 
 class BattleActor;
@@ -136,7 +129,7 @@ void BattleMagicScript::create_antidote_effects()
         }
 
         effects[index].effect = effect;
-        caster->battle_apply_attack_hit((BattleActor*)target_actor, &target_actor->position, 0, 0x13, 0, 0x100, 0, 0);
+        battle_apply_attack_hit((void*)caster, target_actor, &target_actor->position, 0, 0x13, 0, 0x100, 0, 0);
     }
 
     sequencer = battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, 2));
@@ -152,7 +145,7 @@ void BattleMagicScript::update_antidote_spell()
         switch (step)
         {
         case 0:
-            create_magic_start_rings(0, 1.0f);
+            ::create_magic_start_rings(this, 0, 1.0f);
             create_antidote_effects();
             step = 1;
             break;

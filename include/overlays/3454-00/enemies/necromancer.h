@@ -6,8 +6,7 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 
 class BattleEffect;
-struct Battle34D010Object4;
-
+class BattleNecromancerActor;
 /** Battle object with vtable D_168710 in main data. */
 class BattleNecromancerActor : public BattleEnemyActor
 {
@@ -36,6 +35,6 @@ public:
  * @param tail_time Time it keeps its tail, or 0.
  * @return Shot, or 0.
  */
-s32 shoot_necromancer_magic(Battle34D010Object4* self, void* records, void* speed, float range, float tail_time);
+s32 shoot_necromancer_magic(BattleNecromancerActor* self, void* records, void* speed, float range, float tail_time);
 
 #endif

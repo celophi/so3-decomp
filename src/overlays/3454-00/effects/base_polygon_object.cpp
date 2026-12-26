@@ -26,7 +26,6 @@ class LibTransform;
 struct BattlePartSet;
 
 struct Battle270410Object;
-class Battle270B40Object4;
 struct Battle270F90Object2;
 struct Battle2AE610Object3;
 struct Battle2AEAA0Object;
@@ -564,6 +563,8 @@ struct Battle3B2750Object9
     s32 unk3ec;
 };
 
+void test_effect_hit(BattleEffectOwner* self, void* object, u8 value, u8 value2);
+
 struct Battle3B2750Object3Layout
 {
     void* unk00;
@@ -787,7 +788,7 @@ void BattleEffect::update()
                 if (self->unk450 <= time && time <= self->unk454)
                 {
                     hit_position = self->unk60;
-                    ((BattleEffectOwner*)(&self->unk290))->test_effect_hit((void*)&hit_position, 0xF, 4);
+                    test_effect_hit((BattleEffectOwner*)&self->unk290, (void*)&hit_position, 0xF, 4);
                 }
             }
 
@@ -1087,7 +1088,7 @@ struct Battle3B31B0Object5
     u8 unk00[0x10];
 };
 
-u8 create_battle_model(Battle270B40Object4* self, void* object, void* object2, LibLightList* object3, void* object4, LibRenderer* object5, u8 value,
+u8 create_battle_model(BattleStage* self, void* object, void* object2, LibLightList* object3, void* object4, LibRenderer* object5, u8 value,
                        s32 value2, u8 value3);
 
 /**
@@ -1108,7 +1109,7 @@ u8 load_effect(Battle3B31B0Object2* self, void* model_data, s32 animation_data, 
     self->unk3a4 = owns_shape_data;
     load_model_data((Battle270F90Object2*)self, model_data, 1);
 
-    if (create_battle_model((Battle270B40Object4*)self, g_battle->app->display, g_update_list, g_light_list, g_display_manager,
+    if (create_battle_model((BattleStage*)self, g_battle->app->display, g_update_list, g_light_list, g_display_manager,
                             (LibRenderer*)g_renderer, 1, 2, 0) == 0)
     {
         return 0;
@@ -1615,7 +1616,7 @@ void BattleModelEffect::update()
             if (can_hit != 0)
             {
                 hit_position = self->unk60;
-                ((BattleEffectOwner*)(&self->unkd0))->test_effect_hit(&hit_position, 0xF, 4);
+                test_effect_hit((BattleEffectOwner*)&self->unkd0, &hit_position, 0xF, 4);
             }
 
             if (self->unkd0 >= 0 && self->unkd4 >= 0)
@@ -1820,7 +1821,7 @@ u8 load_model_effect(Battle3B3C00Object2* self, void* model_data, s32 shape_data
     self->unk1e4 = owns_shape_data;
     load_model_data((Battle270F90Object2*)self, model_data, 1);
 
-    if (create_battle_model((Battle270B40Object4*)self, g_battle->app->display, g_update_list, g_light_list, g_display_manager,
+    if (create_battle_model((BattleStage*)self, g_battle->app->display, g_update_list, g_light_list, g_display_manager,
                             (LibRenderer*)g_renderer, 1, 2, 0) == 0)
     {
         return 0;

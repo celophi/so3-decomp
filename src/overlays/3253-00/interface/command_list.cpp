@@ -521,7 +521,7 @@ void update_command_list(Battle228320Object4* self)
         close_command_list((Battle228640Object3*)self);
         break;
     case 3:
-        turn_command_list((BattleCommandList*)self);
+        ((BattleCommandList*)self)->turn_command_list();
         break;
     case 4:
         BattleCommandEntry* shown_entry = (BattleCommandEntry*)self->unkc0;
@@ -628,28 +628,27 @@ void update_command_list(Battle228320Object4* self)
 
 /**
  * @brief Turn the command list to a new selection.
- * @param list Command list.
  */
-void turn_command_list(BattleCommandList* list)
+void BattleCommandList::turn_command_list()
 {
     s32 shift;
 
-    if (list->state_step == 0)
+    if (state_step == 0)
     {
-        if (list->unk980 == 0 && list->selected_command == 5)
+        if (unk980 == 0 && selected_command == 5)
         {
             shift = 1;
         }
-        else if (list->selected_command == 0 && list->unk980 == 5)
+        else if (selected_command == 0 && unk980 == 5)
         {
             shift = -1;
         }
         else
         {
-            shift = list->unk980 - list->selected_command;
+            shift = unk980 - selected_command;
         }
 
-        BattleCommandEntry* entry = list->entries;
+        BattleCommandEntry* entry = entries;
         s32 index = 0;
 
         do
@@ -678,14 +677,14 @@ void turn_command_list(BattleCommandList* list)
             entry++;
         } while (index < 6);
 
-        list->selected_command = list->unk980;
-        list->state_step++;
+        selected_command = unk980;
+        state_step++;
         return;
     }
 
-    if (list->finished_count == 6)
+    if (finished_count == 6)
     {
-        list->state = 0;
+        state = 0;
     }
 }
 

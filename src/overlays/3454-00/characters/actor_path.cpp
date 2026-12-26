@@ -40,12 +40,6 @@ struct Battle271330Object6
     FieldVec4A unk00;
 };
 
-struct Battle271330Object3
-{
-    u8 unk00[0x294];
-    u8 unk294[1];
-};
-
 struct Battle271330Object4
 {
     u8 unk00[0x4];
@@ -91,7 +85,7 @@ s32 test_path_segment(Battle271330Object5* self, Battle271330Object6* start, Bat
 {
     bool hit;
     s32 i;
-    Battle271330Object3* actor;
+    BattleActor* actor;
     BattleCharacterManager* characters;
     float radius = end->radius;
     float x = end->x;
@@ -139,9 +133,9 @@ s32 test_path_segment(Battle271330Object5* self, Battle271330Object6* start, Bat
 
         for (i = 0; i < 0xB; i++)
         {
-            actor = (Battle271330Object3*)characters->actors[i];
+            actor = (BattleActor*)characters->actors[i];
 
-            if (actor != 0 && !battle_actor_is_down((BattleActor*)actor) && (s32)actor != self->unk20 && func_0045BD20(actor->unk294, start, end))
+            if (actor != 0 && !((BattleActor*)actor)->is_down() && (s32)actor != self->unk20 && func_0045BD20(&actor->ground_shape, start, end))
             {
                 hit = true;
                 break;
@@ -208,7 +202,7 @@ s32 test_path_point(Battle2715C0Object2* self, void* sphere)
     {
         void* actor = slots->actors[0];
 
-        if (actor != 0 && !battle_actor_is_down((BattleActor*)actor) && (s32)actor != self->unk20 &&
+        if (actor != 0 && !((BattleActor*)actor)->is_down() && (s32)actor != self->unk20 &&
             collision_hits_sphere(((Battle2715C0Object*)actor)->unk294, (LibVector4*)sphere, D_50CAF0, 1.0f) != 0)
         {
             return 1;
@@ -656,13 +650,12 @@ void* destroy_actor_path(Battle272070Object* self, s16 should_free)
 
 /**
  * @brief Keep the actors on the stage while the battle runs.
- * @param self Object that watches over the actors.
  */
-void update_actor_limits(BattleModelObject* self)
+void BattleModelObject::update_actor_limits()
 {
     if (g_battle->status->phase == 4)
     {
-        keep_actors_on_stage(self->unk14);
+        keep_actors_on_stage(unk14);
     }
 }
 
@@ -756,7 +749,7 @@ void keep_actors_on_stage(Battle272160Object* self)
                     if (!(y < 200.0f + g_battle->ground_max_y) || y <= -4200.0f)
                     {
                         ground_height = 0.0f;
-                        battle_sample_ground_height((BattleStage*)(Battle265660Object2*)stage, &position, (Battle265660Object3*)&ground_height);
+                        ((BattleStage*)((Battle265660Object2*)stage))->sample_ground_height(&position, (Battle265660Object3*)&ground_height);
                         position.y = ground_height;
                         actor->position = position;
                         clear_vector((LibVector4*)&no_velocity);

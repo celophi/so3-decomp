@@ -273,7 +273,7 @@ void BattleAdrayShot::update()
             target_position = self->unk334->position;
             target_position.y -= 0.5f * self->unk334->height;
             func_004CCBE0((void*)(self->unk338 + 0x90), &direction);
-            turn_direction_by_yaw_pitch(&self->unk60, &target_position, (Battle3AE190Object*)&direction, 0.0f, 0.34906584f);
+            turn_direction_by_yaw_pitch(&self->unk60, &target_position, (FieldVec4A*)&direction, 0.0f, 0.34906584f);
             self->unk2b0 = direction;
             self->unk36f++;
             resident_sound_play_at(g_sound, 0x20A, self->unk58, 0, 0, 0x7F, -0x1388);

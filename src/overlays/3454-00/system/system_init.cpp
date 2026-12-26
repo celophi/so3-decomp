@@ -880,7 +880,7 @@ void create_battle_managers(Battle1E0520Object16* self)
     BattleStatus* status = g_battle->status;
     probe_largest_free_block();
     probe_block(0x6000);
-    g_battle->app->camera->set_up_camera_filter((Battle2446A0Object3*)((LibRenderer*)g_renderer), D_1B6650);
+    g_battle->app->camera->set_up_camera_filter((LibRenderer*)g_renderer, (LibDisplay*)D_1B6650);
     status->image_address = 0xC00;
     status->palette_address = 0x3FF0;
     status->banner_image_address = 0x1000;

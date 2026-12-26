@@ -27,17 +27,16 @@ extern u8 D_3E27A8[];
 
 /**
  * @brief Hit an actor. The step of the attack decides how far the actor is thrown.
- * @param self Fairy effect.
  * @param origin Position the hit comes from.
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_fairy_arts(BattleFairyArtsEffect* self, void* origin, void* point, void* hit_actor)
+void BattleFairyArtsEffect::hit_actor_with_fairy_arts(void* origin, void* point, void* hit_actor)
 {
-    BattleActor* owner = (BattleActor*)self->attacker;
+    BattleActor* owner = (BattleActor*)attacker;
     owner->overrides_knockback_resistance = 1;
     owner->knockback_resistance = (void*)0x20;
-    s32 state = self->state;
+    s32 state = this->state;
 
     if (state == 9)
     {
@@ -57,9 +56,9 @@ void hit_actor_with_fairy_arts(BattleFairyArtsEffect* self, void* origin, void* 
     }
 
     check_attacker(owner, 504, (const char*)D_3E2790);
-    check_attack_number(self->attack_kind, 505, (const char*)D_3E2790);
-    check_attack_number(self->attack_index, 506, (const char*)D_3E2790);
-    battle_apply_attack_hit(owner, hit_actor, point, self->attack_kind, self->attack_index, origin, 0x100, 0, 0);
+    check_attack_number(attack_kind, 505, (const char*)D_3E2790);
+    check_attack_number(attack_index, 506, (const char*)D_3E2790);
+    battle_apply_attack_hit(owner, hit_actor, point, attack_kind, attack_index, origin, 0x100, 0, 0);
     owner->overrides_knockback = 0;
     owner->overrides_knockback_resistance = 0;
     owner->overrides_down_chance = 0;
@@ -73,9 +72,8 @@ void BattleFairyArtsEffect::on_model_created()
 
 /**
  * @brief Create the effect on the ground below the fairy.
- * @param self Fairy effect.
  */
-void create_fairy_arts_ring(BattleFairyArtsEffect* self)
+void BattleFairyArtsEffect::create_fairy_arts_ring()
 {
     FieldVec4A position;
 
@@ -85,14 +83,14 @@ void create_fairy_arts_ring(BattleFairyArtsEffect* self)
 
         if (ring != 0)
         {
-            LibTransform* transform = self->fairy_node;
+            LibTransform* transform = this->fairy_node;
 
             if (!transform->matrix_ready)
             {
                 transform->update_transform_matrix();
             }
 
-            LibTransform* fairy_node = self->fairy_node;
+            LibTransform* fairy_node = this->fairy_node;
             position.x = fairy_node->transform.m[0][3];
             position.y = fairy_node->transform.m[1][3];
             position.z = fairy_node->transform.m[2][3];
@@ -131,7 +129,7 @@ void create_fairy_arts_ring(BattleFairyArtsEffect* self)
             }
         }
 
-        self->ground_ring = ring;
+        ground_ring = ring;
 
         if (ring == 0)
         {
@@ -173,12 +171,12 @@ void BattleFairyArtsEffect::update()
     position.y = node2->transform.m[1][3];
     position.z = node2->transform.m[2][3];
     position.w = 1.0f;
-    battle_sample_ground_height(battle->app->stage_holder->stage, &position, (Battle265660Object3*)&ground);
+    battle->app->stage_holder->stage->sample_ground_height(&position, (Battle265660Object3*)&ground);
     position = this->position;
     position.y = ground;
     this->position = position;
     func_003AD2A0((BattleEffect*)this);
-    update_effect_shape_lines((BattleEffectOwner*)&pool);
+    ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
     u8 step = state;
     float time = timer;
 
@@ -192,7 +190,7 @@ void BattleFairyArtsEffect::update()
         else if (!(time < 70.0f))
         {
             state = 1;
-            create_fairy_arts_ring(this);
+            create_fairy_arts_ring();
         }
 
         break;
@@ -339,7 +337,7 @@ void BattleFairyArtsEffect::update()
         if (!(time < 555.0f))
         {
             state = 11;
-            create_fairy_arts_ring(this);
+            create_fairy_arts_ring();
         }
 
         break;
@@ -443,40 +441,39 @@ BattleFairyArtsEffect::~BattleFairyArtsEffect()
 
 /**
  * @brief Stop the ability and let the fairy leave at its next exit time.
- * @param self Peppita.
  */
-void stop_fairy_arts(BattlePeppitaActor* self)
+void BattlePeppitaActor::stop_fairy_arts()
 {
-    self->ability_active = 0;
-    void* sequencer = self->sequencer;
+    ability_active = 0;
+    void* sequencer = this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        BattleFairyArtsEffect* effect = (BattleFairyArtsEffect*)self->ability_effect.object;
+        BattleFairyArtsEffect* effect = (BattleFairyArtsEffect*)ability_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->ability_effect.is_registered();
+            bool is_loaded = ability_effect.is_registered();
 
             if (is_loaded)
             {
                 effect->cancel();
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            ability_effect.object = 0;
+            ability_effect.pool = -1;
+            ability_effect.slot = -1;
+            ability_effect.serial = -1;
         }
     }
     else
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 }

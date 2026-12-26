@@ -189,13 +189,6 @@ void open_item_list(Battle226C00Object* self, void* parent, s8 starts_at_parent,
     self->unk406 = -1;
 }
 
-struct Battle226F00Part
-{
-    u8 unk00[0x3D];
-    u8 unk3d;
-    u8 unk3e[0xC6];
-};
-
 class Battle226F00Object4
 {
 public:
@@ -349,7 +342,7 @@ public:
     u8 unk41d;
     u8 unk41e[0x2];
     BattleMenuWindows* unk420;
-    Battle226F00Part unk424[11];
+    BattleItemCodeEntry unk424[11];
     u8 unkf50[0x3D];
     s8 unkf8d;
     u8 unkf8e[0x97];
@@ -420,11 +413,11 @@ struct Point226F00
  * @param part First part.
  * @param shown Whether to show them.
  */
-static inline void show_parts(Battle226F00Part* part, u8 shown)
+static inline void show_parts(BattleItemCodeEntry* part, u8 shown)
 {
     for (s32 i = 0; i < 11; i++, part++)
     {
-        part->unk3d = shown;
+        part->code.enabled = shown;
     }
 }
 
@@ -541,7 +534,7 @@ void BattleCampItemList::update_state()
             {
                 get_item_factor_texts((Battle2241D0Object4*)self->unk420, (Battle2241D0Object*)&factor_texts, self->unk3f8 - 1);
                 const Point226F00* point = (const Point226F00*)&self->unk40;
-                show_factor_tooltip(self->unk420->factor_tooltip, &factor_texts, 28.0f + point->x,
+                self->unk420->factor_tooltip->show_factor_tooltip(&factor_texts, 28.0f + point->x,
                                     45.0f + (point->y + self->unk402 * 0x1B), 4.0f);
             }
             else
@@ -794,39 +787,6 @@ void BattleCampItemList::refresh_rows(s32 index)
     }
 }
 
-struct Battle227580Object2
-{
-    u8 unk00[0x8C];
-    s16 unk8c;
-    u8 unk8e[0x3D];
-    s8 unkcb;
-    u8 unkcc[0x24];
-    u8 unkf0[140];
-    s8 unk17c;
-    u8 unk17d[0x3];
-    u8 unk180[61];
-    s8 unk1bd;
-    u8 unk1be[0x16];
-    u8 unk1d4[61];
-    s8 unk211;
-    u8 unk212[0x16];
-    u8 unk228[61];
-    s8 unk265;
-    u8 unk266[0x1A];
-    u8 unk280[61];
-    s8 unk2bd;
-    u8 unk2be[0x92];
-    u8 unk350[61];
-    s8 unk38d;
-    u8 unk38e[0x92];
-    s32 unk420;
-    u8 unk424[2860];
-    u8 unkf50[61];
-    s8 unkf8d;
-    u8 unkf8e[0x97];
-    s8 unk1025;
-};
-
 struct Battle227580Object
 {
     u8 unk00[0x3D];
@@ -840,20 +800,20 @@ struct Battle227580Object
  * @param windows Menu windows that own the list.
  * @return One on success, else zero.
  */
-s32 init_item_list(Battle227580Object2* self, void* windows)
+s32 init_item_list(BattleCampItemList* self, void* windows)
 {
     bool is_frame_ready;
-    self->unk420 = (s32)windows;
+    self->windows = (BattleMenuWindows*)((s32)windows);
     lib_container_init((LibContainer*)self, 5, 0.0f, 0.0f, 0, 0.0f, 0);
-    self->unk8c = 0x7FF4;
+    self->type_id = 0x7FF4;
 
-    if (func_004C5A80(self->unkf0, 0, 0.0f, 0.0f, 0.0f, 0.0f, 88.0f) == 0)
+    if (func_004C5A80(&self->list_frame, 0, 0.0f, 0.0f, 0.0f, 0.0f, 88.0f) == 0)
     {
         is_frame_ready = 0;
     }
     else
     {
-        self->unk17c = 0;
+        self->list_frame.draws_itself = 0;
         is_frame_ready = 1;
     }
 
@@ -862,15 +822,15 @@ s32 init_item_list(Battle227580Object2* self, void* windows)
         return 0;
     }
 
-    func_004C6190(self, self->unkf0);
+    func_004C6190(self, &self->list_frame);
 
-    if (func_0044B570(self->unk180, 16.0f, 16.0f, 0.0f, 0.0f) == 0)
+    if (func_0044B570(&self->row_scissor, 16.0f, 16.0f, 0.0f, 0.0f) == 0)
     {
         return 0;
     }
 
-    func_004C6190(self, self->unk180);
-    void* row = self->unk424;
+    func_004C6190(self, &self->row_scissor);
+    void* row = (u8*)self->rows;
     s32 index = 0;
 
     do
@@ -885,42 +845,42 @@ s32 init_item_list(Battle227580Object2* self, void* windows)
         row = (u8*)row + 260;
     } while (index < 0xB);
 
-    if (func_0044B510(self->unk1d4, 1) == 0)
+    if (func_0044B510(&self->scissor_reset, 1) == 0)
     {
         return 0;
     }
 
-    func_004C6190(self, self->unk1d4);
+    func_004C6190(self, &self->scissor_reset);
 
-    if (func_00421170(self->unk350, 0.0f, 0.0f, 0.0f, 2.25f) == 0)
+    if (func_00421170(&self->selection_underline, 0.0f, 0.0f, 0.0f, 2.25f) == 0)
     {
         return 0;
     }
 
-    func_004C6190(self, self->unk350);
+    func_004C6190(self, &self->selection_underline);
 
-    if (func_0041A930(self->unk228, 0.0f, 16.0f, 0.0f, 100.0f, 0.0f) == 0)
+    if (func_0041A930(&self->scroll_indicator, 0.0f, 16.0f, 0.0f, 100.0f, 0.0f) == 0)
     {
         return 0;
     }
 
-    func_004C6190(self, self->unk228);
+    func_004C6190(self, &self->scroll_indicator);
 
-    if (func_00467800(self->unkf50, 0, 0, 0, 0, 0, 0.0f, 0.0f) == 0)
+    if (func_00467800(&self->hint_image, 0, 0, 0, 0, 0, 0.0f, 0.0f) == 0)
     {
         return 0;
     }
 
-    func_004C6190(self, self->unkf50);
+    func_004C6190(self, &self->hint_image);
 
-    if (func_00467360(self->unk280, 0.0f, 0.0f) == 0)
+    if (func_00467360(&self->list_cursor, 0.0f, 0.0f) == 0)
     {
         return 0;
     }
 
-    func_004C6190(self, self->unk280);
-    self->unk2bd = 0;
-    Battle227580Object* row_flags = (Battle227580Object*)self->unk424;
+    func_004C6190(self, &self->list_cursor);
+    self->list_cursor.enabled = 0;
+    Battle227580Object* row_flags = (Battle227580Object*)self->rows;
 
     for (s32 i = 0; i < 0xB; i++)
     {
@@ -928,12 +888,12 @@ s32 init_item_list(Battle227580Object2* self, void* windows)
         row_flags++;
     }
 
-    self->unk1bd = 0;
-    self->unk211 = 0;
-    self->unk38d = 0;
-    self->unk265 = 0;
-    self->unkf8d = 0;
-    self->unk1025 = 0;
-    self->unkcb = 0;
+    self->row_scissor.enabled = 0;
+    self->scissor_reset.enabled = 0;
+    self->selection_underline.enabled = 0;
+    self->scroll_indicator.enabled = 0;
+    self->hint_image.enabled = 0;
+    self->step = 0;
+    self->visible = 0;
     return 1;
 }

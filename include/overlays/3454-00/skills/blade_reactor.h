@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
-class Battle2B17D0Object3;
+class BattleFaytActor;
 class Battle2B2050Object4;
 class BattleFaytActor;
 
@@ -18,7 +18,7 @@ class BattleFaytActor;
  *
  * TODO: My guess is that this is the skill Reflection.
  */
-void update_sidestep_attack(Battle2B17D0Object3* self);
+void update_sidestep_attack(BattleFaytActor* self);
 
 /**
  * @brief Create the hit effect of one of the three strikes.

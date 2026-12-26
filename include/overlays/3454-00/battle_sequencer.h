@@ -21,9 +21,12 @@ struct BattleSequencerData
 #endif
     s32 time;
     s32 sounds[16];
-    u8 condition_counts[0xC0];
+    s32 condition_counts[1];
+    u8 unk68[0xBC];
     u8 fade_times[0x40];
-    u8 is_entry_done[0x90];
+    u8 is_entry_done[0x60];
+    s8 unk1c4[1];
+    u8 unk1c5[0x2F];
     s8 signal0;
     s8 signal1;
     s8 signal2;

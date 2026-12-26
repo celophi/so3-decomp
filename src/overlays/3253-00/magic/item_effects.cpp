@@ -31,9 +31,8 @@ struct CachedDescriptorF2520;
 /**
  * @brief Try out the item effects with the second pad. While a button is held, the digits of a message number can be changed; otherwise
  * three other buttons play the message.
- * @param self Item effect player.
  */
-void func_0036AEB0(BattleItemEffectPlayer* self)
+void BattleItemEffectPlayer::func_0036AEB0()
 {
     BattlePads* pads = g_battle->pads;
 
@@ -45,17 +44,17 @@ void func_0036AEB0(BattleItemEffectPlayer* self)
 
         if (pads->pads[1].pressed & pads->pads[1].button_mask & 0x10)
         {
-            show_item_result(self, D_1B64A8, first, first, 1, 1);
+            show_item_result(D_1B64A8, first, first, 1, 1);
         }
         else if (pads->pads[1].pressed & pads->pads[1].button_mask & 0x20)
         {
-            show_item_result(self, 1001, first, first, 1, 1);
+            show_item_result(1001, first, first, 1, 1);
         }
         else if (pads->pads[1].pressed & pads->pads[1].button_mask & 0x40)
         {
             if (second != 0)
             {
-                show_item_result(self, D_1B64A8, second, first, 1, 1);
+                show_item_result(D_1B64A8, second, first, 1, 1);
             }
         }
     }
@@ -117,10 +116,9 @@ void func_0036AEB0(BattleItemEffectPlayer* self)
 
 /**
  * @brief Make the index of the file with the item effects.
- * @param self Item effect player.
  * @param file File to index.
  */
-void set_item_effect_data(BattleItemEffectPlayer* self, void* file)
+void BattleItemEffectPlayer::set_item_effect_data(void* file)
 {
     void* index = operator new(8, 492, D_3E81F0);
 
@@ -129,5 +127,5 @@ void set_item_effect_data(BattleItemEffectPlayer* self, void* file)
         set_indexed_data((CachedDescriptorF2520*)index, (BattleIndexedDataBlock*)file);
     }
 
-    self->data = (BattleIndexedData*)((s32)index);
+    data = (BattleIndexedData*)((s32)index);
 }

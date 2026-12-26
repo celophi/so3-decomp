@@ -16,7 +16,7 @@ class FieldVec4A;
 struct Battle36B5B0Object5;
 struct Battle36B5B0Object6;
 struct Battle36B840Object2;
-struct Battle36BA60Object5;
+class BattleSuccubusActor;
 struct Battle36BA60Object6;
 class FieldVec4A;
 /** Battle object with vtable D_161E00 in main data. */
@@ -123,6 +123,6 @@ void charm_actors_near_succubus(Battle36B840Object2* self, void* position, float
  * @param angle Angle to turn by.
  * @param range Distance it flies.
  */
-void shoot_succubus_shot(Battle36BA60Object5* self, Battle36BA60Object6* record, FieldVec4A* position, float angle, float range);
+void shoot_succubus_shot(BattleSuccubusActor* self, Battle36BA60Object6* record, FieldVec4A* position, float angle, float range);
 
 #endif

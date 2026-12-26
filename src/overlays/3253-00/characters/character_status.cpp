@@ -41,22 +41,21 @@ struct Battle292CD0Object
 
 /**
  * @brief End poison.
- * @param self Actor to cure.
  * @param quiet Nonzero to skip the checks and the sound.
  */
-void cure_poison(BattleActor* self, s32 quiet)
+void BattleActor::cure_poison(s32 quiet)
 {
     float scale;
 
     if (quiet == 0)
     {
-        if (character_flags(self->record) & 5 || is_out_of_battle((const BattleObjectB84*)self))
+        if (character_flags(record) & 5 || is_out_of_battle((const BattleObjectB84*)this))
         {
             return;
         }
     }
 
-    LibCharacterRecord* target2 = self->record;
+    LibCharacterRecord* target2 = record;
 
     if (character_flags(target2) & 8)
     {
@@ -67,24 +66,24 @@ void cure_poison(BattleActor* self, s32 quiet)
         else
         {
             scale = 30.0f;
-            resident_sound_play_at(g_sound, 0x17B, self->sound_emitter, 0, 0, 0x7F, 0);
+            resident_sound_play_at(g_sound, 0x17B, sound_emitter, 0, 0, 0x7F, 0);
         }
 
         remove_character_flags(target2, 8);
 
-        if (self->has_poison_tint != 0)
+        if (has_poison_tint != 0)
         {
-            start_condition_tint((BattleActor*)self, 5, scale);
-            self->has_poison_tint = 0;
+            start_condition_tint(5, scale);
+            has_poison_tint = 0;
         }
     }
 
-    Battle292CD0Object* target = self->poison_effect;
+    Battle292CD0Object* target = poison_effect;
 
     if (target != 0)
     {
         target->unk250 = 1;
-        self->poison_effect = 0;
+        poison_effect = 0;
     }
 }
 
@@ -94,41 +93,41 @@ void cure_poison(BattleActor* self, s32 quiet)
  * @param force Nonzero to skip the resistance.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void poison_actor(BattleActor* self, s32 force)
+void BattleActor::poison_actor(s32 force)
 {
     float scale;
 
-    if ((g_battle->app->is_invincible != 0 || self->unkc98 != 0) && force == 0)
+    if ((g_battle->app->is_invincible != 0 || unkc98 != 0) && force == 0)
     {
         return;
     }
 
-    if (!is_status_immune((const BattleObjectB84*)self))
+    if (!is_status_immune((const BattleObjectB84*)this))
     {
         if (force == 0)
         {
-            if (character_flags(self->record) & 0x25)
+            if (character_flags(record) & 0x25)
             {
                 return;
             }
 
-            if (is_actor_invincible(self) != 0 || is_out_of_battle((const BattleObjectB84*)self) || self->status_resistance > resident_random_below(0xFF))
+            if (is_actor_invincible() != 0 || is_out_of_battle((const BattleObjectB84*)this) || status_resistance > resident_random_below(0xFF))
             {
                 return;
             }
 
-            if (self->factor_flags & 0x4000)
+            if (factor_flags & 0x4000)
             {
                 return;
             }
 
-            if (self->item_effect_flags & 4)
+            if (item_effect_flags & 4)
             {
                 return;
             }
         }
 
-        LibCharacterRecord* target4 = self->record;
+        LibCharacterRecord* target4 = record;
         s32 result2 = character_flags(target4);
 
         if (!(result2 & 8) || force != 0)
@@ -140,27 +139,27 @@ void poison_actor(BattleActor* self, s32 force)
             else
             {
                 scale = 30.0f;
-                resident_sound_play_at(g_sound, 0x1EF, self->sound_emitter, 0, 0, 0x7F, 0);
+                resident_sound_play_at(g_sound, 0x1EF, sound_emitter, 0, 0, 0x7F, 0);
             }
 
-            LibCharacterRecord* target2 = self->record;
+            LibCharacterRecord* target2 = record;
             add_character_flags(target2, 8);
 
-            if (self->has_poison_tint == 0)
+            if (has_poison_tint == 0)
             {
-                start_condition_tint((BattleActor*)self, 2, scale);
-                self->has_poison_tint = 1;
+                start_condition_tint(2, scale);
+                has_poison_tint = 1;
             }
 
-            if ((BattlePoisonEffect*)self->poison_effect == 0)
+            if ((BattlePoisonEffect*)poison_effect == 0)
             {
                 BattlePoisonEffect* target = new (6902, D_3E1B48) BattlePoisonEffect;
 
                 if (target != 0)
                 {
-                    if (start_poison_effect((Battle3BBF90Object4*)target, (Battle3BBF90Object5*)self) != 0)
+                    if (start_poison_effect((Battle3BBF90Object4*)target, (Battle3BBF90Object5*)this) != 0)
                     {
-                        self->poison_effect = (Battle292CD0Object*)target;
+                        poison_effect = (Battle292CD0Object*)target;
                         return;
                     }
 
@@ -176,13 +175,12 @@ void poison_actor(BattleActor* self, s32 force)
 
 /**
  * @brief End silence, with a sound if the actor had it.
- * @param self Actor to cure.
  */
-void cure_silence(BattleActor* self)
+void BattleActor::cure_silence()
 {
     s32 flags;
     s32 current_flags;
-    LibCharacterRecord* record = self->record;
+    LibCharacterRecord* record = this->record;
     s32 salt = record->checksum_salt;
     u32 encoded_flags = record->encoded_flags;
 
@@ -195,12 +193,12 @@ void cure_silence(BattleActor* self)
         flags = encoded_flags ^ 0x7DE3F7E3;
     }
 
-    if (flags & 5 || is_out_of_battle((const BattleObjectB84*)self))
+    if (flags & 5 || is_out_of_battle((const BattleObjectB84*)this))
     {
         return;
     }
 
-    LibCharacterRecord* current_record = self->record;
+    LibCharacterRecord* current_record = this->record;
     s32 salt2 = current_record->checksum_salt;
     u32 encoded_flags2 = current_record->encoded_flags;
 
@@ -215,10 +213,10 @@ void cure_silence(BattleActor* self)
 
     if (current_flags & 0x40)
     {
-        resident_sound_play_at(g_sound, 0x17B, self->sound_emitter, 0, 0, 0x7F, 0);
+        resident_sound_play_at(g_sound, 0x17B, sound_emitter, 0, 0, 0x7F, 0);
     }
 
-    self->silence_timer = 0.0f;
+    silence_timer = 0.0f;
     s32 salt3 = current_record->checksum_salt;
     encoded_flags = current_record->encoded_flags;
 
@@ -235,167 +233,82 @@ void cure_silence(BattleActor* self)
  *
  * It never works in a versus battle.
  *
- * @param self Actor to change.
  * @param force Nonzero to skip the resistance.
  * @param duration_rate Factor for the duration.
  */
-void silence_actor(BattleActor* self, s32 force, float duration_rate)
+void BattleActor::silence_actor(s32 force, float duration_rate)
 {
-    if ((g_battle->app->is_invincible != 0 || ((BattleActor*)self)->unkc98 != 0) && force == 0)
+    if ((g_battle->app->is_invincible != 0 || ((BattleActor*)this)->unkc98 != 0) && force == 0)
     {
         return;
     }
 
-    if (!is_status_immune((const BattleObjectB84*)self))
+    if (!is_status_immune((const BattleObjectB84*)this))
     {
         if (force == 0)
         {
-            if (character_flags(self->record) & 0x25)
+            if (character_flags(this->record) & 0x25)
             {
                 return;
             }
 
-            if (is_actor_invincible(self) != 0 || is_out_of_battle((const BattleObjectB84*)self) || self->status_resistance > resident_random_below(0xFF))
+            if (is_actor_invincible() != 0 || is_out_of_battle((const BattleObjectB84*)this) || status_resistance > resident_random_below(0xFF))
             {
                 return;
             }
 
-            if (self->factor_flags & 0x40000)
+            if (factor_flags & 0x40000)
             {
                 return;
             }
 
-            if (self->item_effect_flags & 0x40)
+            if (item_effect_flags & 0x40)
             {
                 return;
             }
         }
 
-        if (self->silence_timer <= 0.0f || force != 0)
+        if (silence_timer <= 0.0f || force != 0)
         {
-            LibCharacterRecord* record = self->record;
+            LibCharacterRecord* record = this->record;
             add_character_flags(record, 0x40);
-            self->silence_timer = 900.0f * duration_rate;
-            resident_sound_play_at(g_sound, 0x1F1, (LibTransform*)(s32)self->sound_emitter, 0, 0, 0x7F, 0);
+            silence_timer = 900.0f * duration_rate;
+            resident_sound_play_at(g_sound, 0x1F1, (LibTransform*)(s32)sound_emitter, 0, 0, 0x7F, 0);
         }
     }
 }
 
 /**
  * @brief End petrification and fade its tint out.
- * @param self Actor to cure.
  */
-void cure_petrification(BattleActor* self)
+void BattleActor::cure_petrification()
 {
-    if (character_flags(self->record) & 1 || is_out_of_battle((const BattleObjectB84*)self))
+    if (character_flags(this->record) & 1 || is_out_of_battle((const BattleObjectB84*)this))
     {
         return;
     }
 
-    LibCharacterRecord* record = self->record;
+    LibCharacterRecord* record = this->record;
 
     if (character_flags(record) & 4)
     {
         remove_character_flags(record, 4);
-        resident_sound_play_at(g_sound, 0x17B, self->sound_emitter, 0, 0, 0x7F, 0);
+        resident_sound_play_at(g_sound, 0x17B, sound_emitter, 0, 0, 0x7F, 0);
 
-        if (self->has_petrify_tint != 0)
+        if (has_petrify_tint != 0)
         {
-            start_condition_tint((BattleActor*)self, 3, 45.0f);
-            self->has_petrify_tint = 0;
+            start_condition_tint(3, 45.0f);
+            has_petrify_tint = 0;
         }
     }
 }
-
-class Battle293600Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual s32 func_slot70(s32 value0);
-
-    u8 unk04[0x58];
-    LibTransform* unk58;
-    u8 unk5c[0x4E4];
-    u8 was_strengthened : 1;
-    u8 has_petrify_tint : 1;
-    u8 has_poison_tint : 1;
-    u8 has_freeze_tint : 1;
-    u8 slows_in_air : 1;
-    u8 is_ready : 1;
-    u8 touches_ground : 1;
-    u8 ignores_gravity : 1;
-    u8 unk545[0x1B];
-    u8 unk557;
-
-    u8 get_unk557() const
-    {
-        return unk557;
-    }
-
-    u8 unk558[0x93];
-    s32 unk5ec;
-    s32 unk5f0;
-    u8 unk5f4[0x588];
-    LibCharacterRecord* unkb84;
-};
 
 /**
  * @brief Try to petrify an actor.
  * @param self Actor to change.
  * @param force Nonzero to skip the resistance.
  */
-void petrify_actor(Battle293600Object2* self, s32 force)
+void petrify_actor(BattleActor* self, s32 force)
 {
     float scale;
 
@@ -408,33 +321,33 @@ void petrify_actor(Battle293600Object2* self, s32 force)
     {
         if (force == 0)
         {
-            if (character_flags(self->unkb84) & 1)
+            if (character_flags(self->record) & 1)
             {
                 return;
             }
 
-            if (is_actor_invincible((BattleActor*)self) != 0 || is_out_of_battle((const BattleObjectB84*)self) || self->get_unk557() > func_0010D570(0xFF))
+            if (((BattleActor*)self)->is_actor_invincible() != 0 || is_out_of_battle((const BattleObjectB84*)self) || self->get_status_resistance() > func_0010D570(0xFF))
             {
                 return;
             }
 
-            if (self->func_slot70(7) != 0 && (func_0010DA50() & 0xFFFF) >= 0x8000)
+            if (self->get_tactical_skill_state(7) != 0 && (func_0010DA50() & 0xFFFF) >= 0x8000)
             {
                 return;
             }
 
-            if (self->unk5f0 & 0x10000)
+            if (self->factor_flags & 0x10000)
             {
                 return;
             }
 
-            if (self->unk5ec & 0x10)
+            if (self->item_effect_flags & 0x10)
             {
                 return;
             }
         }
 
-        if (!(character_flags(self->unkb84) & 4) || force != 0)
+        if (!(character_flags(self->record) & 4) || force != 0)
         {
             if (force != 0)
             {
@@ -443,15 +356,15 @@ void petrify_actor(Battle293600Object2* self, s32 force)
             else
             {
                 count_incapacitation(g_battle->status->trophies, (BattleActor*)self);
-                play_emitter_sound(self->unk58, 0x1EE, 0x7F, 0);
+                play_emitter_sound(self->sound_emitter, 0x1EE, 0x7F, 0);
                 scale = 30.0f;
             }
 
-            add_character_flags(self->unkb84, 4);
+            add_character_flags(self->record, 4);
 
             if (self->has_petrify_tint == 0)
             {
-                start_condition_tint((BattleActor*)self, 0, scale);
+                ((BattleActor*)self)->start_condition_tint(0, scale);
                 self->has_petrify_tint = 1;
             }
 
@@ -468,17 +381,16 @@ struct Battle293880Object2
 
 /**
  * @brief End freezing.
- * @param self Actor to thaw.
  * @param shatter Nonzero to break the ice.
  * @param quiet Nonzero to skip the checks and the sound.
  */
-void end_freeze(BattleActor* self, s32 shatter, s32 quiet)
+void BattleActor::end_freeze(s32 shatter, s32 quiet)
 {
-    LibCharacterRecord* record = self->record;
+    LibCharacterRecord* record = this->record;
 
-    if (character_flags(self->record) & 0x20 && g_battle->status->phase <= 6)
+    if (character_flags(this->record) & 0x20 && g_battle->status->phase <= 6)
     {
-        if ((quiet == 0 && character_flags(self->record) & 5) || is_out_of_battle((const BattleObjectB84*)self))
+        if ((quiet == 0 && character_flags(this->record) & 5) || is_out_of_battle((const BattleObjectB84*)this))
         {
             return;
         }
@@ -487,36 +399,36 @@ void end_freeze(BattleActor* self, s32 shatter, s32 quiet)
 
         if (shatter != 0)
         {
-            resident_sound_play_at(g_sound, 0x1A8, self->sound_emitter, 0, 0, 0x80, 0xAF0);
-            resident_sound_play_at(g_sound, 0x190, self->sound_emitter, 0, 0, 0x70, 0x1B58);
+            resident_sound_play_at(g_sound, 0x1A8, sound_emitter, 0, 0, 0x80, 0xAF0);
+            resident_sound_play_at(g_sound, 0x190, sound_emitter, 0, 0, 0x70, 0x1B58);
 
-            if (self->has_freeze_tint != 0)
+            if (has_freeze_tint != 0)
             {
-                start_condition_tint((BattleActor*)self, 4, 1.0f);
-                self->has_freeze_tint = 0;
+                start_condition_tint(4, 1.0f);
+                has_freeze_tint = 0;
             }
         }
         else if (quiet != 0)
         {
-            if (self->has_freeze_tint != 0)
+            if (has_freeze_tint != 0)
             {
-                start_condition_tint((BattleActor*)self, 4, 1.0f);
-                self->has_freeze_tint = 0;
+                start_condition_tint(4, 1.0f);
+                has_freeze_tint = 0;
             }
         }
         else
         {
-            resident_sound_play_at(g_sound, 0x17B, self->sound_emitter, 0, 0, 0x7F, 0);
+            resident_sound_play_at(g_sound, 0x17B, sound_emitter, 0, 0, 0x7F, 0);
 
-            if (self->has_freeze_tint != 0)
+            if (has_freeze_tint != 0)
             {
-                start_condition_tint((BattleActor*)self, 4, 45.0f);
-                self->has_freeze_tint = 0;
+                start_condition_tint(4, 45.0f);
+                has_freeze_tint = 0;
             }
         }
     }
 
-    Battle293880Object2* target = (Battle293880Object2*)self->freeze_effect;
+    Battle293880Object2* target = (Battle293880Object2*)freeze_effect;
 
     if (target != 0)
     {
@@ -529,10 +441,10 @@ void end_freeze(BattleActor* self, s32 shatter, s32 quiet)
             target->unk78 = 1;
         }
 
-        self->freeze_effect = 0;
+        freeze_effect = 0;
     }
 
-    self->freeze_timer = 0.0f;
+    freeze_timer = 0.0f;
 }
 
 class Battle293B60Object3
@@ -591,74 +503,73 @@ struct Battle293B60Object3LayoutMade : Battle293B60Object3LayoutInit
 
 /**
  * @brief Try to freeze an actor.
- * @param self Actor to change.
  * @param force Nonzero to skip the resistance.
  */
-void freeze_actor(BattleActor* self, s32 force)
+void BattleActor::freeze_actor(s32 force)
 {
-    if (g_battle->app->is_invincible != 0 || self->unkc98 != 0)
+    if (g_battle->app->is_invincible != 0 || unkc98 != 0)
     {
         return;
     }
 
-    if (!is_status_immune((const BattleObjectB84*)self))
+    if (!is_status_immune((const BattleObjectB84*)this))
     {
         if (force == 0)
         {
-            if (character_flags(self->record) & 5 || is_out_of_battle((const BattleObjectB84*)self))
+            if (character_flags(record) & 5 || is_out_of_battle((const BattleObjectB84*)this))
             {
                 return;
             }
 
-            if (is_actor_invincible(self) != 0 || self->status_resistance > func_0010D570(0xFF))
+            if (is_actor_invincible() != 0 || status_resistance > func_0010D570(0xFF))
             {
                 return;
             }
         }
 
-        if (!(self->factor_flags & 0x20000) && !(self->item_effect_flags & 0x20))
+        if (!(factor_flags & 0x20000) && !(item_effect_flags & 0x20))
         {
             bool state = 0;
 
-            if (self->get_tactical_skill_state(7) != 0)
+            if (get_tactical_skill_state(7) != 0)
             {
                 state = 1;
             }
 
             if (force != 0 || !state || (func_0010DA50() & 0xFFFF) < 0x8000)
             {
-                if (force != 0 || self->freeze_timer <= 0.0f)
+                if (force != 0 || freeze_timer <= 0.0f)
                 {
-                    add_character_flags(self->record, 0x20);
-                    self->freeze_timer = 320.0f + 60.0f * func_0010D3B0();
+                    add_character_flags(record, 0x20);
+                    freeze_timer = 320.0f + 60.0f * func_0010D3B0();
 
                     if (force == 0)
                     {
                         if (state)
                         {
-                            self->freeze_timer *= 0.5f;
+                            freeze_timer *= 0.5f;
                         }
 
-                        play_emitter_sound(self->sound_emitter, 0x1A7, 0x7F, 0);
+                        play_emitter_sound(sound_emitter, 0x1A7, 0x7F, 0);
                     }
 
-                    if (self->has_freeze_tint == 0)
+                    if (has_freeze_tint == 0)
                     {
-                        start_condition_tint((BattleActor*)self, 1, 30.0f);
-                        self->has_freeze_tint = 1;
+                        start_condition_tint(1, 30.0f);
+                        has_freeze_tint = 1;
                     }
 
-                    battle_actor_set_state((Battle2A0720Object4*)self, 0x10);
+                    battle_actor_set_state((Battle2A0720Object4*)this, 0x10);
 
-                    if ((Battle293B60Object3*)self->freeze_effect == 0)
+                    if ((Battle293B60Object3*)freeze_effect == 0)
                     {
                         Battle293B60Object3* target = (Battle293B60Object3*)new (6703, D_3E1B48) Battle293B60Object3LayoutMade;
 
                         if (target != 0)
                         {
-                            if (start_freeze_effect((Battle3BBBB0Object*)target, self))
+                            if (start_freeze_effect((Battle3BBBB0Object*)target, this))
                             {
-                                self->freeze_effect = target;
+                                freeze_effect = target;
                                 return;
                             }
 
@@ -791,35 +702,34 @@ public:
 
 /**
  * @brief End confusion.
- * @param self Actor to cure.
  * @param quiet Nonzero to skip the checks and the sound.
  */
-void cure_confusion(BattleActor* self, s32 quiet)
+void BattleActor::cure_confusion(s32 quiet)
 {
-    LibCharacterRecord* record = self->record;
+    LibCharacterRecord* record = this->record;
 
     if (quiet == 0)
     {
         if (character_flags(record) & 0x10 && g_battle->status->phase <= 6)
         {
-            resident_sound_play_at(g_sound, 0x17B, self->sound_emitter, 0, 0, 0x7F, 0);
+            resident_sound_play_at(g_sound, 0x17B, sound_emitter, 0, 0, 0x7F, 0);
 
-            if (character_flags(self->record) & 5 || is_out_of_battle((const BattleObjectB84*)self))
+            if (character_flags(this->record) & 5 || is_out_of_battle((const BattleObjectB84*)this))
             {
                 return;
             }
         }
     }
 
-    Battle293FB0Object* effect = self->confusion_effect;
+    Battle293FB0Object* effect = confusion_effect;
 
     if (effect != 0 && g_battle->status->phase <= 4)
     {
         effect->func_slot28();
-        self->confusion_effect = 0;
+        confusion_effect = 0;
     }
 
-    self->confusion_timer = 0.0f;
+    confusion_timer = 0.0f;
     remove_character_flags(record, 0x10);
 }
 
@@ -833,44 +743,44 @@ void BattleTimedEmitter::stop()
  * @param self Actor to change.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void confuse_actor(BattleActor* self)
+void BattleActor::confuse_actor()
 {
-    if (g_battle->app->is_invincible != 0 || ((BattleActor*)self)->unkc98 != 0)
+    if (g_battle->app->is_invincible != 0 || ((BattleActor*)this)->unkc98 != 0)
     {
         return;
     }
 
-    if (is_status_immune((const BattleObjectB84*)self))
+    if (is_status_immune((const BattleObjectB84*)this))
     {
         return;
     }
 
-    if (character_flags(self->record) & 0x25 || is_out_of_battle((const BattleObjectB84*)self))
+    if (character_flags(record) & 0x25 || is_out_of_battle((const BattleObjectB84*)this))
     {
         return;
     }
 
-    if (is_actor_invincible((BattleActor*)self) != 0 || self->status_resistance > resident_random_below(0xFF))
+    if (is_actor_invincible() != 0 || status_resistance > resident_random_below(0xFF))
     {
         return;
     }
 
-    if (!(self->factor_flags & 0x80000) && self->confusion_timer <= 0.0f)
+    if (!(factor_flags & 0x80000) && confusion_timer <= 0.0f)
     {
-        add_character_flags(self->record, 0x10);
+        add_character_flags(record, 0x10);
 
-        self->confusion_timer = 480.0f + 60.0f * resident_random_fraction();
-        resident_sound_play_at(g_sound, 0x1F0, self->sound_emitter, 0, 0, 0x7F, 0);
+        confusion_timer = 480.0f + 60.0f * resident_random_fraction();
+        resident_sound_play_at(g_sound, 0x1F0, sound_emitter, 0, 0, 0x7F, 0);
 
-        if ((BattleConfusionEffect*)self->confusion_effect == 0 && g_battle->status->phase <= 4)
+        if ((BattleConfusionEffect*)confusion_effect == 0 && g_battle->status->phase <= 4)
         {
             BattleConfusionEffect* target = new (6623, D_3E1B48) BattleConfusionEffect;
 
             if (target != 0)
             {
-                if (start_confusion_effect(target, (BattleActor*)self) != 0)
+                if (start_confusion_effect(target, (BattleActor*)this) != 0)
                 {
-                    self->confusion_effect = (Battle293FB0Object*)target;
+                    confusion_effect = (Battle293FB0Object*)target;
                     return;
                 }
 
@@ -891,38 +801,37 @@ struct Battle2944F0Object
 
 /**
  * @brief End paralysis.
- * @param self Actor to cure.
  * @param quiet Nonzero to skip the checks and the sound.
  */
-void cure_paralysis(BattleActor* self, s32 quiet)
+void BattleActor::cure_paralysis(s32 quiet)
 {
     LibCharacterRecord* target2;
     Battle2944F0Object* target;
 
-    if ((quiet == 0 && character_flags(self->record) & 5) || is_out_of_battle((const BattleObjectB84*)self))
+    if ((quiet == 0 && character_flags(record) & 5) || is_out_of_battle((const BattleObjectB84*)this))
     {
         return;
     }
 
-    target2 = self->record;
+    target2 = record;
 
     if (quiet == 0)
     {
         if (character_flags(target2) & 2)
         {
-            resident_sound_play_at(g_sound, 0x17B, self->sound_emitter, 0, 0, 0x7F, 0);
+            resident_sound_play_at(g_sound, 0x17B, sound_emitter, 0, 0, 0x7F, 0);
         }
     }
 
-    target = self->paralysis_effect;
+    target = paralysis_effect;
 
     if (target != 0)
     {
         target->unk24c = 1;
-        self->paralysis_effect = 0;
+        paralysis_effect = 0;
     }
 
-    *(s32*)&self->paralysis_timer = 0;
+    *(s32*)&paralysis_timer = 0;
     remove_character_flags(target2, 2);
 }
 
@@ -932,74 +841,74 @@ void cure_paralysis(BattleActor* self, s32 quiet)
  * @param force True to skip the resistance.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void paralyze_actor(BattleActor* self, bool force)
+void BattleActor::paralyze_actor(bool force)
 {
-    if ((g_battle->app->is_invincible != 0 || self->unkc98 != 0) && !force)
+    if ((g_battle->app->is_invincible != 0 || unkc98 != 0) && !force)
     {
         return;
     }
 
-    if (!force && (character_flags(self->record) & 0x25 || is_out_of_battle((const BattleObjectB84*)self)))
+    if (!force && (character_flags(record) & 0x25 || is_out_of_battle((const BattleObjectB84*)this)))
     {
         return;
     }
 
-    if (is_status_immune((const BattleObjectB84*)self))
+    if (is_status_immune((const BattleObjectB84*)this))
     {
         return;
     }
 
     if (!force)
     {
-        if (character_flags(self->record) & 0x25)
+        if (character_flags(record) & 0x25)
         {
             return;
         }
 
-        if (is_actor_invincible(self) != 0 || is_out_of_battle((const BattleObjectB84*)self) || self->status_resistance > resident_random_below(0xFF))
+        if (is_actor_invincible() != 0 || is_out_of_battle((const BattleObjectB84*)this) || status_resistance > resident_random_below(0xFF))
         {
             return;
         }
 
-        if (self->factor_flags & 0x8000)
+        if (factor_flags & 0x8000)
         {
             return;
         }
 
-        if (self->item_effect_flags & 8)
+        if (item_effect_flags & 8)
         {
             return;
         }
     }
 
-    if (self->paralysis_timer <= 0.0f || force)
+    if (paralysis_timer <= 0.0f || force)
     {
-        LibCharacterRecord* target2 = self->record;
+        LibCharacterRecord* target2 = record;
         add_character_flags(target2, 2);
 
-        self->paralysis_timer = 900.0f + 60.0f * resident_random_fraction();
+        paralysis_timer = 900.0f + 60.0f * resident_random_fraction();
 
-        if (self->get_tactical_skill_state(7) != 0)
+        if (get_tactical_skill_state(7) != 0)
         {
-            self->paralysis_timer *= 0.5f;
+            paralysis_timer *= 0.5f;
         }
 
         if (!force)
         {
-            resident_sound_play_at(g_sound, 0x1ED, self->sound_emitter, 0, 0, 0x7F, 0);
+            resident_sound_play_at(g_sound, 0x1ED, sound_emitter, 0, 0, 0x7F, 0);
         }
 
-        battle_actor_set_state((Battle2A0720Object4*)self, 0x10);
+        battle_actor_set_state((Battle2A0720Object4*)this, 0x10);
 
-        if ((BattleParalysisEffect*)self->paralysis_effect == 0)
+        if ((BattleParalysisEffect*)paralysis_effect == 0)
         {
             BattleParalysisEffect* target = new (6567, D_3E1B48) BattleParalysisEffect;
 
             if (target != 0)
             {
-                if (start_paralysis_effect(target, self) != 0)
+                if (start_paralysis_effect(target, this) != 0)
                 {
-                    self->paralysis_effect = (Battle2944F0Object*)target;
+                    paralysis_effect = (Battle2944F0Object*)target;
                     return;
                 }
 
@@ -1014,31 +923,30 @@ void paralyze_actor(BattleActor* self, bool force)
 
 /**
  * @brief End stunning.
- * @param self Actor to change.
  * @param quiet Nonzero to skip the checks and the sound.
  */
-void end_stun(BattleActor* self, s32 quiet)
+void BattleActor::end_stun(s32 quiet)
 {
-    if (quiet == 0 && self->disable_flags & 1 && g_battle->status->phase < 7)
+    if (quiet == 0 && disable_flags & 1 && g_battle->status->phase < 7)
     {
-        if (character_flags(self->record) & 5 || !!is_out_of_battle((const BattleObjectB84*)self))
+        if (character_flags(record) & 5 || !!is_out_of_battle((const BattleObjectB84*)this))
         {
             return;
         }
 
-        resident_sound_play_at(g_sound, 0x17B, self->sound_emitter, 0, 0, 0x7F, 0);
+        resident_sound_play_at(g_sound, 0x17B, sound_emitter, 0, 0, 0x7F, 0);
     }
 
-    void* valueba4 = (void*)(s32)self->stun_effect;
+    void* valueba4 = (void*)(s32)stun_effect;
 
     if (valueba4 != 0)
     {
         end_stun_effect((Battle3BC5C0Object4*)valueba4);
-        self->stun_effect = 0;
+        stun_effect = 0;
     }
 
-    self->stun_timer = 0.0f;
-    self->disable_flags &= ~1;
+    stun_timer = 0.0f;
+    disable_flags &= ~1;
 }
 
 class Battle294AA0Object2
@@ -1131,69 +1039,68 @@ struct Battle294AA0Object2LayoutMade : Battle294AA0Object2LayoutInit
 
 /**
  * @brief Try to stun an actor.
- * @param self Actor to change.
  * @param force True to skip the resistance.
  * @param scripted True if a script asks for it.
  */
-void stun_actor(BattleActor* self, bool force, bool scripted)
+void BattleActor::stun_actor(bool force, bool scripted)
 {
     s32 value5f0;
     Battle294AA0Object2* target;
 
-    if (g_battle->app->is_invincible != 0 || ((BattleActor*)self)->unkc98 != 0)
+    if (g_battle->app->is_invincible != 0 || ((BattleActor*)this)->unkc98 != 0)
     {
         return;
     }
 
-    if (character_status_flags(self->record) & 0x25 || is_out_of_battle((const BattleObjectB84*)self))
+    if (character_status_flags(record) & 0x25 || is_out_of_battle((const BattleObjectB84*)this))
     {
         return;
     }
 
-    value5f0 = self->factor_flags;
+    value5f0 = factor_flags;
 
-    if ((scripted || force || (!(value5f0 & 0x400) && (self->stun_resistance <= func_0010D570(0xFF)))) && self->stun_timer <= 0.0f)
+    if ((scripted || force || (!(value5f0 & 0x400) && (stun_resistance <= func_0010D570(0xFF)))) && stun_timer <= 0.0f)
     {
-        if (((BattleActor*)self)->unkc9b == 0)
+        if (((BattleActor*)this)->unkc9b == 0)
         {
-            set_character_fury(self->record, 0.0f);
+            set_character_fury(record, 0.0f);
         }
 
-        self->disable_flags |= 1;
-        self->stun_timer = 250.0f + 60.0f * func_0010D3B0();
+        disable_flags |= 1;
+        stun_timer = 250.0f + 60.0f * func_0010D3B0();
 
         if (!scripted)
         {
-            if (self->get_tactical_skill_state(7) != 0)
+            if (get_tactical_skill_state(7) != 0)
             {
-                self->stun_timer *= 0.5f;
+                stun_timer *= 0.5f;
             }
             else if (!force && value5f0 & 0x800)
             {
-                self->stun_timer *= 0.5f;
+                stun_timer *= 0.5f;
             }
             else if (value5f0 & 0x1000)
             {
-                self->stun_timer *= 0.5f;
+                stun_timer *= 0.5f;
             }
             else if (value5f0 & 0x2000)
             {
-                self->stun_timer *= 0.667f;
+                stun_timer *= 0.667f;
             }
         }
 
-        resident_sound_play_at(g_sound, (s32)0x1F2, (LibTransform*)((u32)(s32)self->sound_emitter), (s32)0, (s32)0, (s32)0x6C, (s32)0);
-        battle_actor_set_state((Battle2A0720Object4*)self, (u8)0x10);
+        resident_sound_play_at(g_sound, (s32)0x1F2, (LibTransform*)((u32)(s32)sound_emitter), (s32)0, (s32)0, (s32)0x6C, (s32)0);
+        battle_actor_set_state((Battle2A0720Object4*)this, (u8)0x10);
 
-        if ((Battle294AA0Object2*)self->stun_effect == 0)
+        if ((Battle294AA0Object2*)stun_effect == 0)
         {
-            target = (Battle294AA0Object2*)new (6502, D_3E1B48) Battle294AA0Object2LayoutMade(self);
+            target = (Battle294AA0Object2*)new (6502, D_3E1B48) Battle294AA0Object2LayoutMade(this);
 
             if (target != 0)
             {
                 if (target->func_slot1C() != 0)
                 {
-                    self->stun_effect = (Battle3BC5C0Object4*)target;
+                    stun_effect = (Battle3BC5C0Object4*)target;
                     return;
                 }
 

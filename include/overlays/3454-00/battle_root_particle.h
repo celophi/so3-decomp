@@ -7,6 +7,8 @@
 
 struct Battle39D660Object3;
 
+struct Battle39D8F0Object3;
+
 /** Battle object with vtable D_16E720 in main data. */
 class BattleRootParticle : public BattleModelEffect
 {
@@ -20,6 +22,17 @@ public:
     virtual u8 load(void* value0, s32 value1, s32 value2);
 
     virtual void queue_particle_request();
+
+    void func_0039D8F0(Battle39D8F0Object3* position, s8 count);
+
+    /**
+     * @brief Load the model of a particle object and find its root emitter. The object itself stays at the origin.
+     * @param model_data Model file.
+     * @param shape_data Shape file, or null.
+     * @param binds_shape Passed on to the loader.
+     * @return One, or zero when the model could not be loaded.
+     */
+    s32 load_root_particle(void* model_data, s32 shape_data, s32 binds_shape);
 
     void* requests;
     void* emitter;

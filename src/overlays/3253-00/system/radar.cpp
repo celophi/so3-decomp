@@ -149,7 +149,7 @@ void draw_radar(Battle206230Object11* self, s32 index)
         BattleActor* entry = (BattleActor*)group->actors[i];
 
         if (entry != 0 && !is_out_of_battle((const BattleObjectB84*)entry) &&
-            (entry->is_enemy == 0 || !battle_actor_is_down((BattleActor*)entry)))
+            (entry->is_enemy == 0 || !entry->is_down()))
         {
             if (self->unk11c == entry)
             {
@@ -256,11 +256,11 @@ void draw_radar(Battle206230Object11* self, s32 index)
 
         if (entry->is_enemy == 0)
         {
-            if (battle_actor_is_down((BattleActor*)entry))
+            if (entry->is_down())
             {
                 color = 0xA85018;
             }
-            else if (is_hp_low((BattleActor*)entry))
+            else if (entry->is_hp_low())
             {
                 color = 0x30A0B8;
             }

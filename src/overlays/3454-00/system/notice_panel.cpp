@@ -15,12 +15,8 @@ class BattleEnemyActor;
 struct Battle1F9740Object6;
 struct Battle1F9DE0Object5;
 class Battle1F9DE0Object6;
-class Battle1FA150Object10;
 struct Battle1FA150Object2;
-struct Battle1FA150Object3;
 struct Battle1FA150Object6;
-struct Battle1FA150Object8;
-struct Battle1FA150Object9;
 extern s16 D_3DC190[];
 
 s32 func_004C69B0(void* object0);
@@ -693,16 +689,6 @@ void queue_notice(Battle1FA0F0Object2* self, s32 object, s8 kind, s16 number)
     }
 }
 
-struct Battle1FA150Object
-{
-    u8 unk00[0x18];
-    Battle1FA150Object8* unk18;
-    u8 unk1c[0x3C];
-    float unk58;
-    u8 unk5c[0xC];
-    Battle1FA150Object2* unk68;
-};
-
 struct Battle1FA150Object2Bits7
 {
     u8 bit0 : 7;
@@ -757,7 +743,7 @@ public:
     u8 unk110[0x4];
     s32 unk114;
     s32 unk118[84];
-    Battle1FA150Object3* unk268;
+    BattleActor* unk268;
     Battle1FA150Object6* unk26c;
     u8 unk270[0x20];
     float unk290;
@@ -779,106 +765,6 @@ struct Battle1FA150Object6
     u8 unk2c[0x10];
     s8 unk3c;
     s8 unk3d;
-};
-
-struct Battle1FA150Object3
-{
-    u8 unk00[0xB84];
-    LibCharacterRecord* unkb84;
-};
-
-struct Battle1FA150Object8
-{
-    u8 unk00[0x70];
-    Battle1FA150Object9* unk70;
-};
-
-struct Battle1FA150Object9
-{
-    u8 unk00[0x78];
-    Battle1FA150Object10* unk78[1];
-};
-
-class Battle1FA150Object10
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual s32 func_slotA0();
 };
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
@@ -926,8 +812,8 @@ void BattleNoticePanel::update()
 {
     Battle1FA150Object7* self = (Battle1FA150Object7*)this;
     float goal_y;
-    float frame_ticks = ((Battle1FA150Object*)g_battle)->unk58;
-    Battle1FA150Object2* status = ((Battle1FA150Object*)g_battle)->unk68;
+    float frame_ticks = ((BattleState*)g_battle)->frame_ticks;
+    Battle1FA150Object2* status = (Battle1FA150Object2*)((BattleState*)g_battle)->status;
     s32 phase = status->unk01;
 
     if (phase > 0)
@@ -1037,12 +923,12 @@ void BattleNoticePanel::update()
 
             if (self->unke0 >= 2)
             {
-                Battle1FA150Object3* actor = self->unk268;
+                BattleActor* actor = self->unk268;
                 s32 shown_line_kind = self->unke4[self->unk10e];
 
                 if (actor != 0 && !is_status_immune((const BattleObjectB84*)actor))
                 {
-                    LibCharacterRecord* record = self->unk268->unkb84;
+                    LibCharacterRecord* record = self->unk268->record;
 
                     if (shown_line_kind == 1)
                     {
@@ -1061,13 +947,13 @@ void BattleNoticePanel::update()
 
             if (self->unke0 > 0)
             {
-                Battle1FA150Object2* panel_status = ((Battle1FA150Object*)g_battle)->unk68;
+                Battle1FA150Object2* panel_status = (Battle1FA150Object2*)((BattleState*)g_battle)->status;
 
                 if (panel_status->unk08_bits.bit7 != 0)
                 {
-                    LibCharacterEquipment* equipment = (LibCharacterEquipment*)((Battle1FA150Object*)g_battle)
-                                                           ->unk18->unk70->unk78[((volatile Battle1FA150Object*)((Battle1FA150Object*)g_battle))->unk68->unk00]
-                                                           ->func_slotA0();
+                    LibCharacterEquipment* equipment = (LibCharacterEquipment*)((BattleState*)g_battle)
+                                                           ->app->characters->actors[((Battle1FA150Object2*)((volatile BattleState*)((BattleState*)g_battle))->status)->unk00]
+                                                           ->get_equipment();
                     float panel_height = 0.0f;
 
                     for (s32 i = 0; i < 7; i++)

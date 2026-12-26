@@ -375,7 +375,7 @@ struct Battle2439A0Object
  */
 s32 init_encounter_banner(Battle2439A0Object2* self)
 {
-    if (!create_screen_packets((BattleScreenCallbackPass*)self, 0x60))
+    if (!((BattleScreenCallbackPass*)self)->create_screen_packets(0x60))
     {
         return 0;
     }

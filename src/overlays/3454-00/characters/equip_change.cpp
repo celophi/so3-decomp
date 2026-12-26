@@ -114,7 +114,7 @@ struct Battle263530Object5
     s32 unk1c;
 };
 
-u8 create_battle_model(Battle270B40Object4* self, void* object, void* object2, LibLightList* object3, void* object4, LibRenderer* object5, u8 value,
+u8 create_battle_model(BattleStage* self, void* object, void* object2, LibLightList* object3, void* object4, LibRenderer* object5, u8 value,
                        s32 value2, u8 value3);
 
 void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, s32 index);
@@ -162,7 +162,7 @@ void BattleWeaponChanger::update()
 
         joint->unk00 = 0;
         load_model_data((Battle270F90Object2*)actor, (void*)self->unk24, 1);
-        create_battle_model((Battle270B40Object4*)actor, g_battle->app->display, g_update_list, g_light_list, g_display_manager,
+        create_battle_model((BattleStage*)actor, g_battle->app->display, g_update_list, g_light_list, g_display_manager,
                             (LibRenderer*)g_renderer, 1, 2, 0);
         ((BattleEffectBody*)((Battle270410Object*)actor))->set_model_fog(g_battle->app->camera->camera->fog_enabled);
         shape_data = (void*)battle_get_indexed_entry((BattleIndexedData*)&self->unk14, 2);
@@ -242,7 +242,7 @@ void BattleWeaponChanger::update()
         actor->unk54 = 1;
         reattach_model_effects((Battle243C70Object2*)g_battle->app->effects, (Battle243C70Object3*)actor);
         FieldVec4A color = actor->unk30;
-        ((BattleEffectBody*)actor)->battle_effect_body_set_visible(1);
+        ((BattleEffectBody*)actor)->set_visible(1);
         color.w = 0.001f;
         set_model_color_factor((Battle2705C0Object6*)actor, (const FieldVec4A*)&color, 1);
         ((BattleModelObject*)actor)->set_model_render_mode(2);
@@ -513,7 +513,7 @@ void update_equipment_change(Battle2639A0Object4* self)
 
         if (fade_color.w <= 0.0f)
         {
-            ((BattleEffectBody*)fading_actor)->battle_effect_body_set_visible(0);
+            ((BattleEffectBody*)fading_actor)->set_visible(0);
             fading_actor->func_slot60();
 
             if (character_flags(fading_actor->unkb84) & 8)

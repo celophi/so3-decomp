@@ -30,7 +30,6 @@
 #include "overlays/3454-00/skills/turrell_mine.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-class Battle2B2050Object;
 class BattleActor;
 class BattleEffect;
 class LibTransform;
@@ -111,8 +110,8 @@ void BattleRogerActor::record_roger_damage_dealt(void* target, s32 unused, s32 u
     {
         if (!(hp_damage <= 0) || mp_damage > 0)
         {
-            if (!((BattleActor*)target)->battle_actor_is_down() && !((BattleActor*)target)->get_actor_disable_flags() &&
-                !(battle_get_angle_to((Battle3AD460Object*)target, (Battle3AD460Object2*)this) < 2.3561945f) &&
+            if (!((BattleActor*)target)->is_down() && !((BattleActor*)target)->get_actor_disable_flags() &&
+                !(battle_get_angle_to((BattleEffectBody*)target, (BattleActor*)this) < 2.3561945f) &&
                 !((BattleActor*)target)->get_actor_disable_flags() && g_battle->status->phase < 5)
             {
                 ((BattleActor*)target)->spin_actor(5.0f, 0.6981317f);
@@ -140,7 +139,7 @@ void BattleRogerActor::update_roger_long_heavy_attack()
     case 0:
         if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 110.0f))
         {
-            battle_actor_turn_to_actor(target, 0.2f);
+            turn_to_actor(target, 0.2f);
             action_step++;
         }
 
@@ -169,7 +168,7 @@ void BattleRogerActor::update_roger_long_heavy_attack()
         speed /= rush_timer;
         speed = ee_min(speed, 50.0f);
         vu0_scale_xyz(&velocity, &forward, speed);
-        knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&velocity, 0, 1);
+        knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
         float timer = rush_timer - g_frame_ticks;
         rush_timer = timer;
 
@@ -182,34 +181,11 @@ void BattleRogerActor::update_roger_long_heavy_attack()
         break;
     case 3:
         clear_vector((LibVector4*)&zero);
-        knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&zero, 0, 1);
+        knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&zero, 0, 1);
         action_step++;
         break;
     }
 }
-
-struct Battle2C5350Object2
-{
-    u8 unk00[0x60];
-    u8 unk60[48];
-    u8 unk90[352];
-    u8 unk1f0[872];
-    u8 unk558;
-    u8 unk559[0x8];
-    u8 unk561;
-    u8 unk562[0xE];
-    u8 unk570;
-    u8 unk571;
-    u8 unk572;
-    u8 unk573;
-    u8 unk574[0x614];
-    void* unkb88;
-    u8 unkb8c[0x2414];
-    s32 unk2fa0;
-    s16 unk2fa4;
-    s16 unk2fa6;
-    s32 unk2fa8;
-};
 
 struct Battle2C5350Object4
 {
@@ -221,8 +197,8 @@ struct Battle2C5350Object4
     s32 unk14;
     s32 unk18;
     s32 unk1c;
-    Battle2C5350Object2* unk20;
-    Battle2C5350Object2* unk24;
+    BattleRogerActor* unk20;
+    BattleRogerActor* unk24;
     s16 unk28;
     s16 unk2a;
     s32 unk2c;
@@ -240,21 +216,21 @@ struct Battle2C5350Object3
  * @param self Roger.
  * @return Nonzero if another action was started.
  */
-s32 update_roger_light_chain(Battle2C5350Object2* self)
+s32 update_roger_light_chain(BattleRogerActor* self)
 {
     Battle2C5350Object3 records;
     Battle2C5350Object4 settings;
     u8 next_action;
 
-    if (self->unk561 == 0)
+    if (self->action == 0)
     {
-        u8 step = self->unk570;
+        u8 step = self->action_step;
 
         if (step == 0)
         {
-            self->unk570 = step + 1;
+            self->action_step = step + 1;
             set_indexed_data((CachedDescriptorF2520*)((void*)&records),
-                             (BattleIndexedDataBlock*)((void*)((BattleState*)g_battle)->app->characters->files[self->unk558]));
+                             (BattleIndexedDataBlock*)((void*)((BattleState*)g_battle)->app->characters->files[self->battle_slot]));
             settings.unk1c = 0;
             settings.unk18 = 0;
             settings.unk10 = 0;
@@ -262,87 +238,87 @@ s32 update_roger_light_chain(Battle2C5350Object2* self)
             settings.unk00 = (s32)&records;
             settings.unk04 = 0x1B;
             settings.unk08 = 0x1C;
-            settings.unk0c = (s32)self->unk60;
+            settings.unk0c = (s32)&self->position;
             settings.unk30 = 0;
-            settings.unk14 = (s32)self->unk90;
+            settings.unk14 = (s32)&self->rotation;
             settings.unk20 = self;
             settings.unk24 = self;
             s32 effect = (s32)create_effect_from_settings((Battle3AC3F0Object5*)&settings);
 
             if (effect != 0)
             {
-                self->unk2fa6 = settings.unk2a;
-                self->unk2fa4 = settings.unk28;
-                self->unk2fa8 = settings.unk2c;
+                self->attack_effect.pool = settings.unk2a;
+                self->attack_effect.slot = settings.unk28;
+                self->attack_effect.serial = settings.unk2c;
             }
 
-            self->unk2fa0 = effect;
+            self->attack_effect.object = (BattleEffect*)effect;
         }
     }
 
-    if (self->unk571 == 0 && self->unk572 == 0 && !(battle_get_part_frame((BattlePartSet*)((void*)self->unk1f0)) < 20.0f))
+    if (self->action_counter2 == 0 && self->action_counter3 == 0 && !(battle_get_part_frame((BattlePartSet*)((void*)&self->part_set)) < 20.0f))
     {
         if (((BattleActor*)self)->func_003AC860() != 0)
         {
             if (((BattlePlayerActor*)((void*)self))->check_chain_input((s32)0, (s32)0, (s32)1) != 0)
             {
-                self->unk571 = 1;
+                self->action_counter2 = 1;
             }
             else if (((BattlePlayerActor*)((void*)self))->check_chain_input((s32)10, (s32)0, (s32)2) != 0)
             {
-                self->unk572 = 1;
+                self->action_counter3 = 1;
             }
         }
         else
         {
-            if (self->unk573 == 0)
+            if (self->action_counter4 == 0)
             {
                 if ((func_0010CF80() & 0xFF) <= 0x7F)
                 {
-                    self->unk573 = 1;
+                    self->action_counter4 = 1;
                 }
                 else
                 {
-                    self->unk573 = 2;
+                    self->action_counter4 = 2;
                 }
             }
-            else if (self->unk573 == 1 && ((BattlePlayerActor*)((void*)self))->check_chain_input((s32)0, (s32)0, (s32)1) != 0)
+            else if (self->action_counter4 == 1 && ((BattlePlayerActor*)((void*)self))->check_chain_input((s32)0, (s32)0, (s32)1) != 0)
             {
-                self->unk571 = 1;
+                self->action_counter2 = 1;
             }
-            else if (self->unk573 == 2 && ((BattlePlayerActor*)((void*)self))->check_chain_input((s32)10, (s32)0, (s32)2) != 0)
+            else if (self->action_counter4 == 2 && ((BattlePlayerActor*)((void*)self))->check_chain_input((s32)10, (s32)0, (s32)2) != 0)
             {
-                self->unk572 = 1;
+                self->action_counter3 = 1;
             }
         }
     }
 
     bool can_go_on = 0;
 
-    if (self->unk561 == 0)
+    if (self->action == 0)
     {
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (battle_part_is_finished((BattlePartSet*)&self->part_set))
         {
-            self->unk2fa0 = 0;
+            self->attack_effect.object = 0;
             can_go_on = 1;
         }
     }
-    else if (!(battle_get_part_frame((BattlePartSet*)((void*)self->unk1f0)) < 80.0f) && !((BattleActor*)self->unkb88)->battle_actor_is_down() &&
-             !is_out_of_battle((const BattleObjectB84*)self->unkb88))
+    else if (!(battle_get_part_frame((BattlePartSet*)((void*)&self->part_set)) < 80.0f) && !((BattleActor*)self->target)->is_down() &&
+             !is_out_of_battle((const BattleObjectB84*)self->target))
     {
         can_go_on = 1;
     }
 
-    if (can_go_on && !((BattleActor*)self->unkb88)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)self->unkb88))
+    if (can_go_on && !((BattleActor*)self->target)->is_down() && !is_out_of_battle((const BattleObjectB84*)self->target))
     {
         bool goes_on = 0;
 
-        if (self->unk571 != 0)
+        if (self->action_counter2 != 0)
         {
             goes_on = 1;
             next_action = 0;
         }
-        else if (self->unk572 != 0)
+        else if (self->action_counter3 != 0)
         {
             goes_on = 1;
             next_action = 10;
@@ -350,15 +326,15 @@ s32 update_roger_light_chain(Battle2C5350Object2* self)
 
         if (goes_on)
         {
-            self->unk570 = 0;
-            self->unk571 = 0;
-            self->unk572 = 0;
-            self->unk573 = 0;
-            self->unk561 = next_action;
+            self->action_step = 0;
+            self->action_counter2 = 0;
+            self->action_counter3 = 0;
+            self->action_counter4 = 0;
+            self->action = next_action;
 
-            if (func_00277C90((Battle277C90Object4*)self, (Battle277C90Object5*)self->unkb88, next_action & 0xFF) != 0)
+            if (func_00277C90((Battle277C90Object4*)self, (Battle277C90Object5*)self->target, next_action & 0xFF) != 0)
             {
-                ((BattleActor*)((void*)self))->battle_actor_turn_to_actor((BattleActor*)((void*)self->unkb88), (float)0.1f);
+                ((BattleActor*)((void*)self))->turn_to_actor((BattleActor*)((void*)self->target), (float)0.1f);
 
                 if ((u8)next_action == 10)
                 {
@@ -402,7 +378,7 @@ void BattleRogerActor::update_attack()
         break;
     case 0:
     case 10:
-        if (update_roger_light_chain((Battle2C5350Object2*)this) != 0)
+        if (update_roger_light_chain((BattleRogerActor*)this) != 0)
         {
             return;
         }

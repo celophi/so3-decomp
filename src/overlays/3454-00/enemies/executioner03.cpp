@@ -41,8 +41,6 @@ struct Battle27C2A0Object7;
 struct Battle317E20Object5;
 struct Battle317E20Object7;
 struct Battle3185A0Object3;
-class Battle3193F0Object3;
-
 extern u8 D_3DDAE0[];
 extern s8 D_3DDAED[];
 extern u8 D_3E3030[];
@@ -183,7 +181,7 @@ s32 BattleExecutioner03Actor::shoot_enforcer_laser(s32 model_entry, Battle317E20
         s32 action = this->action;
         laser2->unk198 = 1;
         laser2->unk19c = action;
-        ((BattleEffectOwner*)(&laser2->unkd0))->set_hit_flash(hit_flash, 0);
+        set_hit_flash((BattleEffectOwner*)&laser2->unkd0, hit_flash, 0);
         laser2->unk258 = laser_settings->unk00;
         laser2->unk270 = (s32)laser_settings->unk04;
         float max_length = laser_settings->unk08;
@@ -440,7 +438,7 @@ void BattleExecutioner03Actor::update_skill_2()
             {
                 BattleActor* actor = world->actors[j];
 
-                if (actor != 0 && actor->record->stat_limit_type == 0 && !actor->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
+                if (actor != 0 && actor->record->stat_limit_type == 0 && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
                 {
                     targets.unk00[target_count] = (s32)actor;
                     target_count++;
@@ -526,7 +524,7 @@ void BattleExecutioner03Actor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle3185A0Object3
@@ -597,7 +595,7 @@ void BattleExecutioner03Actor::update_skill_1()
 
             if (is_other_object(destruction_flight, 0) != 0)
             {
-                ((BattleEffectOwner*)destruction_flight->unk290)->set_hit_flash(0x11, 0);
+                set_hit_flash((BattleEffectOwner*)destruction_flight->unk290, 0x11, 0);
                 ((Battle3185A0Object3*)this->destruction_flight.object)->unk4f6 = 0;
             }
 
@@ -608,7 +606,7 @@ void BattleExecutioner03Actor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /**
@@ -632,7 +630,7 @@ void BattleExecutioner03Actor::update_enforcer_special_attack()
 
         if (!(frame <= start_time))
         {
-            this->attack.object = (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E3040, 4,
+            this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E3040, 4,
                                                                                    (Battle27BF90Object7*)&position, (Battle27BF90Object8*)&rotation,
                                                                                    (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
@@ -658,7 +656,7 @@ void BattleExecutioner03Actor::update_enforcer_special_attack()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 class Battle318A70Object8
@@ -920,7 +918,7 @@ void BattleExecutioner03Actor::update_attack()
         }
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /**
@@ -957,7 +955,7 @@ void BattleExecutioner03Actor::update_enforcer_ground_effect()
             {
                 void* map = g_battle->app->stage_holder->stage;
                 ground_position = flight->position;
-                ((BattleStage*)((Battle265660Object2*)map))->battle_sample_ground_height(&ground_position, (Battle265660Object3*)&ground_height);
+                ((BattleStage*)((Battle265660Object2*)map))->sample_ground_height(&ground_position, (Battle265660Object3*)&ground_height);
                 ground_position.y = ground_height;
                 this->ground_effect.object->position = ground_position;
                 this->ground_effect.object->rotation = destruction_flight.object->rotation;
@@ -996,63 +994,6 @@ struct Battle3193F0Object4
     void* unk2fa0;
     u8 unk2fa4[0x30];
     LibTransform* unk2fd4[1];
-};
-
-class Battle3193F0Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x4D];
-    u8 unk51;
-    u8 unk52[0xF];
-    u8 unk61;
-    u8 unk62[0x6E];
-    u8 unkd0[1];
 };
 
 struct Battle3193F0Object5
@@ -1108,7 +1049,7 @@ void BattleExecutioner03Actor::update()
                     }
 
                     LibTransform* first_dummy_node2 = self->unk2fd4[index];
-                    Battle3193F0Object3* parent = (Battle3193F0Object3*)first_dummy_node2->parent_transform;
+                    LibTransform* parent = (LibTransform*)first_dummy_node2->parent_transform;
 
                     if (parent == 0)
                     {
@@ -1116,17 +1057,17 @@ void BattleExecutioner03Actor::update()
                     }
                     else
                     {
-                        if (parent->unk61 == 0)
+                        if (parent->matrix_ready == 0)
                         {
-                            parent->func_slot60();
+                            parent->update_transform_matrix();
 
-                            if (((Battle3193F0Object3*)first_dummy_node2->parent_transform)->unk51 != 0)
+                            if (((LibTransform*)first_dummy_node2->parent_transform)->unk51 != 0)
                             {
                                 first_dummy_node2->transform_dirty = 1;
                             }
                         }
 
-                        parent_matrix = ((Battle3193F0Object3*)first_dummy_node2->parent_transform)->unkd0;
+                        parent_matrix = (u8*)&((LibTransform*)first_dummy_node2->parent_transform)->base_transform;
                     }
 
                     vu0_start_microprogram_2d0_vf1_vf4(parent_matrix);

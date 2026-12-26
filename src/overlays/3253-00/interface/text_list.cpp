@@ -303,7 +303,7 @@ static inline void show_icon(BattleFactorTooltip* help, s32 icon, float x, float
 
     icons.unk00 = icon;
     icons.unk02 = icons.unk04 = icons.unk06 = icons.unk08 = icons.unk0a = icons.unk0c = icons.unk0e = 0;
-    show_factor_tooltip(help, (Battle226F00Object8*)&icons, x, y, z);
+    help->show_factor_tooltip((Battle226F00Object8*)&icons, x, y, z);
 }
 
 /** @brief Open the list, let the player choose a row while the tooltip explains a spell, then close it. */

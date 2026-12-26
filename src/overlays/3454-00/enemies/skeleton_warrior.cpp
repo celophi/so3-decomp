@@ -25,7 +25,7 @@ void BattleSkeletonWarriorActor::update_special_attack_1()
     switch (action_step)
     {
     case 0:
-        store_model_direction(this);
+        store_model_direction();
         action_step++;
         break;
     default:
@@ -38,7 +38,7 @@ void BattleSkeletonWarriorActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

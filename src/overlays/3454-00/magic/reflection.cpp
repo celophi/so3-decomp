@@ -103,7 +103,7 @@ void BattleMagicScript::create_reflection_effects()
         }
 
         effects[index].effect = effect;
-        caster->battle_apply_attack_hit((BattleActor*)target_actor, &target_actor->position, 0, 0x1A, 0, 0x100, 0, 0);
+        battle_apply_attack_hit((void*)caster, target_actor, &target_actor->position, 0, 0x1A, 0, 0x100, 0, 0);
     }
 
     sequencer = battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, 2));
@@ -119,7 +119,7 @@ void BattleMagicScript::update_reflection_spell()
         switch (step)
         {
         case 0:
-            create_magic_start_rings(0, 1.0f);
+            ::create_magic_start_rings(this, 0, 1.0f);
             create_reflection_effects();
             step = 1;
             break;

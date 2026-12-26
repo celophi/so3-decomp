@@ -441,7 +441,7 @@ void BattleMagicScript::update_fairy_light_spell()
         switch (step)
         {
         case 0:
-            create_magic_start_rings(0, 1.0f);
+            ::create_magic_start_rings(this, 0, 1.0f);
             create_fairy_lights();
             step = 1;
             break;

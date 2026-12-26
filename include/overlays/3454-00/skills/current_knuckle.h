@@ -3,13 +3,13 @@
 
 #include "types.h"
 
-class Battle2DCCA0Object3;
+class BattleCliffActor;
 class BattleCliffActor;
 
 /**
  * @brief Run Cliff's Current Knuckle: three punches, turning to the target before the second and the third.
  * @param self Actor to work on.
  */
-void update_cliff_current_knuckle(Battle2DCCA0Object3* self);
+void update_cliff_current_knuckle(BattleCliffActor* self);
 
 #endif

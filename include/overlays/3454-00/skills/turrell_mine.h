@@ -18,12 +18,6 @@ public:
     virtual void update();
 };
 
-/**
- * @brief Stop the ability and let its setup effect finish.
- * @param self Roger.
- */
-void stop_turrell_mine(BattleRogerActor* self);
-
 void drop_turrell_mines(Battle2C3D50Object3* self);
 
 /**

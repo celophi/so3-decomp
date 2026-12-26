@@ -16,34 +16,33 @@ struct BattleIndexedData;
 
 /**
  * @brief Run Albel's Kouryuha: one attack with nine hit windows that overlap.
- * @param self Actor to work on.
  */
-void update_albel_kouryuha(BattleAlbelActor* self)
+void BattleAlbelActor::update_albel_kouryuha()
 {
     if (g_battle->status->phase >= 6)
     {
-        self->skill_effect.object = 0;
+        skill_effect.object = 0;
     }
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
     {
-        prepare_albel_skill(self);
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        self->action_step++;
-        loop_motion_section(self, 6, 3, 3, 0);
+        prepare_albel_skill(this);
+        ability_active = 1;
+        set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step++;
+        loop_motion_section(6, 3, 3, 0);
 
-        if (self->sequencer != 0)
+        if (sequencer != 0)
         {
-            schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-            self->sequencer = 0;
+            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+            sequencer = 0;
         }
 
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(&self->ability_data[find_ability_slot(self, self->ability)], 5));
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&ability_data[find_ability_slot(ability)], 5));
 
-        if (self->sequencer == 0)
+        if (sequencer == 0)
         {
             battle_show_debug_text(new (74, D_3E4478) BattleDebugText, D_3E4490);
         }
@@ -52,13 +51,13 @@ void update_albel_kouryuha(BattleAlbelActor* self)
 
         if (attack != 0)
         {
-            set_effect_actors(*attack, self->target, self);
-            set_effect_attack(*attack, 2, self->ability);
-            FieldVec4A position = self->position;
+            set_effect_actors(*attack, target, this);
+            set_effect_attack(*attack, 2, ability);
+            FieldVec4A position = this->position;
             attack->position = position;
-            FieldVec4A rotation = self->rotation;
+            FieldVec4A rotation = this->rotation;
             attack->rotation = rotation;
-            BattleIndexedData* data = &self->ability_data[find_ability_slot(self, self->ability)];
+            BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
             s32 shape_source = battle_get_indexed_entry(data, 1);
             void* shape_or_effects = (void*)battle_copy_aligned(shape_source, battle_get_indexed_entry(data, 2) - shape_source);
             bool has_failed = 1;
@@ -84,9 +83,9 @@ void update_albel_kouryuha(BattleAlbelActor* self)
                     add_attack_window(attack, 4, 185.0f, 220.0f);
                     add_attack_window(attack, 4, 226.0f, 260.0f);
                     set_all_attack_windows_resistance((Battle3C8150Object2*)attack, 0x20);
-                    self->skill_effect.pool = 2;
-                    self->skill_effect.slot = slot;
-                    self->skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)shape_or_effects, 2, slot);
+                    skill_effect.pool = 2;
+                    skill_effect.slot = slot;
+                    skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)shape_or_effects, 2, slot);
                 }
             }
 
@@ -98,7 +97,7 @@ void update_albel_kouryuha(BattleAlbelActor* self)
             }
         }
 
-        self->skill_effect.object = attack;
+        skill_effect.object = attack;
 
         if (attack == 0)
         {
@@ -108,39 +107,39 @@ void update_albel_kouryuha(BattleAlbelActor* self)
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&self->part_set) < 93.0f))
+        if (!(battle_get_part_frame(&part_set) < 93.0f))
         {
-            battle_actor_turn_to_actor(self, self->target, 0.16666667f);
-            self->action_step++;
+            turn_to_actor(target, 0.16666667f);
+            action_step++;
         }
 
         break;
     case 2:
-        if (!(battle_get_part_frame(&self->part_set) < 105.0f))
+        if (!(battle_get_part_frame(&part_set) < 105.0f))
         {
-            BattleGeneralAttack* attack = self->skill_effect.object;
+            BattleGeneralAttack* attack = skill_effect.object;
 
             if (attack != 0)
             {
-                attack->rotation = self->rotation;
+                attack->rotation = this->rotation;
             }
 
-            self->action_step++;
+            action_step++;
         }
 
         break;
     default:
     {
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            self->skill_effect.object = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
+            ability_active = 0;
+            skill_effect.object = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (self->sequencer != 0)
+            if (sequencer != 0)
             {
-                schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-                self->sequencer = 0;
+                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+                sequencer = 0;
             }
         }
 

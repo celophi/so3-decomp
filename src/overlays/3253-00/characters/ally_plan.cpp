@@ -73,35 +73,34 @@ static inline BattlePlayerActor* find_controlled_target(BattleCharacterManager* 
  *
  * It takes the nearest one, or the target of the controlled character when the strategy asks for it.
  *
- * @param self Character.
  * @param keeps_target Nonzero to keep the last target while it is near, and to store the new one.
  * @return Opponent, or null.
  */
-BattlePlayerActor* find_ally_target(BattlePlayerActor* self, s32 keeps_target)
+BattlePlayerActor* BattlePlayerActor::find_ally_target(s32 keeps_target)
 {
     BattlePlayerActor* target;
     BattleCharacterManager* actors = g_battle->app->characters;
     target = 0;
     float nearest = 1e30f;
 
-    if ((BattlePlayerActor*)self->nearest_opponent != 0 && keeps_target != 0)
+    if ((BattlePlayerActor*)nearest_opponent != 0 && keeps_target != 0)
     {
-        if (battle_actor_is_down((BattlePlayerActor*)self->nearest_opponent) || is_out_of_battle((const BattleObjectB84*)(BattlePlayerActor*)self->nearest_opponent))
+        if (nearest_opponent->is_down() || is_out_of_battle((const BattleObjectB84*)(BattlePlayerActor*)nearest_opponent))
         {
-            self->nearest_opponent = 0;
+            nearest_opponent = 0;
         }
         else
         {
-            if (get_gap(self, (BattlePlayerActor*)self->nearest_opponent) < 3000.0f)
+            if (get_gap(this, (BattlePlayerActor*)nearest_opponent) < 3000.0f)
             {
-                return (BattlePlayerActor*)self->nearest_opponent;
+                return (BattlePlayerActor*)nearest_opponent;
             }
 
-            self->nearest_opponent = 0;
+            nearest_opponent = 0;
         }
     }
 
-    if (self->follows_player_target != 0)
+    if (follows_player_target != 0)
     {
         target = find_controlled_target(g_battle->app->characters);
     }
@@ -111,14 +110,14 @@ BattlePlayerActor* find_ally_target(BattlePlayerActor* self, s32 keeps_target)
         for (s32 i = 0; i < 0xB; i++)
         {
             BattlePlayerActor* actor = (BattlePlayerActor*)actors->actors[i];
-            float gap = get_gap(self, actor);
+            float gap = get_gap(this, actor);
 
-            if (actor != 0 && ((BattleActor*)actor)->is_enemy == 1 && !battle_actor_is_down(actor) &&
+            if (actor != 0 && ((BattleActor*)actor)->is_enemy == 1 && !actor->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)actor))
             {
                 s32 action = actor->state;
 
-                if (((action == 5 || action == 0xC || action == 0xD || action == 0xA) && (void*)(BattlePlayerActor*)actor->target != (void*)self) || action == 0 ||
+                if (((action == 5 || action == 0xC || action == 0xD || action == 0xA) && (void*)(BattlePlayerActor*)actor->target != (void*)this) || action == 0 ||
                     action == 7 || action == 6 || action == 0xB || action == 9 || (actor->disable_flags & 0x1F))
                 {
                     if (gap < nearest)
@@ -133,7 +132,7 @@ BattlePlayerActor* find_ally_target(BattlePlayerActor* self, s32 keeps_target)
 
     if (keeps_target != 0)
     {
-        self->nearest_opponent = target;
+        nearest_opponent = target;
     }
 
     return target;
@@ -214,30 +213,29 @@ static inline void find_fitting_step(BattlePlayerActor* self, s32 character, flo
 
 /**
  * @brief Find out whether a character should change its distance to reach the height of its target.
- * @param self Character.
  * @param target Target actor, or null.
  * @return 0 if the distance is right, 1 if the fitting attack has a longer reach, 2 if it has a shorter one.
  */
-s32 compare_attack_range(BattlePlayerActor* self, BattleActor* target)
+s32 BattlePlayerActor::compare_attack_range(BattleActor* target)
 {
-    if (self->needs_other_distance == 0)
+    if (needs_other_distance == 0)
     {
         return 0;
     }
 
     if (target == 0)
     {
-        self->needs_other_distance = 0;
+        needs_other_distance = 0;
 
         return 0;
     }
 
-    float gap = get_gap(self, target);
-    s32 character = self->record->character_id - 1;
+    float gap = get_gap(this, target);
+    s32 character = record->character_id - 1;
     void* stage = g_battle->app->stage_holder->stage;
     float ground;
     FieldVec4A position = target->position;
-    bool found = battle_sample_ground_height((BattleStage*)stage, &position, (Battle265660Object3*)&ground);
+    bool found = ((BattleStage*)stage)->sample_ground_height(&position, (Battle265660Object3*)&ground);
 
     if (!found)
     {
@@ -269,12 +267,12 @@ s32 compare_attack_range(BattlePlayerActor* self, BattleActor* target)
 
     s32 fitting_step = 0;
     s32 reaching_step;
-    find_reaching_step(self, character, gap, reaching_step);
-    find_fitting_step(self, character, gap, height_flags, fitting_step);
+    find_reaching_step(this, character, gap, reaching_step);
+    find_fitting_step(this, character, gap, height_flags, fitting_step);
 
     if (fitting_step == reaching_step)
     {
-        self->needs_other_distance = 0;
+        needs_other_distance = 0;
 
         return 0;
     }
@@ -335,23 +333,22 @@ static inline void sort_actors(BattleActor* self, BattleActor** members, s32 cou
 
 /**
  * @brief List the members of the own side, sorted by their relationship with a character.
- * @param self Character.
  * @param members Receives the actors, up to 11.
  * @return Number of actors.
  */
-s32 list_party_by_relationship(BattleActor* self, BattleActor** members)
+s32 BattleActor::list_party_by_relationship(BattleActor** members)
 {
     s32 count;
     void* settings;
     settings = (void*)func_00101720(func_00101570(func_0010E3B0()), 1);
-    count = collect_actors(self, members);
+    count = collect_actors(this, members);
 
     if (count == 0)
     {
         return 0;
     }
 
-    sort_actors(self, members, count, settings);
+    sort_actors(this, members, count, settings);
 
     return count;
 }
@@ -378,7 +375,7 @@ static inline s32 can_use_item(BattlePlayerActor* self, s32 item, s32* reason)
     s32 skill = func_0040AF10(self->record->character_id, item);
     s32 state = func_004093B0((void*)self->get_equipment(), self->record->character_id, skill, 0, 0, 0, 0, 0);
 
-    if (can_pay_ability_points(self, item, 0, 0) != 0 && can_pay_ability_fury(self, item, reason) != 0)
+    if (self->can_pay_ability_points(item, 0, 0) != 0 && self->can_pay_ability_fury(item, reason) != 0)
     {
         return state == 1;
     }
@@ -409,7 +406,7 @@ s32 plan_attack_spell(BattlePlayerActor* self, BattleActor* target)
         return 0;
     }
 
-    if (is_actor_invincible(target) != 0 && self->attack_skill_level >= 6)
+    if (target->is_actor_invincible() != 0 && self->attack_skill_level >= 6)
     {
         return 0;
     }
@@ -422,7 +419,7 @@ s32 plan_attack_spell(BattlePlayerActor* self, BattleActor* target)
         return 0;
     }
 
-    if ((character_flags(self->record) & 0x40) != 0 || func_00297650(self))
+    if ((character_flags(self->record) & 0x40) != 0 || self->func_00297650())
     {
         return 0;
     }
@@ -662,7 +659,7 @@ static inline bool can_use_skill(Battle282A00Object8* self, s32 skill)
     s32 ability = func_0040AF10(self->unkb84->character_id, skill);
     s32 state = func_004093B0((void*)self->func_slotA0(), self->unkb84->character_id, ability, 0, 0, 0, 0, 0);
 
-    if (can_pay_ability_points((BattleActor*)self, skill, 0, 0) != 0 && can_pay_ability_fury((BattleActor*)self, skill, &scale) != 0)
+    if (((BattleActor*)self)->can_pay_ability_points(skill, 0, 0) != 0 && ((BattleActor*)self)->can_pay_ability_fury(skill, &scale) != 0)
     {
         return state == 1;
     }
@@ -869,7 +866,7 @@ s32 plan_support_spell(Battle282A00Object8* self)
     }
 
     BattlePlayerActor* members[11];
-    s32 count = list_party_by_relationship((BattleActor*)self, (BattleActor**)members);
+    s32 count = ((BattleActor*)self)->list_party_by_relationship((BattleActor**)members);
     self->unk2e84 = 0.0f;
 
     if (self->unk2e7c == 0.0f && self->unk2e30 == 0.0f)
@@ -880,7 +877,7 @@ s32 plan_support_spell(Battle282A00Object8* self)
             {
                 BattlePlayerActor* member = members[i];
 
-                if (member != 0 && !battle_actor_is_down((BattleActor*)member) && member->wants_attack_boost != 0 && member->attack_boost_timer == 0.0f)
+                if (member != 0 && !member->is_down() && member->wants_attack_boost != 0 && member->attack_boost_timer == 0.0f)
                 {
                     choose_skill(self, 0x15, member);
                     return 1;
@@ -894,7 +891,7 @@ s32 plan_support_spell(Battle282A00Object8* self)
             {
                 BattlePlayerActor* member = members[i];
 
-                if (member != 0 && !battle_actor_is_down((BattleActor*)member) && member->wants_defense_boost != 0 && member->defense_boost_timer == 0.0f)
+                if (member != 0 && !member->is_down() && member->wants_defense_boost != 0 && member->defense_boost_timer == 0.0f)
                 {
                     choose_skill(self, 0x16, member);
                     return 1;
@@ -908,7 +905,7 @@ s32 plan_support_spell(Battle282A00Object8* self)
             {
                 BattlePlayerActor* member = members[i];
 
-                if (member != 0 && !battle_actor_is_down((BattleActor*)member) && member->wants_all_boost != 0 && member->all_boost_timer == 0.0f)
+                if (member != 0 && !member->is_down() && member->wants_all_boost != 0 && member->all_boost_timer == 0.0f)
                 {
                     choose_skill(self, 0x17, member);
                     return 1;
@@ -920,7 +917,7 @@ s32 plan_support_spell(Battle282A00Object8* self)
         {
             BattlePlayerActor* target = self->unk2e9c;
 
-            if (target != 0 && ((BattleActor*)target)->is_enemy == 1 && !battle_actor_is_down((BattleActor*)target) &&
+            if (target != 0 && ((BattleActor*)target)->is_enemy == 1 && !target->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)target) && own_level < enemy_level && target->slow_timer == 0.0f && target->debuff_resistance <= 0x80)
             {
                 choose_skill(self, 0x18, target);
@@ -934,7 +931,7 @@ s32 plan_support_spell(Battle282A00Object8* self)
         {
             BattlePlayerActor* target = self->unk2ea0;
 
-            if (target != 0 && ((BattleActor*)target)->is_enemy == 1 && !battle_actor_is_down((BattleActor*)target) &&
+            if (target != 0 && ((BattleActor*)target)->is_enemy == 1 && !target->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)target) && !(character_flags(target->record) & 0x40) && target->debuff_resistance <= 0x80 &&
                 own_level + 5 < enemy_level)
             {
@@ -951,7 +948,7 @@ s32 plan_support_spell(Battle282A00Object8* self)
             {
                 BattlePlayerActor* member = members[i];
 
-                if (member != 0 && !battle_actor_is_down((BattleActor*)member) && member->wants_magic_guard != 0 && member->magic_guard_timer == 0.0f)
+                if (member != 0 && !member->is_down() && member->wants_magic_guard != 0 && member->magic_guard_timer == 0.0f)
                 {
                     self->unk2e80 = 0x1A;
                     self->unk2e44 = 0xB;
@@ -968,7 +965,7 @@ s32 plan_support_spell(Battle282A00Object8* self)
         {
             BattlePlayerActor* target = self->unk2ea4;
 
-            if (target != 0 && ((BattleActor*)target)->is_enemy == 1 && !battle_actor_is_down((BattleActor*)target) &&
+            if (target != 0 && ((BattleActor*)target)->is_enemy == 1 && !target->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)target) && own_level + 5 < enemy_level && target->defense_down_timer == 0.0f)
             {
                 choose_skill(self, 0x1C, target);
@@ -1002,7 +999,7 @@ static inline bool can_use_skill(BattlePlayerActor* self, s32 skill)
     s32 ability = func_0040AF10(self->record->character_id, skill);
     s32 state = func_004093B0((void*)self->get_equipment(), self->record->character_id, ability, 0, 0, 0, 0, 0);
 
-    if (can_pay_ability_points(self, skill, 0, 0) != 0 && can_pay_ability_fury(self, skill, &scale) != 0)
+    if (self->can_pay_ability_points(skill, 0, 0) != 0 && self->can_pay_ability_fury(skill, &scale) != 0)
     {
         return state == 1;
     }
@@ -1089,7 +1086,7 @@ s32 plan_healing_spell(BattlePlayerActor* self)
     }
 
     Battle2837D0Object* members[11];
-    s32 count = list_party_by_relationship(self, (BattleActor**)members);
+    s32 count = self->list_party_by_relationship((BattleActor**)members);
     self->planned_ability_range = 0.0f;
 
     if (self->ability_cooldown == 0.0f)
@@ -1103,7 +1100,7 @@ s32 plan_healing_spell(BattlePlayerActor* self)
             {
                 Battle2837D0Object* member = members[i];
 
-                if (member != 0 && !battle_actor_is_down((BattleActor*)member))
+                if (member != 0 && !((BattleActor*)member)->is_down())
                 {
                     if (is_hp_below(get_record(member), 3) || (member->unk2e96 != 0 && is_hp_below(get_record(member), 2)))
                     {
@@ -1139,7 +1136,7 @@ s32 plan_healing_spell(BattlePlayerActor* self)
             {
                 Battle2837D0Object* member = members[i];
 
-                if (member != 0 && !battle_actor_is_down((BattleActor*)member) && character_flags(member->unkb84) & 8)
+                if (member != 0 && !((BattleActor*)member)->is_down() && character_flags(member->unkb84) & 8)
                 {
                     choose_skill(self, 0x13, member);
                     return 1;
@@ -1556,7 +1553,7 @@ static inline s32 can_pay_slot(Battle284220Actor* self, s32 slot, float* scale)
             cost = cost2;
         }
 
-        return (u8)can_pay_fury((BattleActor*)self, (Battle290620Object2*)scale, cost, 1.0f);
+        return (u8)((BattleActor*)self)->can_pay_fury((Battle290620Object2*)scale, cost, 1.0f);
     }
 
     return 0;
@@ -1620,7 +1617,7 @@ s32 start_fast_attack(Battle284220Actor* self, s32 attack_kind, BattleActor* tar
         return 0;
     }
 
-    if (is_actor_invincible(target) != 0 && self->unk2ea9 >= 6)
+    if (target->is_actor_invincible() != 0 && self->unk2ea9 >= 6)
     {
         return 0;
     }
@@ -1643,7 +1640,7 @@ s32 start_fast_attack(Battle284220Actor* self, s32 attack_kind, BattleActor* tar
     void* ground_map = g_battle->app->stage_holder->stage;
     FieldVec4A position = target->position;
 
-    bool found = battle_sample_ground_height((BattleStage*)ground_map, &position, (Battle265660Object3*)&ground);
+    bool found = ((BattleStage*)ground_map)->sample_ground_height(&position, (Battle265660Object3*)&ground);
 
     if (!found)
     {
@@ -1867,7 +1864,7 @@ s32 start_fast_attack(Battle284220Actor* self, s32 attack_kind, BattleActor* tar
                 FieldVec4A destination;
                 self->unk758 = max_distance;
 
-                if (find_reachable_place((BattleActor*)self, &destination, (s32)1))
+                if (((BattleActor*)self)->find_reachable_place(&destination, (s32)1))
                 {
                     self->unka30 = destination;
                 }
@@ -2272,7 +2269,7 @@ static inline s32 can_pay_slot(Battle285480Actor* self, s32 slot, float* scale)
             cost = cost2;
         }
 
-        return (u8)can_pay_fury((BattleActor*)self, (Battle290620Object2*)scale, cost, 1.0f);
+        return (u8)((BattleActor*)self)->can_pay_fury((Battle290620Object2*)scale, cost, 1.0f);
     }
 
     return 0;
@@ -2339,7 +2336,7 @@ s32 start_planned_attack(Battle285480Actor* self, s32 attack_kind, BattleActor* 
         return 0;
     }
 
-    if (is_actor_invincible((BattleActor*)target) != 0 && self->unk2ea9 >= 6)
+    if (target->is_actor_invincible() != 0 && self->unk2ea9 >= 6)
     {
         return 0;
     }
@@ -2363,7 +2360,7 @@ s32 start_planned_attack(Battle285480Actor* self, s32 attack_kind, BattleActor* 
     void* ground_map = battle->app->stage_holder->stage;
     FieldVec4A position = target->position;
 
-    bool found = battle_sample_ground_height((BattleStage*)ground_map, &position, (Battle265660Object3*)&ground);
+    bool found = ((BattleStage*)ground_map)->sample_ground_height(&position, (Battle265660Object3*)&ground);
 
     if (!found)
     {
@@ -2581,7 +2578,7 @@ s32 start_planned_attack(Battle285480Actor* self, s32 attack_kind, BattleActor* 
                 FieldVec4A destination;
                 self->unk758 = max_distance;
 
-                if (find_reachable_place((BattleActor*)self, &destination, 1))
+                if (((BattleActor*)self)->find_reachable_place(&destination, 1))
                 {
                     self->unka30 = destination;
                 }
@@ -2650,7 +2647,6 @@ s32 start_planned_attack(Battle285480Actor* self, s32 attack_kind, BattleActor* 
 #pragma optimization_level 4
 /**
  * @brief Remember which support ability would help after a hit that did little damage.
- * @param self Character that attacked.
  * @param target Actor that was hit.
  * @param unused Unused.
  * @param unused2 Unused.
@@ -2658,26 +2654,26 @@ s32 start_planned_attack(Battle285480Actor* self, s32 attack_kind, BattleActor* 
  * @param mp_damage MP damage.
  * @param is_ignored Nonzero to ignore the hit.
  */
-void record_failed_player_hit(BattlePlayerActor* self, BattleActor* target, s32 unused, s32 unused2, s32 hp_damage, s32 mp_damage, s32 is_ignored)
+void BattlePlayerActor::record_failed_player_hit(BattleActor* target, s32 unused, s32 unused2, s32 hp_damage, s32 mp_damage, s32 is_ignored)
 {
     if (is_ignored == 0 && (hp_damage > 0 || mp_damage > 0))
     {
-        self->unk2e22 = 1;
-        self->is_chain_decided = 0;
+        unk2e22 = 1;
+        is_chain_decided = 0;
         s32 result2 = character_max_hp(target->record);
 
         if (hp_damage < result2 / 30)
         {
-            self->wants_attack_boost = 1;
+            wants_attack_boost = 1;
         }
 
-        if (!(self->attack_boost_timer <= 0.0f) && target->debuff_resistance <= 0x80)
+        if (!(attack_boost_timer <= 0.0f) && target->debuff_resistance <= 0x80)
         {
             s32 result3 = character_max_hp(target->record);
 
             if (hp_damage < result3 / 30)
             {
-                self->defense_down_target = target;
+                defense_down_target = target;
             }
         }
 
@@ -2686,7 +2682,7 @@ void record_failed_player_hit(BattlePlayerActor* self, BattleActor* target, s32 
 
         if (hp_damage < state)
         {
-            self->wants_all_boost = 1;
+            wants_all_boost = 1;
         }
     }
 }
@@ -3382,7 +3378,7 @@ s32 start_ally_plan(Battle287720Object11* self)
                 {
                     void* ground = stage->stage;
 
-                    if (ground != 0 && battle_sample_ground_height((BattleStage*)ground, &position, (Battle265660Object3*)&height))
+                    if (ground != 0 && ((BattleStage*)ground)->sample_ground_height(&position, (Battle265660Object3*)&height))
                     {
                         position.y = height;
                     }
@@ -3390,13 +3386,13 @@ s32 start_ally_plan(Battle287720Object11* self)
 
                 self->unka30 = position;
 
-                if (find_reachable_place((BattleActor*)self, &position, (s32)1))
+                if (((BattleActor*)self)->find_reachable_place(&position, (s32)1))
                 {
                     break;
                 }
             }
 
-            if (find_reachable_place((BattleActor*)self, &position, (s32)1))
+            if (((BattleActor*)self)->find_reachable_place(&position, (s32)1))
             {
                 FieldVec4A heading;
                 s32 motion = 0;
@@ -3538,7 +3534,7 @@ s32 start_ally_plan(Battle287720Object11* self)
             FieldVec4A place;
             self->unk758 = self->unk2e84;
 
-            if (find_reachable_place((BattleActor*)self, &place, (s32)1))
+            if (((BattleActor*)self)->find_reachable_place(&place, (s32)1))
             {
                 self->unka30 = place;
             }
@@ -3599,7 +3595,7 @@ s32 start_ally_plan(Battle287720Object11* self)
             {
                 void* ground = stage->stage;
 
-                if (ground != 0 && battle_sample_ground_height((BattleStage*)ground, &position, (Battle265660Object3*)&height))
+                if (ground != 0 && ((BattleStage*)ground)->sample_ground_height(&position, (Battle265660Object3*)&height))
                 {
                     position.y = height;
                 }
@@ -3607,7 +3603,7 @@ s32 start_ally_plan(Battle287720Object11* self)
 
             self->unka30 = position;
 
-            if (find_reachable_place((BattleActor*)self, &position, (s32)1))
+            if (((BattleActor*)self)->find_reachable_place(&position, (s32)1))
             {
                 start_moving(self);
                 self->unk55f = 0;
@@ -4076,7 +4072,7 @@ void plan_ally_action(Battle2884C0Actor* self)
         if (self->record->character_id == 3 && (self->state == 2 || self->state == 3) && self->unkcd9 != 0 && func_0010D570(100) < 30 && !(own_fury <= 50.0f) &&
             self->unk2ea9 >= 3)
         {
-            self->target = (Battle2884C0Actor*)find_ally_target((BattlePlayerActor*)self, 1);
+            self->target = (Battle2884C0Actor*)((BattlePlayerActor*)self)->find_ally_target(1);
 
             if (self->target != 0)
             {
@@ -4161,7 +4157,7 @@ void plan_ally_action(Battle2884C0Actor* self)
     {
         Battle2884C0Actor* enemy = actors->unk78[i];
 
-        if (enemy == 0 || side != ((BattleActor*)enemy)->is_enemy || battle_actor_is_down((BattleActor*)enemy) ||
+        if (enemy == 0 || side != ((BattleActor*)enemy)->is_enemy || ((BattleActor*)enemy)->is_down() ||
             is_out_of_battle((const BattleObjectB84*)enemy))
         {
             continue;
@@ -4426,11 +4422,11 @@ void plan_ally_action(Battle2884C0Actor* self)
 
     if (self->unk2eb8 != 0)
     {
-        Battle2884C0Actor* target = (Battle2884C0Actor*)find_ally_target((BattlePlayerActor*)self, 0);
+        Battle2884C0Actor* target = (Battle2884C0Actor*)((BattlePlayerActor*)self)->find_ally_target(0);
 
         if (target != 0)
         {
-            switch (compare_attack_range((BattlePlayerActor*)self, (BattleActor*)target))
+            switch (((BattlePlayerActor*)self)->compare_attack_range((BattleActor*)target))
             {
             case 1:
                 start_retreat(self, BATTLE_PLAN_RETREAT, target);
@@ -4448,7 +4444,7 @@ void plan_ally_action(Battle2884C0Actor* self)
 
         if (!(own_fury <= 40.0f))
         {
-            Battle2884C0Actor* target = (Battle2884C0Actor*)find_ally_target((BattlePlayerActor*)self, 1);
+            Battle2884C0Actor* target = (Battle2884C0Actor*)((BattlePlayerActor*)self)->find_ally_target(1);
 
             if (target != 0)
             {
@@ -4487,117 +4483,116 @@ void plan_ally_action(Battle2884C0Actor* self)
 
 /**
  * @brief Set how a character plans from its tactic and its skill in attacking and defending.
- * @param self Character to set up.
  */
-void apply_ally_tactics(BattlePlayerActor* self)
+void BattlePlayerActor::apply_ally_tactics()
 {
-    s32 state = self->record->character_id;
+    s32 state = record->character_id;
 
     if (state == 2)
     {
-        switch (self->strategy)
+        switch (strategy)
         {
         case 0:
-            self->uses_healing_spells = 1;
-            self->uses_support_spells = 1;
-            self->uses_attack_spells = 1;
-            self->avoids_spells = 0;
-            self->attack_chance = 10;
+            uses_healing_spells = 1;
+            uses_support_spells = 1;
+            uses_attack_spells = 1;
+            avoids_spells = 0;
+            attack_chance = 10;
             break;
         case 1:
-            self->uses_healing_spells = 1;
-            self->uses_support_spells = 0;
-            self->uses_attack_spells = 0;
-            self->avoids_spells = 0;
-            self->attack_chance = 10;
+            uses_healing_spells = 1;
+            uses_support_spells = 0;
+            uses_attack_spells = 0;
+            avoids_spells = 0;
+            attack_chance = 10;
             break;
         case 2:
-            self->uses_healing_spells = 0;
-            self->uses_support_spells = 0;
-            self->uses_attack_spells = 1;
-            self->avoids_spells = 0;
-            self->attack_chance = 10;
+            uses_healing_spells = 0;
+            uses_support_spells = 0;
+            uses_attack_spells = 1;
+            avoids_spells = 0;
+            attack_chance = 10;
             break;
         case 3:
-            self->uses_healing_spells = 0;
-            self->uses_support_spells = 1;
-            self->uses_attack_spells = 0;
-            self->avoids_spells = 0;
-            self->attack_chance = 10;
+            uses_healing_spells = 0;
+            uses_support_spells = 1;
+            uses_attack_spells = 0;
+            avoids_spells = 0;
+            attack_chance = 10;
             break;
         case 4:
-            self->uses_healing_spells = 0;
-            self->uses_support_spells = 0;
-            self->uses_attack_spells = 0;
-            self->avoids_spells = 1;
-            self->attack_chance = 30;
+            uses_healing_spells = 0;
+            uses_support_spells = 0;
+            uses_attack_spells = 0;
+            avoids_spells = 1;
+            attack_chance = 30;
             break;
         }
     }
     else
     {
-        switch (self->strategy)
+        switch (strategy)
         {
         case 0:
-            self->fury_policy = 0;
-            self->avoids_abilities = 0;
-            self->saves_hp = 0;
-            self->follows_player_target = 0;
-            self->attack_chance = 60;
+            fury_policy = 0;
+            avoids_abilities = 0;
+            saves_hp = 0;
+            follows_player_target = 0;
+            attack_chance = 60;
             break;
         case 1:
-            self->fury_policy = 1;
-            self->avoids_abilities = 0;
-            self->saves_hp = 1;
-            self->follows_player_target = 0;
-            self->attack_chance = 0x23;
+            fury_policy = 1;
+            avoids_abilities = 0;
+            saves_hp = 1;
+            follows_player_target = 0;
+            attack_chance = 0x23;
             break;
         case 2:
-            self->fury_policy = 2;
-            self->avoids_abilities = 0;
-            self->saves_hp = 1;
-            self->follows_player_target = 0;
-            self->attack_chance = 0x1B;
+            fury_policy = 2;
+            avoids_abilities = 0;
+            saves_hp = 1;
+            follows_player_target = 0;
+            attack_chance = 0x1B;
             break;
         case 3:
-            self->fury_policy = 1;
-            self->avoids_abilities = 0;
-            self->saves_hp = 1;
-            self->follows_player_target = 1;
-            self->attack_chance = 40;
+            fury_policy = 1;
+            avoids_abilities = 0;
+            saves_hp = 1;
+            follows_player_target = 1;
+            attack_chance = 40;
             break;
         case 4:
-            self->fury_policy = 1;
-            self->avoids_abilities = 1;
-            self->saves_hp = 1;
-            self->follows_player_target = 0;
-            self->attack_chance = 0x23;
+            fury_policy = 1;
+            avoids_abilities = 1;
+            saves_hp = 1;
+            follows_player_target = 0;
+            attack_chance = 0x23;
             break;
         }
     }
 
-    self->reacts_to_light_attacks = 0;
-    self->reacts_to_heavy_attacks = 0;
-    self->dodges = 0;
-    self->strikes_back = 0;
-    self->follows_up = 0;
-    self->hold_chance = 10;
-    self->react_chance = 10;
+    reacts_to_light_attacks = 0;
+    reacts_to_heavy_attacks = 0;
+    dodges = 0;
+    strikes_back = 0;
+    follows_up = 0;
+    hold_chance = 10;
+    react_chance = 10;
 
-    switch (self->attack_skill_level)
+    switch (attack_skill_level)
     {
     case 1:
     case 0:
-        self->reacts_to_heavy_attacks = 0;
-        self->strikes_back = 0;
-        self->follows_up = 0;
-        self->attack_chance += 5;
+        reacts_to_heavy_attacks = 0;
+        strikes_back = 0;
+        follows_up = 0;
+        attack_chance += 5;
         break;
     case 2:
-        self->reacts_to_heavy_attacks = 1;
-        self->strikes_back = 1;
-        self->follows_up = 0;
-        self->attack_chance += 3;
+        reacts_to_heavy_attacks = 1;
+        strikes_back = 1;
+        follows_up = 0;
+        attack_chance += 3;
         break;
     case 10:
     case 9:
@@ -4607,23 +4602,23 @@ void apply_ally_tactics(BattlePlayerActor* self)
     case 5:
     case 4:
     case 3:
-        self->reacts_to_heavy_attacks = 1;
-        self->strikes_back = 1;
-        self->follows_up = 1;
-        self->hold_chance = (self->attack_skill_level - 3) * 0xC + 20;
+        reacts_to_heavy_attacks = 1;
+        strikes_back = 1;
+        follows_up = 1;
+        hold_chance = (attack_skill_level - 3) * 0xC + 20;
         break;
     }
 
-    switch (self->defense_skill_level)
+    switch (defense_skill_level)
     {
     case 1:
     case 0:
-        self->reacts_to_light_attacks = 0;
-        self->dodges = 0;
+        reacts_to_light_attacks = 0;
+        dodges = 0;
         break;
     case 2:
-        self->reacts_to_light_attacks = 1;
-        self->dodges = 0;
+        reacts_to_light_attacks = 1;
+        dodges = 0;
         break;
     case 10:
     case 9:
@@ -4633,9 +4628,9 @@ void apply_ally_tactics(BattlePlayerActor* self)
     case 5:
     case 4:
     case 3:
-        self->reacts_to_light_attacks = 1;
-        self->dodges = 1;
-        self->react_chance = (self->attack_skill_level - 3) * 0xC + 20;
+        reacts_to_light_attacks = 1;
+        dodges = 1;
+        react_chance = (attack_skill_level - 3) * 0xC + 20;
         break;
     }
 }

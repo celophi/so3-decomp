@@ -70,8 +70,8 @@ void BattleDashEffect::update()
             {
                 BattleActor* actor = (BattleActor*)actor_list->actors[index];
 
-                if (hit_timer->unk00 <= 0.0f && actor != 0 && (target_side & 0xFF) == (actor->battle_get_side((BattleActor*)attacker) & 0xFF) &&
-                    !actor->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
+                if (hit_timer->unk00 <= 0.0f && actor != 0 && (target_side & 0xFF) == (battle_get_side((BattleActor*)actor, (BattleActor*)attacker) & 0xFF) &&
+                    !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
                     battle_point_near_actor((Battle3ACC50Object*)&center, (BattleActor*)actor, hit_radius) != 0)
                 {
                     hit_position = actor->position;
@@ -84,7 +84,7 @@ void BattleDashEffect::update()
                     offset_z *= inverse;
                     hit_position.x += offset_x * actor_radius;
                     hit_position.z += offset_z * actor_radius;
-                    ((BattleActor*)attacker)->battle_apply_attack_hit(actor, &hit_position, attack_kind, attack_index, 0, (s32)(256.0f * power_rate), 0, 0);
+                    battle_apply_attack_hit((BattleActor*)attacker, actor, &hit_position, attack_kind, attack_index, 0, (s32)(256.0f * power_rate), 0, 0);
                     hit_timer->unk00 = hit_interval;
                 }
 
@@ -117,7 +117,7 @@ s32 BattleDashEffect::func_003BEAE0(void* model_data, s32 animation_data, s32 sh
     hit_radius = 85.0f * *(float*)&model_scale;
     void* owner = (void*)(s32)attacker;
 
-    if (!(((BattleActor*)owner)->battle_get_side(owner) & 0xFF))
+    if (!(battle_get_side((BattleActor*)owner, owner) & 0xFF))
     {
         target_side = 1;
     }

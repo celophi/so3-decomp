@@ -19,12 +19,11 @@
 
 /**
  * @brief Show a burst where the shell hits, apply the hit and tell Roger that the shell has landed.
- * @param self Shell.
  * @param origin Point the hit comes from.
  * @param contact_point Point of contact.
  * @param actor Actor that was hit.
  */
-void hit_actor_with_stream_shell(BattleStreamAttackShell* self, FieldVec4A* origin, FieldVec4A* contact_point, BattleActor* actor)
+void BattleStreamAttackShell::hit_actor_with_stream_shell(FieldVec4A* origin, FieldVec4A* contact_point, BattleActor* actor)
 {
     BattleBurstEffect* bursts = new (358, D_3E2FB0) BattleBurstEffect;
 
@@ -36,7 +35,7 @@ void hit_actor_with_stream_shell(BattleStreamAttackShell* self, FieldVec4A* orig
         bursts->position = bursts_position;
         bool has_failed = 1;
 
-        if (bursts->load((void*)battle_get_indexed_entry(self->record, 8), 0, 0) & 0xFF)
+        if (bursts->load((void*)battle_get_indexed_entry(record, 8), 0, 0) & 0xFF)
         {
             s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, bursts, 1, 2);
 
@@ -44,7 +43,7 @@ void hit_actor_with_stream_shell(BattleStreamAttackShell* self, FieldVec4A* orig
             {
                 bursts->pool = 2;
                 bursts->slot = slot;
-                set_burst_particle_sizes(bursts, 3.0f, 1.7f);
+                bursts->set_burst_particle_sizes(3.0f, 1.7f);
                 has_failed = 0;
                 BattleParticleBurst* burst = new (375, D_3E2FB0) BattleParticleBurst;
 
@@ -57,7 +56,7 @@ void hit_actor_with_stream_shell(BattleStreamAttackShell* self, FieldVec4A* orig
                     burst->unk34 = 1;
                     burst->unk38 = 30.0f;
                     burst->unk3c = 25.0f;
-                    add_burst(bursts, burst);
+                    bursts->add_burst(burst);
                 }
 
                 bursts->is_finished = 1;
@@ -77,18 +76,17 @@ void hit_actor_with_stream_shell(BattleStreamAttackShell* self, FieldVec4A* orig
         battle_show_debug_text(new (392, D_3E2FB0) BattleDebugText, D_3E2FD0);
     }
 
-    hit_actor_with_model_flight((Battle3C92E0Object*)self, (s32)origin, contact_point, actor);
-    ((BattleRogerActor*)self->attacker)->has_shell_hit = 1;
+    hit_actor_with_model_flight((Battle3C92E0Object*)this, (s32)origin, contact_point, actor);
+    ((BattleRogerActor*)attacker)->has_shell_hit = 1;
 }
 
 /**
  * @brief Hit an actor with a strong push to the side, and keep it in the list of actors the shell can follow.
- * @param self Attack effect.
  * @param origin Point the hit comes from.
  * @param contact_point Point of contact.
  * @param actor Actor that was hit.
  */
-void hit_actor_with_stream_attack(BattleStreamAttackEffect* self, FieldVec4A* origin, const FieldVec4A* contact_point, BattleActor* actor)
+void BattleStreamAttackEffect::hit_actor_with_stream_attack(FieldVec4A* origin, const FieldVec4A* contact_point, BattleActor* actor)
 {
     FieldVec4A hit_position;
     FieldVec4A velocity;
@@ -96,7 +94,7 @@ void hit_actor_with_stream_attack(BattleStreamAttackEffect* self, FieldVec4A* or
     FieldVec4A sine_cosine;
 
     hit_position = *contact_point;
-    BattleActor* attacker = (BattleActor*)self->attacker;
+    BattleActor* attacker = (BattleActor*)this->attacker;
     attacker->overrides_knockback = 1;
     attacker->overrides_knockback_resistance = 1;
     attacker->overrides_down_chance = 1;
@@ -107,9 +105,9 @@ void hit_actor_with_stream_attack(BattleStreamAttackEffect* self, FieldVec4A* or
     attacker->down_chance = 0xFF;
     attacker->hit_sound = 0x13F;
     check_attacker(attacker, 319, D_3E2FB0);
-    check_attack_number(self->attack_kind, 320, D_3E2FB0);
-    check_attack_number(self->attack_index, 321, D_3E2FB0);
-    battle_apply_attack_hit(attacker, actor, &hit_position, self->attack_kind, self->attack_index, origin, 0x100, 0, 0);
+    check_attack_number(attack_kind, 320, D_3E2FB0);
+    check_attack_number(attack_index, 321, D_3E2FB0);
+    battle_apply_attack_hit(attacker, actor, &hit_position, attack_kind, attack_index, origin, 0x100, 0, 0);
     velocity = actor->velocity;
     clear_vector((LibVector4*)&zero);
     float angle = battle_get_angle_between(&zero, &velocity, 0);
@@ -122,8 +120,8 @@ void hit_actor_with_stream_attack(BattleStreamAttackEffect* self, FieldVec4A* or
     attacker->overrides_knockback_resistance = 0;
     attacker->overrides_down_chance = 0;
     attacker->overrides_hit_sound = 0;
-    self->hit_actors[self->hit_actor_count] = actor;
-    self->hit_actor_count++;
+    hit_actors[hit_actor_count] = actor;
+    hit_actor_count++;
 }
 
 /**
@@ -395,22 +393,21 @@ void BattleStreamAttackEffect::update()
 
 /**
  * @brief Stop Stream Attack: release its sounds, show the hidden models again and fade the effect out.
- * @param self Roger.
  */
-void stop_stream_attack(BattleRogerActor* self)
+void BattleRogerActor::stop_stream_attack()
 {
-    self->ability_active = 0;
-    void* sequencer = self->sequencer;
+    ability_active = 0;
+    void* sequencer = this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     for (s32 i = 0; i < 2; i++)
     {
-        LibColorModel* model = (LibColorModel*)self->axe_shapes[i];
+        LibColorModel* model = (LibColorModel*)axe_shapes[i];
 
         if (model != 0)
         {
@@ -425,11 +422,11 @@ void stop_stream_attack(BattleRogerActor* self)
 
     if (g_battle->status->phase <= 5)
     {
-        BattleGeneralAttack* effect = self->ability_effect.object;
+        BattleGeneralAttack* effect = ability_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->ability_effect.is_registered();
+            bool is_loaded = ability_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -437,14 +434,14 @@ void stop_stream_attack(BattleRogerActor* self)
                 effect->fade_rate = 0.035714287f;
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            ability_effect.object = 0;
+            ability_effect.pool = -1;
+            ability_effect.slot = -1;
+            ability_effect.serial = -1;
         }
     }
     else
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 }

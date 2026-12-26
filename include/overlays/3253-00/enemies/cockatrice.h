@@ -27,6 +27,9 @@ public:
 
     virtual void on_hit_ground();
 
+    /** @brief Note that the rock has reached the ground. */
+    void land_rockfall();
+
     u8 has_landed;
     u8 unk2d1[0xF];
     FieldVec4A fixed_rotation;

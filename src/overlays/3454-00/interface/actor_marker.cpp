@@ -440,7 +440,7 @@ BattleActorMarker::BattleActorMarker()
     is_color_falling3 = 0;
     color_time4 = 0xD;
     is_color_falling4 = 0;
-    create_screen_packets(this, 50);
+    create_screen_packets(50);
     init_flat_quad_tag(&strip_tag);
     init_shaded_quad_tag(&sprite_tag);
     init_sprite_tag(&image_tag);

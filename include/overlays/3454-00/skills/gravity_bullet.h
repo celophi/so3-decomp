@@ -31,9 +31,12 @@ public:
 
     virtual void on_hit_actor();
 
+    /** @brief Go to the end of the bullet's motion and stop the effect on the ground. */
+    void fade_out_gravity_bullet();
+
     float speed;
     BattleEffectHandle<Battle2D8E10Object> ground_effect;
-    u8 ground_effect_data[0x8];
+    s32 ground_effect_data[2];
     u8 has_ground_effect;
     u8 unk479[0x7];
 };

@@ -14,7 +14,6 @@
 #include "overlays/3454-00/skills/maria.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-class Battle2B2050Object;
 class BattleGeneralAttack;
 struct BattleIndexedData;
 class LibTransform;
@@ -62,11 +61,6 @@ void* func_002D9510(Battle2D9510Object* self)
     self->unk478 = 1;
     return self;
 }
-
-struct Battle2D9570Object7
-{
-    u8 unk00[0x8];
-};
 
 class Battle2D9570Object5
 {
@@ -175,7 +169,7 @@ public:
     FieldVec4A unk60;
     u8 unk70[0x180];
     u8 unk1f0[120];
-    Battle2B2050Object* unk268;
+    LibTransform* unk268;
     u8 unk26c[0x304];
     u8 unk570;
     u8 unk571[0x617];
@@ -191,7 +185,7 @@ public:
     u8 unkcdb[0x4];
     u8 unkcdf;
     u8 unkce0[0xC4];
-    Battle2D9570Object7 unkda4[1074];
+    BattleIndexedData unkda4[1074];
     Battle2D9570Object2* unk2f34;
     s16 unk2f38;
     s16 unk2f3a;
@@ -293,11 +287,11 @@ void update_gravity_bullet_skill(Battle2D9570Object5* self)
     switch (self->unk570)
     {
     case 0:
-        stop_maria_skill_effects((BattleMariaActor*)self);
+        ((BattleMariaActor*)self)->stop_maria_skill_effects();
         self->unkcd1 = 1;
         self->unkcda = 1;
         self->unkcc0 = 0;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         set_motion_repeat((BattlePartSet*)self->unk1f0, (u8)0);
         self->unk570++;
         void* old_sequencer = (void*)self->unkbb8;
@@ -308,7 +302,7 @@ void update_gravity_bullet_skill(Battle2D9570Object5* self)
             self->unkbb8 = 0;
         }
 
-        void* ability_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+        void* ability_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
         self->unkbb8 = (int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, 7));
         Battle2D9570Object2* made = (Battle2D9570Object2*)new (0) BattleGravityBulletEffect;
         Battle2D9570Object2* effect = made;
@@ -367,7 +361,7 @@ void update_gravity_bullet_skill(Battle2D9570Object5* self)
                         effect->unk394 = chain_bonus;
                         effect->unk290 = 2;
                         effect->unk294 = effect_slot;
-                        start_effect_sequencer((BattleGeneralAttack*)effect, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, 8), 0);
+                        ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, 8), 0);
                         self->unk2f3a = 2;
                         self->unk2f38 = effect_slot;
                         self->unk2f3c = battle_get_effect_serial((Battle243E00Object2*)manager, 2, effect_slot);
@@ -396,7 +390,7 @@ void update_gravity_bullet_skill(Battle2D9570Object5* self)
             {
                 current_effect->unk36d = 1;
                 current_effect->unk368 = 0;
-                create_gravity_bullet_rings((Battle2D8E80Object4*)current_effect);
+                create_gravity_bullet_rings((BattleGravityBulletEffect*)current_effect);
             }
 
             self->unk570++;
@@ -404,7 +398,7 @@ void update_gravity_bullet_skill(Battle2D9570Object5* self)
             flash_color.unk04 = 32.0f;
             flash_color.unk0c = 128.0f;
             flash_color.unk08 = 200.0f;
-            create_muzzle_flash((BattleMariaActor*)self, (Battle2D6F30Object5*)&flash_color);
+            ((BattleMariaActor*)self)->create_muzzle_flash((Battle2D6F30Object5*)&flash_color);
         }
 
         break;

@@ -13,15 +13,14 @@
 
 /**
  * @brief Start the attack of Earth Grave in front of the caster. It hits in three windows.
- * @param self Spell script.
  */
-void create_earth_grave_attack(BattleMagicScript* self)
+void BattleMagicScript::create_earth_grave_attack()
 {
     BattleGeneralAttack* attack = new (113, D_3E9028) BattleGeneralAttack;
 
     if (attack != 0)
     {
-        BattleActor* caster = self->caster;
+        BattleActor* caster = this->caster;
         FieldVec4A direction;
         attack->rotation = caster->rotation;
         func_004E7600(&caster->rotation, &direction);
@@ -30,7 +29,7 @@ void create_earth_grave_attack(BattleMagicScript* self)
         FieldVec4A position = caster->position;
         position.y = 0.0f;
         vu0_begin_move_along_xyz(&position, &direction, caster->radius);
-        attack->target = self->targets[0];
+        attack->target = targets[0];
         attack->attacker = caster;
         static_cast<BattleEffectOwner&>(*attack).link_owner();
         attack->attack_kind = 0;
@@ -38,11 +37,11 @@ void create_earth_grave_attack(BattleMagicScript* self)
         attack->unk458[0] = 0;
         // TODO: My guess is that the original kept the sum in a vector register type; the store comes this late.
         vu0_end_move_along_xyzw(&attack->position);
-        s32 shape_data = battle_get_indexed_entry(&self->data, 0);
-        shape_data = battle_copy_aligned(shape_data, battle_get_indexed_entry(&self->data, 1) - shape_data);
+        s32 shape_data = battle_get_indexed_entry(&data, 0);
+        shape_data = battle_copy_aligned(shape_data, battle_get_indexed_entry(&data, 1) - shape_data);
         bool was_added = false;
 
-        if (attack->load((void*)battle_get_indexed_entry(&self->data, 1), battle_get_indexed_entry(&self->data, 2), shape_data, 1) & 0xFF)
+        if (attack->load((void*)battle_get_indexed_entry(&data, 1), battle_get_indexed_entry(&data, 2), shape_data, 1) & 0xFF)
         {
             s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, attack, 1, 2);
 
@@ -71,9 +70,9 @@ void create_earth_grave_attack(BattleMagicScript* self)
         battle_show_debug_text(new (176, D_3E9028) BattleDebugText, D_3E9040);
     }
 
-    self->sequencer = battle_start_sequencer(self->caster, (void*)battle_get_indexed_entry(&self->data, 3));
+    sequencer = battle_start_sequencer(this->caster, (void*)battle_get_indexed_entry(&data, 3));
 
-    if (self->sequencer == 0)
+    if (sequencer == 0)
     {
         battle_show_debug_text(new (180, D_3E9028) BattleDebugText, D_3E9060);
     }
@@ -81,43 +80,42 @@ void create_earth_grave_attack(BattleMagicScript* self)
 
 /**
  * @brief Run the spell Earth Grave. The caster is free after 90 ticks, or earlier when the battle is over, and the spell ends after 420.
- * @param self Spell script.
  */
-void update_earth_grave_spell(BattleMagicScript* self)
+void BattleMagicScript::update_earth_grave_spell()
 {
     BattleStatus* status = g_battle->status;
 
     if (status->pause_flags == 0)
     {
-        switch (self->step)
+        switch (step)
         {
         case 0:
-            create_magic_start_rings(self, 1.5f);
-            create_earth_grave_attack(self);
-            self->step = 1;
+            ::create_magic_start_rings(this, 1.5f);
+            create_earth_grave_attack();
+            step = 1;
             break;
         case 1:
-            if (!(self->timer < 90.0f) || status->phase >= 6)
+            if (!(timer < 90.0f) || status->phase >= 6)
             {
-                self->state.is_caster_free = 1;
-                self->step = 2;
+                state.is_caster_free = 1;
+                step = 2;
             }
 
             break;
         case 2:
-            if (!(self->timer < 420.0f))
+            if (!(timer < 420.0f))
             {
-                self->state.is_finished = 1;
-                self->file_index = 0;
-                self->state.is_running = 0;
+                state.is_finished = 1;
+                file_index = 0;
+                state.is_running = 0;
             }
 
             break;
         default:
-            self->step = 2;
+            step = 2;
             break;
         }
 
-        self->timer += g_frame_ticks;
+        timer += g_frame_ticks;
     }
 }

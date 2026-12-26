@@ -226,27 +226,26 @@ class Battle2BDAC0Object2
 
 /**
  * @brief Update the ability that calls a fairy to attack.
- * @param self Peppita.
  */
-void update_fairy_arts_skill(BattlePeppitaActor* self)
+void BattlePeppitaActor::update_fairy_arts_skill()
 {
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        self->action_step++;
-        void* sequencer = self->sequencer;
+        ability_active = 1;
+        set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step++;
+        void* sequencer = this->sequencer;
 
         if (sequencer != 0)
         {
             schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            self->sequencer = 0;
+            this->sequencer = 0;
         }
 
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(&self->ability_data[find_ability_slot(self, self->ability)], 5));
+        this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&ability_data[find_ability_slot(this->ability)], 5));
 
-        if (self->sequencer == 0)
+        if (this->sequencer == 0)
         {
             battle_show_debug_text(new (57, D_3E2840) BattleDebugText, D_3E2850);
         }
@@ -255,17 +254,17 @@ void update_fairy_arts_skill(BattlePeppitaActor* self)
 
         if (effect != 0)
         {
-            effect->target = self->target;
-            effect->attacker = self;
+            effect->target = target;
+            effect->attacker = this;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
-            s32 ability = self->ability;
+            s32 ability = this->ability;
             effect->attack_kind = 2;
             effect->attack_index = ability;
-            FieldVec4A position = self->position;
+            FieldVec4A position = this->position;
             effect->position = position;
-            FieldVec4A rotation = self->rotation;
+            FieldVec4A rotation = this->rotation;
             effect->rotation = rotation;
-            BattleIndexedData* record = &self->ability_data[find_ability_slot(self, self->ability)];
+            BattleIndexedData* record = &ability_data[find_ability_slot(this->ability)];
             s32 source = battle_get_indexed_entry(record, 2);
             s32 copy = battle_copy_aligned(source, battle_get_indexed_entry(record, 3) - source);
             bool has_failed = 1;
@@ -284,9 +283,9 @@ void update_fairy_arts_skill(BattlePeppitaActor* self)
                         effect->hit_mode = 2;
                         effect->pool = 2;
                         effect->slot = slot;
-                        self->ability_effect.pool = 2;
-                        self->ability_effect.slot = slot;
-                        self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
+                        ability_effect.pool = 2;
+                        ability_effect.slot = slot;
+                        ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
                     }
                 }
             }
@@ -299,7 +298,7 @@ void update_fairy_arts_skill(BattlePeppitaActor* self)
             }
         }
 
-        self->ability_effect.object = (BattleGeneralAttack*)effect;
+        ability_effect.object = (BattleGeneralAttack*)effect;
 
         if (effect == 0)
         {
@@ -308,17 +307,17 @@ void update_fairy_arts_skill(BattlePeppitaActor* self)
 
         break;
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            self->ability_effect.object = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* last_sequencer = self->sequencer;
+            ability_active = 0;
+            ability_effect.object = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
+            void* last_sequencer = this->sequencer;
 
             if (last_sequencer != 0)
             {
                 schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                self->sequencer = 0;
+                this->sequencer = 0;
             }
         }
 

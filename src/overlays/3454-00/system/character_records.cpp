@@ -1302,16 +1302,6 @@ struct Battle1E5B90Object
     s16 unk2f80;
 };
 
-struct Battle1E5B90Settings
-{
-    u8 unk00[0x26];
-    u8 unk26[2];
-    u8 unk28;
-    u8 unk29[0x7B];
-    u16 unka4;
-    u16 unka6;
-};
-
 u16 func_00457470(u16 value0, const void* object1, s32 value2);
 
 /**
@@ -1382,14 +1372,14 @@ static inline void store_character_level(LibCharacterRecord* record, s32 level)
  */
 static inline u8 read_difficulty(const BattleState* world)
 {
-    const Battle1E5B90Settings* settings = (const Battle1E5B90Settings*)world->settings;
+    const LibSystemSettings* settings = (const LibSystemSettings*)world->settings;
 
-    if (settings->unka4 != (func_00457470(settings->unka6, settings->unk26, (s32)&settings->unka4 - (s32)settings->unk26) & 0xFFFF))
+    if (settings->checksum != (func_00457470(settings->key, &settings->checksum_start, (s32)&settings->checksum - (s32)&settings->checksum_start) & 0xFFFF))
     {
         return 0;
     }
 
-    return settings->unk28;
+    return settings->difficulty;
 }
 
 /**
@@ -1606,7 +1596,7 @@ void read_actor_settings(void* self, Battle1E5B90Object* actor, const u8* source
     actor->unk2f7c = *data++;
     actor->unk2f7e = *data++;
     actor->unk2f80 = *data++;
-    apply_enemy_difficulty((BattleEnemyActor*)actor);
+    ((BattleEnemyActor*)actor)->apply_enemy_difficulty();
 
     s32 character_id = record->character_id;
 

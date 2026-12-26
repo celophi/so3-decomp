@@ -16,15 +16,6 @@
 #include "overlays/3454-00/interface/effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-struct Battle393750Object2
-{
-    u8 unk00[0x290];
-    u8 unk290[212];
-    float unk364;
-    u8 unk368[0xF8];
-    Battle393750Object* unk460;
-};
-
 struct Battle393750Object
 {
     u8 unk00[0xA56];
@@ -35,23 +26,23 @@ struct Battle393750Object
  * @brief Stop the particles. On the first call also stop the sounds and let the waves of light run out.
  * @param self Effect to work on.
  */
-void fade_out_angel_feather(Battle393750Object2* self)
+void fade_out_angel_feather(BattleAngelFeatherEffect* self)
 {
-    stop_effect_emitters(self->unk290);
+    stop_effect_emitters(&self->pool);
 
-    if (self->unk364 == 0.0f)
+    if (self->fade_timer == 0.0f)
     {
-        ((BattleEffectOwner*)self->unk290)->BattleEffectOwner::fade_out();
-        Battle393750Object* waves = self->unk460;
+        ((BattleEffectOwner*)&self->pool)->BattleEffectOwner::fade_out();
+        Battle393750Object* waves = (Battle393750Object*)self->waves;
 
         if (waves != 0)
         {
             waves->unka56 = 1;
-            self->unk460 = 0;
+            self->waves = 0;
         }
     }
 
-    self->unk364 += g_frame_ticks;
+    self->fade_timer += g_frame_ticks;
 }
 
 class BattleActor;

@@ -170,7 +170,7 @@ void update_range_display(Battle39F2E0Object4* self)
                     Battle39F2E0Object7* wave = reset_entry(waves, wave_index);
                     wave->unk0 = waves->unk20;
                     wave->unk15 = 0;
-                    BattleWaveRing* ring = reset_wave_ring((BattleMultiWaveModel*)waves, wave_index);
+                    BattleWaveRing* ring = ((BattleMultiWaveModel*)waves)->reset_wave_ring(wave_index);
                     float radius = self->unk4c;
                     float width;
 
@@ -624,7 +624,7 @@ s32 create_range_display_models(void* display)
         bool are_waves_added = 0;
         waves->unka54 = self->unk60;
 
-        if (allocate_waves((BattleMultiWaveModel*)waves, 2) != 0)
+        if (((BattleMultiWaveModel*)waves)->allocate_waves(2) != 0)
         {
             s32 texture = (s32)g_battle->app->clut_changer->unk00->unk220;
             set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)(g_battle->status->common_file));

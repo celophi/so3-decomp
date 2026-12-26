@@ -92,6 +92,8 @@ public:
     float unkbc;
 };
 
+float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
+
 /**
  * @brief Hit every character within 3 meters of the tail node once.
  * @param self Enemy that acts.
@@ -120,7 +122,7 @@ void hit_actors_near_scorpion_tail(Battle352EF0Object5* self)
     {
         BattleActor* actor = characters->actors[0];
 
-        if (actor != 0 && actor->battle_get_side(0) == 0)
+        if (actor != 0 && battle_get_side(actor, 0) == 0)
         {
             is_new = 1;
 
@@ -135,7 +137,7 @@ void hit_actors_near_scorpion_tail(Battle352EF0Object5* self)
                 }
             }
 
-            if (is_new && !actor->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor) && is_actor_in_range(&center, actor, 300.0f))
+            if (is_new && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) && is_actor_in_range(&center, actor, 300.0f))
             {
                 float tail_y = tail_position.y;
                 float center_y = center.y;
@@ -155,7 +157,7 @@ void hit_actors_near_scorpion_tail(Battle352EF0Object5* self)
 
                 if (is_level)
                 {
-                    ((BattleActor*)self)->battle_apply_attack_hit(actor, &center, 1, 0x13, 0, 0x100, 0, 0);
+                    battle_apply_attack_hit(self, actor, &center, 1, 0x13, 0, 0x100, 0, 0);
                     self->unk2f90[self->unk2f9c] = actor;
                     self->unk2f9c++;
                 }

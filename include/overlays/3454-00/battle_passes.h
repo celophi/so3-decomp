@@ -54,7 +54,7 @@ public:
     s8 is_textured;
     u8 unk105[0x3];
     s32 step;
-    u8 unk10c[0x4];
+    float unk10c;
 };
 
 /** Renderer pass with two buffers and a looping sound; vtables D_15F1D0, D_15F244 (DMA submission) and D_15F254 (links). */
@@ -87,11 +87,39 @@ public:
      */
     virtual void complete_dma(u32 channel);
 
-    u8 unkb0[0x64];
+    u64 unkb0;
+    u8 unkb8[0x8];
+    u64 unkc0;
+    u8 unkc8[0x8];
+    u64 unkd0;
+    u8 unkd8[0x38];
+    s32 unk110;
     u8* draw_buffer;
     u8 unk118[0x4];
     u8* upload_buffer;
-    u8 unk120[0x440];
+    u8 unk120[0x2B8];
+    void* unk3d8;
+    s32 unk3dc;
+    s32 unk3e0;
+    u8 unk3e4[0x4];
+    u64 unk3e8;
+    u64 unk3f0;
+    u8 unk3f8[0x90];
+    u64 unk488[2];
+    void* unk498;
+    s32 unk49c;
+    s32 unk4a0;
+    float unk4a4;
+    u64 unk4a8;
+    u64 unk4b0;
+    float unk4b8;
+    float unk4bc;
+    float unk4c0;
+    float unk4c4;
+    s32 unk4c8;
+    s32 unk4cc;
+    float unk4d0;
+    u8 unk4d4[0x8C];
     s32 sound_handle;
     float strength;
     s8 has_new_strength;
@@ -117,6 +145,13 @@ public:
     virtual void on_hit_ball();
 
     virtual s32 on_model_created(void* object, u32 value);
+
+    /**
+     * @brief Play the sound of an item ball that hits a falling rock.
+     * @param where Position of the rock.
+     * @param ball_kind Kind of the other ball: 1 for a rock, 2 for an item ball.
+     */
+    void on_rock_hit_ball(s32 where, s32 ball_kind);
 };
 
 #endif

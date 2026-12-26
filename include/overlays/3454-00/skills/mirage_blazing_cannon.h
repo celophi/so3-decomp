@@ -19,12 +19,6 @@ public:
 };
 
 /**
- * @brief Stop Blazing Cannon early, end its particles and fade out its attack.
- * @param self Actor to work on.
- */
-void stop_mirage_blazing_cannon(BattleMirageActor* self);
-
-/**
  * @brief Run Mirage's Blazing Cannon. She rushes at the target, and if she reaches an opponent she hits it several times and shoots from both hands. The shots repeat for as long as the player chains it.
  * @param self Actor to work on.
  */

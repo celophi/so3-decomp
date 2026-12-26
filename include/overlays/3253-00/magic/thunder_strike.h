@@ -5,10 +5,4 @@
 
 class BattleMagicScript;
 
-/**
- * @brief Start the attack of Thunder Strike on the ground below the first target, with four windows in which it hits.
- * @param self Spell script.
- */
-void create_thunder_strike_attack(BattleMagicScript* self);
-
 #endif

@@ -22,33 +22,32 @@ float func_004E7600(void* object0, void* object1);
 
 /**
  * @brief Run Albel's Goumashou: one attack with four hit windows, turning to the target twice.
- * @param self Actor to work on.
  */
-void update_albel_goumashou(BattleAlbelActor* self)
+void BattleAlbelActor::update_albel_goumashou()
 {
     if (g_battle->status->phase >= 6)
     {
-        self->skill_effect.object = 0;
+        skill_effect.object = 0;
     }
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
     {
-        prepare_albel_skill(self);
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        self->action_step++;
+        prepare_albel_skill(this);
+        ability_active = 1;
+        set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step++;
 
-        if (self->sequencer != 0)
+        if (sequencer != 0)
         {
-            schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-            self->sequencer = 0;
+            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+            sequencer = 0;
         }
 
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(&self->ability_data[find_ability_slot(self, self->ability)], 5));
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&ability_data[find_ability_slot(ability)], 5));
 
-        if (self->sequencer == 0)
+        if (sequencer == 0)
         {
             battle_show_debug_text(new (80, D_3E4430) BattleDebugText, D_3E4440);
         }
@@ -57,14 +56,14 @@ void update_albel_goumashou(BattleAlbelActor* self)
 
         if (attack != 0)
         {
-            set_effect_actors(*attack, self->target, self);
-            set_effect_attack(*attack, 2, self->ability);
-            attack->model->linked = self->model;
-            FieldVec4A position = self->position;
+            set_effect_actors(*attack, target, this);
+            set_effect_attack(*attack, 2, ability);
+            attack->model->linked = model;
+            FieldVec4A position = this->position;
             attack->position = position;
-            FieldVec4A rotation = self->rotation;
+            FieldVec4A rotation = this->rotation;
             attack->rotation = rotation;
-            BattleIndexedData* data = &self->ability_data[find_ability_slot(self, self->ability)];
+            BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
             s32 shape_source = battle_get_indexed_entry(data, 1);
             s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(data, 2) - shape_source);
             bool has_failed = 1;
@@ -91,9 +90,9 @@ void update_albel_goumashou(BattleAlbelActor* self)
                     set_attack_window_down_chance(get_attack_windows(attack), third_window, 0xFF);
                     set_attack_window_knockback(get_attack_windows(attack), last_window, 60.0f, 25.0f);
                     set_attack_window_down_chance(get_attack_windows(attack), last_window, 0xFF);
-                    self->skill_effect.pool = 4;
-                    self->skill_effect.slot = slot;
-                    self->skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
+                    skill_effect.pool = 4;
+                    skill_effect.slot = slot;
+                    skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
                 }
             }
 
@@ -105,7 +104,7 @@ void update_albel_goumashou(BattleAlbelActor* self)
             }
         }
 
-        self->skill_effect.object = attack;
+        skill_effect.object = attack;
 
         if (attack == 0)
         {
@@ -117,12 +116,12 @@ void update_albel_goumashou(BattleAlbelActor* self)
     case 1:
     case 3:
     {
-        const AlbelSlashStep* turn = &D_3E1CD0[self->action_step >> 1];
+        const AlbelSlashStep* turn = &D_3E1CD0[action_step >> 1];
 
-        if (!(battle_get_part_frame(&self->part_set) < turn->turn_frame))
+        if (!(battle_get_part_frame(&part_set) < turn->turn_frame))
         {
-            battle_actor_turn_to_actor(self, self->target, turn->turn_rate);
-            self->action_step++;
+            turn_to_actor(target, turn->turn_rate);
+            action_step++;
         }
 
         break;
@@ -130,19 +129,19 @@ void update_albel_goumashou(BattleAlbelActor* self)
     case 2:
     case 4:
     {
-        s32 index = (self->action_step - 1) >> 1;
+        s32 index = (action_step - 1) >> 1;
         const AlbelSlashStep* move = &D_3E1CD0[index];
 
-        if (!(battle_get_part_frame(&self->part_set) < move->move_frame))
+        if (!(battle_get_part_frame(&part_set) < move->move_frame))
         {
-            BattleGeneralAttack* attack = self->skill_effect.object;
+            BattleGeneralAttack* attack = skill_effect.object;
 
             if (attack != 0)
             {
                 FieldVec4A heading;
-                func_004E7600(&self->rotation, &heading);
-                vu0_move_against_xyz(&attack->position, &self->position, &heading, move->distance);
-                const FieldVec4A* rotation = &self->rotation;
+                func_004E7600(&this->rotation, &heading);
+                vu0_move_against_xyz(&attack->position, &this->position, &heading, move->distance);
+                const FieldVec4A* rotation = &this->rotation;
                 attack->rotation = *rotation;
 
                 if (index == 0)
@@ -155,11 +154,11 @@ void update_albel_goumashou(BattleAlbelActor* self)
                 }
             }
 
-            self->action_step++;
+            action_step++;
 
-            if (self->action_step >= 5)
+            if (action_step >= 5)
             {
-                self->skill_effect.object = 0;
+                skill_effect.object = 0;
             }
         }
 
@@ -167,15 +166,15 @@ void update_albel_goumashou(BattleAlbelActor* self)
     }
     default:
     {
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
+            ability_active = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (self->sequencer != 0)
+            if (sequencer != 0)
             {
-                schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-                self->sequencer = 0;
+                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+                sequencer = 0;
             }
         }
 

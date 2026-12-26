@@ -64,7 +64,7 @@ void BattleExecutioner02Actor::update_skill_2()
                 voice_id = 0x15D7;
             }
 
-            battle_enemy_play_voice(this, voice_id);
+            enemy_play_voice(voice_id);
             sound_handles[0] = resident_sound_play_at(g_sound, 0x1EE, sound_emitter, 0, 0, 0x7F, 0);
             action_timer = 0.0f;
             action_step++;
@@ -105,7 +105,7 @@ void BattleExecutioner02Actor::update_skill_2()
                 joint_position.z = joint->transform.m[2][3];
                 joint_position.w = 1.0f;
                 lib_matrix_to_quaternion((FieldVec4B*)&rotation, &joint->transform);
-                battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E1EF0, 4, (Battle27BF90Object7*)&joint_position, (Battle27BF90Object8*)&rotation, 0,
+                enemy_create_attack((Battle27BF90Object6*)D_3E1EF0, 4, (Battle27BF90Object7*)&joint_position, (Battle27BF90Object8*)&rotation, 0,
                                            0, 30.0f);
                 action_timer = 15.0f;
             }
@@ -114,7 +114,7 @@ void BattleExecutioner02Actor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle344D10Object3
@@ -145,7 +145,7 @@ void BattleExecutioner02Actor::update_skill_1()
             clear_vector((LibVector4*)&angles2);
             angles2.w = 1.0f;
             this->attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E1ED0, 4, (Battle27BF90Object7*)&angles,
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1ED0, 4, (Battle27BF90Object7*)&angles,
                                                                  (Battle27BF90Object8*)&angles2, 0, (Battle27BF90Object9*)&this->attack.slot, 30.0f);
 
             BattleGeneralAttack* attack = this->attack.get();
@@ -153,7 +153,7 @@ void BattleExecutioner02Actor::update_skill_1()
             if (is_other_object(attack, 0) != 0)
             {
                 attack->sound_emitter->parent_transform = (LibTransform*)((s32)sound_emitter);
-                allocate_sound_slots((BattleEffectOwner*)&this->attack.object->pool, 1);
+                ((BattleEffectOwner*)(&this->attack.object->pool))->allocate_sound_slots(1);
                 s32 sound_handle = resident_sound_play_at(g_sound, 0x1FC, this->attack.object->sound_emitter, 0, 0, 0x7F, 0);
                 Battle344D10Object3* attack_sound = (Battle344D10Object3*)this->attack.object->sounds;
 
@@ -173,7 +173,7 @@ void BattleExecutioner02Actor::update_skill_1()
                 voice_id = 0x15D5;
             }
 
-            battle_enemy_play_voice(this, voice_id);
+            enemy_play_voice(voice_id);
             action_step++;
         }
 
@@ -190,7 +190,7 @@ void BattleExecutioner02Actor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the special attack and take over the direction of the model at its end. */
@@ -204,7 +204,7 @@ void BattleExecutioner02Actor::update_special_attack_1()
     switch (action_step)
     {
     case 0:
-        store_model_direction(this);
+        store_model_direction();
         action_step++;
         break;
     default:
@@ -217,7 +217,7 @@ void BattleExecutioner02Actor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle345080Object15
@@ -314,7 +314,7 @@ void BattleExecutioner02Actor::update_attack()
                 forward.z += origin->z;
                 forward.w = origin->w;
                 BattleGeneralAttack* attack =
-                    (BattleGeneralAttack*)(s32)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E1E70, (s32)4, (Battle27BF90Object7*)&forward,
+                    (BattleGeneralAttack*)(s32)enemy_create_attack((Battle27BF90Object6*)D_3E1E70, (s32)4, (Battle27BF90Object7*)&forward,
                                                                           (Battle27BF90Object8*)&rotation, (s32)0, (Battle27BF90Object9*)0, (float)30.0f);
 
                 if (attack != 0)
@@ -324,7 +324,7 @@ void BattleExecutioner02Actor::update_attack()
 
                     if (i == 1)
                     {
-                        allocate_sound_slots((BattleEffectOwner*)&attack->pool, 1);
+                        ((BattleEffectOwner*)(&attack->pool))->allocate_sound_slots(1);
                         s32 result = resident_sound_play_at(g_sound, 0x1FB, (LibTransform*)((u32)(s32)attack->sound_emitter), 0, 0, 0x7F, 0);
                         Battle345080Object7* attack_sound = (Battle345080Object7*)attack->sounds;
 
@@ -351,20 +351,20 @@ void BattleExecutioner02Actor::update_attack()
         case 0:
             get_direction_between_nodes(this, sound_emitter, this->target->sound_emitter, (FieldVec4A*)&direction);
             direction.unk04 = 0;
-            battle_actor_turn_to(this, &direction, 0.25f);
+            turn_to(&direction, 0.25f);
             aim_position = this->target->position;
             aim_position.y -= 10.0f;
             clear_vector((LibVector4*)&position);
             position.w = 1.0f;
             marker_effect.object =
-                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E1EC0, &aim_position,
+                (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E1EC0, &aim_position,
                                                          &position, (s32)0, (Battle27BD10Object6*)&marker_effect.slot, (float)0.0f);
 
             void* effect = marker_effect.get();
 
             if (is_other_object(effect, 0) != 0)
             {
-                loop_motion_section((BattleActor*)effect, 1, 1, 1, 0);
+                ((BattleActor*)effect)->loop_motion_section(1, 1, 1, 0);
                 sound_handles[0] = resident_sound_play_at(g_sound, 0x232, (LibTransform*)((u32)((s32)sound_emitter)), 0, 0, 80, 0);
             }
 
@@ -422,7 +422,7 @@ void BattleExecutioner02Actor::update_attack()
                     sine_cosine.w = aim_position.w;
                     clear_vector((LibVector4*)&angles);
                     angles.w = 1.0f;
-                    (s32) battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E1EE0, (s32)4, (Battle27BF90Object7*)&sine_cosine,
+                    (s32) enemy_create_attack((Battle27BF90Object6*)D_3E1EE0, (s32)4, (Battle27BF90Object7*)&sine_cosine,
                                                      (Battle27BF90Object8*)&angles, (s32)0, (Battle27BF90Object9*)0, (float)30.0f);
                     action_timer = 12.0f + (6.0f * battle_random_fraction() - 3.0f);
                 }
@@ -432,7 +432,7 @@ void BattleExecutioner02Actor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -471,7 +471,7 @@ void BattleExecutioner02Actor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

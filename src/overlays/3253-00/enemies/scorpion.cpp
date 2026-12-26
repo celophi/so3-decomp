@@ -140,7 +140,7 @@ void hit_actors_near_scorpion_tail(Battle352EF0Object5* self)
                 }
             }
 
-            if (is_new && !battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor) && is_actor_in_range(&center, actor, 300.0f))
+            if (is_new && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) && is_actor_in_range(&center, actor, 300.0f))
             {
                 float tail_y = tail_position.y;
                 float center_y = center.y;
@@ -174,22 +174,21 @@ void hit_actors_near_scorpion_tail(Battle352EF0Object5* self)
 
 /**
  * @brief Start the effect and the sound at the tail node, if they are not running yet.
- * @param self Enemy that acts.
  */
-void start_scorpion_tail_effect(BattleScorpionActor* self)
+void BattleScorpionActor::start_scorpion_tail_effect()
 {
     FieldVec4A scale;
     FieldVec4A position;
     FieldVec4A rotation;
 
-    if (self->effect == 0 && g_battle->status->phase <= 4)
+    if (this->effect == 0 && g_battle->status->phase <= 4)
     {
-        self->effect_sound = resident_sound_play_at(g_sound, 0x1B4, self->sound_emitter, 0, 0, 100, 0x5DC);
+        effect_sound = resident_sound_play_at(g_sound, 0x1B4, sound_emitter, 0, 0, 100, 0x5DC);
         BattleModelEffect* effect = new (183, D_3E7B90) BattleModelEffect;
 
         if (effect != 0)
         {
-            LibTransform* node = (LibTransform*)lib_find_named_entry((LibEntryManager*)self->model, (char*)D_3E7B80);
+            LibTransform* node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E7B80);
 
             if (node == 0)
             {
@@ -208,7 +207,7 @@ void start_scorpion_tail_effect(BattleScorpionActor* self)
             lib_matrix_to_quaternion((FieldVec4B*)&rotation, &node->transform);
             effect->position = position;
             effect->rotation = rotation;
-            self->effect_time = 50;
+            effect_time = 50;
             bool has_failed = 1;
             scale.x = 4.0f;
             scale.y = 4.0f;
@@ -216,7 +215,7 @@ void start_scorpion_tail_effect(BattleScorpionActor* self)
             scale.w = 1.0f;
             effect->model_scale = scale;
 
-            if (effect->load((void*)battle_get_indexed_entry(&self->effect_records, 0x11), 0, 0) & 0xFF)
+            if (effect->load((void*)battle_get_indexed_entry(&effect_records, 0x11), 0, 0) & 0xFF)
             {
                 s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, effect, 1, 2);
 
@@ -237,7 +236,7 @@ void start_scorpion_tail_effect(BattleScorpionActor* self)
             }
         }
 
-        self->effect = effect;
+        this->effect = effect;
 
         if (effect == 0)
         {
@@ -269,7 +268,7 @@ void BattleScorpionActor::update_skill_2()
         if (!(battle_get_part_frame(&part_set) < 103.0f))
         {
             hit_count = 0;
-            start_scorpion_tail_effect(this);
+            start_scorpion_tail_effect();
             action_step++;
         }
 
@@ -326,7 +325,7 @@ void BattleScorpionActor::on_state_change(u8 new_state, u8 previous_state)
         this->effect = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Update the scorpion and keep the tail effect on its node until its time is over. */

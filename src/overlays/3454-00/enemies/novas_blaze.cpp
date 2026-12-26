@@ -25,7 +25,6 @@ class BattleEnemyActor;
 struct BattlePartSet;
 struct Obj27E060;
 
-class Battle33F880Object;
 extern u8 D_3E2120[];
 extern FieldVec4A D_3E2130[];
 extern u8 D_3E2140[];
@@ -143,7 +142,7 @@ s32 BattleNovasBlazeActor::create_novas_blaze_shot(Battle33EAB0Object4* handle)
         shot2->unk4f5 = 1;
         shot2->unk298 = 1;
         shot2->unk29c = 0x44BB8000;
-        ((BattleEffectOwner*)(&shot2->unk290))->set_hit_flash(0x21, 0);
+        set_hit_flash((BattleEffectOwner*)&shot2->unk290, 0x21, 0);
         LibTransform* body_joint = this->body_joint;
 
         if (body_joint->matrix_ready == 0)
@@ -226,7 +225,7 @@ void BattleNovasBlazeActor::update_skill_2()
     {
     case 0:
         attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E2140, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2140, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 15.0f);
 
         void* effect = (void*)(s32)attack.get();
@@ -240,7 +239,7 @@ void BattleNovasBlazeActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle33F000Object2
@@ -370,13 +369,13 @@ void BattleNovasBlazeActor::update_skill_1()
             }
 
             direction.y = 0.0f;
-            battle_actor_turn_to(&direction, 0.1f);
+            turn_to(&direction, 0.1f);
         }
 
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 class Battle33F3F0Object2
@@ -502,7 +501,7 @@ void BattleNovasBlazeActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle33F660Object5
@@ -592,13 +591,13 @@ void BattleNovasBlazeActor::update_attack()
         }
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle33F880Object4 : public BattleEnemyActor
 {
     u8 unk2f90[0x4];
-    Battle33F880Object* unk2f94[2];
+    BattleBreathObject* unk2f94[2];
     s32 unk2f9c;
     s32 unk2fa0;
     s32 unk2fa4;
@@ -607,28 +606,6 @@ struct Battle33F880Object4 : public BattleEnemyActor
     s32 unk2fb0;
     s32 unk2fb4;
     Battle33F000Object2* unk2fb8;
-};
-
-class Battle33F880Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
 };
 
 /**
@@ -641,11 +618,11 @@ void reset_novas_blaze_on_state_change(Battle33F880Object4* self, u8 new_state, 
 {
     for (s32 i = 0; i < 2; i++)
     {
-        Battle33F880Object* breath = self->unk2f94[i];
+        BattleBreathObject* breath = self->unk2f94[i];
 
         if (breath != 0)
         {
-            breath->func_slot28();
+            breath->stop();
             self->unk2f94[i] = 0;
         }
     }

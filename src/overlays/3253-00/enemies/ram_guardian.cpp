@@ -34,7 +34,6 @@ class BattleEnemyActor;
 struct BattlePartSet;
 struct Obj27E060;
 
-struct Battle326250Object2;
 struct Battle326250Object3;
 class Battle326250Object4;
 struct Battle39AFD0Object;
@@ -59,14 +58,13 @@ float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 v
  *
  * Each one can be hit again only after a delay.
  *
- * @param self Enemy.
  * @param center Center of the blast.
  * @param radius Radius of the blast.
  */
-void hit_actors_in_ram_guardian_blast(BattleRamGuardianActor* self, const FieldVec4A* center, float radius)
+void BattleRamGuardianActor::hit_actors_in_ram_guardian_blast(const FieldVec4A* center, float radius)
 {
     FieldVec4A center_position = *center;
-    float hit_delay = (float)(s32)self->action_data[self->action]->hit_interval;
+    float hit_delay = (float)(s32)action_data[action]->hit_interval;
 
     if (hit_delay == 0.0f)
     {
@@ -79,9 +77,9 @@ void hit_actors_in_ram_guardian_blast(BattleRamGuardianActor* self, const FieldV
     {
         BattleActor* member = characters->actors[i];
 
-        if (member != 0 && member->is_enemy == 0 && !battle_actor_is_down(member) && !is_out_of_battle((const BattleObjectB84*)member))
+        if (member != 0 && member->is_enemy == 0 && !member->is_down() && !is_out_of_battle((const BattleObjectB84*)member))
         {
-            if (self->hit_delays[i] <= 0.0f)
+            if (hit_delays[i] <= 0.0f)
             {
                 if (battle_point_near_actor((Battle3ACC50Object*)&center_position, member, radius))
                 {
@@ -96,13 +94,13 @@ void hit_actors_in_ram_guardian_blast(BattleRamGuardianActor* self, const FieldV
                     direction.y += other_position.y;
                     direction.z += other_position.z;
                     direction.w = other_position.w;
-                    battle_apply_attack_hit(self, member, &direction, 1, self->action, 0, 0x100, 0, 0);
-                    self->hit_delays[i] = hit_delay;
+                    battle_apply_attack_hit(this, member, &direction, 1, action, 0, 0x100, 0, 0);
+                    hit_delays[i] = hit_delay;
                 }
             }
             else
             {
-                self->hit_delays[i] -= D_1B66B4;
+                hit_delays[i] -= D_1B66B4;
             }
         }
     }
@@ -547,7 +545,6 @@ struct Battle325660Object6
 
 /**
  * @brief Create an effect from the enemy's records.
- * @param self Enemy.
  * @param files Record numbers of the model and the shape, and flags.
  * @param position Position, or null.
  * @param rotation Rotation, or null.
@@ -556,7 +553,7 @@ struct Battle325660Object6
  * @param duration Life time in ticks. Zero and negative values select other end rules.
  * @return The effect, or null if it could not be made.
  */
-void* create_ram_guardian_effect(BattleRamGuardianActor* self, Battle325660Object3* files, FieldVec4A* position, Battle325660Object5* rotation,
+void* BattleRamGuardianActor::create_ram_guardian_effect(Battle325660Object3* files, FieldVec4A* position, Battle325660Object5* rotation,
                                  s32 parent, Battle325660Object6* handle, float duration)
 {
     s32 serial;
@@ -583,8 +580,8 @@ void* create_ram_guardian_effect(BattleRamGuardianActor* self, Battle325660Objec
     if (effect != 0)
     {
         has_failed = 1;
-        effect->target = (void*)((s32)self->target);
-        effect->attacker = self;
+        effect->target = (void*)((s32)target);
+        effect->attacker = this;
         ((Battle325660Object2*)&effect->pool)->func_slot2C();
         effect->emitter_count = files->unk08;
 
@@ -631,7 +628,7 @@ void* create_ram_guardian_effect(BattleRamGuardianActor* self, Battle325660Objec
         }
 
         shape_index = files->unk04;
-        records = &self->effect_records;
+        records = &effect_records;
         shape_data = shape_index >= 0 ? battle_get_indexed_entry((BattleIndexedData*)records, shape_index) : 0;
 
         if (effect->load((void*)(battle_get_indexed_entry((BattleIndexedData*)records, files->unk00)), shape_data, 0, 0) & 0xFF)
@@ -711,11 +708,11 @@ void BattleRamGuardianActor::update_skill_2()
                 position = this->position;
             }
 
-            void* effect = create_ram_guardian_effect(this, (Battle325660Object3*)D_3E66C0, &position, &rotation, (s32)model, 0, 0.0f);
+            void* effect = create_ram_guardian_effect((Battle325660Object3*)D_3E66C0, &position, &rotation, (s32)model, 0, 0.0f);
 
             if (effect != 0)
             {
-                start_effect_sequencer((BattleGeneralAttack*)effect, (void*)battle_get_indexed_entry(&effect_records, 0x1D), 1);
+                ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1D), 1);
             }
 
             create_ram_guardian_sphere(this, 0x28706080, &position, 20.0f, 0.25f, 100.0f);
@@ -744,7 +741,7 @@ void BattleRamGuardianActor::update_skill_2()
             joint_position.y = blast_node->transform.m[1][3];
             joint_position.z = blast_node->transform.m[2][3];
             joint_position.w = 1.0f;
-            hit_actors_in_ram_guardian_blast(this, &joint_position, 300.0f);
+            hit_actors_in_ram_guardian_blast(&joint_position, 300.0f);
         }
 
         break;
@@ -760,7 +757,7 @@ void BattleRamGuardianActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle325BD0Object4
@@ -801,7 +798,7 @@ void BattleRamGuardianActor::update_skill_1()
     {
     case 0:
         skill_effect.object =
-            ((BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E6690, (FieldVec4A*)&this->position,
+            ((BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E6690, (FieldVec4A*)&this->position,
                                                       (FieldVec4A*)&this->rotation, (s32)model, (Battle27BD10Object6*)&skill_effect.slot, 0.0f));
         next_step = action_step + 1;
         action_step = next_step;
@@ -838,7 +835,7 @@ void BattleRamGuardianActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the special attack. Only the motion plays. */
@@ -858,7 +855,7 @@ void BattleRamGuardianActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the attacks. */
@@ -877,7 +874,7 @@ void BattleRamGuardianActor::update_attack()
         {
         case 0:
             this->attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E6680, 4, (Battle27BF90Object7*)&position,
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6680, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
             action_step++;
@@ -897,7 +894,7 @@ void BattleRamGuardianActor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -925,7 +922,7 @@ void BattleRamGuardianActor::on_state_change(u8 new_state, u8 previous_state)
         this->attack.object = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number and find the node of the blast. */

@@ -26,22 +26,19 @@ struct Battle3AF290Object
     u8 unk1d780[1];
 };
 
-void set_model_render_mode(BattleModelObject* self, u8 value);
-
 /**
  * @brief Load the model that holds the common effect textures. The model itself is kept invisible far below the ground.
- * @param self Object to load.
  * @param model_data Model file.
  * @param shape_data Shape file, or null.
  * @param binds_shape Passed on to the loader.
  * @return One, or zero when the model could not be loaded.
  */
-s32 load_effect_textures(BattlePolygonObject* self, Battle3AF290Object* model_data, s32 shape_data, s32 binds_shape)
+s32 BattlePolygonObject::load_effect_textures(Battle3AF290Object* model_data, s32 shape_data, s32 binds_shape)
 {
     FieldVec4A hidden_position;
     Battle3AF290Object3 color;
 
-    if (load_model_effect((Battle3B3C00Object2*)self, model_data, shape_data, binds_shape) == 0)
+    if (load_model_effect((Battle3B3C00Object2*)this, model_data, shape_data, binds_shape) == 0)
     {
         return 0;
     }
@@ -49,16 +46,16 @@ s32 load_effect_textures(BattlePolygonObject* self, Battle3AF290Object* model_da
     clear_vector((LibVector4*)&hidden_position);
     hidden_position.w = 1.0f;
     hidden_position.y = 10000.0f;
-    self->position = hidden_position;
-    self->sound_emitter->set_translation_vector((const LibVector4*)&hidden_position);
+    position = hidden_position;
+    sound_emitter->set_translation_vector((const LibVector4*)&hidden_position);
     color.unk00 = 1.0f;
     color.unk04 = 1.0f;
     color.unk08 = 1.0f;
     color.unk0c = 0;
-    battle_effect_body_set_color((Battle270810Object6*)self, (const FieldVec4A*)&color);
-    set_model_render_mode((BattleModelObject*)self, 2);
-    self->unk220 = (s32)model_data->unk780;
-    self->unk224 = (s32)model_data->unk1d780;
+    battle_effect_body_set_color((Battle270810Object6*)this, (const FieldVec4A*)&color);
+    set_model_render_mode(2);
+    unk220 = (s32)model_data->unk780;
+    unk224 = (s32)model_data->unk1d780;
     return 1;
 }
 

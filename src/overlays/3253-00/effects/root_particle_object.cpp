@@ -407,7 +407,7 @@ void BattleRootParticleObject::update()
         ((BattleModelObject*)self)->BattleModelObject::update();
 
         if (self->is_finished != 0 && live_light_count <= 0 && self->user_count <= 0 && !has_emitter_particles((BattleEmitterView*)(Battle39D0B0Object9*)self->emitter) &&
-            !has_live_particles((BattleEffectOwner*)&self->pool))
+            !((BattleEffectOwner*)(&self->pool))->has_live_particles())
         {
             ((BattleModelSettings*)&self->pool)->release();
         }
@@ -883,7 +883,7 @@ void BattleRootParticle::update()
     ((BattleModelObject*)self)->BattleModelObject::update();
 
     if (self->is_finished != 0 && self->user_count <= 0 && !has_emitter_particles((BattleEmitterView*)(Battle39D990Object2*)self->emitter) &&
-        !has_live_particles((BattleEffectOwner*)&self->pool))
+        !((BattleEffectOwner*)(&self->pool))->has_live_particles())
     {
         ((BattleModelSettings*)&self->pool)->release();
     }
@@ -928,15 +928,14 @@ void* func_00397590(Battle39DC60Object* self, s16 flags)
 
 /**
  * @brief Load the model of a particle object and find its root emitter. The object itself stays at the origin.
- * @param self Particle object to load.
  * @param model_data Model file.
  * @param shape_data Shape file, or null.
  * @param binds_shape Passed on to the loader.
  * @return One, or zero when the model could not be loaded.
  */
-s32 load_root_particle(BattleRootParticle* self, void* model_data, s32 shape_data, s32 binds_shape)
+s32 BattleRootParticle::load_root_particle(void* model_data, s32 shape_data, s32 binds_shape)
 {
-    if (!(load_model_effect((Battle3B3C00Object2*)self, model_data, shape_data, binds_shape) & 0xFF))
+    if (!(load_model_effect((Battle3B3C00Object2*)this, model_data, shape_data, binds_shape) & 0xFF))
     {
         return 0;
     }
@@ -944,8 +943,8 @@ s32 load_root_particle(BattleRootParticle* self, void* model_data, s32 shape_dat
     FieldVec4A origin;
     clear_vector((LibVector4*)&origin);
     origin.w = 1.0f;
-    self->position = origin;
-    self->emitter = (void*)((s32)((LibScene*)self->model)->func_00473040((char*)D_3E9DD8));
+    position = origin;
+    emitter = (void*)((s32)((LibScene*)model)->func_00473040((char*)D_3E9DD8));
     return 1;
 }
 

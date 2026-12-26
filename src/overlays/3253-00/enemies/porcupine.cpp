@@ -122,10 +122,9 @@ struct Battle34EB00Object7
 
 /**
  * @brief Shoot one needle upward from a random place on the porcupine's back.
- * @param self Enemy that acts.
  * @param unused Unused.
  */
-void shoot_porcupine_needle(BattlePorcupineActor* self, s32 unused)
+void BattlePorcupineActor::shoot_porcupine_needle(s32 unused)
 {
     FieldVec4A start;
     FieldVec4A rotation;
@@ -134,7 +133,7 @@ void shoot_porcupine_needle(BattlePorcupineActor* self, s32 unused)
 
     if (g_battle->status->phase <= 4)
     {
-        LibTransform* node = (LibTransform*)self->control_joint3;
+        LibTransform* node = (LibTransform*)control_joint3;
 
         if (node == 0)
         {
@@ -160,7 +159,7 @@ void shoot_porcupine_needle(BattlePorcupineActor* self, s32 unused)
         start.z += row2->w;
         clear_vector((LibVector4*)&rotation);
         rotation.w = 1.0f;
-        Battle34EB00Object4* flight = (Battle34EB00Object4*)battle_enemy_create_flight_model((Battle27B870Object5*)self, (Battle27B870Object6*)D_3E5580, 150.0f,
+        Battle34EB00Object4* flight = (Battle34EB00Object4*)battle_enemy_create_flight_model((Battle27B870Object5*)this, (Battle27B870Object6*)D_3E5580, 150.0f,
                                                                                              (FieldVec4A*)&start, (FieldVec4A*)&rotation,
                                                                                              (Battle27B870Object9*)D_3E5530, 0);
 
@@ -178,7 +177,7 @@ void shoot_porcupine_needle(BattlePorcupineActor* self, s32 unused)
             flight->unk2a8 = 30.0f;
             flight->unk2b9 = 1;
             set_hit_flash((Battle3B4160Object*)flight->unkd0, 0, 0);
-            s32 kind = self->is_needle_kind;
+            s32 kind = is_needle_kind;
             s32 color_offset = kind * 0xC;
             Battle34EB00Object5* tail_color = (Battle34EB00Object5*)((s32)D_3E5540 + color_offset);
             float red = tail_color->unk00;
@@ -213,12 +212,12 @@ void BattlePorcupineActor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        loop_motion_section(this, battle_random() % 10 + 9, 1, 1, 0);
+        loop_motion_section(battle_random() % 10 + 9, 1, 1, 0);
         action_step++;
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle34EFA0Object2
@@ -250,7 +249,7 @@ void BattlePorcupineActor::update_skill_1()
     switch (action_step)
     {
     case 0:
-        loop_motion_section(this, (battle_random() & 3) + 3, 1, 1, 0);
+        loop_motion_section((battle_random() & 3) + 3, 1, 1, 0);
         action_timer = 0.0f;
         action_step++;
         break;
@@ -284,7 +283,7 @@ void BattlePorcupineActor::update_skill_1()
             subtract_xyz(&direction, &direction, &own_position);
             func_004EA000(&direction);
             direction.y = 0.0f;
-            battle_actor_turn_to(this, &direction, 0.5f);
+            turn_to(&direction, 0.5f);
             step.x = 0.0f;
             step.y = 0.0f;
             step.z = 17.0f;
@@ -307,7 +306,7 @@ void BattlePorcupineActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle34F290Object2
@@ -368,7 +367,7 @@ void BattlePorcupineActor::update_attack()
             switch (self->unk570)
             {
             case 0:
-                loop_motion_section((BattleActor*)self, battle_random() % 3 + 3, 1, 1, 0);
+                ((BattleActor*)self)->loop_motion_section(battle_random() % 3 + 3, 1, 1, 0);
                 self->unk2f98 = 0;
                 self->unk570++;
                 ((LibVector4*)&angles)->func_004CDA40((LibVector4*)&self->unk90);
@@ -463,14 +462,14 @@ void BattlePorcupineActor::update_attack()
                     self->unk2fb0 = resident_sound_play_at(g_sound, 0x1D5, self->unk58, 0, 0, 0x7F, 0x1000);
                 }
 
-                shoot_porcupine_needle((BattlePorcupineActor*)self, 6);
+                ((BattlePorcupineActor*)self)->shoot_porcupine_needle(6);
             }
 
             break;
         }
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 /**
@@ -497,7 +496,7 @@ void BattlePorcupineActor::on_state_change(u8 new_state, u8 previous_state)
         this->roll_sound = -1;
     }
 
-    reset_enemy_plan_on_state_change(this, new_state, previous_state);
+    reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the kind and the variant from the character id, then look up the joints. */

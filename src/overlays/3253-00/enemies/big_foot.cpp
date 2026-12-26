@@ -76,7 +76,7 @@ void BattleBigFootAttack::update()
     }
 
     func_003C38B0((Battle3C83D0Object6*)this);
-    update_effect_shape_lines(&(BattleEffectOwner&)*this);
+    ((BattleEffectOwner*)(&(BattleEffectOwner&)*this))->update_effect_shape_lines();
     Battle358D20Object* material_part = scrolling_part;
 
     if (material_part != 0)
@@ -422,7 +422,7 @@ void BattleBigFootActor::update_skill_4()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run skill 5: swing the left hand. If it hit, go on with skill 3 once. */
@@ -438,7 +438,7 @@ void BattleBigFootActor::update_skill_5()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E5210, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5210, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
         action_step++;
@@ -485,7 +485,7 @@ void BattleBigFootActor::update_skill_5()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run skill 3: swing the right hand. If it hit, go on with skill 5 once. */
@@ -501,7 +501,7 @@ void BattleBigFootActor::update_skill_3()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E51F0, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E51F0, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
         action_step++;
@@ -548,7 +548,7 @@ void BattleBigFootActor::update_skill_3()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 struct Battle359870Object3
@@ -603,7 +603,7 @@ void BattleBigFootActor::update_skill_2()
 
             if (this->breath != 0)
             {
-                start_breath_sequencer(this->breath, (void*)battle_get_indexed_entry(records, 0x29));
+                this->breath->start_breath_sequencer((void*)battle_get_indexed_entry(records, 0x29));
             }
 
             if (this->breath == 0)
@@ -629,7 +629,7 @@ void BattleBigFootActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 void battle_set_part_frame(BattlePartSet* object, float value);
@@ -649,7 +649,7 @@ void BattleBigFootActor::update_skill_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E51E0, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E51E0, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 6.0f);
         action_step++;
         break;
@@ -663,7 +663,7 @@ void BattleBigFootActor::update_skill_1()
 
             if (is_other_object(target, 0) != 0)
             {
-                start_effect_sequencer(target, (void*)battle_get_indexed_entry(&effect_records, 0x2A), 0);
+                target->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x2A), 0);
             }
         }
 
@@ -719,7 +719,7 @@ void BattleBigFootActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run the special attack: show an effect and loop one section, with two sounds. */
@@ -736,7 +736,7 @@ void BattleBigFootActor::update_special_attack()
     switch (action_step)
     {
     case 0:
-        effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E51D0, &position,
+        effect.object = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E51D0, &position,
                                                                  &rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
         action_step++;
         break;
@@ -774,7 +774,7 @@ void BattleBigFootActor::update_special_attack()
         resident_sound_play_at(g_sound, 0x1CF, sound_emitter, 0, 0, 0x7F, -0x1770);
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /** @brief Run a normal attack. Attacks 0 and 1 play the swing of one hand, attack 6 shows an effect. */
@@ -821,7 +821,7 @@ void BattleBigFootActor::update_attack()
         switch (action_step)
         {
         case 0:
-            effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E51C0, (FieldVec4A*)&position,
+            effect.object = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E51C0, (FieldVec4A*)&position,
                                                                      (FieldVec4A*)&rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
             action_step++;
             break;
@@ -843,7 +843,7 @@ void BattleBigFootActor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
@@ -851,25 +851,24 @@ void BattleBigFootActor::update_attack()
 #pragma optimization_level 4
 /**
  * @brief Play a motion. Below 30 percent HP the standing motion is replaced by a tired one.
- * @param self Enemy to animate.
  * @param motion Motion number.
  * @param blend_frames Frames to blend from the old motion.
  * @param is_looping Nonzero to repeat the motion.
  * @param keeps_time Nonzero to go on at the same point of the motion.
  */
-void set_big_foot_motion(BattleBigFootActor* self, s32 motion, float blend_frames, bool is_looping, s32 keeps_time)
+void BattleBigFootActor::set_big_foot_motion(s32 motion, float blend_frames, bool is_looping, s32 keeps_time)
 {
     s32 new_motion = motion;
 
     if (new_motion == 0)
     {
-        if ((float)character_hp(self->record) / (float)character_max_hp(self->record) <= 0.3f)
+        if ((float)character_hp(record) / (float)character_max_hp(record) <= 0.3f)
         {
             new_motion = 0x12;
         }
     }
 
-    set_actor_motion(self, new_motion, blend_frames, is_looping, keeps_time);
+    set_actor_motion(new_motion, blend_frames, is_looping, keeps_time);
 }
 #pragma pop
 
@@ -925,5 +924,5 @@ void BattleBigFootActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }

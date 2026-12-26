@@ -446,7 +446,7 @@ void BattleMakousenEffect::update()
                         victim->unk04 = 35.0f;
                         BattleActor* actor = victim->unk00;
 
-                        if (!actor->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
+                        if (!actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
                         {
                             offset = actor->position;
                             offset.x -= center.x;
@@ -474,7 +474,7 @@ void BattleMakousenEffect::update()
                                 dz *= inverse_distance;
                                 hit_position.x += dx * radius;
                                 hit_position.z += dz * radius;
-                                self->unk338->battle_apply_attack_hit(actor, &hit_position, self->unk358, self->unk35c, &center,
+                                battle_apply_attack_hit(self->unk338, actor, &hit_position, self->unk358, self->unk35c, &center,
                                                         (s32)(self->unk394 * self->unk390), 0, 0);
                                 s32 hp_gain = actor->last_hp_damage;
 
@@ -515,8 +515,8 @@ void BattleMakousenEffect::update()
                                 }
                                 else
                                 {
-                                    self->unk338->lose_hp(hp_gain, 1, 0, 0);
-                                    self->unk338->lose_mp(mp_gain, 1, 0, 0);
+                                    lose_hp(self->unk338, hp_gain, 1, 0, 0);
+                                    lose_mp(self->unk338, mp_gain, 1, 0, 0);
                                 }
                             }
                         }
@@ -589,7 +589,7 @@ s32 BattleMakousenEffect::load_makousen_effect(void* model_data, s32 animation_d
         return 0;
     }
 
-    bool side = (((BattleActor*)((Battle2B9CC0Object2*)attacker))->battle_get_side((Battle2B9CC0Object2*)attacker) & 0xFF) == 0;
+    bool side = (battle_get_side((BattleActor*)(Battle2B9CC0Object2*)attacker, (Battle2B9CC0Object2*)attacker) & 0xFF) == 0;
     Battle2B9CC0Object2* victim = (Battle2B9CC0Object2*)&victims;
     s32 count = 0;
     s32 i;
@@ -599,7 +599,7 @@ s32 BattleMakousenEffect::load_makousen_effect(void* model_data, s32 animation_d
     {
         void* actor = (void*)(&manager->unk78)[i];
 
-        if (actor != 0 && side == (((BattleActor*)actor)->battle_get_side((Battle2B9CC0Object2*)attacker) & 0xFF))
+        if (actor != 0 && side == (battle_get_side((BattleActor*)actor, (Battle2B9CC0Object2*)attacker) & 0xFF))
         {
             victim->unk00 = (s32)actor;
             count++;

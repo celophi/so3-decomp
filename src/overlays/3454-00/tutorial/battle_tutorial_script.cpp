@@ -7,6 +7,7 @@
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/characters/character_status.h"
 #include "overlays/3454-00/interface/camera_motion.h"
+#include "overlays/3454-00/battle_stage.h"
 
 class BattleActor;
 struct ResidentResourceHeader;
@@ -178,7 +179,7 @@ void BattleTutorial::run_tutorial_script()
             BattleStageHolder* stage = g_battle->app->stage_holder;
             float height;
 
-            if (stage != 0 && stage->stage != 0 && stage->stage->battle_sample_ground_height(&warp_position, (Battle265660Object3*)&height))
+            if (stage != 0 && stage->stage != 0 && stage->stage->sample_ground_height(&warp_position, (Battle265660Object3*)&height))
             {
                 warp_position.y = height;
             }
@@ -362,7 +363,7 @@ void BattleTutorial::run_tutorial_script()
         {
             script++;
             BattleActor* actor = g_battle->app->characters->actors[0];
-            actor->lose_hp(-1000, 1, 0, 0);
+            lose_hp(actor, -1000, 1, 0, 0);
             actor->cure_poison(0);
             actor->cure_paralysis(0);
             actor->end_stun(0);
@@ -940,31 +941,32 @@ void BattleTutorial::update_tutorial_state()
 
 /**
  * @brief Tell the player in the tutorial, for about a second, whether the skill was started by cancelling another action.
+ * @param self Tutorial.
  * @param is_cancel Nonzero for a cancelled action, 0 for a skill started without one.
  */
-void BattleTutorial::show_tutorial_action_message(s32 is_cancel)
+void show_tutorial_action_message(BattleTutorial* self, s32 is_cancel)
 {
-    if (shows_action_messages != 0)
+    if (self->shows_action_messages != 0)
     {
-        if (message_container == 0)
+        if (self->message_container == 0)
         {
-            message_container = new (0) LibContainer(9, 0.0f, 0.0f, 0.0f);
-            lib_queue_display_object(g_field_runtime, message_container);
+            self->message_container = new (0) LibContainer(9, 0.0f, 0.0f, 0.0f);
+            lib_queue_display_object(g_field_runtime, self->message_container);
         }
 
-        if (message == 0)
+        if (self->message == 0)
         {
-            message = new (0) LibTextWidget(resource_slot, is_cancel != 0 ? 0xB : 10, 1, 32.0f, 300.0f, 280.0f, 24.0f);
-            message_alpha = 128.0f;
-            message_seconds = 1.0f;
-            set_alpha(message, message_alpha);
-            lib_container_attach_widget(message_container, message);
+            self->message = new (0) LibTextWidget(self->resource_slot, is_cancel != 0 ? 0xB : 10, 1, 32.0f, 300.0f, 280.0f, 24.0f);
+            self->message_alpha = 128.0f;
+            self->message_seconds = 1.0f;
+            set_alpha(self->message, self->message_alpha);
+            lib_container_attach_widget(self->message_container, self->message);
         }
         else
         {
-            lib_text_set_resource(message, resource_slot, is_cancel != 0 ? 0xB : 10, 0);
-            message_alpha = 128.0f;
-            message_seconds = 1.0f;
+            lib_text_set_resource(self->message, self->resource_slot, is_cancel != 0 ? 0xB : 10, 0);
+            self->message_alpha = 128.0f;
+            self->message_seconds = 1.0f;
         }
 
         play_menu_sound(is_cancel != 0 ? 4 : 3);

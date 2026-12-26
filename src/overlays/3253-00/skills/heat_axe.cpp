@@ -25,10 +25,9 @@
 
 /**
  * @brief Create the explosion where the axe strikes the ground.
- * @param self Axe effect.
  * @param position Position of the explosion.
  */
-void create_heat_axe_explosion(BattleHeatAxeEffect* self, const FieldVec4A* position)
+void BattleHeatAxeEffect::create_heat_axe_explosion(const FieldVec4A* position)
 {
     if (g_battle->status->phase <= 5)
     {
@@ -36,16 +35,16 @@ void create_heat_axe_explosion(BattleHeatAxeEffect* self, const FieldVec4A* posi
 
         if (explosion != 0)
         {
-            explosion->target = self->target;
-            explosion->attacker = self->attacker;
+            explosion->target = target;
+            explosion->attacker = attacker;
             static_cast<BattleEffectOwner&>(*explosion).link_owner();
-            set_effect_origin(explosion, self->attack_kind, self->attack_index);
+            set_effect_origin(explosion, attack_kind, attack_index);
             explosion->position = *position;
             s32 shape_source;
             s32 shape_data;
-            BattleIndexedData* record = self->ability_record;
+            BattleIndexedData* record = ability_record;
             shape_source = battle_get_indexed_entry(record, 4);
-            shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(self->ability_record, 5) - shape_source);
+            shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(ability_record, 5) - shape_source);
             bool has_failed = 1;
 
             if (shape_data != 0)
@@ -64,7 +63,7 @@ void create_heat_axe_explosion(BattleHeatAxeEffect* self, const FieldVec4A* posi
                         explosion->hit_interval = 16.0f;
                         add_attack_window((Battle3C8390Object2*)explosion, 4, 1.0f, 32.0f);
 
-                        if (allocate_sound_slots((BattleEffectOwner*)&explosion->pool, 1) != 0)
+                        if (((BattleEffectOwner*)(&explosion->pool))->allocate_sound_slots(1) != 0)
                         {
                             s32 sound = play_sound_at_emitter(explosion->sound_emitter, 382, 0x7F);
                             set_effect_sound(*explosion, 0, sound);
@@ -166,12 +165,12 @@ void BattleHeatAxeEffect::update()
                         blast_position = position;
                     }
 
-                    battle_sample_ground_height(g_battle->app->stage_holder->stage, &blast_position, (Battle265660Object3*)&ground);
+                    g_battle->app->stage_holder->stage->sample_ground_height(&blast_position, (Battle265660Object3*)&ground);
 
                     if (ground <= 60.0f + blast_position.y)
                     {
                         blast_position.y = ground;
-                        create_heat_axe_explosion(this, &blast_position);
+                        create_heat_axe_explosion(&blast_position);
                     }
                 }
             }
@@ -200,7 +199,7 @@ void BattleHeatAxeEffect::update()
                 fade_time += g_frame_ticks;
                 timer = fade_time;
             }
-            else if (has_live_particles((BattleEffectOwner*)&pool) == 0)
+            else if (((BattleEffectOwner*)(&pool))->has_live_particles() == 0)
             {
                 has_ended = 1;
             }
@@ -219,21 +218,20 @@ void BattleHeatAxeEffect::update()
 
 /**
  * @brief Load the effect and find the point of the axe that hits.
- * @param self Axe effect.
  * @param model_data Model file.
  * @param animation_data Animation file, or zero.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero to free the shape file with the effect.
  * @return Whether loading worked.
  */
-s32 load_heat_axe(BattleHeatAxeEffect* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleHeatAxeEffect::load_heat_axe(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
 
-    self->hit_node = (LibTransform*)lib_find_named_entry(self->model, (char*)D_3E28A8);
+    hit_node = (LibTransform*)lib_find_named_entry(model, (char*)D_3E28A8);
     return 1;
 }
 
@@ -244,28 +242,27 @@ BattleHeatAxeEffect::~BattleHeatAxeEffect()
 
 /**
  * @brief Stop the ability. An axe that has not struck yet is hidden and fades out.
- * @param self Roger.
  */
-void stop_heat_axe(BattleRogerActor* self)
+void BattleRogerActor::stop_heat_axe()
 {
-    self->ability_active = 0;
-    void* sequencer = self->sequencer;
+    ability_active = 0;
+    void* sequencer = this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        BattleHeatAxeEffect* effect = (BattleHeatAxeEffect*)self->ability_effect.object;
+        BattleHeatAxeEffect* effect = (BattleHeatAxeEffect*)ability_effect.object;
 
         if (effect != 0)
         {
-            if (self->action_step <= 1)
+            if (action_step <= 1)
             {
-                bool is_loaded = self->ability_effect.is_registered();
+                bool is_loaded = ability_effect.is_registered();
 
                 if (is_loaded)
                 {
@@ -284,15 +281,15 @@ void stop_heat_axe(BattleRogerActor* self)
                 }
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            ability_effect.object = 0;
+            ability_effect.pool = -1;
+            ability_effect.slot = -1;
+            ability_effect.serial = -1;
         }
     }
     else
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 }
 
@@ -300,9 +297,8 @@ float func_004E7600(void* object0, void* object1);
 
 /**
  * @brief Update Heat Axe: create its effect, then turn to the target and dash at it with a speed that depends on the distance.
- * @param self Roger.
  */
-void update_heat_axe_skill(BattleRogerActor* self)
+void BattleRogerActor::update_heat_axe_skill()
 {
     FieldVec4A start;
     FieldVec4A goal;
@@ -310,52 +306,52 @@ void update_heat_axe_skill(BattleRogerActor* self)
     FieldVec4A angles;
     FieldVec4A movement;
     FieldVec4A no_movement;
-    float frame = battle_get_part_frame(&self->part_set);
+    float frame = battle_get_part_frame(&part_set);
 
     if (126.0f <= frame && frame <= 164.0f)
     {
-        start = self->position;
-        goal = self->target->position;
+        start = position;
+        goal = target->position;
         goal.y = 0.0f;
         start.y = 0.0f;
 
         if (frame <= 162.0f)
         {
-            func_004E7600(&self->rotation, &direction);
+            func_004E7600(&rotation, &direction);
             turn_direction_toward(&start, &goal, &direction, 0.13962634f, 0);
             clear_vector((LibVector4*)&angles);
             angles.w = 1.0f;
             func_004E9850(&angles, &direction, 0.0f);
-            func_004E8EE0(&self->rotation, &angles);
+            func_004E8EE0(&rotation, &angles);
         }
         else
         {
-            func_004E7600(&self->rotation, &direction);
+            func_004E7600(&rotation, &direction);
         }
     }
 
-    u8 step = self->action_step;
+    u8 step = action_step;
 
     switch (step)
     {
     case 0:
-        self->ability_active = 0;
-        self->has_placed_object = 0;
-        void* old_sequencer = self->sequencer;
+        ability_active = 0;
+        has_placed_object = 0;
+        void* old_sequencer = sequencer;
 
         if (old_sequencer != 0)
         {
             schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            self->sequencer = 0;
+            sequencer = 0;
         }
 
         for (s32 i = 0; i < 10; i++)
         {
-            BattleEffect* mine = self->mines[i].object;
+            BattleEffect* mine = mines[i].object;
 
             if (mine != 0)
             {
-                bool is_live = is_effect_live(&self->mines[i]);
+                bool is_live = is_effect_live(&mines[i]);
 
                 if (is_live)
                 {
@@ -363,27 +359,27 @@ void update_heat_axe_skill(BattleRogerActor* self)
                     mine->fade_rate = 0.035714287f;
                 }
 
-                self->mines[i].clear();
+                mines[i].clear();
             }
         }
 
-        end_tri_funnel(self);
-        stop_roger_skill_effects(self);
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        self->action_step++;
-        void* current_sequencer = self->sequencer;
+        end_tri_funnel();
+        stop_roger_skill_effects();
+        ability_active = 1;
+        set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step++;
+        void* current_sequencer = sequencer;
 
         if (current_sequencer != 0)
         {
             schedule_sequencer_release(g_battle->app->sequencers, current_sequencer, 3);
-            self->sequencer = 0;
+            sequencer = 0;
         }
 
-        BattleIndexedData* ability_data = &self->ability_data[find_ability_slot(self, self->ability)];
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(ability_data, 8));
+        BattleIndexedData* ability_data = &this->ability_data[find_ability_slot(this->ability)];
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(ability_data, 8));
 
-        if (self->sequencer == 0)
+        if (sequencer == 0)
         {
             battle_show_debug_text(new (96, D_3E2DE8) BattleDebugText, D_3E2E00);
         }
@@ -392,14 +388,14 @@ void update_heat_axe_skill(BattleRogerActor* self)
 
         if (effect != 0)
         {
-            effect->target = self->target;
-            effect->attacker = self;
+            effect->target = target;
+            effect->attacker = this;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
-            s32 ability = self->ability;
+            s32 ability = this->ability;
             effect->attack_kind = 2;
             effect->attack_index = ability;
-            effect->model->linked = self->model;
-            effect->holder = self;
+            effect->model->linked = model;
+            effect->holder = this;
             s32 shape_source = battle_get_indexed_entry(ability_data, 1);
             s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(ability_data, 2) - shape_source);
             bool has_failed = 1;
@@ -418,9 +414,9 @@ void update_heat_axe_skill(BattleRogerActor* self)
                         effect->slot = effect_slot;
                         effect->hit_mode = 2;
                         has_failed = 0;
-                        self->ability_effect.pool = 4;
-                        self->ability_effect.slot = effect_slot;
-                        self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 4, effect_slot);
+                        ability_effect.pool = 4;
+                        ability_effect.slot = effect_slot;
+                        ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 4, effect_slot);
                     }
                 }
             }
@@ -438,13 +434,13 @@ void update_heat_axe_skill(BattleRogerActor* self)
             battle_show_debug_text(new (136, D_3E2DE8) BattleDebugText, D_3E2E20);
         }
 
-        self->ability_effect.object = (BattleGeneralAttack*)effect;
+        ability_effect.object = (BattleGeneralAttack*)effect;
         break;
     case 1:
         if (!(frame < 156.0f))
         {
-            self->action_step = step + 1;
-            self->ability_effect.object = 0;
+            action_step = step + 1;
+            ability_effect.object = 0;
         }
 
         break;
@@ -457,25 +453,25 @@ void update_heat_axe_skill(BattleRogerActor* self)
         if (frame < 164.0f)
         {
             vu0_scale_xyz(&movement, &direction, speed);
-            knock_back_actor((Battle2928D0Object2*)self, &movement, 0, 1);
+            knock_back_actor((Battle2928D0Object2*)this, &movement, 0, 1);
             return;
         }
 
         clear_vector((LibVector4*)&no_movement);
-        knock_back_actor((Battle2928D0Object2*)self, &no_movement, 0, 1);
-        self->action_step++;
+        knock_back_actor((Battle2928D0Object2*)this, &no_movement, 0, 1);
+        action_step++;
         break;
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* last_sequencer = self->sequencer;
+            ability_active = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
+            void* last_sequencer = sequencer;
 
             if (last_sequencer != 0)
             {
                 schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                self->sequencer = 0;
+                sequencer = 0;
             }
         }
 

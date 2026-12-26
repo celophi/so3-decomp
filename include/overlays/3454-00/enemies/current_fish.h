@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
-struct Battle338E20Object6;
+class BattleCurrentFishActor;
 class FieldVec4A;
 /** Battle object with vtable D_166240 in main data. */
 class BattleCurrentFishActor : public BattleEnemyActor
@@ -47,6 +47,6 @@ public:
  * @param position Start of the wave.
  * @param rotation Rotation of the wave.
  */
-void shoot_current_fish_wave(Battle338E20Object6* self, s32 wave_kind, FieldVec4A* position, FieldVec4A* rotation);
+void shoot_current_fish_wave(BattleCurrentFishActor* self, s32 wave_kind, FieldVec4A* position, FieldVec4A* rotation);
 
 #endif

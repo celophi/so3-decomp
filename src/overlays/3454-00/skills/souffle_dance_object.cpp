@@ -120,7 +120,7 @@ void BattleSouffleDanceEffect::update()
 
             if (is_dancing != 0)
             {
-                if (!((BattleActor*)member->unk00)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)member->unk00))
+                if (!((BattleActor*)member->unk00)->is_down() && !is_out_of_battle((const BattleObjectB84*)member->unk00))
                 {
                     position.x -= center.x;
                     position.z -= center.z;
@@ -375,7 +375,7 @@ s32 BattleSouffleDanceEffect::load_souffle_dance(void* model_data, s32 animation
     {
         actor2 = get_actor(manager, i);
 
-        if (actor2 != 0 && side == (((BattleActor*)actor2)->battle_get_side((BattleActor*)attacker) & 0xFF))
+        if (actor2 != 0 && side == (battle_get_side((BattleActor*)actor2, (BattleActor*)attacker) & 0xFF))
         {
             entry->unk00 = (s32)actor2;
             entry->unk08 = 0;
@@ -482,7 +482,7 @@ s32 BattleSouffleDanceEffect::load_souffle_dance(void* model_data, s32 animation
     interval *= interval_rate;
     this->interval = interval;
 
-    if (!((BattleEffectOwner*)(&pool))->get_emitter_position(&center, 0))
+    if (!get_emitter_position((BattleEffectOwner*)&pool, &center, 0))
     {
         center = this->position;
     }

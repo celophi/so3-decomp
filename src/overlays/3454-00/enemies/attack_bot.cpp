@@ -22,15 +22,11 @@ struct Battle333280Object4
     u8 unk00[0x561];
     u8 unk561;
     u8 unk562[0x696];
-    Battle333280Object6* unkbf8[2290];
+    BattleActionData* unkbf8[2290];
     float unk2fc0[1];
 };
 
-struct Battle333280Object6
-{
-    u8 unk00[0x50];
-    u16 unk50;
-};
+float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
 /**
  * @brief Hit every opponent near a point.
@@ -47,7 +43,7 @@ void hit_actors_near_attack_bot_point(Battle333280Object4* self, FieldVec4A* cen
     FieldVec4A direction;
     FieldVec4A other_position;
     center_position = (*center);
-    float hit_delay = (float)(s32)self->unkbf8[self->unk561]->unk50;
+    float hit_delay = (float)(s32)self->unkbf8[self->unk561]->hit_interval;
 
     if (hit_delay == 0.0f)
     {
@@ -61,7 +57,7 @@ void hit_actors_near_attack_bot_point(Battle333280Object4* self, FieldVec4A* cen
     {
         BattleActor* member = (BattleActor*)characters->actors[i];
 
-        if (member != 0 && member->battle_get_side(0) == 0 && !member->battle_actor_is_down() &&
+        if (member != 0 && battle_get_side((BattleActor*)member, 0) == 0 && !member->is_down() &&
             !is_out_of_battle((const BattleObjectB84*)member))
         {
             float hit_delay2 = self->unk2fc0[i];
@@ -79,7 +75,7 @@ void hit_actors_near_attack_bot_point(Battle333280Object4* self, FieldVec4A* cen
                     direction.w = center_position.w;
                     func_004CF5E0(&direction);
                     vu0_scale_and_add_xyz(&direction, &direction, &other_position, member->radius);
-                    ((BattleActor*)self)->battle_apply_attack_hit(member, &direction, 1, self->unk561, 0, 0x100, 0, 0);
+                    battle_apply_attack_hit(self, member, &direction, 1, self->unk561, 0, 0x100, 0, 0);
                     self->unk2fc0[i] = hit_delay;
                 }
             }
@@ -159,7 +155,7 @@ void BattleAttackBotActor::update_attack_bot_flames(s32 can_hit)
     if (can_hit != 0)
     {
         vu0_move_along_xyz(&joint_position, &joint_position, &forward, 400.0f);
-        hit_actors_near_attack_bot_point((Battle333280Object4*)this, &joint_position, 500.0f);
+        ::hit_actors_near_attack_bot_point((Battle333280Object4*)this, &joint_position, 500.0f);
     }
 }
 
@@ -270,7 +266,7 @@ void BattleAttackBotActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle333C10Object5
@@ -371,7 +367,7 @@ void BattleAttackBotActor::update_skill_1()
         break;
     }
 
-    ((BattleEnemyActor*)self)->battle_enemy_update_action();
+    ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
 /** @brief Run the attacks: shots or flames. */
@@ -461,7 +457,7 @@ void BattleAttackBotActor::update_attack()
         }
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /**

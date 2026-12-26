@@ -134,7 +134,7 @@ void BattleGravitationEffect::update()
                 shake.unk00 = 6.0f;
                 shake.unk04 = 6.0f;
                 position = self->unk60;
-                start_battle_camera_shake((g_battle->app->camera), (FieldVec4A*)&shake, (FieldVec4A*)&position, 416.0f, 0.1f);
+                (g_battle->app->camera)->start_battle_camera_shake((FieldVec4A*)&shake, (FieldVec4A*)&position, 416.0f, 0.1f);
                 void* field_modifiers = (void*)g_battle->app->stage_holder->stage->field_modifier;
                 BattleSinkingGround* modifier = (BattleSinkingGround*)new (184, D_3E8B50) BattleSinkingGround;
 
@@ -172,7 +172,7 @@ void BattleGravitationEffect::update()
                     void* actor = (actors->actors)[i];
 
                     if (actor != 0 && target_side == ((BattleActor*)actor)->is_enemy &&
-                        !battle_actor_is_down((BattleActor*)actor) && !is_out_of_battle((const BattleObjectB84*)actor) &&
+                        !((BattleActor*)actor)->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
                         is_actor_in_range(&center, (BattleActor*)actor, 1000.0f))
                     {
                         extend_slow_time((ObjAAAA0*)actor, 10.0f);
@@ -184,9 +184,9 @@ void BattleGravitationEffect::update()
                                 self->unk308[i] = self->unk61c;
                             }
                         }
-                        else if (!get_actor_disable_flags((BattleActor*)actor))
+                        else if (!((BattleActor*)actor)->get_actor_disable_flags())
                         {
-                            func_002AFE70((BattleActor*)actor);
+                            ((BattleActor*)actor)->func_002AFE70();
                             self->unk308[i] -= D_1B66B4;
                         }
                     }
@@ -224,24 +224,23 @@ void BattleGravitationEffect::update()
 
 /**
  * @brief Load the gravity field. The level of the spell decides how often and how long it holds actors still.
- * @param self Effect to work on.
  * @param model_data Model file.
  * @param animation_data Animation file.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero if the effect frees the hit shape.
  * @return One if the effect was loaded, zero otherwise.
  */
-s32 load_gravitation(BattleGravitationEffect* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleGravitationEffect::load_gravitation(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
     float hold_time;
     s32 chance_mask;
 
-    if (!(load_general_attack((BattleGeneralAttack*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(load_general_attack(model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
 
-    s32 level = ((BattleActor*)self->attacker)->get_ability_mastery(0x18);
+    s32 level = ((BattleActor*)attacker)->get_ability_mastery(0x18);
 
     if (level < 0)
     {
@@ -273,8 +272,8 @@ s32 load_gravitation(BattleGravitationEffect* self, void* model_data, s32 animat
         break;
     }
 
-    self->hold_chance_mask = chance_mask;
-    self->hold_time = hold_time;
-    loop_motion_section((BattleActor*)self, 9, 1, 1, 0);
+    hold_chance_mask = chance_mask;
+    this->hold_time = hold_time;
+    ((BattleActor*)this)->loop_motion_section(9, 1, 1, 0);
     return 1;
 }

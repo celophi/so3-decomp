@@ -46,29 +46,20 @@ void BattleItemBall::on_item_ball_hit_ball(void* where, s32 ball_kind)
     }
 }
 
-struct Battle26A810Object
-{
-    u8 unk00[0x58];
-    s32 unk58;
-    u8 unk5c[0x464];
-    u8 unk4c0[52];
-    float unk4f4;
-};
-
 /**
  * @brief Play the bounce sound of an item ball that hits the stage fast enough.
  * @param self Item ball.
  */
-void on_item_ball_hit_obstacle(Battle26A810Object* self)
+void on_item_ball_hit_obstacle(BattleItemBall* self)
 {
     FieldVec4A speed;
-    vu0_length_xyz(&speed, self->unk4c0);
+    vu0_length_xyz(&speed, &self->velocity);
 
-    if (!(speed.x <= 200.0f) && self->unk4f4 < 0.0f)
+    if (!(speed.x <= 200.0f) && self->bounce_sound_delay < 0.0f)
     {
-        s32 emitter = self->unk58;
+        s32 emitter = (s32)self->sound_emitter;
         resident_sound_play_at(g_sound, 0x256, (LibTransform*)emitter, 0, 0, 0x7F, 0);
-        self->unk4f4 = 6.0f;
+        self->bounce_sound_delay = 6.0f;
     }
 }
 
@@ -171,7 +162,7 @@ s32 on_item_ball_hit_actor(Battle26A940Object* self, Battle26A940Object2* target
     FieldVec4A sum_copy;
     FieldVec4A throw_copy;
 
-    if (((BattleActor*)target)->battle_get_side(0) == 0)
+    if (battle_get_side((BattleActor*)target, 0) == 0)
     {
         float distance;
         float push = 0.0f;
@@ -1079,7 +1070,7 @@ void move_ball(Battle26BD50Object* self)
 
     if (g_battle->ground_y <= next.y + radius)
     {
-        if (!g_battle->app->stage_holder->stage->battle_sample_ground_height(&next, (Battle265660Object3*)&ground))
+        if (!g_battle->app->stage_holder->stage->sample_ground_height(&next, (Battle265660Object3*)&ground))
         {
             if (self->unk490_3)
             {
@@ -1302,11 +1293,11 @@ void BattleAttackBall::update()
 
                     if (self->unk49c < visible_frames)
                     {
-                        ((BattleEffectBody*)self)->battle_effect_body_set_visible(1);
+                        ((BattleEffectBody*)self)->set_visible(1);
                     }
                     else
                     {
-                        ((BattleEffectBody*)self)->battle_effect_body_set_visible(0);
+                        ((BattleEffectBody*)self)->set_visible(0);
                     }
 
                     self->unk49c++;

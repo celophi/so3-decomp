@@ -10,10 +10,4 @@
 
 class BattleAdrayActor;
 
-/**
- * @brief Run Adray's Sirocco: one attack with a long hit window and a last hit that pushes the target up.
- * @param self Actor to work on.
- */
-void update_adray_sirocco(BattleAdrayActor* self);
-
 #endif

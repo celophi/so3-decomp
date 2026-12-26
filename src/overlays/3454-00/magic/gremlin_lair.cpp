@@ -110,48 +110,47 @@ void create_gremlin_lair_gate(void* script)
 
 /**
  * @brief Run the spell Gremlin Lair. It ends when the gate and all creatures are gone; the caster is free after 180 ticks.
- * @param self Spell script.
  */
-void update_gremlin_lair_spell(BattleMagicScript* self)
+void BattleMagicScript::update_gremlin_lair_spell()
 {
     if (g_battle->status->pause_flags == 0)
     {
-        switch (self->step)
+        switch (step)
         {
         case 0:
-            if (self->state.is_file_borrowed == 0)
+            if (state.is_file_borrowed == 0)
             {
-                create_magic_start_rings(self, 0, 3.0f);
+                ::create_magic_start_rings(this, 0, 3.0f);
             }
 
-            create_gremlin_lair_gate(self);
-            self->step = 2;
+            create_gremlin_lair_gate(this);
+            step = 2;
             break;
         case 2:
-            if (self->state.is_caster_free != 0 && self->step_count == 0)
+            if (state.is_caster_free != 0 && step_count == 0)
             {
-                self->state.is_finished = 1;
-                self->file_index = 0;
-                self->state.is_running = 0;
+                state.is_finished = 1;
+                file_index = 0;
+                state.is_running = 0;
             }
 
             break;
         default:
-            self->step = 2;
+            step = 2;
             break;
         }
 
-        if (self->state.is_caster_free == 0)
+        if (state.is_caster_free == 0)
         {
-            float time = self->timer;
+            float time = timer;
             time += g_frame_ticks;
 
             if (!(time < 180.0f))
             {
-                self->state.is_caster_free = 1;
+                state.is_caster_free = 1;
             }
 
-            self->timer = time;
+            timer = time;
         }
     }
 }

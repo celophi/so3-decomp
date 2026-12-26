@@ -266,7 +266,7 @@ void BattleMagicScript::update_thunder_flare_spell()
         switch (step)
         {
         case 0:
-            create_magic_start_rings(0, 2.5f);
+            ::create_magic_start_rings(this, 0, 2.5f);
             create_thunder_flare();
             step = 1;
             break;

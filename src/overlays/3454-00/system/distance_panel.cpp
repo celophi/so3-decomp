@@ -282,13 +282,13 @@ void update_distance_state(Battle2080C0Object3* self)
         return;
     }
 
-    if (battle_actor_is_down(actor) || opponent == 0 || battle_actor_is_down((BattleActor*)opponent))
+    if (actor->is_down() || opponent == 0 || ((BattleActor*)opponent)->is_down())
     {
         self->unk129 = 2;
         return;
     }
 
-    if (!(get_gap_between_actors(actor, (BattleActor*)opponent) < 500.0f))
+    if (!(actor->get_gap_between_actors((BattleActor*)opponent) < 500.0f))
     {
         self->unk129 = 1;
         return;

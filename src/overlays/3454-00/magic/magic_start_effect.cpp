@@ -247,14 +247,15 @@ struct Battle386250Object3LayoutMade : Battle386250Object3LayoutBase
 
 /**
  * @brief Show the spinning rings of a spell that starts. Their color depends on the side of the caster.
+ * @param self Script of the spell.
  * @param direction Direction the rings face, or null for the direction of the caster.
  * @param delay Time before the rings appear.
  */
-void BattleMagicScript::create_magic_start_rings(FieldVec4A* direction, float delay)
+void create_magic_start_rings(BattleMagicScript* self, FieldVec4A* direction, float delay)
 {
     FieldVec4A facing;
     FieldVec4A position;
-    BattleActor* owner = caster;
+    BattleActor* owner = self->caster;
 
     if (direction == 0)
     {
@@ -279,7 +280,7 @@ void BattleMagicScript::create_magic_start_rings(FieldVec4A* direction, float de
     u32 color = 0xB0808080;
     u8 kind;
 
-    if (owner->battle_get_side(owner) == 0)
+    if (battle_get_side(owner, owner) == 0)
     {
         kind = 3;
     }

@@ -5,10 +5,4 @@
 
 class BattleMagicScript;
 
-/**
- * @brief Start the attack of Deep Freeze on the ground below the first target, with its sequence.
- * @param self Spell script.
- */
-void create_deep_freeze_attack(BattleMagicScript* self);
-
 #endif

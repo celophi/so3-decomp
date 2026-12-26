@@ -19,16 +19,9 @@ struct BattlePartSet;
 class BattlePlayerActor;
 struct IndexedRecordTableOwnertext_003C1A40;
 
-struct Battle2E2480Object3;
-
 extern Battle2B2050Object2 D_3E0320[];
 
 float func_004CCBE0(void* object0, void* object1);
-
-struct Battle2E2480Object9
-{
-    u8 unk00[0x8];
-};
 
 class Battle2E2480Object2
 {
@@ -150,9 +143,9 @@ public:
     u8 unkcdb[0x4];
     u8 unkcdf;
     u8 unkce0[0xC4];
-    Battle2E2480Object9 unkda4[1059];
+    BattleIndexedData unkda4[1059];
     u8 unk2ebc[0x4];
-    Battle2E2480Object3* unk2ec0;
+    BattleEffect* unk2ec0;
     s16 unk2ec4;
     s16 unk2ec6;
     s32 unk2ec8;
@@ -182,23 +175,6 @@ struct Battle2E2480Object6
     s16 unk38;
     s16 unk3a;
     s32 unk3c;
-};
-
-struct Battle2E2480Object3
-{
-    u8 unk00[0x50];
-    void* unk50;
-    u8 unk54[0xC];
-    u8 unk60[48];
-    FieldVec4A unk90;
-    u8 unka0[0x29C];
-    s32 unk33c;
-    u8 unk340[0x10];
-    float unk350;
-    u8 unk354[0x40];
-    float unk394;
-    u8 unk398[0x12];
-    s8 unk3aa;
 };
 
 /**
@@ -246,7 +222,7 @@ void update_albel_goumashou(Battle2E2480Object2* self)
         }
 
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         self->unk570++;
         void* running_sequencer = (void*)self->unkbb8;
 
@@ -256,7 +232,7 @@ void update_albel_goumashou(Battle2E2480Object2* self)
             self->unkbb8 = 0;
         }
 
-        void* skill_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+        void* skill_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
         self->unkbb8 = (int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)skill_data, (s32)5));
         settings.unk20 = 0;
         settings.unk1c = 0;
@@ -274,13 +250,13 @@ void update_albel_goumashou(Battle2E2480Object2* self)
         settings.unk2c = 2;
         settings.unk30 = self->unkcdf;
         settings.unk34 = 15.0f;
-        Battle2E2480Object3* attack = (Battle2E2480Object3*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
+        BattleEffect* attack = (BattleEffect*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
 
         if (attack != 0)
         {
-            attack->unk394 = from_sixteenths(self->func_slotC8());
-            attack->unk3aa = 1;
-            attack->unk33c = func_00473390(attack->unk50, D_3E06E0);
+            attack->power_rate = from_sixteenths(self->func_slotC8());
+            attack->shape_follows_node = 1;
+            attack->shape_node = (void*)func_00473390(attack->model, D_3E06E0);
             s32 first_window = add_attack_window((Battle3C8390Object2*)attack, 4, 52.0f, 58.0f);
             s32 second_window = add_attack_window((Battle3C8390Object2*)attack, 4, 69.0f, 75.0f);
             s32 third_window = add_attack_window((Battle3C8390Object2*)attack, 8, 92.0f, 101.0f);
@@ -305,7 +281,7 @@ void update_albel_goumashou(Battle2E2480Object2* self)
 
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < turn->unk00))
         {
-            battle_actor_turn_to_actor((BattleActor*)self, self->unkb88, turn->unk04);
+            ((BattleActor*)self)->turn_to_actor(self->unkb88, turn->unk04);
             self->unk570++;
         }
 
@@ -317,22 +293,22 @@ void update_albel_goumashou(Battle2E2480Object2* self)
 
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < move->unk08))
         {
-            Battle2E2480Object3* running_attack = self->unk2ec0;
+            BattleEffect* running_attack = self->unk2ec0;
 
             if (running_attack != 0)
             {
                 func_004CCBE0(&self->unk90, &heading);
-                vu0_move_against_xyz(running_attack->unk60, self->unk60, &heading, move->unk0c);
+                vu0_move_against_xyz(&running_attack->position, self->unk60, &heading, move->unk0c);
                 const FieldVec4A* direction = &self->unk90;
-                running_attack->unk90 = *direction;
+                running_attack->rotation = *direction;
 
                 if (index == 0)
                 {
-                    running_attack->unk350 = 4.0f;
+                    running_attack->hit_interval = 4.0f;
                 }
                 else
                 {
-                    running_attack->unk350 = 15.0f;
+                    running_attack->hit_interval = 15.0f;
                 }
             }
 

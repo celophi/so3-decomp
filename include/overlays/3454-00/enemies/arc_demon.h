@@ -76,7 +76,8 @@ public:
     float fade_speed;
     float skill_time;
     s32 skill_sequencer;
-    u8 unk2fbc[0x2C];
+    float unk2fbc[1];
+    u8 unk2fc0[0x28];
     u8 move_result;
     u8 current_render_mode;
     u8 unk2fea[0x6];

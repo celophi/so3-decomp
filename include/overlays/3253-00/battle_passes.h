@@ -117,6 +117,13 @@ public:
     virtual void on_hit_ball();
 
     virtual s32 on_model_created(void* object, u32 value);
+
+    /**
+     * @brief Play the sound of an item ball that hits a falling rock.
+     * @param where Position of the rock.
+     * @param ball_kind Kind of the other ball: 1 for a rock, 2 for an item ball.
+     */
+    void on_rock_hit_ball(s32 where, s32 ball_kind);
 };
 
 #endif

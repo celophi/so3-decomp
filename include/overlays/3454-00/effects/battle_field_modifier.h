@@ -46,7 +46,7 @@ public:
     /** Do nothing. */
     virtual void func_003CB180();
 
-    u8 unk30[0x4];
+    BattleFieldModifiers* unk30;
     void* unk34;
     float* unk38;
     s32 unk3c;

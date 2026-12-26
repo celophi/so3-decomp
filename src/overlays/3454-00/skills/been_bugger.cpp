@@ -74,7 +74,7 @@ void BattleBeenBuggerEffect::hit_actor_with_been_bugger(void* origin, Battle2E09
         break;
     }
 
-    attacker->battle_apply_attack_hit((BattleActor*)hit_actor, &position, attack_kind, attack_index, (const FieldVec4A*)origin, (s32)(power_rate * power), 0, 0);
+    battle_apply_attack_hit(attacker, hit_actor, &position, attack_kind, attack_index, origin, (s32)(power_rate * power), 0, 0);
     is_finished = 1;
     has_hit = 1;
     attacker->overrides_knockback = 0;
@@ -134,7 +134,6 @@ void BattleCliffActor::stop_cliff_been_bugger()
     }
 }
 
-class Battle2B2050Object;
 class BattleActor;
 struct BattleIndexedData;
 
@@ -149,11 +148,6 @@ extern const u8 D_3E0DA8[];
 u32 func_0010CF80();
 
 float func_004CCBE0(void* object0, void* object1);
-
-struct Battle2E0CF0Object7
-{
-    u8 unk00[0x8];
-};
 
 class Battle2E0CF0Object5
 {
@@ -284,7 +278,7 @@ public:
     u8 unkcd2[0xD];
     u8 unkcdf;
     u8 unkce0[0xC4];
-    Battle2E0CF0Object7 unkda4[1059];
+    BattleIndexedData unkda4[1059];
     u8 unk2ebc[0x4];
     Battle2E0CF0Object2* unk2ec0;
     s16 unk2ec4;
@@ -467,7 +461,7 @@ void update_cliff_been_bugger(Battle2E0CF0Object5* self)
                         add_attack_window((Battle3C8390Object2*)effect, (s8)4, (float)170.0f, (float)176.0f);
                         add_attack_window((Battle3C8390Object2*)effect, (s8)4, (float)222.0f, (float)226.0f);
                         add_attack_window((Battle3C8390Object2*)effect, (s8)4, (float)238.0f, (float)242.0f);
-                        ((BattleGeneralAttack*)effect)->set_attack_windows_enabled((s8)0);
+                        set_attack_windows_enabled((BattleGeneralAttack*)effect, (s8)0);
                         effect->unk486[0].unk00 = 1;
                         self->unk2ec6 = 4;
                         self->unk2ec4 = slot;
@@ -488,7 +482,7 @@ void update_cliff_been_bugger(Battle2E0CF0Object5* self)
         ((BattleActor*)self)->store_model_direction();
         break;
     case 1:
-        ((BattleActor*)self)->battle_actor_turn_to_actor(self->unkb88, (float)0.0f);
+        ((BattleActor*)self)->turn_to_actor(self->unkb88, (float)0.0f);
 
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 33.0f))
         {
@@ -533,7 +527,7 @@ void update_cliff_been_bugger(Battle2E0CF0Object5* self)
                 if (self->unk571 != 0 && ((BattlePlayerActor*)self)->pay_skill_step_fury(0x18, 0, 1) != 0)
                 {
                     self->unk571 = 0;
-                    ((BattleActor*)self)->battle_actor_turn_to_actor(self->unkb88, (float)0.0f);
+                    ((BattleActor*)self)->turn_to_actor(self->unkb88, (float)0.0f);
                     target_position = self->unkb88->position;
                     float target_height = get_ground_height(&target_position) - target_position.y;
                     sequence = 5;
@@ -595,7 +589,7 @@ void update_cliff_been_bugger(Battle2E0CF0Object5* self)
                         if (is_still_loaded)
                         {
                             battle_set_part_frame((BattlePartSet*)chained_effect->unk1f0, section_frame);
-                            ((BattleGeneralAttack*)chained_effect)->set_attack_windows_enabled((s8)0);
+                            set_attack_windows_enabled((BattleGeneralAttack*)chained_effect, (s8)0);
                             chained_effect->unk486[section].unk00 = 1;
 
                             if (section == 3)

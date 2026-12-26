@@ -124,7 +124,7 @@ void BattleStreamAttackShell::hit_actor_with_stream_shell(s32 origin, Battle2C8A
     hit_actor_with_model_flight((Battle3C92E0Object*)this, origin, (Battle3C92E0Object2*)contact_point, (void*)actor);
     Battle2C8A10Object3* caster = (Battle2C8A10Object3*)attacker;
 
-    if (((BattleActor*)caster)->battle_get_side(caster) == 0)
+    if (battle_get_side((BattleActor*)caster, caster) == 0)
     {
         ((Battle2C8A10Object3*)attacker)->unk2fe1 = 1;
         return;
@@ -212,7 +212,7 @@ void hit_actor_with_stream_attack(Battle2C8C60Object2* self, s32 origin, Battle2
     caster->unk5c4 = 0x20;
     caster->unk5c8 = 0xFF;
     caster->unk5bc = 0x171;
-    ((BattleActor*)caster)->battle_apply_attack_hit((BattleActor*)actor, &hit_position, self->unk358, self->unk35c, (const FieldVec4A*)(void*)origin, (s32)(self->unk394 * self->unk390), 0, 0);
+    battle_apply_attack_hit(caster, actor, &hit_position, self->unk358, self->unk35c, (void*)origin, (s32)(self->unk394 * self->unk390), 0, 0);
     velocity = actor->unka0;
     clear_vector((LibVector4*)&zero);
     float angle = battle_get_angle_between(&zero, &velocity, 0);
@@ -475,7 +475,7 @@ void BattleStreamAttackEffect::update()
 
             if (g_battle->status->phase < 5)
             {
-                if (!((BattleEffectOwner*)self->unk290)->get_emitter_position(&origin, 3))
+                if (!get_emitter_position((BattleEffectOwner*)self->unk290, &origin, 3))
                 {
                     origin = self->unk60;
                     origin.y -= 70.0f;
@@ -487,7 +487,7 @@ void BattleStreamAttackEffect::update()
                 float height = target_actor->height;
                 aim_point.y -= 0.65f * height;
                 direction = self->unk2b0;
-                turn_direction_by_yaw_pitch(&origin, &aim_point, (Battle3AE190Object*)&direction, (float)0.0f, (float)1.0471976f);
+                turn_direction_by_yaw_pitch(&origin, &aim_point, (FieldVec4A*)&direction, (float)0.0f, (float)1.0471976f);
                 clear_vector((LibVector4*)&zero);
                 float angle = battle_get_angle_between(&zero, &direction, (u8)0) - 0.5235988f;
                 float step = 0.2617994f;
@@ -512,7 +512,7 @@ void BattleStreamAttackEffect::update()
                         laser->unk276 = 1;
                         laser->unk264 = 350.0f;
                         laser->unk268 = 0x3B3B3EE7;
-                        ((BattleEffectOwner*)(&laser->unkd0))->set_hit_flash(20, 0);
+                        set_hit_flash((BattleEffectOwner*)&laser->unkd0, 20, 0);
                         laser->unk258 = 100.0f;
                         laser->unk25c = 800.0f;
                         laser->unk260 = 160.0f;
@@ -570,7 +570,7 @@ void BattleStreamAttackEffect::update()
 
         break;
     case 2:
-        ((BattleEffectOwner*)self->unk290)->test_effect_hit((void*)(s32)&self->unk60, 3, 4);
+        test_effect_hit((BattleEffectOwner*)self->unk290, (void*)(s32)&self->unk60, 3, 4);
 
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 89.0f))
         {

@@ -23,26 +23,25 @@ extern u8 D_3E38F8[];
 
 /**
  * @brief Stop Crescent Locus: release its sounds and fade the hit effect out if it can still hit.
- * @param self Maria.
  */
-void stop_crescent_locus(BattleMariaActor* self)
+void BattleMariaActor::stop_crescent_locus()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        BattleEffect* effect = self->ability_effect.object;
+        BattleEffect* effect = ability_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->ability_effect.is_registered();
+            bool is_loaded = ability_effect.is_registered();
 
             if (is_loaded && battle_get_part_frame(&effect->part_set) < 50.0f)
             {
@@ -50,40 +49,39 @@ void stop_crescent_locus(BattleMariaActor* self)
                 effect->fade_rate = 0.035714287f;
             }
 
-            self->ability_effect.clear();
+            ability_effect.clear();
         }
     }
     else
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 }
 
 /**
  * @brief Update Crescent Locus: create an attack that can hit from frame 20 to 50 and wait for the end of the motion.
- * @param self Maria.
  */
-void update_crescent_locus_skill(BattleMariaActor* self)
+void BattleMariaActor::update_crescent_locus_skill()
 {
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
     {
-        stop_maria_skill_effects(self);
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat(&self->part_set, 0);
-        self->action_step++;
+        stop_maria_skill_effects();
+        ability_active = 1;
+        set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
+        set_motion_repeat(&part_set, 0);
+        action_step++;
 
-        if (self->sequencer != 0)
+        if (sequencer != 0)
         {
-            schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-            self->sequencer = 0;
+            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+            sequencer = 0;
         }
 
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(&self->ability_data[find_ability_slot(self, self->ability)], 5));
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&ability_data[find_ability_slot(ability)], 5));
 
-        if (self->sequencer == 0)
+        if (sequencer == 0)
         {
             battle_show_debug_text(new (62, D_3E3880) BattleDebugText, D_3E38A0);
         }
@@ -92,13 +90,13 @@ void update_crescent_locus_skill(BattleMariaActor* self)
 
         if (attack != 0)
         {
-            set_effect_actors(*attack, self->target, self);
-            set_effect_attack(*attack, 2, self->ability);
-            FieldVec4A position = self->position;
+            set_effect_actors(*attack, target, this);
+            set_effect_attack(*attack, 2, ability);
+            FieldVec4A position = this->position;
             attack->position = position;
-            FieldVec4A rotation = self->rotation;
+            FieldVec4A rotation = this->rotation;
             attack->rotation = rotation;
-            BattleIndexedData* data = &self->ability_data[find_ability_slot(self, self->ability)];
+            BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
             s32 shape_source = battle_get_indexed_entry(data, 2);
             void* shape_or_effects = (void*)battle_copy_aligned(shape_source, battle_get_indexed_entry(data, 3) - shape_source);
             bool has_failed = 1;
@@ -115,9 +113,9 @@ void update_crescent_locus_skill(BattleMariaActor* self)
                     has_failed = 0;
                     attack->hit_interval = 10.0f;
                     add_attack_window(attack, 4, 20.0f, 50.0f);
-                    self->ability_effect.pool = 2;
-                    self->ability_effect.slot = slot;
-                    self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)shape_or_effects, 2, slot);
+                    ability_effect.pool = 2;
+                    ability_effect.slot = slot;
+                    ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)shape_or_effects, 2, slot);
                 }
             }
 
@@ -129,7 +127,7 @@ void update_crescent_locus_skill(BattleMariaActor* self)
             }
         }
 
-        self->ability_effect.object = attack;
+        ability_effect.object = attack;
 
         if (attack == 0)
         {
@@ -139,16 +137,16 @@ void update_crescent_locus_skill(BattleMariaActor* self)
         break;
     }
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            self->ability_effect.object = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
+            ability_active = 0;
+            ability_effect.object = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (self->sequencer != 0)
+            if (sequencer != 0)
             {
-                schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-                self->sequencer = 0;
+                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+                sequencer = 0;
             }
         }
 

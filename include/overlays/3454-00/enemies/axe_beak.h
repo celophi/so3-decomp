@@ -25,7 +25,7 @@ public:
     s32 variant;
     u8 unk2f94[0xC];
     FieldVec4A impact_position;
-    u8 hit_actors[0xC];
+    void* hit_actors[3];
     s32 hit_count;
 };
 

@@ -40,7 +40,6 @@ struct IndexedRecordTableOwnertext_003C1A40;
 class Battle27F800Object4;
 struct Battle2D85C0Object;
 struct Battle2D89B0Object;
-struct Battle2D8E80Object4;
 struct Battle2D9510Object;
 class Battle306920Object;
 struct Battle306ED0Object3;
@@ -326,7 +325,7 @@ void BattleEnemyMariaActor::update_skill_4()
                     laser->unk264 = 800.0f;
                     laser->unk268 = 0x3AA3D70A;
                     laser->unk260 = 400.0f;
-                    ((BattleEffectOwner*)(&laser->unkd0))->set_hit_flash(0x11, 0);
+                    set_hit_flash((BattleEffectOwner*)&laser->unkd0, 0x11, 0);
                     laser->unk270 = 3;
                     laser->unk25c = 2000.0f;
                     float distance = 150.0f;
@@ -628,7 +627,7 @@ void BattleEnemyMariaActor::update_skill_2()
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < row->unk00))
         {
-            battle_actor_turn_to_actor(this->target, row->unk04);
+            turn_to_actor(this->target, row->unk04);
             action_step++;
         }
 
@@ -917,7 +916,7 @@ void BattleEnemyMariaActor::update_skill_1()
             {
                 skill_attack2->unk36d = 1;
                 skill_attack2->unk368 = 0;
-                create_gravity_bullet_rings((Battle2D8E80Object4*)skill_attack2);
+                create_gravity_bullet_rings((BattleGravityBulletEffect*)skill_attack2);
             }
 
             action_step++;
@@ -1014,7 +1013,7 @@ s32 update_enemy_maria_dodge(Battle306D60Object* self)
 
         if (!(marker < 1.0f))
         {
-            knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)self->unka90, 0, 1);
+            knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)self->unka90, 0, 1);
             ((BattleActor*)self)->set_fall_motion_speed();
             self->unk65c = self->unk668;
             self->unk570++;
@@ -1244,7 +1243,7 @@ void BattleEnemyMariaActor::shoot_enemy_maria_laser(s32 hit_count, s32 attack_ki
         laser->unk264 = range;
 
         laser->unk268 = range != 0.0f ? 1.0f / range : 1.0f;
-        ((BattleEffectOwner*)(&laser->unkd0))->set_hit_flash(20, 0);
+        set_hit_flash((BattleEffectOwner*)&laser->unkd0, 20, 0);
         laser->unk258 = speed;
         laser->unk25c = length;
         laser->unk260 = 0.2f * length;
@@ -1363,7 +1362,7 @@ void BattleEnemyMariaActor::aim_enemy_maria_gun()
     position.z = body_node->transform.m[2][3];
     position.w = 1.0f;
     func_004CCBE0((void*)((s32)sound_emitter + 0x30), &direction);
-    turn_direction_by_yaw_pitch(&node_position, &position, (Battle3AE190Object*)&direction, 0.034906585f, 0.55850536f);
+    turn_direction_by_yaw_pitch(&node_position, &position, (FieldVec4A*)&direction, 0.034906585f, 0.55850536f);
 
     if (!(aim_flags & 0x10) && g_battle->status->pause_flags == 0)
     {
@@ -1432,7 +1431,7 @@ void BattleEnemyMariaActor::update_enemy_maria_shot(s32 shot_index)
     case 0:
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < ((Battle307700Object*)D_3E3610)[0].unk00[shot_index].unk00 - 6.0f))
         {
-            battle_actor_turn_to_actor(target, 0.1f);
+            turn_to_actor(target, 0.1f);
             is_aiming = 1;
             aim_flags = 0;
             action_step++;
@@ -1498,7 +1497,7 @@ void BattleEnemyMariaActor::update_enemy_maria_close_light_attack()
 
             if (state == 5 || state == 10)
             {
-                if (battle_get_angle_to((Battle3AD460Object*)target_actor, (Battle3AD460Object2*)this) <= 0.43633232f)
+                if (battle_get_angle_to((BattleEffectBody*)target_actor, (BattleActor*)this) <= 0.43633232f)
                 {
                     dodges = 1;
                 }
@@ -1541,7 +1540,7 @@ void BattleEnemyMariaActor::update_enemy_maria_close_light_attack()
             battle_actor_set_state((Battle2A0720Object4*)this, 5);
             has_attack_connected = 0;
             clear_attack_hits();
-            ((BattleActor*)((Battle2A23E0Object*)this))->battle_actor_turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target, 0.1f);
+            ((BattleActor*)((Battle2A23E0Object*)this))->turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target, 0.1f);
             set_motion(action * 8 + 40, 0.0f, 0, 0);
             next_state = 0;
             func_002709E0(0, 0);
@@ -1584,7 +1583,7 @@ void BattleEnemyMariaActor::update_attack()
                 battle_actor_set_state((Battle2A0720Object4*)this, 5);
                 has_attack_connected = 0;
                 clear_attack_hits();
-                battle_actor_turn_to_actor(target, 0.0f);
+                turn_to_actor(target, 0.0f);
                 set_motion(action * 8 + 40, 0.0f, 0, 0);
                 next_state = 0;
                 func_002709E0(0, 0);
@@ -1678,14 +1677,14 @@ void BattleEnemyMariaActor::update_approach()
         {
             best_distance = 0x3E8;
             characters = g_battle->app->characters;
-            side = battle_get_side(this) & 0xFF;
+            side = battle_get_side(this, this) & 0xFF;
             index = 0;
 
             do
             {
                 nearest = characters->actors[0];
 
-                if (nearest != 0 && side != (((BattleActor*)nearest)->battle_get_side(this) & 0xFF) && !((BattleActor*)nearest)->battle_actor_is_down() &&
+                if (nearest != 0 && side != (battle_get_side((BattleActor*)nearest, this) & 0xFF) && !((BattleActor*)nearest)->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)nearest))
                 {
                     s32 roll = battle_random() & 0xFF;

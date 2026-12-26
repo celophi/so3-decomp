@@ -18,6 +18,7 @@ class LibDisplay;
 #include "overlays/3253-00/system/system_init.h"
 #include "main/heap.h"
 #include "main/resource_queue.h"
+#include "overlays/3454-00/battle_script.h"
 
 struct Battle1DDA10Object;
 struct Battle1DDB40Object11;
@@ -39,7 +40,6 @@ struct Battle1DDB40Object33;
 class Battle1DDB40Object6;
 class Battle1DDB40Object7;
 class Battle1DDB40Object8;
-struct Battle1DEA00Object14;
 class Battle1DEA00Object5;
 struct Battle1DF0A0Object;
 struct Battle1DF2F0Object;
@@ -280,7 +280,6 @@ void set_pad_vibration_enabled(s32 pads, s32 port, s32 is_enabled)
 
 /**
  * @brief Fade one motor of a pad from one strength to another.
- * @param self Battle pads.
  * @param index Pad.
  * @param motor_index Motor.
  * @param start_level Strength at the start, limited to 0 to 255.
@@ -288,9 +287,9 @@ void set_pad_vibration_enabled(s32 pads, s32 port, s32 is_enabled)
  * @param duration Duration.
  * @return The pad's new vibration number.
  */
-u32 start_pad_motor_fade(BattlePads* self, s32 index, s32 motor_index, s32 start_level, s32 end_level, s32 duration)
+u32 BattlePads::start_pad_motor_fade(s32 index, s32 motor_index, s32 start_level, s32 end_level, s32 duration)
 {
-    BattlePad* pad = &self->pads[index];
+    BattlePad* pad = &pads[index];
     BattlePadMotor* motor = &pad->motors[motor_index];
 
     if (start_level > 0xFF)
@@ -1594,7 +1593,7 @@ void end_battle(Battle1DDB40Object30* self)
 
     if (item_effects != 0)
     {
-        release_item_effect_data((BattleItemEffectPlayer*)item_effects);
+        ((BattleItemEffectPlayer*)item_effects)->release_item_effect_data();
         func_00100D60(item_effects);
     }
 
@@ -2102,26 +2101,6 @@ struct Battle1DE6C0ObjectBits2c
     u8 bit7 : 1;
 };
 
-struct Battle1DE6C0Object
-{
-    u8 unk00[0x2C];
-    union
-    {
-        u8 unk2c;
-        Battle1DE6C0ObjectBits2c unk2c_bits;
-    };
-    u8 unk2d[0x27];
-    float unk54;
-    float unk58;
-    u8 unk5c[0xC];
-    BattleStatus* unk68;
-
-    BattleStatus* get_unk68() const
-    {
-        return unk68;
-    }
-};
-
 struct Battle1DE6C0Object5Bits1e4
 {
     u8 bit0 : 2;
@@ -2170,14 +2149,14 @@ void run_battle_loop(Battle1DE6C0Object5* self)
 
     do
     {
-        pause_flags = ((Battle1DE6C0Object*)g_battle)->get_unk68()->requested_pause_flags;
-        ((Battle1DE6C0Object*)g_battle)->unk68->pause_flags = pause_flags;
+        pause_flags = ((BattleState*)g_battle)->get_status()->requested_pause_flags;
+        ((BattleState*)g_battle)->status->pause_flags = pause_flags;
         sound_range = self->unk1d0;
 
         if (pause_flags & 0x2B)
         {
             self->unk1e4_bits.bit2 = 1;
-            float ticks = ((Battle1DE6C0Object*)g_battle)->unk58;
+            float ticks = ((BattleState*)g_battle)->frame_ticks;
             sound_range -= 100.0f * ticks;
 
             if (sound_range <= 220.0f)
@@ -2188,7 +2167,7 @@ void run_battle_loop(Battle1DE6C0Object5* self)
         else
         {
             self->unk1e4_bits.bit2 = 0;
-            float ticks = ((Battle1DE6C0Object*)g_battle)->unk58;
+            float ticks = ((BattleState*)g_battle)->frame_ticks;
             sound_range += 400.0f * ticks;
 
             if (!(sound_range < 2000.0f))
@@ -2262,15 +2241,15 @@ void run_battle_loop(Battle1DE6C0Object5* self)
             frame_time = 4.0f;
         }
 
-        ((Battle1DE6C0Object*)g_battle)->unk58 = frame_time;
-        frame_time *= ((Battle1DE6C0Object*)g_battle)->unk68->time_scale;
+        ((BattleState*)g_battle)->frame_ticks = frame_time;
+        frame_time *= ((BattleState*)g_battle)->status->time_scale;
         frame_step = frame_time;
-        ((Battle1DE6C0Object*)g_battle)->unk54 = frame_step;
+        ((BattleState*)g_battle)->frame_step = frame_step;
         D_1B66B4 = frame_step;
         D_1B66BC = frame_step / 60.0f;
         g_field_runtime->rate = frame_step;
         update_screen_capture((BattleApp*)self);
-    } while (((Battle1DE6C0Object*)g_battle)->unk68->phase != 10);
+    } while (((BattleState*)g_battle)->status->phase != 10);
 }
 
 struct Battle1DEA00Object12
@@ -2341,7 +2320,7 @@ struct Battle1DEA00Object3
 struct Battle1DEA00Object4
 {
     u8 unk00[0x4];
-    Battle1DEA00Object14* unk04;
+    LibSystemSettings* unk04;
     u8 unk08[0x60];
     Battle1DEA00Object3* unk68;
 };
@@ -2382,16 +2361,6 @@ struct Battle1DEA00Object14Bits24
     u8 bit0 : 1;
     u8 bit1 : 1;
     u8 bit2 : 6;
-};
-
-struct Battle1DEA00Object14
-{
-    u8 unk00[0x23];
-    union
-    {
-        u8 unk24;
-        Battle1DEA00Object14Bits24 unk24_bits;
-    };
 };
 
 struct Battle1DEA00Object16
@@ -2522,7 +2491,7 @@ void set_up_battle_app(Battle1DEA00Object12* self)
     g_field_runtime->rate = D_1B66B4;
     g_update_list->append_node((void*)self->unkf8, -1);
 
-    if (((Battle1DEA00Object4*)g_battle)->unk04->unk24_bits.bit1 != 0)
+    if (((Battle1DEA00Object4*)g_battle)->unk04->vibration != 0)
     {
         set_pad_vibration_enabled(self->unkf8, 0, 1);
         set_pad_vibration_enabled(self->unkf8, 1, 0);

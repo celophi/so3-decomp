@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_flight.h"
 
-class Battle2E18D0Object4;
+class BattleCliffActor;
 class BattleCliffActor;
 
 /** Battle object with vtable D_161260 in main data. */
@@ -38,6 +38,6 @@ public:
  * @brief Run Cliff's Max Extension: an effect while he charges, then a shot that flies through its targets.
  * @param self Actor to work on.
  */
-void update_cliff_max_extension(Battle2E18D0Object4* self);
+void update_cliff_max_extension(BattleCliffActor* self);
 
 #endif

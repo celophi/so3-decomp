@@ -66,7 +66,7 @@ void fade_out_explosion(Battle38F8C0Object3* self)
     if (self->unk364 == 0.0f)
     {
         ((BattleEffectOwner*)self->unk290)->BattleEffectOwner::fade_out();
-        set_model_render_mode((BattleModelObject*)self, 2);
+        ((BattleModelObject*)self)->set_model_render_mode(2);
 
         if (self->unk36c <= 5)
         {
@@ -275,7 +275,7 @@ static inline FieldVec4A* make_scale(FieldVec4A* out, float scale)
 static inline void add_flash(void* flashes, const FieldVec4A* place, float scale, float value, float value2)
 {
     FieldVec4A size;
-    start_battle_camera_shake((BattleCamera*)flashes, (make_scale(&size, scale)), (FieldVec4A*)((void*)place), value, value2);
+    ((BattleCamera*)flashes)->start_battle_camera_shake((make_scale(&size, scale)), (FieldVec4A*)((void*)place), value, value2);
 }
 
 /**
@@ -499,7 +499,7 @@ void BattleExplosionEffect::update()
                     grid->segment_count = 0x24;
                     bool started = false;
 
-                    if (allocate_waves((BattleMultiWaveModel*)grid, 4) != 0)
+                    if (grid->allocate_waves(4) != 0)
                     {
                         grid->blend_mode = 1;
                         set_shared_texture((BattleBufferedModel*)grid, 0x2C, 1);
@@ -563,12 +563,12 @@ void BattleExplosionEffect::update()
 
                 if (grid != 0)
                 {
-                    s32 index = find_free_wave((BattleMultiWaveModel*)grid);
+                    s32 index = grid->find_free_wave();
 
                     if (index >= 0)
                     {
-                        (s32) reset_wave((BattleMultiWaveModel*)grid, index);
-                        BattleWaveRing* inner = reset_wave_ring((BattleMultiWaveModel*)grid, index);
+                        (s32) grid->reset_wave(index);
+                        BattleWaveRing* inner = grid->reset_wave_ring(index);
                         BattleWaveRing* outer = inner;
                         outer++;
                         inner->alpha_speed = -500.0f;
@@ -590,15 +590,15 @@ void BattleExplosionEffect::update()
                         outer->velocity = speed;
                         force.x = force.y = 2200.0f;
                         outer->acceleration = force;
-                        start_wave((BattleMultiWaveModel*)grid, index);
+                        grid->start_wave(index);
                     }
 
-                    index = find_free_wave((BattleMultiWaveModel*)grid);
+                    index = grid->find_free_wave();
 
                     if (index >= 0)
                     {
-                        (s32) reset_wave((BattleMultiWaveModel*)grid, index);
-                        BattleWaveRing* inner = reset_wave_ring((BattleMultiWaveModel*)grid, index);
+                        (s32) grid->reset_wave(index);
+                        BattleWaveRing* inner = grid->reset_wave_ring(index);
                         BattleWaveRing* outer = inner;
                         outer++;
                         inner->alpha_speed = -500.0f;
@@ -623,7 +623,7 @@ void BattleExplosionEffect::update()
                         outer->velocity = speed;
                         force.x = force.y = 2200.0f;
                         outer->acceleration = force;
-                        start_wave((BattleMultiWaveModel*)grid, index);
+                        grid->start_wave(index);
                     }
                 }
             }
@@ -651,7 +651,7 @@ void BattleExplosionEffect::update()
 
         break;
     case 7:
-        if (!has_live_particles((BattleEffectOwner*)self->unk290))
+        if (!((BattleEffectOwner*)self->unk290)->has_live_particles())
         {
             self->unk39d = 1;
         }

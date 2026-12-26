@@ -55,139 +55,6 @@ BattleTougaKunai::~BattleTougaKunai()
     }
 }
 
-struct Battle2D1E70Object10
-{
-    u8 unk00[0x8];
-};
-
-class Battle2D1E70Object6
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual u8 func_slotC8();
-
-    u8 unk04[0x4C];
-    s32 unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    u8 unk90[352];
-    u8 unk1f0[896];
-    u8 unk570;
-    u8 unk571[0x127];
-    float unk698;
-    u8 unk69c[0x4EC];
-    BattleActor* unkb88;
-    u8 unkb8c[0x2C];
-    s32 unkbb8;
-    u8 unkbbc[0x115];
-    s8 unkcd1;
-    u8 unkcd2[0xD];
-    u8 unkcdf;
-    u8 unkce0[0xC4];
-    Battle2D1E70Object10 unkda4[1059];
-    u8 unk2ebc[0x4];
-    s32 unk2ec0;
-    s16 unk2ec4;
-    s16 unk2ec6;
-    s32 unk2ec8;
-};
-
 struct Battle2D1E70Object7
 {
     s32 unk00;
@@ -198,7 +65,7 @@ struct Battle2D1E70Object7
     s32 unk14;
     s32 unk18;
     s32 unk1c;
-    Battle2D1E70Object6* unk20;
+    BattleNelActor* unk20;
     BattleActor* unk24;
     s16 unk28;
     s16 unk2a;
@@ -262,7 +129,7 @@ public:
     FieldVec4A unkf0;
     u8 unk100[0x74];
     BattleActor* unk174;
-    Battle2D1E70Object6* unk178;
+    BattleNelActor* unk178;
     u8 unk17c[0x1C];
     s32 unk198;
     s32 unk19c;
@@ -293,7 +160,7 @@ public:
  * @brief Update Touga: at frame 36 throw three ice daggers in a fan. They share one particle object.
  * @param self Nel.
  */
-void update_touga_skill(Battle2D1E70Object6* self)
+void update_touga_skill(BattleNelActor* self)
 {
     Battle2B8480Object3* particles;
     s32 index;
@@ -317,54 +184,54 @@ void update_touga_skill(Battle2D1E70Object6* self)
 
     if (g_battle->status->phase >= 6)
     {
-        self->unk2ec0 = 0;
+        self->ability_effect.object = 0;
     }
 
-    switch (self->unk570)
+    switch (self->action_step)
     {
     case 0:
-        stop_nel_skill_effects((BattleNelActor*)self);
-        self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
-        self->unk570++;
-        void* old_sequencer = (void*)self->unkbb8;
+        ((BattleNelActor*)self)->stop_nel_skill_effects();
+        self->ability_active = 1;
+        self->set_motion(((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        self->action_step++;
+        void* old_sequencer = (void*)(s32)self->sequencer;
 
         if (old_sequencer != 0)
         {
             schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            self->unkbb8 = 0;
+            self->sequencer = 0;
         }
 
-        void* ability_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
-        self->unkbb8 = (s32)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)7));
+        void* ability_data = &self->ability_data[((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability)];
+        self->sequencer = (BattleSequencer*)((s32)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)7)));
         settings.unk1c = 0;
         settings.unk18 = 0;
         settings.unk10 = 0;
         settings.unk14 = 0;
         settings.unk00 = (s32)ability_data;
         settings.unk08 = 1;
-        settings.unk0c = (s32)&self->unk60;
+        settings.unk0c = (s32)&self->position;
         settings.unk30 = 0;
         settings.unk04 = 0;
-        settings.unk14 = (s32)self->unk90;
-        settings.unk18 = self->unk50;
+        settings.unk14 = (s32)&self->rotation;
+        settings.unk18 = (s32)self->model;
         settings.unk20 = self;
-        settings.unk24 = self->unkb88;
+        settings.unk24 = self->target;
         s32 start_effect = (s32)create_effect_from_settings((Battle3AC3F0Object5*)&settings);
 
         if (start_effect != 0)
         {
-            self->unk2ec6 = settings.unk2a;
-            self->unk2ec4 = settings.unk28;
-            self->unk2ec8 = settings.unk2c;
+            self->ability_effect.pool = settings.unk2a;
+            self->ability_effect.slot = settings.unk28;
+            self->ability_effect.serial = settings.unk2c;
         }
 
-        self->unk2ec0 = start_effect;
+        self->ability_effect.object = (BattleEffect*)start_effect;
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 36.0f))
+        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 36.0f))
         {
-            flight_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+            flight_data = &self->ability_data[((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability)];
             particles = (Battle2B8480Object3*)func_00100AC0(640, 0);
 
             if (particles != 0)
@@ -404,17 +271,17 @@ void update_touga_skill(Battle2D1E70Object6* self)
                 }
             }
 
-            self->unk2ec0 = 0;
-            self->unk570++;
-            func_004CCBE0(self->unk90, &direction);
-            hand_position = self->unk60;
+            self->ability_effect.object = 0;
+            self->action_step++;
+            func_004CCBE0(&self->rotation, &direction);
+            hand_position = self->position;
             hand_position.x += 50.0f * direction.x;
-            hand_position.y -= 0.5f * self->unk698;
+            hand_position.y -= 0.5f * self->height;
             hand_position.z += 50.0f * direction.z;
-            BattleActor* target_actor = self->unkb88;
+            BattleActor* target_actor = self->target;
             goal = target_actor->position;
             goal.y -= 0.65f * target_actor->height;
-            turn_direction_by_yaw_pitch(&hand_position, &goal, (Battle3AE190Object*)&direction, (float)0.0f, (float)1.0471976f);
+            turn_direction_by_yaw_pitch(&hand_position, &goal, (FieldVec4A*)&direction, (float)0.0f, (float)1.0471976f);
             clear_vector((LibVector4*)&zero);
             float yaw = battle_get_angle_between(&zero, &direction, (u8)0);
             angle = yaw - 0.2617994f;
@@ -437,7 +304,7 @@ void update_touga_skill(Battle2D1E70Object6* self)
                     kunai->unk174 = target_actor;
                     kunai->unk178 = self;
                     ((Battle2B2F50Object2*)&kunai->unkd0)->func_slot2C();
-                    s32 ability = self->unkcdf;
+                    s32 ability = self->ability;
                     kunai->unk198 = 2;
                     kunai->unk19c = ability;
                     set_flight_homing((Battle3C9A30Object*)&kunai->unk220, (s32)0, (FieldVec4A*)0, (float)0.0f);
@@ -453,7 +320,7 @@ void update_touga_skill(Battle2D1E70Object6* self)
                     kunai_direction.x = sine_cosine.z;
                     kunai_direction.z = sine_cosine.w;
                     func_004CF5E0(&kunai_direction);
-                    turn_direction_by_yaw_pitch(&hand_position, &goal, (Battle3AE190Object*)&kunai_direction, (float)0.0f, (float)0.5235988f);
+                    turn_direction_by_yaw_pitch(&hand_position, &goal, (FieldVec4A*)&kunai_direction, (float)0.0f, (float)0.5235988f);
                     FieldVec4A angles;
                     clear_vector((LibVector4*)&angles);
                     func_004CEE30(&angles, &kunai_direction, 0.0f);
@@ -469,7 +336,7 @@ void update_touga_skill(Battle2D1E70Object6* self)
 
                         if (effect_slot >= 0)
                         {
-                            kunai->unk1d4 = from_sixteenths(self->func_slotC8());
+                            kunai->unk1d4 = from_sixteenths(self->get_chain_bonus());
 
                             if (particles != 0)
                             {
@@ -507,16 +374,16 @@ void update_touga_skill(Battle2D1E70Object6* self)
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (battle_part_is_finished((BattlePartSet*)&self->part_set))
         {
-            self->unkcd1 = 0;
+            self->ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)self, (u8)0);
-            void* last_sequencer = (void*)self->unkbb8;
+            void* last_sequencer = (void*)(s32)self->sequencer;
 
             if (last_sequencer != 0)
             {
                 schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                self->unkbb8 = 0;
+                self->sequencer = 0;
             }
         }
 

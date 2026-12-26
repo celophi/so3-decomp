@@ -39,7 +39,7 @@ void BattleFujinEffect::fade_out_fujin()
  */
 void BattleEffect::hit_actor_with_fujin(s32 origin, void* contact_point, void* actor)
 {
-    ((BattleActor*)attacker)->battle_apply_attack_hit((BattleActor*)actor, (const FieldVec4A*)contact_point, attack_kind, attack_index, 0, power_rate * power, 0, 0);
+    battle_apply_attack_hit(attacker, actor, contact_point, attack_kind, attack_index, 0, power_rate * power, 0, 0);
 }
 
 /** @brief Find the two wind models and the three nodes that spin. */
@@ -261,7 +261,7 @@ void BattleFujinEffect::update()
         hit_position = self->unk60;
         float height = self->unk338->height;
         hit_position.y -= 0.5f * height;
-        ((BattleEffectOwner*)self->unk290)->test_effect_hit(&hit_position, 3, 4);
+        test_effect_hit((BattleEffectOwner*)self->unk290, &hit_position, 3, 4);
         float time = self->unk368 + g_frame_ticks;
         self->unk368 = time;
 
@@ -398,8 +398,6 @@ struct BattlePartSet;
 class BattlePlayerActor;
 
 class Battle2D07E0Object2;
-struct Battle2D0B70Object;
-
 extern float D_3E0460[];
 
 float func_004CCBE0(void* object0, void* object1);

@@ -27,6 +27,9 @@ public:
 
     virtual void update_special_attack_1();
 
+    /** @brief Run attack 6: turn to the target and shoot once in each pass of the motion loop, up to nine times. */
+    void update_sg_burst_attack();
+
     s32 variant;
     s32 muzzle_node;
     BattleObjectRef<BattleGeneralAttack> attack;
@@ -39,11 +42,5 @@ public:
  * @param kind 0 for the shot of attack 0, 1 for the shot of attack 6.
  */
 void shoot_sg_bullet(Battle350EB0Object9* self, s32 kind);
-
-/**
- * @brief Run attack 6: turn to the target and shoot once in each pass of the motion loop, up to nine times.
- * @param self Enemy that acts.
- */
-void update_sg_burst_attack(BattleSgActor* self);
 
 #endif

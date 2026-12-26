@@ -838,11 +838,11 @@ void BattleGeneralFlight::update()
             if (g_battle->status->phase <= 4)
             {
                 self->unk4fc = 0;
-                ((BattleEffectOwner*)self->unk290)->test_effect_hit(&new_position, self->unk4f0, 4);
+                test_effect_hit((BattleEffectOwner*)self->unk290, &new_position, self->unk4f0, 4);
 
                 if (self->unk4f9 != 0 && self->unk4fc == 0)
                 {
-                    ((BattleEffectOwner*)self->unk290)->test_effect_line_hit(&new_position, self->unk4a0, &new_position, self->unk4f0, self->unk4e8);
+                    test_effect_line_hit((BattleEffectOwner*)self->unk290, &new_position, self->unk4a0, &new_position, self->unk4f0, self->unk4e8);
                 }
             }
 
@@ -1632,11 +1632,11 @@ void BattleGeneralFlightModel::update()
             if (g_battle->status->phase <= 4)
             {
                 self->unk2bc = 0;
-                ((BattleEffectOwner*)self->unkd0)->test_effect_hit(&new_position, self->unk2b0, 4);
+                test_effect_hit((BattleEffectOwner*)self->unkd0, &new_position, self->unk2b0, 4);
 
                 if (self->unk2b9 != 0 && self->unk2bc == 0)
                 {
-                    ((BattleEffectOwner*)self->unkd0)->test_effect_line_hit(&new_position, self->unk260, &new_position, self->unk2b0, self->unk2a8);
+                    test_effect_line_hit((BattleEffectOwner*)self->unkd0, &new_position, self->unk260, &new_position, self->unk2b0, self->unk2a8);
                 }
             }
 
@@ -1980,7 +1980,7 @@ void BattleFlightExplosion::update()
             if (g_battle->status->phase <= 4)
             {
                 FieldVec4A hit_origin = self->position;
-                ((BattleEffectOwner*)(&self->pool))->test_effect_hit(&hit_origin, 3, 4);
+                test_effect_hit((BattleEffectOwner*)&self->pool, &hit_origin, 3, 4);
             }
         }
 

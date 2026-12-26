@@ -8,8 +8,7 @@
 class Battle3BD940Object;
 struct Battle3BDF80Object;
 struct Battle3BE670Object;
-class Battle3BE670Object2;
-
+class BattleCellTailSource;
 void* func_003B8CD0(Battle3BD940Object* self);
 
 /**
@@ -32,6 +31,6 @@ void reset_tail_line_points(Battle3BDF80Object* self, s32 index);
  * @param line Line to add.
  * @return Index of the line.
  */
-s32 add_tail_line(Battle3BE670Object* pool, Battle3BE670Object2* line);
+s32 add_tail_line(Battle3BE670Object* pool, BattleCellTailSource* line);
 
 #endif

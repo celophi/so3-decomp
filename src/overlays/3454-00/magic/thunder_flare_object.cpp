@@ -46,36 +46,15 @@ class BattleActor;
 
 struct Battle270810Object6;
 struct Battle272A10Object;
-struct Battle37DC70Object5;
 class Battle37E5E0Object18;
 class Battle37E5E0Object19;
 class Battle37E5E0Object2;
 class Battle37E5E0Object4;
 class Battle37E5E0Object5;
 class Battle37E5E0Object8;
-class Battle37F930Object3;
 struct Battle39C3A0Object;
 struct Battle3AAC80Object2;
 struct FieldArgumentStore12;
-
-struct Battle37DC70Object5
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    FieldVec4A unk70;
-    u8 unk80[0x250];
-    u8 unk2d0[56];
-    float unk308[11];
-    BattleActor* unk334;
-    void* unk338;
-    u8 unk33c[0x14];
-    float unk350;
-    u8 unk354[0x4];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0x34];
-    float unk394;
-};
 
 struct Battle37DC70Object2
 {
@@ -96,12 +75,14 @@ struct Battle37DC70Object6
 s32 find_attack_targets(Battle272A10Object* value, void* value2, void* value3, void* value4, s8 value5, u8 value6, s8 value7, void* value8, void* value9,
                         s32 value10, u8 value11, u8 value12);
 
+float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
+
 /**
  * @brief Hit every living actor inside the ball of lightning whose hit timer is over.
  * @param self Effect to work on.
  * @param power Power of the hit, 256 is normal.
  */
-void hit_actors_with_thunder_flare(Battle37DC70Object5* self, s32 power)
+void hit_actors_with_thunder_flare(BattleThunderFlareEffect* self, s32 power)
 {
     Battle37DC70Object6 hits;
     FieldVec4A center;
@@ -111,15 +92,15 @@ void hit_actors_with_thunder_flare(Battle37DC70Object5* self, s32 power)
 
     if (g_battle->status->phase <= 5)
     {
-        BattleActor* target_actor = self->unk334;
+        BattleActor* target_actor = (BattleActor*)self->target;
         Battle37DC70Object2* attacked_actor = (Battle37DC70Object2*)target_actor->owner;
 
         if (attacked_actor != 0)
         {
-            s32 hit_count = find_attack_targets((Battle272A10Object*)attacked_actor, self->unk338, self->unk2d0, &hits, 4,
-                                                (target_actor->battle_get_side(self->unk338) & 0xFF) + 1 & 0xFF, 0, 0, 0, 0, 0, 1);
-            center = self->unk60;
-            size = self->unk70;
+            s32 hit_count = find_attack_targets((Battle272A10Object*)attacked_actor, self->attacker, &self->shape, &hits, 4,
+                                                (battle_get_side(target_actor, self->attacker) & 0xFF) + 1 & 0xFF, 0, 0, 0, 0, 0, 1);
+            center = self->position;
+            size = self->model_scale;
             center.y -= 300.0f * size.x;
             vu0_load_vf2(&center);
             Battle37DC70Object3* hit = (Battle37DC70Object3*)&hits;
@@ -135,11 +116,11 @@ void hit_actors_with_thunder_flare(Battle37DC70Object5* self, s32 power)
                 {
                     if (attacked_actor->unk78[actor_index] == (s32)actor)
                     {
-                        if (self->unk308[actor_index] <= 0.0f && !actor->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
+                        if (self->hit_timers[actor_index] <= 0.0f && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
                             actor->is_actor_invincible() == 0)
                         {
                             can_hit = 1;
-                            self->unk308[actor_index] = self->unk350;
+                            self->hit_timers[actor_index] = self->hit_interval;
                         }
 
                         break;
@@ -157,7 +138,7 @@ void hit_actors_with_thunder_flare(Battle37DC70Object5* self, s32 power)
                     vu0_load_vf3(&direction);
                     vu0_store_moved_back_vf1_vf3(&hit_position);
                     hit_position.y += 0.0001f;
-                    ((BattleActor*)self->unk338)->battle_apply_attack_hit(actor, &hit_position, self->unk358, self->unk35c, &center, (s32)(self->unk394 * power), 0, 0);
+                    battle_apply_attack_hit(self->attacker, actor, &hit_position, self->attack_kind, self->attack_index, &center, (s32)(self->power_rate * power), 0, 0);
                 }
 
                 hit++;
@@ -1402,7 +1383,7 @@ void BattleThunderFlareEffect::update()
                         self->unk308[i] = 0;
                     }
 
-                    hit_actors_with_thunder_flare((Battle37DC70Object5*)self, 0x100);
+                    hit_actors_with_thunder_flare((BattleThunderFlareEffect*)self, 0x100);
                     self->unk36e = 0;
                     time = 0.0f;
                     self->unk36d++;
@@ -1419,7 +1400,7 @@ void BattleThunderFlareEffect::update()
         }
         else
         {
-            hit_actors_with_thunder_flare((Battle37DC70Object5*)self, 0x1A);
+            hit_actors_with_thunder_flare((BattleThunderFlareEffect*)self, 0x1A);
         }
 
         break;
@@ -1586,7 +1567,7 @@ void BattleThunderFlareEffect::update()
                             self->unk308[i] = 0;
                         }
 
-                        hit_actors_with_thunder_flare((Battle37DC70Object5*)self, 0x180);
+                        hit_actors_with_thunder_flare((BattleThunderFlareEffect*)self, 0x180);
                         self->unk494 = 1;
                     }
                 }
@@ -1734,69 +1715,6 @@ void BattleThunderFlareEffect::update()
     self->unk368 = time;
 }
 
-struct Battle37F930Object5
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    FieldVec4A unk70;
-    u8 unk80[0x2D0];
-    float unk350;
-    u8 unk354[0x46];
-    s8 unk39a;
-    u8 unk39b[0xD5];
-    BattleDiscModel* unk470;
-    Battle37F930Object3* unk474;
-};
-
-class Battle37F930Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-
-    u8 unk04[0x21C];
-    s32 unk220;
-    float unk224;
-    float unk228;
-    s32 unk22c;
-    u8 unk230[16];
-    u8 unk240[16];
-    u8 unk250[16];
-    float unk260;
-    s32 unk264;
-    float unk268;
-    u8 unk26c[0x8];
-    s32 unk274;
-    float unk278;
-    float unk27c;
-    float unk280;
-    u8 unk284[0x4];
-    s8 unk288;
-    s8 unk289;
-    s8 unk28a;
-    u8 unk28b;
-    s8 unk28c;
-    s8 unk28d;
-    s8 unk28e;
-    s8 unk28f;
-    s8 unk290;
-    s8 unk291;
-    u8 unk292[0x2];
-    s32 unk294;
-    s32 unk298;
-};
-
 /**
  * @brief Load the ball of lightning and make its glow and its light.
  * @param self Effect to work on.
@@ -1806,7 +1724,7 @@ public:
  * @param owns_shape_data Nonzero if the effect frees the hit shape.
  * @return One if the effect was loaded, zero otherwise.
  */
-s32 load_thunder_flare(Battle37F930Object5* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 load_thunder_flare(BattleThunderFlareEffect* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
     FieldVec4A color;
     FieldVec4A position;
@@ -1818,7 +1736,7 @@ s32 load_thunder_flare(Battle37F930Object5* self, void* model_data, s32 animatio
     }
 
     clear_vector((LibVector4*)&color);
-    self->unk70 = color;
+    self->model_scale = color;
     ((BattleModelObject*)self)->set_model_render_mode(2);
     battle_effect_body_set_color((Battle270810Object6*)self, &color);
     BattleDiscModel* glow = (BattleDiscModel*)func_00100AC0(0x960, 0);
@@ -1830,7 +1748,7 @@ s32 load_thunder_flare(Battle37F930Object5* self, void* model_data, s32 animatio
 
     if (glow != 0 && glow != 0)
     {
-        position = self->unk60;
+        position = self->position;
         position.y -= 300.0f;
         glow->set_translation_vector((const LibVector4*)&position);
         glow->radius = 430.0f;
@@ -1848,7 +1766,7 @@ s32 load_thunder_flare(Battle37F930Object5* self, void* model_data, s32 animatio
                 was_added = 1;
                 glow->pool = 2;
                 glow->slot = slot;
-                self->unk470 = glow;
+                self->glow = (void*)glow;
             }
         }
 
@@ -1859,71 +1777,71 @@ s32 load_thunder_flare(Battle37F930Object5* self, void* model_data, s32 animatio
         }
     }
 
-    Battle37F930Object3* light = (Battle37F930Object3*)new (0) LibLight;
+    LibLight* light = (LibLight*)new (0) LibLight;
 
     if (light != 0)
     {
-        self->unk474 = light;
-        light->func_slot20(&self->unk60);
-        light->unk294 = 5;
-        light->unk28b = 2;
+        self->light = (Battle37E5E0Object3*)light;
+        light->set_translation_vector((const LibVector4*)&self->position);
+        light->kind = 5;
+        light->falloff = 2;
 
-        switch (light->unk28b)
+        switch (light->falloff)
         {
         case 0:
         case 1:
-            light->unk280 = light->unk268 / light->unk27c;
+            light->cutoff_attenuation = light->range / light->cutoff_distance;
             break;
         case 2:
-            float value27c = light->unk27c;
-            float value268 = light->unk268;
-            light->unk280 = value268 * value268 / (value27c * value27c);
+            float value27c = light->cutoff_distance;
+            float value268 = light->range;
+            light->cutoff_attenuation = value268 * value268 / (value27c * value27c);
             break;
         }
 
-        light->unk220 = 0;
-        light->unk224 = 0.75f;
-        light->unk228 = 1.0f;
-        light->unk22c = 0;
-        light->unk268 = 400.0f;
+        light->color.x = 0.0f;
+        light->color.y = 0.75f;
+        light->color.z = 1.0f;
+        light->color.w = 0.0f;
+        light->range = 400.0f;
 
-        switch (light->unk28b)
+        switch (light->falloff)
         {
         case 0:
         case 1:
-            light->unk280 = light->unk268 / light->unk27c;
+            light->cutoff_attenuation = light->range / light->cutoff_distance;
             break;
         case 2:
-            float value27c2 = light->unk27c;
-            float value2682 = light->unk268;
-            light->unk280 = value2682 * value2682 / (value27c2 * value27c2);
+            float value27c2 = light->cutoff_distance;
+            float value2682 = light->range;
+            light->cutoff_attenuation = value2682 * value2682 / (value27c2 * value27c2);
             break;
         }
 
-        light->unk298 = 3;
+        light->mask = 3;
         light->unk289 = 1;
         light->unk288 = 1;
         light->unk28e = 1;
-        light->unk28d = 1;
-        light->unk27c = 1000.0f;
+        light->has_cutoff = 1;
+        light->cutoff_distance = 1000.0f;
 
-        switch (light->unk28b)
+        switch (light->falloff)
         {
         case 0:
         case 1:
-            light->unk280 = light->unk268 / light->unk27c;
+            light->cutoff_attenuation = light->range / light->cutoff_distance;
             break;
         case 2:
-            float value27c3 = light->unk27c;
-            float value2683 = light->unk268;
-            light->unk280 = value2683 * value2683 / (value27c3 * value27c3);
+            float value27c3 = light->cutoff_distance;
+            float value2683 = light->range;
+            light->cutoff_attenuation = value2683 * value2683 / (value27c3 * value27c3);
             break;
         }
 
         g_light_list->append_node(light, -1);
     }
 
-    self->unk39a = 2;
-    self->unk350 = 14.0f;
+    self->hit_mode = 2;
+    self->hit_interval = 14.0f;
     return 1;
 }

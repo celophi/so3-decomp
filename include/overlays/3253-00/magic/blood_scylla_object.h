@@ -25,6 +25,22 @@ public:
 
     virtual u8 load(void* value0, s32 value1, s32 value2, s32 value3);
 
+    /** @brief Show the effect that gives the caster what was drained. It follows the caster and ends by itself. */
+    void create_blood_scylla_cure();
+
+    /** @brief Make the sparks that fly from the targets to a point 200 units above the effect. */
+    void create_blood_scylla_sparks();
+
+    /**
+     * @brief Load the effect and list the actors of one side as its victims.
+     * @param model_data Model file.
+     * @param animation_data Animation file.
+     * @param shape_data Hit shape file, or zero.
+     * @param owns_shape_data Whether the effect frees the hit shape.
+     * @return One if the effect was loaded, zero otherwise.
+     */
+    s32 load_blood_scylla(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
+
     FieldVec4A drain_position;
     Battle392CD0Object* sparks;
     void* victims;
@@ -37,11 +53,5 @@ public:
     s32 drained_mp;
     u8 unk4c8[0x8];
 };
-
-/**
- * @brief Make the sparks that fly from the targets to a point 200 units above the effect.
- * @param self Effect to work on.
- */
-void create_blood_scylla_sparks(BattleBloodScyllaEffect* self);
 
 #endif

@@ -94,14 +94,14 @@ void BattleTurrellMine::update()
         {
             place.y += fall_speed;
             float ground;
-            battle_sample_ground_height(g_battle->app->stage_holder->stage, &place, (Battle265660Object3*)&ground);
+            g_battle->app->stage_holder->stage->sample_ground_height(&place, (Battle265660Object3*)&ground);
 
             if (place.y >= ground)
             {
                 place.y = ground;
                 is_on_ground = 1;
 
-                if (allocate_sound_slots((BattleEffectOwner*)&pool, (s32)1) != 0)
+                if (((BattleEffectOwner*)(&pool))->allocate_sound_slots((s32)1) != 0)
                 {
                     s32 handle = play_sound(0x153, (s32)sound_emitter, -5000);
 
@@ -126,7 +126,7 @@ void BattleTurrellMine::update()
         {
             void* other = (void*)party->actors[i];
 
-            if (other != 0 && (side & 0xFF) == battle_get_side((BattleActor*)other, attacker) && !battle_actor_is_down((BattleActor*)other) &&
+            if (other != 0 && (side & 0xFF) == battle_get_side((BattleActor*)other, attacker) && !((BattleActor*)other)->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)other) && is_actor_in_cylinder(&place, (Battle3ACB90Object2*)other, 50.0f, 30.0f))
             {
                 is_finished = 1;
@@ -158,7 +158,7 @@ void BattleTurrellMine::update()
             effect->power_rate = power_rate;
             add_attack_window((Battle3C8390Object2*)effect, (s32)4, (float)1.0f, (float)32.0f);
 
-            if (allocate_sound_slots((BattleEffectOwner*)&effect->pool, (s32)1) != 0)
+            if (((BattleEffectOwner*)(&effect->pool))->allocate_sound_slots((s32)1) != 0)
             {
                 s32 handle = play_sound(440, (s32)effect->sound_emitter, 0);
 

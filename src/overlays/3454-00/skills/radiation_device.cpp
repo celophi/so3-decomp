@@ -159,7 +159,7 @@ void shoot_radiation_bit_laser(void* bit, s32 target_actor)
         laser->unk276 = 1;
         laser->unk264 = 450.0f;
         laser->unk268 = 0x3B11A2B4;
-        ((BattleEffectOwner*)(&laser->unkd0))->set_hit_flash(20, 0);
+        set_hit_flash((BattleEffectOwner*)&laser->unkd0, 20, 0);
         laser->unk258 = 150.0f;
         laser->unk25c = 1000.0f;
         laser->unk260 = 0x43A6AAAB;
@@ -488,7 +488,7 @@ void BattleRadiationDeviceBit::update()
                         shot_position = self->unk460;
                         self->unk60 = shot_position;
                         Battle2D3390Object2* caster = self->unk338;
-                        side = ((BattleActor*)caster)->battle_get_side(caster) & 0xFF;
+                        side = battle_get_side((BattleActor*)caster, caster) & 0xFF;
                         characters = self->unk338->unk10;
                         index = 0;
 
@@ -496,7 +496,7 @@ void BattleRadiationDeviceBit::update()
                         {
                             actor = characters->actors[index];
 
-                            if (actor != 0 && (side & 0xFF) != (actor->battle_get_side(self->unk338) & 0xFF) && !actor->battle_actor_is_down() &&
+                            if (actor != 0 && (side & 0xFF) != (battle_get_side(actor, self->unk338) & 0xFF) && !actor->is_down() &&
                                 !is_out_of_battle((const BattleObjectB84*)actor))
                             {
                                 opponents[opponent_count] = index;
@@ -645,11 +645,6 @@ void BattleMariaActor::cancel_radiation_device()
     }
 }
 
-struct Battle2D4100Object6
-{
-    u8 unk00[0x8];
-};
-
 struct Battle2D4100Object7
 {
     Battle2D4100Object2* unk00;
@@ -781,7 +776,7 @@ public:
     u8 unkcdb[0x4];
     u8 unkcdf;
     u8 unkce0[0xC4];
-    Battle2D4100Object6 unkda4[1059];
+    BattleIndexedData unkda4[1059];
     u8 unk2ebc[0x4];
     s32 unk2ec0;
     s16 unk2ec4;

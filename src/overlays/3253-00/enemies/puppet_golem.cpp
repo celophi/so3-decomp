@@ -16,25 +16,24 @@ extern u8 D_3E5C00[];
 
 /**
  * @brief Look for an actor near the enemy.
- * @param self Enemy.
  * @param search_kind Zero for one of its own side that it touches, one for an opponent within 300 units.
  * @return The actor, or zero if there is none.
  */
-s32 find_actor_near_puppet_golem(BattlePuppetGolemActor* self, s32 search_kind)
+s32 BattlePuppetGolemActor::find_actor_near_puppet_golem(s32 search_kind)
 {
     BattleCharacterManager* characters = (BattleCharacterManager*)g_battle->app->characters;
     float range;
 
     if (search_kind == 0)
     {
-        range = 10.0f + self->radius;
+        range = 10.0f + this->radius;
     }
     else
     {
         range = 300.0f;
     }
 
-    LibTransform* emitter = (LibTransform*)self->sound_emitter;
+    LibTransform* emitter = (LibTransform*)sound_emitter;
     FieldVec4A origin;
     origin.x = emitter->transform.m[0][3];
     origin.y = emitter->transform.m[1][3];
@@ -45,7 +44,7 @@ s32 find_actor_near_puppet_golem(BattlePuppetGolemActor* self, s32 search_kind)
     {
         BattleActor* member = characters->actors[i];
 
-        if (member != 0 && (void*)member != (void*)self)
+        if (member != 0 && (void*)member != (void*)this)
         {
             if ((search_kind == 0 && member->record->stat_limit_type == 1) || (search_kind == 1 && member->record->stat_limit_type == 0))
             {
@@ -90,7 +89,7 @@ void BattlePuppetGolemActor::update_skill_1()
         if (!(battle_get_part_frame(&part_set) < 25.0f))
         {
             this->attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E5C00, 4, (Battle27BF90Object7*)&attack_position,
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5C00, 4, (Battle27BF90Object7*)&attack_position,
                                                                  (Battle27BF90Object8*)&rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 60.0f);
 
             BattleGeneralAttack* attack = this->attack.get();
@@ -107,7 +106,7 @@ void BattlePuppetGolemActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -135,7 +134,7 @@ void BattlePuppetGolemActor::on_state_change(u8 new_state, u8 previous_state)
         unk2fa4.object = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

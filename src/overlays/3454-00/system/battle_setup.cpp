@@ -66,7 +66,6 @@ struct Battle1EBBB0Object23;
 struct Battle1EBBB0Object26;
 struct Battle1EBBB0Object3;
 struct Battle1EBBB0Object4;
-struct Battle1EBBB0Object8;
 struct Battle1EC700Object2;
 struct Battle1EC700Object4;
 struct Battle1EC700Object7;
@@ -93,7 +92,6 @@ struct Battle2439A0Object2;
 struct Battle243BA0Object;
 struct Battle257BE0Object3;
 struct Battle264D20Object;
-struct Battle264D20Object2;
 struct Battle265BD0Object5;
 class Battle265BD0Object6;
 class BattleItemEffectPlayer;
@@ -583,7 +581,7 @@ void set_up_next_enemy(Battle1E96B0Object8* self)
                     party_index++;
                     self->unk98 += lib_character_level(actor->record);
 
-                    if (!battle_actor_is_down(actor))
+                    if (!actor->is_down())
                     {
                         speakers[speaker_count++] = index2;
                     }
@@ -782,7 +780,7 @@ void set_up_stage(Battle1E9F30Object5* self)
         BattleGroundDust* ground_effect = new (0) BattleGroundDust;
 
         self->unkd0->unkf0 = ground_effect;
-        start_ground_dust(self->unkd0->unkf0, &light_values);
+        self->unkd0->unkf0->start_ground_dust(&light_values);
         self->unk18++;
     }
 }
@@ -1189,10 +1187,10 @@ void load_common_file(Battle1EA1A0Object6* self)
 
                     for (s32 index2 = 0; index2 < 29; index2++)
                     {
-                        set_magic_file_table((Battle264D20Object*)magic, index2, (Battle264D20Object2*)archive.find_entry(index2 + 15));
+                        set_magic_file_table((Battle264D20Object*)magic, index2, (BattleDataFile*)archive.find_entry(index2 + 15));
                     }
 
-                    set_item_effect_data(self->unkd0->unk114, archive.find_entry(0x3F));
+                    self->unkd0->unk114->set_item_effect_data(archive.find_entry(0x3F));
                     break;
                 }
                 case 1:
@@ -1947,7 +1945,7 @@ struct Battle1EBBB0ObjectBits2d
 
 struct Battle1EBBB0Object
 {
-    Battle1EBBB0Object8* unk00;
+    BattlePads* unk00;
     LibSystemSettings* unk04;
     u8 unk08[0x8];
     LibProtectedValues* unk10;
@@ -2071,20 +2069,6 @@ struct Battle1EBBB0Object4
     u8 unk04[1];
 };
 
-struct Battle1EBBB0Object8Pad
-{
-    s32 unk00;
-    u8 unk04[0xC];
-    s32 unk10;
-    u8 unk14[0x30];
-};
-
-struct Battle1EBBB0Object8
-{
-    u8 unk00[0x14];
-    Battle1EBBB0Object8Pad unk14[2];
-};
-
 struct Battle1EBBB0Object26
 {
     u8 unk00[0x1C];
@@ -2169,9 +2153,9 @@ static inline bool is_finished(LibSystemSettings* block)
  * @param index Pad.
  * @return Button bits.
  */
-static inline s32 held_buttons(Battle1EBBB0Object8* pads, s32 index)
+static inline s32 held_buttons(BattlePads* pads, s32 index)
 {
-    return pads->unk14[index].unk00 & pads->unk14[index].unk10;
+    return pads->pads[index].held & pads->pads[index].button_mask;
 }
 
 /**
@@ -2302,7 +2286,7 @@ void read_battle_settings(Battle1EBBB0Object19* self)
 
         if (choice_count > 0)
         {
-            Battle1EBBB0Object8* battle_pads = ((Battle1EBBB0Object*)g_battle)->unk00;
+            BattlePads* battle_pads = ((Battle1EBBB0Object*)g_battle)->unk00;
             s32 held = held_buttons(battle_pads, 0);
 
             if (battle_setup->unk790->unk671 >= 2)
@@ -3511,7 +3495,7 @@ void update_battle_setup(Battle1ED3E0Object12* self)
             g_battle->status->phase = 3;
             Battle1ED3E0Object5* app = self->unkd0;
             Battle1ED3E0Object6* camera = app->unk78;
-            follow_actor_with_camera((BattleCamera*)camera, app->unk70->unk78[g_battle->status->controlled_member]);
+            ((BattleCamera*)camera)->follow_actor_with_camera(app->unk70->unk78[g_battle->status->controlled_member]);
             camera->unk1d4 = clamp_distance(500.0f + 1.8f * self->unk8c, 1000.0f, 2200.0f);
             probe_block(0x6000);
             BattleRadar* radar = new (0) BattleRadar;

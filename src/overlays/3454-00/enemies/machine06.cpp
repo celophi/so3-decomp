@@ -32,7 +32,6 @@ struct Obj27E060;
 
 struct Battle330370Object5;
 struct Battle330370Object7;
-struct Battle330610Object6;
 class Battle331290Object6;
 
 extern float D_1B6178;
@@ -283,15 +282,11 @@ struct Battle330610Object4
     u8 unk00[0x561];
     u8 unk561;
     u8 unk562[0x696];
-    Battle330610Object6* unkbf8[2283];
+    BattleActionData* unkbf8[2283];
     float unk2fa4[1];
 };
 
-struct Battle330610Object6
-{
-    u8 unk00[0x50];
-    u16 unk50;
-};
+float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
 /**
  * @brief Hit every opponent near a point.
@@ -308,7 +303,7 @@ void hit_actors_near_machine06_point(Battle330610Object4* self, FieldVec4A* cent
     FieldVec4A direction;
     FieldVec4A other_position;
     center_position = (*center);
-    float hit_delay = (float)(s32)self->unkbf8[self->unk561]->unk50;
+    float hit_delay = (float)(s32)self->unkbf8[self->unk561]->hit_interval;
 
     if (hit_delay == 0.0f)
     {
@@ -322,7 +317,7 @@ void hit_actors_near_machine06_point(Battle330610Object4* self, FieldVec4A* cent
     {
         BattleActor* member = (BattleActor*)characters->actors[i];
 
-        if (member != 0 && member->battle_get_side(0) == 0 && !member->battle_actor_is_down() &&
+        if (member != 0 && battle_get_side((BattleActor*)member, 0) == 0 && !member->is_down() &&
             !is_out_of_battle((const BattleObjectB84*)member))
         {
             float hit_delay2 = self->unk2fa4[i];
@@ -340,7 +335,7 @@ void hit_actors_near_machine06_point(Battle330610Object4* self, FieldVec4A* cent
                     direction.w = center_position.w;
                     func_004CF5E0(&direction);
                     vu0_scale_and_add_xyz(&direction, &direction, &other_position, member->radius);
-                    ((BattleActor*)self)->battle_apply_attack_hit(member, &direction, 1, self->unk561, 0, 0x100, 0, 0);
+                    battle_apply_attack_hit(self, member, &direction, 1, self->unk561, 0, 0x100, 0, 0);
                     self->unk2fa4[i] = hit_delay;
                 }
             }
@@ -612,7 +607,7 @@ void BattleMachine06Actor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run skill 1: move while dropping ten bombs. */
@@ -655,7 +650,7 @@ void BattleMachine06Actor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run the special attack: drop three bombs. */
@@ -684,7 +679,7 @@ void BattleMachine06Actor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle330E10Object6
@@ -787,7 +782,7 @@ void BattleMachine06Actor::update_attack()
         }
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /**

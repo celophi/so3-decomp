@@ -56,17 +56,17 @@ void BattleYuantiActor::update_skill_1()
     {
     case 0:
         this->effect.object =
-            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E1880, &position, &rotation,
+            (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E1880, &position, &rotation,
                                                      (s32)model, (Battle27BD10Object6*)&this->effect.slot, 0.0f);
 
         void* effect = (void*)(s32)this->effect.get();
 
         if (is_other_object(effect, 0) != 0)
         {
-            loop_motion_section((BattleActor*)effect, 3, 3, 3, 0);
+            ((BattleActor*)effect)->loop_motion_section(3, 3, 3, 0);
         }
 
-        loop_motion_section(this, 3, 3, 3, 0);
+        loop_motion_section(3, 3, 3, 0);
         action_step++;
         break;
     case 1:
@@ -85,7 +85,7 @@ void BattleYuantiActor::update_skill_1()
 
             if (this->breath != 0)
             {
-                start_breath_sequencer(this->breath, (void*)battle_get_indexed_entry(records, 0x17));
+                this->breath->start_breath_sequencer((void*)battle_get_indexed_entry(records, 0x17));
             }
         }
 
@@ -108,7 +108,7 @@ void BattleYuantiActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    enemy_update_action();
 }
 
 /**
@@ -138,7 +138,7 @@ void BattleYuantiActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

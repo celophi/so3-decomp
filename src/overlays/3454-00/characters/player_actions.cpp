@@ -29,11 +29,9 @@ class BattlePlayerActor;
 class Battle2763F0Object;
 struct Battle2763F0Object2;
 struct Battle277C90Object2;
-struct Battle277C90Object6;
 struct Battle277C90Object7;
 struct Battle278710Object;
 class Battle278710Object2;
-struct Battle278C40Object;
 class Battle287720Object11;
 struct Battle2884C0Actor;
 struct Battle290620Object2;
@@ -63,7 +61,7 @@ void BattlePlayerActor::update_cast()
  * @param target Target actor.
  * @param ability Ability number of the spell.
  */
-void BattleActor::start_cast_on_target(s32 target, s8 ability)
+void BattleActor::start_cast_on_target(s32 target, s32 ability)
 {
     if (attack_ban_timer <= 0.0f)
     {
@@ -232,7 +230,7 @@ public:
     Battle277C90Object7* unkb84;
     Battle277C90Object5* unkb88;
     u8 unkb8c[0x6C];
-    Battle277C90Object6* unkbf8[54];
+    BattleActionData* unkbf8[54];
     u8 unkcd0[0x2];
     u8 unkcd2;
     u8 unkcd3[0x3];
@@ -269,13 +267,6 @@ struct Battle277C90Object5
 struct Battle277C90Object7
 {
     s16 unk00;
-};
-
-struct Battle277C90Object6
-{
-    u8 unk00[0x14];
-    u16 unk14;
-    u16 unk16;
 };
 
 struct Battle277C90Object
@@ -418,7 +409,7 @@ s32 func_00277C90(Battle277C90Object4* self, Battle277C90Object5* target, s32 ac
         return 0;
     }
 
-    if (((BattleActor*)target)->battle_actor_is_down())
+    if (((BattleActor*)target)->is_down())
     {
         return 0;
     }
@@ -428,7 +419,7 @@ s32 func_00277C90(Battle277C90Object4* self, Battle277C90Object5* target, s32 ac
         return 0;
     }
 
-    if (((BattleActor*)target)->battle_get_side(self) == 0)
+    if (battle_get_side((BattleActor*)target, self) == 0)
     {
         return 0;
     }
@@ -477,7 +468,7 @@ s32 func_00277C90(Battle277C90Object4* self, Battle277C90Object5* target, s32 ac
     clear_vector((LibVector4*)&self->unka30);
     self->unkb88 = target;
     float gap = get_gap(self, target);
-    Battle277C90Object6* skill;
+    BattleActionData* skill;
 
     if ((self->unkb84->unk00 == 2 && action >= 0x12) || (self->unkb84->unk00 == 9 && action >= 0x17))
     {
@@ -491,7 +482,7 @@ s32 func_00277C90(Battle277C90Object4* self, Battle277C90Object5* target, s32 ac
 
     bool in_reach;
 
-    if (skill == 0 || (skill->unk14 * 8 <= gap && !(skill->unk16 * 8 < gap)) || (self->unkcd2 != 0 && read_setting(((Battle277C90Object*)g_battle)->unk04)))
+    if (skill == 0 || (skill->min_range * 8 <= gap && !(skill->max_range * 8 < gap)) || (self->unkcd2 != 0 && read_setting(((Battle277C90Object*)g_battle)->unk04)))
     {
         in_reach = true;
     }
@@ -722,7 +713,7 @@ s32 BattlePlayerActor::pay_skill_step_fury(s32 skill, s32 step, s32 can_extend)
             }
         }
 
-        battle_actor_use_fury(scale);
+        use_fury(scale);
         return 1;
     }
 
@@ -1244,7 +1235,7 @@ public:
     u8 unkac[0x28];
     s32 unkd4;
     u8 unkd8[0x118];
-    Battle278C40Object* unk1f0[8];
+    BattleBodyPart* unk1f0[8];
     u8 unk210[0x3];
     u8 unk213;
     u8 unk214[0x31C];
@@ -1278,12 +1269,6 @@ public:
     u8 unkce5;
 };
 
-struct Battle278C40Object
-{
-    u8 unk00[0x98];
-    float unk98;
-};
-
 /**
  * @brief Update a dodge: play its motion, jump off, and wait for the landing.
  * @param self Character that dodges.
@@ -1311,22 +1296,22 @@ s32 update_dodge_step(Battle278C40Object2* self)
 
         if (!(0.0625f * self->unkb84->scaled_fury < 100.0f))
         {
-            ((BattleActor*)self)->battle_actor_use_fury(1.0f);
+            ((BattleActor*)self)->use_fury(1.0f);
         }
 
         play_emitter_sound(self->unk58, 0x14E, 0x68, 0x5DC);
         self->unk570++;
     case 1:
-        Battle278C40Object* motion = self->unk1f0[self->unk213];
+        BattleBodyPart* motion = self->unk1f0[self->unk213];
 
         if (motion != 0)
         {
-            value98 = motion->unk98;
+            value98 = motion->marker;
         }
 
         if (!(value98 < 1.0f))
         {
-            knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)self->unka90, 0, 1);
+            knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)self->unka90, 0, 1);
             float scale2 = self->unka4;
             s32 state = 1;
 
@@ -1493,7 +1478,7 @@ void BattlePlayerActor::update_approach()
 
     if (target != 0)
     {
-        if (target->battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)target))
+        if (target->is_down() || is_out_of_battle((const BattleObjectB84*)target))
         {
             battle_actor_set_state((Battle2A0720Object4*)this, (u8)0);
             return;
@@ -1639,7 +1624,7 @@ void BattlePlayerActor::begin_ability()
         return;
     }
 
-    self->battle_actor_use_fury(fury_cost);
+    self->use_fury(fury_cost);
     record = self->record;
 
     if (hp_cost > 0)
@@ -2027,7 +2012,7 @@ void BattlePlayerActor::begin_attack()
             return;
         }
 
-        ((BattleActor*)self)->battle_actor_use_fury(fury_cost);
+        ((BattleActor*)self)->use_fury(fury_cost);
         LibCharacterRecord* record = self->unkb84;
 
         if (hp_cost > 0)
@@ -2103,7 +2088,7 @@ void BattlePlayerActor::begin_attack()
 
         float fury_cost;
         can_pay_attack_fury((Battle290590Object3*)self, self->unk561, 0, &fury_cost, fury_factor);
-        ((BattleActor*)self)->battle_actor_use_fury(fury_cost);
+        ((BattleActor*)self)->use_fury(fury_cost);
         self->func_slot5C();
         self->unkd4 = -1;
         self->func_slot20(self->unk561 * 8 + 40, 0, 0, 0.0f);
@@ -2201,222 +2186,15 @@ void BattlePlayerActor::update_run_input_rate()
     run_input_rate = rate;
 }
 
-class Battle27A6A0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual void func_slotC8();
-
-    virtual void func_slotCC();
-
-    virtual void func_slotD0();
-
-    virtual void func_slotD4();
-
-    virtual void func_slotD8();
-
-    virtual void func_slotDC();
-
-    virtual void func_slotE0();
-
-    virtual void func_slotE4();
-
-    virtual void func_slotE8();
-
-    virtual void func_slotEC();
-
-    virtual void func_slotF0();
-
-    virtual void func_slotF4();
-
-    virtual void func_slotF8();
-
-    virtual void func_slotFC();
-
-    virtual void func_slot100();
-
-    virtual void func_slot104();
-
-    virtual void func_slot108();
-
-    u8 unk04[0x51C];
-    float unk520;
-    u8 unk524[0x20];
-    u8 was_strengthened : 1;
-    u8 has_petrify_tint : 1;
-    u8 has_poison_tint : 1;
-    u8 has_freeze_tint : 1;
-    u8 slows_in_air : 1;
-    u8 is_ready : 1;
-    u8 touches_ground : 1;
-    u8 ignores_gravity : 1;
-    u8 skips_state_update : 1;
-    u8 has_vanished : 1;
-    u8 unk545_2 : 1;
-    u8 aligns_to_model : 1;
-    u8 is_landing : 1;
-    u8 fades_when_blocking_view : 1;
-    u8 snaps_to_standing : 1;
-    u8 was_restarted : 1;
-    u8 unk546[0xD];
-    u8 unk553;
-    u8 unk554[0x4];
-    u8 unk558;
-    u8 unk559[0x5];
-    u8 unk55e;
-    s8 unk55f;
-    u8 unk560[0x6];
-    s8 unk566;
-    u8 unk567[0x65];
-    s32 unk5cc;
-    u8 unk5d0[0x20];
-    s32 unk5f0;
-    u8 unk5f4[0x4];
-    s32 unk5f8;
-    u8 unk5fc[0x60];
-    float unk65c;
-    u8 unk660[0x8];
-    float unk668;
-    u8 unk66c[0x100];
-    float unk76c;
-    u8 unk770[0x334];
-    float unkaa4;
-    float unkaa8;
-    float unkaac;
-    u8 unkab0[0x4];
-    float unkab4;
-    float unkab8;
-    u8 unkabc[0x4];
-    s32 unkac0;
-    u8 unkac4[0x2C];
-    u8 unkaf0[16];
-    u8 unkb00[132];
-    LibCharacterRecord* unkb84;
-    u8 unkb88[0x140];
-    float unkcc8;
-    float unkccc;
-    u8 unkcd0[0x2];
-    u8 unkcd2;
-    u8 unkcd3;
-    u8 unkcd4[0x7];
-    u8 unkcdb;
-    u8 unkcdc[0x7];
-    u8 unkce3;
-    u8 unkce4;
-    u8 unkce5[0x6];
-    s8 unkceb;
-    u8 unkcec[0x6C];
-    LibCharacterEquipment* unkd58;
-    u8 unkd5c[0x90];
-    u8 unkdec[32];
-    s32 unke0c;
-    s32 unke10;
-};
-
 /**
  * @brief Whether an actor is on the side that is being controlled.
  * @param self Actor.
  * @return True on the same side.
  */
-static inline bool is_same_side(Battle27A6A0Object2* self)
+static inline bool is_same_side(BattlePlayerActor* self)
 {
     u8 side = g_battle->status->controlled_member;
-    return self->unk558 == side;
+    return self->battle_slot == side;
 }
 
 /**
@@ -2441,7 +2219,7 @@ static inline u8 phase_of(const BattleState* battle)
 /** @brief Update a character for one frame: who controls it, its plan, and the handler of its state. */
 void BattlePlayerActor::update()
 {
-    Battle27A6A0Object2* self = (Battle27A6A0Object2*)this;
+    BattlePlayerActor* self = (BattlePlayerActor*)this;
     s32 value5f8;
     s32 value553;
     FieldVec4A vector;
@@ -2452,58 +2230,58 @@ void BattlePlayerActor::update()
         {
             if (g_battle->unk2c_bits.is_versus != 0)
             {
-                value553 = self->unk553;
+                value553 = self->controller;
 
                 if (value553 == 0 || value553 == 1)
                 {
-                    self->unkcd2 = 1;
+                    self->player_controlled = 1;
                 }
                 else
                 {
-                    self->unkcd2 = 0;
+                    self->player_controlled = 0;
                 }
             }
             else if (is_same_side(self))
             {
-                self->unkcd2 = 1;
+                self->player_controlled = 1;
             }
             else
             {
-                self->unkcd2 = 0;
+                self->player_controlled = 0;
             }
 
             if (g_battle->status->phase == 4)
             {
                 plan_ally_action((Battle2884C0Actor*)self);
 
-                if (self->unkcd2 != 0)
+                if (self->player_controlled != 0)
                 {
-                    check_secret_commands((Battle273B70Object4*)self->unkdec, self);
+                    check_secret_commands((Battle273B70Object4*)self->input_history, self);
                 }
                 else
                 {
-                    self->unke0c = 0;
-                    self->unke10 = 0;
+                    self->input_index = 0;
+                    self->input_count = 0;
                 }
 
-                value5f8 = self->unk5f8;
+                value5f8 = self->factor_flags3;
 
                 if (value5f8 & 0x7000)
                 {
-                    if (!(self->unk76c < 3600.0f))
+                    if (!(self->battle_time < 3600.0f))
                     {
                         ((BattlePlayerActor*)self)->wear_protective_accessories(1, 1);
                     }
 
-                    if (!(self->unk5cc & 1))
+                    if (!(self->disable_flags & 1))
                     {
                         if (value5f8 & 0x4000)
                         {
-                            self->unkccc += frame_time();
+                            self->equipment_stun_timer += frame_time();
 
-                            if (!(self->unkccc <= 60.0f))
+                            if (!(self->equipment_stun_timer <= 60.0f))
                             {
-                                self->unkccc = 0.0f;
+                                self->equipment_stun_timer = 0.0f;
                                 ((BattleActor*)self)->stun_actor(1, 1);
                             }
                         }
@@ -2515,15 +2293,15 @@ void BattlePlayerActor::update()
                 }
             }
 
-            if (self->unkcdb == 0)
+            if (self->is_control_known == 0)
             {
-                self->unkcd3 = self->unkcd2;
-                self->unkcdb = 1;
+                self->was_controlled = self->player_controlled;
+                self->is_control_known = 1;
             }
 
-            self->func_slot54();
+            self->update_movement_motion();
 
-            switch (self->unk55e)
+            switch (self->state)
             {
             case 0:
                 if (g_battle->status->unk07_bits.is_escaping != 0)
@@ -2532,34 +2310,34 @@ void BattlePlayerActor::update()
                 }
                 else if (phase_of(g_battle) == 4)
                 {
-                    if (read_character_flags(self->unkb84) & 0x10)
+                    if (read_character_flags(self->record) & 0x10)
                     {
                         if ((u32)(func_0010CF80() & 0xFFFF) <= 0xBB7 && ((BattleActor*)self)->choose_random_destination(50.0f) != 0)
                         {
-                            vu0_difference_xyz(&vector, self->unkaf0, self->unkb00);
+                            vu0_difference_xyz(&vector, &self->path_target, &self->path_start);
                             self->unkaac = 0.0f;
-                            self->unkaa8 = func_00142148(vector.z, vector.x);
+                            self->path_angle = func_00142148(vector.z, vector.x);
                             self->unkab4 = self->unkab8;
-                            self->unkac0 = 0;
-                            self->unkaa4 = self->unk520 - 4.0f;
-                            self->unk566 = 0;
+                            self->unkac0 = 0.0f;
+                            self->path_radius = self->radius - 4.0f;
+                            self->path_state = 0;
                             battle_actor_set_state((Battle2A0720Object4*)self, (u8)1);
-                            self->unk55f = 0;
+                            self->next_state = 0;
                         }
                     }
-                    else if (self->unkcd2 == 0 && self->unkd58->battle_strategy != 5)
+                    else if (self->player_controlled == 0 && self->equipment->battle_strategy != 5)
                     {
                         start_ally_plan((Battle287720Object11*)self);
                     }
                     else
                     {
-                        self->func_slot108();
+                        self->handle_action_buttons();
                     }
                 }
 
                 break;
             case 1:
-                self->func_slotD8();
+                self->update_approach();
                 break;
             case 4:
                 if (g_battle->status->unk07_bits.is_escaping != 0)
@@ -2568,7 +2346,7 @@ void BattlePlayerActor::update()
                 }
                 else
                 {
-                    if (read_character_flags(self->unkb84) & 0x10)
+                    if (read_character_flags(self->record) & 0x10)
                     {
                         battle_actor_set_state((Battle2A0720Object4*)self, (u8)0);
                     }
@@ -2576,12 +2354,12 @@ void BattlePlayerActor::update()
                     {
                         if (g_battle->status->phase == 4)
                         {
-                            if (self->unk5f0 & 0x80000000)
+                            if (self->factor_flags & 0x80000000)
                             {
                                 ((BattlePlayerActor*)self)->try_random_stumble();
                             }
 
-                            self->func_slot108();
+                            self->handle_action_buttons();
                         }
 
                         ((BattlePlayerActor*)self)->update_run_input_rate();
@@ -2590,36 +2368,36 @@ void BattlePlayerActor::update()
 
                 break;
             case 5:
-                self->func_slotDC();
+                self->update_attack();
                 break;
             case 6:
-                self->unk65c = self->unk668;
-                self->func_slotE0();
+                self->motion_speed = self->reaction_motion_speed;
+                self->update_hurt();
                 break;
             case 7:
-                self->unk65c = self->unk668;
-                self->func_slotE4();
+                self->motion_speed = self->reaction_motion_speed;
+                self->update_pushed();
                 break;
             case 8:
-                self->func_slotE8();
+                self->update_defeated();
                 break;
             case 10:
-                self->func_slotEC();
+                self->update_ability();
                 break;
             case 2:
-                self->func_slotF4();
+                self->update_back_dodge();
                 break;
             case 3:
-                self->func_slotF8();
+                self->update_dodge();
                 break;
             case 0xB:
-                self->func_slotF0();
+                self->update_cast();
                 break;
             case 0xE:
-                update_victory_pose((Battle2775F0Object2*)self);
+                update_victory_pose((BattlePlayerActor*)self);
                 break;
             case 0x10:
-                self->func_slotFC();
+                self->update_disabled();
                 break;
             case 0x11:
                 ((BattlePlayerActor*)self)->update_taunt();
@@ -2631,20 +2409,20 @@ void BattlePlayerActor::update()
                 if (((BattleActor*)self)->update_escape())
                 {
                     battle_actor_set_state((Battle2A0720Object4*)self, (u8)0xFF);
-                    self->func_slot20(0, 0.0f, 0, 0);
+                    self->set_motion(0, 0.0f, 0, 0);
                 }
 
                 break;
             }
 
-            self->unkce4 = self->unkce3;
-            self->unkce3 = 0;
+            self->previous_buttons = self->buttons;
+            self->buttons = 0;
 
-            if (g_battle->status->phase == 4 && self->unkceb != 8)
+            if (g_battle->status->phase == 4 && self->item_effect_index != 8)
             {
-                self->unkcc8 -= g_battle->frame_ticks;
+                self->item_effect_timer -= g_battle->frame_ticks;
 
-                if (self->unkcc8 <= 0.0f)
+                if (self->item_effect_timer <= 0.0f)
                 {
                     ((BattlePlayerActor*)self)->apply_next_item_effect();
                 }

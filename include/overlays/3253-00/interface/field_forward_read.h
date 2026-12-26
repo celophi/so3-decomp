@@ -9,13 +9,14 @@
 #include "sdk/main/libc_guess_0013A4C0.h"
 
 struct Battle251450Object3;
-struct Battle251590Object3;
+class BattleEndFileLoader;
 struct Battle251B40Object;
 
 /** File of the field that is read ahead. */
 struct BattleFieldFileEntry
 {
-    u8 unk00[0x18];
+    s8 unk0;
+    u8 unk1[0x17];
 };
 
 /** List object that loads eight files, with vtable D_159FD0 in main data. */
@@ -60,7 +61,7 @@ void hand_over_field_files(Battle251450Object3* self);
  * @brief List the files the field needs next: its overlay and the files the field has asked for.
  * @param self Reader of the field's files.
  */
-void list_field_files(Battle251590Object3* self);
+void list_field_files(BattleEndFileLoader* self);
 
 /**
  * @brief Find memory for the field's files and read them, without taking memory the battle still needs.

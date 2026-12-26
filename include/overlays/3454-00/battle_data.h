@@ -61,7 +61,9 @@ struct BattleKernel
 #ifdef SO3_BATTLE_3253
     u8 unk00[0x5C];
 #else
-    u8 unk00[0x74];
+    u8 unk00[0x50];
+    void* unk50;
+    u8 unk54[0x20];
 #endif
     BattleActor* targets;
 #ifndef SO3_BATTLE_3253
@@ -94,6 +96,7 @@ struct BattleKernel
             u8 is_strategy_page_open : 1;
             u8 is_interface_closed : 3;
         } unkf4_bits;
+    u8 unkf5[0x3];
     };
 };
 
@@ -117,7 +120,9 @@ public:
     s8 unka0[1];
     u8 unka1[0x3];
     s32 unka4[1];
-    u8 unka8[0x48];
+    u8 unka8[0xA];
+    u16 unkb2[1];
+    u8 unkb4[0x3C];
     s32 unkf0;
 };
 
@@ -135,7 +140,19 @@ struct BattleCharacterManager
     u8 unk10[0x68];
     BattleActor* actors[11];
     s32 files[1];
-    u8 unka8[0x8C];
+    u8 unka8[0x54];
+    void* unkfc;
+    u8 unk100[0x4];
+    void* unk104;
+    u8 unk108[0x8];
+    s32 unk110;
+    void* unk114;
+    void* unk118;
+    u8 unk11c[0xF];
+    s8 unk12b;
+    s8 unk12c;
+    u8 unk12d[0x3];
+    s32 unk130;
     s32 party_count;
     s32 enemy_count;
 
@@ -174,11 +191,15 @@ public:
 /** Object at 0x18, then 0xB4 of the shared battle state. */
 struct BattleEffectManager
 {
-    u8 unk0[0x64];
+    u8 unk0[0x50];
+    BattleSlotMask unk50;
+    u8 unk5c[0x8];
     void* unk64;
-    u8 unk68[0x10];
+    u8 unk68[0xC];
+    void* unk74;
     void* unk78;
-    u8 unk7c[0x14];
+    u8 unk7c[0x10];
+    s32 unk8c;
     s8 is_accepting;
     s8 inserts_first;
 #ifdef SO3_BATTLE_3253
@@ -221,7 +242,8 @@ struct BattleDebugScene
 /** Object at 0x18, then 0xE8 of the shared battle state. */
 struct BattleHitMarks
 {
-    u8 unk00[0x8];
+    void* unk00;
+    void* unk04;
     s8 unk08;
 };
 
@@ -233,7 +255,8 @@ struct BattleDataFile
     u8 unk5[0x1];
     u16 unk06;
     s32 unk08;
-    u8 unkc[0x4];
+    u16 unkc;
+    u16 unk0e;
     u8 unk10[12];
     s32 unk1c;
     u8 unk20[0x18];
@@ -301,6 +324,17 @@ public:
 
     virtual s32 get_default_list_kind();
 
+    /**
+     * @brief Fade one motor of a pad from one strength to another.
+     * @param index Pad.
+     * @param motor_index Motor.
+     * @param start_level Strength at the start, limited to 0 to 255.
+     * @param end_level Strength at the end, limited to 0 to 255.
+     * @param duration Duration.
+     * @return The pad's new vibration number.
+     */
+    u32 start_pad_motor_fade(s32 index, s32 motor_index, s32 start_level, s32 end_level, s32 duration);
+
     BattlePad pads[2];
 };
 
@@ -356,7 +390,7 @@ struct BattleApp
 #ifdef SO3_BATTLE_3253
     u8 distance_panels[0x4];
 #else
-    u8 distance_panels[0x8];
+    void* distance_panels[2];
 #endif
     BattleMenuControl* menu;
     BattleMemberPanels* member_panels;
@@ -376,7 +410,8 @@ struct BattleApp
     void* back_layer;
     void* middle_layer;
     s32 front_layer;
-    u8 character_names[0xC];
+    u8 character_names[0x8];
+    void* unkdc;
     s32 packet_heap;
     BattleClutChanger* clut_changer;
     BattleHitMarks* hit_marks;

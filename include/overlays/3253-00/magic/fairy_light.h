@@ -24,6 +24,9 @@ public:
 
     virtual u8 load(void* value0, s32 value1, s32 value2, s32 value3);
 
+    /** @brief Start the particles that surround the target once the light has reached it. */
+    void create_fairy_light_particles();
+
     FieldVec4A middle_point;
     FieldVec4A goal;
     FieldVec4A next_position;
@@ -38,11 +41,5 @@ public:
     u8 is_fading_in;
     u8 unk4b1[0xF];
 };
-
-/**
- * @brief Start one light for every target, about 800 units away in a random direction above it.
- * @param self Spell script.
- */
-void create_fairy_lights(BattleMagicScript* self);
 
 #endif

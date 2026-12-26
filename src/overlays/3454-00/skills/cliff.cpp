@@ -90,7 +90,7 @@ u8 BattleCliffActor::update_cliff_attack_chain()
 
             if (func_00277C90((Battle277C90Object4*)this, (Battle277C90Object5*)target, next_action & 0xFF) != 0)
             {
-                battle_actor_turn_to_actor(target, 0.1f);
+                turn_to_actor(target, 0.1f);
                 return 1;
             }
         }
@@ -201,7 +201,6 @@ void BattleCliffActor::update_attack()
     this->BattlePlayerActor::update_attack();
 }
 
-class Battle2B2050Object;
 struct Battle2DEF80Object;
 class BattleActor;
 class BattleEffect;
@@ -212,15 +211,9 @@ class BattlePlayerActor;
 
 class Battle2DF130Object2;
 struct Battle2DF130Object4;
-struct Battle2DF310Object7;
-class Battle2DF7D0Object2;
-class Battle2DF7D0Object4;
 struct Battle2E0040Object2;
-class Battle2E0040Object5;
 class Battle2E0520Object5;
 class Battle2E0CF0Object5;
-class Battle2E18D0Object4;
-class Battle2E1EB0Object5;
 struct Battle3AB000Object2;
 
 extern u8 D_161070[];
@@ -244,16 +237,16 @@ void BattleCliffActor::update_ability()
             update_cliff_might_discharge((Battle2DE3D0Object3*)this);
             return;
         case 0x35:
-            update_cliff_hammer_of_might((Battle2E0040Object5*)this);
+            update_cliff_hammer_of_might((BattleCliffActor*)this);
             return;
         case 0x36:
-            update_cliff_burst_tackle((Battle2DF7D0Object4*)this);
+            update_cliff_burst_tackle((BattleCliffActor*)this);
             return;
         case 0x37:
-            update_cliff_current_knuckle((Battle2DCCA0Object3*)this);
+            update_cliff_current_knuckle((BattleCliffActor*)this);
             return;
         case 0x38:
-            update_cliff_aerial_raid((Battle2DB2C0Object5*)this);
+            update_cliff_aerial_raid((BattleCliffActor*)this);
             return;
         case 0x39:
             update_cliff_flash_chariot((Battle2E0520Object5*)this);
@@ -265,10 +258,10 @@ void BattleCliffActor::update_ability()
             update_cliff_acrobat_locus((Battle2DC080Object3*)this);
             return;
         case 60:
-            update_cliff_infinity_arts((Battle2E1EB0Object5*)this);
+            update_cliff_infinity_arts((BattleCliffActor*)this);
             return;
         case 0x3D:
-            update_cliff_max_extension((Battle2E18D0Object4*)this);
+            update_cliff_max_extension((BattleCliffActor*)this);
             break;
         }
     }

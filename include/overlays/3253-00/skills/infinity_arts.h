@@ -7,16 +7,4 @@
 
 class BattleCliffActor;
 
-/**
- * @brief Stop Infinity Arts early and fade out its attack.
- * @param self Actor to work on.
- */
-void stop_cliff_infinity_arts(BattleCliffActor* self);
-
-/**
- * @brief Run Cliff's Infinity Arts: ten hits, turning to the target and moving the attack along between them.
- * @param self Actor to work on.
- */
-void update_cliff_infinity_arts(BattleCliffActor* self);
-
 #endif

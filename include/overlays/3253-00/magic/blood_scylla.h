@@ -5,6 +5,4 @@
 
 class BattleMagicScript;
 
-void create_blood_scylla(BattleMagicScript* self);
-
 #endif

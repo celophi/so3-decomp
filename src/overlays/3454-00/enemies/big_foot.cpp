@@ -418,7 +418,7 @@ void BattleBigFootActor::update_skill_4()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run skill 5: swing the left hand. If it hit, go on with skill 3 once. */
@@ -434,7 +434,7 @@ void BattleBigFootActor::update_skill_5()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E1720, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1720, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -489,7 +489,7 @@ void BattleBigFootActor::update_skill_5()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run skill 3: swing the right hand. If it hit, go on with skill 5 once. */
@@ -505,7 +505,7 @@ void BattleBigFootActor::update_skill_3()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E1700, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1700, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -560,7 +560,7 @@ void BattleBigFootActor::update_skill_3()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 struct Battle359870Object3
@@ -630,7 +630,7 @@ void BattleBigFootActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 void battle_set_part_frame(BattlePartSet* object, float value);
@@ -650,7 +650,7 @@ void BattleBigFootActor::update_skill_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E16F0, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E16F0, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 6.0f);
         action_step++;
         break;
@@ -681,7 +681,7 @@ void BattleBigFootActor::update_skill_1()
                 if (is_other_object(target3, 0) != 0)
                 {
                     battle_set_part_frame(&target3->part_set, 57.0f);
-                    this->attack.object->set_attack_windows_enabled(1);
+                    set_attack_windows_enabled(this->attack.object, 1);
                 }
             }
             else
@@ -720,7 +720,7 @@ void BattleBigFootActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run the special attack: show an effect and loop one section, with two sounds. */
@@ -775,7 +775,7 @@ void BattleBigFootActor::update_special_attack()
         resident_sound_play_at(g_sound, 0x209, sound_emitter, 0, 0, 0x7F, -0x1770);
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run a normal attack. Attacks 0 and 1 play the swing of one hand, attack 6 shows an effect. */
@@ -844,7 +844,7 @@ void BattleBigFootActor::update_attack()
         }
     }
 
-    battle_enemy_update_action();
+    enemy_update_action();
 }
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.

@@ -30,20 +30,19 @@ struct Battle2B9CC0Object2
 
 /**
  * @brief Hit one actor with the blast and show the effect at the point of contact.
- * @param self Peppita.
  * @param target Actor to hit.
  * @param contact Output point of contact, or null to create no sound.
  */
-void hit_actor_with_doqun_blast(BattlePeppitaActor* self, BattleActor* target, FieldVec4A* contact)
+void BattlePeppitaActor::hit_actor_with_doqun_blast(BattleActor* target, FieldVec4A* contact)
 {
     FieldVec4A position;
     FieldVec4A point;
     FieldVec4A offset;
-    position = self->position;
+    position = this->position;
     point = target->position;
     float height = target->height;
     point.y -= 0.5f * height;
-    vu0_subtract_xyz(&offset, &self->position, &point);
+    vu0_subtract_xyz(&offset, &this->position, &point);
     offset.y = 0.0f;
     func_004EA000(&offset);
     bool is_main_target = 0;
@@ -58,19 +57,19 @@ void hit_actor_with_doqun_blast(BattlePeppitaActor* self, BattleActor* target, F
         *contact = point;
     }
 
-    battle_apply_attack_hit(self, target, &point, 2, self->ability, 0, 0x100, 0, 0);
+    battle_apply_attack_hit(this, target, &point, 2, this->ability, 0, 0x100, 0, 0);
     BattleEffect* effect = new (199, D_3E2628) BattleEffect;
 
     if (effect != 0)
     {
         effect->target = target;
-        effect->attacker = self;
+        effect->attacker = this;
         static_cast<BattleEffectOwner&>(*effect).link_owner();
-        s32 ability = self->ability;
+        s32 ability = this->ability;
         effect->attack_kind = 2;
         effect->attack_index = ability;
         effect->position = point;
-        BattleIndexedData* record = &self->ability_data[find_ability_slot(self, self->ability)];
+        BattleIndexedData* record = &ability_data[find_ability_slot(this->ability)];
         bool has_failed = 1;
 
         if (effect->load((void*)battle_get_indexed_entry(record, 0), battle_get_indexed_entry(record, 1), 0, 0) & 0xFF)
@@ -89,7 +88,7 @@ void hit_actor_with_doqun_blast(BattlePeppitaActor* self, BattleActor* target, F
 
                 if (is_main_target)
                 {
-                    if (allocate_sound_slots((BattleEffectOwner*)&effect->pool, 2) != 0)
+                    if (((BattleEffectOwner*)(&effect->pool))->allocate_sound_slots(2) != 0)
                     {
                         s32 sound = play_sound_at_emitter(effect->sound_emitter, 0x17D, 100);
                         set_effect_sound(*effect, 0, sound);
@@ -116,55 +115,54 @@ void hit_actor_with_doqun_blast(BattlePeppitaActor* self, BattleActor* target, F
 
 /**
  * @brief Update the ability that hits the target with a blast. From level 4 on it also hits other opponents near the target.
- * @param self Peppita.
  */
-void update_doqun_blast(BattlePeppitaActor* self)
+void BattlePeppitaActor::update_doqun_blast()
 {
     FieldVec4A contact;
     float reach;
-    u8 step = self->action_step;
+    u8 step = action_step;
 
     switch (step)
     {
     case 0:
-        self->ability_active = 1;
-        self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        self->action_step++;
-        void* sequencer = self->sequencer;
+        ability_active = 1;
+        set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step++;
+        void* sequencer = this->sequencer;
 
         if (sequencer != 0)
         {
             schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            self->sequencer = 0;
+            this->sequencer = 0;
         }
 
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry((&self->ability_data[find_ability_slot(self, self->ability)]), 4));
+        this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry((&ability_data[find_ability_slot(ability)]), 4));
 
-        if (self->sequencer == 0)
+        if (this->sequencer == 0)
         {
             battle_show_debug_text(new (65, D_3E2628) BattleDebugText, D_3E2660);
         }
 
         break;
     case 1:
-        if (!(battle_get_part_frame(&self->part_set) < 40.0f))
+        if (!(battle_get_part_frame(&part_set) < 40.0f))
         {
-            battle_actor_turn_to_actor(self, self->target, 0.2f);
-            self->action_step++;
+            turn_to_actor(target, 0.2f);
+            action_step++;
         }
 
         break;
     case 2:
         if (g_battle->status->phase >= 6)
         {
-            self->action_step = step + 1;
+            action_step = step + 1;
             return;
         }
 
-        if (!(battle_get_part_frame(&self->part_set) < 55.0f))
+        if (!(battle_get_part_frame(&part_set) < 55.0f))
         {
-            self->action_step++;
-            s32 level = self->get_ability_level(0x67);
+            action_step++;
+            s32 level = get_ability_level(0x67);
 
             if (level < 0)
             {
@@ -194,15 +192,15 @@ void update_doqun_blast(BattlePeppitaActor* self)
 
             bool has_hit = 0;
 
-            if (!(reach < 0.0f) && !battle_actor_is_down(self->target) && !is_out_of_battle((const BattleObjectB84*)self->target))
+            if (!(reach < 0.0f) && !target->is_down() && !is_out_of_battle((const BattleObjectB84*)target))
             {
-                hit_actor_with_doqun_blast(self, self->target, &contact);
+                hit_actor_with_doqun_blast(target, &contact);
                 has_hit = 1;
             }
 
             if (has_hit && reach != 0.0f)
             {
-                u8 side = get_actor_side(self->target);
+                u8 side = get_actor_side(target);
                 s32 i;
                 BattleCharacterManager* characters = g_battle->app->characters;
 
@@ -210,11 +208,11 @@ void update_doqun_blast(BattlePeppitaActor* self)
                 {
                     BattleActor* other = characters->actors[i];
 
-                    if (other != 0 && other != self->target && side == get_actor_side(other) && !battle_actor_is_down(other) &&
+                    if (other != 0 && other != target && side == get_actor_side(other) && !other->is_down() &&
                         !is_out_of_battle((const BattleObjectB84*)other) &&
                         (battle_point_near_actor((Battle3ACC50Object*)&contact, (BattleActor*)other, reach) & 0xFF))
                     {
-                        hit_actor_with_doqun_blast(self, other, 0);
+                        hit_actor_with_doqun_blast(other, 0);
                     }
                 }
 
@@ -224,16 +222,16 @@ void update_doqun_blast(BattlePeppitaActor* self)
 
         break;
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* last_sequencer = self->sequencer;
+            ability_active = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
+            void* last_sequencer = this->sequencer;
 
             if (last_sequencer != 0)
             {
                 schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                self->sequencer = 0;
+                this->sequencer = 0;
             }
         }
 

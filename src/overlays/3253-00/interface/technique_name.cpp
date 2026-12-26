@@ -551,7 +551,7 @@ s32 func_00100E70(u32 size, s32 line, const char* file);
 BattleTechniqueName::BattleTechniqueName()
 {
     type_id = 0x400D;
-    create_screen_packets(this, 0x40);
+    create_screen_packets(0x40);
     opacity = 0.0f;
     step = 0;
     unke1 = 0;

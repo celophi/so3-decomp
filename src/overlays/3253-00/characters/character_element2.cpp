@@ -45,18 +45,17 @@ static inline float distance_between(const BattleActor* self, const BattleActor*
  * An actor that lures attacks is picked most of the time. Else it is the nearest, sometimes the one with the least HP,
  * or one that nobody else attacks.
  *
- * @param self Attacker.
  * @param spread_chance Chance out of 255 to leave out the targets of others.
  * @return Chosen actor, or 0.
  */
-s32 choose_attack_target(BattleActor* self, u32 spread_chance)
+s32 BattleActor::choose_attack_target(u32 spread_chance)
 {
     BattleActor* found;
     s32 side;
     bool by_hp = false;
     bool avoid_shared = false;
 
-    if (self->target_spread_chance > func_0010D570(0xFF))
+    if (target_spread_chance > func_0010D570(0xFF))
     {
         by_hp = true;
     }
@@ -73,13 +72,13 @@ s32 choose_attack_target(BattleActor* self, u32 spread_chance)
         float nearest = 3.4028235e38f;
         s32 lowest_hp = 0x5F5E0FF;
         found = 0;
-        side = self->is_enemy == 0 ? 1 : 0;
+        side = is_enemy == 0 ? 1 : 0;
 
         for (s32 i = 0; i < 11; i++)
         {
             BattleActor* candidate = (BattleActor*)(void*)characters->actors[i];
 
-            if (candidate != 0 && side == candidate->is_enemy && !battle_actor_is_down(candidate) &&
+            if (candidate != 0 && side == candidate->is_enemy && !candidate->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)candidate))
             {
                 if (!(candidate->unk718 < 1.0f) && ((u32)func_0010DA50() & 0xFFFF) < 0xCB20)
@@ -88,7 +87,7 @@ s32 choose_attack_target(BattleActor* self, u32 spread_chance)
                     break;
                 }
 
-                float distance = distance_between(self, candidate);
+                float distance = distance_between(this, candidate);
 
                 if (avoid_shared)
                 {
@@ -106,7 +105,7 @@ s32 choose_attack_target(BattleActor* self, u32 spread_chance)
                         s32 attacker_state = attacker->state;
 
                         if (attacker == 0 || attacker_state == 0 || attacker_state == 4 || attacker->target != candidate ||
-                            battle_actor_is_down(attacker))
+                            attacker->is_down())
                         {
                             continue;
                         }
@@ -147,45 +146,43 @@ s32 choose_attack_target(BattleActor* self, u32 spread_chance)
     }
 
     s32 attacker_state = 0;
-    side = self->is_enemy == 0 ? 2 : 1;
-    find_nearest_actor(characters, (BattleActor*)self, (BattleActor**)&attacker_state, side & 0xFF);
+    side = is_enemy == 0 ? 2 : 1;
+    find_nearest_actor(characters, (BattleActor*)this, (BattleActor**)&attacker_state, side & 0xFF);
     return attacker_state;
 }
 
 /**
  * @brief Disable an actor and spin it around.
- * @param self Actor to change.
  * @param turns Turns to make.
  * @param speed Speed of the spin.
  */
-void spin_actor(BattleActor* self, float turns, float speed)
+void BattleActor::spin_actor(float turns, float speed)
 {
-    if (is_out_of_battle((const BattleObjectB84*)self) || battle_actor_is_down(self) || is_status_immune((const BattleObjectB84*)self))
+    if (is_out_of_battle((const BattleObjectB84*)this) || is_down() || is_status_immune((const BattleObjectB84*)this))
     {
         return;
     }
 
-    battle_actor_set_state((Battle2A0720Object4*)self, 0x10);
-    self->action_timer = 6.2831855f * turns;
-    self->action_value = speed;
-    self->action_value2 = 0.0f;
-    self->disable_flags |= 0x10;
+    battle_actor_set_state((Battle2A0720Object4*)this, 0x10);
+    action_timer = 6.2831855f * turns;
+    action_value = speed;
+    action_value2 = 0.0f;
+    disable_flags |= 0x10;
 }
 
 /**
  * @brief Disable an actor with the third disable flag.
- * @param self Actor to change.
  */
-void func_002AFE70(BattleActor* self)
+void BattleActor::func_002AFE70()
 {
-    if (is_out_of_battle((const BattleObjectB84*)self) || battle_actor_is_down(self) || is_status_immune((const BattleObjectB84*)self))
+    if (is_out_of_battle((const BattleObjectB84*)this) || is_down() || is_status_immune((const BattleObjectB84*)this))
     {
         return;
     }
 
-    battle_actor_set_state((Battle2A0720Object4*)self, 0x10);
-    self->renews_disable_4 = 1;
-    self->disable_flags |= 4;
+    battle_actor_set_state((Battle2A0720Object4*)this, 0x10);
+    renews_disable_4 = 1;
+    disable_flags |= 4;
 }
 
 struct Battle2AAA10ObjectBits542
@@ -216,7 +213,7 @@ struct Battle2AAA10Object
  */
 void func_002AFF00(Battle2AAA10Object* self)
 {
-    if (is_out_of_battle((const BattleObjectB84*)self) || battle_actor_is_down((BattleActor*)self) || is_status_immune((const BattleObjectB84*)self))
+    if (is_out_of_battle((const BattleObjectB84*)self) || ((BattleActor*)self)->is_down() || is_status_immune((const BattleObjectB84*)self))
     {
         return;
     }
@@ -350,8 +347,6 @@ struct Battle2AAB30Object3
     u16 unka6;
 };
 
-void find_free_place(BattleActor* self, void* object, s8 value, s32 value2, s32 value3, s32 value4, float amount);
-
 u16 func_0046BB80(u16 value0, void* object1, s32 value2);
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
@@ -430,7 +425,7 @@ void revive_actor(Battle2AAB30Object4* self, float hp_rate, float mp_rate)
             }
 
             self->unk524 = 0xF;
-            find_free_place((BattleActor*)self, &vector, 1, 0, 0, 1, 50.0f);
+            ((BattleActor*)self)->find_free_place(&vector, 1, 0, 0, 1, 50.0f);
             self->unk60 = vector;
             Battle2AAB30Object3* target2 = (Battle2AAB30Object3*)g_battle->settings;
             u16 valuea4 = target2->unka4;
@@ -444,17 +439,17 @@ void revive_actor(Battle2AAB30Object4* self, float hp_rate, float mp_rate)
 
             if (result & 2)
             {
-                paralyze_actor((BattleActor*)self, 1);
+                ((BattleActor*)self)->paralyze_actor(1);
             }
 
             if (result & 0x20)
             {
-                freeze_actor((BattleActor*)self, 1);
+                ((BattleActor*)self)->freeze_actor(1);
             }
 
             if (result & 4)
             {
-                petrify_actor((Battle293600Object2*)self, 1);
+                petrify_actor((BattleActor*)self, 1);
             }
         }
     }
@@ -463,32 +458,30 @@ void revive_actor(Battle2AAB30Object4* self, float hp_rate, float mp_rate)
 
 /**
  * @brief Let a flying enemy that stands still come down.
- * @param self Enemy to change.
  */
-void start_landing(BattleEnemyActor* self)
+void BattleEnemyActor::start_landing()
 {
-    if (self->state == 0 && self->is_flying != 0 && !(self->flight_height <= 0.0f) && !(self->default_flight_height <= 0.0f))
+    if (state == 0 && is_flying != 0 && !(flight_height <= 0.0f) && !(default_flight_height <= 0.0f))
     {
-        if (self->is_landing == 0)
+        if (is_landing == 0)
         {
-            self->is_landing = 1;
+            is_landing = 1;
         }
     }
 }
 
 /**
  * @brief Let an enemy that stands still fly again.
- * @param self Enemy to change.
  */
-void start_flying(BattleEnemyActor* self)
+void BattleEnemyActor::start_flying()
 {
-    if (self->state == 0 && self->is_flying == 0 && self->flight_height <= 0.0f && !(self->default_flight_height <= 0.0f) && self->is_landing == 0)
+    if (state == 0 && is_flying == 0 && flight_height <= 0.0f && !(default_flight_height <= 0.0f) && is_landing == 0)
     {
-        self->is_flying = 1;
-        self->flight_height = self->default_flight_height;
-        self->velocity.y = 0.0f;
-        battle_actor_set_state((Battle2A0720Object4*)self, 0xFF);
-        battle_actor_set_state((Battle2A0720Object4*)self, 0);
+        is_flying = 1;
+        flight_height = default_flight_height;
+        velocity.y = 0.0f;
+        battle_actor_set_state((Battle2A0720Object4*)this, 0xFF);
+        battle_actor_set_state((Battle2A0720Object4*)this, 0);
     }
 }
 
@@ -514,11 +507,10 @@ void clear_full_bonus_gauge(s32 unused)
 
 /**
  * @brief Fill the bonus battle gauge, and choose the bonus when it is full.
- * @param self Actor that made the hit.
  * @param amount Amount to add.
  * @param bonus Bonus number, or negative for a random one.
  */
-void fill_bonus_gauge(BattleActor* self, s32 amount, s32 bonus)
+void BattleActor::fill_bonus_gauge(s32 amount, s32 bonus)
 {
     s32 state3;
     s32 result = bonus;
@@ -528,7 +520,7 @@ void fill_bonus_gauge(BattleActor* self, s32 amount, s32 bonus)
     {
         void* value10 = g_battle->bonus_values;
         amount <<= 5;
-        amount += self->gauge_bonus * 0x18;
+        amount += gauge_bonus * 0x18;
         amount = amount *
                  ((target->bonus_rate_key & 0xFF00) >> 8 == ((target->encoded_bonus_rate ^ target->bonus_rate_key) & 0xFF)
                       ? (g_battle->status->encoded_bonus_rate ^ g_battle->status->bonus_rate_key) - 0x48
@@ -606,7 +598,7 @@ void apply_dance_ability(Battle2AB240Object2* self, BattleActor* dancer, s32 abi
             break;
 
         case 100:
-            confuse_actor((BattleActor*)self);
+            ((BattleActor*)self)->confuse_actor();
             break;
         }
     }
@@ -984,12 +976,11 @@ void align_actor_to_model(Battle2AB980Object2* self)
 
 /**
  * @brief Store the direction the actor's model faces.
- * @param self Actor to update.
  */
-void store_model_direction(BattleActor* self)
+void BattleActor::store_model_direction()
 {
     FieldVec4A vector;
-    LibTransform* target = self->body_joint;
+    LibTransform* target = body_joint;
 
     if (target != 0)
     {
@@ -1004,17 +995,16 @@ void store_model_direction(BattleActor* self)
         vu0_dot_matrix_rows((void*)target->get_transform_matrix(), &vector2, &vector);
         vector.y = 0.0f;
         func_004EA000(&vector);
-        self->model_direction = vector;
+        model_direction = vector;
     }
 }
 
 /**
  * @brief Return the free distance between two actors.
- * @param self First actor.
  * @param target Second actor, or null.
  * @return Distance without the radii, or the largest float.
  */
-float get_gap_between_actors(BattleActor* self, BattleActor* target)
+float BattleActor::get_gap_between_actors(BattleActor* target)
 {
     FieldVec4A vector;
 
@@ -1023,12 +1013,12 @@ float get_gap_between_actors(BattleActor* self, BattleActor* target)
         return 3.4028235e38f;
     }
 
-    vector = self->position;
+    vector = position;
     const FieldVec4A& other = target->position;
     vector.x -= other.x;
     vector.y = 0.0f;
     vector.z -= other.z;
     float radius0 = target->radius;
-    float radius1 = self->radius;
+    float radius1 = radius;
     return vector_length(&vector) - radius0 - radius1;
 }

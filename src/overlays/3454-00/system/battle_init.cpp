@@ -336,8 +336,8 @@ void update_versus_camera(Battle1E1180Object4* self)
         {
         case 0:
             camera->unk50 = 0.018f;
-            set_camera_actor((BattleCamera*)camera, actor);
-            set_camera_mode((BattleCamera*)camera, 8, 1);
+            ((BattleCamera*)camera)->set_camera_actor(actor);
+            ((BattleCamera*)camera)->set_camera_mode(8, 1);
             camera->unk207 = 7;
             self->unk4c++;
             break;

@@ -81,7 +81,7 @@ void BattleEnemyActor::update_approach()
         return;
     }
 
-    if (battle_actor_is_down(self->target) || is_out_of_battle((const BattleObjectB84*)self->target))
+    if (self->target->is_down() || is_out_of_battle((const BattleObjectB84*)self->target))
     {
         battle_actor_set_state((Battle2A0720Object4*)self, 0);
         return;
@@ -122,17 +122,17 @@ void BattleEnemyActor::begin_special_attack()
     set_motion((action - 0xF) * 8 + 160, 0.0f, 0, 0);
     next_state = 0;
     can_pay_attack_fury((Battle290590Object3*)this, action, 0, &fury_cost, 1.0f);
-    battle_actor_use_fury(this, fury_cost);
+    use_fury(fury_cost);
     Battle27DCE0Object* action_data = (Battle27DCE0Object*)this->action_data[action];
 
     if (action_data != 0 && action_data->unk6a != 0)
     {
-        func_00278300(this, 1, 0);
-        play_attack_voice(this, 1);
+        func_00278300(1, 0);
+        play_attack_voice(1);
         return;
     }
 
-    play_attack_voice(this, 0);
+    play_attack_voice(0);
 }
 
 struct Battle27DDF0Object
@@ -213,11 +213,11 @@ void BattleEnemyActor::begin_skill(s32 announces)
     set_motion((action - 0x12) * 6 + 0xB8, 0.0f, 0, 0);
     next_state = 0;
     can_pay_attack_fury((Battle290590Object3*)this, action, 0, &scale, 1.0f);
-    battle_actor_use_fury(this, scale);
+    use_fury(scale);
 
     if (target != 0 && target->unk6a != 0)
     {
-        func_00278300(this, 1, 0);
+        func_00278300(1, 0);
     }
 }
 
@@ -265,18 +265,18 @@ void BattleEnemyActor::begin_attack()
     self->set_motion(self->action * 8 + 40, 0.0f, 0, 0);
     self->next_state = 0;
     can_pay_attack_fury((Battle290590Object3*)self, self->action, 0, &fury_cost, 1.0f);
-    battle_actor_use_fury((BattleActor*)self, fury_cost);
+    self->use_fury(fury_cost);
     s32 action = self->action;
     Battle27E060Object2* action_data = (Battle27E060Object2*)self->action_data[action];
 
     if ((action >= 6 && action <= 0xB) || (action_data != 0 && action_data->unk6a != 0))
     {
-        play_attack_voice((BattleActor*)self, 1);
-        func_00278300((BattleEffectBody*)self, 1, 0);
+        self->play_attack_voice(1);
+        self->func_00278300(1, 0);
     }
     else if (action >= 0 && action < 6)
     {
-        play_attack_voice((BattleActor*)self, 0);
+        self->play_attack_voice(0);
     }
 }
 
@@ -285,35 +285,34 @@ void BattleEnemyActor::begin_attack()
  *
  * When an attack ends without a hit it is counted for the trophies.
  *
- * @param self Enemy.
  */
-void start_next_enemy_state(BattleEnemyActor* self)
+void BattleEnemyActor::start_next_enemy_state()
 {
     u8 current_state;
-    u8 next_state = self->next_state;
+    u8 next_state = this->next_state;
 
     switch (next_state)
     {
     case 5:
-        battle_actor_set_state((Battle2A0720Object4*)self, 5);
-        self->has_attack_connected = 0;
-        self->begin_attack();
+        battle_actor_set_state((Battle2A0720Object4*)this, 5);
+        has_attack_connected = 0;
+        begin_attack();
         return;
     case 0xC:
-        battle_actor_set_state((Battle2A0720Object4*)self, 0xC);
-        self->has_attack_connected = 0;
-        self->begin_skill(1);
+        battle_actor_set_state((Battle2A0720Object4*)this, 0xC);
+        has_attack_connected = 0;
+        begin_skill(1);
         return;
     case 0xD:
-        battle_actor_set_state((Battle2A0720Object4*)self, 0xD);
-        self->has_attack_connected = 0;
-        self->begin_special_attack();
+        battle_actor_set_state((Battle2A0720Object4*)this, 0xD);
+        has_attack_connected = 0;
+        begin_special_attack();
         return;
     default:
-        if (self->has_attack_connected == 0 && next_state == 0 &&
-            ((current_state = self->state, current_state == 0xD) || current_state == 5 || current_state == 0xC))
+        if (has_attack_connected == 0 && next_state == 0 &&
+            ((current_state = state, current_state == 0xD) || current_state == 5 || current_state == 0xC))
         {
-            s16 character_id = self->record->character_id;
+            s16 character_id = record->character_id;
 
             if (character_id != 0x1FA && character_id != 0x235)
             {
@@ -321,12 +320,12 @@ void start_next_enemy_state(BattleEnemyActor* self)
 
                 if (trophies != 0)
                 {
-                    func_00234420(trophies, (s32)self);
+                    func_00234420(trophies, (s32)this);
                 }
             }
         }
 
-        battle_actor_set_state((Battle2A0720Object4*)self, self->next_state);
+        battle_actor_set_state((Battle2A0720Object4*)this, this->next_state);
         return;
     }
 }
@@ -342,18 +341,17 @@ void BattleEnemyActor::update_cast()
 
 /**
  * @brief Start a random special attack on the first character within its range and angle.
- * @param self Enemy.
  * @return 1 if an attack started.
  * TODO: My guess is that this is for attackers behind the enemy, because the direction is turned around before the test.
  */
-s32 start_enemy_special_in_reach(BattleEnemyActor* self)
+s32 BattleEnemyActor::start_enemy_special_in_reach()
 {
     s32 choices[8];
     s32 count = 0;
 
     for (s32 i = 0; i < 3; i++)
     {
-        if ((BattleActionData*)self->action_data[i + 0xF] != 0)
+        if ((BattleActionData*)action_data[i + 0xF] != 0)
         {
             choices[count++] = i + 0xF;
         }
@@ -365,7 +363,7 @@ s32 start_enemy_special_in_reach(BattleEnemyActor* self)
     }
 
     s32 choice = choices[func_0010D570(count)];
-    BattleActionData* skill = (BattleActionData*)self->action_data[choice];
+    BattleActionData* skill = (BattleActionData*)action_data[choice];
 
     if (skill == 0)
     {
@@ -373,7 +371,7 @@ s32 start_enemy_special_in_reach(BattleEnemyActor* self)
     }
 
     FieldVec4A direction;
-    func_004E7600(&self->rotation, &direction);
+    func_004E7600(&rotation, &direction);
     float angle = func_00133158(direction.z, direction.x) - 3.1415927f;
     BattleCharacterManager* manager = g_battle->app->characters;
     float min_distance = skill->min_range * 8;
@@ -383,16 +381,16 @@ s32 start_enemy_special_in_reach(BattleEnemyActor* self)
     {
         BattleActor* target = manager->actors[i];
 
-        if (target == 0 || target->is_enemy != 0 || battle_actor_is_down(target))
+        if (target == 0 || target->is_enemy != 0 || target->is_down())
         {
             continue;
         }
 
-        float gap = get_gap(self, target);
+        float gap = get_gap(this, target);
 
         if (gap <= max_distance && !(gap < min_distance))
         {
-            float turn = func_00133158(target->position.z - self->position.z, target->position.x - self->position.x) - angle;
+            float turn = func_00133158(target->position.z - position.z, target->position.x - position.x) - angle;
 
             if (turn >= 3.1415927f)
             {
@@ -405,10 +403,10 @@ s32 start_enemy_special_in_reach(BattleEnemyActor* self)
 
             if (ee_abs(turn) <= 0.87266463f)
             {
-                self->target = target;
-                self->set_action(choice & 0xFF);
-                battle_actor_set_state((Battle2A0720Object4*)self, 0xD);
-                self->begin_special_attack();
+                this->target = target;
+                set_action(choice & 0xFF);
+                battle_actor_set_state((Battle2A0720Object4*)this, 0xD);
+                begin_special_attack();
                 return 1;
             }
         }
@@ -664,7 +662,7 @@ void start_enemy_skill(Battle27E740Object2* self, s32 action, BattleActor* oppon
 
     if (opponent == 0)
     {
-        target = (BattleActor*)choose_attack_target((BattleActor*)self, self->unkf0e);
+        target = (BattleActor*)((BattleActor*)self)->choose_attack_target(self->unkf0e);
     }
 
     if (target != 0)
@@ -711,14 +709,13 @@ struct Battle27E9A0Object5
 
 /**
  * @brief Start to cast a spell on a random character, if the enemy can pay for it.
- * @param self Enemy.
  * @param ability Ability number of the spell.
  */
-void start_enemy_cast(BattleEnemyActor* self, s32 ability)
+void BattleEnemyActor::start_enemy_cast(s32 ability)
 {
     Battle27E9A0Object5 candidates;
 
-    if (can_enemy_cast(self) != 0 && ability > 0 && D_3DD5A0[ability] != 0)
+    if (can_enemy_cast() != 0 && ability > 0 && D_3DD5A0[ability] != 0)
     {
         s32 count;
         s32 i;
@@ -729,7 +726,7 @@ void start_enemy_cast(BattleEnemyActor* self, s32 ability)
         {
             void* actor = characters->actors[i];
 
-            if (actor != 0 && !((BattleActor*)actor)->is_enemy && !battle_actor_is_down((BattleActor*)actor))
+            if (actor != 0 && !((BattleActor*)actor)->is_enemy && !((BattleActor*)actor)->is_down())
             {
                 candidates.unk00[count++] = (s32)actor;
             }
@@ -738,10 +735,10 @@ void start_enemy_cast(BattleEnemyActor* self, s32 ability)
         if (count > 0)
         {
             s32 target = candidates.unk00[func_0010D570(count)];
-            clear_vector((LibVector4*)&self->destination);
-            self->target = (BattleActor*)target;
-            self->cast_ability = ability;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0xB);
+            clear_vector((LibVector4*)&destination);
+            this->target = (BattleActor*)target;
+            cast_ability = ability;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0xB);
         }
     }
 }
@@ -1007,7 +1004,7 @@ void BattleEnemyActor::start_random_attack()
     Battle27EAF0Object8* self = (Battle27EAF0Object8*)this;
     s32 choices[36];
     s32 special_choices[8];
-    BattleActor* target = (BattleActor*)choose_attack_target((BattleActor*)self, self->unkf0e);
+    BattleActor* target = (BattleActor*)((BattleActor*)self)->choose_attack_target(self->unkf0e);
 
     if (target != 0)
     {
@@ -1597,7 +1594,7 @@ void BattleEnemyActor::choose_behavior()
                         max_distance = (float)(u32)choice->unk02;
                     }
 
-                    if (choose_random_destination((BattleActor*)self, max_distance) != 0)
+                    if (((BattleActor*)self)->choose_random_destination(max_distance) != 0)
                     {
                         start_moving(self);
                         self->unk55f = 0;
@@ -1627,7 +1624,7 @@ void BattleEnemyActor::choose_behavior()
     }
     else if (self->unkf0f == 0xFF && behavior->unk01 > func_0010D570(0xFF))
     {
-        if (choose_random_destination((BattleActor*)self, 450.0f) != 0)
+        if (((BattleActor*)self)->choose_random_destination(450.0f) != 0)
         {
             start_moving(self);
             self->unk55f = 0;
@@ -1937,7 +1934,7 @@ void update_enemy_actor(Battle27F800Object4* self)
                             {
                                 void* value78 = (void*)(s32)target->stage;
 
-                                if (value78 != 0 && battle_sample_ground_height((BattleStage*)value78, self->unk60, (Battle265660Object3*)&value6a8))
+                                if (value78 != 0 && ((BattleStage*)value78)->sample_ground_height(self->unk60, (Battle265660Object3*)&value6a8))
                                 {
                                     if (self->is_landing != 0)
                                     {
@@ -1995,7 +1992,7 @@ void update_enemy_actor(Battle27F800Object4* self)
 
                         if (read_character_flags(self->unkb84) & 0x10)
                         {
-                            if ((u32)(func_0010DA50() & 0xFFFF) <= 0xBB7 && choose_random_destination((BattleActor*)self, 50.0f) != 0)
+                            if ((u32)(func_0010DA50() & 0xFFFF) <= 0xBB7 && ((BattleActor*)self)->choose_random_destination(50.0f) != 0)
                             {
                                 start_moving(self);
                                 self->unk55f = 0;

@@ -23,19 +23,9 @@ class Battle2462E0Object3;
 struct Battle2462E0Object4;
 struct Battle2462E0Object6;
 struct Battle2462E0Object7;
-struct Battle247A00Object2;
-struct Battle247A00Object3;
-struct Battle2488C0Object3;
 struct Battle248AA0Object2;
 struct Battle248AA0Object5;
 struct Battle24A850Object7;
-struct Battle24AD50Object4;
-struct Battle24B3A0Object4;
-struct Battle24B930Object4;
-struct Battle24CBA0Object2;
-struct Battle24CE20Object4;
-struct Battle24D7A0Object2;
-struct Battle24DBF0Object;
 struct Battle265660Object2;
 
 extern u8 D_1B6070[8];
@@ -77,32 +67,31 @@ float sinf_guess(float value0);
 /**
  * @brief Pass the position, target, roll and scales of the battle camera on to the renderer's camera and the display.
  * Also steps the filter that is switched on while actors are hidden.
- * @param self Battle camera.
  */
-void apply_camera_state(BattleCamera* self)
+void BattleCamera::apply_camera_state()
 {
-    LibCamera* camera = self->camera;
+    LibCamera* camera = this->camera;
 
     if (camera != 0)
     {
-        camera->width_scale = self->distance_scale;
-        camera->copy_translation((const LibVector4*)&self->position);
-        FieldVec4A orientation = self->position;
-        func_004E9850(&orientation, &self->target, self->roll);
+        camera->width_scale = distance_scale;
+        camera->copy_translation((const LibVector4*)&position);
+        FieldVec4A orientation = position;
+        func_004E9850(&orientation, &target, roll);
         camera->convert_rotation((const LibVector4*)&orientation);
     }
 
-    float display_scale = self->display_scale;
+    float display_scale = this->display_scale;
 
     if (!(display_scale < 1.0f))
     {
-        if (self->is_display_scaled != 0)
+        if (is_display_scaled != 0)
         {
             LibDisplay* display = g_battle->app->display;
             display->blend_enabled = 0;
             display->blend_alpha = 1.0f;
             ((LibDisplay*)g_battle->app->display)->refresh_scaled_packets();
-            self->is_display_scaled = 0;
+            is_display_scaled = 0;
         }
     }
     else
@@ -111,14 +100,14 @@ void apply_camera_state(BattleCamera* self)
         scaled_display->blend_enabled = 1;
         scaled_display->blend_alpha = display_scale;
         ((LibDisplay*)g_battle->app->display)->refresh_scaled_packets();
-        self->is_display_scaled = 1;
+        is_display_scaled = 1;
     }
 
-    LibClass1727E0* filter = self->hidden_actor_filter;
+    LibClass1727E0* filter = hidden_actor_filter;
 
     if (filter != 0)
     {
-        switch (self->filter_step)
+        switch (filter_step)
         {
         case 0:
             break;
@@ -127,23 +116,23 @@ void apply_camera_state(BattleCamera* self)
             filter->unk99 = 1;
             filter->unk97 = 0;
             g_renderer_extra_enabled = 1;
-            self->filter_time_left = 100.0f;
-            self->filter_step++;
+            filter_time_left = 100.0f;
+            filter_step++;
             break;
         case 2:
             break;
         case 3:
             float time_left = g_battle->frame_ticks;
-            time_left = self->filter_time_left - time_left;
-            self->filter_time_left = time_left;
+            time_left = filter_time_left - time_left;
+            filter_time_left = time_left;
 
             if (time_left <= 0.0f)
             {
-                LibClass1727E0* finished_filter = self->hidden_actor_filter;
+                LibClass1727E0* finished_filter = hidden_actor_filter;
                 finished_filter->unk96 = 0;
                 finished_filter->unk99 = 0;
                 g_renderer_extra_enabled = 0;
-                self->filter_step = 0;
+                filter_step = 0;
             }
 
             break;
@@ -173,25 +162,6 @@ BattleCameraElement::~BattleCameraElement()
     }
 }
 #pragma pop
-
-struct Battle244A00Object2
-{
-    u8 unk00[0x1C];
-    s32 unk1c;
-    s32 unk20;
-    s32 unk24;
-    s32 unk28;
-    u8 unk2c[0x14];
-    float unk40;
-
-    float get_unk40() const
-    {
-        return unk40;
-    }
-
-    u8 unk44[0x24];
-    BattleStatus* unk68;
-};
 
 s32 func_00100E70(u32 size, s32 line, const char* file);
 
@@ -241,22 +211,22 @@ BattleCameraElement::BattleCameraElement(void* display)
     filter_step = 0;
     hidden_actor_filter = 0;
     is_display_scaled = 0;
-    set_viewport(new_camera, ((Battle244A00Object2*)g_battle)->unk1c, ((Battle244A00Object2*)g_battle)->unk20, 70.0f, 1.0f, ((Battle244A00Object2*)g_battle)->unk24,
-                 ((Battle244A00Object2*)g_battle)->unk28, 50000.0f, 1.0f);
+    set_viewport(new_camera, ((BattleState*)g_battle)->viewport_left, ((BattleState*)g_battle)->viewport_top, 70.0f, 1.0f, ((BattleState*)g_battle)->viewport_right,
+                 ((BattleState*)g_battle)->viewport_bottom, 50000.0f, 1.0f);
     new_camera->far_plane_z = 100;
     new_camera->near_plane_z = 0xFFEE6B;
     new_camera->near_from_projection = 1;
     new_camera->centre_x = 2048.0f;
     new_camera->centre_y = 2048.0f;
 
-    if (((Battle244A00Object2*)g_battle)->unk68->unk08 & 1)
+    if (((BattleState*)g_battle)->status->unk08 & 1)
     {
-        new_camera->pixel_aspect = 1.7777778f * ((Battle244A00Object2*)g_battle)->get_unk40() / 1.3333334f;
+        new_camera->pixel_aspect = 1.7777778f * ((BattleState*)g_battle)->get_aspect_ratio() / 1.3333334f;
         new_camera->horizontal_fov = 1.1124729f;
     }
     else
     {
-        new_camera->pixel_aspect = ((Battle244A00Object2*)g_battle)->unk40;
+        new_camera->pixel_aspect = ((BattleState*)g_battle)->aspect_ratio;
         new_camera->horizontal_fov = 0.87266463f;
     }
 
