@@ -1,5 +1,7 @@
 #include "overlays/3253-00/characters/character_element_palette.h"
 #include "overlays/3253-00/outside_functions.h"
+#include "sdk/main/libc_0013C6D0.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
 #include "overlays/3454-00/battle_actor.h"
 
 class BattleActor;
@@ -333,13 +335,15 @@ struct Battle281180Palette
 
 struct Battle281180Section
 {
-    u8 unk00[0x8];
+    u16 width;
+    u16 height;
+    u8 unk04[0x4];
     s32 unk08;
 };
 
 struct Battle281180Image
 {
-    u8 unk00[0x2];
+    u16 flags;
     u16 color_count;
     s32 unk04;
     s32 unk08;
@@ -430,15 +434,14 @@ struct Battle281180Object14
 {
     u8 unk00[0x50];
     void* unk50;
-    u8 unk54[0x504];
-    u8 unk558;
-    u8 unk559[0x5EB];
+    u8 unk54[0x50D];
+    u8 unk561;
+    u8 unk562[0x5E2];
     Battle281180GrayImages unkb44[8];
+    LibCharacterRecord* unkb84;
 };
 
 s32 func_004A1120(void* object0, const char* name);
-
-void memcpy_guess(void* object0, const void* object1, s32 value2);
 
 #define PICTURE_MAGIC 0x534946
 
@@ -541,6 +544,19 @@ static inline void make_gray(Battle281180GrayImage* images, s32 count)
 }
 
 /**
+ * @brief Show a message in a color on the debug text layer.
+ * @param message Text object to use.
+ * @param text Message.
+ * @param color Color of the text.
+ */
+static inline void show_colored_debug_text(BattleDebugText* message, const char* text, u32 color)
+{
+    message->color = color;
+    memcpy(message->text, text, strlen(text));
+    battle_add_debug_text(g_battle->app->clut_changer->debug_texts, message);
+}
+
+/**
  * @brief Copy the palettes of every texture of an actor's model, and make gray versions for tinting.
  * @param self Actor to set up.
  */
@@ -559,14 +575,19 @@ void create_tint_palettes(Battle281180Object14* self)
             continue;
         }
 
+        Battle281180Texture* texture;
         Battle281180Node* node = (Battle281180Node*)((u8*)model + model->node_offset);
 
         for (s32 i = 0; i < model->node_count; i++)
         {
             s16 type = node->type;
             s16 slot = node->slot;
-            Battle281180Texture* texture = (Battle281180Texture*)node;
-            Battle281180Image* image = 0;
+            Battle281180Image* image;
+            s32 index;
+            Battle281180GrayImage* gray;
+            texture = (Battle281180Texture*)node;
+            image = 0;
+            bool is_reference = false;
 
             if (type == 1)
             {
@@ -584,11 +605,17 @@ void create_tint_palettes(Battle281180Object14* self)
                     image = texture->image;
                     type = 0;
                 }
+                else
+                {
+                    printf(D_3E1850);
+                }
+
+                is_reference = true;
             }
             else if (type == 4)
             {
-                image = (Battle281180Image*)((u8*)node + node->image_offset);
                 type = 0;
+                image = (Battle281180Image*)((u8*)node + node->image_offset);
             }
             else if (type == 5)
             {
@@ -602,13 +629,41 @@ void create_tint_palettes(Battle281180Object14* self)
                     image = get_image(texture);
                 }
 
-                if (image->color_count != 0)
+                if (image->color_count == 0)
                 {
-                    s32 index;
+                    if (image->section_offset == 0)
+                    {
+                        printf(D_3E1880, self->unk561);
+                    }
+                    else
+                    {
+                        printf(D_3E18A0, self->unk561);
+                        s32 character_id = self->unkb84->character_id;
+                        char text[0x30];
+                        sprintf(text, D_3E18C0);
+
+                        if (character_id == 0)
+                        {
+                            char name[0x20];
+                            sprintf(name, D_3E18E0, character_id);
+                            strcat(text, name);
+                        }
+                        else
+                        {
+                            char name[0x20];
+                            sprintf(name, D_3E18F0, character_id);
+                            strcat(text, name);
+                        }
+
+                        show_colored_debug_text(new (185, D_3E1900) BattleDebugText, text, 0x800000FF);
+                    }
+                }
+                else
+                {
                     s32 count = 1;
                     bool found = false;
-                    index = 0;
                     Battle281180GrayImages* entry = self->unkb44;
+                    index = 0;
 
                     for (; index < 8; index++)
                     {
@@ -629,23 +684,42 @@ void create_tint_palettes(Battle281180Object14* self)
                             }
 
                             entry->count = count;
-                            entry->images = (Battle281180GrayImage*)func_00100E10(count * sizeof(Battle281180GrayImage), 208, D_3E1900);
+                            gray = new (208, D_3E1900) Battle281180GrayImage[count];
+
+                            if (gray == 0)
+                            {
+                                func_115C20(209, D_3E1900, 0x57, 0, 0, 0, 0);
+                                func_001158F0(0);
+                            }
+
+                            entry->images = gray;
                             break;
                         }
 
                         if (entry->images->source == image)
                         {
                             found = true;
+
+                            if (is_reference)
+                            {
+                                printf(D_3E1920, self->unk561, index);
+                            }
+
                             break;
                         }
 
                         entry++;
                     }
 
+                    if (index >= 8)
+                    {
+                        func_115C20(226, D_3E1900, 0x18A9D, 0, 0, 0, 0);
+                    }
+
                     if (!found)
                     {
                         Battle281180Picture* picture = &texture->picture;
-                        Battle281180GrayImage* gray = entry->images;
+                        gray = entry->images;
                         Battle281180Picture* next = next_picture(picture);
 
                         if (next != 0 && next->magic == PICTURE_MAGIC)
@@ -655,14 +729,16 @@ void create_tint_palettes(Battle281180Object14* self)
 
                         for (s32 j = 0; j < count; j++)
                         {
+                            Battle281180Section* section;
                             s32 size;
 
                             gray->source = image;
                             gray->source_palette = (Battle281180Palette*)get_palette(image);
+                            section = 0;
 
                             if (image->section_offset != 0)
                             {
-                                Battle281180Section* section = (Battle281180Section*)((u8*)image + image->section_offset);
+                                section = (Battle281180Section*)((u8*)image + image->section_offset);
 
                                 size = ((u8*)image + section->unk08 + 0x80) - (u8*)image;
                             }
@@ -674,22 +750,108 @@ void create_tint_palettes(Battle281180Object14* self)
                                 size = end - (u8*)image;
                             }
 
-                            gray->memory = func_00100E10(size + 0x80, 264, D_3E1900);
+                            gray->memory = new (264, D_3E1900) u8[size + 0x80];
 
-                            Battle281180Image* source = image;
+                            if (gray->memory == 0)
+                            {
+                                func_115C20(265, D_3E1900, 0x57, 0, 0, 0, 0);
+                                func_001158F0(0);
+                            }
 
-                            image = (Battle281180Image*)align_texture((u8*)gray->memory);
-                            memcpy(image, (void*)source, size);
-                            gray->image = image;
-                            gray->palette = (Battle281180Palette*)get_palette(image);
-                            image->unk04 = j + (index * 10 + (self->unk558 * 100 + 200));
+                            Battle281180Image* copy = (Battle281180Image*)align_texture((u8*)gray->memory);
+                            memcpy(copy, image, size);
+                            gray->image = copy;
+                            gray->palette = (Battle281180Palette*)get_palette(copy);
+                            image = copy;
+                            image->unk04 = j + (index * 10 + (self->unk561 * 100 + 200));
                             image->unk08 = 1;
+
+                            if (section != 0)
+                            {
+                                s32 palette_width;
+                                s32 palette_height;
+                                s32 width = section->width;
+                                s32 height = section->height;
+
+                                if (image->flags & 1)
+                                {
+                                    palette_width = 0x100;
+                                    palette_height = 1;
+
+                                    if (image->flags & 0x2000)
+                                    {
+                                        width <<= 1;
+                                        height <<= 1;
+                                    }
+                                }
+                                else
+                                {
+                                    palette_width = 0x10;
+                                    palette_height = image->color_count >> 4;
+
+                                    if (image->flags & 0x2000)
+                                    {
+                                        width <<= 1;
+                                        height <<= 2;
+                                    }
+                                }
+
+                                u8 slot_index = self->unk561;
+                                s32 number = j + (index * 10 + (slot_index * 100 + 200));
+                                printf(D_3E1940, slot_index, index, j, size, width, height, palette_width, palette_height, number);
+                            }
+                            else
+                            {
+                                s32 palette_width;
+                                s32 palette_height;
+
+                                if (image->flags & 1)
+                                {
+                                    palette_width = 0x100;
+                                    palette_height = 1;
+                                }
+                                else
+                                {
+                                    palette_width = 0x10;
+                                    palette_height = image->color_count >> 4;
+                                }
+
+                                s32 number = j + (index * 10 + (self->unk561 * 100 + 200));
+
+                                if (type != 5)
+                                {
+                                    printf(D_3E1990, self->unk561, index, j, size, palette_width, palette_height, number);
+                                }
+                                else
+                                {
+                                    printf(D_3E19D0, self->unk561, index, j, size, palette_width, palette_height, number);
+                                }
+                            }
 
                             s32 color_count = image->color_count;
 
-                            gray->gray = (Battle281180Palette*)func_00100E10(color_count * 4, 322, D_3E1900);
-                            gray->from = (Battle281180Palette*)func_00100E10(color_count * 4, 323, D_3E1900);
-                            gray->to = (Battle281180Palette*)func_00100E10(color_count * 4, 324, D_3E1900);
+                            gray->gray = new (322, D_3E1900) Battle281180Palette[color_count];
+                            gray->from = new (323, D_3E1900) Battle281180Palette[color_count];
+                            gray->to = new (324, D_3E1900) Battle281180Palette[color_count];
+
+                            if (gray->gray == 0)
+                            {
+                                func_115C20(325, D_3E1900, 0x57, 0, 0, 0, 0);
+                                func_001158F0(0);
+                            }
+
+                            if (gray->from == 0)
+                            {
+                                func_115C20(326, D_3E1900, 0x57, 0, 0, 0, 0);
+                                func_001158F0(0);
+                            }
+
+                            if (gray->to == 0)
+                            {
+                                func_115C20(327, D_3E1900, 0x57, 0, 0, 0, 0);
+                                func_001158F0(0);
+                            }
+
                             make_gray(gray, color_count);
                             picture = next_picture(picture);
 

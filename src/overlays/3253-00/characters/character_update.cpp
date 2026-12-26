@@ -1,6 +1,9 @@
 #include "overlays/3253-00/characters/character_update.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
+#include "sdk/main/libc_0013CA60.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
+#include "sdk/main/libc_guess_0013C948.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_object.h"
@@ -11,6 +14,7 @@
 #include "overlays/3253-00/characters/character_element_palette.h"
 #include "overlays/3253-00/characters/character_movement.h"
 #include "overlays/3253-00/characters/character_placement.h"
+#include "overlays/3253-00/characters/debug_label.h"
 
 class BattleActor;
 struct ResidentSoundEmitter;
@@ -277,6 +281,17 @@ static inline float motion_frame(Battle2A7900Object8* self)
     return frame;
 }
 
+/**
+ * @brief Return the active held buttons of a pad.
+ * @param pads Pads.
+ * @param index Pad index.
+ * @return Button bits.
+ */
+static inline s32 held_buttons(const BattlePads* pads, s32 index)
+{
+    return pads->pads[index].held & pads->pads[index].button_mask;
+}
+
 /** @brief Advance an actor by one frame. */
 void BattleActor::update()
 {
@@ -354,7 +369,7 @@ void BattleActor::update()
 
     if (paused)
     {
-        if (g_battle->status->unk08_bits.is_changing_equipment == 0)
+        if (!(held_buttons(g_battle->pads, 1) & 4))
         {
             update_trails((Battle2A2220Object5*)self);
 
@@ -364,7 +379,7 @@ void BattleActor::update()
             }
         }
 
-        ((BattleEffectBody*)((Battle2AE610Object3*)self))->BattleEffectBody::update();
+        BattleActorBody::update();
         return;
     }
 
@@ -383,6 +398,7 @@ void BattleActor::update()
     FieldVec4A movement;
     FieldVec4A push;
     FieldVec4A target;
+    char text[0x200];
     FieldVec4A slowed;
     FieldVec4A ground;
     FieldVec4A place;
@@ -595,11 +611,25 @@ void BattleActor::update()
     update_face((BattleActor*)self);
     update_ground_contact((Battle2A2610Object4*)self);
     update_trails((Battle2A2220Object5*)self);
-    ((BattleEffectBody*)((Battle2AE610Object3*)self))->BattleEffectBody::update();
+    BattleActorBody::update();
     clear_vector((LibVector4*)&self->unkb0);
-    self->unkb0.w = 3.7716847e+37f;
+    self->unkb0.w = 1.0f;
     self->unka60 = self->unka50;
     self->unka50 = movement;
+    float fury = character_fury(self->unkb84);
+    s32 hp = character_hp(self->unkb84);
+    s32 mp = character_mp(self->unkb84);
+    sprintf(text, D_3E1B80, (s32)self->unk60.x, (s32)self->unk60.y, (s32)self->unk60.z, (s32)fury, hp, mp);
+
+    if (strlen(text) < 0x60)
+    {
+        BattleDebugLabel* label = ((BattleActor*)self)->debug_label;
+
+        if (label != 0)
+        {
+            strcpy(label->text, text);
+        }
+    }
 }
 
 struct Battle2A8300Object2
@@ -668,11 +698,275 @@ void* destroy_battle_actor(Battle2A8300Object2* self, s16 flags)
     return self;
 }
 
-struct Battle2A83F0Object
-{
-    s32 unk00;
-};
-
 /** @brief Construct an actor with plain rates, full timers cleared, no target and no action data. */
 // TODO: The vtables of the parts at 0xB10 and 0xB20 are stored by hand; give them their classes.
-// ASIDE BattleActor::BattleActor()
+BattleActor::BattleActor()
+{
+    unkb10 = (s32)D_15ACA8;
+    unkab8 = 45.0f;
+    unkab0 = 0.34906584f;
+    unkabc = 11.5f;
+    ground_path = (s32)D_15A3C0;
+    ground_path = (s32)D_15AC90;
+    turn_ticks = 0.0f;
+    clear_vector((LibVector4*)&turn_target_rotation);
+    turn_target_rotation.w = 1.0f;
+    clear_vector((LibVector4*)&turn_start_rotation);
+    turn_start_rotation.w = 1.0f;
+    clear_vector((LibVector4*)&look_direction);
+    look_direction.z = 1.0f;
+    look_direction.w = 1.0f;
+    clear_vector((LibVector4*)&previous_position);
+    clear_vector((LibVector4*)&last_movement);
+    clear_vector((LibVector4*)&previous_movement);
+    clear_vector((LibVector4*)&path_movement);
+    clear_vector((LibVector4*)&destination);
+    target = 0;
+    item_thief = 0;
+    state = 0;
+    next_state = 0;
+    enemy_kind = 0;
+    action = 0xFF;
+    previous_action = 0xFF;
+    step_motion = 0;
+    movement_step = 0;
+    last_hp_damage = 0;
+    last_mp_damage = 0;
+    delayed_damage_head = 0;
+    delayed_damage_tail = 0;
+    memset(delayed_damage, 0, 640);
+    disable_flags = 0;
+    unk5b8 = 0;
+    attack_bonus = 0;
+    defense_bonus = 0;
+    agility_bonus = 0;
+    hit_bonus = 0;
+    unk5e0 = 0;
+    stamina_bonus = 0;
+    luck_bonus = 0;
+    factor_flags = 0;
+    factor_flags2 = 0;
+    factor_flags3 = 0;
+    factor_flags4 = 0;
+    item_effect_flags = 0;
+    reaction_step = 0;
+    cast_ability = 0;
+    unk565[0] = 0x80;
+    defeat_resistance = 0x30;
+    debuff_resistance = 0x80;
+    status_resistance = 0x80;
+    unk567[0] = 0xFF;
+    weight = 0;
+    gauge_bonus = 0;
+    echo_count = 0;
+    regeneration_count = 0;
+    survive_chance = 0;
+    aura_break_fury_loss = 0;
+    aura_break_fury_damage = 0;
+    defeat_fury_bonus = 0;
+    fury_cost_bonus = 0;
+    fury_cost_rate = 0x100;
+    attack_rate = 0x100;
+    fury_recovery_rate = 0x100;
+    mp_recovery_percent = 0;
+    hp_damage_avoid_chance = 0;
+    mp_damage_avoid_chance = 0;
+    stun_resistance = 0;
+    critical_bonus = 0;
+    path_state = 0;
+    attack_elements = 0;
+    base_cast_delay = 90;
+    cast_delay = base_cast_delay;
+    down_time = 30;
+    motion_speed = 1.0f;
+    run_input_rate = 1.0f;
+    walk_speed = 1.0f;
+    equipment_speed_rate = 1.0f;
+    reaction_motion_speed = 1.0f;
+    slow_rate = 1.0f;
+    max_reach = 0.0f;
+    min_reach = 0.0f;
+    flight_height = 0.0f;
+    escape_delay = 0.0f;
+    stun_timer = 0.0f;
+    brief_invincibility_timer = 0.0f;
+    invincibility_timer = 0.0f;
+    aura_timer = 0.0f;
+    miss_effect_timer = 0.0f;
+    attack_recovery_timer = 0.0f;
+    fury_recovery_delay = 0.0f;
+    paralysis_timer = 0.0f;
+    confusion_timer = 0.0f;
+    freeze_timer = 0.0f;
+    silence_timer = 0.0f;
+    down_invincibility_timer = 0.0f;
+    confusion_damage_timer = 0.0f;
+    poison_damage_timer = 0.0f;
+    approach_time = 200.0f;
+    approach_timer = 200.0f;
+    tint_duration = 0.0f;
+    tint_time = 0.0f;
+    attack_boost_timer = 0.0f;
+    defense_boost_timer = 0.0f;
+    all_boost_timer = 0.0f;
+    magic_guard_timer = 0.0f;
+    defense_down_timer = 0.0f;
+    slow_timer = 0.0f;
+    anger_timer = 0.0f;
+    unk718 = 0.0f;
+    regeneration_timer = 0.0f;
+    hesitation_timer = 0.0f;
+    free_mp_cost_timer = 0.0f;
+    free_hp_cost_timer = 0.0f;
+    doom_timer = 0.0f;
+    attack_ban_timer = 0.0f;
+    max_movement_speed = 1.45f;
+    battle_time = 0.0f;
+    unkc0 = 1;
+    tint_palette_count = 0;
+    unkb48 = 0;
+    unkb4c[0] = 0;
+    unkb4c[1] = 0;
+    unkb4c[2] = 0;
+    unkb4c[3] = 0;
+    unkb4c[4] = 0;
+    unkb4c[5] = 0;
+    unkb4c[6] = 0;
+    unkb4c[7] = 0;
+    unkb4c[8] = 0;
+    unkb4c[9] = 0;
+    unkb4c[10] = 0;
+    unkb4c[11] = 0;
+    unkb4c[12] = 0;
+    unkb4c[13] = 0;
+    footstep_effect_size = 0.0f;
+    downed_motion_frame = 0.0f;
+    unk540_bits.ignores_invincibility = 0;
+    unk540_bits.overrides_silent_hit = 0;
+    unk540_bits.silent_hit = 0;
+    unk540_bits.has_experience_bonus = 0;
+    unk540_bits.slows_in_air = 0;
+    unk540_bits.is_countered = 0;
+    unk540_bits.touches_ground = 0;
+    unk540_bits.ignores_gravity = 0;
+    unk541_bits.ignores_invincibility = 0;
+    unk541_bits.overrides_silent_hit = 0;
+    unk541_bits.silent_hit = 0;
+    unk541_bits.has_experience_bonus = 0;
+    unk541_bits.touches_ground = 0;
+    unk541_bits.ignores_gravity = 0;
+    unk542_bits.ignores_invincibility = 0;
+    unk542_bits.overrides_silent_hit = 0;
+    unk542_bits.silent_hit = 0;
+    unk543_bits.overrides_silent_hit = 0;
+    unk543_bits.silent_hit = 0;
+    unk543_bits.has_experience_bonus = 0;
+    unk542_bits.has_experience_bonus = 0;
+    unk542_bits.slows_in_air = 0;
+    unk542_bits.touches_ground = 0;
+    unk542_bits.ignores_gravity = 0;
+    unk543_bits.ignores_invincibility = 0;
+    unk542_bits.is_countered = 0;
+    flag545 = 0;
+    flag546 = 0;
+    flag547 = 0;
+    flag548 = 0;
+    flag549 = 0;
+    flag54a = 0;
+    unk543_bits.ignores_gravity = 0;
+    unk544_bits.ignores_invincibility = 0;
+    flag54b = 0;
+    flag54c = 0;
+    unk543_bits.is_countered = 1;
+    flag54d = 0;
+    flag54f = 0;
+    flag550 = 0;
+    flag54e = 1;
+    unk544_bits.overrides_silent_hit = 0;
+    unk544_bits.silent_hit = 0;
+    unk544_bits.has_experience_bonus = 0;
+    eyelid_shape = 0;
+    face_shape = 0;
+    mouth_shape = 0;
+    aura_effect = 0;
+    cast_effect = 0;
+    stun_effect = 0;
+    paralysis_effect = 0;
+    confusion_effect = 0;
+    poison_effect = 0;
+    freeze_effect = 0;
+    sequencer = 0;
+    action_step = 0;
+    life_step = 0;
+    action_timer = 0.0f;
+    action_counter2 = 0;
+    unk579[0] = 0;
+    action_value = 0.0f;
+    action_counter3 = 0;
+    unk579[1] = 0;
+    action_value2 = 0.0f;
+    action_counter4 = 0;
+    unk579[2] = 0;
+    action_value3 = 0.0f;
+
+    BattleActionData** action_entry = action_data;
+
+    for (s32 i = 0; i < 0x24; i++)
+    {
+        *action_entry = 0;
+        action_entry++;
+    }
+
+    elemental_responses[0] = 0;
+    elemental_responses[1] = 0;
+    elemental_responses[2] = 0;
+    elemental_responses[3] = 0;
+    is_foot_down = 1;
+    was_foot_down = 1;
+    footstep_timer = 8.0f;
+    are_feet_down[0] = 1;
+    were_feet_down[0] = 1;
+    footstep_timers[0] = 8.0f;
+    are_feet_down[1] = 1;
+    were_feet_down[1] = 1;
+    footstep_timers[1] = 8.0f;
+    are_feet_down[2] = 1;
+    were_feet_down[2] = 1;
+    footstep_timers[2] = 8.0f;
+    are_feet_down[3] = 1;
+    were_feet_down[3] = 1;
+    footstep_timers[3] = 8.0f;
+    are_feet_down[4] = 1;
+    were_feet_down[4] = 1;
+    footstep_timers[4] = 8.0f;
+    appearance_delay = 6;
+    voice_set = -1;
+    cast_slot = -1;
+    attack_boost = 0;
+    voice_index = 0;
+    voice_handles[0] = -1;
+    voice_handles[1] = -1;
+
+    for (s32 i = 0; i < 4; i++)
+    {
+        debug_lines[i] = 0;
+        debug_lines[i] = new (395, D_3E1B48) LibDebugLine;
+        FieldVec4A line_start;
+        FieldVec4A line_end;
+        line_end.x = 0.0f;
+        line_end.y = 0.0f;
+        line_end.z = 0.0f;
+        line_end.w = 1.0f;
+        line_start.x = 0.0f;
+        line_start.y = 0.0f;
+        line_start.z = 0.0f;
+        line_start.w = 1.0f;
+        debug_lines[i]->set_points(line_start, line_end, 0);
+        g_battle->app->debug_scene->lines.append_node(debug_lines[i], LibUpdateList::DEFAULT_NODE_KIND);
+    }
+
+    unkc98 = 0;
+    unkc99 = 0;
+    unkc9a = 0;
+    unkc9b = 0;
+}

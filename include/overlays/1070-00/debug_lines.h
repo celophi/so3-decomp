@@ -75,6 +75,15 @@ public:
      */
     void func_003F95E0(const FieldVec4B* sphere, LibTransform* transform);
 
+#ifdef SO3_BATTLE_3253
+    /**
+     * @brief Add a box that moves with a transform.
+     * @param box Smallest and largest corner.
+     * @param transform Transform the box moves with.
+     */
+    void func_003F96A0(const FieldVec4B* box, LibTransform* transform);
+#endif
+
     /**
      * @brief Remove the lines of one shape.
      * @param shape Shape descriptor.
@@ -101,7 +110,13 @@ public:
     bool unkcc_0 : 1;
     bool visible : 1;
     bool unkcc_2 : 1;
+#ifdef SO3_BATTLE_3253
+    bool unkcc_3 : 1;
+    bool unkcc_4 : 1;
+    u8 unkcc_5_7 : 3;
+#else
     u8 unkcc_3_7 : 5;
+#endif
 };
 
 /**

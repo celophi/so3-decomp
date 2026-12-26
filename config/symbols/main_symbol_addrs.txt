@@ -1,4 +1,13 @@
-_start = 0x00100008; // type:func
+// Sony's startup code, crt0.s from the SDK 2.7.2 EE runtime. It clears the
+// registers and .bss, sets up the main thread and heap, and calls main. The two
+// nops in front of _start don't have a name in crt0.s.
+func_00100000 = 0x00100000; // type:func size:0x8
+_start = 0x00100008; // type:func size:0x1C0
+_exit = 0x001001C8; // type:func size:0x8
+_root = 0x001001D0; // type:func size:0x10
+_args = 0x001B6700; // size:0x144
+_stack = 0x01FEFFF0; // absolute:True
+
 resident_system_get_resource_queue = 0x00101250; // type:func size:0x10
 __ct__18ResidentEntryTableFv = 0x00101510; // type:func size:0x40
 resident_stream_thread_set_second_state = 0x0010A080; // type:func size:0x28

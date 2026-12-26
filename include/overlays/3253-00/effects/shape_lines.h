@@ -17,12 +17,12 @@ public:
     BattleShapeLines(FieldShapeResource* resource)
     {
         func_003F9CD0(resource);
-        func_001FD800();
+        reset_marked_shapes();
     }
 
     virtual ~BattleShapeLines();
 
-    void func_001FD800();
+    void reset_marked_shapes();
 };
 
 /**
@@ -42,7 +42,7 @@ static inline void battle_update_shape_lines(BattleShapeLines* lines)
 {
     if (lines != 0)
     {
-        if (g_battle->app->unk1f3 == 0)
+        if (g_battle->app->shows_extra_shapes == 0)
         {
             lines->visible = false;
         }

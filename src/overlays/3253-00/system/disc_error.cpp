@@ -338,6 +338,23 @@ void update_disc_error(Battle1F30E0Object7* self)
     }
 }
 
+s32 func_00117390(void* archive);
+
+/**
+ * @brief Watch the disc, and once show a panel when the archive reports a problem of its own.
+ * @param self Disc error object.
+ */
+void update_disc_error_object(Battle1F30E0Object7* self)
+{
+    update_disc_error(self);
+
+    if (self->unk18 == 0 && self->unk14 == 0 && func_00117390(g_resource_archive))
+    {
+        create_disc_error_panel((Battle1F2D40Object11*)self, 2, 1);
+        self->unk18++;
+    }
+}
+
 struct Battle1F3320Object2
 {
     s32 unk00;

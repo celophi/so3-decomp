@@ -30,6 +30,7 @@
 #include "overlays/3253-00/enemies/dragoon.h"
 #include "overlays/3253-00/enemies/earth_dragon.h"
 #include "overlays/3253-00/enemies/earth_pluto.h"
+#include "overlays/3253-00/enemies/enemy_albel.h"
 #include "overlays/3253-00/enemies/executioner02.h"
 #include "overlays/3253-00/enemies/executioner03.h"
 #include "overlays/3253-00/enemies/fire_corpse.h"
@@ -110,6 +111,7 @@
 #include "overlays/3253-00/skills/nel.h"
 #include "overlays/3253-00/skills/peppita.h"
 #include "overlays/3253-00/skills/roger.h"
+#include "overlays/3253-00/skills/sophia.h"
 
 class BattleChimeraActor;
 class BattleCrystalStatueActor;
@@ -136,59 +138,8 @@ struct Battle2E5560Object;
 struct Battle2E9C20Object;
 struct Battle2EE190Object;
 struct Battle2F2C80Object;
-struct Battle2F6D40Object;
-struct Battle2F9540Object;
-struct Battle2FB890Object;
-struct Battle2FD100Object;
-struct Battle2FF2C0Object;
-struct Battle302D10Object;
-struct Battle3059A0Object;
-struct Battle3080F0Object;
-struct Battle309340Object;
-struct Battle30BD90Object;
-struct Battle36F790Object;
 
 void* construct_sophia_actor(Battle2E9C20Object* self);
-
-void* func_002F6D40(Battle2F6D40Object* self);
-
-void* func_002F9540(Battle2F9540Object* self);
-
-void* func_002FB890(Battle2FB890Object* self);
-
-void* func_002FD100(Battle2FD100Object* self);
-
-void* func_002FF2C0(Battle2FF2C0Object* self);
-
-void* func_00302D10(Battle302D10Object* self);
-
-void* func_003059A0(Battle3059A0Object* self);
-
-void* func_003080F0(Battle3080F0Object* self);
-
-void* func_00309340(Battle309340Object* self);
-
-void* func_002877D0(Battle30BD90Object* self);
-
-void* func_0036F790(Battle36F790Object* self);
-
-/**
- * @brief Allocate an enemy and run its constructor.
- * @param size Size of its class.
- * @param construct Constructor.
- * @return The enemy, or null.
- */
-template <class T> static inline BattleEnemyActor* create_actor(u32 size, void* (*construct)(T*))
-{
-    void* actor = operator new(size, 0);
-
-    if (actor != 0)
-    {
-        actor = construct((T*)actor);
-    }
-
-    return (BattleEnemyActor*)actor;
-}
 
 /**
  * @brief Create the actor class that belongs to an enemy id. Ids without a class of their own get the plain enemy
@@ -199,820 +150,855 @@ template <class T> static inline BattleEnemyActor* create_actor(u32 size, void* 
  */
 BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
 {
+    BattleEnemyActor* actor;
+
     switch (enemy_id)
     {
-    case 0x268:
-    case 0x267:
-    case 0x249:
-    case 0x217:
-    case 0x216:
-    case 0x215:
     case 0x214:
-        return create_actor(0x3000, func_0036F790);
+    case 0x215:
+    case 0x216:
+    case 0x217:
+        actor = new (230, D_3DFB20) BattleEnemyAlbelActor;
+        break;
 
-    case 0x69:
-    case 0x68:
-    case 0x67:
-    case 0x66:
     case 0x1:
-        return new (238, D_3DFB20) BattleEarthDragonActor;
+    case 0x66:
+    case 0x67:
+    case 0x68:
+    case 0x69:
+        actor = new (238, D_3DFB20) BattleEarthDragonActor;
+        break;
 
-    case 0x71:
-    case 0x70:
-    case 0x6F:
-    case 0x6E:
     case 0x3:
-        return new (246, D_3DFB20) BattleBrassDragonActor;
+    case 0x6E:
+    case 0x6F:
+    case 0x70:
+    case 0x71:
+        actor = new (246, D_3DFB20) BattleBrassDragonActor;
+        break;
 
-    case 0x243:
-    case 0x1A9:
-    case 0x1A8:
-    case 0x1A7:
-    case 0x1A6:
     case 0x47:
-        return new (255, D_3DFB20) BattleMachine03Actor;
+    case 0x1A6:
+    case 0x1A7:
+    case 0x1A8:
+    case 0x1A9:
+    case 0x243:
+        actor = new (255, D_3DFB20) BattleMachine03Actor;
+        break;
 
-    case 0x237:
-    case 0x235:
-    case 0x22F:
-    case 0x22E:
-    case 0x22D:
-    case 0x20D:
-    case 0x1FF:
     case 0x1FA:
-        return new (266, D_3DFB20) BattleNortonActor;
+    case 0x1FF:
+    case 0x20D:
+    case 0x22D:
+    case 0x22E:
+    case 0x22F:
+    case 0x235:
+    case 0x237:
+        actor = new (266, D_3DFB20) BattleNortonActor;
+        break;
 
-    case 0x236:
     case 0x1FB:
-        return new (271, D_3DFB20) BattleShellbyActor;
+    case 0x236:
+        actor = new (271, D_3DFB20) BattleShellbyActor;
+        break;
 
-    case 0x14D:
-    case 0x14C:
-    case 0x14B:
-    case 0x14A:
     case 0x32:
-        return new (279, D_3DFB20) BattleRivingArmorActor;
+    case 0x14A:
+    case 0x14B:
+    case 0x14C:
+    case 0x14D:
+        actor = new (279, D_3DFB20) BattleRivingArmorActor;
+        break;
 
-    case 0x115:
-    case 0x114:
-    case 0x113:
-    case 0x112:
     case 0x25:
-        return new (287, D_3DFB20) BattleAxeBeakActor;
+    case 0x112:
+    case 0x113:
+    case 0x114:
+    case 0x115:
+        actor = new (287, D_3DFB20) BattleAxeBeakActor;
+        break;
 
-    case 0x99:
-    case 0x98:
-    case 0x97:
-    case 0x96:
     case 0xD:
-        return new (295, D_3DFB20) BattleGiantMantisActor;
+    case 0x96:
+    case 0x97:
+    case 0x98:
+    case 0x99:
+        actor = new (295, D_3DFB20) BattleGiantMantisActor;
+        break;
 
-    case 0xCD:
-    case 0xCC:
-    case 0xCB:
-    case 0xCA:
     case 0x15:
-        return new (303, D_3DFB20) BattleDemonImpActor;
+    case 0xCA:
+    case 0xCB:
+    case 0xCC:
+    case 0xCD:
+        actor = new (303, D_3DFB20) BattleDemonImpActor;
+        break;
 
-    case 0x9D:
-    case 0x9C:
-    case 0x9B:
-    case 0x9A:
     case 0xE:
-        return new (311, D_3DFB20) BattleLizardManActor;
+    case 0x9A:
+    case 0x9B:
+    case 0x9C:
+    case 0x9D:
+        actor = new (311, D_3DFB20) BattleLizardManActor;
+        break;
 
-    case 0xF9:
-    case 0xF8:
-    case 0xF7:
-    case 0xF6:
     case 0x1F:
-        return new (319, D_3DFB20) BattleScorpionActor;
+    case 0xF6:
+    case 0xF7:
+    case 0xF8:
+    case 0xF9:
+        actor = new (319, D_3DFB20) BattleScorpionActor;
+        break;
 
-    case 0x229:
-    case 0x228:
-    case 0x227:
-    case 0x20F:
     case 0x20E:
-        return new (327, D_3DFB20) BattleSgActor;
+    case 0x20F:
+    case 0x227:
+    case 0x228:
+    case 0x229:
+        actor = new (327, D_3DFB20) BattleSgActor;
+        break;
 
-    case 0x159:
-    case 0x158:
-    case 0x157:
-    case 0x156:
     case 0x33:
-        return new (335, D_3DFB20) BattleIronGolemActor;
+    case 0x156:
+    case 0x157:
+    case 0x158:
+    case 0x159:
+        actor = new (335, D_3DFB20) BattleIronGolemActor;
+        break;
 
-    case 0xD5:
-    case 0xD4:
-    case 0xD3:
-    case 0xD2:
     case 0x17:
-        return new (343, D_3DFB20) BattleDemonicHoundActor;
+    case 0xD2:
+    case 0xD3:
+    case 0xD4:
+    case 0xD5:
+        actor = new (343, D_3DFB20) BattleDemonicHoundActor;
+        break;
 
-    case 0x199:
-    case 0x198:
-    case 0x197:
-    case 0x196:
     case 0x43:
-        return new (351, D_3DFB20) BattleYuantiActor;
+    case 0x196:
+    case 0x197:
+    case 0x198:
+    case 0x199:
+        actor = new (351, D_3DFB20) BattleYuantiActor;
+        break;
 
-    case 0x241:
-    case 0x213:
-    case 0x212:
-    case 0x211:
-    case 0x119:
-    case 0x118:
-    case 0x117:
-    case 0x116:
     case 0x26:
-        return new (363, D_3DFB20) BattleThievingScumbagActor;
+    case 0x116:
+    case 0x117:
+    case 0x118:
+    case 0x119:
+    case 0x211:
+    case 0x212:
+    case 0x213:
+    case 0x241:
+        actor = new (363, D_3DFB20) BattleThievingScumbagActor;
+        break;
 
     case 0x23D:
-        return new (367, D_3DFB20) BattleTutorialEnemyActor;
+        actor = new (367, D_3DFB20) BattleTutorialEnemyActor;
+        break;
 
-    case 0x89:
-    case 0x88:
-    case 0x87:
-    case 0x86:
     case 0x9:
-        return new (375, D_3DFB20) BattleTarantulaActor;
+    case 0x86:
+    case 0x87:
+    case 0x88:
+    case 0x89:
+        actor = new (375, D_3DFB20) BattleTarantulaActor;
+        break;
 
-    case 0x275:
-    case 0x259:
-    case 0x105:
-    case 0x104:
-    case 0x103:
-    case 0x102:
-    case 0x101:
-    case 0x100:
-    case 0xFF:
-    case 0xFE:
-    case 0x62:
     case 0x21:
-        return new (388, D_3DFB20) BattleSlimeActor;
+    case 0x62:
+    case 0xFE:
+    case 0xFF:
+    case 0x100:
+    case 0x101:
+    case 0x102:
+    case 0x103:
+    case 0x104:
+    case 0x105:
+        actor = new (388, D_3DFB20) BattleSlimeActor;
+        break;
 
-    case 0xF5:
-    case 0xF4:
-    case 0xF3:
-    case 0xF2:
-    case 0xF1:
-    case 0xF0:
-    case 0xEF:
-    case 0xEE:
-    case 0x61:
     case 0x1E:
-        return new (401, D_3DFB20) BattlePorcupineActor;
+    case 0x61:
+    case 0xEE:
+    case 0xEF:
+    case 0xF0:
+    case 0xF1:
+    case 0xF2:
+    case 0xF3:
+    case 0xF4:
+    case 0xF5:
+        actor = new (401, D_3DFB20) BattlePorcupineActor;
+        break;
 
-    case 0x251:
-    case 0x185:
-    case 0x184:
-    case 0x183:
-    case 0x182:
-    case 0xBD:
-    case 0xBC:
-    case 0xBB:
-    case 0xBA:
-    case 0x3E:
     case 0x11:
-        return new (414, D_3DFB20) BattlePolyhedronActor;
+    case 0x3E:
+    case 0xBA:
+    case 0xBB:
+    case 0xBC:
+    case 0xBD:
+    case 0x182:
+    case 0x183:
+    case 0x184:
+    case 0x185:
+        actor = new (414, D_3DFB20) BattlePolyhedronActor;
+        break;
 
-    case 0x161:
-    case 0x160:
-    case 0x15F:
-    case 0x15E:
     case 0x35:
-        return new (422, D_3DFB20) BattleFireCorpseActor;
+    case 0x15E:
+    case 0x15F:
+    case 0x160:
+    case 0x161:
+        actor = new (422, D_3DFB20) BattleFireCorpseActor;
+        break;
 
-    case 0x12D:
-    case 0x12C:
-    case 0x12B:
-    case 0x12A:
     case 0x2B:
-        return new (430, D_3DFB20) BattleNecromancerActor;
+    case 0x12A:
+    case 0x12B:
+    case 0x12C:
+    case 0x12D:
+        actor = new (430, D_3DFB20) BattleNecromancerActor;
+        break;
 
-    case 0x263:
-    case 0x25E:
-    case 0x1B9:
-    case 0x1B8:
-    case 0x1B7:
-    case 0x1B6:
     case 0x4B:
-        return new (438, D_3DFB20) BattleMachine07Actor;
+    case 0x1B6:
+    case 0x1B7:
+    case 0x1B8:
+    case 0x1B9:
+        actor = new (438, D_3DFB20) BattleMachine07Actor;
+        break;
 
-    case 0x273:
-    case 0x257:
-    case 0x145:
-    case 0x144:
-    case 0x143:
-    case 0x142:
     case 0x30:
-        return new (446, D_3DFB20) BattleTrapPlantActor;
+    case 0x142:
+    case 0x143:
+    case 0x144:
+    case 0x145:
+        actor = new (446, D_3DFB20) BattleTrapPlantActor;
+        break;
 
-    case 0x109:
-    case 0x108:
-    case 0x107:
-    case 0x106:
     case 0x22:
-        return new (454, D_3DFB20) BattleChameleonActor;
+    case 0x106:
+    case 0x107:
+    case 0x108:
+    case 0x109:
+        actor = new (454, D_3DFB20) BattleChameleonActor;
+        break;
 
-    case 0xE5:
-    case 0xE4:
-    case 0xE3:
-    case 0xE2:
     case 0x1B:
-        return new (462, D_3DFB20) BattleBatActor;
+    case 0xE2:
+    case 0xE3:
+    case 0xE4:
+    case 0xE5:
+        actor = new (462, D_3DFB20) BattleBatActor;
+        break;
 
-    case 0x189:
-    case 0x188:
-    case 0x187:
-    case 0x186:
     case 0x3F:
-        return new (470, D_3DFB20) BattleSkeletonWarriorActor;
+    case 0x186:
+    case 0x187:
+    case 0x188:
+    case 0x189:
+        actor = new (470, D_3DFB20) BattleSkeletonWarriorActor;
+        break;
 
-    case 0x151:
-    case 0x150:
-    case 0x14F:
-    case 0x14E:
     case 0x64:
-        return new (478, D_3DFB20) BattleFloatingArmorActor;
+    case 0x14E:
+    case 0x14F:
+    case 0x150:
+    case 0x151:
+        actor = new (478, D_3DFB20) BattleFloatingArmorActor;
+        break;
 
-    case 0x191:
-    case 0x190:
-    case 0x18F:
-    case 0x18E:
     case 0x41:
-        return new (486, D_3DFB20) BattleGhostlyHagActor;
+    case 0x18E:
+    case 0x18F:
+    case 0x190:
+    case 0x191:
+        actor = new (486, D_3DFB20) BattleGhostlyHagActor;
+        break;
 
-    case 0x95:
-    case 0x94:
-    case 0x93:
-    case 0x92:
     case 0xC:
-        return new (494, D_3DFB20) BattleKillerWaspActor;
+    case 0x92:
+    case 0x93:
+    case 0x94:
+    case 0x95:
+        actor = new (494, D_3DFB20) BattleKillerWaspActor;
+        break;
 
-    case 0xB9:
-    case 0xB8:
-    case 0xB7:
-    case 0xB6:
     case 0x10:
-        return new (502, D_3DFB20) BattleToadBeastActor;
+    case 0xB6:
+    case 0xB7:
+    case 0xB8:
+    case 0xB9:
+        actor = new (502, D_3DFB20) BattleToadBeastActor;
+        break;
 
-    case 0x238:
     case 0x200:
-        return new (507, D_3DFB20) BattleAzazelActor;
+    case 0x238:
+        actor = new (507, D_3DFB20) BattleAzazelActor;
+        break;
 
-    case 0x149:
-    case 0x148:
-    case 0x147:
-    case 0x146:
     case 0x31:
-        return new (515, D_3DFB20) BattlePuppetGolemActor;
+    case 0x146:
+    case 0x147:
+    case 0x148:
+    case 0x149:
+        actor = new (515, D_3DFB20) BattlePuppetGolemActor;
+        break;
 
-    case 0x26E:
-    case 0x252:
-    case 0x171:
-    case 0x170:
-    case 0x16F:
-    case 0x16E:
     case 0x39:
-        return new (523, D_3DFB20) BattleNovasBlazeActor;
+    case 0x16E:
+    case 0x16F:
+    case 0x170:
+    case 0x171:
+        actor = new (523, D_3DFB20) BattleNovasBlazeActor;
+        break;
 
-    case 0x8D:
-    case 0x8C:
-    case 0x8B:
-    case 0x8A:
     case 0xA:
-        return new (531, D_3DFB20) BattleHugeSpiderActor;
+    case 0x8A:
+    case 0x8B:
+    case 0x8C:
+    case 0x8D:
+        actor = new (531, D_3DFB20) BattleHugeSpiderActor;
+        break;
 
-    case 0x1CD:
-    case 0x1CC:
-    case 0x1CB:
-    case 0x1CA:
     case 0x50:
-        return new (539, D_3DFB20) BattleExecutioner02Actor;
+    case 0x1CA:
+    case 0x1CB:
+    case 0x1CC:
+    case 0x1CD:
+        actor = new (539, D_3DFB20) BattleExecutioner02Actor;
+        break;
 
-    case 0x242:
-    case 0x135:
-    case 0x134:
-    case 0x133:
-    case 0x132:
     case 0x2D:
-        return new (548, D_3DFB20) BattleLoveWitchActor;
+    case 0x132:
+    case 0x133:
+    case 0x134:
+    case 0x135:
+    case 0x242:
+        actor = new (548, D_3DFB20) BattleLoveWitchActor;
+        break;
 
-    case 0x15D:
-    case 0x15C:
-    case 0x15B:
-    case 0x15A:
     case 0x34:
-        return new (556, D_3DFB20) BattleDragonZombieActor;
+    case 0x15A:
+    case 0x15B:
+    case 0x15C:
+    case 0x15D:
+        actor = new (556, D_3DFB20) BattleDragonZombieActor;
+        break;
 
-    case 0x1AD:
-    case 0x1AC:
-    case 0x1AB:
-    case 0x1AA:
     case 0x48:
-        return new (564, D_3DFB20) BattleIncapacitatorActor;
+    case 0x1AA:
+    case 0x1AB:
+    case 0x1AC:
+    case 0x1AD:
+        actor = new (564, D_3DFB20) BattleIncapacitatorActor;
+        break;
 
-    case 0x271:
-    case 0x255:
-    case 0x232:
-    case 0x111:
-    case 0x110:
-    case 0x10F:
-    case 0x10E:
     case 0x24:
-        return new (573, D_3DFB20) BattleGiantBatActor;
+    case 0x10E:
+    case 0x10F:
+    case 0x110:
+    case 0x111:
+    case 0x232:
+        actor = new (573, D_3DFB20) BattleGiantBatActor;
+        break;
 
-    case 0x264:
-    case 0x25F:
-    case 0xDD:
-    case 0xDC:
-    case 0xDB:
-    case 0xDA:
     case 0x19:
-        return new (581, D_3DFB20) BattleChimeraActor;
+    case 0xDA:
+    case 0xDB:
+    case 0xDC:
+    case 0xDD:
+        actor = new (581, D_3DFB20) BattleChimeraActor;
+        break;
 
-    case 0xB5:
-    case 0xB4:
-    case 0xB3:
-    case 0xB2:
-    case 0xB1:
-    case 0xB0:
-    case 0xAF:
-    case 0xAE:
-    case 0xAD:
-    case 0xAC:
-    case 0xAB:
-    case 0xAA:
-    case 0xA9:
-    case 0xA8:
-    case 0xA7:
-    case 0xA6:
-    case 0xA5:
-    case 0xA4:
-    case 0xA3:
-    case 0xA2:
-    case 0xA1:
-    case 0xA0:
-    case 0x9F:
-    case 0x9E:
-    case 0x60:
-    case 0x5F:
-    case 0x5E:
-    case 0x5D:
-    case 0x5C:
     case 0xF:
-        return new (614, D_3DFB20) BattleBogleActor;
+    case 0x5C:
+    case 0x5D:
+    case 0x5E:
+    case 0x5F:
+    case 0x60:
+    case 0x9E:
+    case 0x9F:
+    case 0xA0:
+    case 0xA1:
+    case 0xA2:
+    case 0xA3:
+    case 0xA4:
+    case 0xA5:
+    case 0xA6:
+    case 0xA7:
+    case 0xA8:
+    case 0xA9:
+    case 0xAA:
+    case 0xAB:
+    case 0xAC:
+    case 0xAD:
+    case 0xAE:
+    case 0xAF:
+    case 0xB0:
+    case 0xB1:
+    case 0xB2:
+    case 0xB3:
+    case 0xB4:
+    case 0xB5:
+        actor = new (614, D_3DFB20) BattleBogleActor;
+        break;
 
-    case 0x139:
-    case 0x138:
-    case 0x137:
-    case 0x136:
     case 0x2E:
-        return new (622, D_3DFB20) BattleGrapeVineActor;
+    case 0x136:
+    case 0x137:
+    case 0x138:
+    case 0x139:
+        actor = new (622, D_3DFB20) BattleGrapeVineActor;
+        break;
 
-    case 0x1ED:
-    case 0x1EC:
-    case 0x1EB:
-    case 0x1EA:
     case 0x58:
-        return new (630, D_3DFB20) BattleSootieActor;
+    case 0x1EA:
+    case 0x1EB:
+    case 0x1EC:
+    case 0x1ED:
+        actor = new (630, D_3DFB20) BattleSootieActor;
+        break;
 
-    case 0x261:
-    case 0x25C:
-    case 0x17D:
-    case 0x17C:
-    case 0x17B:
-    case 0x17A:
     case 0x3C:
-        return new (638, D_3DFB20) BattleCrystalStatueActor;
+    case 0x17A:
+    case 0x17B:
+    case 0x17C:
+    case 0x17D:
+        actor = new (638, D_3DFB20) BattleCrystalStatueActor;
+        break;
 
-    case 0x85:
-    case 0x84:
-    case 0x83:
-    case 0x82:
     case 0x8:
-        return new (646, D_3DFB20) BattleStagBeetleActor;
+    case 0x82:
+    case 0x83:
+    case 0x84:
+    case 0x85:
+        actor = new (646, D_3DFB20) BattleStagBeetleActor;
+        break;
 
-    case 0x11D:
-    case 0x11C:
-    case 0x11B:
-    case 0x11A:
     case 0x27:
-        return new (654, D_3DFB20) BattleBerserkerActor;
+    case 0x11A:
+    case 0x11B:
+    case 0x11C:
+    case 0x11D:
+        actor = new (654, D_3DFB20) BattleBerserkerActor;
+        break;
 
-    case 0x165:
-    case 0x164:
-    case 0x163:
-    case 0x162:
     case 0x36:
-        return new (662, D_3DFB20) BattleEarthPlutoActor;
+    case 0x162:
+    case 0x163:
+    case 0x164:
+    case 0x165:
+        actor = new (662, D_3DFB20) BattleEarthPlutoActor;
+        break;
 
-    case 0x274:
-    case 0x258:
-    case 0x169:
-    case 0x168:
-    case 0x167:
-    case 0x166:
     case 0x37:
-        return new (670, D_3DFB20) BattleAquaRegiaActor;
+    case 0x166:
+    case 0x167:
+    case 0x168:
+    case 0x169:
+        actor = new (670, D_3DFB20) BattleAquaRegiaActor;
+        break;
 
-    case 0x1E5:
-    case 0x1E4:
-    case 0x1E3:
-    case 0x1E2:
     case 0x56:
-        return new (678, D_3DFB20) BattleBigFootActor;
+    case 0x1E2:
+    case 0x1E3:
+    case 0x1E4:
+    case 0x1E5:
+        actor = new (678, D_3DFB20) BattleBigFootActor;
+        break;
 
-    case 0x195:
-    case 0x194:
-    case 0x193:
-    case 0x192:
     case 0x42:
-        return new (686, D_3DFB20) BattleUnholyTerrorActor;
+    case 0x192:
+    case 0x193:
+    case 0x194:
+    case 0x195:
+        actor = new (686, D_3DFB20) BattleUnholyTerrorActor;
+        break;
 
-    case 0x239:
     case 0x201:
-        return new (691, D_3DFB20) BattleBelzeberActor;
+    case 0x239:
+        actor = new (691, D_3DFB20) BattleBelzeberActor;
+        break;
 
-    case 0x75:
-    case 0x74:
-    case 0x73:
-    case 0x72:
     case 0x4:
-        return new (699, D_3DFB20) BattleWaterReaperActor;
+    case 0x72:
+    case 0x73:
+    case 0x74:
+    case 0x75:
+        actor = new (699, D_3DFB20) BattleWaterReaperActor;
+        break;
 
-    case 0x79:
-    case 0x78:
-    case 0x77:
-    case 0x76:
     case 0x5:
-        return new (707, D_3DFB20) BattleCurrentFishActor;
+    case 0x76:
+    case 0x77:
+    case 0x78:
+    case 0x79:
+        actor = new (707, D_3DFB20) BattleCurrentFishActor;
+        break;
 
-    case 0x7D:
-    case 0x7C:
-    case 0x7B:
-    case 0x7A:
     case 0x6:
-        return new (715, D_3DFB20) BattleDoradoActor;
+    case 0x7A:
+    case 0x7B:
+    case 0x7C:
+    case 0x7D:
+        actor = new (715, D_3DFB20) BattleDoradoActor;
+        break;
 
-    case 0x23A:
     case 0x202:
-        return new (720, D_3DFB20) BattleBelialActor;
+    case 0x23A:
+        actor = new (720, D_3DFB20) BattleBelialActor;
+        break;
 
-    case 0x1D9:
-    case 0x1D8:
-    case 0x1D7:
-    case 0x1D6:
     case 0x53:
-        return new (728, D_3DFB20) BattleCockatriceActor;
+    case 0x1D6:
+    case 0x1D7:
+    case 0x1D8:
+    case 0x1D9:
+        actor = new (728, D_3DFB20) BattleCockatriceActor;
+        break;
 
-    case 0x1A5:
-    case 0x1A4:
-    case 0x1A3:
-    case 0x1A2:
     case 0x46:
-        return new (736, D_3DFB20) BattleAttackBotActor;
+    case 0x1A2:
+    case 0x1A3:
+    case 0x1A4:
+    case 0x1A5:
+        actor = new (736, D_3DFB20) BattleAttackBotActor;
+        break;
 
-    case 0x1B5:
-    case 0x1B4:
-    case 0x1B3:
-    case 0x1B2:
     case 0x4A:
-        return new (744, D_3DFB20) BattleMachine06Actor;
+    case 0x1B2:
+    case 0x1B3:
+    case 0x1B4:
+    case 0x1B5:
+        actor = new (744, D_3DFB20) BattleMachine06Actor;
+        break;
 
-    case 0x1A1:
-    case 0x1A0:
-    case 0x19F:
-    case 0x19E:
     case 0x45:
-        return new (752, D_3DFB20) BattleMechaflyActor;
+    case 0x19E:
+    case 0x19F:
+    case 0x1A0:
+    case 0x1A1:
+        actor = new (752, D_3DFB20) BattleMechaflyActor;
+        break;
 
-    case 0x125:
-    case 0x124:
-    case 0x123:
-    case 0x122:
     case 0x29:
-        return new (760, D_3DFB20) BattleNoviceFighterActor;
+    case 0x122:
+    case 0x123:
+    case 0x124:
+    case 0x125:
+        actor = new (760, D_3DFB20) BattleNoviceFighterActor;
+        break;
 
-    case 0x23C:
     case 0x209:
-        return new (765, D_3DFB20) BattleSoldier04Actor;
+    case 0x23C:
+        actor = new (765, D_3DFB20) BattleSoldier04Actor;
+        break;
 
-    case 0xC5:
-    case 0xC4:
-    case 0xC3:
-    case 0xC2:
     case 0x13:
-        return new (773, D_3DFB20) BattleLesserDemonActor;
+    case 0xC2:
+    case 0xC3:
+    case 0xC4:
+    case 0xC5:
+        actor = new (773, D_3DFB20) BattleLesserDemonActor;
+        break;
 
-    case 0x1B1:
-    case 0x1B0:
-    case 0x1AF:
-    case 0x1AE:
     case 0x49:
-        return new (781, D_3DFB20) BattleMachine05Actor;
+    case 0x1AE:
+    case 0x1AF:
+    case 0x1B0:
+    case 0x1B1:
+        actor = new (781, D_3DFB20) BattleMachine05Actor;
+        break;
 
-    case 0x234:
-    case 0x233:
     case 0x20B:
-        return new (787, D_3DFB20) BattleSoldier06Actor;
+    case 0x233:
+    case 0x234:
+        actor = new (787, D_3DFB20) BattleSoldier06Actor;
+        break;
 
-    case 0x23E:
-    case 0x22C:
-    case 0x22B:
-    case 0x22A:
-    case 0x226:
-    case 0x225:
-    case 0x224:
-    case 0x223:
-    case 0x222:
-    case 0x221:
-    case 0x220:
-    case 0x21F:
-    case 0x210:
-    case 0x20A:
-    case 0x208:
     case 0x206:
-        return new (806, D_3DFB20) BattleCommonSoldierActor;
+    case 0x208:
+    case 0x20A:
+    case 0x210:
+    case 0x21F:
+    case 0x220:
+    case 0x221:
+    case 0x222:
+    case 0x223:
+    case 0x224:
+    case 0x225:
+    case 0x226:
+    case 0x22A:
+    case 0x22B:
+    case 0x22C:
+    case 0x23E:
+        actor = new (806, D_3DFB20) BattleCommonSoldierActor;
+        break;
 
-    case 0x26F:
-    case 0x253:
-    case 0x230:
-    case 0x175:
-    case 0x174:
-    case 0x173:
-    case 0x172:
     case 0x3A:
-        return new (815, D_3DFB20) BattleWillOWispActor;
+    case 0x172:
+    case 0x173:
+    case 0x174:
+    case 0x175:
+    case 0x230:
+        actor = new (815, D_3DFB20) BattleWillOWispActor;
+        break;
 
-    case 0x272:
-    case 0x256:
-    case 0x141:
-    case 0x140:
-    case 0x13F:
-    case 0x13E:
-    case 0x13D:
-    case 0x13C:
-    case 0x13B:
-    case 0x13A:
-    case 0x63:
     case 0x2F:
-        return new (828, D_3DFB20) BattleShriekerActor;
+    case 0x63:
+    case 0x13A:
+    case 0x13B:
+    case 0x13C:
+    case 0x13D:
+    case 0x13E:
+    case 0x13F:
+    case 0x140:
+    case 0x141:
+        actor = new (828, D_3DFB20) BattleShriekerActor;
+        break;
 
-    case 0xE9:
-    case 0xE8:
-    case 0xE7:
-    case 0xE6:
     case 0x1C:
-        return new (836, D_3DFB20) BattleDireWolfActor;
+    case 0xE6:
+    case 0xE7:
+    case 0xE8:
+    case 0xE9:
+        actor = new (836, D_3DFB20) BattleDireWolfActor;
+        break;
 
-    case 0xE1:
-    case 0xE0:
-    case 0xDF:
-    case 0xDE:
     case 0x1A:
-        return new (844, D_3DFB20) BattlePyroHydraActor;
+    case 0xDE:
+    case 0xDF:
+    case 0xE0:
+    case 0xE1:
+        actor = new (844, D_3DFB20) BattlePyroHydraActor;
+        break;
 
-    case 0xFD:
-    case 0xFC:
-    case 0xFB:
-    case 0xFA:
     case 0x20:
-        return new (852, D_3DFB20) BattleGiantViperActor;
+    case 0xFA:
+    case 0xFB:
+    case 0xFC:
+    case 0xFD:
+        actor = new (852, D_3DFB20) BattleGiantViperActor;
+        break;
 
-    case 0x277:
-    case 0x25B:
-    case 0x18D:
-    case 0x18C:
-    case 0x18B:
-    case 0x18A:
     case 0x40:
-        return new (860, D_3DFB20) BattleRamGuardianActor;
+    case 0x18A:
+    case 0x18B:
+    case 0x18C:
+    case 0x18D:
+        actor = new (860, D_3DFB20) BattleRamGuardianActor;
+        break;
 
-    case 0x155:
-    case 0x154:
-    case 0x153:
-    case 0x152:
     case 0x65:
-        return new (868, D_3DFB20) BattleFlyingKnightActor;
+    case 0x152:
+    case 0x153:
+    case 0x154:
+    case 0x155:
+        actor = new (868, D_3DFB20) BattleFlyingKnightActor;
+        break;
 
-    case 0x91:
-    case 0x90:
-    case 0x8F:
-    case 0x8E:
     case 0xB:
-        return new (876, D_3DFB20) BattleMothGiantActor;
+    case 0x8E:
+    case 0x8F:
+    case 0x90:
+    case 0x91:
+        actor = new (876, D_3DFB20) BattleMothGiantActor;
+        break;
 
-    case 0xC9:
-    case 0xC8:
-    case 0xC7:
-    case 0xC6:
     case 0x14:
-        return new (884, D_3DFB20) BattleSuccubusActor;
+    case 0xC6:
+    case 0xC7:
+    case 0xC8:
+    case 0xC9:
+        actor = new (884, D_3DFB20) BattleSuccubusActor;
+        break;
 
-    case 0xD1:
-    case 0xD0:
-    case 0xCF:
-    case 0xCE:
     case 0x16:
-        return new (892, D_3DFB20) BattleGreaterDemonActor;
+    case 0xCE:
+    case 0xCF:
+    case 0xD0:
+    case 0xD1:
+        actor = new (892, D_3DFB20) BattleGreaterDemonActor;
+        break;
 
-    case 0x262:
-    case 0x25D:
-    case 0xD9:
-    case 0xD8:
-    case 0xD7:
-    case 0xD6:
     case 0x18:
-        return new (900, D_3DFB20) BattleArcDemonActor;
+    case 0xD6:
+    case 0xD7:
+    case 0xD8:
+    case 0xD9:
+        actor = new (900, D_3DFB20) BattleArcDemonActor;
+        break;
 
-    case 0x270:
-    case 0x254:
-    case 0x10D:
-    case 0x10C:
-    case 0x10B:
-    case 0x10A:
     case 0x23:
-        return new (908, D_3DFB20) BattleHarpyActor;
+    case 0x10A:
+    case 0x10B:
+    case 0x10C:
+    case 0x10D:
+        actor = new (908, D_3DFB20) BattleHarpyActor;
+        break;
 
-    case 0x23B:
     case 0x203:
-        return new (913, D_3DFB20) BattleBlairActor;
+    case 0x23B:
+        actor = new (913, D_3DFB20) BattleBlairActor;
+        break;
 
-    case 0x1C9:
-    case 0x1C8:
-    case 0x1C7:
-    case 0x1C6:
     case 0x4F:
-        return new (921, D_3DFB20) BattleProclaimerActor;
+    case 0x1C6:
+    case 0x1C7:
+    case 0x1C8:
+    case 0x1C9:
+        actor = new (921, D_3DFB20) BattleProclaimerActor;
+        break;
 
-    case 0x16D:
-    case 0x16C:
-    case 0x16B:
-    case 0x16A:
     case 0x38:
-        return new (929, D_3DFB20) BattleRobinwindActor;
+    case 0x16A:
+    case 0x16B:
+    case 0x16C:
+    case 0x16D:
+        actor = new (929, D_3DFB20) BattleRobinwindActor;
+        break;
 
-    case 0x276:
-    case 0x25A:
-    case 0x179:
-    case 0x178:
-    case 0x177:
-    case 0x176:
     case 0x3B:
-        return new (937, D_3DFB20) BattleShadowSavantActor;
+    case 0x176:
+    case 0x177:
+    case 0x178:
+    case 0x179:
+        actor = new (937, D_3DFB20) BattleShadowSavantActor;
+        break;
 
-    case 0x1F1:
-    case 0x1F0:
-    case 0x1EF:
-    case 0x1EE:
     case 0x59:
-        return new (937, D_3DFB20) BattlePhantomStrikerActor;
+    case 0x1EE:
+    case 0x1EF:
+    case 0x1F0:
+    case 0x1F1:
+        actor = new (945, D_3DFB20) BattlePhantomStrikerActor;
+        break;
 
     case 0x204:
-        return new (949, D_3DFB20) BattleFirstLutherActor;
+        actor = new (949, D_3DFB20) BattleFirstLutherActor;
+        break;
 
-    case 0x21E:
-    case 0x1FE:
-    case 0x1FD:
-    case 0x1FC:
-    case 0x1F9:
-    case 0x1F8:
-    case 0x1F7:
-    case 0x1F6:
     case 0x5B:
-        return new (961, D_3DFB20) BattleDragoonActor;
+    case 0x1F6:
+    case 0x1F7:
+    case 0x1F8:
+    case 0x1F9:
+    case 0x1FC:
+    case 0x1FD:
+    case 0x1FE:
+    case 0x21E:
+        actor = new (961, D_3DFB20) BattleDragoonActor;
+        break;
 
-    case 0x81:
-    case 0x80:
-    case 0x7F:
-    case 0x7E:
     case 0x7:
-        return new (969, D_3DFB20) BattleLarvaCrabActor;
+    case 0x7E:
+    case 0x7F:
+    case 0x80:
+    case 0x81:
+        actor = new (969, D_3DFB20) BattleLarvaCrabActor;
+        break;
 
-    case 0x121:
-    case 0x120:
-    case 0x11F:
-    case 0x11E:
     case 0x28:
-        return new (977, D_3DFB20) BattleNoblemanActor;
+    case 0x11E:
+    case 0x11F:
+    case 0x120:
+    case 0x121:
+        actor = new (977, D_3DFB20) BattleNoblemanActor;
+        break;
 
-    case 0x129:
-    case 0x128:
-    case 0x127:
-    case 0x126:
     case 0x2A:
-        return new (985, D_3DFB20) BattleMasqueActor;
+    case 0x126:
+    case 0x127:
+    case 0x128:
+    case 0x129:
+        actor = new (985, D_3DFB20) BattleMasqueActor;
+        break;
 
-    case 0x278:
-    case 0x1BD:
-    case 0x1BC:
-    case 0x1BB:
-    case 0x1BA:
     case 0x4C:
-        return new (993, D_3DFB20) BattleCrocellActor;
+    case 0x1BA:
+    case 0x1BB:
+    case 0x1BC:
+    case 0x1BD:
+        actor = new (993, D_3DFB20) BattleCrocellActor;
+        break;
 
-    case 0x1C1:
-    case 0x1C0:
-    case 0x1BF:
-    case 0x1BE:
     case 0x4D:
-        return new (1001, D_3DFB20) BattleIseriaQueenActor;
+    case 0x1BE:
+    case 0x1BF:
+    case 0x1C0:
+    case 0x1C1:
+        actor = new (1001, D_3DFB20) BattleIseriaQueenActor;
+        break;
 
-    case 0x1C5:
-    case 0x1C4:
-    case 0x1C3:
-    case 0x1C2:
     case 0x4E:
-        return new (1009, D_3DFB20) BattleGabrielCelestaActor;
+    case 0x1C2:
+    case 0x1C3:
+    case 0x1C4:
+    case 0x1C5:
+        actor = new (1009, D_3DFB20) BattleGabrielCelestaActor;
+        break;
 
-    case 0x1D1:
-    case 0x1D0:
-    case 0x1CF:
-    case 0x1CE:
     case 0x51:
-        return new (1017, D_3DFB20) BattleExecutioner03Actor;
+    case 0x1CE:
+    case 0x1CF:
+    case 0x1D0:
+    case 0x1D1:
+        actor = new (1017, D_3DFB20) BattleExecutioner03Actor;
+        break;
 
-    case 0x1D5:
-    case 0x1D4:
-    case 0x1D3:
-    case 0x1D2:
     case 0x52:
-        return new (1025, D_3DFB20) BattleBioChimeraActor;
+    case 0x1D2:
+    case 0x1D3:
+    case 0x1D4:
+    case 0x1D5:
+        actor = new (1025, D_3DFB20) BattleBioChimeraActor;
+        break;
 
-    case 0x1E1:
-    case 0x1E0:
-    case 0x1DF:
-    case 0x1DE:
     case 0x55:
-        return new (1033, D_3DFB20) BattleLesserEyeActor;
+    case 0x1DE:
+    case 0x1DF:
+    case 0x1E0:
+    case 0x1E1:
+        actor = new (1033, D_3DFB20) BattleLesserEyeActor;
+        break;
 
-    case 0x231:
-    case 0x1E9:
-    case 0x1E8:
-    case 0x1E7:
-    case 0x1E6:
     case 0x57:
-        return new (1042, D_3DFB20) BattleMudmanActor;
+    case 0x1E6:
+    case 0x1E7:
+    case 0x1E8:
+    case 0x1E9:
+    case 0x231:
+        actor = new (1042, D_3DFB20) BattleMudmanActor;
+        break;
 
-    case 0x260:
     case 0x205:
-        return new (1046, D_3DFB20) BattleLuciferAfterActor;
+        actor = new (1046, D_3DFB20) BattleLuciferAfterActor;
+        break;
 
-    case 0x1F5:
-    case 0x1F4:
-    case 0x1F3:
-    case 0x1F2:
     case 0x5A:
-        return new (1054, D_3DFB20) BattleStormBrigadeActor;
+    case 0x1F2:
+    case 0x1F3:
+    case 0x1F4:
+    case 0x1F5:
+        actor = new (1054, D_3DFB20) BattleStormBrigadeActor;
+        break;
 
     case 0x23F:
-        return new (1058, D_3DFB20) BattleLennethActor;
+        actor = new (1058, D_3DFB20) BattleLennethActor;
+        break;
 
     case 0x240:
-        return new (1062, D_3DFB20) BattleFreyActor;
-
-    case 0x26D:
-    case 0x244:
-        return create_actor(0x3000, func_002877D0);
-
-    case 0x245:
-        return create_actor(0x2FE0, func_00309340);
-
-    case 0x246:
-        return create_actor(0x2FF0, func_003080F0);
-
-    case 0x247:
-        return create_actor(0x2FF0, func_003059A0);
-
-    case 0x266:
-    case 0x265:
-    case 0x248:
-        return create_actor(0x3030, func_00302D10);
-
-    case 0x26A:
-    case 0x269:
-    case 0x24A:
-        return create_actor(0x3020, func_002FF2C0);
-
-    case 0x26C:
-    case 0x26B:
-    case 0x24B:
-        return create_actor(0x2FE0, func_002FD100);
-
-    case 0x24C:
-        return create_actor(0x3020, func_002FB890);
-
-    case 0x24D:
-        return create_actor(0x2FF0, func_002F9540);
-
-    case 0x24E:
-        return create_actor(0x2FD0, func_002F6D40);
+        actor = new (1062, D_3DFB20) BattleFreyActor;
+        break;
 
     default:
-        return new (1073, D_3DFB20) BattleEnemyActor;
+        actor = new (1073, D_3DFB20) BattleEnemyActor;
+        break;
     }
+
+    return actor;
 }
 
 /**
@@ -1217,19 +1203,34 @@ RecordF5C* func_001FCDD0(RecordF5C* reference)
     return reference;
 }
 
+struct Battle1FCDF0Object
+{
+    u8 unk00[0x2FA0];
+    s32 unk2fa0;
+    s32 unk2fa4;
+    u8 unk2fa8[0xC];
+    s32 unk2fb4;
+    u8 unk2fb8[0xC];
+    s32 unk2fc4;
+    u8 unk2fc8[0xC];
+    s32 unk2fd4;
+    u8 unk2fd8[0x8];
+    s32 unk2fe0;
+};
+
 /**
  * @brief Clear the words an actor adds to the enemy actor, and set the last one to -1.
  * @param state Actor.
  */
 void func_001FCDF0(StateF5E60* state)
 {
-    state->unk2F90 = 0;
-    state->unk2F94 = 0;
-    state->unk2FA4 = 0;
-    state->unk2FB4 = 0;
-    state->unk2FC4 = 0;
-    state->unk2FC8 = 0;
-    state->unk2FD4 = -1;
+    Battle1FCDF0Object* self = (Battle1FCDF0Object*)state;
+    self->unk2fa0 = 0;
+    self->unk2fa4 = 0;
+    self->unk2fb4 = 0;
+    self->unk2fc4 = 0;
+    self->unk2fd4 = 0;
+    self->unk2fe0 = -1;
 }
 
 /**
@@ -1284,5 +1285,69 @@ RecordF5C* func_001FCE50(RecordF5C* reference)
     return reference;
 }
 
-// ASIDE void* create_party_actor(void* self, s32 character_id)
-void* create_party_actor(void* self, s32 character_id);
+/**
+ * @brief Allocate a party actor and run its constructor.
+ * @param size Size of its class.
+ * @param line Source line of the allocation.
+ * @param construct Constructor.
+ * @return The actor, or null when there is no memory.
+ */
+template <class T> static inline void* create_party_class(u32 size, s32 line, void* (*construct)(T*))
+{
+    void* actor = operator new(size, line, D_3DFB20);
+
+    if (actor != 0)
+    {
+        actor = construct((T*)actor);
+    }
+
+    return actor;
+}
+
+/**
+ * @brief Create the actor class of a party character.
+ * @param self Battle setup; unused.
+ * @param character_id Character id: 1 to 8, or 10.
+ * @return The actor, or null.
+ */
+void* create_party_actor(void* self, s32 character_id)
+{
+    void* actor = 0;
+
+    switch (character_id)
+    {
+    case 1:
+        actor = create_party_class(0x2F30, 159, func_002BB7E0);
+        break;
+    case 2:
+        actor = new (164, D_3DFB20) BattleSophiaActor;
+        break;
+    case 3:
+        actor = create_party_class(0x2F70, 169, func_002E5900);
+        break;
+    case 4:
+        actor = create_party_class(0x2EF0, 174, construct_cliff_actor);
+        break;
+    case 5:
+        actor = create_party_class(0x2F40, 179, func_002DB370);
+        break;
+    case 6:
+        actor = create_party_class(0x2F20, 184, construct_albel_actor);
+        break;
+    case 7:
+        actor = create_party_class(0x2FD0, 189, func_002CEB40);
+        break;
+    case 8:
+        actor = create_party_class(0x2F10, 194, func_002C20D0);
+        break;
+    case 10:
+        actor = new (199, D_3DFB20) BattleAdrayActor;
+        break;
+    default:
+        func_115C20(205, D_3DFB20, 0x186AF, 0, 0, 0, 0);
+        func_001158F0(g_display);
+        break;
+    }
+
+    return actor;
+}

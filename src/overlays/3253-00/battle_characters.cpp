@@ -1,5 +1,6 @@
 #include "include_asm.h"
 #include "overlays/3253-00/battle_debug.h"
+#include "overlays/3253-00/characters/debug_reports.h"
 #include "overlays/1067-00/delayed_link_list.h"
 #include "overlays/1067-00/glow_effects.h"
 #include "overlays/lib/tracks.h"

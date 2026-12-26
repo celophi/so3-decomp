@@ -257,6 +257,20 @@ struct Battle269040Registers
     u64 unused : 48;
 };
 
+/** @brief Take the effect out of the effect manager, or delete it if it was never added. */
+void BattleModelSettings::release()
+{
+    if (unk294 >= 0)
+    {
+        battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, unk290, unk294);
+    }
+    else
+    {
+        operator delete(this);
+        FlushCache(0);
+    }
+}
+
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
@@ -391,7 +405,7 @@ void BattleNoiseFilter::build_packet(const void*, void*)
     *cursor = 0;
     ((Battle269040Registers*)cursor)->register0 = 0xE;
     cursor++;
-    *cursor++ = (func_004DBCA0(self->unk498, 0) & 0xFFFFFFFF) | (u64)0xFF000000 << 32;
+    *cursor++ = ((s64)func_004DBCA0(self->unk498, 0) & 0xFFFFFFFF) | (s64)0xFF000000 << 32;
     *cursor++ = 0x4C;
     *cursor++ = 0x80808080;
     *cursor++ = 1;
@@ -399,15 +413,15 @@ void BattleNoiseFilter::build_packet(const void*, void*)
     *cursor = 0;
     ((Battle269040Registers*)cursor)->register0 = 0xE;
     cursor++;
-    *cursor++ = 66;
-    *cursor++ = 0x47;
+    *cursor++ = 0xA;
+    *cursor++ = 0x42;
     *cursor++ = ((u64)self->unk569 >> 1) << 4 | 0xD;
-    *cursor++ = 0x6;
+    *cursor++ = 0x47;
     *cursor++ = self->unk4a8 | (u64)4 << 32;
     *cursor++ = 6;
     *cursor++ = self->unk4b0;
     *cursor++ = 8;
-    *cursor++ = (s64)(count * 7) | (0x42 | (u64)0x44000000 << 32);
+    *cursor++ = (s64)(count * 7) | (0x8000 | (u64)0x44000000 << 32);
     *cursor = 0;
     ((Battle269040Registers*)cursor)->register0 = 3;
     ((Battle269040Registers*)cursor)->register1 = 0xD;
@@ -782,7 +796,7 @@ struct Battle269CD0Owner
  */
 static inline u64 set_address(u64 value, u32 address)
 {
-    return (value & 0xFFFFC000FFFFFFFFULL) | ((u64)address >> 6) << 32;
+    return ((s64)value & ((s64)0xFFFFC000 << 32 | 0xFFFFFFFF)) | ((u64)address >> 6) << 32;
 }
 
 /**
@@ -816,6 +830,7 @@ void acquire_noise_textures(Battle269CD0Owner* self)
 
                 if (address == 1)
                 {
+                    func_115C20(246, D_3E14D0, 0x1C, 0, 0, 0, 0);
                     address = 0;
                 }
             }
@@ -1111,13 +1126,12 @@ struct Battle26A5E0Object
     u8 unk64[0x1];
     s8 unk65;
     s8 unk66;
-    u8 unk67[0x1];
-    s8 unk68;
-    u8 unk69_old[0x1];
+    u8 unk67[0x2];
     s8 unk69;
-    s16 unk6a;
+    s8 unk6a;
     s16 unk6c;
-    u8 unk6e[0x10];
+    s16 unk6e;
+    u8 unk70[0x10];
     s32 unk80;
     u8 unk84[0x4];
     s32 unk88;
@@ -1129,8 +1143,7 @@ struct Battle26A5E0Object
     s32 unka0;
     float unka4;
     s8 unka8;
-    s8 unka9;
-    u8 unkaa[0x2];
+    u8 unka9[0x3];
     s32 unkac;
     u8 unkb0[0x64];
     s32 unk114;
@@ -1163,10 +1176,10 @@ void* construct_noise_filter(Battle26A5E0Object* self)
     self->unk61 = 0;
     self->unk63 = 0;
     self->unk66 = 0;
-    self->unk68 = 0;
     self->unk69 = 0;
-    self->unk6a = 0x10;
-    self->unk6c = 1;
+    self->unk6a = 0;
+    self->unk6c = 0x10;
+    self->unk6e = 1;
     self->unk80 = 0;
     self->unk88 = 0;
     self->unk8c = 0;
@@ -1179,13 +1192,12 @@ void* construct_noise_filter(Battle26A5E0Object* self)
     self->unka0 = 0;
     self->unka4 = -1.0f;
     self->unka8 = 0;
-    self->unka9 = 0;
     self->unk00 = (s32)D_15A810;
     self->unk90 = (s32)D_15A888;
     self->unkac = (s32)D_15A898;
-    self->unk6c = 0x4000;
+    self->unk6e = 0x4000;
     self->unk65 = 0;
-    self->unk6a = 0x400;
+    self->unk6c = 0x400;
     self->unk114 = (s32) operator new[](0x1400, 64, D_3E14D0);
     self->unk11c = (s32) operator new[](0x400, 65, D_3E14D0);
     self->unk4b8 = resident_random_fraction();

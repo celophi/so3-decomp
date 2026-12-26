@@ -12,6 +12,14 @@ struct Battle2B0140Object3;
 class BattleBodyPart;
 
 /**
+ * @brief Let a motion animate a model.
+ * @param self Motion to bind; a transition that is still running ends.
+ * @param model Model to animate.
+ * @return Nonzero if the motion was bound.
+ */
+u8 bind_motion_model(Battle2B0020Object2* self, void* model);
+
+/**
  * @brief Read the start and end times of a motion's sections from its section track.
  * @param self Motion to set up.
  */

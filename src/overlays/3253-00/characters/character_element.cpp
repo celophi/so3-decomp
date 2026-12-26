@@ -26,6 +26,8 @@ class BattleActor;
 class BattleEnemyActor;
 class BattlePlayerActor;
 
+class FieldPacketDrawer;
+
 struct Battle258B80Object3;
 struct Battle270480Object4;
 struct Battle272A10Object;
@@ -40,7 +42,6 @@ class Battle291A40Object5;
 struct Battle291A40Object7;
 struct Battle291A40Object8;
 struct Battle2928D0Object;
-struct Battle298760Skill;
 struct Battle3806E0Object;
 struct Battle3A1B60Object2;
 struct Battle3A1C20Object2;
@@ -66,14 +67,17 @@ void pay_ability_costs(BattleActor* self, s32 ability)
     battle_actor_use_fury(self, fury_cost);
     LibCharacterRecord* record = self->record;
 
-    if (hp_cost > 0)
+    if (g_battle->app->is_invincible == 0)
     {
-        lower_hp(record, character_hp(record) - hp_cost);
-    }
+        if (hp_cost > 0 && self->unkc9a == 0)
+        {
+            lower_hp(record, character_hp(record) - hp_cost);
+        }
 
-    if (mp_cost > 0)
-    {
-        lower_mp(record, character_mp(record) - mp_cost);
+        if (mp_cost > 0 && self->unkc99 == 0)
+        {
+            lower_mp(record, character_mp(record) - mp_cost);
+        }
     }
 
     void* equipment = (void*)self->get_equipment();
@@ -101,7 +105,7 @@ struct Battle2901D0Object3
 /**
  * @brief Read the HP and MP cost of an ability and test whether an actor can pay both.
  *
- * The costs are zero while the timers for free abilities run. The actor must have more than the cost.
+ * The MP cost is zero while the timer for free abilities runs. The actor must have more than the cost.
  *
  * @param self Actor that uses the ability.
  * @param ability Ability number.
@@ -113,18 +117,12 @@ s32 can_pay_ability_points(BattleActor* self, s32 ability, Battle2901D0Object2* 
 {
     s32 hp_cost;
     s32 mp_cost;
-    LibCharacterRecord* record = self->record;
 
-    if (!!func_004095C0(ability, record, (void*)self->get_equipment(), &mp_cost, &hp_cost, 0, 0, 0, 0, 0, 0))
+    if (!!func_004095C0(ability, (void*)self->get_equipment(), &mp_cost, &hp_cost, 0, 0, 0, 0, 0, 0))
     {
         if (!(self->free_mp_cost_timer <= 0.0f))
         {
             mp_cost = 0;
-        }
-
-        if (!(self->free_hp_cost_timer <= 0.0f))
-        {
-            hp_cost = 0;
         }
 
         if (hp_cost_out != 0)
@@ -174,9 +172,8 @@ s32 can_pay_ability_points(BattleActor* self, s32 ability, Battle2901D0Object2* 
 s32 can_pay_ability_fury(BattleActor* self, s32 ability, void* cost_out)
 {
     s32 cost;
-    void* record = self->record;
 
-    if (!!func_004095C0(ability, (LibCharacterRecord*)record, (void*)self->get_equipment(), 0, 0, 0, &cost, 0, 0, 0, 0))
+    if (!!func_004095C0(ability, (void*)self->get_equipment(), 0, 0, 0, &cost, 0, 0, 0, 0))
     {
         return can_pay_fury(self, (Battle290620Object2*)cost_out, cost, 1.0f);
     }
@@ -191,7 +188,7 @@ s32 can_pay_ability_fury(BattleActor* self, s32 ability, void* cost_out)
  */
 void battle_actor_use_fury(BattleActor* self, float amount)
 {
-    if (!(amount <= 0.0f))
+    if (!(amount <= 0.0f) && self->unkc9b == 0)
     {
         LibCharacterRecord* record = self->record;
         float fury = 0.0625f * record->scaled_fury - amount;
@@ -311,7 +308,7 @@ s32 can_pay_fury(BattleActor* self, Battle290620Object2* cost, float amount, flo
         cost->unk00 = amount;
     }
 
-    if (0.0625f * self->record->scaled_fury - amount < 0.0f)
+    if (0.0625f * self->record->scaled_fury - amount <= 0.0f)
     {
         return 0;
     }
@@ -384,7 +381,7 @@ s32 try_instant_defeat(BattleActor* self, s32 force, float rate)
 
     lower_hp(self->record, 0);
 
-    if (battle_get_side(self, 0) == 1)
+    if (self->is_enemy == 1)
     {
         if (rate > 1.0f)
         {
@@ -972,7 +969,7 @@ s32 find_attack_targets(Battle272A10Object* value, void* value2, void* value3, v
                         void* value10, u8 value11, u8 value12);
 
 void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const FieldVec4A* hit, s32 kind, s32 index, const FieldVec4A* origin, s32 power,
-                             Battle298760Skill* skill, u8 value2);
+                             u8 scales_with_cost, u8 scales_with_cost2);
 
 /**
  * @brief Return the motion with a number.
@@ -1031,21 +1028,8 @@ bool test_attack_hits(Battle2916B0Object4* self)
         return false;
     }
 
-    s32 slot = self->unk561;
-
-    if (slot <= -1 || slot >= 0x24)
-    {
-        return false;
-    }
-
-    Battle2916B0Object5* skill = self->unkbf8[slot];
+    Battle2916B0Object5* skill = self->unkbf8[self->unk561];
     s32 flags = 0;
-
-    if (skill == 0)
-    {
-        return false;
-    }
-
     s32 time = animation_time(self);
     s32 angle;
 
@@ -1053,7 +1037,7 @@ bool test_attack_hits(Battle2916B0Object4* self)
     {
         Battle2916B0Window* window = get_window(skill, i);
 
-        if (window != 0 && window->unk02 <= time && window->unk04 >= time)
+        if (window->unk02 <= time && window->unk04 >= time)
         {
             flags = (flags | window->unk00) & 0xFF;
             angle = (window->unk06 << 8) / 1024;
@@ -1085,18 +1069,14 @@ bool test_attack_hits(Battle2916B0Object4* self)
         for (s32 i = 0; i < found; i++)
         {
             Battle2916B0Object7* target = targets[i];
+            s32 index = target->unk558;
 
-            if (target != 0)
+            if (self->unk600[index] < skill->unk10 && self->unk62c[index] <= 0.0f)
             {
-                s32 index = target->unk558;
-
-                if (self->unk600[index] < skill->unk10 && self->unk62c[index] <= 0.0f)
-                {
-                    battle_apply_attack_hit((BattleActor*)self, (BattleActor*)target, (const FieldVec4A*)&hits[i], 1, self->unk561, 0, angle, 0, 0);
-                    count++;
-                    self->unk600[index]++;
-                    self->unk62c[index] = (s32)skill->unk50;
-                }
+                battle_apply_attack_hit((BattleActor*)self, (BattleActor*)target, (const FieldVec4A*)&hits[i], 1, self->unk561, 0, angle, 0, 0);
+                count++;
+                self->unk600[index]++;
+                self->unk62c[index] = (s32)skill->unk50;
             }
         }
     }
@@ -1131,19 +1111,7 @@ void clear_actor_attack_hits(BattleActor* self)
         target2++;
     }
 
-    u8 value561 = self->action;
-
-    if (value561 <= -1 || value561 >= 0x24)
-    {
-        return;
-    }
-
-    BattleActionData* target3 = self->action_data[value561];
-
-    if (target3 != 0)
-    {
-        self->attack_hit_sound = target3->hit_sound;
-    }
+    self->attack_hit_sound = self->action_data[self->action]->hit_sound;
 }
 
 struct Battle291A40ObjectBits2c
@@ -1266,23 +1234,24 @@ public:
     u8 unk210[0x3];
     u8 unk213;
     u8 unk214[0x34D];
-    u8 unk558;
-    u8 unk559[0xA];
-    u8 unk563;
-    u8 unk564[0x5];
-    u8 unk569;
-    u8 unk56a[0x9];
-    u8 unk573;
-    u8 unk574[0x11];
-    s16 unk586;
-    u8 unk588[0xF0];
-    float unk678;
-    u8 unk67c[0x4];
+    u8 unk561;
+    u8 is_enemy;
+    u8 unk563[0x9];
+    u8 unk56c;
+    u8 unk56d[0x5];
+    u8 unk572;
+    u8 unk573[0x9];
+    u8 unk57c;
+    u8 unk57d[0x11];
+    s16 unk58e;
+    u8 unk590[0xF0];
     float unk680;
     u8 unk684[0x4];
     float unk688;
-    float unk68c;
-    u8 unk690[0x368];
+    u8 unk68c[0x4];
+    float unk690;
+    float unk694;
+    u8 unk698[0x368];
     FieldVec4A unka00;
     FieldVec4A unka10;
     u8 unka20[0x164];
@@ -1334,10 +1303,9 @@ struct Battle291A40Object7
     s32 unk10;
     Battle258B80Object3* unk14;
     u8 unk18[0x74];
-    Battle291A40Object8* unk8c[4];
-    u8 unk9c_old[0x8];
-    u8 unk9c[8];
-    s32 unka4[1];
+    Battle291A40Object8* unk8c[6];
+    u8 unka4[12];
+    s32 unkb0[1];
 };
 
 struct Battle291A40Object8Bitsd6
@@ -1377,7 +1345,7 @@ struct Battle291A40Object18
 
 float func_004E8EE0(void* object0, const void* object1);
 
-s32 func_00408750(s32 value0, s32 value1, s32 value2, void* object3, void* object4, s32 value5, s32 value6, void* object7, s32 value8, s32 value9, s32 value10);
+s32 func_00408750(s32 value0, s32 value1, s32 value2, void* object3, void* object4, s32 value5, s32 value6, void* object7, s32 value8, s32 value9);
 
 void* func_00100E70(s32 size, s32 line, const char* file);
 
@@ -1459,14 +1427,14 @@ static inline void set_heading(Battle291A40Object13* self, FieldVec4A* direction
 
     if (time == 0.0f)
     {
-        self->unk688 = 0.0f;
+        self->unk690 = 0.0f;
         self->unk90 = self->unka00;
     }
     else
     {
         self->unka10 = self->unk90;
-        self->unk688 = time;
-        self->unk68c = 0.0f;
+        self->unk690 = time;
+        self->unk694 = 0.0f;
     }
 }
 
@@ -1503,7 +1471,7 @@ static inline void face_actor(Battle291A40Object13* self, Battle291A40Object13* 
  */
 static inline bool slot_is(Battle291A40Object7* display, s32 slot, s32 state)
 {
-    return (display->unk9c[slot] == state) & 0xFF;
+    return (display->unka4[slot] == state) & 0xFF;
 }
 
 /**
@@ -1514,7 +1482,7 @@ static inline bool slot_is(Battle291A40Object7* display, s32 slot, s32 state)
  */
 static inline void confirm_slot(Battle291A40Object7* display, s32 slot, Battle291A40Object13* owner)
 {
-    if (display->unk9c[slot] == 2 && display->unk10 != 0)
+    if (display->unka4[slot] == 2 && display->unk10 != 0)
     {
         Battle291A40Object8* window = display->unk8c[slot];
 
@@ -1533,9 +1501,9 @@ static inline void confirm_slot(Battle291A40Object7* display, s32 slot, Battle29
  */
 static inline void start_slot(Battle291A40Object7* display, s32 slot, Battle291A40Object13* owner, s32 count, Battle291A40Object13** targets)
 {
-    if (display->unk9c[slot] == 2 && display->unk10 != 0)
+    if (display->unka4[slot] == 2 && display->unk10 != 0)
     {
-        display->unk9c[slot] = 3;
+        display->unka4[slot] = 3;
 
         Battle291A40Object8* window = display->unk8c[slot];
 
@@ -1552,7 +1520,7 @@ static inline void start_slot(Battle291A40Object7* display, s32 slot, Battle291A
  */
 static inline void clear_slot(Battle291A40Object7* display, s32 slot)
 {
-    if (slot > 3 || slot < 0)
+    if (slot > 5 || slot < 0)
     {
         return;
     }
@@ -1560,7 +1528,7 @@ static inline void clear_slot(Battle291A40Object7* display, s32 slot)
     if (display->unk10 != 0)
     {
         display->unk8c[slot]->unkd6_bits.bit2 = 0;
-        display->unk9c[slot] = 0;
+        display->unka4[slot] = 0;
     }
 }
 
@@ -1571,19 +1539,19 @@ static inline void clear_slot(Battle291A40Object7* display, s32 slot)
  */
 static inline void cancel_slot(s32 slot, Battle291A40Object7* display)
 {
-    if (slot > 3 || slot < 0)
+    if (slot > 5 || slot < 0)
     {
         return;
     }
 
-    if (display->unk9c[slot] == 1)
+    if (display->unka4[slot] == 1)
     {
         if (((Battle291A40Object*)g_battle)->unk68->phase == 4)
         {
-            cancel_file_read(display->unk14, display->unka4[slot]);
+            cancel_file_read(display->unk14, display->unkb0[slot]);
         }
     }
-    else if (display->unk9c[slot] == 2)
+    else if (display->unka4[slot] == 2)
     {
         end_magic_script((Battle3806E0Object*)display->unk8c[slot]);
     }
@@ -1608,8 +1576,48 @@ static inline u8 animation_done(Battle291A40Object13* self)
     return animation->unk203;
 }
 
-// ASIDE static inline Battle291A40Object5* create_effect(Battle291A40Object13* self)
-Battle291A40Object5* create_effect(Battle291A40Object13* self);
+/**
+ * @brief Create the effect of a skill and register it with the scene.
+ * @param self Actor.
+ * @return New effect, or zero.
+ */
+static inline Battle291A40Object5* create_effect(Battle291A40Object13* self)
+{
+    Battle291A40Object5* effect = (Battle291A40Object5*)operator new(0x6C, 7192, D_3E1B48);
+
+    if (effect != 0)
+    {
+        effect = (Battle291A40Object5*)(s32)func_0039D3F0((Battle3A3460Object2*)effect, (BattleActor*)self);
+    }
+
+    if (effect != 0)
+    {
+        s32 handle = battle_add_effect((Battle243E90Object3*)(((Battle291A40Object*)g_battle)->unk18->effects), effect, 1, 2);
+
+        if (handle >= 0)
+        {
+            effect->unk14 = 2;
+            effect->unk18 = handle;
+        }
+        else if (effect != 0)
+        {
+            effect->func_slot10();
+            effect = 0;
+        }
+    }
+
+    return effect;
+}
+
+extern FieldPacketDrawer* g_screen_text;
+
+/**
+ * @brief Add a string to the text on the screen.
+ * @param text Printer of the text.
+ * @param string String to add.
+ */
+void func_004D9590(FieldPacketDrawer* text, const char* string);
+
 /**
  * @brief Advance the casting of a skill.
  * @param self Actor that casts.
@@ -1617,6 +1625,11 @@ Battle291A40Object5* create_effect(Battle291A40Object13* self);
  */
 s32 update_skill_cast(Battle291A40Object13* self)
 {
+    if (g_battle->app->shows_debug_texts)
+    {
+        func_004D9590(g_screen_text, D_3E1B30);
+    }
+
     if (((Battle291A40Object*)g_battle)->unk68->phase >= 5)
     {
         return 0;
@@ -1624,11 +1637,11 @@ s32 update_skill_cast(Battle291A40Object13* self)
 
     Battle291A40SkillTable needs_enemy = D_3DD520;
 
-    switch (self->unk573)
+    switch (self->unk57c)
     {
     case 0:
     {
-        u8 skill = self->unk563;
+        u8 skill = self->unk56c;
 
         if (skill > 0 && skill < 0x1E && skill != 0x11)
         {
@@ -1636,19 +1649,19 @@ s32 update_skill_cast(Battle291A40Object13* self)
             {
                 Battle291A40Object13* target = self->unkb88;
 
-                if (target != 0 && (battle_get_side((BattleActor*)target, self) & 0xFF) == (battle_get_side((BattleActor*)self, 0) & 0xFF))
+                if (target != 0 && target->is_enemy == self->is_enemy)
                 {
-                    self->unk586 = -1;
-                    self->unk563 = 0;
+                    self->unk58e = -1;
+                    self->unk56c = 0;
 
                     return 1;
                 }
             }
 
-            self->unk586 =
-                queue_magic_file((Battle264A70Object9*)((Battle291A40Object7*)((Battle291A40Object*)g_battle)->unk18->magic), (BattleActor*)self, self->unk563);
+            self->unk58e =
+                queue_magic_file((Battle264A70Object9*)((Battle291A40Object7*)((Battle291A40Object*)g_battle)->unk18->magic), (BattleActor*)self, self->unk56c);
 
-            if (self->unk586 >= 0)
+            if (self->unk58e >= 0)
             {
                 self->unkd4 = -1;
                 self->func_slot20(10, 0.0f, 0, 0);
@@ -1664,14 +1677,14 @@ s32 update_skill_cast(Battle291A40Object13* self)
                     }
                 }
 
-                self->unk573++;
+                self->unk57c++;
             }
 
             break;
         }
 
-        self->unk586 = -1;
-        self->unk563 = 0;
+        self->unk58e = -1;
+        self->unk56c = 0;
 
         return 1;
     }
@@ -1688,37 +1701,38 @@ s32 update_skill_cast(Battle291A40Object13* self)
 
         if (time >= 1.0f)
         {
-            s32 duration;
-
             if (motion != 0)
             {
                 motion->unk208 = 1;
             }
 
-            if (func_00408750(self->unk563, 1, 1, (void*)self->unkb84, 0, 0, 0, 0, 0, (s32)&duration, 0) != 0)
+            Battle291A40Object5* effect = create_effect(self);
+            s32 duration;
+
+            if (func_00408750(self->unk56c, 1, 1, (void*)self->unkb84, 0, 0, 0, 0, 0, (s32)&duration) != 0)
             {
-                self->unk680 = duration / 56.0f;
+                self->unk688 = duration / 56.0f;
             }
             else
             {
-                self->unk680 = 4.25f;
+                self->unk688 = 4.25f;
             }
 
-            self->unkba0 = create_effect(self);
-            self->unk573++;
+            self->unkba0 = effect;
+            self->unk57c++;
         }
 
         break;
     }
 
     case 2:
-        self->unk678 += ((Battle291A40Object*)g_battle)->unk54;
+        self->unk680 += ((Battle291A40Object*)g_battle)->unk54;
 
-        if (self->unk678 > (self->unk569 + 10) * self->unk680 && slot_is((Battle291A40Object7*)((Battle291A40Object*)g_battle)->unk18->magic, self->unk586, 2))
+        if (self->unk680 > (self->unk572 + 20) * self->unk688 && slot_is((Battle291A40Object7*)((Battle291A40Object*)g_battle)->unk18->magic, self->unk58e, 2))
         {
             set_animation_playing(self, 0);
-            self->unk678 = 0.0f;
             self->unk680 = 0.0f;
+            self->unk688 = 0.0f;
 
             if (self->unkb88 != self)
             {
@@ -1732,8 +1746,8 @@ s32 update_skill_cast(Battle291A40Object13* self)
                 release_magic_charge((Battle3A1C20Object2*)self->unkba0);
             }
 
-            confirm_slot((Battle291A40Object7*)((Battle291A40Object*)g_battle)->unk18->magic, self->unk586, self);
-            self->unk573++;
+            confirm_slot((Battle291A40Object7*)((Battle291A40Object*)g_battle)->unk18->magic, self->unk58e, self);
+            self->unk57c++;
         }
 
         break;
@@ -1756,7 +1770,7 @@ s32 update_skill_cast(Battle291A40Object13* self)
                 self->unkba0 = 0;
             }
 
-            if (can_pay_ability_points((BattleActor*)self, self->unk563, 0, 0) != 0 && can_pay_ability_fury((BattleActor*)self, self->unk563, 0) != 0 &&
+            if (can_pay_ability_points((BattleActor*)self, self->unk56c, 0, 0) != 0 && can_pay_ability_fury((BattleActor*)self, self->unk56c, 0) != 0 &&
                 !(character_flags(self->unkb84) & 0x40))
             {
                 if (self->func_slot6C(0x7F) != 0)
@@ -1769,11 +1783,9 @@ s32 update_skill_cast(Battle291A40Object13* self)
                     }
                 }
 
-                s16 character = self->unkb84->character_id;
-
-                if (character != 2 && character != 9)
+                if (self->unkb84->character_id != 2)
                 {
-                    if (self->func_slot6C(0x7B) != 0 && func_0040A970(self->unk563) != 0)
+                    if (self->func_slot6C(0x7B) != 0 && func_0040A970(self->unk56c) != 0)
                     {
                         self->func_slot78(0x7B);
 
@@ -1783,7 +1795,7 @@ s32 update_skill_cast(Battle291A40Object13* self)
                         }
                     }
 
-                    if (self->func_slot6C(0x7A) != 0 && func_0040A9B0(self->unk563) != 0)
+                    if (self->func_slot6C(0x7A) != 0 && func_0040A9B0(self->unk56c) != 0)
                     {
                         self->func_slot78(0x7A);
 
@@ -1794,14 +1806,14 @@ s32 update_skill_cast(Battle291A40Object13* self)
                     }
                 }
 
-                pay_ability_costs((BattleActor*)((s32)self), self->unk563);
-                show_technique_name((Battle2603B0Object*)(((Battle291A40Object*)g_battle)->unk18->technique_name), self, self->unk563, 0);
+                pay_ability_costs((BattleActor*)((s32)self), self->unk56c);
+                show_technique_name((Battle2603B0Object*)(((Battle291A40Object*)g_battle)->unk18->technique_name), self, self->unk56c, 0);
                 set_animation_playing(self, 1);
 
                 Battle291A40Object13* targets[11];
                 s32 count = 0;
 
-                if (self->unk563 == 3 || self->unk563 == 0x11)
+                if (self->unk56c == 3 || self->unk56c == 0x11)
                 {
                     Battle291A40Object18* actors = (Battle291A40Object18*)((Battle291A40Object*)g_battle)->unk18->characters;
 
@@ -1814,22 +1826,22 @@ s32 update_skill_cast(Battle291A40Object13* self)
                             continue;
                         }
 
-                        if (self->unk563 == 3)
+                        if (self->unk56c == 3)
                         {
-                            if ((battle_get_side((BattleActor*)target, self) & 0xFF) != (battle_get_side((BattleActor*)self, 0) & 0xFF))
+                            if (target->is_enemy != self->is_enemy)
                             {
                                 continue;
                             }
 
-                            if ((battle_get_side((BattleActor*)target, self) & 0xFF) == 1 && battle_actor_is_down((BattleActor*)target))
+                            if (target->is_enemy == 1 && battle_actor_is_down((BattleActor*)target))
                             {
                                 continue;
                             }
                         }
 
-                        if (self->unk563 == 0x11)
+                        if (self->unk56c == 0x11)
                         {
-                            if ((battle_get_side((BattleActor*)target, self) & 0xFF) == (battle_get_side((BattleActor*)self, 0) & 0xFF) ||
+                            if (target->is_enemy == self->is_enemy ||
                                 battle_actor_is_down((BattleActor*)target))
                             {
                                 continue;
@@ -1846,32 +1858,33 @@ s32 update_skill_cast(Battle291A40Object13* self)
                     targets[0] = self->unkb88;
                 }
 
-                start_slot((Battle291A40Object7*)((Battle291A40Object*)g_battle)->unk18->magic, self->unk586, self, count, targets);
+                start_slot((Battle291A40Object7*)((Battle291A40Object*)g_battle)->unk18->magic, self->unk58e, self, count, targets);
 
-                if (self->unk558 == ((Battle291A40Object*)g_battle)->unk68->controlled_member)
+                if (self->unk561 == g_battle->status->controlled_member)
                 {
-                    void* camera = ((Battle291A40Object*)g_battle)->unk18->camera;
+                    // TODO: My guess is that the original read the global through another type here; a plain read swaps two registers.
+                    void* camera = ((Battle291A40Object*&)g_battle)->unk18->camera;
 
                     set_camera_mode((Battle2492C0Object6*)camera, 5, 0);
                     set_camera_framing((BattleCamera*)camera, 0, 1, 0.0f);
                 }
 
-                self->unk573++;
+                self->unk57c++;
             }
             else
             {
-                add_word_popup((s32)((Battle291A40Object*)g_battle)->unk18->word_popups, (BattleActor*)self, 1, 0, 0);
+                add_word_popup((s32)((Battle291A40Object*)g_battle)->unk18->word_popups, (BattleActor*)self, 1);
 
-                if ((battle_get_side((BattleActor*)self, 0) & 0xFF) == 0)
+                if (self->is_enemy == 0)
                 {
                     func_00112FE0(D_1B6624, 3, 0, 0, 0x7F, 0x40, 0);
                 }
 
-                cancel_slot(self->unk586, (Battle291A40Object7*)((Battle291A40Object*)g_battle)->unk18->magic);
+                cancel_slot(self->unk58e, (Battle291A40Object7*)((Battle291A40Object*)g_battle)->unk18->magic);
                 set_animation_playing(self, 0);
-                self->unk586 = -1;
-                self->unk563 = 0;
-                self->unk573 += 2;
+                self->unk58e = -1;
+                self->unk56c = 0;
+                self->unk57c += 2;
             }
         }
 
@@ -1881,15 +1894,15 @@ s32 update_skill_cast(Battle291A40Object13* self)
     case 4:
     {
         Battle291A40Object7* display = (Battle291A40Object7*)((Battle291A40Object*)g_battle)->unk18->magic;
-        s32 slot = self->unk586;
+        s32 slot = self->unk58e;
 
         if (slot_is(display, slot, 4))
         {
             clear_slot(display, slot);
-            self->unk586 = -1;
-            self->unk563 = 0;
+            self->unk58e = -1;
+            self->unk56c = 0;
             set_animation_playing(self, 0);
-            self->unk573++;
+            self->unk57c++;
         }
     }
 
@@ -1944,19 +1957,10 @@ void set_fall_motion_speed(BattleActor* self)
     float scale = self->velocity.y;
     s32 state = 1;
 
-    if (scale < 0.0f)
+    while (scale < 0.0f)
     {
-    loop_2:
         state++;
         scale += 0.98f;
-
-        if (state < 300)
-        {
-            if (scale < 0.0f)
-            {
-                goto loop_2;
-            }
-        }
     }
 
     self->reaction_motion_speed = 10.0f / state;
@@ -1997,24 +2001,22 @@ public:
     u8 unk531[0x1];
     s8 unk532;
     u8 unk533;
-    u8 unk534[0x10];
-    union
-    {
-        u8 unk544;
-        BattleFlagBits unk544_bits;
-    };
-    u8 unk545[0x22];
-    u8 unk55e;
-    u8 unk55f[0xD];
-    s8 unk56c;
-    s8 unk56d;
-    u8 unk56e[0x5D];
-    s32 unk5cc;
-    u8 unk5d0[0x98];
-    float unk668;
-    u8 unk66c[0x3C];
-    float unk6a8;
-    u8 unk6ac[0x4D0];
+    u8 unk534[0x11];
+    u8 flag545;
+    u8 unk546[0x1];
+    u8 flag547;
+    u8 unk548[0x1F];
+    u8 unk567;
+    u8 unk568[0xD];
+    s8 unk575;
+    s8 unk576;
+    u8 unk577[0x5D];
+    s32 unk5d4;
+    u8 unk5d8[0x98];
+    float unk670;
+    u8 unk674[0x3C];
+    float unk6b0;
+    u8 unk6b4[0x4D0];
     LibCharacterRecord* unkb84;
 };
 
@@ -2024,5 +2026,135 @@ struct Battle2928D0Object
     s8 unk209;
 };
 
-// ASIDE void knock_back_actor(Battle2928D0Object2* self, Battle2928D0Object3* velocity, s32 kind, s32 airborne)
-void knock_back_actor(Battle2928D0Object2* self, Battle2928D0Object3* velocity, s32 kind, s32 airborne);
+/**
+ * @brief Throw an actor back and start the fitting motion.
+ * @param self Actor that was hit.
+ * @param velocity Velocity to give.
+ * @param kind 1 to launch, 2 to stagger, 3 to push.
+ * @param airborne Nonzero to slow the actor down in the air.
+ */
+void knock_back_actor(Battle2928D0Object2* self, Battle2928D0Object3* velocity, s32 kind, s32 airborne)
+{
+    FieldVec4A vector = velocity->unk00;
+    float result = ee_abs(vector.x);
+    float result2 = ee_abs(vector.z);
+
+    if (result < 0.6f && result2 < 0.6f)
+    {
+        vector.x = 0.6f;
+    }
+
+    if (kind == 1 && !(vector.y < -3.0f))
+    {
+        vector.y = -3.0f;
+    }
+
+    if ((kind == 2 || kind == 3) && vector.y < -3.0f)
+    {
+        vector.y = 0.0f;
+    }
+
+    self->flag545 = airborne;
+    bool state6 = false;
+
+    if ((!(read_character_flags(self->unkb84) & 1) && read_character_flags(self->unkb84) & 0x26) || self->unk5d4 & 0x1F || self->unk567 == 0x10)
+    {
+        state6 = true;
+    }
+
+    if (!state6 && !(self->unk6b0 <= 0.0f))
+    {
+        self->unk533 = 1;
+    }
+
+    if (kind != 1 && self->unk533 != 0)
+    {
+        vector.y = 0.0f;
+    }
+
+    s32 state5 = 1;
+    self->unka0 = vector;
+    self->unk576 = 0;
+    self->unk575 = kind;
+    self->unk532 = 1;
+    self->unk530 = 0;
+
+    switch (kind)
+    {
+    case 1:
+        float scale = self->unka0.y;
+
+        while (scale < 0.0f)
+        {
+            state5++;
+            scale += 0.98f;
+        }
+
+        self->unk670 = 10.0f / state5;
+        self->flag547 = 0;
+        self->unk533 = 0;
+
+        if (!state6)
+        {
+            self->unkd4 = -1;
+            self->func_slot20(8, 0.0f, 0, 0);
+        }
+
+        break;
+    case 2:
+        self->unk670 = 1.0f;
+
+        if (vector.y <= -3.0f)
+        {
+            self->flag547 = 0;
+        }
+
+        if (!state6)
+        {
+            self->unkd4 = -1;
+            s32 state3 = 0x21;
+
+            switch (self->unk533)
+            {
+            case 0:
+                state3 = 7;
+                break;
+            }
+
+            self->func_slot20(state3, 0.0f, 0, 0);
+            Battle2928D0Object* motion = self->unk1f0[self->unk213];
+
+            if (motion != 0)
+            {
+                motion->unk209 = 1;
+                return;
+            }
+        }
+
+        break;
+    case 3:
+        if (!state6)
+        {
+            self->unkd4 = -1;
+            s32 state4 = 0x22;
+
+            switch (self->unk533)
+            {
+            case 0:
+                state4 = 9;
+                break;
+            }
+
+            self->func_slot20(state4, 0.0f, 0, 0);
+            Battle2928D0Object* motion2 = self->unk1f0[self->unk213];
+
+            if (motion2 != 0)
+            {
+                motion2->unk209 = 1;
+            }
+        }
+
+        break;
+    }
+}
+

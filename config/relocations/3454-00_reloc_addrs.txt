@@ -1,0 +1,6 @@
+// Addresses and sizes built as numbers, which the disassembler takes for symbols.
+rom:0x2980 reloc:MIPS_NONE symbol:D_180080
+rom:0x29B0 reloc:MIPS_NONE symbol:D_180080
+rom:0x8BD50 reloc:MIPS_NONE symbol:D_20000010
+rom:0x1D4A48 reloc:MIPS_NONE symbol:D_70000080
+rom:0x1D4B5C reloc:MIPS_NONE symbol:D_70000080

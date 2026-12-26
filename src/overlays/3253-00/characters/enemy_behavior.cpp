@@ -706,7 +706,7 @@ s32 start_enemy_special_in_reach(Battle27E420Object7* self)
     {
         BattleActor* target = manager->actors[i];
 
-        if (target == 0 || battle_get_side(target, 0) != 0 || battle_actor_is_down(target))
+        if (target == 0 || target->is_enemy != 0 || battle_actor_is_down(target))
         {
             continue;
         }
@@ -1047,8 +1047,7 @@ void start_enemy_cast(BattleEnemyActor* self, s32 ability)
 {
     Battle27E9A0Object5 candidates;
 
-    if (can_enemy_cast(self) != 0 && ability > 0 && D_3DD5A0[ability] != 0 && can_pay_ability_points(self, ability, 0, 0) != 0 &&
-        can_pay_ability_fury(self, ability, 0) != 0)
+    if (can_enemy_cast(self) != 0 && ability > 0 && D_3DD5A0[ability] != 0)
     {
         s32 count;
         s32 i;
@@ -1059,7 +1058,7 @@ void start_enemy_cast(BattleEnemyActor* self, s32 ability)
         {
             void* actor = characters->unk78[i];
 
-            if (actor != 0 && !(battle_get_side((BattleActor*)actor, 0) & 0xFF) && !battle_actor_is_down((BattleActor*)actor))
+            if (actor != 0 && !((BattleActor*)actor)->is_enemy && !battle_actor_is_down((BattleActor*)actor))
             {
                 candidates.unk00[count++] = (s32)actor;
             }
@@ -1775,12 +1774,12 @@ public:
 
 struct Battle27F2D0Object2
 {
-    u8 unk00[0x22];
-    u8 unk26[2];
-    u8 unk28;
-    u8 unk29[0x7B];
-    u16 unka4;
-    u16 unka6;
+    u8 unk00[0x25];
+    u8 unk25[2];
+    u8 unk27;
+    u8 unk28[0x78];
+    u16 unka0;
+    u16 unka2;
 };
 
 u16 func_0046BB80(u16 value0, void* object1, s32 value2);
@@ -1841,15 +1840,15 @@ void BattleEnemyActor::choose_behavior()
     s32 roll = func_0010DA50() & 0xFFFF;
     Battle27F2D0Object2* settings = (Battle27F2D0Object2*)g_battle->settings;
     u8 difficulty;
-    u16 checksum = settings->unka4;
+    u16 checksum = settings->unka0;
 
-    if (checksum != (func_0046BB80(settings->unka6, settings->unk26, (u8*)&settings->unka4 - settings->unk26) & 0xFFFF))
+    if (checksum != (func_0046BB80(settings->unka2, settings->unk25, (u8*)&settings->unka0 - settings->unk25) & 0xFFFF))
     {
         difficulty = 0;
     }
     else
     {
-        difficulty = settings->unk28;
+        difficulty = settings->unk27;
     }
 
     if (roll < D_1B60C0[difficulty] && self->unkf0c > func_0010D570(0xFF) && self->func_slot144() != 0)
@@ -1861,7 +1860,7 @@ void BattleEnemyActor::choose_behavior()
 
     if (index == -1)
     {
-        self->unkd10 = 20.0f;
+        self->unkd10 = 30.0f;
         return;
     }
 
@@ -1873,12 +1872,6 @@ void BattleEnemyActor::choose_behavior()
         self->unkd0c = 0.0f;
         self->unkf0f = 0xFF;
         const Battle27F2D0Object4* choice = behavior->unk06;
-        bool is_hesitating = false;
-
-        if (self->unk720 > 0.0f && func_0010D570(100) < 50)
-        {
-            is_hesitating = true;
-        }
 
         for (s32 i = 0; i < 6; i++, choice++)
         {
@@ -1889,11 +1882,6 @@ void BattleEnemyActor::choose_behavior()
                 case 8:
                 case 7:
                 case 1:
-                    if (is_hesitating)
-                    {
-                        return;
-                    }
-
                     if (choice->unk01 == 7)
                     {
                         self->unkf11 = 7;
@@ -1920,11 +1908,6 @@ void BattleEnemyActor::choose_behavior()
                     self->func_slot138();
                     break;
                 case 2:
-                    if (is_hesitating)
-                    {
-                        return;
-                    }
-
                     if (is_available(self))
                     {
                         self->func_slot13C(choice->unk02);
@@ -1932,11 +1915,6 @@ void BattleEnemyActor::choose_behavior()
 
                     break;
                 case 3:
-                    if (is_hesitating)
-                    {
-                        return;
-                    }
-
                     self->unkf18 = 1;
                     self->func_slot138();
                     break;
@@ -1968,11 +1946,6 @@ void BattleEnemyActor::choose_behavior()
                     self->unkf0f = 0;
                     break;
                 case 6:
-                    if (is_hesitating)
-                    {
-                        return;
-                    }
-
                     self->func_slot140(choice->unk02, 0);
                     break;
                 }
@@ -2357,7 +2330,7 @@ void update_enemy_actor(Battle27F800Object4* self)
                                 self->unk55f = 0;
                             }
                         }
-                        else if (!state3)
+                        else if (g_battle->app->stops_enemies == 0 && !state3)
                         {
                             start_enemy_plan((Battle28D2C0Object10*)self);
                         }
@@ -2436,18 +2409,6 @@ void update_enemy_actor(Battle27F800Object4* self)
 
         ((BattleActor*)((Battle2A7900Object8*)self))->BattleActor::update();
     }
-}
-
-s32 memset_guess(s32 value0, s32 value1, s32 value2);
-
-/**
- * @brief Return a random number with a value added to it.
- * @param base Value to add.
- * @return Sum.
- */
-static inline s32 random_after(s32 base)
-{
-    return func_0010DA50() + base;
 }
 
 /** @brief Construct an enemy with random encoding keys, a cleared plan and the default chances. */

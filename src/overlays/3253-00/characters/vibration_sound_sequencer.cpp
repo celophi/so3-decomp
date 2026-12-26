@@ -20,7 +20,6 @@ class Battle262800Object4;
 class Battle262980Object2;
 struct Battle262B00Object2;
 struct Battle262B00Object3;
-struct Battle262B00Object7;
 struct Battle2631D0Object;
 
 extern u8 D_15A350[];
@@ -29,10 +28,10 @@ void func_00110F00(s32 value0, s32 value1, s32 value2, s32 value3);
 
 void func_00110FA0(s32 value0, s32 value1, s32 value2, s32 value3);
 
-struct WrapperPointer200
+struct WrapperPointer1FC
 {
-    u8 pad00[0x200];
-    void* field200;
+    u8 pad00[0x1FC];
+    void* field1fc;
 };
 
 struct N59Receiver78_0025DFE0
@@ -96,7 +95,7 @@ struct Battle262800Object3
 
 struct Battle262800Object4Base
 {
-    u8 unk00[0x200];
+    u8 unk00[0x1FC];
 };
 
 class Battle262800Object4 : public Battle262800Object4Base
@@ -254,7 +253,7 @@ struct Battle262980Object
 
 struct Battle262980Object2Base
 {
-    u8 unk00[0x200];
+    u8 unk00[0x1FC];
 };
 
 class Battle262980Object2 : public Battle262980Object2Base
@@ -398,14 +397,14 @@ public:
     s32 unk0c;
     u8 unk10[0x4];
     s32 unk14;
-    s32 unk1c;
-    float unk20;
-    s32 unk24[16];
-    s32 unk64[48];
-    float unk124[16];
-    s16 unk164[48];
-    u8 unk1c4[48];
-    u8 unk1f4[0x10];
+    s32 unk18;
+    float unk1c;
+    s32 unk20[16];
+    s32 unk60[48];
+    float unk120[16];
+    s16 unk160[48];
+    u8 unk1c0[48];
+    u8 unk1f0[0xC];
 
     virtual void func_slot08(s32 value0, s32 value1);
 };
@@ -437,27 +436,8 @@ struct Battle262B00Object2
 
 struct Battle262B00Object3
 {
-    u8 unk00[0x58];
-    s32 unk58;
-    u8 unk5c[0x4F7];
-    u8 unk553;
-};
-
-struct Battle262B00Object7Bits24
-{
-    u8 bit0 : 4;
-    u8 bit4 : 1;
-    u8 bit5 : 3;
-};
-
-struct Battle262B00Object7
-{
-    u8 unk00[0x20];
-    union
-    {
-        u8 unk24;
-        Battle262B00Object7Bits24 unk24_bits;
-    };
+    u8 unk00[0x5C];
+    s32 unk5c;
 };
 
 struct Battle262B00Object4
@@ -465,8 +445,259 @@ struct Battle262B00Object4
     s32 unk00;
 };
 
-// ASIDE void update_sequencer(void* sequencer)
-void update_sequencer(void* sequencer);
+/**
+ * @brief Advance a sequencer and run the entries whose conditions are met.
+ *
+ * An entry waits for its time, for one of eight signals, or for several of these together. Each entry runs once.
+ * Entries start or stop pad vibration, play voices, start, fade or stop sounds, or go to the virtual handler for
+ * other commands.
+ *
+ * @param sequencer Sequencer to advance.
+ */
+void update_sequencer(void* sequencer)
+{
+    s32 unused_state;
+    Battle262B00Object5* self = (Battle262B00Object5*)sequencer;
+
+    if (self->unk00[0].unk00 == 0 || g_battle->status->phase >= 9)
+    {
+        return;
+    }
+
+    Battle262B00Object2* entries = self->unk04;
+    float frame_step = g_battle->frame_step;
+
+    for (s32 k = 0; k < 0x10; k++)
+    {
+        float fade_time = self->unk120[k];
+
+        if (!(fade_time <= 0.0f))
+        {
+            self->unk120[k] = fade_time - frame_step;
+
+            if (self->unk120[k] <= 0.0f)
+            {
+                s32 fading_sound = self->unk20[k];
+
+                if (fading_sound != -1)
+                {
+                    func_001114E0(D_1B6624, fading_sound, 0);
+                    self->unk20[k] = -1;
+                }
+            }
+        }
+    }
+
+    self->unk1c += frame_step;
+    s32 entry_count = self->unk14;
+
+    for (s32 j = 0; j < entry_count; j++)
+    {
+        Battle262B00Object9* entry = &entries->unk00[j];
+
+        if (self->unk160[j] == 0)
+        {
+            u16 flags = entry->unk02;
+            s32 count = 0;
+
+            if (flags & 1 && (s32)self->unk1c >= entry->unk00)
+            {
+                count++;
+            }
+
+            if (self->unk1c0[j] == 0)
+            {
+                u8* states = self->unk1f0;
+                s32 mask = (u16)(flags >> 1);
+
+                for (s32 i = 0; i < 8; i++, states++)
+                {
+                    if ((u16)mask & 1 && *states != 0)
+                    {
+                        count++;
+                    }
+
+                    mask = (u16)((u16)mask >> 1);
+                }
+            }
+
+            if (count >= self->unk60[j])
+            {
+                s32 command = entry->unk05;
+                s32 option = command & 0xF;
+
+                switch (command & 240)
+                {
+                case 0:
+                    if (entry->unk14 > 0 || entry->unk15 > 0)
+                    {
+                        self->unk18 = start_pad_motor_fade(g_battle->pads, 0, 1, entry->unk14, entry->unk15, entry->unk12);
+                    }
+
+                    if (entry->unk0f > 0)
+                    {
+                        self->unk18 = start_pad_motor_fade(g_battle->pads, 0, 0, entry->unk0f, 0, entry->unk10);
+                    }
+
+                    break;
+                case 0x10:
+                    start_pad_motor_fade(g_battle->pads, 0, 1, 0, 0, 0);
+                    start_pad_motor_fade(g_battle->pads, 0, 0, 0, 0, 0);
+                    break;
+                case 0x20:
+                    Battle262B00Object3* voice_actor = self->unk08;
+
+                    if (voice_actor != 0)
+                    {
+                        switch (option)
+                        {
+                        case 0:
+                            play_voice_set_line((BattleActor*)voice_actor, entry->unk06, 1);
+                            break;
+                        case 1:
+                            play_attack_voice((BattleActor*)voice_actor, 1);
+                            break;
+                        case 2:
+                            play_attack_voice((BattleActor*)voice_actor, 0);
+                            break;
+                        case 3:
+                            u16 voice = entry->unk06;
+
+                            if (voice != 0)
+                            {
+                                battle_enemy_play_voice((BattleEnemyActor*)voice_actor, voice + 0x10E6);
+                            }
+
+                            break;
+                        }
+                    }
+                    else if (option == 3)
+                    {
+                        u16 voice_number = entry->unk06;
+
+                        if (voice_number != 0)
+                        {
+                            s32 voice_emitter = self->unk0c;
+
+                            if (voice_emitter != 0)
+                            {
+                                func_001127D0(D_1B6624, voice_number + 0x10E6, (void*)voice_emitter, 0, 0x7F, 0);
+                            }
+                        }
+                    }
+
+                    break;
+                case 0x30:
+                    s32 previous_sound = self->unk20[entry->unk0e];
+
+                    if (previous_sound != -1 && func_001117D0(D_1B6624, previous_sound) == 0)
+                    {
+                        self->unk20[entry->unk0e] = -1;
+                    }
+
+                    if (self->unk20[entry->unk0e] == -1)
+                    {
+                        s32 own_emitter = self->unk0c;
+                        s32 emitter_address = 0;
+
+                        if (own_emitter != 0)
+                        {
+                            emitter_address = own_emitter;
+                        }
+                        else
+                        {
+                            Battle262B00Object3* emitter_actor = self->unk08;
+
+                            if (emitter_actor != 0)
+                            {
+                                emitter_address = emitter_actor->unk5c;
+                            }
+                        }
+
+                        if (emitter_address != 0)
+                        {
+                            self->unk20[entry->unk0e] = play_emitter_sound((ResidentSoundEmitter*)emitter_address, entry->unk06, entry->unk0c, entry->unk0a);
+                        }
+                        else
+                        {
+                            self->unk20[entry->unk0e] = func_00112FE0(D_1B6624, entry->unk06, 0, 0, entry->unk0c, 0x40, entry->unk0a);
+                        }
+                    }
+
+                    break;
+                case 0x40:
+                    s32 handle_base = (s32)self + entry->unk0e * 4;
+                    Battle262B00Object4* sound_handle = (Battle262B00Object4*)(handle_base + 0x20);
+                    s32 playing_sound = sound_handle->unk00;
+
+                    if (playing_sound != -1 && func_001114E0(D_1B6624, playing_sound, 0) != 0)
+                    {
+                        sound_handle->unk00 = -1;
+                    }
+
+                    break;
+                case 80:
+                    for (s32 m = 0; m < 0x10; m++)
+                    {
+                        s32 stopped_sound = self->unk20[m];
+
+                        if (stopped_sound != -1)
+                        {
+                            func_001114E0(D_1B6624, stopped_sound, 0);
+                            self->unk20[m] = -1;
+                        }
+                    }
+
+                    break;
+                case 0x60:
+                    s32 changed_sound = self->unk20[entry->unk0e];
+
+                    if (changed_sound != -1 && func_001117D0(D_1B6624, changed_sound) == 0)
+                    {
+                        changed_sound = -1;
+                        self->unk20[entry->unk0e] = -1;
+                    }
+
+                    if (changed_sound != -1)
+                    {
+                        if (option == 0)
+                        {
+                            option = 7;
+                        }
+
+                        if (option & 1)
+                        {
+                            func_001110E0(D_1B6624, changed_sound, entry->unk0c, entry->unk08, 0);
+
+                            if (entry->unk0c <= 0)
+                            {
+                                self->unk120[entry->unk0e] = entry->unk08;
+                            }
+                        }
+
+                        if (option & 2)
+                        {
+                            func_00110FA0(D_1B6624, changed_sound, entry->unk0a, entry->unk08);
+                        }
+
+                        if (option & 4)
+                        {
+                            func_00110F00(D_1B6624, changed_sound, entry->unk0d, entry->unk08);
+                        }
+                    }
+
+                    break;
+                case 0x70:
+                    self->func_slot08((s32)entry, option);
+                    break;
+                }
+
+                self->unk160[j] = 1;
+            }
+        }
+    }
+}
+
 /** @brief Handle a sequencer entry with a command of its own. The plain sequencer ignores it. */
 void BattleSequencer::run_custom_command()
 {
@@ -486,9 +717,9 @@ struct Battle2631D0Object2
     u8 unk08[0xC];
     s32 unk14;
     u8 unk18[0x48];
-    s32 unk64[1];
-    u8 unk68[0x15C];
-    s8 unk1c4[0x4];
+    s32 unk60[1];
+    u8 unk64[0x15C];
+    s8 unk1c0[0x4];
 };
 
 struct Battle2631D0Object
@@ -529,6 +760,8 @@ void set_sequencer_data(Battle2631D0Object2* self, Battle2631D0Object3* data)
 {
     if (data == 0 || data->unk00 != 0x66515354)
     {
+        func_115C20(132, D_3E13C0, 0x186D1, 0, 0, 0, 0);
+        func_001158F0(g_display);
         return;
     }
 
@@ -540,15 +773,15 @@ void set_sequencer_data(Battle2631D0Object2* self, Battle2631D0Object3* data)
     for (s32 i = 0; i < count; i++)
     {
         s32 bits = count_flags(entry->unk02);
-        self->unk64[i] = bits;
+        self->unk60[i] = bits;
 
         if (bits == 1 && entry->unk02 & 1)
         {
-            self->unk1c4[i] = 1;
+            self->unk1c0[i] = 1;
         }
         else
         {
-            self->unk1c4[i] = 0;
+            self->unk1c0[i] = 0;
         }
 
         entry++;
@@ -557,7 +790,33 @@ void set_sequencer_data(Battle2631D0Object2* self, Battle2631D0Object3* data)
     self->unk14 = count;
 }
 
-// ASIDE BattleSequencer::~BattleSequencer()
+/** @brief Stop the sounds and the pad vibration it started, and delete its emitter if it owns one. */
+BattleSequencer::~BattleSequencer()
+{
+    for (s32 i = 0; i < 16; i++)
+    {
+        s32 sound = sounds[i];
+
+        if (sound != -1)
+        {
+            resident_sound_stop((ResidentSound*)D_1B6624, sound, 0);
+            sounds[i] = -1;
+        }
+    }
+
+    if (vibration_id == (s32)g_battle->pads->pads[0].vibration_id)
+    {
+        start_pad_motor_fade(g_battle->get_pads(), 0, 1, 0, 0, 0);
+        start_pad_motor_fade(g_battle->pads, 0, 0, 0, 0, 0);
+    }
+
+    if (owns_transform != 0 && transform != 0)
+    {
+        transform->destroy();
+        transform = 0;
+    }
+}
+
 class BattleActor;
 struct BattleIndexedData;
 
@@ -598,7 +857,6 @@ struct Battle380960Object;
 extern ItemCreationAllocationRecord* D_1B6578;
 extern Battle2AE820Object4 D_3DD140[];
 extern u16 D_3DDC90[];
-extern u8 D_3DDC78[];
 extern s16 g_magic_file_ids[];
 
 struct Battle263400Object4
@@ -610,19 +868,19 @@ struct Battle263400Object4
     s32 unk10;
     s32 unk14;
     s32 unk18;
-    s32 unk20;
-    u8 unk24[0x40];
-    u8 unk124[0x1];
-    u8 unk164[0x18F];
+    s32 unk1c;
+    u8 unk20[0x100];
+    u8 unk120[0x40];
+    u8 unk160[0x90];
+    s8 unk1f0;
+    s8 unk1f1;
+    s8 unk1f2;
+    s8 unk1f3;
     s8 unk1f4;
     s8 unk1f5;
     s8 unk1f6;
     s8 unk1f7;
     s8 unk1f8;
-    s8 unk1f9;
-    s8 unk1fa;
-    s8 unk1fb;
-    s8 unk1fc;
 };
 
 struct Battle263400Object
@@ -640,8 +898,50 @@ struct Battle263400Object3
     s16 unk00;
 };
 
-// ASIDE void clear_sequencer(Battle263400Object4* self)
-void clear_sequencer(Battle263400Object4* self);
+/**
+ * @brief Clear a sequencer so that it plays nothing.
+ * @param self Sequencer to clear.
+ */
+void clear_sequencer(Battle263400Object4* self)
+{
+    self->unk00 = 0;
+    self->unk04 = 0;
+    Battle263400Object* sound_handle = (Battle263400Object*)self->unk20;
+    self->unk08 = 0;
+    Battle263400Object2* fade_time = (Battle263400Object2*)self->unk120;
+    self->unk0c = 0;
+    self->unk10 = -1;
+    self->unk14 = 0;
+    self->unk18 = -1;
+    self->unk1c = 0;
+
+    for (s32 j = 0; j < 0x10; j++)
+    {
+        sound_handle->unk00 = -1;
+        fade_time->unk00 = 0;
+        sound_handle++;
+        fade_time++;
+    }
+
+    Battle263400Object3* is_done = (Battle263400Object3*)self->unk160;
+
+    for (s32 i = 0; i < 0x30; i++)
+    {
+        is_done->unk00 = 0;
+        is_done++;
+    }
+
+    self->unk1f0 = 0;
+    self->unk1f1 = 0;
+    self->unk1f2 = 0;
+    self->unk1f3 = 0;
+    self->unk1f4 = 0;
+    self->unk1f5 = 0;
+    self->unk1f6 = 0;
+    self->unk1f7 = 0;
+    self->unk1f8 = 0;
+}
+
 /**
  * @brief Construct an empty sequencer.
  * @param sequencer Sequencer to construct.
@@ -649,7 +949,7 @@ void clear_sequencer(Battle263400Object4* self);
  */
 void* construct_battle_sequencer(void* sequencer)
 {
-    ((WrapperPointer200*)sequencer)->field200 = D_15EF20;
+    ((WrapperPointer1FC*)sequencer)->field1fc = D_15EF20;
     clear_sequencer((Battle263400Object4*)sequencer);
     return sequencer;
 }

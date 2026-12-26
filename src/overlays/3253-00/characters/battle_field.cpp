@@ -1,6 +1,13 @@
 #include "overlays/3253-00/characters/battle_field.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
+#include "vu0.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
+#include "sdk/main/libc_guess_0013C948.h"
+#include "overlays/lib/height_grid.h"
+#include "overlays/3454-00/battle_random.h"
+#include "overlays/3253-00/characters/debug_reports.h"
+#include "overlays/3253-00/system/packet_helpers.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_body_parts.h"
@@ -10,6 +17,7 @@
 #include "overlays/3253-00/characters/animation_manager.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/effects/battle_field_modifier.h"
+#include "overlays/3253-00/effects/shape_lines.h"
 #include "overlays/3253-00/interface/effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
@@ -194,23 +202,24 @@ struct Battle2651E0Object3
     FieldVec4A unk40;
     s32 unk50;
     u8 unk54[0x8];
-    Battle2651E0Object2* unk58;
+    Battle2651E0Object2* unk5c;
     u8 unk60[16];
     u8 unk70[32];
     u8 unk90[236];
     BattlePartSet* unk17c;
-    u8 unk180[0x2C];
+    u8 unk180[0xC];
+    BattleIndexedDataBlock* unk18c;
+    s16* unk190;
+    LibHeightGridTransform* unk194;
+    u8 unk198[0x14];
     u32 unk1ac;
     u8 unk1b0;
     u8 unk1b1[0x1F];
-    float unk1d0;
-    float unk1d4;
-    float unk1d8;
-    u8 unk1dc[0x4];
-    float unk1e0;
-    u8 unk1f0;
-    u8 unk1f1;
-    u8 unk1e6_old[0x1A];
+    u8 unk1d0;
+    u8 unk1d1;
+    u8 unk1d2[0x6];
+    BattleShapeLines* unk1d8;
+    LibPacketBuffer* unk1dc;
 };
 
 struct Battle2651E0Object
@@ -267,53 +276,378 @@ public:
 
 void func_004F6F40(void* object0, u32 value1, u32 value2, u32 value3, u32 value4);
 
+extern const s64 D_4FC550;
+extern s32 D_3DDBF0[];
+extern const char D_3DDC20[][4];
+extern FieldPacketDrawer* g_screen_text;
+
+/**
+ * @brief Add a string to the text on the screen.
+ * @param text Printer of the text.
+ * @param string String to add.
+ */
+void func_004D9590(FieldPacketDrawer* text, const char* string);
+
+/**
+ * @brief Move the text on the screen.
+ * @param text Printer of the text.
+ * @param x X position in pixels.
+ * @param y Y position in pixels.
+ */
+void func_004D9980(FieldPacketDrawer* text, u16 x, u16 y);
+
+/**
+ * @brief Measure a string.
+ * @param text Printer of the text.
+ * @param string String to measure.
+ * @return Width in pixels.
+ */
+s32 func_004D99F0(FieldPacketDrawer* text, const char* string);
+
+/**
+ * @brief Read the height of the ground at a position.
+ * @param self Stage.
+ * @param position Position to test.
+ * @param height Receives the height, or 0 without a height grid.
+ * @return Whether the position lies on the height grid.
+ */
+static inline bool sample_ground(const Battle2651E0Object3* self, const FieldVec4A* position, float& height)
+{
+    height = 0.0f;
+    LibHeightGridTransform* grid = self->unk194;
+
+    if (grid == 0)
+    {
+        return false;
+    }
+
+    height = lib_height_grid_sample(grid, (const LibVector4*)position);
+
+    if (grid->out_of_range == 0)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * @brief Project a point to the screen.
+ * @param screen Receives the screen position.
+ * @param point Point in the world.
+ */
+static inline void project_point(FieldVec4A* screen, const FieldVec4A* point)
+{
+    const BattleState* state = g_battle;
+    vu0_load_matrix(state->app->screen_matrix);
+    vu0_start_microprogram_vf5(point);
+    vu0_wait_microprogram();
+    vu0_read_vf6(screen);
+}
+
+/** Screen position in pixels and shifted depth, packed for a drawing packet. */
+#define PACK_VERTEX(x, y, depth) ((depth) | ((s64)(s32)(16.0f * (x)) | (s64)(s32)(16.0f * (y)) << 16))
+
+/**
+ * @brief Draw the areas and the numbered points of the stage with their names, for debugging.
+ * @param self Battle field.
+ */
+void draw_stage_areas(Battle2651E0Object3* self)
+{
+    CachedDescriptorF2520 files;
+    GsGifTag tag;
+    FieldVec4A corners[5];
+    LibPacketBuffer* packet = self->unk1dc;
+    resident_packet_rewind(packet);
+    packet->unk15 = 1;
+    resident_packet_set_alpha_2(packet, D_4FC550);
+    init_flat_quad_tag(&tag);
+    s16* data = self->unk190;
+    s32 area_count = data[0];
+
+    // The first area is never drawn.
+    data += 6;
+
+    if (area_count >= 2)
+    {
+        s32 last_area = area_count - 1;
+
+        for (s32 i = 0; i < last_area; i++)
+        {
+            s32 outside = 0;
+
+            for (s32 j = 0; j < 5; j++)
+            {
+                FieldVec4A place;
+
+                if (j != 4)
+                {
+                    place.x = data[j % 2 * 2];
+                    place.y = 0.0f;
+                    place.z = data[j / 2 * 2 + 1];
+                }
+                else
+                {
+                    place.x = data[0] + (data[2] - data[0]) / 2;
+                    place.y = 0.0f;
+                    place.z = data[1] - (data[1] - data[3]) / 2;
+                }
+
+                place.w = 1.0f;
+                float height;
+
+                if (!sample_ground(self, &place, height))
+                {
+                    height = -10.0f;
+                }
+                else
+                {
+                    height -= 30.0f;
+                }
+
+                place.y = height;
+                project_point(&corners[j], &place);
+
+                float x = corners[j].x - 2048.0f;
+                float y = corners[j].y - 2048.0f;
+
+                if (x > 256.0f || x < -256.0f || y > 208.0f || y < -208.0f || corners[j].z < 0.0f)
+                {
+                    if (j != 4)
+                    {
+                        outside++;
+                    }
+                }
+            }
+
+            if (outside < 4)
+            {
+                char name[16];
+                char text[128];
+                u64* cursor = (u64*)func_001231C0(packet, 3);
+                *cursor++ = tag.tag;
+                *cursor++ = tag.registers;
+                *cursor++ = 0x24C;
+
+                if (data[2] > data[0] && data[1] > data[3])
+                {
+                    *(u32*)cursor = 0x4058A0D0;
+                    cursor++;
+                }
+                else
+                {
+                    *(u32*)cursor = 0x40D0A058;
+                    cursor++;
+                }
+
+                *cursor++ = PACK_VERTEX(corners[0].x, corners[0].y, (u64)corners[0].z << 32);
+                *cursor++ = PACK_VERTEX(corners[1].x, corners[1].y, (u64)corners[1].z << 32);
+                *cursor++ = PACK_VERTEX(corners[2].x, corners[2].y, (u64)corners[2].z << 32);
+                *cursor++ = PACK_VERTEX(corners[3].x, corners[3].y, (u64)corners[3].z << 32);
+                resident_packet_align_cursor(packet, (u8*)cursor);
+                s32 kind;
+
+                for (kind = 0; D_3DDBF0[kind] != -1; kind++)
+                {
+                    if (data[4] == D_3DDBF0[kind])
+                    {
+                        strcpy(name, D_3DDC20[kind]);
+                        break;
+                    }
+                }
+
+                if (D_3DDBF0[kind] == -1)
+                {
+                    strcpy(name, D_3E1428);
+                }
+
+                sprintf(text, D_3E1430, name, i);
+                s32 width = func_004D99F0(g_screen_text, text);
+                func_004D9980(g_screen_text, (s32)(256.0f + corners[4].x - (float)(width / 2) - 2048.0f), (s32)(208.0f + corners[4].y - 2048.0f));
+                func_004D9590(g_screen_text, text);
+            }
+
+            data += 5;
+        }
+    }
+
+    set_indexed_data(&files, self->unk18c);
+    s16* data2 = (s16*)battle_get_indexed_entry((BattleIndexedData*)&files, 4);
+    s32 point_count = *data2++;
+
+    if (data2[3] != -1)
+    {
+        for (s32 i = 0; i < point_count; i++)
+        {
+            FieldVec4A place;
+            FieldVec4A screen;
+            char text[128];
+            place.x = *data2++;
+            place.z = *data2++;
+            place.y = *(s8*)data2++ << 4;
+            place.w = 1.0f;
+            s32 number = (s16)*data2;
+            data2 += 2;
+            project_point(&screen, &place);
+
+            float x = screen.x - 2048.0f;
+            float y = screen.y - 2048.0f;
+
+            if (!(x > 256.0f || x < -256.0f || y > 208.0f || y < -208.0f || screen.z < 0.0f))
+            {
+                u64* cursor = (u64*)func_001231C0(packet, 3);
+                u32 color = 0x80000000;
+                u64 depth = (u64)0xFFFFFE << 32;
+                *cursor++ = tag.tag;
+                *cursor++ = tag.registers;
+                color |= battle_random() % 0xFFFFFF;
+                *cursor++ = 0x24C;
+                *(u32*)cursor = color;
+                cursor++;
+                *cursor++ = PACK_VERTEX(screen.x, screen.y, depth);
+                *cursor++ = PACK_VERTEX(8.0f + screen.x, screen.y, depth);
+                *cursor++ = PACK_VERTEX(screen.x, 8.0f + screen.y, depth);
+                *cursor++ = PACK_VERTEX(8.0f + screen.x, 8.0f + screen.y, depth);
+                resident_packet_align_cursor(packet, (u8*)cursor);
+                sprintf(text, D_3E1438, i, number);
+                s32 width = func_004D99F0(g_screen_text, text);
+                func_004D9980(g_screen_text, (s32)(256.0f + screen.x - (float)(width / 2) - 2048.0f), (s32)(208.0f + (screen.y - 16.0f) - 2048.0f));
+                func_004D9590(g_screen_text, text);
+            }
+        }
+    }
+
+    resident_packet_submit(packet, 0);
+}
+
 /**
  * @brief Update the model of the battle field and fade its brightness.
  * @param self Battle field.
  */
 void update_battle_field(Battle2651E0Object3* self)
 {
-    FieldVec4A color;
-    FieldVec4A old_color;
-
-    if (self->unk1f0 != 0)
+    if (self->unk1d0 != 0)
     {
-        advance_motion(self->unk17c, 0, 0, 1.0f);
-
-        if (self->unk1f1 != 0)
+        if (self->unk1d8 != 0 && ((Battle2651E0Object*)g_battle)->unk68->phase >= 8)
         {
-            self->unk1e0 -= 0.015f * (float)((Battle2651E0Object*)g_battle)->unk54;
-
-            if (self->unk1e0 < 0.5f)
+            if (self->unk1d8 != 0)
             {
-                self->unk1e0 = 0.5f;
+                lib_object_detach_owner(self->unk1d8);
+                self->unk1d8->release();
+                self->unk1d8 = 0;
+            }
+
+            delete self->unk1dc;
+            self->unk1dc = 0;
+        }
+
+        advance_motion(self->unk17c, 0, 0, 1.0f);
+        float step = ((Battle2651E0Object*)g_battle)->unk54;
+
+        if (self->unk1d1 != 0)
+        {
+            FieldVec4A color = self->unk40;
+            bool is_changing = false;
+            color.x -= 0.015f * step;
+            color.y -= 0.015f * step;
+            color.z -= 0.015f * step;
+
+            if (color.x < 0.5f)
+            {
+                color.x = 0.5f;
+            }
+            else
+            {
+                is_changing = true;
+            }
+
+            if (color.y < 0.5f)
+            {
+                color.y = 0.5f;
+            }
+            else
+            {
+                is_changing = true;
+            }
+
+            if (color.z < 0.5f)
+            {
+                color.z = 0.5f;
+            }
+            else
+            {
+                is_changing = true;
+            }
+
+            if (is_changing)
+            {
+                battle_effect_body_set_color((Battle270810Object6*)self, &color);
+                u32 clear_color = self->unk1ac;
+                func_004F6F40(((Battle2651E0Object*)g_battle)->unk18->display, (u32)((float)(u32)(clear_color & 0xFF) * color.x),
+                              (u32)((float)(u32)((clear_color >> 8) & 0xFF) * color.y), (u32)((float)(u32)((clear_color >> 0x10) & 0xFF) * color.z),
+                              (clear_color >> 0x18) & 0xFF);
             }
         }
         else
         {
-            self->unk1e0 += 0.015f * (float)((Battle2651E0Object*)g_battle)->unk54;
+            FieldVec4A color = self->unk40;
+            bool is_changing = false;
+            color.x += 0.015f * step;
+            color.y += 0.015f * step;
+            color.z += 0.015f * step;
 
-            if (!(self->unk1e0 <= 1.0f))
+            if (color.x > 1.0f)
             {
-                self->unk1e0 = 1.0f;
+                color.x = 1.0f;
+            }
+            else
+            {
+                is_changing = true;
+            }
+
+            if (color.y > 1.0f)
+            {
+                color.y = 1.0f;
+            }
+            else
+            {
+                is_changing = true;
+            }
+
+            if (color.z > 1.0f)
+            {
+                color.z = 1.0f;
+            }
+            else
+            {
+                is_changing = true;
+            }
+
+            if (is_changing)
+            {
+                battle_effect_body_set_color((Battle270810Object6*)self, &color);
+                u32 clear_color = self->unk1ac;
+                func_004F6F40(((Battle2651E0Object*)g_battle)->unk18->display, (u32)((float)(u32)(clear_color & 0xFF) * color.x),
+                              (u32)((float)(u32)((clear_color >> 8) & 0xFF) * color.y), (u32)((float)(u32)((clear_color >> 0x10) & 0xFF) * color.z),
+                              (clear_color >> 0x18) & 0xFF);
             }
         }
 
-        color.x = self->unk1d0 * self->unk1e0;
-        color.y = self->unk1d4 * self->unk1e0;
-        color.z = self->unk1d8 * self->unk1e0;
-        color.w = 1.0f;
-        old_color = self->unk40;
-
-        if (color.x != old_color.x || color.y != old_color.y || color.z != old_color.z)
+        if (self->unk1d8 != 0)
         {
-            battle_effect_body_set_color((Battle270810Object6*)self, (const FieldVec4A*)&color);
-            u32 clear_color = self->unk1ac;
-            s32 red = clear_color & 0xFF;
-            float brightness = self->unk1e0;
-            func_004F6F40(((Battle2651E0Object*)g_battle)->unk18->display, (u32)((float)(u32)red * brightness),
-                          (u32)((float)(u32)((clear_color >> 8) & 0xFF) * brightness), (u32)((float)(u32)((clear_color >> 0x10) & 0xFF) * brightness),
-                          (clear_color >> 0x18) & 0xFF);
+            if (g_battle->app->shows_movement_shapes == 0)
+            {
+                self->unk1d8->visible = false;
+            }
+            else
+            {
+                self->unk1d8->visible = true;
+            }
+        }
+
+        if (g_battle->app->shows_sound_info != 0)
+        {
+            draw_stage_areas(self);
         }
 
         if (self->unk1b0 == 0 && ((Battle2651E0Object*)g_battle)->unk68->phase >= 8)
@@ -323,13 +657,13 @@ void update_battle_field(Battle2651E0Object3* self)
 
         if (self->unk50 != 0)
         {
-            Battle2651E0Object2* root = self->unk58;
+            Battle2651E0Object2* root = self->unk5c;
 
             if (root != 0)
             {
                 root->func_slot34((s32)self->unk90);
-                self->unk58->func_slot44((s32)self->unk70);
-                self->unk58->func_slot20((s32)self->unk60);
+                self->unk5c->func_slot44((s32)self->unk70);
+                self->unk5c->func_slot20((s32)self->unk60);
             }
         }
     }
@@ -503,6 +837,12 @@ void read_stage_limits(Battle2656C0Object3* self)
                 min_z = corner_copy->unk08;
             }
         }
+
+        if (entry == 0)
+        {
+            func_115C20(455, D_3E1448, 0x186CB, 0, 0, 0, 0);
+            func_001158F0(g_display);
+        }
     }
 
     self->unk1b4 = min_x;
@@ -517,7 +857,7 @@ struct Battle265780Object5
     Battle265780Object3* unk50;
     u8 unk54[0x84];
     u8 unkd8[64];
-    u8 unk118[0x90];
+    u8 unk118[0x8C];
     s32 unk1a4;
     s32 unk1a8;
 };
@@ -586,12 +926,24 @@ void collect_moving_stage_parts(Battle265780Object5* self)
             {
                 if (func_004DAAB0(&name, D_3E1458, 4) == 0)
                 {
+                    if (bend_count >= 16)
+                    {
+                        func_115C20(397, D_3E1448, 0x186CC, 0, 0, 0, 0);
+                        func_001158F0(g_display);
+                    }
+
                     bend_count++;
                     *bend_part = model->unk18->unk00[i].unk08;
                     bend_part++;
                 }
                 else if (func_004DAAB0(&name, D_3E1460, 4) == 0)
                 {
+                    if (up_down_count >= 24)
+                    {
+                        func_115C20(408, D_3E1448, 0x186CD, 0, 0, 0, 0);
+                        func_001158F0(g_display);
+                    }
+
                     up_down_count++;
                     *up_down_part = model->unk18->unk00[i].unk08;
                     up_down_part++;
@@ -880,7 +1232,8 @@ struct Battle265BD0Object5
     u8 unk198[0x14];
     u32 unk1ac;
     u8 unk1b0[0x24];
-    s32 unk1f4;
+    s32 unk1d4;
+    BattleShapeLines* unk1d8;
 };
 
 class Battle265BD0Object6
@@ -956,6 +1309,43 @@ u8 create_battle_model(Battle270B40Object4* self, void* object, void* object2, L
 
 void* func_00100E70(s32 size, s32 line, const char* file);
 
+s32 func_004A0470(void* object0, s32 value1);
+
+/**
+ * @brief Give a motion new motion data and let it animate a model.
+ * @param self Motion.
+ * @param data Motion data, or 0 to keep the current data.
+ * @param model Model to animate.
+ */
+static inline void set_motion_data(Battle265BD0Object8* self, s32 data, void* model)
+{
+    if (data != 0)
+    {
+        if (self->unkf0 != 0)
+        {
+            func_0048DD00(self->unkb0);
+            operator delete[](self->unkf0);
+        }
+
+        self->unk11e = 0;
+
+        if (self->unk118 == 0)
+        {
+            func_00100D60(self->unke0);
+        }
+
+        self->unk118 = 1;
+        self->unke0 = (void*)data;
+
+        u8 is_bound = bind_motion_model((Battle2B0020Object2*)self, model);
+
+        if (is_bound)
+        {
+            self->unk9c = self->unk114;
+        }
+    }
+}
+
 /**
  * @brief Build the stage from its file: model, ground collision, height grid, motion, sounds and limits.
  * @param self Stage.
@@ -969,8 +1359,6 @@ void* func_00100E70(s32 size, s32 line, const char* file);
 void func_0026D350(Battle265BD0Object5* self, s32 file, s32 display, s32 update_list, s32 lights, s32 display_manager, Battle265BD0Object6* renderer)
 {
     Battle265BD0Object7 entries;
-    Battle265BD0Object8* body_part;
-    s32 is_bound;
     self->unk18c = file;
     set_indexed_data((CachedDescriptorF2520*)&entries, (BattleIndexedDataBlock*)file);
     u32 clear_color = get_indexed_entry_header((BattleIndexedData*)&entries, 0);
@@ -990,69 +1378,45 @@ void func_0026D350(Battle265BD0Object5* self, s32 file, s32 display, s32 update_
     pass->unk94 = display;
     renderer->func_slot24((s32)pass, -1);
     self->unk184 = pass;
-    self->unk194 = func_004A0980(self->get_unk50());
-    measure_stage_heights((Battle265A50Object5*)self);
-    self->unk188 = new (224, D_3E1448) FieldShapeResource;
-    func_0046E860(self->unk188, (void*)battle_get_indexed_entry((BattleIndexedData*)&entries, 1));
-    func_0046E760(self->unk188, self->get_unk50());
     void* model = self->get_unk50();
-    s32 motion = battle_get_indexed_entry((BattleIndexedData*)&entries, 2);
-    body_part = self->unk180;
+    s32 ground = func_004A0980(model);
+    self->unk194 = ground;
+    s32 ground_count = 0;
 
-    if (motion != 0)
+    while (ground != 0)
     {
-        if (body_part->unkf0 != 0)
-        {
-            func_0048DD00(body_part->unkb0);
-            func_00100CB0(body_part->unkf0);
-        }
-
-        body_part->unk11e = 0;
-
-        if (body_part->unk118 == 0)
-        {
-            func_00100D60(body_part->unke0);
-        }
-
-        body_part->unk118 = 1;
-        body_part->unke0 = (void*)motion;
-
-        if (model == 0)
-        {
-            is_bound = 0;
-        }
-        else if (body_part == 0)
-        {
-            is_bound = 0;
-        }
-        else
-        {
-            if (body_part->unk20d != 0)
-            {
-                Battle265BD0Object4* old_track = body_part->unk08;
-
-                if (old_track != 0)
-                {
-                    old_track->func_slot08(1);
-                }
-
-                body_part->unk08 = 0;
-                func_0048DBF0((s32)body_part->unkb0);
-            }
-
-            s32 bound = func_002B5070(body_part->unkb0, model);
-            body_part->unk00 = (s32)model;
-            body_part->unk04 = func_004A0B70(model, D_3E1BF8);
-            is_bound = bound & 0xFF & 0xFF;
-            body_part->unk20d = 1;
-        }
-
-        if (is_bound != 0)
-        {
-            body_part->unk9c = body_part->unk114;
-        }
+        ground_count++;
+        ground = func_004A0470(model, ground);
     }
 
+    if (ground_count == 0 || ground_count > 1)
+    {
+        func_115C20(212, D_3E1448, 0x186A0, ground_count, 0, 0, 0);
+        func_001158F0(g_display);
+    }
+
+    measure_stage_heights((Battle265A50Object5*)self);
+    self->unk188 = new (224, D_3E1448) FieldShapeResource;
+
+    u8 is_bound = func_0046E860(self->unk188, (void*)battle_get_indexed_entry((BattleIndexedData*)&entries, 1));
+
+    if (!is_bound)
+    {
+        func_115C20(230, D_3E1448, 0x186A8, 0, 0, 0, 0);
+        func_001158F0(g_display);
+    }
+
+    if (*(u8*)self->unk188->data != 2)
+    {
+        func_115C20(237, D_3E1448, 0x186AB, 0, 0, 0, 0);
+        func_001158F0(g_display);
+    }
+
+    bind_shape_transforms(self->unk188, (LibScene*)self->get_unk50());
+    self->unk1d8 = new (248, D_3E1448) BattleShapeLines(self->unk188);
+    battle_show_shape_lines(self->unk1d8);
+    void* motion_model = self->get_unk50();
+    set_motion_data(self->unk180, battle_get_indexed_entry((BattleIndexedData*)&entries, 2), motion_model);
     start_blended_motion(self->unk17c, self->unk180, 1, 0, 0.0f);
     self->unk180->unk20a = 1;
     start_stage_sounds((Battle2658E0Object5*)self, (Battle2658E0Object*)(void*)battle_get_indexed_entry((BattleIndexedData*)&entries, 4));
@@ -1068,7 +1432,7 @@ void func_0026D350(Battle265BD0Object5* self, s32 file, s32 display, s32 update_
     self->unk178 = modifier;
     battle_add_effect_entry(g_battle->app->effects, self->unk178, 1, 2);
     read_stage_limits((Battle2656C0Object3*)self);
-    self->unk1f4 = battle_get_indexed_entry((BattleIndexedData*)&entries, 5);
+    self->unk1d4 = battle_get_indexed_entry((BattleIndexedData*)&entries, 5);
 }
 
 struct Battle265F20Object4
@@ -1224,17 +1588,15 @@ struct Battle266080Object2Based4
     s32 unk1a0;
     u8 unk1a4[0xC];
     s8 unk1b0;
-    u8 unk1b1[0x1F];
-    float unk1d0;
-    float unk1d4;
-    float unk1d8;
-    u8 unk1dc[0x4];
-    float unk1e0;
-    s32 unk1e4;
-    s32 unk1e8;
-    s32 unk1ec;
-    s8 unk1f0;
-    s8 unk1f1;
+    u8 unk1b1[0x13];
+    s32 unk1c4;
+    s32 unk1c8;
+    s32 unk1cc;
+    s8 unk1d0;
+    s8 unk1d1;
+    u8 unk1d2[0x6];
+    s32 unk1d8;
+    LibPacketBuffer* unk1dc;
 };
 
 struct Battle266080Object2 : public Battle266080Object2Base, public Battle266080Object2Based0, public Battle266080Object2Based4
@@ -1312,18 +1674,16 @@ s32 construct_battle_height_grid(Battle266080Object2* self)
     self->unk184 = 0;
     self->unk198 = 0;
     self->unk19c = 0;
-    self->unk1f0 = 0;
-    self->unk1f1 = 0;
-    self->unk1ec = 0;
+    self->unk1d0 = 0;
+    self->unk1d1 = 0;
+    self->unk1cc = 0;
     self->unk188 = 0;
     self->unk1b0 = 0;
     self->unk1a0 = 0;
-    self->unk1e4 = 0;
-    self->unk1e8 = 0;
-    self->unk1e0 = 5.693801e-39f;
-    self->unk1d0 = 5.693801e-39f;
-    self->unk1d4 = 5.693801e-39f;
-    self->unk1d8 = 5.693801e-39f;
+    self->unk1c4 = 0;
+    self->unk1c8 = 0;
+    self->unk1d8 = 0;
+    self->unk1dc = new (120, D_3E1448) LibPacketBuffer(0x280);
     FlushCache(0);
     return (s32)self;
 }

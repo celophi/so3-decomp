@@ -29,15 +29,4 @@ void start_added_attack(BattleActor* self, void* target, s32 position, s32 hit_k
  */
 float get_element_damage_rate(void* self, Battle28FD00Object* target, u32 elements);
 
-/**
- * @brief Return the side of an actor.
- *
- * Outside a versus battle, or without a viewer, it only tells whether the actor is an enemy.
- *
- * @param self Actor to test.
- * @param viewer Actor whose view counts in a versus battle, or null.
- * @return 0 for the own side, 1 for the opponents.
- */
-u8 battle_get_side(BattleActor* self, void* viewer);
-
 #endif

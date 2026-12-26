@@ -119,9 +119,14 @@ void poison_actor(Battle292EA0Object2* self, s32 force)
 {
     float scale;
 
+    if ((g_battle->app->is_invincible != 0 || ((BattleActor*)self)->unkc98 != 0) && force == 0)
+    {
+        return;
+    }
+
     if (!is_status_immune((const BattleObjectB84*)self))
     {
-        if (force == 0 && g_battle->status->tutorial_id <= 0)
+        if (force == 0)
         {
             if (character_flags(self->unkb84) & 0x25)
             {
@@ -264,6 +269,11 @@ void cure_silence(BattleActor* self)
  */
 void silence_actor(BattleActor* self, s32 force, float duration_rate)
 {
+    if ((g_battle->app->is_invincible != 0 || ((BattleActor*)self)->unkc98 != 0) && force == 0)
+    {
+        return;
+    }
+
     if (!is_status_immune((const BattleObjectB84*)self))
     {
         if (force == 0)
@@ -323,22 +333,6 @@ void cure_petrification(BattleActor* self)
         }
     }
 }
-
-struct Battle293600ObjectBits2c
-{
-    u8 bit0 : 7;
-    u8 bit7 : 1;
-};
-
-struct Battle293600Object
-{
-    u8 unk00[0x2C];
-    union
-    {
-        u8 unk2c;
-        Battle293600ObjectBits2c unk2c_bits;
-    };
-};
 
 class Battle293600Object2
 {
@@ -429,6 +423,11 @@ void petrify_actor(Battle293600Object2* self, s32 force)
 {
     float scale;
 
+    if ((g_battle->app->is_invincible != 0 || ((BattleActor*)self)->unkc98 != 0) && force == 0)
+    {
+        return;
+    }
+
     if (!is_status_immune((const BattleObjectB84*)self))
     {
         if (force == 0)
@@ -469,7 +468,8 @@ void petrify_actor(Battle293600Object2* self, s32 force)
                 }
                 else
                 {
-                    play_emitter_sound(self->unk58, 0x228, 0x7F, 0);
+                    count_incapacitation(g_battle->status->trophies, (BattleActor*)self);
+                    play_emitter_sound(self->unk58, 0x1EE, 0x7F, 0);
                     scale = 30.0f;
                 }
 
@@ -579,22 +579,6 @@ void end_freeze(Battle293880Object3* self, s32 shatter, s32 quiet)
 
     self->unk6d4 = 0;
 }
-
-struct Battle293B60ObjectBits2c
-{
-    u8 bit0 : 7;
-    u8 bit7 : 1;
-};
-
-struct Battle293B60Object
-{
-    u8 unk00[0x2C];
-    union
-    {
-        u8 unk2c;
-        Battle293B60ObjectBits2c unk2c_bits;
-    };
-};
 
 class Battle293B60Object4
 {
@@ -735,6 +719,10 @@ struct Battle293B60Object3LayoutMade : Battle293B60Object3LayoutInit
  */
 void freeze_actor(Battle293B60Object4* self, s32 force)
 {
+    if (g_battle->app->is_invincible != 0 || ((BattleActor*)self)->unkc98 != 0)
+    {
+        return;
+    }
 
     if (!is_status_immune((const BattleObjectB84*)self))
     {
@@ -839,7 +827,7 @@ struct Battle293EA0Object
     float unk24;
     s32 unk28;
     s8 unk2c;
-    s8 unk2e;
+    s8 unk2d;
     s32 unk30;
     s32 unk34;
     s8 unk38;
@@ -858,8 +846,37 @@ struct Battle293EA0Object
  * @return The object.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-// ASIDE void* func_0029A780(Battle293EA0Object* self)
-void* func_0029A780(Battle293EA0Object* self);
+void* func_0029A780(Battle293EA0Object* self)
+{
+    self->unk00 = (s32)D_1575F0;
+    self->unk00 = (s32)D_157600;
+    self->unk04 = 0;
+    self->unk08 = 0;
+    self->unk00 = (s32)D_157610;
+    self->unk0e = 0;
+    self->unk0f = 0;
+    self->unk10 = 0;
+    self->unk00 = (s32)D_15EE90;
+    self->unk1c = -1.0f;
+    self->unk20 = 0;
+    self->unk24 = 1.0f;
+    self->unk28 = 0;
+    self->unk2c = 0;
+    self->unk2d = 0;
+    self->unk3c = (s32)D_15EDA0;
+    self->unk30 = 0;
+    self->unk34 = 0;
+    self->unk38 = 0;
+    self->unk00 = (s32)D_169410;
+    self->unk3c = (s32)D_16943C;
+    self->unk44 = 0;
+    self->unk40 = 0;
+    self->unk48 = 0;
+    self->unk2d = 0;
+    self->unk5d = 0;
+    return self;
+}
+
 struct Battle293F60Object
 {
     u8 unk00[0xC];
@@ -972,6 +989,11 @@ struct Battle294160Object2
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 void confuse_actor(Battle294160Object2* self)
 {
+    if (g_battle->app->is_invincible != 0 || ((BattleActor*)self)->unkc98 != 0)
+    {
+        return;
+    }
+
     if (is_status_immune((const BattleObjectB84*)self))
     {
         return;
@@ -991,9 +1013,7 @@ void confuse_actor(Battle294160Object2* self)
     {
         add_character_flags(self->unkb84, 0x10);
 
-        self->unk6d0 = 480.0f;
-
-        self->unk6d0 += 60.0f * resident_random_fraction();
+        self->unk6d0 = 480.0f + 60.0f * resident_random_fraction();
         resident_sound_play_at(g_sound, 0x1F0, self->unk58, 0, 0, 0x7F, 0);
 
         if (self->unkbac == 0 && g_battle->status->phase <= 4)
@@ -1140,9 +1160,9 @@ public:
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 void paralyze_actor(Battle294670Object2* self, bool force)
 {
-    if (g_battle->status->tutorial_id > 0)
+    if ((g_battle->app->is_invincible != 0 || ((BattleActor*)self)->unkc98 != 0) && !force)
     {
-        force = true;
+        return;
     }
 
     if (!force && (character_flags(self->unkb84) & 0x25 || is_out_of_battle((const BattleObjectB84*)self)))
@@ -1183,18 +1203,16 @@ void paralyze_actor(Battle294670Object2* self, bool force)
         LibCharacterRecord* target2 = self->unkb84;
         add_character_flags(target2, 2);
 
-        self->unk6cc = 900.0f;
-
-        self->unk6cc += 60.0f * resident_random_fraction();
+        self->unk6cc = 900.0f + 60.0f * resident_random_fraction();
 
         if (self->func_slot70(7) != 0)
         {
             self->unk6cc *= 0.5f;
         }
 
-        if (!force || g_battle->status->tutorial_id > 0)
+        if (!force)
         {
-            resident_sound_play_at(g_sound, 0x227, self->unk58, 0, 0, 0x7F, 0);
+            resident_sound_play_at(g_sound, 0x1ED, self->unk58, 0, 0, 0x7F, 0);
         }
 
         battle_actor_set_state((Battle2A0720Object4*)self, 0x10);
@@ -1406,10 +1424,8 @@ struct Battle294AA0Object2LayoutMade : Battle294AA0Object2LayoutInit
         unk18 = -1;
         unk1c = 0;
         unk20 = 0;
-        unk25 = 0;
         unk00 = (s32)D_169860;
         unk28 = self;
-        unk2c = 0;
         unk30 = 0;
     }
 };
@@ -1425,9 +1441,9 @@ void stun_actor(Battle294AA0Object3* self, bool force, bool scripted)
     s32 value5f0;
     Battle294AA0Object2* target;
 
-    if (g_battle->status->tutorial_id > 0)
+    if (g_battle->app->is_invincible != 0 || ((BattleActor*)self)->unkc98 != 0)
     {
-        force = true;
+        return;
     }
 
     if (character_status_flags(self->unkb84) & 0x25 || is_out_of_battle((const BattleObjectB84*)self))
@@ -1435,55 +1451,56 @@ void stun_actor(Battle294AA0Object3* self, bool force, bool scripted)
         return;
     }
 
-    if (!self->unk6b8 || *(s16*)self->unkb84 != 0x205)
-    {
-        value5f0 = self->unk5f0;
+    value5f0 = self->unk5f0;
 
-        if ((scripted || force || (!(value5f0 & 0x400) && (self->unk5a8 <= func_0010D570(0xFF)))) && self->unk6b0 <= 0.0f)
+    if ((scripted || force || (!(value5f0 & 0x400) && (self->unk5a8 <= func_0010D570(0xFF)))) && self->unk6b0 <= 0.0f)
+    {
+        if (((BattleActor*)self)->unkc9b == 0)
         {
             set_character_fury(self->unkb84, 0.0f);
-            self->unk5cc |= 1;
-            self->unk6b0 = 250.0f + 60.0f * func_0010D3B0();
+        }
 
-            if (!scripted)
+        self->unk5cc |= 1;
+        self->unk6b0 = 250.0f + 60.0f * func_0010D3B0();
+
+        if (!scripted)
+        {
+            if (self->func_slot70(7) != 0)
             {
-                if (self->func_slot70(7) != 0)
-                {
-                    self->unk6b0 *= 0.5f;
-                }
-                else if (!force && value5f0 & 0x800)
-                {
-                    self->unk6b0 *= 0.5f;
-                }
-                else if (value5f0 & 0x1000)
-                {
-                    self->unk6b0 *= 0.5f;
-                }
-                else if (value5f0 & 0x2000)
-                {
-                    self->unk6b0 *= 0.667f;
-                }
+                self->unk6b0 *= 0.5f;
             }
-
-            resident_sound_play_at(g_sound, (s32)0x1F2, (ResidentSoundEmitter*)((u32)self->unk58), (s32)0, (s32)0, (s32)0x6C, (s32)0);
-            battle_actor_set_state((Battle2A0720Object4*)self, (u8)0x10);
-
-            if (self->unkba4 == 0)
+            else if (!force && value5f0 & 0x800)
             {
-                target = (Battle294AA0Object2*)new (6502, D_3E1B48) Battle294AA0Object2LayoutMade(self);
+                self->unk6b0 *= 0.5f;
+            }
+            else if (value5f0 & 0x1000)
+            {
+                self->unk6b0 *= 0.5f;
+            }
+            else if (value5f0 & 0x2000)
+            {
+                self->unk6b0 *= 0.667f;
+            }
+        }
+
+        resident_sound_play_at(g_sound, (s32)0x1F2, (ResidentSoundEmitter*)((u32)self->unk58), (s32)0, (s32)0, (s32)0x6C, (s32)0);
+        battle_actor_set_state((Battle2A0720Object4*)self, (u8)0x10);
+
+        if (self->unkba4 == 0)
+        {
+            target = (Battle294AA0Object2*)new (6502, D_3E1B48) Battle294AA0Object2LayoutMade(self);
+
+            if (target != 0)
+            {
+                if (target->func_slot1C() != 0)
+                {
+                    self->unkba4 = target;
+                    return;
+                }
 
                 if (target != 0)
                 {
-                    if (target->func_slot1C() != 0)
-                    {
-                        self->unkba4 = target;
-                        return;
-                    }
-
-                    if (target != 0)
-                    {
-                        target->func_slot10();
-                    }
+                    target->func_slot10();
                 }
             }
         }

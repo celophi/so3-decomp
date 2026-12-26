@@ -1,3 +1,4 @@
+#include "overlays/3253-00/characters/stack_guard.h"
 #include "overlays/3253-00/characters/item_ball.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
@@ -13,9 +14,17 @@
 #include "overlays/3253-00/characters/rock_emitter.h"
 #include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
+#include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/interface/effect_manager.h"
 #include "overlays/3253-00/magic/item_effects_sub.h"
 #include "overlays/3253-00/system/battle_setup.h"
+
+extern float D_1B6480;
+extern s8 D_1B6484;
+extern float D_1B6488;
+extern s8 D_1B648C;
+extern float D_1B6490;
+extern s8 D_1B6494;
 
 struct Battle26A770Object
 {
@@ -41,12 +50,7 @@ void on_item_ball_hit_ball(Battle26A770Object* self, void* where, s32 ball_kind)
 
         if (self->unk4f8 >= 5)
         {
-            BattleTrophies* trophies = g_battle->status->trophies;
-
-            if (trophies != 0)
-            {
-                award_battle_sphere_trophy(trophies, (FieldVec4A*)where);
-            }
+            award_battle_sphere_trophy(g_battle->status->trophies, (FieldVec4A*)where);
         }
     }
 
@@ -109,10 +113,10 @@ void on_item_ball_hit_ground(Battle26A8C0Object* self)
 struct Battle26A940Object
 {
     u8 unk00[0x5C];
-    s32 unk58;
+    ResidentSoundEmitter* unk58;
     FieldVec4A unk60;
-    u8 unk70[0x3F0];
-    u8 unk460[0x10];
+    u8 unk70[0x3E0];
+    u8 unk460[0x20];
     float unk480;
     u8 unk484[0x3C];
     FieldVec4A unk4c0;
@@ -174,6 +178,16 @@ static inline void add_in_place(FieldVec4A& vector, const FieldVec4A& other)
 }
 
 /**
+ * @brief Return how wide an actor is.
+ * @param actor Actor to measure.
+ * @return Width used by the ball.
+ */
+static inline float actor_width(const Battle26A940Object2* const& actor)
+{
+    return actor->unk520;
+}
+
+/**
  * @brief Let an item ball hit an actor: it bounces off a party member, an enemy takes damage and is pushed.
  * @param self Item ball.
  * @param target Actor the ball touches.
@@ -183,52 +197,47 @@ s32 on_item_ball_hit_actor(Battle26A940Object* self, Battle26A940Object2* target
 {
     FieldVec4A offset;
     FieldVec4A direction;
-    FieldVec4A motion;
-    FieldVec4A offset_copy;
-    FieldVec4A push_copy;
-    FieldVec4A total_copy;
-    FieldVec4A direction_copy;
-    FieldVec4A motion_copy;
-    FieldVec4A sum_copy;
-    FieldVec4A throw_copy;
 
-    if (battle_get_side((BattleActor*)target, 0) == 0)
+    if (((BattleActor*)target)->is_enemy == 0)
     {
-        float distance;
-        float push = 0.0f;
         offset = self->unk60;
-        float x = offset.x;
-        offset.x = x - target->unk60.x;
-        offset.y -= target->unk60.y;
-        offset.z -= target->unk60.z;
-        FieldVec4A other;
-        other = offset;
-        offset_copy = offset;
-        offset.y = 0.0f;
-        distance = vector_length(&offset);
-        float width = target->unk520;
-        float reach = self->unk480 + width;
+        const FieldVec4A& position = target->unk60;
+        subtract_in_place(offset, position);
+        FieldVec4A offset_copy = offset;
 
-        push = reach > distance ? reach - distance : push;
+        // TODO: My guess is these were left static by mistake: they only get a value the first time a ball hits.
+        if (!D_1B6484)
+        {
+            D_1B6480 = vector_length(&offset);
+            D_1B6484 = 1;
+        }
 
-        push *= 0.5f / D_1B66BC;
-        push = ee_min(push, 1500.0f);
-        offset.x *= push / distance;
-        offset.y *= push / distance;
-        offset.z *= push / distance;
-        offset.w *= push / distance;
-        push_copy = offset;
+        if (!D_1B648C)
+        {
+            D_1B6488 = self->unk480 + actor_width(target);
+            D_1B648C = 1;
+        }
+
+        if (!D_1B6494)
+        {
+            D_1B6490 = 0.5f * ((D_1B6480 - D_1B6488) / D_1B66BC);
+            D_1B6494 = 1;
+        }
+
+        D_1B6490 = ee_min(D_1B6490, 2000.0f);
+        float scale = D_1B6490 / D_1B6480;
+        offset.x *= scale;
+        offset.y *= scale;
+        offset.z *= scale;
+        offset.w *= scale;
+        FieldVec4A push_copy = offset;
         offset.y = 0.0f;
         add_in_place(self->unk4c0, offset);
-        total_copy = self->unk4c0;
+        FieldVec4A total_copy = self->unk4c0;
 
         if (self->unk4f0 <= 0.0f)
         {
-            if (is_actor_invincible((BattleActor*)target) == 0)
-            {
-                play_sound(0x255, self->unk58);
-            }
-
+            play_sound(0x21B, (s32)self->unk58);
             self->unk4f0 = 6.0f;
         }
 
@@ -237,69 +246,17 @@ s32 on_item_ball_hit_actor(Battle26A940Object* self, Battle26A940Object2* target
 
     direction = target->unk60;
     subtract_in_place(direction, self->unk60);
-    direction_copy = direction;
+    FieldVec4A direction_copy = direction;
     func_004EA000(&direction);
-
-    if ((func_0010DA50() & 0xFFFF) < 0xB6D0u)
-    {
-        direction.x *= self->unk4e0 / 2.0f;
-        direction.y = -0.15f * (float)target->unk698;
-        direction.z *= self->unk4e0 / 2.0f;
-
-        if (!(direction.y <= -32.0f))
-        {
-            direction.y = -32.0f;
-        }
-
-        if (direction.y < -72.0f)
-        {
-            direction.y = -72.0f;
-        }
-    }
-    else
-    {
-        float speed = 0.15f * (float)target->unk698;
-
-        if (speed < 32.0f)
-        {
-            speed = 32.0f;
-        }
-
-        if (!(speed <= 72.0f))
-        {
-            speed = 72.0f;
-        }
-
-        motion = self->unk4c0;
-        func_004EA000(&motion);
-        motion.x *= 2.0f;
-        motion.y *= 2.0f;
-        motion.z *= 2.0f;
-        motion.w *= 2.0f;
-        motion_copy = motion;
-        add_in_place(direction, motion);
-        sum_copy = direction;
-        func_004EA000(&direction);
-        direction.x *= speed;
-        direction.y *= speed;
-        direction.z *= speed;
-        direction.w *= speed;
-        throw_copy = direction;
-
-        if (!(direction.y <= -16.0f))
-        {
-            direction.y = -16.0f;
-        }
-    }
-
+    float speed = self->unk4e0;
+    direction.x *= speed;
+    direction.y *= speed;
+    direction.z *= speed;
+    direction.w *= speed;
+    FieldVec4A throw_copy = direction;
     s32 damage = (self->unk4e4 - 1) * (s32)(0.5f + self->unk4e0) / 50 + 1;
-    apply_item_change((s32)self->unk460, (BattleActor*)target, (s32)damage, (s32)0, (void*)&direction, (s32)1, (void*)self->unk4fc);
-
-    if (is_actor_invincible((BattleActor*)target) == 0)
-    {
-        play_sound(360, self->unk58);
-    }
-
+    apply_item_change((s32)self->unk460, (BattleActor*)target, (s32)damage, (s32)0, (void*)&direction, (s32)2, (void*)self->unk4fc);
+    resident_sound_play_at(g_sound, 0x157, self->unk58, 0, 0, 0x7F, 0);
     return 1;
 }
 
@@ -888,39 +845,30 @@ public:
 
     u8 unk04[0x4C];
     Battle26BD50Shapes* unk50;
-    u8 unk54[0x4];
-    Battle26BD50Listener* unk58;
-    u8 unk5c[0x4];
+    u8 unk54[0x8];
+    Battle26BD50Listener* unk5c;
     FieldVec4A unk60;
     u8 unk70[0x260];
-    u8 unk2d0[432];
-    float unk480;
-    u8 unk484[0xC];
-    u8 unk490_0 : 1;
-    u8 unk490_1 : 1;
-    u8 unk490_2 : 1;
-    u8 unk490_3 : 1;
-    u8 unk490_4 : 1;
-    u8 unk491[0x7];
-    float unk498;
-    u8 unk49c[0x10];
-    float unk4ac;
-    float unk4b0;
-    float unk4b4;
-    float unk4b8;
-    s32 unk4bc;
-    FieldVec4B unk4c0;
-    u8 unk4d0[0x10];
-    float unk4e0;
+    u8 unk2d0[416];
+    float unk470;
+    u8 unk474[0xC];
+    u8 unk480_0 : 1;
+    u8 unk480_1 : 1;
+    u8 unk480_2 : 1;
+    u8 unk480_3 : 1;
+    u8 unk480_4 : 1;
+    u8 unk481[0x7];
+    float unk488;
+    u8 unk48c[0x10];
+    float unk49c;
+    float unk4a0;
+    float unk4a4;
+    float unk4a8;
+    s32 unk4ac;
+    FieldVec4B unk4b0;
+    u8 unk4c0[0x10];
+    float unk4d0;
 };
-
-struct Battle26BD50Extent
-{
-    float x;
-    float y;
-    float z;
-    s32 kind;
-} __attribute__((aligned(16)));
 
 struct Battle26BD50Record
 {
@@ -951,14 +899,14 @@ extern Battle26BD50Contact D_51DEB0;
  */
 static inline void stop(Battle26BD50Object* self, float time)
 {
-    self->unk490_0 = 0;
+    self->unk480_0 = 0;
 
-    if (!self->unk490_4)
+    if (!self->unk480_4)
     {
-        self->unk498 = time;
+        self->unk488 = time;
     }
 
-    self->unk490_4 = 1;
+    self->unk480_4 = 1;
 }
 
 /**
@@ -986,7 +934,7 @@ static inline void reset_shapes(Battle26BD50Shapes* shapes)
 /**
  * @brief Move a ball for one frame, with gravity and with bounces off obstacles, the ground and other balls.
  *
- * A ball that rests or stays stuck starts to fade out.
+ * A ball that rests starts to fade out.
  *
  * @param self Ball.
  */
@@ -999,45 +947,36 @@ void move_ball(Battle26BD50Object* self)
     FieldVec4B normal;
     FieldVec4B point;
     FieldVec4A extent;
-    s32 hit = 0;
     position.set(self->unk60);
-    float radius = self->unk480;
-    BattleState* game = g_battle;
-    float floor = game->ground_y;
-    float speed = vector_length(&self->unk4c0);
+    float radius = self->unk470;
+    float speed = vector_length(&self->unk4b0);
 
-    if (speed < self->unk4b8)
+    if (speed < self->unk4a8)
     {
-        if (!(position.y + radius < floor))
-        {
-            stop(self, 120.0f);
-        }
-
-        if (self->unk4bc > 30)
+        if (!(position.y + radius <= -100.0f))
         {
             stop(self, 120.0f);
         }
     }
 
-    self->unk4e0 = speed / 30.0f;
-    self->unk4e0 = ee_max(self->unk4e0, 10.0f);
-    self->unk4e0 = ee_min(self->unk4e0, 50.0f);
-    self->unk4c0.y += 980.0f * D_1B66BC;
+    self->unk4d0 = speed / 30.0f;
+    self->unk4d0 = ee_max(self->unk4d0, 10.0f);
+    self->unk4d0 = ee_min(self->unk4d0, 50.0f);
+    self->unk4b0.y += 980.0f * D_1B66BC;
     float ticks = D_1B66BC;
-    step = FieldVec4B(ticks, ticks, ticks, ticks) * self->unk4c0;
+    step = FieldVec4B(ticks, ticks, ticks, ticks) * self->unk4b0;
     next = position + step;
 
-    if (self->unk490_1)
+    if (self->unk480_1)
     {
         BattleStage* map = g_battle->app->stage_holder->stage;
         g_shape_test_mask = 3;
         g_second_shape_test_mask = 1;
-        self->unk58->func_slot20(&next);
+        self->unk5c->func_slot20(&next);
         reset_shapes(self->unk50);
 
         if (func_00472C80(map->ground, self->unk2d0) != 0)
         {
-            hit = 1;
             Battle26BD50Record* record = D_51DEB0.unk0c;
             extent = record->unk00;
             point.set(record->unk10);
@@ -1057,7 +996,7 @@ void move_ball(Battle26BD50Object* self)
                     }
                     else
                     {
-                        normal.set(self->unk4c0);
+                        normal.set(self->unk4b0);
                         normal.x *= -1.0f;
                         normal.y = 0.0f;
                         normal.z *= -1.0f;
@@ -1065,8 +1004,8 @@ void move_ball(Battle26BD50Object* self)
 
                         if (squared < 0.01f)
                         {
-                            self->unk4c0.x *= -1.0f;
-                            self->unk4c0.z *= -1.0f;
+                            self->unk4b0.x *= -1.0f;
+                            self->unk4b0.z *= -1.0f;
                             break;
                         }
 
@@ -1091,13 +1030,13 @@ void move_ball(Battle26BD50Object* self)
                 float blend = 0.5f;
                 next = position + FieldVec4B(blend, blend, blend, blend) * step;
 
-                if (dot(normal, self->unk4c0) <= 0.0f)
+                if (dot(normal, self->unk4b0) <= 0.0f)
                 {
-                    bounce_ball((Battle26B710Object*)self, normal, self->unk4ac, blend * self->unk4b4);
+                    bounce_ball((Battle26B710Object*)self, normal, self->unk49c, blend * self->unk4a4);
                     self->func_slot74(&next);
                 }
 
-                next += self->unk4c0 * (1.0f - blend) * D_1B66BC;
+                next += self->unk4b0 * (1.0f - blend) * D_1B66BC;
             } while (0); // TODO: only there for the break; the original was probably a helper of its own.
         }
     }
@@ -1106,7 +1045,7 @@ void move_ball(Battle26BD50Object* self)
     {
         if (!battle_sample_ground_height(g_battle->app->stage_holder->stage, &next, (Battle265660Object3*)&ground))
         {
-            if (self->unk490_3)
+            if (self->unk480_3)
             {
                 stop(self, 30.0f);
             }
@@ -1114,13 +1053,13 @@ void move_ball(Battle26BD50Object* self)
 
         float depth = next.y + radius - ground;
 
-        if (!(depth <= 0.0f) && !(self->unk4c0.y < 0.0f))
+        if (!(depth <= 0.0f) && !(self->unk4b0.y < 0.0f))
         {
             float ratio = (step.y - depth) / step.y;
             ratio = ee_max(ratio, 1e-45f);
             next = position + FieldVec4B(ratio, ratio, ratio, ratio) * step;
-            bounce_ball((Battle26B710Object*)self, *(FieldVec4B*)get_ground_normal(self, &next), self->unk4b0, self->unk4b4);
-            next += self->unk4c0 * (1.0f - ratio) * D_1B66BC;
+            bounce_ball((Battle26B710Object*)self, *(FieldVec4B*)get_ground_normal(self, &next), self->unk4a0, self->unk4a4);
+            next += self->unk4b0 * (1.0f - ratio) * D_1B66BC;
             self->func_slot70(&next);
         }
 
@@ -1130,18 +1069,9 @@ void move_ball(Battle26BD50Object* self)
         }
     }
 
-    if (self->unk490_2)
+    if (self->unk480_2)
     {
         bounce_off_other_ball((Battle26B270Object2*)self, (FieldVec4A*)&next);
-    }
-
-    if (hit != 0)
-    {
-        self->unk4bc++;
-    }
-    else
-    {
-        self->unk4bc = 0;
     }
 
     self->unk60 = *(FieldVec4A*)&next;
@@ -1217,9 +1147,14 @@ void step_ball(BattleAttackBall* self)
  */
 void step_ball_on_scratchpad(void* self)
 {
-    u32 stack = ee_use_scratchpad_stack();
+    u32 stack;
+    u64* guard = (u64*)SCRATCHPAD_STACK_GUARD_ADDRESS;
+    u64 mark = SCRATCHPAD_STACK_GUARD;
+    set_scratchpad_guard(guard, mark);
+    stack = ee_use_scratchpad_stack();
     step_ball((BattleAttackBall*)self);
     ee_restore_stack(stack);
+    check_scratchpad_guard(guard, mark, 159, D_3E1510, 2000);
 }
 
 struct Battle26C8D0Object2Bits490
@@ -1269,7 +1204,6 @@ void BattleAttackBall::update()
     u32 blink_period;
 
     BattleStatus* status = g_battle->status;
-    s32 mode = status->pause_flags;
 
     if (has_missing_bits(status->pause_flags, self->unk2a4) || status->phase >= 9)
     {
@@ -1278,7 +1212,10 @@ void BattleAttackBall::update()
 
     {
         {
-            if (!has_missing_bits(mode, self->unk2a4) && status->phase < 9)
+            update_effect_shape_lines((BattleEffectOwner*)&self->unk290);
+            BattleStatus* effect_status = g_battle->status;
+
+            if (!has_missing_bits(effect_status->pause_flags, self->unk2a4) && effect_status->phase < 9)
             {
                 func_003AD2A0((Battle3B2750Object11*)self);
             }
@@ -1490,10 +1427,39 @@ void clear_ball_table()
     } while (last_index >= 0);
 }
 
-struct Battle26CCE0Object2
+/**
+ * @brief Show one of the common effect models at a position.
+ * @param position Where to show it.
+ * @param index Entry of the common models; the next entry is its motion.
+ * @return 1 on success, otherwise 0.
+ */
+s32 BattleCommonModelEffect::start_at(const FieldVec4A* position, s32 index)
 {
-    FieldVec4A unk00;
-};
+    void* model = (void*)battle_get_indexed_entry(g_battle->app->item_effects->unk00, index);
+    s32 motion = battle_get_indexed_entry(g_battle->app->item_effects->unk00, index + 1);
+    has_light = 0;
+    this->position = *position;
+    follows_owner_position = 0;
+    follows_owner_rotation = 0;
 
-// ASIDE s32 set_up_common_model_effect(BattleCommonModelEffect* self, Battle26CCE0Object2* position, s32 index)
-s32 set_up_common_model_effect(BattleCommonModelEffect* self, Battle26CCE0Object2* position, s32 index);
+    if (load_effect((Battle3B31B0Object2*)this, model, motion, 0, 0) == 0)
+    {
+        return 0;
+    }
+
+    s32 handle = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, this, 1, 2);
+
+    if (handle < 0)
+    {
+        return 0;
+    }
+
+    unk290 = 2;
+    unk294 = handle;
+    unk458[0] = 1;
+    ends_itself = 1;
+    waits_for_particles = 1;
+    unk298 = 3;
+    unk29c = 0;
+    return 1;
+}

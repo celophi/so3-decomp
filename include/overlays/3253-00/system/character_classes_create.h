@@ -5,7 +5,6 @@
 #include "overlays/3454-00/battle_records.h"
 
 class BattleEnemyActor;
-struct StateF5E10;
 struct StateF5E60;
 
 struct RecordF5C;
@@ -20,7 +19,7 @@ RecordF5C* func_001FCD80(RecordF5C* record);
 /**
  * @brief Create the actor class of a party character.
  * @param self Battle setup; unused.
- * @param character_id Character id, 1 to 10.
+ * @param character_id Character id: 1 to 8, or 10.
  * @return The actor, or null.
  */
 void* create_party_actor(void* self, s32 character_id);
@@ -174,12 +173,6 @@ RecordF5C* func_001FCE30(RecordF5C* record);
  * @return The input record.
  */
 RecordF5C* func_001FCE50(RecordF5C* record);
-
-/**
- * @brief Clear the status byte in each of four state entries.
- * @param state Object containing the entries.
- */
-void func_001F5E10(StateF5E10* state);
 
 /**
  * @brief Clear several state fields and reset one index to -1.

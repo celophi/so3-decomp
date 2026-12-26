@@ -597,11 +597,6 @@ s32 sample_flat_ground(void* self, const void* position, float* height_out, floa
     return 0;
 }
 
-struct FieldVtableB5CE0
-{
-    const void* vtable;
-};
-
 struct FieldVtableB5D80
 {
     const void* vtable;
@@ -796,7 +791,7 @@ void func_002B60A0(u8* receiver, void* color, void* source, void* unused)
         adjusted = adjusted + 0x290;
     }
 
-    set_item_effect_colors(receiver + 0x460, (Battle3776F0Object2*)adjusted, (u32)color, source, 1);
+    set_item_effect_colors(receiver + 0x450, (Battle3776F0Object2*)adjusted, (u32)color, source, 1);
 }
 
 /** @brief Set one value of a filter or an effect to 8. */
@@ -967,7 +962,7 @@ u8 get_player_active_ability(const BattlePlayerActor* self)
  * @param self Character to test.
  * @return Nonzero if it has.
  */
-u8 func_002B6350(const BattlePlayerActor* self)
+u8 func_002B6360(const BattlePlayerActor* self)
 {
     return self->unkcda;
 }
@@ -982,8 +977,6 @@ u8 is_player_ability_active(const BattlePlayerActor* self)
     return self->ability_active;
 }
 
-// ASIDE u8 get_player_chain_count(const BattlePlayerActor* self)
-u8 get_player_chain_count(const BattlePlayerActor* self);
 /**
  * @brief Always answer 0; no actor has another answer.
  * @param self Actor to read.
@@ -1106,8 +1099,20 @@ s32 BattleActor::has_tactical_skill()
 #pragma optimization_level 4
 #pragma inline_depth(7)
 #pragma inline_bottom_up on
-// ASIDE LibPooledSlerpQuaternionTrack* slerp_quaternion_track_pool_allocate(LibTrackPool<LibPooledSlerpQuaternionTrack>* pool)
-LibPooledSlerpQuaternionTrack* slerp_quaternion_track_pool_allocate(LibTrackPool<LibPooledSlerpQuaternionTrack>* pool);
+/**
+ * @brief Take a free track from a pool.
+ * @param pool Pool to take from; may be null.
+ * @return The track with its state reset, or null when there is no pool or every slot is used.
+ */
+LibPooledSlerpQuaternionTrack* slerp_quaternion_track_pool_allocate(LibTrackPool<LibPooledSlerpQuaternionTrack>* pool)
+{
+    if (pool == 0)
+    {
+        return 0;
+    }
+
+    return pool->allocate(D_3E1C40);
+}
 #pragma pop
 
 struct FieldListResult

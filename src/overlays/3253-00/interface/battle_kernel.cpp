@@ -692,7 +692,7 @@ void handle_movement_input(BattleKernelFields* self)
                 }
             }
 
-            s32 dodges_with_buttons = (u8)g_battle->settings->unk23_bits.bit5;
+            s32 dodges_with_buttons = (u8)g_battle->settings->unk24_bits.bit5;
 
             if (state == 0 && ((dodges_with_buttons == 0 && (self->held_buttons & 0x100) && (self->pressed_buttons & 0xF0)) ||
                                (dodges_with_buttons != 0 && !uses_stick && self->has_moved)))
@@ -1425,14 +1425,14 @@ void update_battle_control(BattleKernelFields* self)
 
             if (state == 0 || state == 4)
             {
-                if (!(g_battle->settings->unk23_bits.bit2 & 0xFF) || self->target == 0 || battle_actor_is_down(self->target))
+                if (!(g_battle->settings->unk24_bits.bit2 & 0xFF) || self->target == 0 || battle_actor_is_down(self->target))
                 {
                     set_player_target(self, 0, 0);
                 }
 
                 if ((member->state == 0 || member->state == 4) && !battle_actor_is_down(member) && !is_out_of_battle((const BattleObjectB84*)member) &&
                     !(member->disable_flags & 0x1F) && !(character_flags(member->record) & 0x36) &&
-                    (g_battle->app->tutorial == 0 || !(g_battle->app->tutorial->unk18 & 0x200)) && (g_battle->settings->unk23_bits.bit2 & 0xFF) &&
+                    (g_battle->app->tutorial == 0 || !(g_battle->app->tutorial->unk18 & 0x200)) && (g_battle->settings->unk24_bits.bit2 & 0xFF) &&
                     (self->pressed_buttons & self->target_buttons))
                 {
                     battle_actor_set_state((Battle2A0720Object4*)self->characters->actors[g_battle->status->controlled_member], 0);

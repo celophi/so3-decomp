@@ -172,6 +172,8 @@ s32 func_004093B0(void* object0, s32 value1, s32 value2, void* object3, void* ob
 
 s32 func_004095C0(s32 value0, void* object1, void* object2, void* object3, void* object4, void* object5, void* object6, void* object7, void* object8, void* object9, void* object10);
 
+s32 func_004095C0(s32 value0, void* object1, void* object2, void* object3, void* object4, void* object5, void* object6, void* object7, void* object8, void* object9);
+
 void func_0042EFB0(void* object0, s16 value1);
 
 u16 func_00430340(void* object0, u32 value1);
@@ -212,7 +214,7 @@ s32 func_0046BF80(void* object0, s32 value1, s32 value2);
 
 void func_0046E760(void* object0, void* object1);
 
-void func_0046E860(void* object0, void* object1);
+u8 func_0046E860(void* object0, void* object1);
 
 s32 func_00470C70(void* object0, void* object1, void* object2, float value3);
 

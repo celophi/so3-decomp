@@ -16,6 +16,13 @@ class BootPooledVectorCurveTrack;
 class BootPooledVectorTrack;
 
 /**
+ * @brief Count the tracks of the pool that are in use.
+ * @param pool Pool to look at.
+ * @return Number of used tracks.
+ */
+s32 count_used_float_tracks(const BootTrackPool<BootPooledFloatTrack>* pool);
+
+/**
  * @brief Allocate the pool's tracks, mark them pooled and clear the used bitmap.
  * @param pool Pool to fill.
  * @param count Number of tracks.
@@ -28,6 +35,13 @@ s32 field_scalar_track_pool_init(BootTrackPool<BootPooledFloatTrack>* pool, s32 
  * @param pool Pool to clear.
  */
 void release_float_track_pool(BootTrackPool<BootPooledFloatTrack>* pool);
+
+/**
+ * @brief Count the tracks of the pool that are in use.
+ * @param pool Pool to look at.
+ * @return Number of used tracks.
+ */
+s32 count_used_vector_tracks(const BootTrackPool<BootPooledVectorTrack>* pool);
 
 /**
  * @brief Allocate the pool's tracks, mark them pooled and clear the used bitmap.
@@ -44,6 +58,13 @@ s32 field_vector_track_pool_init(BootTrackPool<BootPooledVectorTrack>* pool, s32
 void release_vector_track_pool(BootTrackPool<BootPooledVectorTrack>* pool);
 
 /**
+ * @brief Count the tracks of the pool that are in use.
+ * @param pool Pool to look at.
+ * @return Number of used tracks.
+ */
+s32 count_used_slerp_quaternion_tracks(const BootTrackPool<BootPooledSlerpQuaternionTrack>* pool);
+
+/**
  * @brief Allocate the pool's tracks, mark them pooled and clear the used bitmap.
  * @param pool Pool to fill.
  * @param count Number of tracks.
@@ -56,6 +77,13 @@ s32 init_slerp_quaternion_track_pool(BootTrackPool<BootPooledSlerpQuaternionTrac
  * @param pool Pool to clear.
  */
 void release_slerp_quaternion_track_pool(BootTrackPool<BootPooledSlerpQuaternionTrack>* pool);
+
+/**
+ * @brief Count the tracks of the pool that are in use.
+ * @param pool Pool to look at.
+ * @return Number of used tracks.
+ */
+s32 count_used_float_curve_tracks(const BootTrackPool<BootPooledFloatCurveTrack>* pool);
 
 /**
  * @brief Allocate the pool's tracks, mark them pooled and clear the used bitmap.
@@ -72,6 +100,13 @@ s32 field_hermite_track_pool_init(BootTrackPool<BootPooledFloatCurveTrack>* pool
 void release_float_curve_track_pool(BootTrackPool<BootPooledFloatCurveTrack>* pool);
 
 /**
+ * @brief Count the tracks of the pool that are in use.
+ * @param pool Pool to look at.
+ * @return Number of used tracks.
+ */
+s32 count_used_vector_curve_tracks(const BootTrackPool<BootPooledVectorCurveTrack>* pool);
+
+/**
  * @brief Allocate the pool's tracks, mark them pooled and clear the used bitmap.
  * @param pool Pool to fill.
  * @param count Number of tracks.
@@ -84,6 +119,13 @@ s32 field_hermite_vector_track_pool_init(BootTrackPool<BootPooledVectorCurveTrac
  * @param pool Pool to clear.
  */
 void release_vector_curve_track_pool(BootTrackPool<BootPooledVectorCurveTrack>* pool);
+
+/**
+ * @brief Count the tracks of the pool that are in use.
+ * @param pool Pool to look at.
+ * @return Number of used tracks.
+ */
+s32 count_used_float_quaternion_tracks(const BootTrackPool<BootPooledFloatQuaternionTrack>* pool);
 
 /**
  * @brief Allocate the pool's tracks, mark them pooled and clear the used bitmap.
@@ -100,6 +142,13 @@ s32 init_float_quaternion_track_pool(BootTrackPool<BootPooledFloatQuaternionTrac
 void release_float_quaternion_track_pool(BootTrackPool<BootPooledFloatQuaternionTrack>* pool);
 
 /**
+ * @brief Count the tracks of the pool that are in use.
+ * @param pool Pool to look at.
+ * @return Number of used tracks.
+ */
+s32 count_used_quaternion_curve_tracks(const BootTrackPool<BootPooledQuaternionCurveTrack>* pool);
+
+/**
  * @brief Allocate the pool's tracks, mark them pooled and clear the used bitmap.
  * @param pool Pool to fill.
  * @param count Number of tracks.
@@ -112,6 +161,13 @@ s32 init_quaternion_curve_track_pool(BootTrackPool<BootPooledQuaternionCurveTrac
  * @param pool Pool to clear.
  */
 void release_quaternion_curve_track_pool(BootTrackPool<BootPooledQuaternionCurveTrack>* pool);
+
+/**
+ * @brief Count the tracks of the pool that are in use.
+ * @param pool Pool to look at.
+ * @return Number of used tracks.
+ */
+s32 count_used_packed_quaternion_tracks(const BootTrackPool<BootPooledQuaternionTrack>* pool);
 
 /**
  * @brief Allocate the pool's tracks, mark them pooled and clear the used bitmap.

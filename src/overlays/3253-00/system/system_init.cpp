@@ -832,8 +832,8 @@ void create_battle_managers(Battle1E0520Object16* self)
     app->draw_scanlines = 0;
     app->freeze_phase = 0;
     app->is_step_button_held = 0;
-    app->unk201 = 0;
-    app->unk1ff = 0;
+    app->shows_sound_info = 0;
+    app->is_invincible = 0;
     app->has_reshuffled_characters = 0;
     D_1B65EC = 1;
     probe_block(0x6000);

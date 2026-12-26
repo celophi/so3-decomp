@@ -1109,7 +1109,7 @@ void BattleTutorial::update()
         resident_decode_resource_block(g_resident_resource_decoder, (ResidentResourceHeader*)resource, (void*)((resource_buffer + 0x7F) & ~0x7F), 0);
         operator delete[](resource);
         g_battle->tutorial_resource = 0;
-        resource_slot = lib_load_resource_slot(g_field_runtime, (void*)(((resource_buffer + 0x7F) & ~0x7F)));
+        resource_slot = func_00460B50(g_field_runtime, (void*)(((resource_buffer + 0x7F) & ~0x7F)));
     }
 
     if (awaited_action == 10 && ((status = g_battle->status, status->unk07_bits.is_menu_list_open != 0) || status->unk08_bits.is_skill_panel_open != 0))

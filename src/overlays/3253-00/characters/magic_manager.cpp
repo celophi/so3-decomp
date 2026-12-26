@@ -4,6 +4,7 @@
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_stage.h"
+#include "main/heap.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -12,15 +13,17 @@
 #include "overlays/3253-00/magic/magic_kernel.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
+#define MAGIC_SLOT_COUNT 6
+
 struct Battle2645D0Object
 {
     u8 unk00[0x14];
     void* unk14;
     u8 unk18[0x74];
-    Battle2645D0Object2* unk8c[4];
-    u8 unk9c_old[0x8];
-    u8 unk9c[0xC];
-    s32 unka4[1];
+    Battle2645D0Object2* unk8c[MAGIC_SLOT_COUNT];
+    u8 unka4[MAGIC_SLOT_COUNT];
+    u8 unkaa[MAGIC_SLOT_COUNT];
+    s32 unkb0[MAGIC_SLOT_COUNT];
 };
 
 struct Battle2645D0Object2Bitsd6
@@ -42,7 +45,7 @@ struct Battle2645D0Object2
 };
 
 /**
- * @brief Advance the four magic slots: hand over files that have been read, and notice magic that has ended.
+ * @brief Advance the magic slots: hand over files that have been read, and notice magic that has ended.
  * @param self Magic manager.
  */
 void update_magic_manager(Battle2645D0Object* self)
@@ -53,33 +56,33 @@ void update_magic_manager(Battle2645D0Object* self)
     do
     {
         Battle2645D0Object2* script = slots->unk8c[slot];
-        s32 slot_state = self->unk9c[slot];
+        s32 slot_state = self->unka4[slot];
 
         switch (slot_state)
         {
         case 0:
             break;
         case 1:
-            if (g_battle->status->phase == 4 && get_file_read_state((Battle258B00Object2*)self->unk14, slots->unka4[slot]) == 0)
+            if (g_battle->status->phase == 4 && get_file_read_state((Battle258B00Object2*)self->unk14, slots->unkb0[slot]) == 0)
             {
-                void* file = (void*)take_file_read_data((Battle258A30Object3*)self->unk14, slots->unka4[slot]);
+                void* file = (void*)take_file_read_data((Battle258A30Object3*)self->unk14, slots->unkb0[slot]);
 
                 if (file != 0)
                 {
                     if (set_magic_script_file((Battle380700Object*)script, file, 0) != 0)
                     {
-                        self->unk9c[slot]++;
+                        self->unka4[slot]++;
                     }
                     else
                     {
                         script->unkd6_bits.bit2 = 0;
-                        self->unk9c[slot] = 0;
+                        self->unka4[slot] = 0;
                     }
                 }
                 else
                 {
                     script->unkd6_bits.bit2 = 0;
-                    self->unk9c[slot] = 0;
+                    self->unka4[slot] = 0;
                 }
             }
 
@@ -89,7 +92,7 @@ void update_magic_manager(Battle2645D0Object* self)
         case 3:
             if (script->unkd6_bits.bit1 != 0)
             {
-                self->unk9c[slot] = slot_state + 1;
+                self->unka4[slot] = slot_state + 1;
             }
 
             break;
@@ -98,7 +101,7 @@ void update_magic_manager(Battle2645D0Object* self)
         }
 
         slot++;
-    } while (slot < 4);
+    } while (slot < MAGIC_SLOT_COUNT);
 }
 
 struct Battle264740Object
@@ -106,9 +109,8 @@ struct Battle264740Object
     u8 unk00[0x10];
     s32 unk10;
     u8 unk14[0x78];
-    Battle264740Object2* unk8c[4];
-    u8 unk9c_old[0x8];
-    s8 unk9c[0x4];
+    Battle264740Object2* unk8c[MAGIC_SLOT_COUNT];
+    s8 unka4[MAGIC_SLOT_COUNT];
 };
 
 struct Battle264740Object2Bitsd6
@@ -131,11 +133,11 @@ struct Battle264740Object2
 /**
  * @brief Free a magic slot.
  * @param self Magic manager.
- * @param slot Slot to free, from 0 to 3.
+ * @param slot Slot to free, from 0 to 5.
  */
 void release_magic_slot(Battle264740Object* self, s32 slot)
 {
-    if (slot > 3 || slot < 0)
+    if (slot >= MAGIC_SLOT_COUNT || slot < 0)
     {
         return;
     }
@@ -143,14 +145,14 @@ void release_magic_slot(Battle264740Object* self, s32 slot)
     if (self->unk10 != 0)
     {
         self->unk8c[slot]->unkd6_bits.bit2 = 0;
-        self->unk9c[slot] = 0;
+        self->unka4[slot] = 0;
     }
 }
 
 struct Battle2647A0Object
 {
     u8 unk00[0xA4];
-    u8 unk9c;
+    u8 unka4;
 };
 
 /**
@@ -162,7 +164,7 @@ struct Battle2647A0Object
 s32 is_magic_slot_finished(s32 slot, void* manager)
 {
     Battle2647A0Object* slot_entry = (Battle2647A0Object*)((s32)manager + slot);
-    return slot_entry->unk9c == 4;
+    return slot_entry->unka4 == 4;
 }
 
 struct Battle2647C0Object3
@@ -170,10 +172,9 @@ struct Battle2647C0Object3
     u8 unk00[0x10];
     s32 unk10;
     u8 unk14[0x78];
-    Battle2647C0Object4* unk8c[4];
-    u8 unk9c_old[0x8];
-    s8 unk9c[0x6];
-    s8 unka0[0x6];
+    Battle2647C0Object4* unk8c[MAGIC_SLOT_COUNT];
+    s8 unka4[MAGIC_SLOT_COUNT];
+    s8 unkaa[MAGIC_SLOT_COUNT];
 };
 
 struct Battle2647C0Object6Bitsd6
@@ -225,15 +226,15 @@ struct Battle2647C0Object4
  */
 static inline bool has_room()
 {
-    s32 heap = g_battle->app->packet_heap;
+    ResidentHeap* heap = (ResidentHeap*)g_battle->app->packet_heap;
 
     if (heap != 0)
     {
-        s32 block = func_00113710(heap, 0x60000);
+        void* block = heap->allocate(0x60000, 0);
 
         if (block != 0)
         {
-            func_001134C0(block);
+            heap->release(block);
         }
         else
         {
@@ -266,7 +267,7 @@ static inline s32 find_free_slot(Battle2647C0Object3* self)
 {
     Battle2647C0Object6** entries = (Battle2647C0Object6**)self->unk8c;
 
-    for (s32 i = 0; i < 4; i++)
+    for (s32 i = 0; i < MAGIC_SLOT_COUNT; i++)
     {
         Battle2647C0Object6* entry = *entries;
         s32 flags = entry->unkd6;
@@ -296,7 +297,6 @@ static inline s32 find_free_slot(Battle2647C0Object3* self)
 s32 start_magic(Battle2647C0Object3* self, s32 kind, void* caster, void* targets, s32 target_count, void* data, s32 unused)
 {
     Battle2647C0Object4* script;
-    BattleCamera* camera;
 
     if (!has_room())
     {
@@ -331,20 +331,12 @@ s32 start_magic(Battle2647C0Object3* self, s32 kind, void* caster, void* targets
     }
 
     script->unkd5 = kind;
-    self->unk9c[slot] = 3;
-    self->unka0[slot] = (s8)kind;
+    self->unka4[slot] = 3;
+    self->unkaa[slot] = (s8)kind;
     script->unk54 = (s32)caster;
     set_script_targets((Battle3808A0Object3*)script, target_count, (Battle3808A0Object*)targets);
     script->unkd6_bits.bit5 = 1;
     script->unkd6_bits.bit0 = 1;
-
-    if (kind == 0x11)
-    {
-        camera = g_battle->app->camera;
-        set_camera_mode((Battle2492C0Object6*)camera, 0x11, 0);
-        camera->mode_time_left = 540.0f;
-        camera->swing_distance = 4000.0f;
-    }
 
     return slot;
 }
@@ -370,13 +362,12 @@ struct Battle264A70Object9
     u8 unk00[0x10];
     s32 unk10;
     Battle264A70Object4* unk14[30];
-    Battle264A70Object7* unk8c[4];
-    u8 unk9c_old[0x8];
-    s8 unk9c[0x6];
-    s8 unka0[0x6];
-    s32 unka4[3];
-    u8 unkb0[0xA];
-    u16 unkb2[1];
+    Battle264A70Object7* unk8c[MAGIC_SLOT_COUNT];
+    s8 unka4[MAGIC_SLOT_COUNT];
+    s8 unkaa[MAGIC_SLOT_COUNT];
+    s32 unkb0[MAGIC_SLOT_COUNT - 1];
+    u8 unkc4[0x2];
+    u16 unkc6[1];
 };
 
 struct Battle264A70Object3Bitsd6
@@ -436,15 +427,15 @@ struct Battle264A70Object7
  */
 static inline bool has_free_memory()
 {
-    s32 heap = g_battle->app->packet_heap;
+    ResidentHeap* heap = (ResidentHeap*)g_battle->app->packet_heap;
 
     if (heap != 0)
     {
-        s32 block = func_00113710(heap, 0x60000);
+        void* block = heap->allocate(0x60000, 0);
 
         if (block != 0)
         {
-            func_001134C0(block);
+            heap->release(block);
         }
         else
         {
@@ -477,7 +468,7 @@ static inline s32 find_free(Battle264A70Object9* self)
 {
     Battle264A70Object3** entries = (Battle264A70Object3**)self->unk8c;
 
-    for (s32 i = 0; i < 4; i++, entries++)
+    for (s32 i = 0; i < MAGIC_SLOT_COUNT; i++, entries++)
     {
         Battle264A70Object3* entry = *entries;
 
@@ -527,7 +518,7 @@ s32 queue_magic_file(Battle264A70Object9* self, BattleActor* caster, s32 kind)
 
     Battle264A70Object4* table = self->unk14[kind];
     s32* key;
-    s32 count = self->unkb2[kind];
+    s32 count = self->unkc6[kind];
     s32 id = caster->voice_id;
     u32 offset;
     s32 size;
@@ -563,9 +554,9 @@ s32 queue_magic_file(Battle264A70Object9* self, BattleActor* caster, s32 kind)
     script->unkd6_bits.bit2 = 1;
     script->unkd5 = kind;
     script->unkd6_bits.bit6 = 0;
-    self->unka4[index] = read_handle;
-    self->unk9c[index] = 1;
-    self->unka0[index] = kind;
+    self->unkb0[index] = read_handle;
+    self->unka4[index] = 1;
+    self->unkaa[index] = kind;
     return index;
 }
 
@@ -643,6 +634,12 @@ s32 read_magic_settings(s32 unused, s32 symbol, Battle264D50Object2* settings)
         return 0;
     }
 
+    if (settings == 0)
+    {
+        func_115C20(132, D_3E1410, 87, 0, 0, 0, 0);
+        func_001158F0(0);
+    }
+
     set_indexed_data((CachedDescriptorF2520*)&file, (BattleIndexedDataBlock*)g_battle->status->common_file);
     s32 table = battle_get_indexed_entry((BattleIndexedData*)&file, 0xE);
     Battle264D50Object* entry = (Battle264D50Object*)(table + (symbol - 1) * 8);
@@ -666,17 +663,17 @@ struct Battle264E00Object2
 };
 
 /**
- * @brief Return whether none of the four magic scripts is at work.
+ * @brief Return whether none of the magic scripts is at work.
  * @param self Magic manager.
  * @return 1 if all are idle, otherwise 0.
  */
 s32 are_magic_scripts_idle(Battle264E00Object* self)
 {
-    for (s32 i = 0; i < 4; i++)
+    for (s32 i = 0; i < MAGIC_SLOT_COUNT; i++)
     {
         u8 step = self->unk8c[i]->unkd4;
 
-        if (step != 0 && step != 6)
+        if (step != 0 && step != 4)
         {
             return 0;
         }
@@ -703,7 +700,7 @@ public:
 };
 
 /**
- * @brief Destroy the four magic scripts, then the manager.
+ * @brief Destroy the magic scripts, then the manager.
  * @param self Magic manager, or null.
  * @param should_free Positive to free the manager as well.
  * @return The manager.
@@ -715,7 +712,7 @@ void* destroy_magic_manager(Battle264E50Object2* self, s16 should_free)
     {
         self->unk00 = (s32)D_15A600;
 
-        for (s32 i = 0; i < 6; i++)
+        for (s32 i = 0; i < MAGIC_SLOT_COUNT; i++)
         {
             Battle264E50Object* script = self->unk8c[i];
 
@@ -762,23 +759,25 @@ struct Battle264F40Object3
     s8 unk0f;
     s32 unk10;
     s32 unk14;
-    u8 unk18[0x8C];
-    s8 unk9c[0x6];
-    s8 unka0[0x6];
+    u8 unk18[0x74];
+    void* unk8c[MAGIC_SLOT_COUNT];
+    s8 unka4[MAGIC_SLOT_COUNT];
+    s8 unkaa[MAGIC_SLOT_COUNT];
+    s32 unkb0[MAGIC_SLOT_COUNT];
 };
 
 struct Battle264F40Object
 {
     u8 unk00[0x8C];
-    s32 unk8c;
+    void* unk8c;
     u8 unk90[0x20];
-    s32 unka4;
+    s32 unkb0;
 };
 
 void* func_00100E70(s32 size, s32 line, const char* file);
 
 /**
- * @brief Construct the magic manager and its four scripts.
+ * @brief Construct the magic manager and its scripts.
  * @param self Manager to construct.
  * @param file_reader Reader that loads the magic files.
  * @return The manager.
@@ -797,7 +796,7 @@ s32 construct_magic_manager(Battle264F40Object3* self, s32 file_reader)
     self->unk00 = (s32)D_15A600;
     self->unk14 = file_reader;
 
-    for (s32 i = 0; i < 6; i++)
+    for (s32 i = 0; i < MAGIC_SLOT_COUNT; i++)
     {
         void* script = func_00100E70(0x2E0, 82, D_3E1410);
 
@@ -806,12 +805,13 @@ s32 construct_magic_manager(Battle264F40Object3* self, s32 file_reader)
             script = func_00375110((Battle380960Object*)script);
         }
 
-        Battle264F40Object* slot = (Battle264F40Object*)((s32)self + (base_offset + i * 6));
-        slot->unk8c = (s32)script;
-        self->unk9c[i] = 0;
-        self->unka0[i] = 0;
-        slot->unka4 = 0;
-        g_update_list->append_node((void*)slot->unk8c, -1);
+        // TODO: My guess is that the original indexed the arrays; the shared address only comes out of a pointer to the entry.
+        Battle264F40Object* slot = (Battle264F40Object*)((s32)self + (base_offset + i * 4));
+        slot->unk8c = script;
+        self->unka4[i] = 0;
+        self->unkaa[i] = 0;
+        slot->unkb0 = 0;
+        g_update_list->append_node(slot->unk8c, -1);
     }
 
     func_0013DAA0(0);

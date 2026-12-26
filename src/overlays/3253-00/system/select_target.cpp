@@ -922,7 +922,8 @@ static inline s32 held_buttons(const BattlePads* pads)
 }
 
 /**
- * @brief Store the shown target. * @param state Battle state.
+ * @brief Store the shown target.
+ * @param state Battle state.
  * @param target Actor.
  */
 static inline void set_target(BattleState* state, Battle20EFD0Object3* target)

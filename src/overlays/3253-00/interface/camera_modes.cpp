@@ -419,7 +419,7 @@ void update_battle_camera(Battle24A850Object4* self)
     Battle24A850Matrix view;
     Battle24A850Matrix matrix;
 
-    if (g_battle->app->unk1fd == 0 && g_battle->status->phase <= 8 && !(g_battle->status->pause_flags & 0x38))
+    if (g_battle->app->stops_camera == 0 && g_battle->status->phase <= 8 && !(g_battle->status->pause_flags & 0x38))
     {
         FieldVec4A* axis_ptr = &axis;
         float angle = self->unk48;

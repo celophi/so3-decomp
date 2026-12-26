@@ -31,7 +31,6 @@ struct Battle3B4160Object;
 struct Battle3B4160Object2;
 struct Battle3C7DA0Object;
 struct Battle3C8390Object2;
-struct Battle3C9A30Object;
 struct IndexedRecordTableOwnertext_003C1A40;
 
 float func_004E7600(void* object0, void* object1);
@@ -93,17 +92,17 @@ public:
     s32 unk198;
     s32 unk19c;
     u8 unk1a0[0x36];
-    s8 unk1e2;
-    u8 unk1e3[0x81];
+    s8 unk1d6;
+    u8 unk1d7[0x71];
+    float unk248;
+    float unk24c;
+    float unk250;
+    float unk254;
     float unk258;
-    float unk25c;
-    float unk260;
-    float unk264;
-    float unk268;
-    u8 unk26c[0x4];
-    s32 unk270;
-    u8 unk274[0x2];
-    s8 unk276;
+    u8 unk25c[0x4];
+    s32 unk260;
+    u8 unk264[0x2];
+    s8 unk266;
 };
 
 class Battle27B1F0Object2
@@ -170,7 +169,6 @@ s32 shoot_enemy_projectile(BattleEnemyActor* self, s32 record, Battle27B1F0Objec
     s32 result2;
     FieldVec4A vector;
     FieldVec4A vector2;
-    float scale;
     Battle27B1F0Object* target2 = (Battle27B1F0Object*)operator new(624, 496, D_3E1770);
 
     if (target2 != 0)
@@ -191,36 +189,27 @@ s32 shoot_enemy_projectile(BattleEnemyActor* self, s32 record, Battle27B1F0Objec
         target->unk198 = 1;
         target->unk19c = value561;
         set_hit_flash((Battle3B4160Object*)&target->unkd0, hit_kind, 0);
-        target->unk258 = settings->unk00;
+        target->unk248 = settings->unk00;
         s32 named26 = settings->unk04;
-        target->unk270 = named26;
+        target->unk260 = named26;
         float value8 = settings->unk08;
-        target->unk276 = 1;
-        target->unk264 = value8;
+        target->unk266 = 1;
+        target->unk254 = value8;
 
-        if (value8 != 0.0f)
-        {
-            scale = 1.0f / value8;
-        }
-        else
-        {
-            scale = 1.0f;
-        }
-
-        target->unk268 = scale;
+        target->unk258 = 1.0f / value8;
         float valuec = settings->unk0c;
-        target->unk25c = valuec;
-        target->unk260 = 0.2f * valuec;
+        target->unk24c = valuec;
+        target->unk250 = 0.2f * valuec;
         func_004E7600(rotation, &vector);
         target->unkf0 = vector;
-        target->unk1e2 = 0;
+        target->unk1d6 = 0;
         target->unk90 = rotation->unk00;
         vu0_move_along_xyz(&vector2, position, &vector, 80.0f);
         s32 one = 1;
         s32 state2 = one & 0xFF;
         target->unk60 = vector2;
 
-        if (target->func_slot50(battle_get_indexed_entry((BattleIndexedData*)((void*)((s32)self + 0xCC0)), record), 0, 0) & 0xFF)
+        if (target->func_slot50(battle_get_indexed_entry((BattleIndexedData*)((void*)((s32)self + 0xCD0)), record), 0, 0) & 0xFF)
         {
             void* valueb4 = g_battle->app->effects;
             result = battle_add_effect((Battle243E90Object3*)valueb4, target, 1, 2);
@@ -307,34 +296,40 @@ public:
     float unk29c;
     u8 unk2a0[0x8];
     s32 unk2a8;
-    u8 unk2ac[0x244];
+    u8 unk2ac[0x88];
     s32 unk334;
     Battle27B490Object5* unk338;
+    u8 unk33c[0x1C];
     s32 unk358;
     s32 unk35c;
-    u8 unk360[0x3A];
-    s8 unk39a;
-    s8 unk459;
-    FieldVec4A unk460;
-    Battle27B490Object4* unk4c8;
-    s32 unk4cc;
-    float unk4d0;
-    u8 unk4d4[0x21];
-    s8 unk4f5;
-    s8 unk4f8;
-    u8 unk4f9[0x9];
-    s32 unk500;
-    u8 unk58c_old[0x14];
+    u8 unk360[0x2E];
+    s8 unk38e;
+    u8 unk38f[0xBA];
+    s8 unk449;
+    u8 unk44a[0x6];
+    FieldVec4A unk450;
+    u8 unk460[0x50];
+    s32 unk4b0;
+    u8 unk4b4[0x4];
+    Battle27B490Object4* unk4b8;
+    s32 unk4bc;
+    float unk4c0;
+    u8 unk4c4[0x4];
+    s32 unk4c8;
+    u8 unk4cc[0x19];
+    s8 unk4e5;
+    u8 unk4e6[0x2];
+    s8 unk4e8;
 };
 
 struct Battle27B490Object5
 {
     u8 unk00[0x56A];
-    u8 unk561;
-    u8 unk562[0x61D];
+    u8 unk56a;
+    u8 unk56b[0x61D];
     s32 unkb88;
     u8 unkb8c[0x144];
-    u8 unkcc0[0x4];
+    u8 unkcd0[0x4];
 };
 
 class Battle27B490Object2
@@ -424,9 +419,9 @@ public:
     s32 unkd0;
     s32 unkd4;
     u8 unkd8[0xF9];
-    s8 unk1dd;
-    u8 unk1de[0x4A];
-    s32 unk22c;
+    s8 unk1d1;
+    u8 unk1d2[0x4A];
+    s32 unk21c;
 };
 
 struct Battle27B490Object6
@@ -448,8 +443,6 @@ struct Battle27B490Object9
 
 void* func_00100E70(s32 size, s32 line, const char* file);
 
-// ASIDE static inline Battle27B490Object4* create_registered_effect(void* records, s32 index)
-Battle27B490Object4* create_registered_effect(void* records, s32 index);
 /**
  * @brief Shoot a projectile with a model at the target of an enemy.
  * @param self Enemy that shoots.
@@ -475,12 +468,13 @@ s32 battle_enemy_create_flight(Battle27B490Object5* self, Battle27B490Object6* f
         flight->unk334 = self->unkb88;
         flight->unk338 = self;
         ((Battle27B490Object2*)&flight->unk290)->func_slot2C();
-        s32 action = self->unk561;
+        s32 action = self->unk56a;
         flight->unk358 = 1;
         flight->unk35c = action;
-        flight->unk4f5 = 1;
-        flight->unk39a = 1;
-        set_flight_homing((Battle3C9A30Object*)&flight->unk460, 0, 0, 0.0f);
+        flight->unk4e5 = 1;
+        flight->unk38e = 1;
+        flight->unk4b0 = 0;
+        flight->unk4c8 = 0;
         flight->unk60 = position->unk00;
 
         if (rotation != 0)
@@ -488,12 +482,12 @@ s32 battle_enemy_create_flight(Battle27B490Object5* self, Battle27B490Object6* f
             flight->unk90 = rotation->unk00;
         }
 
-        flight->unk460 = *velocity;
+        flight->unk450 = *velocity;
         flight->unk298 = 1;
         flight->unk29c = hit_value;
         set_hit_flash((Battle3B4160Object*)&flight->unk290, 2, 0);
         s32 data_index = files->unk08;
-        void* records = self->unkcc0;
+        void* records = self->unkcd0;
 
         if (data_index >= 0)
         {
@@ -502,11 +496,11 @@ s32 battle_enemy_create_flight(Battle27B490Object5* self, Battle27B490Object6* f
         }
         else
         {
-            flight->unk4f8 = 0;
+            flight->unk4e8 = 0;
             data = 0;
         }
 
-        flight->unk459 = 1;
+        flight->unk449 = 1;
         bool has_failed = 1;
 
         if (flight->func_slot54(battle_get_indexed_entry((BattleIndexedData*)records, files->unk00),
@@ -525,18 +519,16 @@ s32 battle_enemy_create_flight(Battle27B490Object5* self, Battle27B490Object6* f
 
                 if (effect_index >= 0)
                 {
-                    void* effect_records = self->unkcc0;
-                    Battle27B490Object4* effect = create_registered_effect(effect_records, effect_index);
+                    Battle27B490Object4* effect = (Battle27B490Object4*)create_unplaced_enemy_effect(self, effect_index);
 
                     if (effect != 0)
                     {
                         s32 effect_node = files->unk10;
-                        flight->unk4c8 = effect;
-                        flight->unk4cc = effect_node;
-                        flight->unk4d0 = 1.0f;
-                        effect->unk22c++;
-                        effect->func_slot5C((s32)position, files->unk10);
-                        effect->unk1dd = 1;
+                        flight->unk4b8 = effect;
+                        flight->unk4bc = effect_node;
+                        flight->unk4c0 = 1.0f;
+                        effect->unk21c++;
+                        effect->unk1d1 = 1;
                     }
                 }
             }
@@ -548,11 +540,11 @@ s32 battle_enemy_create_flight(Battle27B490Object5* self, Battle27B490Object6* f
             flight = 0;
             func_0013DAA0(0);
         }
-    }
 
-    if (flight == 0)
-    {
-        battle_show_debug_text(new (475, D_3E1770) BattleDebugText, D_3E1790);
+        if (flight == 0)
+        {
+            battle_show_debug_text(new (475, D_3E1770) BattleDebugText, D_3E1790);
+        }
     }
 
     if (handle != 0)
@@ -625,29 +617,31 @@ public:
     s32 unk198;
     s32 unk19c;
     u8 unk1a0[0x2E];
-    s8 unk1da;
-    u8 unk1db[0x41];
-    FieldVec4A unk220;
-    u8 unk230[0x58];
-    Battle27B870Object4* unk288;
-    Battle27B870Object4* unk28c;
-    float unk290;
-    u8 unk294[0x21];
-    s8 unk2b5;
-    u8 unk2b6[0x2];
-    s8 unk2b8;
-    u8 unk2b9[0x7];
-    s32 unk2c0;
+    s8 unk1ce;
+    u8 unk1cf[0x41];
+    FieldVec4A unk210;
+    u8 unk220[0x50];
+    s32 unk270;
+    u8 unk274[0x4];
+    Battle27B870Object4* unk278;
+    s32 unk27c;
+    float unk280;
+    u8 unk284[0x4];
+    s32 unk288;
+    u8 unk28c[0x19];
+    s8 unk2a5;
+    u8 unk2a6[0x2];
+    s8 unk2a8;
 };
 
 struct Battle27B870Object5
 {
     u8 unk00[0x56A];
-    u8 unk561;
-    u8 unk562[0x61D];
+    u8 unk56a;
+    u8 unk56b[0x61D];
     s32 unkb88;
     u8 unkb8c[0x144];
-    u8 unkcc0[0x4];
+    u8 unkcd0[0x4];
 };
 
 class Battle27B870Object2
@@ -696,7 +690,7 @@ struct Battle27B870Object6
     s32 unk00;
     s32 unk04;
     s32 unk08;
-    Battle27B870Object4* unk0c;
+    s32 unk0c;
 };
 
 class Battle27B870Object4
@@ -750,9 +744,9 @@ public:
     s32 unkd0;
     s32 unkd4;
     u8 unkd8[0xF9];
-    s8 unk1dd;
-    u8 unk1de[0x4A];
-    s32 unk22c;
+    s8 unk1d1;
+    u8 unk1d2[0x4A];
+    s32 unk21c;
 };
 
 struct Battle27B870Object10
@@ -765,8 +759,8 @@ struct Battle27B870Object10
 
 void* func_00100E70(s32 size, s32 line, const char* file);
 
-// ASIDE static inline Battle27B870Object4* create_effect(void* records, s32 index)
 Battle27B870Object4* create_effect(void* records, s32 index);
+
 /**
  * @brief Shoot a projectile made of a model effect at the target of an enemy.
  *
@@ -785,6 +779,7 @@ Battle27B870Object4* create_effect(void* records, s32 index);
 s32 battle_enemy_create_flight_model(Battle27B870Object5* self, Battle27B870Object6* files, float hit_value, Battle27B870Object7* position,
                                      Battle27B870Object8* rotation, Battle27B870Object9* velocity, Battle27B870Object10* handle)
 {
+    bool has_failed;
     s32 data;
     Battle27B870Object* flight = (Battle27B870Object*)new (337, D_3E1770) BattleGeneralFlightModel;
     s32 slot = -1;
@@ -795,12 +790,13 @@ s32 battle_enemy_create_flight_model(Battle27B870Object5* self, Battle27B870Obje
         flight->unk174 = self->unkb88;
         flight->unk178 = self;
         ((Battle27B870Object2*)&flight->unkd0)->func_slot2C();
-        s32 action = self->unk561;
+        s32 action = self->unk56a;
         flight->unk198 = 1;
         flight->unk19c = action;
-        flight->unk2b5 = 1;
-        flight->unk1da = 1;
-        set_flight_homing((Battle3C9A30Object*)&flight->unk220, 0, 0, 0.0f);
+        flight->unk2a5 = 1;
+        flight->unk1ce = 1;
+        flight->unk270 = 0;
+        flight->unk288 = 0;
         flight->unk60 = position->unk00;
 
         if (rotation != 0)
@@ -808,12 +804,12 @@ s32 battle_enemy_create_flight_model(Battle27B870Object5* self, Battle27B870Obje
             flight->unk90 = rotation->unk00;
         }
 
-        flight->unk220 = velocity->unk00;
+        flight->unk210 = velocity->unk00;
         flight->unkd8 = 1;
         flight->unkdc = hit_value;
         set_hit_flash((Battle3B4160Object*)&flight->unkd0, (s8)2, (Battle3B4160Object2*)0);
         s32 data_index = files->unk04;
-        void* records = self->unkcc0;
+        void* records = self->unkcd0;
 
         if (data_index >= 0)
         {
@@ -822,11 +818,11 @@ s32 battle_enemy_create_flight_model(Battle27B870Object5* self, Battle27B870Obje
         }
         else
         {
-            flight->unk2b8 = 0;
+            flight->unk2a8 = 0;
             data = 0;
         }
 
-        bool has_failed = 1;
+        has_failed = 1;
 
         if (flight->func_slot50(battle_get_indexed_entry((BattleIndexedData*)records, files->unk00), data, 1) != 0)
         {
@@ -843,33 +839,16 @@ s32 battle_enemy_create_flight_model(Battle27B870Object5* self, Battle27B870Obje
 
                 if (effect_index >= 0)
                 {
-                    Battle27B870Object4* effect_source = files->unk0c;
+                    Battle27B870Object4* effect = (Battle27B870Object4*)create_unplaced_enemy_effect(self, effect_index);
 
-                    if (effect_index & 0x40000000)
+                    if (effect != 0)
                     {
-                        flight->unk288 = effect_source;
-                        flight->unk28c = (Battle27B870Object4*)(effect_index & 0xFFFF);
-                        flight->unk290 = 1.0f;
-                        effect_source->unk22c++;
-                    }
-                    else
-                    {
-                        void* effect_records = self->unkcc0;
-                        Battle27B870Object4* created_effect = create_effect(effect_records, effect_index & 0xFFFF);
-
-                        if (created_effect != 0)
-                        {
-                            flight->unk288 = created_effect;
-                            flight->unk28c = effect_source;
-                            flight->unk290 = 1.0f;
-                            created_effect->unk22c++;
-
-                            if (!(effect_index & 0x20000000))
-                            {
-                                created_effect->func_slot5C((s32)position, (s32)effect_source);
-                                created_effect->unk1dd = 1;
-                            }
-                        }
+                        s32 effect_node = files->unk0c;
+                        flight->unk278 = effect;
+                        flight->unk27c = effect_node;
+                        flight->unk280 = 1.0f;
+                        effect->unk21c++;
+                        effect->unk1d1 = 1;
                     }
                 }
             }
@@ -881,11 +860,11 @@ s32 battle_enemy_create_flight_model(Battle27B870Object5* self, Battle27B870Obje
             flight = 0;
             func_0013DAA0(0);
         }
-    }
 
-    if (flight == 0)
-    {
-        battle_show_debug_text(new (393, D_3E1770) BattleDebugText, D_3E17B0);
+        if (flight == 0)
+        {
+            battle_show_debug_text(new (393, D_3E1770) BattleDebugText, D_3E17B0);
+        }
     }
 
     if (handle != 0)

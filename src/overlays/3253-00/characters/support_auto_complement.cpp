@@ -1,146 +1,74 @@
 #include "overlays/3253-00/characters/support_auto_complement.h"
 #include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/1067-00/animation_channels.h"
+#include "overlays/3253-00/characters/debug_reports.h"
 
-class Battle2AF710Object2;
-struct Battle2AF710Object5;
-struct Battle2AF710Object6;
-
-extern u8 D_15B028[];
-extern s32 D_1B6698;
-
-s32 func_002B6450(s32 value0);
-
-void func_0048D9C0(u32 value0, s32 value1, u32 value2, s32 value3, s32 value4, s32 value5);
-
-s32 func_0048DA20(s32 value0, void* object1, s32 value2);
-
-struct Battle2AF710Object4
-{
-    Battle2AF710Object5* unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-};
-
-struct Battle2AF710Object
-{
-    s32 unk00;
-    s16 unk04;
-    u8 unk06;
-    u8 unk07;
-    Battle2AF710Object2* unk08;
-};
-
-struct Battle2AF710Object5
-{
-    u8 unk00[0x38];
-    s32 unk38;
-    u8 unk3c[0x14];
-    Battle2AF710Object6* unk50;
-
-    Battle2AF710Object6* get_unk50() const
-    {
-        return unk50;
-    }
-};
-
-class Battle2AF710Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50(s32 value0, float value1);
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual s32 func_slot64();
-};
-
-struct Battle2AF710Object6
-{
-    s16 unk00;
-    u8 unk02;
-    u8 unk03;
-};
-
-class Battle2AF710Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C(s32 value0);
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
-};
-
-struct Battle2AF710Object7
-{
-    u8 unk00[0x10];
-};
+#define MAX_SAVED_CHANNELS 1024
 
 /**
- * @brief Construct the blend from one motion to the next.
- *
- * Every rotation channel gets a new track that starts at the present pose. The old entries are kept to put them back
- * later.
- *
- * @param blend Blend to construct.
- * @param animation Animation to change.
- * @param duration Frames to blend over; not used here.
- * @param resource Motion to blend to; not used here.
- * @return The blend.
+ * @brief Take a free track from a pool.
+ * @param pool Pool to take from; may be null.
+ * @return The track with its state reset, or null when there is no pool or every slot is used.
  */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-// ASIDE s32 construct_motion_blend(void* blend, void* animation, float duration, void* resource)
-s32 construct_motion_blend(void* blend, void* animation, float duration, void* resource);
+LibPooledSlerpQuaternionTrack* slerp_quaternion_track_pool_allocate(LibTrackPool<LibPooledSlerpQuaternionTrack>* pool);
+
+/**
+ * @brief Save type-6 animation entries and replace their channels with pooled channels.
+ * @param animation Animation whose entries are updated.
+ * @param duration Duration argument; unused.
+ * @param owner Owner argument; unused.
+ */
+FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, float duration, void* owner)
+{
+    this->animation = animation;
+    saved_entries = 0;
+    FieldSavedChannelEntry* temporary = new (12, D_3E1C00) FieldSavedChannelEntry[MAX_SAVED_CHANNELS];
+    FieldSavedChannelEntry* saved = temporary;
+    s32 count = 0;
+    s32 total = animation->entry_count;
+
+    for (s32 index = 0; index < total; index++)
+    {
+        LibTrackRoot* original = lib_animation_channel_at(animation, index, 0);
+        LibTrackRoot* replacement;
+        LibAnimationEntry14* entry = animation->cached_entry;
+
+        if (entry && entry->type == 6)
+        {
+            saved->index = index;
+            saved->type = entry->type;
+            saved->kind = entry->kind;
+            saved->flags = entry->flags;
+            saved->channel = original;
+            replacement = slerp_quaternion_track_pool_allocate(g_slerp_quaternion_track_pool);
+            replacement->allocate_keys(1);
+            LibVector4 value;
+            original->evaluate(0.0f, &value);
+            replacement->append_key(&value, 0, 0, 0.0f);
+            lib_animation_set_entry_channel(animation, index, replacement, LIB_ANIMATION_KIND_ROTATION, 4, entry->flags);
+            saved++;
+            count++;
+        }
+    }
+
+    saved_count = count;
+
+    if (count > 0)
+    {
+        void* heap = resident_exchange_allocation_heap(0);
+        u32 size = count * sizeof(FieldSavedChannelEntry);
+        saved_entries = new (43, D_3E1C00) FieldSavedChannelEntry[count];
+        resident_exchange_allocation_heap(heap);
+
+        if (saved_entries)
+        {
+            memcpy(saved_entries, temporary, size);
+        }
+    }
+
+    operator delete(temporary);
+}
+
 /**
  * @brief Return a section of a motion.
  * @param self Motion to read.

@@ -96,7 +96,8 @@ public:
     u8 pause_mask;
     u8 render_mode;
 #ifdef SO3_BATTLE_3253
-    u8 unk57[0x5];
+    u8 unk57[0x1];
+    class BattleDebugLabel* debug_label;
 #else
     u8 unk57[0x1];
 #endif

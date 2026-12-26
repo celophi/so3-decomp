@@ -1,0 +1,14 @@
+// Out-of-line copies of inline functions that the original linker kept outside
+// 3253-00, in the older resident program it was linked against. That program
+// isn't available, so these copies are dropped without an address.
+__dt__13LibFloatTrackFv
+__dt__14LibVectorTrackFv
+__dt__15LibNumberWidgetFv
+__dt__16LibFloatKeyTrackFv
+__dt__16LibLinkNodeArrayFv
+__dt__17LibVectorKeyTrackFv
+__dt__18LibFloatCurveTrackFv
+__dt__19LibVectorCurveTrackFv
+__dt__20LibMessageWindowTextFv
+__dt__26LibSlerpQuaternionKeyTrackFv
+__dt__8LibPanelFv

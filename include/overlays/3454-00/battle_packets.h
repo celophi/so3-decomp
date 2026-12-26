@@ -371,14 +371,25 @@ public:
     /** @brief Draw in bucket 9. */
     virtual void set_default_draw_bucket();
 
+#ifdef SO3_BATTLE_3253
+    u8 step;
+    u8 unke1;
+    u8 start_time;
+    u8 unke3;
+#else
     s8 step;
     s8 unke1;
     s8 start_time;
     s8 unke3;
+#endif
     s32 characters;
     s32 kernel;
     float slide_x;
+#ifdef SO3_BATTLE_3253
+    float slide_y;
+#else
     s32 slide_y;
+#endif
     float slide_speed;
     s32 unkf8;
     float x;
@@ -390,7 +401,11 @@ public:
     s8 player;
 #endif
     s8 distance_state;
+#ifdef SO3_BATTLE_3253
+    u8 is_closing;
+#else
     s8 is_closing;
+#endif
 #ifdef SO3_BATTLE_3253
     u8 unk12b[0x6];
 #else

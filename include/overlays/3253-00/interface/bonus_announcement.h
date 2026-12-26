@@ -15,11 +15,9 @@ class BattleBonusAnnouncement;
  * @brief Show a word above an actor, when an entry is free.
  * @param popups Word popups.
  * @param actor Actor.
- * @param kind Word, 0 to 4; 4 is the length of a chain.
- * @param number Number shown with a chain.
- * @param level Color of a chain, limited to 4.
+ * @param kind Word, 0 to 3.
  */
-void add_word_popup(s32 popups, BattleActor* actor, s32 kind, s16 number, s32 level);
+void add_word_popup(s32 popups, BattleActor* actor, s32 kind);
 
 /**
  * @brief Show a word above an actor, when an entry is free.

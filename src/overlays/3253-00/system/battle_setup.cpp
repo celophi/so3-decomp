@@ -709,7 +709,7 @@ void load_common_file(BattleSetup* self)
                 }
                 case 1:
                 {
-                    s32 resource = lib_load_resource_slot(g_field_runtime, (void*)unpacked_files[index]);
+                    s32 resource = func_00460B50(g_field_runtime, (void*)unpacked_files[index]);
                     g_battle->status->item_names = resource;
                     create_menu_windows((Battle221250Object2*)self->app->menu, resource);
                     break;
@@ -717,13 +717,13 @@ void load_common_file(BattleSetup* self)
                 case 2:
                 {
                     BattleStatus* status = g_battle->status;
-                    status->technique_names = lib_load_resource_slot(g_field_runtime, (void*)unpacked_files[index]);
+                    status->technique_names = func_00460B50(g_field_runtime, (void*)unpacked_files[index]);
                     break;
                 }
                 case 3:
                 {
                     BattleStatus* status = g_battle->status;
-                    status->character_names = lib_load_resource_slot(g_field_runtime, (void*)unpacked_files[index]);
+                    status->character_names = func_00460B50(g_field_runtime, (void*)unpacked_files[index]);
                     break;
                 }
                 case 4:
@@ -1319,13 +1319,13 @@ void read_battle_settings(BattleSetup* self)
     func_00123A50(self->sound_banks);
     set_experience(g_battle, 0);
     set_money(g_battle, 0);
-    self->app->unk1fc = 0;
-    self->app->unk1fd = 0;
-    self->app->unk1fe = 0;
-    self->app->unk204[0] = 8.0f;
-    self->app->unk204[1] = 180.0f;
-    self->app->unk204[2] = 0.0f;
-    self->app->unk204[3] = 0.0f;
+    self->app->stops_enemies = 0;
+    self->app->stops_camera = 0;
+    self->app->has_quick_attacks = 0;
+    self->app->motion_blend_frames = 8.0f;
+    self->app->attack_space = 180.0f;
+    self->app->levitation_height = 0.0f;
+    self->app->damage_mode = 0;
 }
 
 /**
@@ -2999,40 +2999,3 @@ void set_indexed_data(CachedDescriptorF2520* data, BattleIndexedDataBlock* block
     data->unk04 = block->unk6;
 }
 
-/** @brief Search for the largest block the heap can give, and free every block it tries. */
-void probe_largest_free_block()
-{
-    s32 heap_start = (s32)D_51E080 + ((s32)D_10000 + 0x1000);
-    s32 size = 0x2000000 - (heap_start + 0x1000);
-    s32 step = size >> 1;
-
-    while (step > 2)
-    {
-        s32 block = malloc_guess(size);
-
-        if (block != 0)
-        {
-            free((void*)block);
-            size += step;
-        }
-        else
-        {
-            size -= step;
-            step >>= 1;
-        }
-    }
-}
-
-/**
- * @brief Allocate a block and free it again.
- * @param size Size in bytes.
- */
-void probe_block(s32 size)
-{
-    s32 block = (s32)memalign(0x40, size);
-
-    if (block != 0)
-    {
-        free((void*)block);
-    }
-}

@@ -242,15 +242,18 @@ struct Battle1F9740Object6
     s8 unk3d;
     u8 unk3e[0x42];
     float unk80;
+    u8 unk84[0x4];
     float unk88;
-    u8 unk8c[0xC];
+    u8 unk8c[0x8];
     s32 unk94;
     s32 unk98;
 };
 
 struct Battle1F9740Object
 {
-    u8 unk00[0x6C0];
+    u8 unk00[0x562];
+    u8 side;
+    u8 unk563[0x15D];
     float unk6b8;
     u8 unk6bc[0x4C0];
     LibCharacterRecord* unkb84;
@@ -274,10 +277,10 @@ void set_notice_line(Battle1F9740Object5* self)
 {
     float text_scale;
     float spacing;
-    s32 tint;
-    s32 draw_color;
     Battle1F9740Object6* text;
     s32 text_resource;
+    s32 tint;
+    s32 draw_color;
     s32 message;
     LibCharacterRecord* record;
     u8 line_kind;
@@ -309,7 +312,7 @@ void set_notice_line(Battle1F9740Object5* self)
             message = record->character_id;
             text_resource = g_battle->status->character_names;
 
-            if (battle_get_side((BattleActor*)actor, 0) == 0)
+            if (actor->side == 0)
             {
                 message += 0x2BB;
             }
@@ -368,7 +371,7 @@ void set_notice_line(Battle1F9740Object5* self)
             message = self->unkf4[line];
             tint = 0x807A6B;
             draw_color = 0x261306;
-            spacing = 0.8f;
+            spacing = -1.0f;
             break;
         }
 
@@ -378,43 +381,31 @@ void set_notice_line(Battle1F9740Object5* self)
         text->unk98 = draw_color;
         text_scale = 1.0f;
         text->unk3c = 1;
-        s32 glyph_count = func_004C6A40(text);
 
         if (line_kind == 0 || (u32)(line_kind - 4) <= 1 || line_kind == 6)
         {
+            s32 glyph_count = func_004C6A40(text);
+
             if (glyph_count >= 8)
             {
-                text_scale = 0.82f;
+                text_scale = 0.95f;
             }
-            else if (glyph_count >= 0x20)
+            else if (glyph_count >= 10)
             {
-                text_scale = 0.86f;
+                text_scale = 0.8f;
             }
-            else if (glyph_count >= 0x16)
+            else if (glyph_count >= 12)
             {
-                text_scale = 0.9f;
+                text_scale = 0.7f;
             }
-            else if (glyph_count >= 0xC)
+            else if (glyph_count >= 14)
             {
-                text_scale = 0.9f;
+                text_scale = 0.6f;
             }
         }
-        else if (line_kind == 3)
-        {
-            text_scale = 0.92f;
-        }
 
-        if (line_kind == 6 || line_kind == 4)
+        if (line_kind == 6)
         {
-            if (glyph_count >= 0xA)
-            {
-                spacing = 0.8f;
-            }
-            else if (glyph_count >= 0xE)
-            {
-                spacing = 0.6f;
-            }
-
             text_scale *= 0.9f;
         }
 
@@ -533,7 +524,9 @@ public:
 
     virtual s32 func_slot94(s32 value0);
 
-    u8 unk04[0x579];
+    u8 unk04[0x55E];
+    u8 side;
+    u8 unk563[0x1A];
     u8 unk574[0x7];
 };
 
@@ -611,17 +604,20 @@ s32 start_next_notice(Battle1F9DE0Object5* self)
 
                 break;
             case 4:
-                if (self->unkf0 == 1 && battle_get_side((BattleActor*)self->unk268, 0) == 1)
+                if (self->unkf0 == 1)
                 {
                     Battle1F9DE0Object6* enemy = self->unk268;
 
-                    for (s32 j = 0; j < 2; j++)
+                    if (enemy->side == 1)
                     {
-                        if (enemy->func_slot90(j) != 0 && enemy->func_slot94(j) != 0)
+                        for (s32 j = 0; j < 2; j++)
                         {
-                            self->unke4[count] = kind;
-                            self->unkf4[count] = enemy->func_slot90(j);
-                            count++;
+                            if (enemy->func_slot90(j) != 0 && enemy->func_slot94(j) != 0)
+                            {
+                                self->unke4[count] = kind;
+                                self->unkf4[count] = enemy->func_slot90(j);
+                                count++;
+                            }
                         }
                     }
                 }

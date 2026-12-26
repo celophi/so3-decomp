@@ -7,13 +7,13 @@ class Battle2AF950Object;
 struct Battle2AF950Object2;
 class Battle2AFB00Object14;
 class Battle2AFB00Object2;
-class Battle2AFB00Object3;
 class Battle2AFB00Object4;
 struct Battle2AFB00Object5;
 class Battle2AFB00Object7;
 class Battle2AFB00Object8;
 class Battle2AFB00Object9;
-class Battle2B0020Object;
+
+s32 func_0048FFF0(void* object0, void* object1);
 
 extern u8 D_15A370[];
 extern u8 D_15B038[];
@@ -99,7 +99,7 @@ struct Battle2AF950Object2
 void load_motion_sections(Battle2AF950Object3* self)
 {
     float time;
-    s32 type;
+    float value;
     Battle2AF950Object* track = self->unk58;
 
     if (track != 0)
@@ -114,9 +114,15 @@ void load_motion_sections(Battle2AF950Object3* self)
         self->unk0c = (Battle2AF950Object2*)operator new[](section_count * 8, 553, D_3E1C20);
         section = self->unk0c;
 
+        if (key_count & 1)
+        {
+            func_115C20(559, D_3E1C20, 0x186CE, 0, 0, 0, 0);
+            func_001158F0(g_display);
+        }
+
         for (key_index = 0; key_index < key_count; key_index++)
         {
-            if (track->func_slot30(key_index, &time, &type, 0, 0) != 0)
+            if (track->func_slot30(key_index, &time, &value, 0, 0) != 0)
             {
                 if (key_index & 1)
                 {
@@ -126,6 +132,12 @@ void load_motion_sections(Battle2AF950Object3* self)
                 else
                 {
                     section->unk00 = time;
+                }
+
+                if (key_index / 2 != (s32)value)
+                {
+                    func_115C20(576, D_3E1C20, 0x186CE, 0, 0, 0, 0);
+                    func_001158F0(g_display);
                 }
             }
         }
@@ -185,7 +197,7 @@ struct Battle2AFB00Object10
 {
     s32 unk00;
     Battle2AFB00Object14* unk04;
-    Battle2AFB00Object3* unk08;
+    FieldMotionBlend* unk08;
     Battle2AFB00Object5* unk0c;
     u8 unk10[0x40];
     Battle2AFB00Object8* unk50;
@@ -264,14 +276,6 @@ public:
     virtual void func_slot4C();
 
     virtual void func_slot50(void* value0, float value1);
-};
-
-class Battle2AFB00Object3
-{
-public:
-    u8 unk00[0xC];
-
-    virtual void func_slot08(s32 value0);
 };
 
 class Battle2AFB00Object4
@@ -561,16 +565,16 @@ void update_battle_motion(Battle2AFB00Object10* self, Battle2AFB00Object11* move
         frame = 0.0f;
     }
 
-    Battle2AFB00Object3* blend = self->unk08;
+    FieldMotionBlend* blend = self->unk08;
 
     if (blend != 0 && !(frame < 0.0f))
     {
         if (blend != 0)
         {
-            blend->func_slot08(1);
+            blend->restore_saved_entries(blend->animation);
+            delete self->unk08;
+            self->unk08 = 0;
         }
-
-        self->unk08 = 0;
     }
 
     if (self->unk20a == 0)
@@ -766,8 +770,9 @@ void update_battle_motion(Battle2AFB00Object10* self, Battle2AFB00Object11* move
 
 struct Battle2B0020Object2
 {
-    u8 unk00[0x8];
-    Battle2B0020Object* unk08;
+    void* unk00;
+    void* unk04;
+    FieldMotionBlend* unk08;
     void* unk0c;
     u8 unk10[0xA0];
     u8 unkb0[112];
@@ -778,16 +783,42 @@ struct Battle2B0020Object2
     s32 unk210;
 };
 
-struct Battle2B0020ObjectBase
+/**
+ * @brief Let a motion animate a model.
+ * @param self Motion to bind; a transition that is still running ends.
+ * @param model Model to animate.
+ * @return Nonzero if the motion was bound.
+ */
+u8 bind_motion_model(Battle2B0020Object2* self, void* model)
 {
-    u8 unk00[0xC];
-};
+    if (model == 0)
+    {
+        return 0;
+    }
 
-class Battle2B0020Object : public Battle2B0020ObjectBase
-{
-public:
-    virtual void func_slot08(s32 value0);
-};
+    if (self == 0)
+    {
+        return 0;
+    }
+
+    if (self->unk20d != 0)
+    {
+        if (self->unk08 != 0)
+        {
+            self->unk08->restore_saved_entries(self->unk08->animation);
+            delete self->unk08;
+            self->unk08 = 0;
+        }
+
+        func_0048DBF0((s32)&self->unkb0);
+    }
+
+    u8 is_bound = func_0048FFF0(self->unkb0, model);
+    self->unk00 = model;
+    self->unk04 = lib_find_named_entry((LibEntryManager*)model, (const char*)D_3E1BF8);
+    self->unk20d = 1;
+    return is_bound;
+}
 
 /**
  * @brief Destroy a motion.
@@ -806,14 +837,15 @@ void* destroy_motion(Battle2B0020Object2* self, s16 flags)
 
         if (self->unk20d != 0)
         {
-            Battle2B0020Object* target = self->unk08;
+            FieldMotionBlend* blend = self->unk08;
 
-            if (target != 0)
+            if (blend != 0)
             {
-                target->func_slot08(1);
+                blend->restore_saved_entries(blend->animation);
+                delete self->unk08;
+                self->unk08 = 0;
             }
 
-            self->unk08 = 0;
             func_0048DD00(self->unkb0);
         }
 

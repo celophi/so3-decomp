@@ -112,14 +112,6 @@ s32 find_touching_actors(void* owner, void* actor, void* results, s32 finds_all,
 float find_nearest_actor(BattleCharacterManager* self, Battle273110Object4* actor, Battle273110Object5* result, u8 side);
 
 /**
- * @brief Find the place of an actor in the battle.
- * @param self Character manager.
- * @param actor Actor to look for.
- * @return Place from 0 to 10, or -1 if it is not there.
- */
-s32 find_actor_slot(BattleCharacterManager* self, s32 actor);
-
-/**
  * @brief Add an actor to the battle and count it for its side.
  * @param self Actor manager.
  * @param actor Actor to add.

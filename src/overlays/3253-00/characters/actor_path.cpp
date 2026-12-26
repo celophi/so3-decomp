@@ -1,3 +1,4 @@
+#include "overlays/3253-00/characters/stack_guard.h"
 #include "overlays/3253-00/characters/actor_path.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
@@ -590,9 +591,14 @@ void step_path(Battle2716B0Object2* self)
  */
 void step_path_on_scratchpad(void* self)
 {
-    u32 stack = ee_use_scratchpad_stack();
+    u32 stack;
+    u64* guard = (u64*)SCRATCHPAD_STACK_GUARD_ADDRESS;
+    u64 mark = SCRATCHPAD_STACK_GUARD;
+    set_scratchpad_guard(guard, mark);
+    stack = ee_use_scratchpad_stack();
     step_path((Battle2716B0Object2*)self);
     ee_restore_stack(stack);
+    check_scratchpad_guard(guard, mark, 94, D_3E15F8, 0);
 }
 
 struct Battle271FE0Object

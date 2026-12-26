@@ -66,7 +66,12 @@ public:
     u8 is_blocked;
     u8 is_falling;
     u8 is_flying;
+#ifdef SO3_BATTLE_3253
+    class BattleShapeLines* shape_lines;
+    u8 unk538[0x8];
+#else
     u8 unk534[0xC];
+#endif
 
     union
     {
@@ -491,7 +496,12 @@ public:
     s32 blocking_actors;
     u8 unkbd0[0x28];
 #ifdef SO3_BATTLE_3253
-    BattleActionData* action_data[41];
+    BattleActionData* action_data[36];
+    class LibDebugLine* debug_lines[4];
+    u8 unkc98;
+    u8 unkc99;
+    u8 unkc9a;
+    u8 unkc9b;
 #else
     BattleActionData* action_data[36];
 #endif

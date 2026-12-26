@@ -3,63 +3,26 @@
 
 #include "types.h"
 #include "overlays/3253-00/battle_debug.h"
+#include "overlays/3253-00/system/debug_menu.h"
 #include "overlays/lib/clip_region.h"
 
 extern const char D_3DF840[];
 
-/** Debug menu of the older build, with vtable D_157750 in main data; only its size is known here. */
-class BattleDebugMenu : public LibListObject
-{
-public:
-    /** @brief Create the menu's packet and select the first line. */
-    BattleDebugMenu();
-
-    /** @brief Destroy the menu's packet and buffers. */
-    virtual ~BattleDebugMenu();
-
-    u8 unk14[0x5C];
-};
-
-/** Object that opens the debug menu, with vtable D_157770 in main data. */
-class BattleDebugMain : public LibListObject
-{
-public:
-    /** @brief Create the debug menu and add it to the update list. */
-    BattleDebugMain();
-
-    /** @brief Destroy the object. */
-    virtual ~BattleDebugMain();
-
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    s32 unk20;
-    s32 unk24;
-    s32 unk28;
-    s32 unk2c;
-    s32 unk30;
-    s32 unk34;
-    BattleDebugMenu* menu;
-    u8 unk3c;
-    u8 unk3d;
-    u8 unk3e[2];
-};
-
-inline BattleDebugMain::BattleDebugMain()
+inline BattleDebugKeys::BattleDebugKeys()
 {
     menu = new (46, D_3DF840) BattleDebugMenu;
     g_update_list->append_node(menu, -1);
-    unk3c = 0;
-    unk3d = 0;
-    unk14 = 0;
-    unk18 = 0;
-    unk1c = 0;
-    unk20 = 0;
-    unk24 = 0;
-    unk28 = 0;
-    unk2c = 0;
-    unk30 = 0;
-    unk34 = 0;
+    is_always_enabled = 0;
+    is_timing = 0;
+    is_stepping = 0;
+    times[0] = 0.0f;
+    times[1] = 0.0f;
+    times[2] = 0.0f;
+    times[3] = 0.0f;
+    times[4] = 0.0f;
+    times[5] = 0.0f;
+    times[6] = 0.0f;
+    times[7] = 0.0f;
 }
 
 /** Receiver of the keys typed on the debug keyboard, with vtable D_157528 in main data. */

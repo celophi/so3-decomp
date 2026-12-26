@@ -1,6 +1,7 @@
 #include "overlays/3253-00/characters/character_movement.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
@@ -117,20 +118,6 @@ struct SelectedChildParent23
     u8 selector;
 };
 
-struct Battle29F140Object6Bits544
-{
-    u8 bit0 : 6;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct Battle29F140Object6Bits546
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 6;
-};
-
 class Battle29F140Object6
 {
 public:
@@ -184,7 +171,7 @@ public:
 
     virtual void func_slot68();
 
-    virtual s32 func_slot6C(s32 value0);
+    virtual void func_slot6C();
 
     virtual void func_slot70();
 
@@ -215,57 +202,27 @@ public:
     u8 unk531;
     u8 unk532[0x1];
     s8 unk533;
-    u8 unk534[0x10];
-    union
-    {
-        u8 unk544;
-        Battle29F140Object6Bits544 unk544_bits;
-    };
-    u8 unk545[0x1];
-    u8 flag545;
-
-    u8 flag546;
-
+    u8 unk534[0x13];
     u8 flag547;
-
-    u8 flag548;
-
-    u8 flag549;
-
-    u8 flag54a;
-
-    u8 flag54b;
-
-    u8 flag54c;
-
-    u8 flag54d;
-
-    u8 flag54e;
-
-    u8 flag54f;
-
-    u8 flag550;
-    u8 unk547[0x16];
-    u8 unk55f;
-    u8 unk560[0xB];
-    u8 unk56b;
-    u8 unk56c[0x1];
-    u8 unk56d;
-    u8 unk56e[0xED];
-    float unk65c;
-    u8 unk660[0x8];
-    float unk668;
-    u8 unk66c[0x3C];
-    float unk6a8;
-    u8 unk6ac[0x8];
-    float unk6b4;
-    u8 unk6b8[0x24];
-    float unk6dc;
-    u8 unk6e0[0x58];
-    float unk73c;
-    u8 unk740[0x24];
-    float unk764;
-    u8 unk768[0x420];
+    u8 unk548[0x20];
+    u8 unk568;
+    u8 unk569[0xB];
+    u8 unk574;
+    u8 unk575[0x1];
+    u8 unk576;
+    u8 unk577[0xED];
+    float unk664;
+    u8 unk668[0x8];
+    float unk670;
+    u8 unk674[0x3C];
+    float unk6b0;
+    u8 unk6b4[0x30];
+    float unk6e4;
+    u8 unk6e8[0x58];
+    float unk740;
+    u8 unk744[0x24];
+    float unk768;
+    u8 unk76c[0x420];
     Battle29F140Object2* unkb8c;
 };
 
@@ -409,8 +366,165 @@ static inline void set_frame(Battle29F140Object6* self, float frame)
     }
 }
 
-// ASIDE s32 update_actor_launch(Battle29F140Object6* self)
-s32 update_actor_launch(Battle29F140Object6* self);
+/**
+ * @brief Advance an actor that was launched: it falls, lies on the ground and gets up again.
+ *
+ * An item thief takes one of its items when it lands. A defeated actor stays down.
+ *
+ * @param self Actor to update.
+ * @return 1 once it stands, otherwise 0.
+ */
+s32 update_actor_launch(Battle29F140Object6* self)
+{
+    float marker;
+    u8 is_over;
+
+    switch (self->unk576)
+    {
+    case 0:
+        Battle29F140Object* launch_motion = self->unk1f0[self->unk213];
+
+        if (launch_motion != 0)
+        {
+            marker = launch_motion->unk98;
+        }
+
+        if (!(marker < 1.9f))
+        {
+            self->unk670 = 0.0f;
+        }
+
+        if (self->flag547 != 0 || self->unk531 != 0)
+        {
+            if (self->unk670 != 0.0f)
+            {
+                Battle29F140Object* landing_motion = self->unk1f0[self->unk213];
+
+                if (landing_motion != 0)
+                {
+                    landing_motion->unk90 = 20.0f;
+                }
+            }
+
+            float fall_speed = self->unka4;
+            s32 fall_steps = 1;
+
+            while (fall_speed < 0.0f)
+            {
+                fall_steps++;
+                fall_speed += 0.98f;
+            }
+
+            self->unk670 = 10.0f / fall_steps;
+            self->unk740 = (float)(u32)self->unk574;
+            Battle29F140Object2* thief = self->unkb8c;
+
+            if (thief != 0)
+            {
+                if (self->func_slot8C(0, 1, 1) != 0)
+                {
+                    thief->func_slot78(0x73);
+                    printf(D_3E1B58);
+                }
+            }
+
+            self->unk576++;
+        }
+
+        break;
+    case 1:
+        Battle29F140Object* fall_motion = self->unk1f0[self->unk213];
+
+        if (fall_motion != 0)
+        {
+            marker = fall_motion->unk98;
+        }
+
+        if (!(marker < 4.9f))
+        {
+            self->unk670 = 0.0f;
+            float frame = motion_range((const Battle29F140Player*)self->unk1f0)->unk04;
+            Battle29F140Object* motion = self->unk1f0[self->unk213];
+
+            if (motion != 0)
+            {
+                motion->unk90 = frame;
+            }
+
+            self->unk6e4 = 1000.0f;
+            self->unk576++;
+        }
+
+        break;
+    case 2:
+        float speed_x = ee_abs(self->unka0);
+        float speed_z = ee_abs(self->unka8);
+
+        if (!(speed_x < 0.1f) || !(speed_z < 0.1f) || self->unk530 == 0)
+        {
+            if (self->unk531 != 0)
+            {
+                goto block_46;
+            }
+        }
+        else
+        {
+        block_46:
+
+            if (self->unk568 != 8)
+            {
+                self->unk576++;
+            }
+            else
+            {
+                const Battle29F140Object4* section = motion_range((const Battle29F140Player*)self->unk1f0);
+                set_frame(self, section->unk04);
+
+                self->unk768 = section->unk04;
+                self->func_slot28();
+            }
+        }
+
+        break;
+    case 3:
+        self->unk740 -= ((Battle29F140Object5*)g_battle)->unk58;
+
+        if (self->unk740 <= 0.0f)
+        {
+            self->unk670 = 1.0f;
+            self->unk664 = 1.0f;
+            self->unk576++;
+        }
+
+        break;
+    default:
+        Battle29F140Object* rise_motion = self->unk1f0[self->unk213];
+
+        if (rise_motion == 0)
+        {
+            is_over = 1 & 0xFF;
+        }
+        else
+        {
+            is_over = rise_motion->unk203;
+        }
+
+        if ((is_over & 0xFF) == 1)
+        {
+            if (!(self->unk6b0 <= 0.0f))
+            {
+                self->unk533 = 1;
+            }
+
+            return 1;
+        }
+
+        break;
+    }
+
+    return 0;
+}
+
 /** @brief A plain actor has no next state to enter. */
 void BattleActor::start_next_state()
 {
@@ -1025,7 +1139,7 @@ void update_head_tracking(BattleActor* self)
             {
                 BattleActor* member = party->unk78[i];
 
-                if (member != 0 && (battle_get_side(member, 0) & 0xFF) == 1)
+                if (member != 0 && member->is_enemy == 1)
                 {
                     near_distance = 5.0f;
                     far_distance = 9000.0f;
@@ -1333,9 +1447,9 @@ struct Battle2A0720Object2
     s32 unk10;
     Battle258B80Object3* unk14;
     u8 unk18[0x74];
-    Battle2A0720Object7* unk8c[4];
-    u8 unk9c[8];
-    s32 unka4[1];
+    Battle2A0720Object7* unk8c[6];
+    u8 unka4[0xC];
+    s32 unkb0[6];
 };
 
 struct Battle2A0720Object7Bitsd6
@@ -1485,18 +1599,18 @@ void battle_actor_set_state(Battle2A0720Object4* self, u8 state)
                 {
                     magic = (Battle2A0720Object2*)g_battle->app->magic;
 
-                    if (cast_slot <= 3)
+                    if (cast_slot < 6)
                     {
                         if (cast_slot >= 0)
                         {
-                            u8* slot_state = (u8*)(cast_slot + (s32)magic) + 0x9C;
+                            u8* slot_state = (u8*)(cast_slot + (s32)magic) + 0xA4;
                             u8 slot_step = *slot_state;
 
                             if (slot_step == 1)
                             {
                                 if (g_battle->status->phase == 4)
                                 {
-                                    cancel_file_read(magic->unk14, magic->unka4[cast_slot]);
+                                    cancel_file_read(magic->unk14, magic->unkb0[cast_slot]);
                                 }
                             }
                             else if (slot_step == 2)
@@ -1504,7 +1618,7 @@ void battle_actor_set_state(Battle2A0720Object4* self, u8 state)
                                 end_magic_script((Battle3806E0Object*)magic->unk8c[cast_slot]);
                             }
 
-                            if (cast_slot <= 3 && cast_slot >= 0 && magic->unk10 != 0)
+                            if (cast_slot < 6 && cast_slot >= 0 && magic->unk10 != 0)
                             {
                                 magic->unk8c[cast_slot]->unkd6_bits.bit2 = 0;
                                 *slot_state = 0;
@@ -1571,16 +1685,9 @@ void BattleActor::on_state_change(u8, u8)
  */
 void set_actor_action(BattleActor* self, u8 action)
 {
-    s32 index = action & 0xFF;
-
-    if (index <= -1 || index >= 0x24)
-    {
-        return;
-    }
-
     self->previous_action = self->action;
     self->action = action;
-    BattleActionData* data = self->action_data[index];
+    BattleActionData* data = self->action_data[action];
 
     if (data != 0)
     {
@@ -2001,9 +2108,10 @@ struct Battle2A1390Object4
     s32 unk278;
     u8 unk27c[0x2A4];
     float unk520;
-    u8 unk524[0x3E];
-    u8 unk559;
-    u8 unk55a[0x621];
+    u8 unk524[0x3D];
+    u8 unk561;
+    u8 unk562;
+    u8 unk563[0x621];
     LibCharacterRecord* unkb84;
     u8 unkb88[0x34];
     Battle2A1390Object2* unkbbc[1];
@@ -2033,6 +2141,76 @@ public:
 
 void* func_00100E70(s32 size, s32 line, const char* file);
 
+struct Battle2A1390Part
+{
+    u8 unk00[0x8];
+    Battle2A1390Part* next;
+    u8 unk0c[0x1];
+    u8 unk0d;
+    u8 unk0e[0x1];
+    u8 unk0f;
+    u8 unk10[0x8];
+    u8 unk18;
+};
+
+struct Battle2A1390Mesh
+{
+    u8 unk00[0x5A4];
+    Battle2A1390Part parts;
+};
+
+/**
+ * @brief Return whether a part of a mesh is drawn.
+ * @param part Part to read.
+ * @return True if it is.
+ */
+static inline bool is_part_drawn(const Battle2A1390Part* part)
+{
+    return part->unk0d != 0 && part->unk18 != 0;
+}
+
+/**
+ * @brief Count the drawn parts of an enemy's model for the debug display.
+ * @param self Enemy to read.
+ */
+static inline void count_model_parts(Battle2A1390Object4* self)
+{
+    if (self->unk50 != 0)
+    {
+        Battle2A1390Mesh* mesh = (Battle2A1390Mesh*)func_004A1120((void*)self->unk50, 0);
+        s32 count = 0;
+
+        while (mesh != 0)
+        {
+            const Battle2A1390Part* head = &mesh->parts;
+            const Battle2A1390Part* part = head;
+
+            while (true)
+            {
+                part = part->next;
+
+                if (head == part)
+                {
+                    break;
+                }
+
+                if (part->unk0f == 1 && is_part_drawn(part))
+                {
+                    count++;
+                }
+            }
+
+            mesh = (Battle2A1390Mesh*)lib_find_next_renderable_entry((LibEntryManager*)self->unk50, mesh);
+        }
+
+        if (count != 0)
+        {
+            g_battle->app->physique_modifiers[self->unk561] = count;
+            g_battle->app->physique_character_ids[self->unk561] = self->unkb84->character_id;
+        }
+    }
+}
+
 /**
  * @brief Look up the joints of an actor's model and create its trails.
  * @param self Actor to set up.
@@ -2057,7 +2235,7 @@ void find_model_joints(Battle2A1390Object4* self)
 
         float scale = 700.0f + 2.0f * self->unk520;
 
-        if (self->unk559 == 0 && self->unkb84->character_id == 6)
+        if (self->unk562 == 0 && self->unkb84->character_id == 6)
         {
             scale += 700.0f;
         }
@@ -2089,14 +2267,19 @@ void find_model_joints(Battle2A1390Object4* self)
                 }
             }
         }
+
+        if (self->unk562 == 1)
+        {
+            count_model_parts(self);
+        }
     }
 }
 
 struct Battle2A1520Object11Bits9
 {
-    u8 bit0 : 4;
-    u8 bit4 : 1;
-    u8 bit5 : 3;
+    u8 bit0 : 3;
+    u8 bit3 : 1;
+    u8 bit4 : 4;
 };
 
 struct Battle2A1520Object11
@@ -2347,7 +2530,7 @@ void update_actor_footsteps(Battle2A1520Object5* self, void* movement)
             {
                 character = self->unkb84->character_id;
 
-                if (character == 1 && ((Battle2A1520Object11*)g_battle->status)->unk09_bits.bit4 != 0)
+                if (character == 1 && ((Battle2A1520Object11*)g_battle->status)->unk09_bits.bit3 != 0)
                 {
                     sound_offset = 16;
                 }
@@ -2358,7 +2541,14 @@ void update_actor_footsteps(Battle2A1520Object5* self, void* movement)
                         is_soft_step = 1;
                     }
 
-                    sound_offset = (character - 1) * 2;
+                    if (character == 10)
+                    {
+                        sound_offset = 6;
+                    }
+                    else
+                    {
+                        sound_offset = (character - 1) * 2;
+                    }
                 }
             }
             else if (self->unk592 == 0)
@@ -2840,7 +3030,7 @@ found:
     if (valueb90 != 0)
     {
         func_004683D0(valueb90, 100.0f);
-        self->unk5ac = 0;
+        self->unk5ac = (func_0010DA50() & 0x1F) + 30;
         self->unk56e = 0;
         self->unk56f = 0;
     }
@@ -3199,31 +3389,347 @@ struct Battle2A2610Object4
     u8 unk68[0x28];
     FieldVec4A unk90;
     FieldVec4A unka0;
-    u8 unkb0[0x470];
+    u8 unkb0[0x140];
+    Battle2A1180Object* unk1f0[8];
+    u8 unk210[0x3];
+    u8 unk213;
+    u8 unk214[0x30C];
     float unk520;
     u8 unk524[0xC];
     u8 unk530;
     u8 unk531[0x1];
     u8 unk532;
     u8 unk533;
-    u8 unk534[0x10];
-    union
-    {
-        u8 unk544;
-        BattleFlagBits unk544_bits;
-    };
-    u8 unk545[0x22];
-    u8 unk55e;
-    u8 unk55f[0x1D];
-    s8 unk57c;
-    u8 unk57d[0x10A];
-    float unk688;
-    float unk68c;
-    u8 unk690[0x368];
+    u8 unk534[0x11];
+    u8 flag545;
+    u8 unk546[0x1];
+    u8 flag547;
+    u8 unk548[0x19];
+    u8 unk561;
+    u8 unk562[0x5];
+    u8 unk567;
+    u8 unk568[0x1D];
+    s8 unk585;
+    u8 unk586[0x10A];
+    float unk690;
+    float unk694;
+    u8 unk698[0x368];
     FieldVec4A unka00;
     u8 unka10[372];
     LibCharacterRecord* unkb84;
 };
 
-// ASIDE void update_ground_contact(Battle2A2610Object4* self)
-void update_ground_contact(Battle2A2610Object4* self);
+/**
+ * @brief Return whether the current motion of an actor sets its height.
+ * @param self Actor to read.
+ * @return Nonzero if it does.
+ */
+static inline s32 motion_sets_height(Battle2A2610Object4* self)
+{
+    Battle2A1180Object* motion = self->unk1f0[self->unk213];
+
+    if (motion == 0)
+    {
+        return 0;
+    }
+
+    return motion->unk206;
+}
+
+/**
+ * @brief Keep an actor on the ground, slow its knockback down and advance its turn.
+ *
+ * A landing plays a sound, raises dust and shakes the camera with the force of the fall.
+ *
+ * @param self Actor to update.
+ */
+void update_ground_contact(Battle2A2610Object4* self)
+{
+    float ground_y;
+    float shake_strength;
+    BattleStageHolder* stage_holder = g_battle->app->stage_holder;
+
+    if (stage_holder != 0)
+    {
+        void* stage = (void*)(s32)stage_holder->stage;
+
+        if (stage != 0)
+        {
+            if (battle_sample_ground_height((BattleStage*)stage, self->unk60, (Battle265660Object3*)&ground_y) == 1)
+            {
+                self->flag547 = 0;
+                BattleState* state = g_battle;
+                float ticks = state->frame_step;
+                s32 step_count = ticks;
+                s32 stopped = self->unk530;
+
+                if (step_count <= 0)
+                {
+                    step_count = 1;
+                }
+
+                if (self->unk530 != 0 || (self->unk532 != 0 && !(self->unk64 <= ground_y)))
+                {
+                    bool has_landed = 0;
+
+                    if (self->unk533 == 0)
+                    {
+                        self->unk64 = ground_y;
+                    }
+
+                    self->flag547 = 1;
+                    float bounce_speed = -(0.1f * self->unka0.y);
+                    self->unka0.y = bounce_speed;
+                    float bounce_size = ee_abs(bounce_speed);
+
+                    if (bounce_size < 0.6f * ticks)
+                    {
+                        self->unk530 = 1;
+                    }
+
+                    if (stopped == 0 && self->unka0.y <= -0.4f)
+                    {
+                        LibCharacterRecord* record = self->unkb84;
+                        u8 kind = self->unk567;
+                        s32 dust_kind = -1;
+                        s32 weight_class = (character_knockback_resistance(record) - 0x1A) / 3;
+
+                        if (weight_class < 0)
+                        {
+                            weight_class = 0;
+                        }
+                        else if (weight_class > 3)
+                        {
+                            weight_class = 3;
+                        }
+
+                        if (g_battle->status->phase >= 4)
+                        {
+                            s32 weight = self->unk585;
+
+                            if (weight > 0)
+                            {
+                                shake_strength = 5.0f + weight * 4;
+                                dust_kind = 2;
+                            }
+                            else
+                            {
+                                shake_strength = 0.0f;
+                            }
+
+                            if ((kind & 0xFF) == 2 || (kind & 0xFF) == 3)
+                            {
+                                if (record->stat_limit_type == 0)
+                                {
+                                    play_emitter_sound((ResidentSoundEmitter*)self->unk58, record->character_id + 0x109, 0x7F, 0);
+                                }
+                                else
+                                {
+                                    play_emitter_sound((ResidentSoundEmitter*)self->unk58, 0x112, 0x7F, 0);
+                                }
+
+                                dust_kind = 2;
+                            }
+                            else
+                            {
+                                float fall_speed = self->unka0.y;
+
+                                if (fall_speed < -3.5f)
+                                {
+                                    dust_kind = 0;
+                                    shake_strength += 2.0f + 7.5f * bounce_size;
+                                }
+                                else if (fall_speed < -1.0f)
+                                {
+                                    dust_kind = 2;
+                                    shake_strength += 2.0f + 4.0f * bounce_size;
+                                }
+                            }
+
+                            has_landed = 1;
+
+                            if (g_battle->status->phase <= 8 && dust_kind != -1)
+                            {
+                                func_003B7F70((Battle3BCBE0Object2*)g_battle->app->unkf0, (Battle3BCBE0Object3*)self->unk60, dust_kind & 0xFF, self->unk520);
+                            }
+
+                            if (shake_strength > 0.0f)
+                            {
+                                if (shake_strength < 10.0f)
+                                {
+                                    play_emitter_sound((ResidentSoundEmitter*)self->unk58, weight_class * 3 + 0x15A, 0x7F, 0);
+                                }
+                                else
+                                {
+                                    play_emitter_sound((ResidentSoundEmitter*)self->unk58, weight_class * 3 + 0x159, 0x7F, 0);
+                                }
+
+                                if (shake_strength < 4.0f)
+                                {
+                                    shake_strength = 4.0f;
+                                }
+                                else if (!(shake_strength <= 45.0f))
+                                {
+                                    shake_strength = 45.0f;
+                                }
+
+                                FieldVec4A strength;
+                                void* camera = g_battle->app->camera;
+                                void* position = self->unk58;
+                                FieldVec4A* shake = &strength;
+                                strength.x = 4.0f;
+                                strength.y = shake_strength;
+                                strength.z = 4.0f;
+                                strength.w = 1.0f;
+                                start_battle_camera_shake_at(camera, shake, (Battle249560Object*)position, 16.0f, 0.7f);
+                            }
+                        }
+                    }
+
+                    if (self->unk530 != 0)
+                    {
+                        float ground_drag_rate = 1.0f;
+                        self->unka0.y = 0.0f;
+
+                        if (has_landed)
+                        {
+                            ground_drag_rate *= 4.5f;
+                        }
+
+                        s32 ground_step = 0;
+                        float ground_drag = 2.28f * ground_drag_rate;
+
+                        while (ground_step < step_count)
+                        {
+                            if (self->unka0.x > 0.0f)
+                            {
+                                self->unka0.x -= ground_drag;
+
+                                if (self->unka0.x < 0.0f)
+                                {
+                                    self->unka0.x = 0.0f;
+                                }
+                            }
+                            else
+                            {
+                                self->unka0.x += ground_drag;
+
+                                if (self->unka0.x > 0.0f)
+                                {
+                                    self->unka0.x = 0.0f;
+                                }
+                            }
+
+                            if (self->unka0.z > 0.0f)
+                            {
+                                self->unka0.z -= ground_drag;
+
+                                if (self->unka0.z < 0.0f)
+                                {
+                                    self->unka0.z = 0.0f;
+                                }
+                            }
+                            else
+                            {
+                                self->unka0.z += ground_drag;
+
+                                if (self->unka0.z > 0.0f)
+                                {
+                                    self->unka0.z = 0.0f;
+                                }
+                            }
+
+                            ground_step++;
+                        }
+                    }
+                }
+                else if (self->flag545 != 0 || self->unk533 != 0)
+                {
+                    float air_drag_rate = 1.0f;
+
+                    if (self->unk533 != 0)
+                    {
+                        air_drag_rate *= 2.92f;
+                    }
+
+                    float air_drag = 0.78f * air_drag_rate;
+                    float fall_acceleration = 0.1f * air_drag_rate;
+                    s32 air_step = 0;
+
+                    while (air_step < step_count)
+                    {
+                        if (self->unka0.x > 0.0f)
+                        {
+                            self->unka0.x -= air_drag;
+
+                            if (self->unka0.x < 0.0f)
+                            {
+                                self->unka0.x = 0.0f;
+                            }
+                        }
+                        else
+                        {
+                            self->unka0.x += air_drag;
+
+                            if (self->unka0.x > 0.0f)
+                            {
+                                self->unka0.x = 0.0f;
+                            }
+                        }
+
+                        if (self->unka0.z > 0.0f)
+                        {
+                            self->unka0.z -= air_drag;
+
+                            if (self->unka0.z < 0.0f)
+                            {
+                                self->unka0.z = 0.0f;
+                            }
+                        }
+                        else
+                        {
+                            self->unka0.z += air_drag;
+
+                            if (self->unka0.z > 0.0f)
+                            {
+                                self->unka0.z = 0.0f;
+                            }
+                        }
+
+                        if (!motion_sets_height(self) && self->unk533 == 0)
+                        {
+                            self->unka0.y -= fall_acceleration;
+                        }
+
+                        air_step++;
+                    }
+                }
+
+                self->unka0.w = 1.0f;
+            }
+            else
+            {
+                clear_vector((LibVector4*)&self->unka0);
+                self->unka0.w = 1.0f;
+            }
+        }
+    }
+
+    if (self->unk561 == 0)
+    {
+        self->unk64 += g_battle->app->levitation_height;
+    }
+
+    if (self->unk690 > 0.0f)
+    {
+        self->unk694 += frame_step(g_battle) * D_1B66BC;
+        func_004E7DC0(&self->unk90, self->unka10, &self->unka00, self->unk694 / self->unk690);
+
+        if (!(self->unk694 < self->unk690))
+        {
+            self->unk690 = 0.0f;
+            self->unk90 = self->unka00;
+        }
+    }
+}
+

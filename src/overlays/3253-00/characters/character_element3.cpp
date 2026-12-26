@@ -105,7 +105,7 @@ void start_counter_attack(BattleActor* self, s32 attacker, s32 hp_damage, s32 mp
             full_position = self->position;
             full_position.y -= 0.5f * self->height;
             full_request.unk0c = hp_damage;
-            full_request.unk10 = mp_damage;
+            full_request.unk10 = hp_damage;
             full_request.unk08 = (s32)&full_position;
             full_effect = (Battle28F1D0Object*)operator new(0x3C0, 309, D_3E1B20);
 
@@ -212,7 +212,7 @@ void start_added_attack(BattleActor* self, void* target, s32 position, s32 hit_k
         {
             if (g_battle->status->phase <= 4 && (added_attack = self->choose_added_attack(), added_attack > 0))
             {
-                if ((battle_get_side(self, 0) & 0xFF) != 1 || action <= 0x11)
+                if (self->is_enemy != 1 || action <= 0x11)
                 {
                     request.unk00 = self;
                     request.unk04 = (s32)target;
@@ -225,15 +225,10 @@ void start_added_attack(BattleActor* self, void* target, s32 position, s32 hit_k
                         request.unk10 = mp_damage;
                         BattleClass170060* effect_179 = new (132, D_3E1B20) BattleClass170060;
 
-                        if (effect_179 != 0)
-                        {
-                            effect_179->unk23c = action;
-                        }
-
                         if (effect_179 != 0 && start_added_rolling_shot((Battle3C58C0Object3*)effect_179, (Battle3C58C0Object4*)&request) == 0)
                         {
                             effect_179->destroy();
-                            FlushCache(0);
+                            func_0013DAA0(0);
                             return;
                         }
 
@@ -241,22 +236,17 @@ void start_added_attack(BattleActor* self, void* target, s32 position, s32 hit_k
                     case 0x17A:
                         request.unk0c = hp_damage;
                         request.unk10 = mp_damage;
-                        Battle28F3A0Object2* effect_17a = (Battle28F3A0Object2*)operator new(0x310, 143, D_3E1B20);
+                        Battle28F3A0Object2* effect_17a = (Battle28F3A0Object2*)operator new(0x300, 143, D_3E1B20);
 
                         if (effect_17a != 0)
                         {
                             effect_17a = (Battle28F3A0Object2*)func_003BFE40((Battle3C46C0Object*)effect_17a);
                         }
 
-                        if (effect_17a != 0)
-                        {
-                            effect_17a->unk23c = action;
-                        }
-
                         if (effect_17a != 0 && start_added_homing_shots((Battle3C3FC0Object7*)effect_17a, (Battle3C3FC0Object8*)&request, 1) == 0)
                         {
                             effect_17a->func_slot10();
-                            FlushCache(0);
+                            func_0013DAA0(0);
                             return;
                         }
 
@@ -266,15 +256,10 @@ void start_added_attack(BattleActor* self, void* target, s32 position, s32 hit_k
                         request.unk10 = mp_damage;
                         BattleClass170000* effect_17b = new (154, D_3E1B20) BattleClass170000;
 
-                        if (effect_17b != 0)
-                        {
-                            effect_17b->unk23c = action;
-                        }
-
                         if (effect_17b != 0 && start_added_diving_shot((Battle3C4E70Object3*)effect_17b, (Battle3C4E70Object4*)&request) == 0)
                         {
                             effect_17b->destroy();
-                            FlushCache(0);
+                            func_0013DAA0(0);
                             return;
                         }
 
@@ -282,22 +267,17 @@ void start_added_attack(BattleActor* self, void* target, s32 position, s32 hit_k
                     case 0x1A8:
                         request.unk0c = hp_damage >> 3;
                         request.unk10 = mp_damage >> 3;
-                        Battle28F3A0Object4* effect_1a8 = (Battle28F3A0Object4*)operator new(0x3D0, 165, D_3E1B20);
+                        Battle28F3A0Object4* effect_1a8 = (Battle28F3A0Object4*)operator new(0x3C0, 165, D_3E1B20);
 
                         if (effect_1a8 != 0)
                         {
                             effect_1a8 = (Battle28F3A0Object4*)func_003BEF60((Battle3C3900Object*)effect_1a8);
                         }
 
-                        if (effect_1a8 != 0)
-                        {
-                            effect_1a8->unk23c = action;
-                        }
-
                         if (effect_1a8 != 0 && start_added_ring_shots((Battle3C3010Object10*)effect_1a8, (Battle3C3010Object11*)&request, 6, 0) == 0)
                         {
                             effect_1a8->func_slot10();
-                            FlushCache(0);
+                            func_0013DAA0(0);
                             return;
                         }
 
@@ -305,22 +285,17 @@ void start_added_attack(BattleActor* self, void* target, s32 position, s32 hit_k
                     case 0x1A9:
                         request.unk0c = hp_damage >> 2;
                         request.unk10 = mp_damage >> 2;
-                        Battle28F3A0Object2* effect_1a9 = (Battle28F3A0Object2*)operator new(0x310, 176, D_3E1B20);
+                        Battle28F3A0Object2* effect_1a9 = (Battle28F3A0Object2*)operator new(0x300, 176, D_3E1B20);
 
                         if (effect_1a9 != 0)
                         {
                             effect_1a9 = (Battle28F3A0Object2*)func_003BFE40((Battle3C46C0Object*)effect_1a9);
                         }
 
-                        if (effect_1a9 != 0)
-                        {
-                            effect_1a9->unk23c = action;
-                        }
-
                         if (effect_1a9 != 0 && start_added_homing_shots((Battle3C3FC0Object7*)effect_1a9, (Battle3C3FC0Object8*)&request, 3) == 0)
                         {
                             effect_1a9->func_slot10();
-                            FlushCache(0);
+                            func_0013DAA0(0);
                             return;
                         }
 
@@ -328,22 +303,17 @@ void start_added_attack(BattleActor* self, void* target, s32 position, s32 hit_k
                     case 0x1AA:
                         request.unk0c = hp_damage >> 3;
                         request.unk10 = mp_damage >> 3;
-                        Battle28F3A0Object6* effect_1aa = (Battle28F3A0Object6*)operator new(0x390, 187, D_3E1B20);
+                        Battle28F3A0Object6* effect_1aa = (Battle28F3A0Object6*)operator new(0x380, 187, D_3E1B20);
 
                         if (effect_1aa != 0)
                         {
                             effect_1aa = (Battle28F3A0Object6*)func_003BD850((Battle3C2260Object*)effect_1aa);
                         }
 
-                        if (effect_1aa != 0)
-                        {
-                            effect_1aa->unk23c = action;
-                        }
-
                         if (effect_1aa != 0 && start_added_scatter_shots((Battle3C1B60Object11*)effect_1aa, (Battle3C1B60Object12*)&request) == 0)
                         {
                             effect_1aa->func_slot10();
-                            FlushCache(0);
+                            func_0013DAA0(0);
                             return;
                         }
 
@@ -351,22 +321,17 @@ void start_added_attack(BattleActor* self, void* target, s32 position, s32 hit_k
                     case 0x1AB:
                         request.unk0c = hp_damage >> 2;
                         request.unk10 = mp_damage >> 2;
-                        Battle28F3A0Object7* effect_1ab = (Battle28F3A0Object7*)operator new(0x300, 198, D_3E1B20);
+                        Battle28F3A0Object7* effect_1ab = (Battle28F3A0Object7*)operator new(0x2F0, 198, D_3E1B20);
 
                         if (effect_1ab != 0)
                         {
                             effect_1ab = (Battle28F3A0Object7*)func_003BC4A0((Battle3C0FB0Object*)effect_1ab);
                         }
 
-                        if (effect_1ab != 0)
-                        {
-                            effect_1ab->unk23c = action;
-                        }
-
                         if (effect_1ab != 0 && start_added_blast_shots((Battle3C0670Object11*)effect_1ab, (Battle3C0670Object12*)&request) == 0)
                         {
                             effect_1ab->func_slot10();
-                            FlushCache(0);
+                            func_0013DAA0(0);
                             return;
                         }
 
@@ -374,22 +339,17 @@ void start_added_attack(BattleActor* self, void* target, s32 position, s32 hit_k
                     case 0x28E:
                         request.unk0c = hp_damage >> 2;
                         request.unk10 = mp_damage >> 2;
-                        Battle28F3A0Object4* effect_28e = (Battle28F3A0Object4*)operator new(0x3D0, 209, D_3E1B20);
+                        Battle28F3A0Object4* effect_28e = (Battle28F3A0Object4*)operator new(0x3C0, 209, D_3E1B20);
 
                         if (effect_28e != 0)
                         {
                             effect_28e = (Battle28F3A0Object4*)func_003BEF60((Battle3C3900Object*)effect_28e);
                         }
 
-                        if (effect_28e != 0)
-                        {
-                            effect_28e->unk23c = action;
-                        }
-
                         if (effect_28e != 0 && start_added_ring_shots((Battle3C3010Object10*)effect_28e, (Battle3C3010Object11*)&request, 6, 0) == 0)
                         {
                             effect_28e->func_slot10();
-                            FlushCache(0);
+                            func_0013DAA0(0);
                             return;
                         }
 
@@ -397,22 +357,17 @@ void start_added_attack(BattleActor* self, void* target, s32 position, s32 hit_k
                     case 0x28F:
                         request.unk0c = hp_damage >> 1;
                         request.unk10 = mp_damage >> 1;
-                        Battle28F3A0Object2* effect_28f = (Battle28F3A0Object2*)operator new(0x310, 220, D_3E1B20);
+                        Battle28F3A0Object2* effect_28f = (Battle28F3A0Object2*)operator new(0x300, 220, D_3E1B20);
 
                         if (effect_28f != 0)
                         {
                             effect_28f = (Battle28F3A0Object2*)func_003BFE40((Battle3C46C0Object*)effect_28f);
                         }
 
-                        if (effect_28f != 0)
-                        {
-                            effect_28f->unk23c = action;
-                        }
-
                         if (effect_28f != 0 && start_added_homing_shots((Battle3C3FC0Object7*)effect_28f, (Battle3C3FC0Object8*)&request, 3) == 0)
                         {
                             effect_28f->func_slot10();
-                            FlushCache(0);
+                            func_0013DAA0(0);
                             return;
                         }
 
@@ -420,22 +375,17 @@ void start_added_attack(BattleActor* self, void* target, s32 position, s32 hit_k
                     case 0x290:
                         request.unk0c = hp_damage >> 2;
                         request.unk10 = mp_damage >> 2;
-                        Battle28F3A0Object6* effect_290 = (Battle28F3A0Object6*)operator new(0x390, 231, D_3E1B20);
+                        Battle28F3A0Object6* effect_290 = (Battle28F3A0Object6*)operator new(0x380, 231, D_3E1B20);
 
                         if (effect_290 != 0)
                         {
                             effect_290 = (Battle28F3A0Object6*)func_003BD850((Battle3C2260Object*)effect_290);
                         }
 
-                        if (effect_290 != 0)
-                        {
-                            effect_290->unk23c = action;
-                        }
-
                         if (effect_290 != 0 && start_added_scatter_shots((Battle3C1B60Object11*)effect_290, (Battle3C1B60Object12*)&request) == 0)
                         {
                             effect_290->func_slot10();
-                            FlushCache(0);
+                            func_0013DAA0(0);
                             return;
                         }
 
@@ -443,22 +393,17 @@ void start_added_attack(BattleActor* self, void* target, s32 position, s32 hit_k
                     case 0x291:
                         request.unk0c = hp_damage >> 1;
                         request.unk10 = mp_damage >> 1;
-                        Battle28F3A0Object7* effect_291 = (Battle28F3A0Object7*)operator new(0x300, 242, D_3E1B20);
+                        Battle28F3A0Object7* effect_291 = (Battle28F3A0Object7*)operator new(0x2F0, 242, D_3E1B20);
 
                         if (effect_291 != 0)
                         {
                             effect_291 = (Battle28F3A0Object7*)func_003BC4A0((Battle3C0FB0Object*)effect_291);
                         }
 
-                        if (effect_291 != 0)
-                        {
-                            effect_291->unk23c = action;
-                        }
-
                         if (effect_291 != 0 && start_added_blast_shots((Battle3C0670Object11*)effect_291, (Battle3C0670Object12*)&request) == 0)
                         {
                             effect_291->func_slot10();
-                            FlushCache(0);
+                            func_0013DAA0(0);
                             return;
                         }
 
@@ -479,8 +424,7 @@ void start_added_attack(BattleActor* self, void* target, s32 position, s32 hit_k
                             target_mp_damage = (mp_damage + 1) >> 1;
                         }
 
-                        apply_effect_hit(self, (BattleActor*)target, target_hp_damage, target_mp_damage, (FieldVec4A*)((u8*)target + 0x60), (void*)position, 8,
-                                         action);
+                        apply_effect_hit(self, (BattleActor*)target, target_hp_damage, target_mp_damage, (FieldVec4A*)((u8*)target + 0x60), (void*)position, 8);
                         break;
                     case 0x17D:
                         show_item_result(g_battle->app->item_effects, 0x17D, self, self, 1, 1);
@@ -498,7 +442,7 @@ void start_added_attack(BattleActor* self, void* target, s32 position, s32 hit_k
                             own_mp_damage = (mp_damage + 1) >> 1;
                         }
 
-                        apply_effect_hit(self, self, own_hp_damage, own_mp_damage, (FieldVec4A*)((u8*)target + 0x60), (void*)position, 8, action);
+                        apply_effect_hit(self, self, own_hp_damage, own_mp_damage, (FieldVec4A*)((u8*)target + 0x60), (void*)position, 8);
                         break;
                     }
                 }
@@ -567,30 +511,4 @@ float get_element_damage_rate(void* self, Battle28FD00Object* target, u32 elemen
     case 5:
         return 10.0f;
     }
-}
-
-/**
- * @brief Return the side of an actor.
- *
- * Outside a versus battle, or without a viewer, it only tells whether the actor is an enemy.
- *
- * @param self Actor to test.
- * @param viewer Actor whose view counts in a versus battle, or null.
- * @return 0 for the own side, 1 for the opponents.
- */
-u8 battle_get_side(BattleActor* self, void* viewer)
-{
-    return self->is_enemy;
-
-    if (viewer == (void*)self)
-    {
-        return self->is_enemy;
-    }
-
-    if (self->is_enemy == 0)
-    {
-        return 1;
-    }
-
-    return 0;
 }

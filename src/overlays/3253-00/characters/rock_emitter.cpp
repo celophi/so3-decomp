@@ -4,6 +4,7 @@
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3253-00/characters/battle_field.h"
 #include "overlays/3253-00/characters/falling_rock.h"
+#include "overlays/3253-00/effects/effect_owner.h"
 
 struct Battle267810Object;
 struct Battle2680B0Object;
@@ -145,8 +146,6 @@ static inline s32 pick_kind(s32 first, s32 second)
 /**
  * @brief Give the rock emitter the paths of this stage.
  *
- * In a versus battle the emitter is never switched off by chance.
- *
  * @param self Rocky field.
  */
 void set_up_rocky_field(Battle266CC0Object* self)
@@ -156,7 +155,7 @@ void set_up_rocky_field(Battle266CC0Object* self)
     s32 busy_chance;
 
     quiet_chance = 50;
-    busy_chance = 10;
+    busy_chance = 5;
 
     switch (self->unk2f0)
     {
@@ -204,6 +203,7 @@ void set_up_rocky_field(Battle266CC0Object* self)
 
     default:
         reset_rock_emitter((Battle267810Object*)&self->unk200, 0, 0);
+        func_115C20(111, D_3E1490, 0x8000, 0, 0, 0, 0);
         break;
     }
 }
@@ -242,7 +242,6 @@ struct Battle267810Object
 void reset_rock_emitter(Battle267810Object* self, s32 file, s32 kind)
 {
     self->unk00 = file;
-    s32 is_versus = 0;
 
     switch (kind)
     {
@@ -252,22 +251,18 @@ void reset_rock_emitter(Battle267810Object* self, s32 file, s32 kind)
     case 1:
         self->unk04_bits.bit0 = 0;
         self->unk04_bits.bit1 = 0;
-
-        self->unk08 = 480.0f;
-        self->unk0c = 480.0f;
-
+        self->unk08 = 1800.0f;
+        self->unk0c = 7200.0f;
         break;
     case 2:
         self->unk04_bits.bit0 = 0;
         self->unk04_bits.bit1 = 1;
-
-        self->unk08 = 180.0f;
-        self->unk0c = 300.0f;
-
+        self->unk08 = 900.0f;
+        self->unk0c = 1200.0f;
         break;
     }
 
-    self->unk10 = 75.0f + 75.0f * resident_random_fraction();
+    self->unk10 = self->unk08 + self->unk0c * resident_random_fraction();
     self->unke0 = 0;
     self->unk14 = 500;
     self->unk04_bits.bit2 = 0;
@@ -609,30 +604,31 @@ struct Battle2681E0Object2
     s32 unk00;
     u8 unk04[0x2A4];
     s32 unk2a8;
-    u8 unk2ac[0x1CC];
-    s8 unk478;
-    u8 unk479[0x3];
-    s32 unk47c;
-    u8 unk480[0x4];
-    s32 unk484;
+    u8 unk2ac[0x1BC];
+    s8 unk468;
+    u8 unk469[0x3];
+    s32 unk46c;
+    u8 unk470[0x4];
+    s32 unk474;
+    u8 unk478[0x8];
     union
     {
-        u8 unk490;
-        Battle2681E0Object2Bits490 unk490_bits;
+        u8 unk480;
+        Battle2681E0Object2Bits490 unk480_bits;
     };
-    float unk498;
-    s8 unk49c;
-    u8 unk49d[0xB];
-    s32 unk4ac;
-    s32 unk4b0;
-    s32 unk4b4;
-    float unk4b8;
-    s32 unk4bc;
-    FieldVec4A unk4c0;
-    u8 unk4d0[0x14];
-    s32 unk4e4;
-    s32 unk4e8;
-    s32 unk4ec;
+    u8 unk484[0x4];
+    float unk488;
+    s8 unk48c;
+    u8 unk48d[0xF];
+    float unk49c;
+    float unk4a0;
+    float unk4a4;
+    float unk4a8;
+    FieldVec4A unk4b0;
+    u8 unk4c0[0x14];
+    s32 unk4d4;
+    s32 unk4d8;
+    s32 unk4dc;
 };
 
 struct Battle2681E0Object
@@ -653,39 +649,38 @@ s32 construct_attack_ball(void* memory)
 {
     Battle2681E0Object2* self = (Battle2681E0Object2*)memory;
     (s32) func_003AE200(self);
-    self->unk47c = (s32)D_15EEC0;
-    self->unk478 = 2;
+    self->unk46c = (s32)D_15EEC0;
+    self->unk468 = 2;
     self->unk00 = (s32)D_15A750;
     self->unk2a8 = (s32)D_15A774;
-    self->unk47c = (s32)D_15A7B0;
-    self->unk484 = 0;
+    self->unk46c = (s32)D_15A7B0;
+    self->unk474 = 0;
     self->unk00 = (s32)D_15A940;
     self->unk2a8 = (s32)D_15A964;
-    self->unk47c = (s32)D_15A9A0;
-    self->unk490_bits.bit5 = 0;
-    self->unk490_bits.bit0 = 1;
-    self->unk490_bits.bit1 = 1;
-    self->unk490_bits.bit2 = 1;
-    self->unk490_bits.bit3 = 1;
-    self->unk490_bits.bit4 = 0;
-    clear_vector((LibVector4*)&self->unk4c0);
-    self->unk498 = -1.0f;
-    self->unk49c = 0;
-    self->unk4e4 = 1;
-    self->unk4e8 = 0;
-    self->unk4ac = 0x3F333333;
-    self->unk4b0 = 0x3ECCCCCD;
-    self->unk4b4 = 0x3E4CCCCD;
-    self->unk4b8 = 300.0f;
-    self->unk4bc = 0;
+    self->unk46c = (s32)D_15A9A0;
+    self->unk480_bits.bit5 = 0;
+    self->unk480_bits.bit0 = 1;
+    self->unk480_bits.bit1 = 1;
+    self->unk480_bits.bit2 = 1;
+    self->unk480_bits.bit3 = 0;
+    self->unk480_bits.bit4 = 0;
+    clear_vector((LibVector4*)&self->unk4b0);
+    self->unk488 = -1.0f;
+    self->unk48c = 0;
+    self->unk4d4 = 1;
+    self->unk4d8 = 0;
+    self->unk49c = 0.7f;
+    self->unk4a0 = 0.4f;
+    self->unk4a4 = 0.2f;
+    self->unk4a8 = 300.0f;
 
     if (g_ball_count + 1 > 30)
     {
-        self->unk490_bits.bit5 = 1;
+        self->unk480_bits.bit5 = 1;
     }
     else
     {
-        self->unk4ec = 0;
+        self->unk4dc = 0;
         Battle2681E0Object* entry = ((Battle2681E0Object*)g_balls);
         s32 entries_left = 30;
 
@@ -703,7 +698,7 @@ s32 construct_attack_ball(void* memory)
 
             if (entries_left <= 0)
             {
-                self->unk490_bits.bit5 = 2;
+                self->unk480_bits.bit5 = 2;
                 break;
             }
         }
@@ -838,8 +833,8 @@ public:
     u8 unk70[0x260];
     u8 unk2d0[128];
     float unk350;
-    u8 unk354[0x130];
-    u8 unk484;
+    u8 unk354[0x120];
+    u8 unk474;
 };
 
 struct Battle268550Object8
@@ -895,7 +890,7 @@ static inline s32 find_targets(void* list, FieldVec4A& vector, Battle268550Objec
     Battle268550Object6 data2;
     Battle268550Object7 data3;
     vector = self->unk60;
-    return find_attack_targets((Battle272A10Object*)list, 0, self->unk2d0, targets, 4, self->unk484, 1, &data2, &data3, &vector, 0, 1);
+    return find_attack_targets((Battle272A10Object*)list, 0, self->unk2d0, targets, 4, self->unk474, 1, &data2, &data3, &vector, 0, 1);
 }
 
 /**
@@ -937,6 +932,7 @@ s32 func_0026FEB0(void* self)
 /** @brief Advance the effect unless the battle is paused or over. */
 void BattleClass15F0C0::update()
 {
+    update_effect_shape_lines((BattleEffectOwner*)&unk290);
     u8 pause_mask = unk2a4;
     BattleStatus* status = g_battle->status;
 

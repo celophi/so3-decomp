@@ -76,9 +76,10 @@ struct Battle27AFB0Object3
  */
 void create_skill_start_effect(BattlePlayerActor* self)
 {
+    Battle27AFB0Object* effect;
     bool has_failed;
     Battle27AFB0Object3* settings;
-    Battle27AFB0Object* effect = (Battle27AFB0Object*)operator new(0xB0, 43, D_3E1730);
+    effect = (Battle27AFB0Object*)operator new(0xB0, 43, D_3E1730);
 
     if (effect != 0)
     {
@@ -147,6 +148,7 @@ void create_skill_start_effect(BattlePlayerActor* self)
         if (has_failed)
         {
             effect->func_slot10();
+            effect = 0;
             FlushCache(0);
         }
     }

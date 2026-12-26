@@ -107,7 +107,7 @@ s32 choose_attack_target(BattleActor* self, u32 spread_chance)
         {
             Battle2AA4B0Object3* candidate = (Battle2AA4B0Object3*)characters->unk78[i];
 
-            if (candidate != 0 && side == battle_get_side((BattleActor*)candidate, self) && !battle_actor_is_down((BattleActor*)candidate) &&
+            if (candidate != 0 && side == ((BattleActor*)candidate)->is_enemy && !battle_actor_is_down((BattleActor*)candidate) &&
                 !is_out_of_battle((const BattleObjectB84*)candidate))
             {
                 if (!(candidate->unk718 < 1.0f) && ((u32)func_0010DA50() & 0xFFFF) < 0xCB20)
@@ -126,7 +126,7 @@ s32 choose_attack_target(BattleActor* self, u32 spread_chance)
                     {
                         Battle2AA4B0Object4* attacker = (Battle2AA4B0Object4*)characters->unk78[j];
 
-                        if (attacker == 0 || side == battle_get_side((BattleActor*)attacker, 0))
+                        if (attacker == 0 || side == ((BattleActor*)attacker)->is_enemy)
                         {
                             continue;
                         }
@@ -364,10 +364,10 @@ struct Battle2AAB30Object
 
 struct Battle2AAB30Object3
 {
-    u8 unk00[0x22];
-    u8 unk26[2];
-    u8 unk28;
-    u8 unk29[0x7B];
+    u8 unk00[0x25];
+    u8 unk25[2];
+    u8 unk27;
+    u8 unk28[0x78];
     u16 unka4;
     u16 unka6;
 };
@@ -389,12 +389,12 @@ u16 func_0046BB80(u16 value0, void* object1, s32 value2);
  */
 static inline u8 check_63(u16 checksum, Battle2AAB30Object3* settings)
 {
-    if (checksum != (func_0046BB80(settings->unka6, settings->unk26, (s32)&settings->unka4 - (s32)settings->unk26) & 0xFFFF))
+    if (checksum != (func_0046BB80(settings->unka6, settings->unk25, (s32)&settings->unka4 - (s32)settings->unk25) & 0xFFFF))
     {
         return false;
     }
 
-    return settings->unk28;
+    return settings->unk27;
 }
 
 /**
@@ -553,7 +553,7 @@ void fill_bonus_gauge(BattleActor* self, s32 amount, s32 bonus)
         amount += self->gauge_bonus * 0x18;
         amount = amount *
                  ((target->bonus_rate_key & 0xFF00) >> 8 == ((target->encoded_bonus_rate ^ target->bonus_rate_key) & 0xFF)
-                      ? (g_battle->status->encoded_bonus_rate ^ g_battle->status->bonus_rate_key) - 0x27
+                      ? (g_battle->status->encoded_bonus_rate ^ g_battle->status->bonus_rate_key) - 0x48
                       : 0) /
                  100;
         ((LibProtectedValues*)value10)->set_large_value(amount + ((LibProtectedValues*)value10)->get_large_value());
@@ -575,9 +575,9 @@ void fill_bonus_gauge(BattleActor* self, s32 amount, s32 bonus)
 struct Battle2AB240Object2
 {
     u8 unk00[0x598];
-    s16 unk590;
-    u8 unk592[0x166];
-    float unk6fc;
+    s16 unk598;
+    u8 unk59a[0x166];
+    float unk700;
 };
 
 /** @brief Return the absolute value. */
@@ -591,8 +591,49 @@ static inline s32 absolute(s32 value)
     return -value;
 }
 
-// ASIDE void apply_dance_ability(Battle2AB240Object2* self, BattleActor* dancer, s32 ability)
-void apply_dance_ability(Battle2AB240Object2* self, BattleActor* dancer, s32 ability);
+/**
+ * @brief Apply the effect of a dance to an actor it reaches.
+ *
+ * The four dances boost attack, restore HP, restore MP and confuse. The rank of the ability raises the effect.
+ *
+ * @param self Actor to change.
+ * @param dancer Actor that dances.
+ * @param ability Ability number.
+ */
+void apply_dance_ability(Battle2AB240Object2* self, BattleActor* dancer, s32 ability)
+{
+    s32 rank = dancer->get_ability_level(ability);
+
+    if (rank != 0)
+    {
+        rank = absolute(rank);
+
+        switch (ability)
+        {
+        case 0x61:
+            if (!(self->unk700 > 1800.0f) || self->unk598 < (u32)((rank - 1) * 32 + 0x180))
+            {
+                self->unk700 = 1800.0f;
+                self->unk598 = (rank - 1) * 32 + 0x180;
+            }
+
+            break;
+
+        case 0x62:
+            lose_hp((BattleActor*)self, -((rank - 1) * 30 + 30 + resident_random_below(3)), 1);
+            break;
+
+        case 0x63:
+            lose_mp((BattleActor*)self, -((rank - 1) * 4 + 5 + resident_random_below(2)), 1);
+            break;
+
+        case 100:
+            confuse_actor((Battle294160Object2*)self);
+            break;
+        }
+    }
+}
+
 class Battle2AB440Object
 {
 public:
@@ -792,7 +833,7 @@ s32 update_disabled_actor(Battle2AB490Object3* self)
         }
         else
         {
-            set_motion_speed(self, 12.2f + 1.1f * battle_random_unit());
+            set_motion_speed(self, 12.2f + 0.8f * battle_random_unit());
 
             if (!(scale4 < 4.0f))
             {

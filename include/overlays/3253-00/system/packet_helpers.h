@@ -50,16 +50,13 @@ void init_point_tag(GsGifTag* tag);
  * the last transfer.
  * @param texture Texture file.
  * @param allocation Block to free afterwards.
- * @param palette_format Pixel format of the palette.
- * @param palette_address Address for the palette, or zero.
+ * @param image_format Pixel format of the image.
  * @param image_address Address for the image, or zero.
- * @param palette_x X position of the palette.
- * @param palette_y Y position of the palette.
- * @param image_x X position of the image.
- * @param image_y Y position of the image.
- * @param palette_buffer_width Buffer width of the palette in pixels, or zero for the one in the file.
- * @param image_buffer_width Buffer width of the image in pixels, or zero for the one in the file.
+ * @param palette_address Address for the palette, or zero.
  */
+void upload_battle_texture(s32 texture, s32 allocation, s16 image_format, s32 image_address, s32 palette_address);
+
+// TODO: Only the old calls in battle_setup.cpp still pass positions and widths; drop this with them.
 void upload_battle_texture(s32 texture, s32 allocation, s16 palette_format, s32 palette_address, s32 image_address, s16 palette_x, s32 palette_y, s16 image_x, s16 image_y, s32 palette_buffer_width, s32 image_buffer_width);
 
 /**

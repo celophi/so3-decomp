@@ -11,7 +11,7 @@
 #define ERROR_SCRATCHPAD_STACK_OVERFLOW 0x186D8
 
 /**
- * @brief Put the mark a stack in the scratchpad must not reach.
+ * @brief Put the mark a stack in the scratchpad must not reach; as characters it reads "SpdSt@ck".
  * @param guard Address of the mark.
  * @param mark Value of the mark.
  */

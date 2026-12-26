@@ -300,14 +300,14 @@ struct BattleData_18_98
 {
     u8 unk00[0xE0];
     u8 unke0;
-#ifdef SO3_BATTLE_3253
-    u8 unke1[0x33];
-#else
     u8 unke1[0x3F];
-#endif
     s32 hit_count;
     u8 unk124[0x2C];
     s8 is_closing;
+#ifdef SO3_BATTLE_3253
+    u8 unk151[0x3];
+    s8 keeps_longer;
+#endif
 };
 
 /** Object at 0x18, then 0xAC of the shared battle state. */
@@ -600,28 +600,31 @@ struct BattleData_18
         } unk1e4_bits;
     };
 #ifdef SO3_BATTLE_3253
-    void* debug_main;
+    class BattleDebugKeys* debug_keys;
     u8 unk1e4_3253[0x4];
     struct BattleDebugScene* debug_scene;
     void* unk1ec;
     u8 shows_debug_texts;
-    u8 unk1f1;
-    u8 unk1f2;
-    u8 unk1f3;
+    u8 shows_movement_shapes;
+    u8 shows_attack_shapes;
+    u8 shows_extra_shapes;
     u8 unk1f4;
     u8 unk1f5[0x3];
     void* unk1f8;
-    u8 unk1fc;
-    u8 unk1fd;
-    u8 unk1fe;
-    u8 unk1ff;
+    u8 stops_enemies;
+    u8 stops_camera;
+    u8 has_quick_attacks;
+    u8 is_invincible;
     u8 has_reshuffled_characters;
-    u8 unk201;
+    u8 shows_sound_info;
     u8 unk202;
-    u8 unk203;
-    float unk204[4];
+    u8 can_take_snapshots;
+    float motion_blend_frames;
+    float attack_space;
+    float levitation_height;
+    s32 damage_mode;
     s32 draw_scanlines;
-    s32 unk218;
+    s32 motion_slot;
     s32 track_pool_sizes[8];
     s32 physique_modifiers[32];
     s32 physique_character_ids[32];
@@ -656,19 +659,6 @@ struct BattleData_4
     u8 unk21;
 #ifdef SO3_BATTLE_3253
     u8 unk22[0x1];
-    union
-    {
-        u8 unk23;
-        struct
-        {
-            u8 bit0 : 1;
-            u8 bit1 : 1;
-            u8 bit2 : 1;
-            u8 bit3 : 2;
-            u8 bit5 : 1;
-            u8 bit6 : 2;
-        } unk23_bits;
-    };
 #else
     u8 unk22[0x2];
 #endif
@@ -677,8 +667,15 @@ struct BattleData_4
         u8 unk24;
         struct
         {
+#ifdef SO3_BATTLE_3253
+            u8 bit0 : 1;
+            u8 bit1 : 1;
+            u8 bit2 : 1;
+            u8 bit3 : 1;
+#else
             u8 bit0 : 2;
             u8 bit2 : 2;
+#endif
             u8 bit4 : 1;
             u8 bit5 : 1;
             u8 bit6 : 1;

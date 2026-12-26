@@ -87,17 +87,6 @@ struct Battle2735B0Colors
     FieldVec4A unk230;
 };
 
-void* func_00100E70(s32 size, s32 line, const char* file);
-
-/**
- * @brief Allocate and construct a task.
- * @return New task, or null.
- */
-static inline BattleTimedSparkEmitter* create_task()
-{
-    return new (0) BattleTimedSparkEmitter;
-}
-
 // TODO: this one only matches with a deeper inline limit; I haven't worked out what the original did. The limit is read after the next definition starts, so it
 // ends there.
 #pragma push
@@ -146,7 +135,7 @@ void create_element_hit_mark(void* self, s32 element, const FieldVec4A* position
 
     if (element != 0x20)
     {
-        BattleTimedSparkEmitter* task = create_task();
+        BattleTimedSparkEmitter* task = new (96, D_3E1620) BattleTimedSparkEmitter;
 
         if (task != 0)
         {
@@ -195,13 +184,19 @@ void create_element_hit_mark(void* self, s32 element, const FieldVec4A* position
             if (failed)
             {
                 task->destroy();
+                task = 0;
                 func_0013DAA0(0);
             }
+        }
+
+        if (task == 0)
+        {
+            battle_show_debug_text(new (138, D_3E1620) BattleDebugText, D_3E1640);
         }
     }
     else
     {
-        BattleTimedSparkEmitter* task = create_task();
+        BattleTimedSparkEmitter* task = new (142, D_3E1620) BattleTimedSparkEmitter;
 
         if (task != 0)
         {
@@ -253,8 +248,14 @@ void create_element_hit_mark(void* self, s32 element, const FieldVec4A* position
             if (failed)
             {
                 task->destroy();
+                task = 0;
                 func_0013DAA0(0);
             }
+        }
+
+        if (task == 0)
+        {
+            battle_show_debug_text(new (185, D_3E1620) BattleDebugText, D_3E1640);
         }
     }
 }

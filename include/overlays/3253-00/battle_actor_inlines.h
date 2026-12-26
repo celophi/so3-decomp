@@ -446,7 +446,6 @@ inline BattleChimeraActor::BattleChimeraActor()
 inline BattleBogleActor::BattleBogleActor()
 {
     clear_ref(attack);
-    kind = 0;
     attack.object = 0;
 }
 
@@ -1091,7 +1090,6 @@ inline BattleMachine07Actor::BattleMachine07Actor()
     sounds[0] = -1;
     sounds[1] = -1;
     sounds[2] = -1;
-    func_001F5E10((StateF5E10*)this);
 }
 
 inline BattleCrystalStatueActor::BattleCrystalStatueActor()

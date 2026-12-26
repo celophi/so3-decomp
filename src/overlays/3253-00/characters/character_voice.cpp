@@ -19,7 +19,7 @@
  */
 s32 battle_enemy_play_voice(BattleEnemyActor* self, s32 sound)
 {
-    if (!battle_actor_is_down(self) && !is_out_of_battle((const BattleObjectB84*)self) && g_battle->settings->unk24_bits.bit4 != 0)
+    if (!battle_actor_is_down(self) && !is_out_of_battle((const BattleObjectB84*)self) && g_battle->settings->unk24_bits.bit0 != 0)
     {
         s32 handle = resident_sound_play_voice(g_sound, sound, self->sound_emitter, 0, 0x7F, 0);
         self->voice_handles[self->voice_index] = handle;
@@ -38,7 +38,7 @@ s32 battle_enemy_play_voice(BattleEnemyActor* self, s32 sound)
  */
 s32 play_dying_voice(BattleActor* self, s32 data)
 {
-    if (!is_out_of_battle((const BattleObjectB84*)self) && g_battle->settings->unk24_bits.bit4 != 0)
+    if (!is_out_of_battle((const BattleObjectB84*)self) && g_battle->settings->unk24_bits.bit0 != 0)
     {
         s32 handle = resident_sound_bank_set_play_data((void*)g_battle->app->sound_bank_set, (u8*)data, self->sound_emitter, 0, 0x7F, 0, 1);
         self->voice_handles[self->voice_index] = handle;
@@ -57,7 +57,7 @@ s32 play_dying_voice(BattleActor* self, s32 data)
  */
 s32 play_battle_end_voice(BattleActor* self, s32 data)
 {
-    if (!(character_flags(self->record) & 7) && g_battle->settings->unk24_bits.bit4 != 0)
+    if (!(character_flags(self->record) & 7) && g_battle->settings->unk24_bits.bit0 != 0)
     {
         s32 handle = resident_sound_bank_set_play_data((void*)g_battle->app->sound_bank_set, (u8*)data, self->sound_emitter, 0, 0x7F, 0, 1);
         self->voice_handles[self->voice_index] = handle;
@@ -88,7 +88,7 @@ void play_escape_voice(BattleActor* self)
         flags = encoded_flags ^ 0x7DE3F7E3;
     }
 
-    if (!(flags & 7) && g_battle->settings->unk24_bits.bit4 != 0)
+    if (!(flags & 7) && g_battle->settings->unk24_bits.bit0 != 0)
     {
         self->voice_handles[self->voice_index] = func_0041E6E0(self->sound_emitter, self->record->character_id);
         self->voice_index ^= 1;
@@ -103,7 +103,7 @@ void play_escape_voice(BattleActor* self)
  */
 s32 play_end_queue_line(BattleActor* self, void* data)
 {
-    if (!(character_flags(self->record) & 7) && !is_out_of_battle((const BattleObjectB84*)self) && g_battle->settings->unk24_bits.bit4 != 0)
+    if (!(character_flags(self->record) & 7) && !is_out_of_battle((const BattleObjectB84*)self) && g_battle->settings->unk24_bits.bit0 != 0)
     {
         s32 handle = func_0041E790(self->sound_emitter, data, 1);
         self->voice_handles[self->voice_index] = handle;
@@ -122,7 +122,7 @@ s32 play_end_queue_line(BattleActor* self, void* data)
  */
 s32 play_start_queue_line(BattleActor* self, void* data)
 {
-    if (!(character_flags(self->record) & 7) && g_battle->settings->unk24_bits.bit4 != 0)
+    if (!(character_flags(self->record) & 7) && g_battle->settings->unk24_bits.bit0 != 0)
     {
         s32 handle = func_0041E960(self->sound_emitter, data, 1);
         self->voice_handles[self->voice_index] = handle;
@@ -139,7 +139,7 @@ s32 play_start_queue_line(BattleActor* self, void* data)
  */
 void func_002B21C0(BattlePlayerActor* self)
 {
-    if (!battle_actor_is_down(self) && g_battle->settings->unk24_bits.bit4 != 0)
+    if (!battle_actor_is_down(self) && g_battle->settings->unk24_bits.bit0 != 0)
     {
         self->voice_handles[self->voice_index] = func_0041E0D0(self->sound_emitter, self->record->character_id);
         self->voice_index ^= 1;
@@ -155,7 +155,7 @@ void play_line_to_actor(BattleActor* self, BattleActor* listener)
 {
     if (!battle_actor_is_down(self) && !is_out_of_battle((const BattleObjectB84*)self))
     {
-        if (!self->record->stat_limit_type && (void*)self != (void*)listener && g_battle->settings->unk24_bits.bit4 != 0)
+        if (!self->record->stat_limit_type && (void*)self != (void*)listener && g_battle->settings->unk24_bits.bit0 != 0)
         {
             LibCharacterRecord* target = listener->record;
 
@@ -180,7 +180,7 @@ void play_voice_set_line(BattleActor* self, s32 event, s32 allows_character_line
     {
         s16 set = self->voice_set;
 
-        if (set != -1 && g_battle->settings->unk24_bits.bit4 != 0)
+        if (set != -1 && g_battle->settings->unk24_bits.bit0 != 0)
         {
             self->voice_handles[self->voice_index] = func_0041EAD0(self->sound_emitter, set, event, allows_character_lines != 0);
             self->voice_index ^= 1;
@@ -197,7 +197,7 @@ void play_voice_set_line(BattleActor* self, s32 event, s32 allows_character_line
 s32 play_defeat_reply_voice(BattleActor* self, BattleActor* defeated)
 {
     if (!(character_flags(self->record) & 7) && !is_out_of_battle((const BattleObjectB84*)self) && (void*)self != (void*)defeated &&
-        g_battle->settings->unk24_bits.bit4 != 0)
+        g_battle->settings->unk24_bits.bit0 != 0)
     {
         s32 handle = func_0041E4B0(self->sound_emitter, self->record->character_id, defeated->record->character_id);
 
@@ -218,19 +218,12 @@ s32 play_defeat_reply_voice(BattleActor* self, BattleActor* defeated)
  */
 void play_general_reply_voice(BattleActor* self)
 {
-    if (!(character_flags(self->record) & 7) && !is_out_of_battle((const BattleObjectB84*)self) && g_battle->settings->unk24_bits.bit4 != 0)
+    if (!(character_flags(self->record) & 7) && !is_out_of_battle((const BattleObjectB84*)self) && g_battle->settings->unk24_bits.bit0 != 0)
     {
         self->voice_handles[self->voice_index] = func_0041E650(self->sound_emitter, self->record->character_id);
         self->voice_index ^= 1;
     }
 }
-
-struct Battle2AD5D0Object11Bits24
-{
-    u8 bit0 : 4;
-    u8 bit4 : 1;
-    u8 bit5 : 3;
-};
 
 struct Battle2AD5D0Object4
 {
@@ -260,8 +253,235 @@ static inline s32 character_id(const BattleEnemyActor* self)
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
-// ASIDE s32 play_defeat_voice(BattleEnemyActor* self, s32 dry_run)
-s32 play_defeat_voice(BattleEnemyActor* self, s32 dry_run);
+/**
+ * @brief Play the voice of a defeated actor, and let its friends react.
+ * @param self Defeated actor.
+ * @param dry_run Nonzero to only look the voice up.
+ * @return Sound handle, or -1.
+ */
+s32 play_defeat_voice(BattleEnemyActor* self, s32 dry_run)
+{
+    s32 result = -1;
+
+    if (self->voice_set != -1)
+    {
+        if (g_battle->settings->unk24_bits.bit0 != 0)
+        {
+            result = func_0041FCB0(self->sound_emitter, self->voice_set);
+            self->voice_handles[self->voice_index] = result;
+            self->voice_index ^= 1;
+        }
+
+        s32 affinities[2];
+        Battle2AD5D0Object7* partners[2];
+        s32 count = 0;
+        s32 id = self->record->character_id;
+        BattleData_4* save = g_battle->settings;
+
+        affinities[1] = 0;
+        partners[1] = 0;
+        affinities[0] = 0;
+        partners[0] = 0;
+        Battle2AD5D0Object4* party = (Battle2AD5D0Object4*)g_battle->app->characters;
+
+        for (s32 i = 0; i < 0xB; i++)
+        {
+            Battle2AD5D0Object7* target = party->unk78[i];
+
+            if (target != 0 && !((BattleActor*)target)->is_enemy && !battle_actor_is_down((BattleActor*)target) &&
+                !is_out_of_battle((const BattleObjectB84*)target))
+            {
+                s32 other = target->unkb84->unk00;
+
+                if (other != id)
+                {
+                    affinities[count] = func_0046BF80(save, id, other);
+                    partners[count] = target;
+                    count++;
+                }
+            }
+        }
+
+        for (s32 i = 0; i < count - 1; i++)
+        {
+            s32 highest = affinities[i];
+            s32 index = i;
+
+            for (s32 j = i + 1; j < count; j++)
+            {
+                if (affinities[j] > highest)
+                {
+                    highest = affinities[j];
+                    index = j;
+                }
+            }
+
+            if (index != i)
+            {
+                Battle2AD5D0Object7* partner = partners[index];
+                partners[index] = partners[i];
+                partners[i] = partner;
+                affinities[index] = affinities[i];
+                affinities[i] = highest;
+            }
+        }
+
+        bool angered = false;
+
+        for (s32 i = 0; i < count; i++)
+        {
+            if (affinities[i] > 10 && func_0010D570(0x1180) <= affinities[i] * 60)
+            {
+                play_general_reply_voice((BattleActor*)partners[i]);
+                Battle2AD5D0Object7* partner = partners[i];
+                float duration = 1800.0f + func_0046BF80(g_battle->settings, character_id(self), partner->unkb84->unk00) * 40;
+
+                if (partner->unk714 <= duration)
+                {
+                    partner->unk714 = duration;
+                }
+
+                count_anger(g_battle->status->trophies, (BattleActor*)partner);
+                angered = true;
+            }
+        }
+
+        if (angered)
+        {
+            return result;
+        }
+
+        for (s32 i = 0; i < count; i++)
+        {
+            if (play_defeat_reply_voice((BattleActor*)partners[i], self))
+            {
+                return result;
+            }
+        }
+    }
+    else if (self->voice_id >= 50 && g_battle->settings->unk24_bits.bit0 != 0)
+    {
+        if (!is_status_immune((const BattleObjectB84*)self) && ((u32)func_0010DA50() & 0xFFFF) > 20000)
+        {
+            return -1;
+        }
+
+        s32 variants = 1;
+        s32 voice = -1;
+        s32 id = self->record->character_id;
+        s32 motion = self->voice_id;
+
+        switch (motion)
+        {
+        case 0x4E:
+            if (id == 0x1FA)
+            {
+                voice = 0x10F3;
+            }
+            else
+            {
+                variants = 2;
+            }
+
+            break;
+        case 90:
+            if (id == 0x21E)
+            {
+                variants = 2;
+            }
+            else
+            {
+                voice = 0x1100;
+            }
+
+            break;
+        case 0x59:
+            if (id == 0x204)
+            {
+                voice = 0x115B;
+            }
+            else
+            {
+                voice = 0x115C;
+            }
+
+            break;
+        case 50:
+        case 0x5B:
+        case 0x5E:
+        case 0x5F:
+            variants = 3;
+            break;
+        case 0x35:
+            if (id == 0x207)
+            {
+                voice = 0x11D3;
+            }
+            else
+            {
+                voice = 0x11D2;
+            }
+
+            break;
+        case 0x36:
+            if (id == 0x208 || id == 0x20A)
+            {
+                voice = 0x11D6;
+            }
+            else
+            {
+                voice = 0x11D5;
+            }
+
+            break;
+        case 0x37:
+            if (id == 0x209 || id == 0x20B || id == 0x23C)
+            {
+                voice = 0x11D9;
+            }
+            else
+            {
+                voice = 0x11D8;
+            }
+
+            break;
+        case 0x5D:
+            if (id == 0x206 || id == 0x210)
+            {
+                voice = 0x11DD;
+            }
+            else
+            {
+                voice = 0x11DC;
+            }
+
+            break;
+        }
+
+        if (voice == -1)
+        {
+            voice = D_3DD11C[motion] + func_0010D710(0, variants);
+        }
+
+        if (voice > 10)
+        {
+            if (dry_run != 0)
+            {
+                return voice;
+            }
+
+            if (func_00102FF0(D_1B6614) != 0)
+            {
+                s32 handle = func_001127D0(D_1B6624, voice, self->sound_emitter, 0, 0x7F, 0);
+                self->voice_handles[self->voice_index] = handle;
+                self->voice_index ^= 1;
+                return handle;
+            }
+        }
+    }
+
+    return -1;
+}
 #pragma pop
 
 /**
@@ -272,7 +492,7 @@ s32 play_defeat_voice(BattleEnemyActor* self, s32 dry_run);
  */
 s32 play_cast_voice(BattleActor* self, s32 data)
 {
-    if (!battle_actor_is_down(self) && g_battle->settings->unk24_bits.bit4 != 0)
+    if (!battle_actor_is_down(self) && g_battle->settings->unk24_bits.bit0 != 0)
     {
         s32 handle = resident_sound_bank_set_play_data((void*)g_battle->app->sound_bank_set, (u8*)data, self->sound_emitter, 0, 0x7F, 0, 1);
         self->voice_handles[self->voice_index] = handle;
@@ -293,9 +513,7 @@ s32 play_cast_voice(BattleActor* self, s32 data)
  */
 void play_damage_voice(BattleActor* self, s32 damage)
 {
-    s32 motion = self->voice_id;
-
-    if (!(character_flags(self->record) & 7) && g_battle->settings->unk24_bits.bit4 != 0)
+    if (!(character_flags(self->record) & 7) && g_battle->settings->unk24_bits.bit0 != 0)
     {
         if (self->voice_set != -1)
         {
@@ -306,9 +524,9 @@ void play_damage_voice(BattleActor* self, s32 damage)
             return;
         }
 
-        if (motion >= 50)
+        if (self->voice_id >= 50)
         {
-            if (motion == 0x4C || motion == 0x60 || motion == 0x4A || motion == g_battle->unk2f)
+            if (self->voice_id == 0x4C || self->voice_id == g_battle->unk2f)
             {
                 s32 voice;
                 s32 hp = character_hp(self->record);
@@ -319,7 +537,7 @@ void play_damage_voice(BattleActor* self, s32 damage)
                     return;
                 }
 
-                if (((u32)func_0010DA50() & 0xFFFF) > 0x5208)
+                if (((u32)func_0010DA50() & 0xFFFF) > 20000)
                 {
                     return;
                 }
@@ -358,7 +576,7 @@ void play_damage_voice(BattleActor* self, s32 damage)
                     }
                 }
 
-                if (motion == 0x4C || motion == 0x60 || motion == 0x4A)
+                if (self->voice_id == 0x4C)
                 {
                     voice += 6;
                 }
@@ -384,9 +602,8 @@ struct Battle2AE230Object
 void play_attack_voice(BattleActor* self, s32 strength)
 {
     s32 result;
-    s32 value55b = self->voice_id;
 
-    if (!battle_actor_is_down(self) && g_battle->settings->unk24_bits.bit4 != 0)
+    if (!battle_actor_is_down(self) && g_battle->settings->unk24_bits.bit0 != 0)
     {
         s32 value584 = self->voice_set;
 
@@ -397,22 +614,13 @@ void play_attack_voice(BattleActor* self, s32 strength)
             return;
         }
 
-        if (value55b >= 50)
+        if (self->voice_id >= 50)
         {
-            if (value55b != 0x4C && value55b != 0x60 && value55b != 0x4A)
+            if (self->voice_id == 0x4C || self->voice_id == g_battle->unk2f)
             {
-                if (value55b == g_battle->unk2f)
-                {
-                    goto block_11;
-                }
-            }
-            else
-            {
-            block_11:
-
                 if (strength == 0)
                 {
-                    if ((resident_next_random_word() & 0xFFFF) < 0xA028)
+                    if ((resident_next_random_word() & 0xFFFF) < 0xA7F8)
                     {
                         result = resident_random_below(2);
                     }
@@ -421,7 +629,7 @@ void play_attack_voice(BattleActor* self, s32 strength)
                         result = resident_random_below(3);
                     }
                 }
-                else if ((resident_next_random_word() & 0xFFFF) < 0xA028)
+                else if ((resident_next_random_word() & 0xFFFF) < 0xA7F8)
                 {
                     result = 2;
                 }
@@ -430,7 +638,7 @@ void play_attack_voice(BattleActor* self, s32 strength)
                     result = resident_random_below(3);
                 }
 
-                if (value55b == 0x4C || value55b == 0x60 || value55b == 0x4A)
+                if (self->voice_id == 0x4C)
                 {
                     result += 6;
                 }

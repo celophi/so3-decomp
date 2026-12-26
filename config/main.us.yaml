@@ -50,7 +50,7 @@ segments:
     start: 0x680
     vram: 0x100000
     subsegments:
-      - [0x680, asm, startup]
+      - [0x680, c, sdk/main/crt0_00100000]
       - [0x860, cpp, main/main]
       - [0x15E0, cpp, main/system]
       - [0x1AC0, cpp, main/entry_table]

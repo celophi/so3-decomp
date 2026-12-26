@@ -169,22 +169,6 @@ void func_004F8210(void* object0, s32 value1);
 
 void func_004F8430(s32 value0, s32 value1, s32 value2, float value3, float value4);
 
-s32 func_00219900(BootTrackPool<BootPooledFloatTrack>* pool);
-
-s32 func_00219FB0(BootTrackPool<BootPooledVectorTrack>* pool);
-
-s32 func_0021A670(BootTrackPool<BootPooledSlerpQuaternionTrack>* pool);
-
-s32 func_0021ACA0(BootTrackPool<BootPooledFloatCurveTrack>* pool);
-
-s32 func_0021B2E0(BootTrackPool<BootPooledVectorCurveTrack>* pool);
-
-s32 func_0021B920(BootTrackPool<BootPooledFloatQuaternionTrack>* pool);
-
-s32 func_0021BEA0(BootTrackPool<BootPooledQuaternionCurveTrack>* pool);
-
-s32 func_0021C440(BootTrackPool<BootPooledQuaternionTrack>* pool);
-
 void func_00432140(const char* path, s32 width, s32 height, s32 index, LibDisplay* display, s32 arg5, s32 arg6, s32 arg7, u64 address);
 
 void func_00432AC0(LibDisplay* display, const char* path, s32 columns, s32 rows, u32 address);
@@ -732,7 +716,7 @@ void draw_debug_values(BattleData_18* app)
 
             if (percent > 0)
             {
-                rest = percent - func_00219900(g_float_track_pool);
+                rest = percent - count_used_float_tracks(g_float_track_pool);
                 percent = rest * 100 / percent;
             }
             else
@@ -747,7 +731,7 @@ void draw_debug_values(BattleData_18* app)
 
             if (percent > 0)
             {
-                rest = percent - func_00219FB0(g_vector_track_pool);
+                rest = percent - count_used_vector_tracks(g_vector_track_pool);
                 percent = rest * 100 / percent;
             }
             else
@@ -762,7 +746,7 @@ void draw_debug_values(BattleData_18* app)
 
             if (percent > 0)
             {
-                rest = percent - func_0021A670(g_slerp_quaternion_track_pool);
+                rest = percent - count_used_slerp_quaternion_tracks(g_slerp_quaternion_track_pool);
                 percent = rest * 100 / percent;
             }
             else
@@ -777,7 +761,7 @@ void draw_debug_values(BattleData_18* app)
 
             if (percent > 0)
             {
-                rest = percent - func_0021ACA0(g_float_curve_track_pool);
+                rest = percent - count_used_float_curve_tracks(g_float_curve_track_pool);
                 percent = rest * 100 / percent;
             }
             else
@@ -792,7 +776,7 @@ void draw_debug_values(BattleData_18* app)
 
             if (percent > 0)
             {
-                rest = percent - func_0021B2E0(g_vector_curve_track_pool);
+                rest = percent - count_used_vector_curve_tracks(g_vector_curve_track_pool);
                 percent = rest * 100 / percent;
             }
             else
@@ -807,7 +791,7 @@ void draw_debug_values(BattleData_18* app)
 
             if (percent > 0)
             {
-                rest = percent - func_0021B920(g_float_quaternion_track_pool);
+                rest = percent - count_used_float_quaternion_tracks(g_float_quaternion_track_pool);
                 percent = rest * 100 / percent;
             }
             else
@@ -822,7 +806,7 @@ void draw_debug_values(BattleData_18* app)
 
             if (percent > 0)
             {
-                rest = percent - func_0021BEA0(g_quaternion_curve_track_pool);
+                rest = percent - count_used_quaternion_curve_tracks(g_quaternion_curve_track_pool);
                 percent = rest * 100 / percent;
             }
             else
@@ -837,7 +821,7 @@ void draw_debug_values(BattleData_18* app)
 
             if (percent > 0)
             {
-                rest = percent - func_0021C440(g_quaternion_track_pool);
+                rest = percent - count_used_packed_quaternion_tracks(g_quaternion_track_pool);
                 percent = rest * 100 / percent;
             }
             else
@@ -1000,7 +984,7 @@ void update_screen_capture(BattleData_18* app)
     BattleStatus* status;
     s32 is_pressed;
 
-    if (app->unk203 && (status = g_battle->status)->phase <= 8)
+    if (app->can_take_snapshots && (status = g_battle->status)->phase <= 8)
     {
         if (app->is_step_button_held)
         {
@@ -1016,9 +1000,9 @@ void update_screen_capture(BattleData_18* app)
                 {
                     get_battle_status(g_battle)->requested_pause_flags |= 9;
                     app->shows_debug_texts = 0;
-                    app->unk1f1 = 0;
-                    app->unk1f2 = 0;
-                    app->unk1f3 = 0;
+                    app->shows_movement_shapes = 0;
+                    app->shows_attack_shapes = 0;
+                    app->shows_extra_shapes = 0;
                     app->freeze_phase++;
                 }
                 else if (app->freeze_phase == 1)
@@ -1075,9 +1059,9 @@ void update_screen_capture(BattleData_18* app)
                 {
                     get_battle_status(g_battle)->requested_pause_flags |= 9;
                     app->shows_debug_texts = 0;
-                    app->unk1f1 = 0;
-                    app->unk1f2 = 0;
-                    app->unk1f3 = 0;
+                    app->shows_movement_shapes = 0;
+                    app->shows_attack_shapes = 0;
+                    app->shows_extra_shapes = 0;
                     app->freeze_phase++;
                 }
                 else if (app->freeze_phase == 1)
@@ -1236,7 +1220,7 @@ struct Battle1DDB40Object30
         u8 unk1e4;
         Battle1DDB40Object30Bits1e4 unk1e4_bits;
     };
-    BattleDebugMain* unk1e0;
+    BattleDebugKeys* unk1e0;
     u8 unk1e4_new[0x8];
     void* unk1ec;
     u8 unk1f0[0x8];
@@ -1541,11 +1525,11 @@ static inline void reset_queue(LibRenderer* renderer)
 void end_battle(Battle1DDB40Object30* self)
 {
     Battle1DDB40Object31 heap_allocations;
-    BattleDebugMain* debug_main = self->unk1e0;
+    BattleDebugKeys* debug_keys = self->unk1e0;
 
-    if (debug_main != 0)
+    if (debug_keys != 0)
     {
-        func_004D7EB0(debug_main);
+        func_004D7EB0(debug_keys);
         self->unk1e0->destroy();
         self->unk1e0 = 0;
     }
@@ -1867,28 +1851,28 @@ void end_battle(Battle1DDB40Object30* self)
         switch (pool)
         {
         case 0:
-            used_count = func_00219900(g_float_track_pool);
+            used_count = count_used_float_tracks(g_float_track_pool);
             break;
         case 1:
-            used_count = func_00219FB0(g_vector_track_pool);
+            used_count = count_used_vector_tracks(g_vector_track_pool);
             break;
         case 2:
-            used_count = func_0021A670(g_slerp_quaternion_track_pool);
+            used_count = count_used_slerp_quaternion_tracks(g_slerp_quaternion_track_pool);
             break;
         case 3:
-            used_count = func_0021ACA0(g_float_curve_track_pool);
+            used_count = count_used_float_curve_tracks(g_float_curve_track_pool);
             break;
         case 4:
-            used_count = func_0021B2E0(g_vector_curve_track_pool);
+            used_count = count_used_vector_curve_tracks(g_vector_curve_track_pool);
             break;
         case 5:
-            used_count = func_0021B920(g_float_quaternion_track_pool);
+            used_count = count_used_float_quaternion_tracks(g_float_quaternion_track_pool);
             break;
         case 6:
-            used_count = func_0021BEA0(g_quaternion_curve_track_pool);
+            used_count = count_used_quaternion_curve_tracks(g_quaternion_curve_track_pool);
             break;
         case 7:
-            used_count = func_0021C440(g_quaternion_track_pool);
+            used_count = count_used_packed_quaternion_tracks(g_quaternion_track_pool);
             break;
         }
 
@@ -2244,7 +2228,7 @@ void run_battle_loop(Battle1DE6C0Object5* self)
 
         ((LibRenderer*)g_renderer)->begin_frame();
 
-        if (((BattleData_18*)self)->unk203 && ((BattleData_18*)self)->is_step_button_held && ((BattleData_18*)self)->is_capturing)
+        if (((BattleData_18*)self)->can_take_snapshots && ((BattleData_18*)self)->is_step_button_held && ((BattleData_18*)self)->is_capturing)
         {
             ((BattleData_18*)self)->captured_frames++;
             FieldVec4B offset(0.25f * (((BattleData_18*)self)->captured_frames & 3), 0.25f * (((BattleData_18*)self)->captured_frames / 4), 0.0f, 1.0f);
@@ -2307,7 +2291,7 @@ struct Battle1DEA00Object12
     u8 unkfc[0xE0];
     float unk1d4;
     u8 unk1d8[0x8];
-    BattleDebugMain* debug_main;
+    BattleDebugKeys* debug_keys;
     u8 unk1e4[0x1E];
     u8 unk202;
     u8 unk203[0x2D1];
@@ -2549,8 +2533,8 @@ void set_up_battle_app(Battle1DEA00Object12* self)
     }
 
     probe_block(0x6000);
-    self->debug_main = new (803, D_3DF5C8) BattleDebugMain;
-    g_update_list->append_node(self->debug_main, -1);
+    self->debug_keys = new (803, D_3DF5C8) BattleDebugKeys;
+    g_update_list->append_node(self->debug_keys, -1);
     probe_block(0x6000);
     g_screen_text = new (809, D_3DF5C8) FieldPacketDrawer(0x2000);
     g_screen_text->depth = 0xFFFFFF;

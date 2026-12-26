@@ -1,3 +1,4 @@
+#include "overlays/3253-00/characters/stack_guard.h"
 #include "overlays/3253-00/characters/character_placement.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
@@ -42,8 +43,6 @@ struct Battle2AAB30Object3;
 struct Battle2AB490Object2;
 class Battle2AB980Object;
 class Battle2ABCA0Object;
-struct Battle2ABE30Object6;
-struct Battle2AC310Object9;
 struct Battle2AC310ObjectItem;
 struct Battle2AD5D0Object16;
 struct Battle2AD5D0Object4;
@@ -852,20 +851,16 @@ void test_movement_now(Battle2A9520Object5* self)
     BattleStage* ground;
     FieldVec4A position;
 
-    if (self == 0)
-    {
-        return;
-    }
-
     motion = self->unkc9c;
     u8 flags = self->unkcac;
 
-    if (motion == 0)
+    self->unkca4 = 0;
+
+    if (g_battle->app->unk1f4 == 0)
     {
         return;
     }
 
-    self->unkca4 = 0;
     ground = g_battle->app->stage_holder->stage;
 
     if (ground == 0)
@@ -876,32 +871,20 @@ void test_movement_now(Battle2A9520Object5* self)
     position = self->unk60;
     Battle2A9520Object2* model = self->unk58;
 
-    if (model != 0)
-    {
-        FieldVec4A moved = position;
-        moved.x += motion->unk00.x;
-        moved.y += motion->unk00.y;
-        moved.z += motion->unk00.z;
-        model->func_slot20(&moved);
-        model->func_slot60();
-        model->unk20e_bits.bit0 = 1;
-        model->unk20e_bits.bit1 = 0;
-        ee_transpose_matrix(model->unk150, model->unk90);
-    }
+    FieldVec4A moved = position;
+    moved.x += motion->unk00.x;
+    moved.y += motion->unk00.y;
+    moved.z += motion->unk00.z;
+    model->func_slot20(&moved);
+    model->func_slot60();
+    model->unk20e_bits.bit0 = 1;
+    model->unk20e_bits.bit1 = 0;
+    ee_transpose_matrix(model->unk150, model->unk90);
 
     g_shape_test_mask = 0xFF;
     g_second_shape_test_mask = 0xFF;
     Battle2A9520Object3* characters = self->unk10;
-
-    if (characters != 0)
-    {
-        self->unk588 = find_touching_actors(characters, self, self->unkbcc, (s32)1, (s32)0);
-    }
-    else
-    {
-        self->unk588 = 0;
-    }
-
+    self->unk588 = find_touching_actors(characters, self, self->unkbcc, 1, 0);
     s32 surface = characters->unk130;
     u8 is_touching;
 
@@ -928,7 +911,7 @@ void test_movement_now(Battle2A9520Object5* self)
             goto finish;
         }
 
-        if ((self->unk55e == 6 || self->unk55e == 7) && self->unk10 != 0)
+        if (self->unk55e == 6 || self->unk55e == 7)
         {
             s32 count = self->unk588;
 
@@ -936,7 +919,7 @@ void test_movement_now(Battle2A9520Object5* self)
             {
                 Battle2A9520Object4* other = self->unkbcc[i];
 
-                if (other != 0 && (other->unk55e == 11 || other->unk55e == 0 || other->unk55e == 0xB))
+                if (other->unk55e == 7 || other->unk55e == 0 || other->unk55e == 0xB)
                 {
                     FieldVec4A push = subtracted_vector(other->unk60, added_vector(position, motion->unk00));
                     func_004EA000(&push);
@@ -958,11 +941,6 @@ void test_movement_now(Battle2A9520Object5* self)
                 }
             }
         }
-    }
-
-    if (surface == 0)
-    {
-        return;
     }
 
     self->unk531 = 0;
@@ -1036,9 +1014,14 @@ finish:
  */
 void test_movement_on_scratchpad(s32 self)
 {
-    u32 stack = ee_use_scratchpad_stack();
+    u32 stack;
+    u64* guard = (u64*)SCRATCHPAD_STACK_GUARD_ADDRESS;
+    u64 mark = SCRATCHPAD_STACK_GUARD;
+    set_scratchpad_guard(guard, mark);
+    stack = ee_use_scratchpad_stack();
     test_movement_now((Battle2A9520Object5*)self);
     ee_restore_stack(stack);
+    check_scratchpad_guard(guard, mark, 1420, D_3E1BA0, 9);
 }
 
 /**
@@ -1196,9 +1179,14 @@ void find_reachable_place_now(BattleActor* self)
  */
 void find_reachable_place_on_scratchpad(s32 self)
 {
-    u32 stack = ee_use_scratchpad_stack();
+    u32 stack;
+    u64* guard = (u64*)SCRATCHPAD_STACK_GUARD_ADDRESS;
+    u64 mark = SCRATCHPAD_STACK_GUARD;
+    set_scratchpad_guard(guard, mark);
+    stack = ee_use_scratchpad_stack();
     find_reachable_place_now((BattleActor*)self);
     ee_restore_stack(stack);
+    check_scratchpad_guard(guard, mark, 1299, D_3E1BA0, 8);
 }
 
 /**
@@ -1424,9 +1412,14 @@ void find_free_place_now(Battle2A9F80Object3* self)
  */
 void find_free_place_on_scratchpad(void* self)
 {
-    u32 stack = ee_use_scratchpad_stack();
+    u32 stack;
+    u64* guard = (u64*)SCRATCHPAD_STACK_GUARD_ADDRESS;
+    u64 mark = SCRATCHPAD_STACK_GUARD;
+    set_scratchpad_guard(guard, mark);
+    stack = ee_use_scratchpad_stack();
     find_free_place_now((Battle2A9F80Object3*)self);
     ee_restore_stack(stack);
+    check_scratchpad_guard(guard, mark, 1130, D_3E1BA0, 7);
 }
 
 /**

@@ -87,8 +87,8 @@ struct Battle266400Object
     float unk60;
     float unk64;
     float unk68;
-    u8 unk6c[0x3F4];
-    u8 unk460[0x70];
+    u8 unk6c[0x3E4];
+    u8 unk460[0x80];
     float unk4e0;
     u8 unk4e4[0x14];
     u8 unk4f8;
@@ -128,12 +128,7 @@ s32 on_rock_hit_actor(Battle266400Object* self, Battle266400Object2* actor)
     s32 percentage = 0.5f + self->unk4e0 * (float)(u32)D_1B60D8[self->unk4f8];
     s32 damage = (max_hp / 16 - 1) * percentage / 100 + 1;
     apply_item_change((s32)self->unk460, (BattleActor*)actor, damage, 0, &direction, 2, 0);
-
-    if (is_actor_invincible((BattleActor*)actor) == 0)
-    {
-        resident_sound_play_at(g_sound, 0x157, self->unk58, 0, 0, 0x7F, 0);
-    }
-
+    resident_sound_play_at(g_sound, 0x157, self->unk58, 0, 0, 0x7F, 0);
     return 1;
 }
 #pragma pop

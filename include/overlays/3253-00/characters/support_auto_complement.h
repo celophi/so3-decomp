@@ -5,8 +5,6 @@
 
 class BattleBodyPart;
 
-s32 construct_motion_blend(void* blend, void* animation, float duration, void* resource);
-
 /**
  * @brief Return a section of a motion.
  * @param self Motion to read.

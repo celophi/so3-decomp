@@ -313,6 +313,7 @@ struct Battle1FD660Object2
 void set_hit_counter_digits(Battle1FD660Object2* self, s32 value)
 {
     char text[16];
+
     if (value > 9999)
     {
         value = 9999;

@@ -223,6 +223,22 @@ void LibOrientedTransform::set_scale(float x, float y, float z)
     receiver->values[2] = z;
 }
 
+/**
+ * @brief Do nothing; the base class's version.
+ * @param object Object.
+ */
+void func_00218DE0(void* object)
+{
+}
+
+/**
+ * @brief Do nothing; the base class's version.
+ * @param object Object.
+ */
+void func_00218DF0(void* object)
+{
+}
+
 struct Battle211850Object
 {
     s32 unk00;
@@ -319,11 +335,29 @@ void func_00218EF0(void* object)
 }
 
 /**
+ * @brief Report one; the base class's answer.
+ * @param object Object.
+ * @return Always one.
+ */
+s32 func_00218F00(void* object)
+{
+    return 1;
+}
+
+/**
+ * @brief Do nothing; the base class's version.
+ * @param object Object.
+ */
+void func_00218F10(void* object)
+{
+}
+
+/**
  * @brief Report the default list kind.
  * @param object Object.
  * @return Always three.
  */
-s32 func_00218F00(void* object)
+s32 func_00218F20(void* object)
 {
     return 3;
 }
@@ -397,20 +431,34 @@ BattleStartVoiceQueue::~BattleStartVoiceQueue()
 {
 }
 
-/**
- * @brief Do nothing; subclasses may add to the packet.
- * @param packet Packet.
- */
-void BattleScreenPass::begin_packet(ResidentPacket* packet)
+/** @brief Destroy the lines. */
+BattleShapeLines::~BattleShapeLines()
 {
 }
 
-/**
- * @brief Do nothing; subclasses may add to the packet.
- * @param packet Packet.
- */
-void BattleScreenPass::end_packet(ResidentPacket* packet)
+/** @brief Detach the object and queue it on the resident object queue. */
+void BattleShapeLines::destroy()
 {
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
+}
+
+/**
+ * @brief Report the list kind of the menu.
+ * @return Always nine.
+ */
+s32 BattleDebugMenu::get_default_list_kind()
+{
+    return 9;
+}
+
+/**
+ * @brief Report the list kind of the debug buttons.
+ * @return Always zero.
+ */
+s32 BattleDebugKeys::get_default_list_kind()
+{
+    return 0;
 }
 
 /** @brief Draw in bucket zero. */
@@ -438,6 +486,22 @@ const LibVector4* BattleStencilClear::get_bounding_sphere()
 void BattleNoticePanel::set_default_draw_bucket()
 {
     draw_bucket = 9;
+}
+
+/**
+ * @brief Do nothing; subclasses may add to the packet.
+ * @param packet Packet.
+ */
+void BattleScreenPass::begin_packet(ResidentPacket* packet)
+{
+}
+
+/**
+ * @brief Do nothing; subclasses may add to the packet.
+ * @param packet Packet.
+ */
+void BattleScreenPass::end_packet(ResidentPacket* packet)
+{
 }
 
 /** @brief Destroy the part of the battle screen. */
@@ -519,6 +583,16 @@ void BattleTargetSelector::set_default_draw_bucket()
 }
 
 /**
+ * @brief Count the tracks of the pool that are in use.
+ * @param pool Pool to look at.
+ * @return Number of used tracks.
+ */
+s32 count_used_float_tracks(const BootTrackPool<BootPooledFloatTrack>* pool)
+{
+    return pool->count_used();
+}
+
+/**
  * @brief Allocate the pool's tracks, mark them pooled and clear the used bitmap.
  * @param pool Pool to fill.
  * @param count Number of tracks.
@@ -546,6 +620,16 @@ BootPooledFloatTrack::BootPooledFloatTrack()
 void release_float_track_pool(BootTrackPool<BootPooledFloatTrack>* pool)
 {
     pool->release();
+}
+
+/**
+ * @brief Count the tracks of the pool that are in use.
+ * @param pool Pool to look at.
+ * @return Number of used tracks.
+ */
+s32 count_used_vector_tracks(const BootTrackPool<BootPooledVectorTrack>* pool)
+{
+    return pool->count_used();
 }
 
 /**
@@ -579,6 +663,16 @@ void release_vector_track_pool(BootTrackPool<BootPooledVectorTrack>* pool)
 }
 
 /**
+ * @brief Count the tracks of the pool that are in use.
+ * @param pool Pool to look at.
+ * @return Number of used tracks.
+ */
+s32 count_used_slerp_quaternion_tracks(const BootTrackPool<BootPooledSlerpQuaternionTrack>* pool)
+{
+    return pool->count_used();
+}
+
+/**
  * @brief Allocate the pool's tracks, mark them pooled and clear the used bitmap.
  * @param pool Pool to fill.
  * @param count Number of tracks.
@@ -606,6 +700,16 @@ BootPooledSlerpQuaternionTrack::BootPooledSlerpQuaternionTrack()
 void release_slerp_quaternion_track_pool(BootTrackPool<BootPooledSlerpQuaternionTrack>* pool)
 {
     pool->release();
+}
+
+/**
+ * @brief Count the tracks of the pool that are in use.
+ * @param pool Pool to look at.
+ * @return Number of used tracks.
+ */
+s32 count_used_float_curve_tracks(const BootTrackPool<BootPooledFloatCurveTrack>* pool)
+{
+    return pool->count_used();
 }
 
 /**
@@ -639,6 +743,16 @@ void release_float_curve_track_pool(BootTrackPool<BootPooledFloatCurveTrack>* po
 }
 
 /**
+ * @brief Count the tracks of the pool that are in use.
+ * @param pool Pool to look at.
+ * @return Number of used tracks.
+ */
+s32 count_used_vector_curve_tracks(const BootTrackPool<BootPooledVectorCurveTrack>* pool)
+{
+    return pool->count_used();
+}
+
+/**
  * @brief Allocate the pool's tracks, mark them pooled and clear the used bitmap.
  * @param pool Pool to fill.
  * @param count Number of tracks.
@@ -666,6 +780,16 @@ FieldPooledHermiteVectorTrack::FieldPooledHermiteVectorTrack()
 void release_vector_curve_track_pool(BootTrackPool<BootPooledVectorCurveTrack>* pool)
 {
     pool->release();
+}
+
+/**
+ * @brief Count the tracks of the pool that are in use.
+ * @param pool Pool to look at.
+ * @return Number of used tracks.
+ */
+s32 count_used_float_quaternion_tracks(const BootTrackPool<BootPooledFloatQuaternionTrack>* pool)
+{
+    return pool->count_used();
 }
 
 /**
@@ -728,6 +852,16 @@ void release_float_quaternion_track_pool(BootTrackPool<BootPooledFloatQuaternion
 }
 
 /**
+ * @brief Count the tracks of the pool that are in use.
+ * @param pool Pool to look at.
+ * @return Number of used tracks.
+ */
+s32 count_used_quaternion_curve_tracks(const BootTrackPool<BootPooledQuaternionCurveTrack>* pool)
+{
+    return pool->count_used();
+}
+
+/**
  * @brief Allocate the pool's tracks, mark them pooled and clear the used bitmap.
  * @param pool Pool to fill.
  * @param count Number of tracks.
@@ -762,6 +896,16 @@ void* func_0021C260(void* track)
 void release_quaternion_curve_track_pool(BootTrackPool<BootPooledQuaternionCurveTrack>* pool)
 {
     pool->release();
+}
+
+/**
+ * @brief Count the tracks of the pool that are in use.
+ * @param pool Pool to look at.
+ * @return Number of used tracks.
+ */
+s32 count_used_packed_quaternion_tracks(const BootTrackPool<BootPooledQuaternionTrack>* pool)
+{
+    return pool->count_used();
 }
 
 /**

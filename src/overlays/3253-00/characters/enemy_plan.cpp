@@ -77,7 +77,7 @@ struct Battle28AC40Object3
     s32 unk00[65];
 };
 
-s32 func_00408750(s32 value0, s32 value1, s32 value2, void* object3, void* object4, s32 value5, s32 value6, void* object7, s32 value8, s32 value9, s32 value10);
+s32 func_00408750(s32 value0, s32 value1, s32 value2, void* object3, void* object4, s32 value5, s32 value6, void* object7, s32 value8, s32 value9);
 
 /**
  * @brief Plan a random attack spell from the active behavior of an enemy.
@@ -118,7 +118,7 @@ s32 plan_enemy_attack_spell(Battle28AC40Object2* self, void* target)
                 if (ability > 0 && ability <= 0x1D && D_3DD5A0[ability] != 0 && can_pay_ability_points((BattleActor*)self, ability, 0, 0) != 0 &&
                     can_pay_ability_fury((BattleActor*)self, ability, &fury_cost) != 0)
                 {
-                    func_00408750(ability, 1, 1, (void*)self->unkb84, &power, 0, 0, &element, 0, 0, 0);
+                    func_00408750(ability, 1, 1, (void*)self->unkb84, &power, 0, 0, &element, 0, 0);
 
                     if (!(get_element_damage_rate(self, (Battle28FD00Object*)target, element) < 0.5f))
                     {
@@ -296,7 +296,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
             {
                 Battle28AE20Object3* other = characters->unk78[i];
 
-                if (other != 0 && ally_side == battle_get_side((BattleActor*)other, self) && !battle_actor_is_down((BattleActor*)other) &&
+                if (other != 0 && ally_side == ((BattleActor*)other)->is_enemy && !battle_actor_is_down((BattleActor*)other) &&
                     !is_out_of_battle((const BattleObjectB84*)other) && other->unk6fc == 0.0f)
                 {
                     self->unk2f60 = 0x15;
@@ -314,7 +314,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
             {
                 Battle28AE20Object3* other = characters->unk78[i];
 
-                if (other != 0 && ally_side == battle_get_side((BattleActor*)other, self) && !battle_actor_is_down((BattleActor*)other) &&
+                if (other != 0 && ally_side == ((BattleActor*)other)->is_enemy && !battle_actor_is_down((BattleActor*)other) &&
                     !is_out_of_battle((const BattleObjectB84*)other) && other->unk700 == 0.0f)
                 {
                     self->unk2f60 = 0x16;
@@ -332,7 +332,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
             {
                 Battle28AE20Object3* other = characters->unk78[i];
 
-                if (other != 0 && ally_side == battle_get_side((BattleActor*)other, self) && !battle_actor_is_down((BattleActor*)other) &&
+                if (other != 0 && ally_side == ((BattleActor*)other)->is_enemy && !battle_actor_is_down((BattleActor*)other) &&
                     !is_out_of_battle((const BattleObjectB84*)other) && other->unk704 == 0.0f)
                 {
                     self->unk2f60 = 0x17;
@@ -350,7 +350,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
             {
                 Battle28AE20Object3* other = characters->unk78[i];
 
-                if (other != 0 && opponent_side == battle_get_side((BattleActor*)other, self) && !battle_actor_is_down((BattleActor*)other) &&
+                if (other != 0 && opponent_side == ((BattleActor*)other)->is_enemy && !battle_actor_is_down((BattleActor*)other) &&
                     !is_out_of_battle((const BattleObjectB84*)other) && other->unk710 == 0.0f)
                 {
                     self->unk2f60 = 0x18;
@@ -368,12 +368,12 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
             {
                 Battle28AE20Object3* other = characters->unk78[i];
 
-                if (other != 0 && opponent_side == battle_get_side((BattleActor*)other, self) && !battle_actor_is_down((BattleActor*)other) &&
+                if (other != 0 && opponent_side == ((BattleActor*)other)->is_enemy && !battle_actor_is_down((BattleActor*)other) &&
                     !is_out_of_battle((const BattleObjectB84*)other))
                 {
                     LibCharacterRecord* record = other->unkb84;
 
-                    if (!(character_flags(record) & 0x40) && (other->unkb84->character_id == 2 || other->unkb84->character_id == 9) && other->unk556 < 0x80)
+                    if (!(character_flags(record) & 0x40) && other->unkb84->character_id == 2 && other->unk556 < 0x80)
                     {
                         self->unk2f60 = 0x19;
                         self->unk2f19 = 0xB;
@@ -391,7 +391,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
             {
                 Battle28AE20Object3* other = characters->unk78[i];
 
-                if (other != 0 && ally_side == battle_get_side((BattleActor*)other, self) && !battle_actor_is_down((BattleActor*)other) &&
+                if (other != 0 && ally_side == ((BattleActor*)other)->is_enemy && !battle_actor_is_down((BattleActor*)other) &&
                     !is_out_of_battle((const BattleObjectB84*)other) && other->unk708 == 0.0f)
                 {
                     self->unk2f60 = 0x1A;
@@ -409,7 +409,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
             {
                 Battle28AE20Object3* other = characters->unk78[i];
 
-                if (other != 0 && opponent_side == battle_get_side((BattleActor*)other, self) && !battle_actor_is_down((BattleActor*)other) &&
+                if (other != 0 && opponent_side == ((BattleActor*)other)->is_enemy && !battle_actor_is_down((BattleActor*)other) &&
                     !is_out_of_battle((const BattleObjectB84*)other) && other->unk556 < 0x80 && other->unk70c == 0.0f)
                 {
                     self->unk2f60 = 0x1C;
@@ -563,7 +563,7 @@ s32 plan_enemy_healing_spell(Battle28B4F0Object3* self)
             {
                 Battle284220Actor* actor = characters->unk78[i];
 
-                if (actor == 0 || side != battle_get_side((BattleActor*)actor, self) || battle_actor_is_down((BattleActor*)actor) ||
+                if (actor == 0 || side != ((BattleActor*)actor)->is_enemy || battle_actor_is_down((BattleActor*)actor) ||
                     is_out_of_battle((const BattleObjectB84*)actor))
                 {
                     continue;
@@ -605,7 +605,7 @@ s32 plan_enemy_healing_spell(Battle28B4F0Object3* self)
             {
                 Battle284220Actor* actor = characters->unk78[i];
 
-                if (actor != 0 && side == battle_get_side((BattleActor*)actor, self) && !battle_actor_is_down((BattleActor*)actor) &&
+                if (actor != 0 && side == ((BattleActor*)actor)->is_enemy && !battle_actor_is_down((BattleActor*)actor) &&
                     !is_out_of_battle((const BattleObjectB84*)actor) && (character_flags(actor->unkb84) & 8))
                 {
                     prepare_ability(self, 0x13, actor);
@@ -620,7 +620,7 @@ s32 plan_enemy_healing_spell(Battle28B4F0Object3* self)
             {
                 Battle284220Actor* actor = characters->unk78[i];
 
-                if (actor != 0 && side == battle_get_side((BattleActor*)actor, self) && !is_out_of_battle((const BattleObjectB84*)actor) &&
+                if (actor != 0 && side == ((BattleActor*)actor)->is_enemy && !is_out_of_battle((const BattleObjectB84*)actor) &&
                     (character_flags(get_record(actor)) & 0xE) && !(character_flags(get_record(actor)) & 1))
                 {
                     prepare_ability(self, 0x14, actor);
@@ -778,7 +778,7 @@ void record_enemy_action_time(BattleEnemyActor* self, u32 unused, s32 records_ti
     {
         s32 action = self->action;
 
-        if (action >= 0 && action < 36)
+        if (action >= 0 || action < 36)
         {
             float previous = self->action_times[action];
             float time = self->action_time;
@@ -2625,40 +2625,6 @@ static inline void face_move(Battle28D2C0Object10* self)
 }
 
 /**
- * @brief Limit a dodge level to 12.
- * @param level Level.
- * @return Limited level.
- */
-static inline s32 clamp_level(s32 level)
-{
-    return ee_movz(level, 12, level < 12);
-}
-
-/**
- * @brief Return the distance of a dodge for a radius.
- * @param level Dodge level.
- * @param radius Radius of the opponent.
- * @return Distance.
- */
-static inline float scaled_range(s32 level, float radius)
-{
-    return D_3DD540[level].unk00 * radius;
-}
-
-/**
- * @brief Return the distance of a dodge from a target.
- * @param level Dodge level.
- * @param target Opponent.
- * @return Distance.
- */
-static inline float scaled_range2(s32 level, Battle28D2C0Object2* target)
-{
-    const Battle28D2C0Range* range = &D_3DD540[level];
-
-    return range->unk00 * target->unk520;
-}
-
-/**
  * @brief Multiply a radius by a factor.
  * @param scale Factor.
  * @param radius Radius.
@@ -2667,40 +2633,6 @@ static inline float scaled_range2(s32 level, Battle28D2C0Object2* target)
 static inline float scaled(float scale, float radius)
 {
     return scale * radius;
-}
-
-/**
- * @brief Multiply the radius of a target by the factor of a range.
- * @param range Range entry.
- * @param target Opponent.
- * @return Distance.
- */
-static inline float scaled3(const Battle28D2C0Range* range, Battle28D2C0Object2* target)
-{
-    return range->unk00 * target->unk520;
-}
-
-/**
- * @brief Multiply a radius by a factor, both read from memory.
- * @param range Factor.
- * @param radius Radius.
- * @return Product.
- */
-static inline float scaled4(const float* range, const float* radius)
-{
-    return *range * *radius;
-}
-
-/**
- * @brief Multiply the radius of a target by the factor of a dodge level.
- * @param level Dodge level.
- * @param target Opponent.
- * @return Distance.
- */
-static inline float scaled5(s32 level, Battle28D2C0Object2* target)
-{
-    float range = D_3DD540[level].unk00;
-    return range * target->unk520;
 }
 
 /**
@@ -3137,18 +3069,6 @@ struct Battle28DAA0Actors
     Battle28DAA0Actor* unk78[11];
 };
 
-struct Battle28DAA0Scene
-{
-    u8 unk00[0x70];
-    Battle28DAA0Actors* unk70;
-};
-
-struct Battle28DAA0Battle
-{
-    u8 unk00[0x18];
-    Battle28DAA0Scene* unk18;
-};
-
 /**
  * @brief Horizontal distance between two actors, less both radii.
  * @param self First actor.
@@ -3220,16 +3140,6 @@ static inline bool has_guard_skill(Battle28DAA0Actor* self)
     }
 
     return false;
-}
-
-/**
- * @brief Get the reaction an actor has prepared.
- * @param self Actor.
- * @return Reaction, 0 for none.
- */
-static inline s32 get_reaction(const Battle28DAA0Actor* self)
-{
-    return self->follow_up;
 }
 
 /**
@@ -3355,7 +3265,7 @@ void plan_enemy_action(Battle28DAA0Actor* self)
     {
         Battle28DAA0Actor* enemy = actors->unk78[i];
 
-        if (enemy == 0 || battle_get_side((BattleActor*)enemy, 0) != side || battle_actor_is_down((BattleActor*)enemy) ||
+        if (enemy == 0 || side != ((BattleActor*)enemy)->is_enemy || battle_actor_is_down((BattleActor*)enemy) ||
             is_out_of_battle((const BattleObjectB84*)enemy))
         {
             continue;
@@ -3602,7 +3512,7 @@ void plan_enemy_action(Battle28DAA0Actor* self)
                 Battle28DAA0Actor* enemy = actors->unk78[i];
                 float gap = get_gap(self, enemy);
 
-                if (enemy == 0 || battle_get_side((BattleActor*)enemy, self) != side || battle_actor_is_down((BattleActor*)enemy) ||
+                if (enemy == 0 || side != ((BattleActor*)enemy)->is_enemy || battle_actor_is_down((BattleActor*)enemy) ||
                     is_out_of_battle((const BattleObjectB84*)enemy))
                 {
                     continue;
@@ -3676,18 +3586,12 @@ void plan_enemy_action(Battle28DAA0Actor* self)
 // TODO: the effect destructors in this file only match with an inline depth of 6; I haven't worked out what the original did.
 #pragma inline_depth(6)
 
-struct ConstantByteSetterOwnertext_0028EC90
-{
-    u8 unk00[0x2E];
-    u8 unk2e;
-};
-
 struct Battle28EC90Object
 {
-    u8 unk00[0x22];
-    u8 unk26[2];
-    u8 unk28;
-    u8 unk29[0x7B];
+    u8 unk00[0x25];
+    u8 unk25[2];
+    u8 unk27;
+    u8 unk28[0x78];
     u16 unka4;
     u16 unka6;
 };
@@ -3718,7 +3622,7 @@ void apply_enemy_difficulty(Battle28EC90Object2* self)
     Battle28EC90Object* settings = (Battle28EC90Object*)resident_find_entry((resident_get_entry_table(resident_get_system())), 1);
     Battle28EC90Object* checked_settings = settings;
     self->unk2f82 = 5;
-    void* checksum_start = checked_settings->unk26;
+    void* checksum_start = checked_settings->unk25;
 
     if (settings->unka4 != (lib_compute_checksum(settings->unka6, checksum_start, (s32)&checked_settings->unka4 - (s32)checksum_start) & 0xFFFF))
     {
@@ -3726,7 +3630,7 @@ void apply_enemy_difficulty(Battle28EC90Object2* self)
     }
     else
     {
-        difficulty = checked_settings->unk28;
+        difficulty = checked_settings->unk27;
     }
 
     switch (difficulty)

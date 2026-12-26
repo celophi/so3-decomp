@@ -122,26 +122,18 @@ float approach_over_time(void* self, float duration, float value, float target)
     }
 
     float change = target - value;
-    float frame_ticks = g_battle->frame_ticks;
-    float part = 1.0f / duration * frame_ticks;
+    change /= duration / g_battle->frame_ticks;
+    value += change;
 
-    if (part < 1.0f)
-    {
-        change *= part;
-    }
-
-    float result = value;
-    result += change;
-
-    float difference = target - result;
+    float difference = target - value;
     difference = ee_abs(difference);
 
     if (difference <= 1.0f)
     {
-        result = target;
+        value = target;
     }
 
-    return result;
+    return value;
 }
 
 /** @brief Start without packets, and take the drawing area and scale of the battle. */

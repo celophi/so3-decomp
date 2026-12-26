@@ -4,6 +4,56 @@
   "units": [
     {
       "module": "main",
+      "source": "src/sdk/main/crt0_00100000.c",
+      "start": 1664,
+      "end": 2144,
+      "binary": "disc/us-disc1/iso/SLUS_204.88",
+      "binary_sha256": "7b58c4b0b1997711ba5c224ed8699e306671ff0ca3558afed17cff81b86fe8ed",
+      "classification": "Sony EE crt0 startup code (SDK 2.7.2 runtime)",
+      "evidence": "all 118 instructions match crt0.s.list, Sony's assembled listing of crt0.s in the SDK 2.7.2 EE runtime (sha256 c6060de34c60fcef8dc700847baeb0ff510abab989c1411b700dcd0d64609854), in order and with relocations masked; only the 8 bytes of zero padding after it are not in the listing",
+      "functions": [
+        {
+          "name": "func_00100000",
+          "offset": 1664,
+          "address": 1048576,
+          "size": 8,
+          "sha256": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+          "aliases": []
+        },
+        {
+          "name": "_start",
+          "offset": 1672,
+          "address": 1048584,
+          "size": 448,
+          "sha256": "b07ba3af8e696cc8070592bb7abc6b71bb4abc76f03b88e8fc12cff99b1d9ab9",
+          "aliases": [
+            "_start"
+          ]
+        },
+        {
+          "name": "_exit",
+          "offset": 2120,
+          "address": 1049032,
+          "size": 8,
+          "sha256": "7855343829ff6b00e1eeebf9ed98d620e03283cf287d5148662a48fd3eb99cbc",
+          "aliases": [
+            "_exit"
+          ]
+        },
+        {
+          "name": "_root",
+          "offset": 2128,
+          "address": 1049040,
+          "size": 16,
+          "sha256": "65b2bde70410ac1fc993417ec8e356955fcfdb1d614887d38c05387cc21b1b37",
+          "aliases": [
+            "_root"
+          ]
+        }
+      ]
+    },
+    {
+      "module": "main",
       "source": "src/sdk/main/libkernl_00121940.c",
       "start": 139200,
       "end": 178504,

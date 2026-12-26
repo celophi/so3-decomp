@@ -4,11 +4,10 @@
 #include "types.h"
 
 struct Battle207100Owner;
-struct Battle2080C0Object3;
+class BattleClass15C630;
 
 /**
- * @brief Draw the distance panel: its background, the player's label in a versus battle, its title and the word for
- * the distance.
+ * @brief Draw the distance panel: its background, its title and the word for the distance.
  * @param self Distance panel.
  * TODO: My guess is that the two words tell short and long range.
  */
@@ -19,6 +18,6 @@ void draw_distance_panel(Battle207100Owner* self);
  * one of them is missing or down.
  * @param self Distance panel.
  */
-void update_distance_state(Battle2080C0Object3* self);
+void update_distance_state(BattleClass15C630* self);
 
 #endif

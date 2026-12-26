@@ -13,6 +13,8 @@ struct Battle209260Object10;
 struct Battle209260Object8;
 
 extern float D_3D7C80[];
+extern const char D_3DFA38[];
+extern const char D_3DFA40[];
 
 s32 func_0010D570(s32 value0);
 
@@ -36,7 +38,8 @@ struct Battle2087D0Object2Entry
 
 struct Battle2087D0Object2
 {
-    u8 unk00[0x6];
+    u8 tag[4];
+    u16 version;
     u16 count;
     Battle2087D0Object2Entry entries[1];
 };
@@ -48,57 +51,88 @@ struct Battle2087D0Object3
 };
 
 /**
+ * @brief Check the header of the common file and count its files.
+ * @param pack Common file.
+ * @return Number of files.
+ */
+static inline s32 count_screen_files(const Battle2087D0Object2* pack)
+{
+    const u16* version = &pack->version;
+
+    if (memcmp(pack, D_3DFA38, 4) != 0)
+    {
+        func_115C20(43, D_3DFA40, 0x186BA, 0, 0, 0, 0);
+        func_001158F0(g_display);
+    }
+
+    if (*version != 0)
+    {
+        func_115C20(49, D_3DFA40, 0x186BB, 0, 0, 0, 0);
+        func_001158F0(g_display);
+    }
+
+    return pack->count;
+}
+
+/**
+ * @brief Find a file of the common file.
+ * @param pack Common file.
+ * @param count Number of files.
+ * @param index File index.
+ * @return File, or null when it is missing.
+ */
+static inline const void* find_screen_file(const Battle2087D0Object2* pack, s32 count, s32 index)
+{
+    if (pack == 0)
+    {
+        return 0;
+    }
+
+    if (index >= count)
+    {
+        return 0;
+    }
+
+    s32 offset = pack->entries[index].offset;
+
+    if (offset == 0)
+    {
+        return 0;
+    }
+
+    return (const u8*)pack + offset;
+}
+
+/**
  * @brief Load the texture of the screen step by step: allocate, decompress, upload, and wait a few updates.
  * @param object Game over screen.
  */
 void load_game_over_texture(void* object)
 {
-    s32 allocation;
-    Battle2087D0Object3* file;
     Battle2087D0Object5* self = (Battle2087D0Object5*)object;
-    void* decompressor = (void*)(s32)g_battle->app->decompressor;
+    s32 allocation;
+    const Battle2087D0Object2* common_file;
+    const Battle2087D0Object3* file;
+    void* decompressor = g_battle->app->decompressor;
 
     switch (self->unk11c)
     {
     case 0:
-        if (self->unk120 <= 7)
+        if (self->unk120 < 8)
         {
             allocation = 0;
-            const Battle2087D0Object2* common_file = (Battle2087D0Object2*)g_battle->status->common_file;
-            s32 count = common_file->count;
-
-            if (common_file == 0)
-            {
-                file = 0;
-            }
-            else if (0x3B >= count)
-            {
-                file = 0;
-            }
-            else
-            {
-                s32 offset = common_file->entries[0x3B].offset;
-
-                if (offset == 0)
-                {
-                    file = 0;
-                }
-                else
-                {
-                    file = (Battle2087D0Object3*)((u8*)common_file + offset);
-                }
-            }
-
+            common_file = (const Battle2087D0Object2*)g_battle->status->common_file;
+            file = (const Battle2087D0Object3*)find_screen_file(common_file, count_screen_files(common_file), 59);
             s32 size = file->unk08 + 0x80;
 
-            if (D_1B66B0 != 0)
+            if (g_field_allocation_heap != 0)
             {
-                allocation = func_001135B0(D_1B66B0, size);
+                allocation = (s32)((ResidentHeap*)g_field_allocation_heap)->allocate_top(size, 0);
             }
 
             if (allocation == 0)
             {
-                allocation = allocate_low_block((Battle1DF530Object*)(g_battle->app), size, 0x80);
+                allocation = allocate_low_block((Battle1DF530Object*)g_battle->app, size, 0x80);
             }
 
             if (allocation != 0)
@@ -107,34 +141,35 @@ void load_game_over_texture(void* object)
                 self->unk114 = (void*)((allocation + 0x7F) & ~0x7F);
                 self->unk124 = queue_decompression((Battle257BE0Object3*)decompressor, (s32)file, (s32)self->unk114, 0, 1);
                 self->unk11c++;
-                return;
             }
-
-            self->unk120++;
-            return;
+            else
+            {
+                self->unk120++;
+            }
+        }
+        else
+        {
+            self->unk11c = 0xFF;
         }
 
-        self->unk11c = 0xFF;
         break;
     case 1:
         if (get_decompression_state((s32)decompressor, self->unk124) == 0)
         {
             take_decompressed_data((s32)decompressor, self->unk124);
             BattleStatus* status = g_battle->status;
-            upload_battle_texture((s32)self->unk114, (s32)self->unk118, 0x2C, (u16)status->banner_image_address, (u16)status->banner_palette_address, 0, 0, 0,
-                                  0, 0, 0);
+            upload_battle_texture((s32)self->unk114, (s32)self->unk118, 0x2C, (u16)status->banner_image_address, (u16)status->banner_palette_address);
             self->unk118 = 0;
             self->unk11c++;
-            return;
         }
-    default:
+
         break;
-    case 6:
-    case 5:
-    case 4:
-    case 3:
     case 2:
-        self->unk11c = self->unk11c + 1;
+    case 3:
+    case 4:
+    case 5:
+    case 6:
+        self->unk11c++;
         break;
     case 7:
         self->unk12d = 1;

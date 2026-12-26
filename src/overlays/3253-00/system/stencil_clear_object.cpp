@@ -140,5 +140,12 @@ BattleStencilClear::BattleStencilClear()
     draw_flags = 0x400;
     packet = new (35, D_3E0710) LibPacketBuffer(0x40);
     FlushCache(0);
+
+    if (!packet)
+    {
+        func_115C20(38, D_3E0710, 0x57, 0, 0, 0, 0);
+        func_001158F0(0);
+    }
+
     frame = 0;
 }

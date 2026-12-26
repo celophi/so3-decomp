@@ -309,7 +309,7 @@ void gather_party_for_dying_boss(Battle26F0F0Object* self)
     {
         BattleActor* actor = slots->actors[0];
 
-        if (actor != 0 && !(battle_get_side(actor, 0) & 0xFF) && !battle_actor_is_down(actor))
+        if (actor != 0 && !actor->is_enemy && !battle_actor_is_down(actor))
         {
             u8 actor_state = actor->state;
 
@@ -401,7 +401,7 @@ public:
 
     u8 unk04[0x2A4];
     s32 unk2a8;
-    u8 unk2ac[0x1CC];
+    u8 unk2ac[0x1BC];
     s8 unk478;
     s8 unk479;
     u8 unk47a[0x6];
@@ -425,8 +425,8 @@ public:
 
 struct Battle26F220Object4
 {
-    u8 unk00[0x55B];
-    u8 unk55b;
+    u8 unk00[0x564];
+    u8 unk564;
 };
 
 void* func_00100E70(s32 size, s32 line, const char* file);
@@ -453,7 +453,7 @@ void update_boss_dying_process(Battle26F220Object3* self)
     switch (self->unk24)
     {
     case 0:
-        s32 resource = get_dying_effect_kind((BattleActor*)self->unk14) + 0x1792;
+        s32 resource = get_dying_effect_kind((BattleActor*)self->unk14) + 0x1252;
         self->unk28 = queue_load((s32)g_battle->app->file_reader, resource);
 
         if (self->unk28 >= 0)
@@ -591,23 +591,13 @@ void update_boss_dying_process(Battle26F220Object3* self)
     case 5:
         if (self->unk2c >= 0)
         {
-            s32 voice_id = self->unk14->unk55b;
-
-            if (self->unk34 == 0x115C || voice_id == 0x66)
+            if (self->unk34 == 0x115C)
             {
                 byte_rate = 21600.0f;
             }
-            else if (voice_id == 0x47)
+            else if (self->unk14->unk564 == 0x47)
             {
                 byte_rate = 12000.0f;
-            }
-            else if (voice_id == 0x61)
-            {
-                byte_rate = 19200.0f;
-            }
-            else if (voice_id == 0x67)
-            {
-                byte_rate = 16000.0f;
             }
             else
             {

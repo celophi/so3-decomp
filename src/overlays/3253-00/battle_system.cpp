@@ -67,6 +67,7 @@
 #include "system/disc_error.cpp"
 #include "system/character_classes_create.cpp"
 #include "system/voice_queue.cpp"
+#include "system/debug_menu.cpp"
 #include "system/stencil_clear_object.cpp"
 #include "system/notice_panel.cpp"
 #include "system/hit_counter.cpp"

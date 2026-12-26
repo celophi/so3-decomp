@@ -8,17 +8,55 @@
 #include "overlays/3253-00/characters/animation_kernel.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/interface/damage_draw.h"
+#include "overlays/3253-00/effects/shape_lines.h"
 
-/** @brief Advance the motion and place the model of the body. */
+/** @brief Advance the motion and place the model of the body; the debug options decide which shape lines are shown. */
 void BattleActorBody::update()
 {
-    ((BattleEffectBody*)((Battle2AE610Object3*)this))->BattleEffectBody::update();
+    if (shape_lines != 0)
+    {
+        if (!g_battle->app->shows_movement_shapes && !g_battle->app->shows_attack_shapes)
+        {
+            shape_lines->visible = false;
+        }
+        else
+        {
+            shape_lines->visible = true;
+
+            if (g_battle->app->shows_movement_shapes)
+            {
+                shape_lines->unkcc_4 = true;
+                shape_lines->unkcc_3 = false;
+            }
+            else
+            {
+                shape_lines->unkcc_4 = false;
+                shape_lines->unkcc_3 = false;
+            }
+
+            if (g_battle->app->shows_attack_shapes)
+            {
+                shape_lines->unkcc_2 = true;
+            }
+            else
+            {
+                shape_lines->unkcc_2 = false;
+            }
+        }
+    }
+
+    BattleEffectBody::update();
 }
 #pragma pop
 
-/** @brief Release the effects of the body; the base has none. */
+/** @brief Release the lines around the shapes of the body. */
 void BattleActorBody::release_effects()
 {
+    if (shape_lines != 0)
+    {
+        shape_lines->release();
+        shape_lines = 0;
+    }
 }
 
 #include "overlays/lib/shape.h"
@@ -194,27 +232,42 @@ void build_body_shapes(Battle26FB60Object7* self)
     }
 }
 
+/** Box with the sphere around it and its half size. */
+struct BattleBoxBounds
+{
+    void set_box(const FieldVec4A* min, const FieldVec4A* max);
+
+    FieldVec4B min;
+    FieldVec4B max;
+    FieldVec4B sphere;
+    FieldVec4B half_size;
+};
+
 struct Battle26FE50Object3
 {
-    u8 unk00[0x80];
+    FieldVec4B unk00[4];
+    FieldVec4B unk40[3];
+    u8 unk70[0x10];
 };
 
 struct Battle26FE50Object2
 {
     u8 unk00[0x50];
     LibScene* unk50;
-    u8 unk54[0x4];
-    s32 unk58;
-    u8 unk5c[0x234];
+    u8 unk54[0x8];
+    LibTransform* unk5c;
+    u8 unk60[0x230];
     Battle26FE50Object* unk290;
     u8 unk294[0x60];
-    s32 unk2f4;
+    LibTransform* unk2f4;
     u8 unk2f8[0xAC];
-    s32 unk3a4;
+    LibTransform* unk3a4;
     u8 unk3a8[0x78];
     Battle26FE50Object3 unk420[2];
     u8 unk520[0x8];
     void* unk528;
+    u8 unk52c[0x8];
+    BattleShapeLines* shape_lines;
 };
 
 struct Battle26FE50ObjectBase
@@ -234,55 +287,16 @@ public:
 void set_body_spheres(void* object0, void* object1, s32 value2);
 
 /**
- * @brief Give an actor its loaded collision shape and build the simple shapes around it.
+ * @brief Give an actor its loaded collision shape and build the simple shapes and the debug lines around it.
  * @param self Actor body.
  * @param shape_data Loaded shape data, or null to keep the current shape.
  * @param buffer Memory that holds the data and is freed with the shape, or 0.
  */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 void set_up_body_shapes(Battle26FE50Object2* self, void* shape_data, s32 buffer)
 {
     if (shape_data != 0)
     {
-        if (shape_data != 0)
-        {
-            if (self->unk290 != 0)
-            {
-                operator delete(self->unk528);
-                self->unk528 = 0;
-                Battle26FE50Object* old_shape = self->unk290;
-
-                if (old_shape != 0)
-                {
-                    old_shape->func_slot08(1);
-                }
-
-                self->unk290 = 0;
-            }
-
-            Battle26FE50Object* new_shape = (Battle26FE50Object*)operator new(0x10, 183, D_3E15C0);
-
-            if (new_shape != 0)
-            {
-                *(s32*)((u8*)new_shape + 0xC) = (s32)D_15A5A0;
-                new_shape->unk08 = 0;
-                new_shape->unk04 = 0;
-                new_shape->unk00 = 0;
-            }
-
-            self->unk290 = new_shape;
-            bind_shape_resource((FieldShapeResource*)self->unk290, shape_data);
-            bind_shape_transforms((FieldShapeResource*)self->unk290, self->unk50);
-
-            if (buffer != 0)
-            {
-                self->unk528 = (void*)buffer;
-            }
-
-            self->unk2f4 = self->unk58;
-            self->unk3a4 = self->unk58;
-        }
-
+        load_collision_shape(self, shape_data, buffer);
         s32 bounds = self->unk290->unk00;
 
         for (s32 i = 0; i < 2; i++)
@@ -292,6 +306,25 @@ void set_up_body_shapes(Battle26FE50Object2* self, void* shape_data, s32 buffer)
         }
 
         build_body_shapes((Battle26FB60Object7*)self);
+
+        if (self->shape_lines != 0)
+        {
+            self->shape_lines->release();
+            self->shape_lines = 0;
+        }
+
+        self->shape_lines = new (183, D_3E15C0) BattleShapeLines((FieldShapeResource*)self->unk290);
+
+        for (s32 i = 0; i < 3; i++)
+        {
+            self->shape_lines->func_003F95E0(get_sphere((Battle26FB60Object*)&self->unk420[0], i), self->unk5c);
+        }
+
+        self->shape_lines->func_003F96A0(self->unk420[0].unk00, self->unk5c);
+        self->shape_lines->unkcc_2 = false;
+        self->shape_lines->unkcc_4 = true;
+        self->shape_lines->unkcc_3 = false;
+        battle_show_shape_lines(self->shape_lines);
     }
 }
 
@@ -301,17 +334,6 @@ class Battle2703A0Object;
 
 extern u8 D_15F5C0[];
 extern u8 D_15F9B0[];
-
-/** Box with the sphere around it and its half size. */
-struct BattleBoxBounds
-{
-    void set_box(const FieldVec4A* min, const FieldVec4A* max);
-
-    FieldVec4B min;
-    FieldVec4B max;
-    FieldVec4B sphere;
-    FieldVec4B half_size;
-};
 
 /**
  * @brief Set a box's sphere: the scaled sum of its corners, with the length of the scaled half diagonal as w.
@@ -342,6 +364,58 @@ void BattleBoxBounds::set_box(const FieldVec4A* min, const FieldVec4A* max)
     half_size.y = 0.5f * (this->max.y - this->min.y);
     half_size.z = 0.5f * (this->max.z - this->min.z);
     half_size.w = 1.0f;
+}
+
+/**
+ * @brief Give an actor its loaded collision shape in place of the old one.
+ * @param self Actor body.
+ * @param shape_data Loaded shape data, or null to keep the current shape.
+ * @param buffer Memory that holds the data and is freed with the shape, or 0.
+ */
+void load_collision_shape(Battle26FE50Object2* self, void* shape_data, s32 buffer)
+{
+    if (shape_data != 0)
+    {
+        if (self->unk290 != 0)
+        {
+            operator delete(self->unk528);
+            self->unk528 = 0;
+            Battle26FE50Object* old_shape = self->unk290;
+
+            if (old_shape != 0)
+            {
+                old_shape->func_slot08(1);
+            }
+
+            self->unk290 = 0;
+        }
+
+        self->unk290 = (Battle26FE50Object*)new (138, D_3E15C0) FieldShapeResource;
+        u8 is_bound = bind_shape_resource((FieldShapeResource*)self->unk290, shape_data);
+        u8* attributes = (u8*)self->unk290->unk00;
+
+        if (!is_bound)
+        {
+            func_115C20(148, D_3E15C0, 0x186A8, 0, 0, 0, 0);
+            func_001158F0(g_display);
+        }
+
+        if (*attributes != 2)
+        {
+            func_115C20(154, D_3E15C0, 0x186AB, 0, 0, 0, 0);
+            func_001158F0(g_display);
+        }
+
+        bind_shape_transforms((FieldShapeResource*)self->unk290, self->unk50);
+
+        if (buffer != 0)
+        {
+            self->unk528 = (void*)buffer;
+        }
+
+        self->unk2f4 = self->unk5c;
+        self->unk3a4 = self->unk5c;
+    }
 }
 
 struct Battle2700B0Object2
@@ -463,16 +537,6 @@ void* destroy_actor_body(Battle2700B0Object2* self, s16 should_free)
     return self;
 }
 
-/**
- * @brief Set the virtual table of a member.
- * @param field Its virtual table field.
- * @param vtable Virtual table.
- */
-static inline void set_vtable(s32* field, const void* vtable)
-{
-    *field = (s32)vtable;
-}
-
 /** @brief Construct an actor body with two empty shapes that follow its model. */
 BattleActorBody::BattleActorBody()
 {
@@ -534,4 +598,5 @@ BattleActorBody::BattleActorBody()
     is_flying = 0;
     collision_flags = 0xF;
     body_shape = 0;
+    shape_lines = 0;
 }

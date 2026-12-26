@@ -42,11 +42,6 @@ class BattleEnemyActor;
 struct BattleIndexedDataBlock;
 class BattlePlayerActor;
 
-struct Battle1FDF60Object;
-struct Battle21D680Object;
-struct Battle234610Object4;
-struct Battle234610Object5;
-struct Battle234610Object6;
 class Battle249560Object;
 struct Battle24FE90Object;
 struct Battle24FFF0Object;
@@ -72,8 +67,6 @@ struct Battle29E4C0Object2;
 struct Battle29EAA0Object3;
 struct Battle29EAA0Object4;
 class Battle2AAB30Object4;
-class Battle2ABE30Object5;
-class Battle2AC310Object6;
 struct Battle3A5F90Object2;
 struct Battle3A5F90Object3;
 struct Battle3A8F80Object10;
@@ -293,12 +286,7 @@ u8 try_dark_circle_defeat(Battle294F80Object3* target, Battle294F80Object4* atta
         return 0;
     }
 
-    if (target->unk5f0 & 0x100000)
-    {
-        return 0;
-    }
-
-    s32 chance = D_3DD510[attacker->func_slot68(0xE) >= 0 ? attacker->func_slot68(0xE) : -attacker->func_slot68(0xE)] * 7 + 650;
+    s32 chance = D_3DD510[attacker->func_slot68(0xE) >= 0 ? attacker->func_slot68(0xE) : -attacker->func_slot68(0xE)] * 6 + 400;
 
     if (!((func_0010DA50() & 0xFFFF) < chance))
     {
@@ -348,15 +336,10 @@ u8 try_dark_circle_defeat(Battle294F80Object3* target, Battle294F80Object4* atta
 
         ((Battle294F80Object*)g_battle)->unk18->unk118 = attacker;
 
-        if (battle_get_side((BattleActor*)attacker, 0) == 0)
+        if (((BattleActor*)attacker)->is_enemy == 0)
         {
-            BattleTrophies* trophies = (BattleTrophies*)(s32)((Battle294F80Object*)g_battle)->unk68->trophies;
-
-            if (trophies != 0)
-            {
-                check_damage_trophies(trophies, 0x5F5E0FF, 0, 0, 0xE, (BattleActor*)attacker, (BattleActor*)target, (FieldVec4A*)target->unk60,
-                                      target->unk543_bits.bit5 != 0);
-            }
+            check_damage_trophies(g_battle->status->trophies, 0x5F5E0FF, 0, 0, 0xE, (BattleActor*)attacker, (BattleActor*)target, (FieldVec4A*)target->unk60,
+                                  target->unk543_bits.bit5 != 0);
         }
 
         return 1;
@@ -520,18 +503,12 @@ struct Battle2955F0Object7
  * @param origin Place to push away from, or null.
  * @param hit Place of the hit.
  * @param element Element of the hit.
- * @param index Attack index.
  */
-void apply_effect_hit(BattleActor* self, BattleActor* target, s32 hp_damage, s32 mp_damage, FieldVec4A* origin, void* hit, s32 element, s32 index)
+void apply_effect_hit(BattleActor* self, BattleActor* target, s32 hp_damage, s32 mp_damage, FieldVec4A* origin, void* hit, s32 element)
 {
     FieldVec4A vector;
     FieldVec4A vector2;
     bool state3;
-
-    if (target == 0)
-    {
-        return;
-    }
 
     if (battle_actor_is_down(self) || is_out_of_battle((const BattleObjectB84*)self))
     {
@@ -596,47 +573,11 @@ void apply_effect_hit(BattleActor* self, BattleActor* target, s32 hp_damage, s32
         }
     }
 
-    hp_damage += 0xBB;
-    mp_damage += 0x43;
-
-    if (hp_damage > 0x1875A)
-    {
-        hp_damage = 0x1875A;
-    }
-
-    if (mp_damage > 0x186E2)
-    {
-        mp_damage = 0x186E2;
-    }
-
-    if (hp_damage < -0x185E4)
-    {
-        hp_damage = -0x185E4;
-    }
-
-    if (mp_damage < -0x1865C)
-    {
-        mp_damage = -0x1865C;
-    }
-
-    hp_damage -= 0xBB;
-    mp_damage -= 0x43;
     play_damage_voice(target, hp_damage);
-
-    if (hp_damage > 0 || mp_damage > 0 || state9)
-    {
-        BattleTrophies* valuef02 = (BattleTrophies*)(s32)g_battle->status->trophies;
-
-        if (self->is_enemy == 0 && battle_get_side(target, 0) != 0 && valuef02 != 0)
-        {
-            check_damage_trophies(valuef02, hp_damage, mp_damage, 1, index, self, target, (FieldVec4A*)(s32)&target->position,
-                                  (target->unk543_bits.is_countered & 0xFF) != 0);
-        }
-    }
 
     if (!state9)
     {
-        apply_damage(target, hp_damage, mp_damage, state4, 0, 0, (Battle29E210Object2*)hit, 1, 1);
+        apply_damage(target, hp_damage, mp_damage, state4, &vector, 2, (Battle29E210Object2*)hit, 1, 1);
     }
 
     if (self->get_tactical_skill_state(4) != 0 && (character_status_flags(target->record) & 1))
@@ -664,18 +605,24 @@ void apply_effect_hit(BattleActor* self, BattleActor* target, s32 hp_damage, s32
     {
         if (hp_damage > 0 || mp_damage > 0 || state9)
         {
-            BattleTrophies* valuef0 = (BattleTrophies*)(s32)g_battle->status->trophies;
+            BattleTrophies* trophies = g_battle->status->trophies;
 
             if (self->is_enemy == 0)
             {
-                if (battle_get_side(target, 0) == 0 && valuef0 != 0)
+                if (target->is_enemy == 0)
                 {
-                    count_damage_taken(valuef0, self, hp_damage, mp_damage);
+                    count_damage_taken(trophies, self, hp_damage, mp_damage);
+                }
+                else
+                {
+                    FieldVec4A* position = &target->position;
+                    check_damage_trophies(trophies, hp_damage, mp_damage, 4, 0, self, target, position,
+                                          (target->unk543_bits.is_countered & 0xFF) != 0);
                 }
             }
-            else if (valuef0 != 0)
+            else
             {
-                count_damage_taken(valuef0, target, hp_damage, mp_damage);
+                count_damage_taken(trophies, target, hp_damage, mp_damage);
             }
 
             ((Battle2955F0Object7*)g_battle->app)->unk118 = self;
@@ -783,21 +730,6 @@ public:
 };
 
 /**
- * @brief Pick one of two rates by kind. Both are nonzero, so the result is always true.
- * @param kind Kind to test.
- * @return Always true.
- */
-static inline bool check_73(s32 kind)
-{
-    if (kind != 2)
-    {
-        return 0x10000;
-    }
-
-    return 0xB333;
-}
-
-/**
  * @brief Mark a target for bonus experience if the attacker's tactical skill 4 is on and the target is defeated.
  * @param self Attacker.
  * @param target Actor that was hit.
@@ -829,168 +761,129 @@ static inline bool mark_down(Battle295C00Object2* self, BattleActor* target)
  */
 void apply_item_hit(Battle295C00Object2* self, BattleActor* target, s32 kind, s32 damage, s32 mp_damage, FieldVec4A* origin, const FieldVec4A* center)
 {
-    if (target != 0 && !is_out_of_battle((const BattleObjectB84*)self))
+    if (battle_actor_is_down((BattleActor*)self) || is_out_of_battle((const BattleObjectB84*)self))
     {
-        if (battle_actor_is_down(target) || is_out_of_battle((const BattleObjectB84*)target) || is_actor_invincible(target))
-        {
-            return;
-        }
-
-        if (self->unk5f4 & 0x8000)
-        {
-            damage += damage / 10;
-        }
-        else if (self->unk5f4 & 0x4000)
-        {
-            damage += damage / 5;
-        }
-        else if (self->unk5f4 & 0x2000)
-        {
-            damage += damage / 3;
-        }
-
-        s32 state = 0;
-        bool hit = false;
-
-        switch (kind)
-        {
-        case 1:
-        case 2:
-            s32 chance = kind == 2 ? 0xB333 : 0x10000;
-
-            if ((s32)((u32)func_0010DA50() & 0xFFFF) <= chance)
-            {
-                stun_actor((Battle294AA0Object3*)target, 1, 0);
-                play_sound(550, (s32)target->sound_emitter);
-            }
-
-            break;
-        case 4:
-        case 0x10:
-        case 0x40:
-        case 8:
-            FieldVec4A vector;
-            s32 motion;
-
-            if (origin != 0)
-            {
-                vector = target->position;
-                vector.x -= origin->x;
-                vector.y -= origin->y;
-                vector.z -= origin->z;
-                func_004EA000(&vector);
-                FieldVec4A turn;
-                func_004E6CF0(func_00133158(vector.z, vector.x), &turn);
-                vector.x = 8.0f * turn.z;
-                vector.y = 0.0f;
-                vector.z = 8.0f * turn.w;
-                vector.w = 1.0f;
-            }
-            else
-            {
-                clear_vector((LibVector4*)&vector);
-                vector.w = 1.0f;
-                vector.y = -3.0f;
-            }
-
-            if (kind == 8)
-            {
-                damage /= 2;
-                mp_damage /= 2;
-                motion = 1;
-                vector.y = -31.0f;
-            }
-            else
-            {
-                if (kind == 0x10)
-                {
-                    damage = damage * 7 / 10;
-                    mp_damage = mp_damage * 7 / 10;
-                }
-
-                motion = 2;
-            }
-
-            s32 flags = 0;
-
-            if (damage > 0)
-            {
-                flags |= 1;
-            }
-
-            if (mp_damage > 0)
-            {
-                flags |= 2;
-            }
-
-            if ((damage > 0 || mp_damage > 0) && self->unk559 == 0)
-            {
-                BattleTrophies* log = g_battle->status->trophies;
-
-                if (log != 0)
-                {
-                    FieldVec4A* position = &target->position;
-                    check_damage_trophies(log, damage, mp_damage, (s32)3, (u32)kind, (BattleActor*)self, target, position,
-                                          (u8)((target->unk543_bits.is_countered & 0xFF) != 0));
-                }
-            }
-
-            apply_damage(target, damage, mp_damage, flags, &vector, motion, 0, 0, 1);
-
-            if (mark_down(self, target) && self->func_slotAC() != 0)
-            {
-                func_00112FE0(D_1B6624, 0xC, 0, 0, 0x7F, 0x40, 0);
-            }
-
-            if (character_status_flags(target->record) & CHARACTER_STATUS_DOWN)
-            {
-                LibCharacterRecord* record = self->unkb84;
-                set_character_fury(record, self->unk598 + (30.0f + character_fury(record)));
-            }
-
-            if (damage >= 0 || mp_damage >= 0)
-            {
-                if (damage > 0 || mp_damage > 0)
-                {
-                    g_battle->app->result_actor = (BattleData_18_118*)self;
-                }
-
-                target->unk543_bits.is_countered = false;
-            }
-
-            play_sound(550, (s32)target->sound_emitter);
-            hit = true;
-            break;
-        case 0x20:
-            bool healed = false;
-
-            if (damage != 0)
-            {
-                lose_hp(target, (-(damage / 3)), (s32)1);
-                healed = true;
-            }
-
-            if (mp_damage != 0)
-            {
-                lose_mp(target, (-(mp_damage / 3)), (s32)1);
-                healed = true;
-            }
-
-            if (healed)
-            {
-                play_sound(550, (s32)target->sound_emitter);
-            }
-
-            break;
-        }
-
-        if (battle_get_side(target, 0) == 0 && hit)
-        {
-            wear_protective_accessories((BattlePlayerActor*)target, 0, 0);
-        }
-
-        create_element_hit_mark(self, kind, center);
+        return;
     }
+
+    if (battle_actor_is_down(target) || is_out_of_battle((const BattleObjectB84*)target) || is_actor_invincible(target))
+    {
+        return;
+    }
+
+    if (self->unk5f4 & 0x8000)
+    {
+        damage += damage / 10;
+    }
+    else if (self->unk5f4 & 0x4000)
+    {
+        damage += damage / 5;
+    }
+    else if (self->unk5f4 & 0x2000)
+    {
+        damage += damage / 3;
+    }
+
+    s32 state = 0;
+
+    switch (kind)
+    {
+    case 1:
+    case 2:
+    case 8:
+        s32 chance = kind == 2 ? 0xB333 : 0x10000;
+
+        if ((s32)((u32)func_0010DA50() & 0xFFFF) <= chance)
+        {
+            stun_actor((Battle294AA0Object3*)target, 1, 0);
+            play_sound(0x1EC, (s32)target->sound_emitter);
+        }
+
+        break;
+    case 4:
+    case 0x10:
+    case 0x40:
+        FieldVec4A vector;
+
+        if (origin != 0)
+        {
+            vector = target->position;
+            vector.x -= origin->x;
+            vector.y -= origin->y;
+            vector.z -= origin->z;
+            func_004EA000(&vector);
+            FieldVec4A turn;
+            func_004E6CF0(func_00133158(vector.z, vector.x), &turn);
+            vector.x = 8.0f * turn.z;
+            vector.y = 0.0f;
+            vector.z = 8.0f * turn.w;
+            vector.w = 1.0f;
+        }
+        else
+        {
+            clear_vector((LibVector4*)&vector);
+            vector.w = 1.0f;
+            vector.y = -3.0f;
+        }
+
+        s32 flags = 0;
+
+        if (damage > 0)
+        {
+            flags |= 1;
+        }
+
+        if (mp_damage > 0)
+        {
+            flags |= 2;
+        }
+
+        apply_damage(target, damage, mp_damage, flags, &vector, 2, 0, 0, 1);
+
+        if (mark_down(self, target) && self->func_slotAC() != 0)
+        {
+            func_00112FE0(D_1B6624, 0xC, 0, 0, 0x7F, 0x40, 0);
+        }
+
+        if (character_status_flags(target->record) & CHARACTER_STATUS_DOWN)
+        {
+            LibCharacterRecord* record = self->unkb84;
+            set_character_fury(record, self->unk598 + (30.0f + character_fury(record)));
+        }
+
+        if (damage >= 0 || mp_damage >= 0)
+        {
+            if (damage > 0 || mp_damage > 0)
+            {
+                if (self->unk559 == 0)
+                {
+                    BattleTrophies* trophies = g_battle->status->trophies;
+                    FieldVec4A* position = &target->position;
+                    check_damage_trophies(trophies, damage, mp_damage, 3, kind, (BattleActor*)self, target, position,
+                                          (target->unk543_bits.is_countered & 0xFF) != 0);
+                }
+
+                g_battle->app->result_actor = (BattleData_18_118*)self;
+            }
+
+            target->unk543_bits.is_countered = false;
+        }
+
+        play_sound(0x1EC, (s32)target->sound_emitter);
+        break;
+    case 0x20:
+        lose_hp(target, -(damage / 10), 1);
+        lose_mp(target, -(mp_damage / 10), 1);
+        play_sound(0x1EC, (s32)target->sound_emitter);
+        break;
+    }
+
+    if (target->is_enemy == 0)
+    {
+        wear_protective_accessories((BattlePlayerActor*)target, 0, 0);
+    }
+
+    create_element_hit_mark(self, kind, center);
 }
 #pragma pop
 
@@ -1014,13 +907,7 @@ extern Battle296390Absorption D_3DD4A0[];
 
 extern Battle296390Absorption D_3DD4F0[];
 
-struct Battle296390Files
-{
-    void* unk00;
-    s32 unk04;
-};
-
-s32 func_00408750(s32 value0, s32 value1, s32 value2, void* object3, void* object4, s32 value5, s32 value6, void* object7, s32 value8, s32 value9, s32 value10);
+s32 func_00408750(s32 value0, s32 value1, s32 value2, void* object3, void* object4, s32 value5, s32 value6, void* object7, s32 value8, s32 value9);
 
 /**
  * @brief Raise a damage value by up to a twelfth, small values by one now and then.
@@ -1039,57 +926,19 @@ static inline void vary_damage(s32& damage)
 }
 
 /**
- * @brief Limit both damage values to 99999 in either direction while they are shifted by two keys.
- * @param damage HP damage.
- * @param mp_damage MP damage.
- * @param key Key of the HP damage.
- * @param mp_key Key of the MP damage.
+ * @brief Limit a damage value to 99999 in either direction.
+ * @param damage Damage to change.
  */
-static inline void limit_damage(s32& damage, s32& mp_damage, s32 key, s32 mp_key)
+static inline void limit_damage(s32& damage)
 {
-    damage += key;
-    mp_damage += mp_key;
-
-    if (damage > 99999 + key)
+    if (damage > 99999)
     {
-        damage = 99999 + key;
+        damage = 99999;
     }
 
-    if (mp_damage > 99999 + mp_key)
+    if (damage < -99999)
     {
-        mp_damage = 99999 + mp_key;
-    }
-
-    if (damage < -99999 + key)
-    {
-        damage = -99999 + key;
-    }
-
-    if (mp_damage < -99999 + mp_key)
-    {
-        mp_damage = -99999 + mp_key;
-    }
-
-    damage -= key;
-    mp_damage -= mp_key;
-}
-
-/**
- * @brief Read how a skill pushes its target.
- * @param motion Result.
- * @param skill Skill number, from one.
- */
-static inline void read_motion(Battle296390Motion& motion, const BattleState* game, s32 skill)
-{
-    if (skill > 0 && skill < 0x1E)
-    {
-        Battle296390Files files;
-        set_indexed_data((CachedDescriptorF2520*)&files, (BattleIndexedDataBlock*)game->status->common_file);
-        const s16* row = &((const s16*)battle_get_indexed_entry((BattleIndexedData*)&files, 14))[(skill - 1) * 4];
-        motion.sound = *row++;
-        motion.forward = *row++;
-        motion.up = *row++;
-        motion.effect = *(const u8*)row;
+        damage = -99999;
     }
 }
 
@@ -1101,8 +950,7 @@ static inline void read_motion(Battle296390Motion& motion, const BattleState* ga
  */
 static inline void read_cost(s32 skill, BattleActor* actor, s32* cost)
 {
-    LibCharacterRecord* record = actor->record;
-    func_004095C0(skill, record, (void*)actor->get_equipment(), 0, 0, 0, 0, cost, 0, 0, 0);
+    func_004095C0(skill, (void*)actor->get_equipment(), 0, 0, 0, 0, cost, 0, 0, 0);
 }
 
 /**
@@ -1187,46 +1035,17 @@ static inline void extend_timer(float& timer, float ticks)
 }
 
 /**
- * @brief Find which side flashes for a hit.
+ * @brief Shake the pad if the controlled character takes part in a hit.
  * @param attacker Attacking character.
  * @param target Character that was hit.
- * @return Bit 0 and bit 1 for the two sides.
  */
-static inline s32 flashing_sides(const BattleActor* attacker, const BattleActor* target)
+static inline void shake_pad(const BattleActor* attacker, const BattleActor* target)
 {
-    s32 sides = 0;
+    u8 leader = g_battle->status->controlled_member;
 
+    if (attacker->battle_slot == leader || leader == target->battle_slot)
     {
-        u8 leader = g_battle->status->controlled_member;
-
-        if (attacker->battle_slot == leader || leader == target->battle_slot)
-        {
-            sides = 1;
-        }
-    }
-
-    return sides;
-}
-
-/**
- * @brief Flash the sides involved in a hit.
- * @param sides Bit 0 and bit 1 for the two sides.
- */
-static inline void flash_sides(s32 sides)
-{
-    if (sides != 0)
-    {
-        if (sides < 3)
-        {
-            start_pad_motor_fade(g_battle->pads, (sides - 1), (s32)1, (s32)0xFF, (s32)0, (s32)10);
-        }
-        else
-        {
-            for (s32 i = 0; i < 2; i++)
-            {
-                start_pad_motor_fade(g_battle->pads, i, (s32)1, (s32)0xFF, (s32)0, (s32)10);
-            }
-        }
+        start_pad_motor_fade(g_battle->pads, 0, 1, 0xFF, 0, 10);
     }
 }
 
@@ -1243,13 +1062,12 @@ static inline bool is_above(u8 chance)
 /**
  * @brief Draw whether a hit is a critical one.
  * @param target Character that was hit.
+ * @param limit Chance out of 65536 before the resistance of the target counts.
  * @return Two for a critical hit, otherwise zero.
  */
-static inline s32 draw_critical(const BattleActor* target)
+static inline s32 draw_critical(const BattleActor* target, s32 limit)
 {
     u32 roll = func_0010D8D0();
-    // TODO: guessed, the limit only stays in a register as a signed local.
-    s32 limit = 0x8000;
 
     if (roll > (u32)limit || is_above(target->unk567[0]))
     {
@@ -1321,17 +1139,17 @@ static inline bool mark_defeated(BattleActor* attacker, BattleActor* target)
  * @param skill Skill code, from the list of the symbology masteries.
  * @param origin Point the push comes from, or null.
  * @param power Power out of 256.
- * @param value Not used.
- * @param value2 Not used.
+ * @param scales_with_cost Nonzero if the cost of the skill scales the power, together with the next one.
+ * @param scales_with_cost2 Nonzero if the cost of the skill scales the power, together with the one before.
  */
-void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit, s32 skill, const FieldVec4A* origin, s32 power, s32 unused, u8 unused2)
+void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit, s32 skill, const FieldVec4A* origin, s32 power,
+                     u8 scales_with_cost, u8 scales_with_cost2)
 {
     s32 damage;
     u32 element;
-    s32 mp_damage;
     Battle296390Motion motion;
 
-    if (battle_get_side(target, 0) == 1)
+    if (target->is_enemy == 1)
     {
         if (battle_actor_is_down(target) || target->flag549)
         {
@@ -1354,7 +1172,7 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
 
         if (blocked)
         {
-            add_word_popup((s32)g_battle->app->word_popups, target, 1, 0, 0);
+            add_word_popup((s32)g_battle->app->word_popups, target, 1);
             return;
         }
     }
@@ -1363,7 +1181,7 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
     {
         target->battle_time = 0.0f;
 
-        if (battle_get_side(target, 0) == 0)
+        if (target->is_enemy == 0)
         {
             wear_protective_accessories((BattlePlayerActor*)target, 1, 0);
         }
@@ -1378,23 +1196,13 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
         level = -level;
     }
 
-    s32 result = 1;
-    mp_damage = 0;
-
-    if (func_00408750(skill, 1, level, attacker->record, &damage, 0, 0, &element, 0, 0, (s32)&mp_damage) == 0)
+    if (func_00408750(skill, 1, level, attacker->record, &damage, 0, 0, &element, 0, 0) == 0)
     {
         return;
     }
 
     vary_damage(damage);
-    vary_damage(mp_damage);
-
-    if (mp_damage > 0)
-    {
-        result |= 2;
-    }
-
-    read_motion(motion, g_battle, skill);
+    read_magic_settings((s32)g_battle->app->magic, skill, (Battle264D50Object2*)&motion);
 
     float forward;
     float up;
@@ -1458,7 +1266,7 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
         power = 0x1000;
     }
 
-    if ((attacker->state == 10 || attacker->previous_state == 10) && attacker->func_slot7C() != 0)
+    if (scales_with_cost && scales_with_cost2)
     {
         power = scale_by_cost(skill, attacker, power);
 
@@ -1478,12 +1286,8 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
             if (attacker->is_enemy == 0)
             {
                 BattleTrophies* numbers = g_battle->status->trophies;
-
-                if (numbers != 0)
-                {
-                    FieldVec4A* position = &target->position;
-                    check_damage_trophies(numbers, 99999999, 0, 0, skill, attacker, target, position, (u8)(is_countered(target) != 0));
-                }
+                FieldVec4A* position = &target->position;
+                check_damage_trophies(numbers, 99999999, 0, 0, skill, attacker, target, position, (u8)(is_countered(target) != 0));
             }
 
             if (try_survive_defeat(target) == 0)
@@ -1495,17 +1299,20 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
     else
     {
         damage *= rate;
-        mp_damage *= rate;
     }
 
-    limit_damage(damage, mp_damage, 0x2AD, 0x3B7);
+    limit_damage(damage);
     scale_damage(damage, power);
-    scale_damage(mp_damage, power);
-    limit_damage(damage, mp_damage, 0x7E, 0x295);
+    limit_damage(damage);
 
-    if (sound >= 0 && sound < 0x269)
+    if (sound >= 0 && sound < 0x22F)
     {
         play_random_sound(sound, target);
+    }
+
+    if (attacker->record->stat_limit_type == 0)
+    {
+        fill_bonus_gauge(attacker, 2, 2);
     }
 
     if (effect != 0)
@@ -1533,7 +1340,7 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
                 if (character_status_flags(record) & CHARACTER_STATUS_04)
                 {
                     remove_character_flags(record, CHARACTER_STATUS_04);
-                    play_sound(0x1B5, target->sound_emitter, 0);
+                    play_sound(0x17B, target->sound_emitter, 0);
 
                     if (target->unk544_bits.overrides_silent_hit)
                     {
@@ -1602,21 +1409,17 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
         }
         }
 
-        if (battle_get_side(attacker, 0) == 0)
+        if (attacker->is_enemy == 0)
         {
-            wear_equipment((Battle2ABE30Object5*)attacker, 0);
+            wear_equipment(attacker, 0);
         }
 
         return;
     }
 
-    if (attacker->record->stat_limit_type == 0)
-    {
-        fill_bonus_gauge(attacker, 2, 2);
-    }
-
     bool special = false;
     bool damages = false;
+    s32 critical_limit = 0x8000;
 
     if (D_3DD4C0[skill] != 0)
     {
@@ -1632,12 +1435,10 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
             if (flags & 0x80000)
             {
                 damage += damage / 2;
-                mp_damage += mp_damage / 2;
             }
             else if (flags & 0x40000)
             {
                 damage += damage * 3 / 10;
-                mp_damage += mp_damage * 3 / 10;
             }
         }
 
@@ -1646,12 +1447,10 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
             if (flags & 0x800000)
             {
                 damage += damage / 2;
-                mp_damage += mp_damage / 2;
             }
             else if (flags & 0x400000)
             {
                 damage += damage * 3 / 10;
-                mp_damage += mp_damage * 3 / 10;
             }
         }
 
@@ -1660,12 +1459,10 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
             if (flags & 0x200000)
             {
                 damage += damage / 2;
-                mp_damage += mp_damage / 2;
             }
             else if (flags & 0x100000)
             {
                 damage += damage * 3 / 10;
-                mp_damage += mp_damage * 3 / 10;
             }
         }
 
@@ -1674,27 +1471,23 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
             if (flags & 0x2000000)
             {
                 damage += damage / 2;
-                mp_damage += mp_damage / 2;
             }
             else if (flags & 0x1000000)
             {
                 damage += damage * 3 / 10;
-                mp_damage += mp_damage * 3 / 10;
             }
         }
 
-        limit_damage(damage, mp_damage, 0x29D, 0x6B);
+        limit_damage(damage);
         flags = target->item_effect_flags;
 
         if (flags & 2)
         {
             damage = damage / 2;
-            mp_damage = mp_damage / 2;
         }
         else if (flags & 1)
         {
             damage = damage * 7 / 10;
-            mp_damage = mp_damage * 7 / 10;
         }
 
         flags = target->factor_flags3;
@@ -1702,17 +1495,14 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
         if (flags & 0x200000)
         {
             damage = damage / 10;
-            mp_damage = mp_damage / 10;
         }
         else if (flags & 0x100000)
         {
             damage = damage / 10;
-            mp_damage = mp_damage / 10;
         }
         else if (flags & 0x80000)
         {
             damage = damage / 5;
-            mp_damage = mp_damage / 5;
         }
 
         if (damage > 0)
@@ -1724,25 +1514,15 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
                 damage = 0;
             }
         }
-
-        if (mp_damage > 0)
-        {
-            s32 chance = target->mp_damage_avoid_chance;
-
-            if (chance > 0 && func_0010D570(0xFF) < chance)
-            {
-                mp_damage = 0;
-            }
-        }
     }
 
-    if (answer_hit_with_aura((Battle29DC00Object6*)target, (Battle29DC00Object7*)hit, attacker, damage, mp_damage, true) != 0)
+    if (answer_hit_with_aura((Battle29DC00Object6*)target, (Battle29DC00Object7*)hit, attacker, damage, 0, true) != 0)
     {
         special = true;
     }
 
-    flash_sides(flashing_sides(attacker, target));
-    s32 critical = draw_critical(target);
+    shake_pad(attacker, target);
+    s32 critical = draw_critical(target, critical_limit);
 
     s32 status = target->factor_flags3;
     s32 status2 = target->factor_flags4;
@@ -1750,15 +1530,17 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
     if ((status & 0x80000000) || (status2 & 3))
     {
         damage = damage * 4 / 5;
-        mp_damage = mp_damage * 4 / 5;
     }
 
-    limit_damage(damage, mp_damage, 0x215, 0x193);
+    limit_damage(damage);
 
     if (critical != 0)
     {
         play_damage_voice(target, damage);
     }
+
+    s32 mp_damage = 0;
+    s32 result = 1;
 
     if (damages && !absorbed)
     {
@@ -1797,21 +1579,13 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
                     }
                 }
 
-                s32 amount = damage;
-
-                if (heals && amount > 0)
+                if (heals && damage > 0)
                 {
-                    damage = amount / 20;
-
-                    if (damage <= 0)
-                    {
-                        damage = 1;
-                    }
-
+                    damage /= 20;
                     damage = -damage;
                 }
 
-                if (restores && (mp_damage > 0 || amount > 0))
+                if (restores && (mp_damage > 0 || damage > 0))
                 {
                     s32 mp = 0;
                     s32 converted = 0;
@@ -1819,23 +1593,13 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
                     if (mp_damage > 0)
                     {
                         mp = mp_damage / 10;
-
-                        if (mp <= 0)
-                        {
-                            mp = 1;
-                        }
                     }
                     else
                     {
-                        converted = amount / 100;
-
-                        if (amount > 0 && converted <= 0)
-                        {
-                            converted = 1;
-                        }
+                        converted = damage / 100;
                     }
 
-                    if (converted < mp && !heals)
+                    if (converted < mp)
                     {
                         mp_damage = -mp;
                         result |= 2;
@@ -1856,12 +1620,8 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
     if (attacker->is_enemy == 0)
     {
         BattleTrophies* numbers = g_battle->status->trophies;
-
-        if (numbers != 0)
-        {
-            FieldVec4A* position = &target->position;
-            check_damage_trophies(numbers, damage, mp_damage, 0, skill, attacker, target, position, (u8)(is_countered(target) != 0));
-        }
+        FieldVec4A* position = &target->position;
+        check_damage_trophies(numbers, damage, mp_damage, 0, skill, attacker, target, position, (u8)(is_countered(target) != 0));
     }
 
     FieldVec4A push;
@@ -1900,17 +1660,13 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
         push.w = 1.0f;
     }
 
-    if (damage > 0 || mp_damage > 0)
+    if (damage > 0)
     {
         if (attacker->record->stat_limit_type == 0)
         {
-            add_hits(g_battle->app->hit_counter, 1);
-            BattleTrophies* numbers = g_battle->status->trophies;
-
-            if (numbers != 0)
-            {
-                check_hit_trophies(numbers, g_battle->app->hit_counter->hit_count, target);
-            }
+            g_battle->app->hit_counter->hit_count++;
+            s32 hits = g_battle->app->hit_counter->hit_count;
+            check_hit_trophies(g_battle->status->trophies, hits, target);
         }
 
         g_battle->app->result_actor = (BattleData_18_118*)attacker;
@@ -1944,98 +1700,98 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
         set_character_fury(attacker->record, attacker->defeat_fury_bonus + (30.0f + character_fury(attacker->record)));
     }
 
-    if (battle_get_side(attacker, 0) == 0)
+    if (attacker->is_enemy == 0)
     {
-        wear_equipment((Battle2ABE30Object5*)attacker, 0);
+        wear_equipment(attacker, 0);
     }
-    else if (battle_get_side(target, 0) == 0)
+    else if (target->is_enemy == 0)
     {
-        wear_equipment((Battle2ABE30Object5*)target, 1);
+        wear_equipment(target, 1);
         s32 flags = target->factor_flags3;
         s32 flags2 = target->factor_flags4;
         bool sent = false;
 
         if (flags & 0x1000)
         {
-            sent = try_break_factor_item((Battle2AC310Object6*)target, 0x78, 0, 0);
+            sent = try_break_factor_item(target, 0x78, 0);
         }
 
         if (!sent && (flags & 0x2000))
         {
-            sent = try_break_factor_item((Battle2AC310Object6*)target, 0x251, 0, 0);
+            sent = try_break_factor_item(target, 0x251, 0);
         }
 
         if (!sent && (flags & 0x4000))
         {
-            try_break_factor_item((Battle2AC310Object6*)target, 0x79, 0, 0);
+            try_break_factor_item(target, 0x79, 0);
         }
 
         sent = false;
 
         if (flags & 0x80000000)
         {
-            sent = try_break_factor_item((Battle2AC310Object6*)target, 0x87, 0, 0);
+            sent = try_break_factor_item(target, 0x87, 0);
         }
 
         if (!sent && (flags2 & 1))
         {
-            sent = try_break_factor_item((Battle2AC310Object6*)target, 0x88, 0, 0);
+            sent = try_break_factor_item(target, 0x88, 0);
         }
 
         if (!sent && (flags2 & 2))
         {
-            try_break_factor_item((Battle2AC310Object6*)target, 0x89, 0, 0);
+            try_break_factor_item(target, 0x89, 0);
         }
 
         sent = false;
 
         if (flags & 0x80000)
         {
-            sent = try_break_factor_item((Battle2AC310Object6*)target, 0xC2, 0, 0);
+            sent = try_break_factor_item(target, 0xC2, 0);
         }
 
         if (!sent && (flags & 0x100000))
         {
-            sent = try_break_factor_item((Battle2AC310Object6*)target, 0xC3, 0, 0);
+            sent = try_break_factor_item(target, 0xC3, 0);
         }
 
         if (!sent && (flags & 0x200000))
         {
-            try_break_factor_item((Battle2AC310Object6*)target, 0xC4, 0, 0);
+            try_break_factor_item(target, 0xC4, 0);
         }
 
         sent = false;
 
         if (flags & 0x2000000)
         {
-            sent = try_break_factor_item((Battle2AC310Object6*)target, 0xC8, 0, 0);
+            sent = try_break_factor_item(target, 0xC8, 0);
         }
 
         if (!sent && (flags & 0x4000000))
         {
-            sent = try_break_factor_item((Battle2AC310Object6*)target, 0xC9, 0, 0);
+            sent = try_break_factor_item(target, 0xC9, 0);
         }
 
         if (!sent && (flags & 0x8000000))
         {
-            try_break_factor_item((Battle2AC310Object6*)target, 0xCA, 0, 0);
+            try_break_factor_item(target, 0xCA, 0);
         }
 
         sent = false;
 
         if (flags & 0x10000000)
         {
-            sent = try_break_factor_item((Battle2AC310Object6*)target, 0xCB, 0, 0);
+            sent = try_break_factor_item(target, 0xCB, 0);
         }
 
         if (!sent && (flags & 0x20000000))
         {
-            sent = try_break_factor_item((Battle2AC310Object6*)target, 0xCC, 0, 0);
+            sent = try_break_factor_item(target, 0xCC, 0);
         }
 
         if (!sent && (flags & 0x40000000))
         {
-            try_break_factor_item((Battle2AC310Object6*)target, 0xCD, 0, 0);
+            try_break_factor_item(target, 0xCD, 0);
         }
     }
 }
@@ -2051,16 +1807,6 @@ void BattleActor::record_damage_taken(void*, s32, s32, s32, s32, s32)
  */
 void func_0029E6A0(BattleEnemyActor* self)
 {
-}
-
-/**
- * @brief Enemies have no slots for a long button press.
- * @param self Enemy to read.
- * @return Always 0.
- */
-s32 func_00298750(BattleEnemyActor* self)
-{
-    return 0;
 }
 
 /** Slots of the effect that shows an ability at a point. */
@@ -2219,8 +1965,7 @@ static inline void play_varied_sound(BattleActor* target, s32 sound)
  */
 static inline s32 find_skill_rate(BattleActor* self, s32 code, s32* rate)
 {
-    LibCharacterRecord* record = self->record;
-    return func_004095C0(code, (void*)record, (void*)self->get_equipment(), 0, 0, 0, 0, (void*)rate, 0, 0, 0);
+    return func_004095C0(code, (void*)self->get_equipment(), 0, 0, 0, 0, (void*)rate, 0, 0, 0);
 }
 
 /**
@@ -2297,25 +2042,31 @@ static inline void play_miss_sound(BattleActor* target, s32 sound)
 }
 
 /**
- * @brief Find the side a missed hit is shown for.
- * @param self Attacking character.
- * @param target Character that was missed.
- * @return One or two, or zero for none.
+ * @brief Limit the damage of a hit to 99999 in either direction.
+ * @param damage HP damage.
+ * @param mp_damage MP damage.
  */
-static inline s32 missed_side(const BattleActor* self, const BattleActor* target)
+static inline void limit_damages(s32& damage, s32& mp_damage)
 {
-    s32 side = 0;
-
+    if (damage > 99999)
     {
-        u8 leader = g_battle->status->controlled_member;
-
-        if (self->battle_slot == leader || leader == target->battle_slot)
-        {
-            side = 1;
-        }
+        damage = 99999;
     }
 
-    return side;
+    if (mp_damage > 99999)
+    {
+        mp_damage = 99999;
+    }
+
+    if (damage < -99999)
+    {
+        damage = -99999;
+    }
+
+    if (mp_damage < -99999)
+    {
+        mp_damage = -99999;
+    }
 }
 
 /**
@@ -2351,7 +2102,7 @@ static inline void wake_up(BattleActor* target)
             return;
         }
 
-        play_emitter_sound(target->sound_emitter, 0x1B5, 0x7F, 0);
+        play_emitter_sound(target->sound_emitter, 0x17B, 0x7F, 0);
     }
 
     if (target->stun_effect != 0)
@@ -2460,10 +2211,1383 @@ static inline void draw_reaction(const BattleActor* target, u32 hit_chance, s32 
     }
 }
 
-// ASIDE void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const FieldVec4A* hit, s32 kind, s32 index, const FieldVec4A* origin, s32 power,
-// Battle298760Skill* skill, u8 unused)
+/**
+ * @brief Apply a hit of an attack to a character.
+ *
+ * Checks for a guard and a miss, draws the abilities that change the hit, and applies the damage, the status effects, the push
+ * and the reaction. Hits of kind 0 go to apply_skill_hit.
+ * @param self Attacking character.
+ * @param target Character that was hit.
+ * @param hit Point of the hit, or null.
+ * @param kind Kind of attack, 0 for a skill with its own power entry.
+ * @param index Attack, or the skill code for kind 0.
+ * @param origin Point the push comes from, or null for the attacker's position.
+ * @param power Power out of 256.
+ * @param scales_with_cost Only passed on for kind 0.
+ * @param scales_with_cost2 Only passed on for kind 0.
+ */
 void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const FieldVec4A* hit, s32 kind, s32 index, const FieldVec4A* origin, s32 power,
-                             Battle298760Skill* skill, u8 unused);
+                             u8 scales_with_cost, u8 scales_with_cost2)
+{
+    self->last_hp_damage = 0;
+    self->last_mp_damage = 0;
+    target->last_hp_damage = 0;
+    target->last_mp_damage = 0;
+
+    if (g_battle->status->phase == 4 && target != 0)
+    {
+        self->record_action_time(target, kind, index);
+
+        if (battle_actor_is_down(self) || is_out_of_battle((const BattleObjectB84*)self) || is_out_of_battle((const BattleObjectB84*)target))
+        {
+            return;
+        }
+
+        if (kind == 0)
+        {
+            apply_skill_hit(self, target, hit, index, (const FieldVec4A*)((const void*)origin), power, scales_with_cost, scales_with_cost2);
+            return;
+        }
+
+        target->battle_time = 0.0f;
+
+        if (target->flag549 || battle_actor_is_down(target))
+        {
+            return;
+        }
+
+        Battle298760Skill* skill = 0;
+        s32 level = 0;
+        bool heavy = false;
+        u8 flashes = false;
+        bool blocked = false;
+
+        if (power > 0x1000)
+        {
+            power = 0x1000;
+        }
+
+        bool counter = false;
+
+        if (kind == 1)
+        {
+            skill = (Battle298760Skill*)self->action_data[index];
+
+            if ((index >= 6 && index <= 11) || skill->unk6a != 0)
+            {
+                heavy = true;
+                flashes = heavy;
+            }
+
+            if (self->get_equipment() != 0 && (index == 0xD || index == 0xC))
+            {
+                counter = true;
+
+                if (self->func_slot7C() != 0)
+                {
+                    heavy = true;
+                    flashes = heavy;
+                    s32 code = index == 0xD ? 0x6C : 0x6B;
+                    s32 rate;
+
+                    if (get_skill_rate(self, code, &rate) != 0)
+                    {
+                        power = power * rate / 1024;
+                    }
+                }
+            }
+        }
+        else if (kind == 2 && self->get_equipment() != 0)
+        {
+            s32 code = index;
+            index = func_0040AE00(self->record->character_id, index);
+
+            if (index == -1)
+            {
+                return;
+            }
+
+            index -= 8;
+            origin = 0;
+            skill = (Battle298760Skill*)self->action_data[index];
+            self->attack_hit_sound = skill->unk52;
+            s32 mastery = self->get_ability_level(code);
+
+            if (mastery < 0)
+            {
+                mastery = -mastery;
+            }
+
+            level = mastery;
+
+            if (self->func_slot7C() != 0)
+            {
+                heavy = true;
+                flashes = heavy;
+                s32 rate;
+
+                if (get_skill_rate(self, code, &rate) != 0)
+                {
+                    power = power * rate / 1024;
+                }
+            }
+
+            if (code == 0x42 || code == 0x45 || code == 0x50 || code == 0x5C || code == 0x56 || code == 0x32)
+            {
+                blocked = true;
+            }
+        }
+
+        if ((character_status_flags(target->record) & (CHARACTER_STATUS_02 | CHARACTER_STATUS_04 | CHARACTER_STATUS_20)) || (target->disable_flags & 0x1F))
+        {
+            heavy = true;
+        }
+
+        s32 element = 0;
+
+        if (skill != 0)
+        {
+            element |= skill->element;
+        }
+
+        element |= self->attack_elements;
+
+        if (self->get_equipment() != 0)
+        {
+            element |= ((LibCharacterEquipment*)self->get_equipment())->attack_element_mask;
+        }
+
+        bool knocks_down = false;
+        bool critical = false;
+        u8 silent = false;
+
+        if (power > 0x1000)
+        {
+            power = 0x1000;
+        }
+
+        s32 hp_rate;
+        s32 mp_rate;
+        s32 critical_chance;
+        s32 hit_chance;
+        s32 down_chance;
+        s32 sound;
+        float recovery;
+        float shake;
+        s32 extra;
+
+        if (skill != 0)
+        {
+            hp_rate = power * skill->hp_rate / 1024;
+            mp_rate = power * skill->mp_rate / 1024;
+            down_chance = skill->down_chance;
+            critical_chance = skill->critical_chance;
+            hit_chance = skill->hit_chance;
+            sound = self->attack_hit_sound;
+            recovery = (s32)skill->unk13;
+            silent = skill->silent;
+            critical_chance *= 129;
+            hit_chance *= 129;
+            shake = skill->shake;
+            extra = skill->unk6b;
+        }
+        else
+        {
+            hit_chance = 0x7FFF;
+            hp_rate = 0x400;
+            sound = -1;
+            mp_rate = 0;
+            shake = 0.0f;
+            down_chance = 0;
+            recovery = 15.0f;
+            critical_chance = 0x400;
+            extra = 0;
+        }
+
+        if (self->unk543_bits.overrides_silent_hit)
+        {
+            silent = self->unk543_bits.silent_hit;
+        }
+
+        if (is_actor_invincible(target) != 0)
+        {
+            if (target->is_enemy == 0)
+            {
+                wear_protective_accessories((BattlePlayerActor*)target, 1, 0);
+            }
+
+            return;
+        }
+
+        if (self->unk541_bits.ignores_gravity)
+        {
+            sound = self->hit_sound;
+        }
+
+        if (self->critical_bonus + character_critical_rate(self->record) > func_0010D570(0x240))
+        {
+            critical = true;
+        }
+
+        if (!blocked && (self->get_chain_flags() & 1))
+        {
+            announce_ability(self, 0x6F);
+            Battle298760Effect* effect = (Battle298760Effect*)new (4386, D_3E1B48) BattleCommonModelEffect;
+            // TODO: The second pointer is a guess, it only changes the stack layout
+            Battle298760Effect* shown = effect;
+
+            if (effect != 0)
+            {
+                FieldVec4A point;
+
+                if (hit != 0)
+                {
+                    point = *hit;
+                }
+                else
+                {
+                    point = target->position;
+                    float height = target->height;
+                    point.y -= 0.5f * height;
+                }
+
+                if (effect->func_slot68(&point, 0x29) == 0 && shown != 0)
+                {
+                    effect->func_slot08(1);
+                }
+            }
+
+            critical = true;
+        }
+
+        if (self->unk542_bits.silent_hit)
+        {
+            down_chance = self->unk5c8;
+        }
+
+        if (func_0010D570(0xFF) < down_chance)
+        {
+            knocks_down = true;
+        }
+
+        u8 hits = does_attack_land(self, (Battle2952E0Object4*)target, (Battle2952E0Object5*)((const void*)origin));
+        s32 damage = 0;
+        s32 mp_damage = 0;
+        s32 result = 0;
+
+        if (hp_rate != 0)
+        {
+            result |= 1;
+        }
+
+        if (mp_rate != 0)
+        {
+            result |= 2;
+        }
+
+        if (hits)
+        {
+            if (critical)
+            {
+                hp_rate = hp_rate * 4 / 3;
+                mp_rate = mp_rate * 4 / 3;
+            }
+
+            if (!blocked && (self->get_chain_flags() & 0x20))
+            {
+                announce_ability(self, 0x74);
+                Battle298760Effect* effect = (Battle298760Effect*)new (4434, D_3E1B48) BattleCommonModelEffect;
+                Battle298760Effect* shown = effect;
+
+                if (effect != 0 && effect->func_slot68(hit, 0x25) == 0 && shown != 0)
+                {
+                    effect->func_slot08(1);
+                }
+
+                s32 bonus = ABS(self->get_ability_level(0x74)) * 2 + 0x1E;
+                hp_rate += hp_rate * bonus / 64;
+            }
+
+            if (!blocked && (self->get_chain_flags() & 0x40))
+            {
+                announce_ability(self, 0x75);
+                Battle298760Effect* effect = (Battle298760Effect*)new (4452, D_3E1B48) BattleCommonModelEffect;
+                Battle298760Effect* shown = effect;
+
+                if (effect != 0 && effect->func_slot68(hit, 0x27) == 0 && shown != 0)
+                {
+                    effect->func_slot08(1);
+                }
+
+                s32 bonus = ABS(self->get_ability_level(0x75)) * 2 + 0x1E;
+                mp_rate += 0x1A;
+                mp_rate += mp_rate * bonus / 64;
+            }
+
+            if (!blocked && (self->get_chain_flags() & 0x200))
+            {
+                announce_ability(self, 0x78);
+                Battle298760Effect* effect = (Battle298760Effect*)new (4471, D_3E1B48) BattleCommonModelEffect;
+                Battle298760Effect* shown = effect;
+
+                if (effect != 0 && effect->func_slot68(hit, 0x33) == 0 && shown != 0)
+                {
+                    effect->func_slot08(1);
+                }
+
+                s32 bonus = ABS(self->get_ability_level(0x78)) * 2 + 0x11;
+                hp_rate += hp_rate * bonus / 64;
+                mp_rate += mp_rate * bonus / 64;
+            }
+
+            if (self->func_slotC0() != 0 && self->is_ability_active() != 0)
+            {
+                s32 second = self->get_active_ability();
+
+                if (second == 0x1E || second == 0x21 || second == 0x22 || second == 0x25)
+                {
+                    Battle298760Skill* second_skill = (Battle298760Skill*)self->action_data[second - 12];
+
+                    if (second_skill != 0)
+                    {
+                        hp_rate = hp_rate * second_skill->hp_rate / 1024;
+                        mp_rate += 0x100;
+                        mp_rate = mp_rate * second_skill->mp_rate / 1024;
+                        element |= second_skill->element;
+                    }
+
+                    if (self->func_slot7C() != 0)
+                    {
+                        s32 rate;
+
+                        if (get_skill_rate(self, second, &rate) != 0)
+                        {
+                            hp_rate = hp_rate * rate / 1024;
+                            mp_rate = mp_rate * rate / 1024;
+                        }
+                    }
+
+                    s32 mastery = self->get_ability_level(second);
+
+                    if (mastery < 0)
+                    {
+                        mastery = -mastery;
+                    }
+
+                    level = mastery;
+                }
+            }
+
+            self->unk543_bits.slows_in_air = 1;
+
+            calculate_damage(self, target, (Battle29D5B0Object6*)&damage, (Battle29D5B0Object7*)&mp_damage, hp_rate, mp_rate, 1, 0);
+
+            if (kind == 1 && index >= 0x12)
+            {
+                s32 guards = target->factor_flags2;
+                s32 guards2 = target->factor_flags3;
+
+                if (self->enemy_kind == 1)
+                {
+                    if ((guards & 0x8000000) && (u16)(u32)func_0010DA50() < 0x8000)
+                    {
+                        damage = 0;
+                        mp_damage = 0;
+                    }
+                    else if ((guards & 0x4000000) && (u16)(u32)func_0010DA50() < 0x4CCC)
+                    {
+                        damage = 0;
+                        mp_damage = 0;
+                    }
+                }
+                else if (self->enemy_kind == 2)
+                {
+                    if ((guards & 0x20000000) && (u16)(u32)func_0010DA50() < 0x8000)
+                    {
+                        damage = 0;
+                        mp_damage = 0;
+                    }
+                    else if ((guards & 0x10000000) && (u16)(u32)func_0010DA50() < 0x4CCC)
+                    {
+                        damage = 0;
+                        mp_damage = 0;
+                    }
+                }
+                else if (self->enemy_kind == 3)
+                {
+                    if ((guards & 0x80000000) && (u16)(u32)func_0010DA50() < 0x8000)
+                    {
+                        damage = 0;
+                        mp_damage = 0;
+                    }
+                    else if ((guards & 0x40000000) && (u16)(u32)func_0010DA50() < 0x4CCC)
+                    {
+                        damage = 0;
+                        mp_damage = 0;
+                    }
+                }
+                else if (self->enemy_kind == 4)
+                {
+                    if ((guards2 & 2) && (u16)(u32)func_0010DA50() < 0x8000)
+                    {
+                        damage = 0;
+                        mp_damage = 0;
+                    }
+                    else if ((guards2 & 1) && (u16)(u32)func_0010DA50() < 0x4CCC)
+                    {
+                        damage = 0;
+                        mp_damage = 0;
+                    }
+                }
+                else if (self->enemy_kind == 5)
+                {
+                    if ((guards2 & 8) && (u16)(u32)func_0010DA50() < 0x8000)
+                    {
+                        damage = 0;
+                        mp_damage = 0;
+                    }
+                    else if ((guards2 & 4) && (u16)(u32)func_0010DA50() < 0x4CCC)
+                    {
+                        damage = 0;
+                        mp_damage = 0;
+                    }
+                }
+            }
+
+            bool absorbed = false;
+            bool defeated = false;
+
+            if (damage > 0)
+            {
+                damage += damage * level / 30;
+
+                if (self->get_tactical_skill_state(3) != 0)
+                {
+                    damage = damage * 13 / 10;
+                }
+
+                s32 chance = self->get_ability_level(0x80);
+
+                if (chance != 0 && damage > 0 && ((u32)func_0010DA50() & 0xFF) < chance * 10)
+                {
+                    if (func_0010D570(character_max_hp(self->record)) < character_hp(self->record))
+                    {
+                        announce_ability(self, 0x80);
+                        Battle298760Effect* effect = (Battle298760Effect*)new (4592, D_3E1B48) BattleCommonModelEffect;
+                        Battle298760Effect* shown = effect;
+
+                        if (effect != 0)
+                        {
+                            FieldVec4A point = self->position;
+                            float height = self->height;
+                            point.y -= 0.5f * height;
+
+                            if (effect->func_slot68(&point, 0x2B) == 0 && shown != 0)
+                            {
+                                effect->func_slot08(1);
+                            }
+                        }
+
+                        damage = damage * 15 / 10;
+                    }
+                }
+            }
+
+            if (mp_damage > 0)
+            {
+                mp_damage += mp_damage * level / 30;
+                s32 chance = self->get_ability_level(0x81);
+
+                if (chance != 0 && mp_damage > 0 && ((u32)func_0010DA50() & 0xFF) < chance * 10)
+                {
+                    if (func_0010D570(character_max_mp(self->record)) < character_mp(self->record))
+                    {
+                        announce_ability(self, 0x81);
+                        Battle298760Effect* effect = (Battle298760Effect*)new (4618, D_3E1B48) BattleCommonModelEffect;
+                        Battle298760Effect* shown = effect;
+
+                        if (effect != 0)
+                        {
+                            FieldVec4A point = self->position;
+                            float height = self->height;
+                            point.y -= 0.5f * height;
+
+                            if (effect->func_slot68(&point, 0x2D) == 0 && shown != 0)
+                            {
+                                effect->func_slot08(1);
+                            }
+                        }
+
+                        mp_damage = mp_damage * 12 / 10;
+                    }
+                }
+            }
+
+            if (damage > 0 || mp_damage > 0)
+            {
+                float rate = get_element_damage_rate(self, (Battle28FD00Object*)target, element);
+
+                if (rate == 10.0f)
+                {
+                    absorbed = true;
+                }
+                else
+                {
+                    damage *= rate;
+                    mp_damage *= rate;
+                }
+
+                s32 ward = target->factor_flags3;
+                s32 ward2 = target->factor_flags4;
+
+                if (ward & 0x1800000)
+                {
+                    damage = damage / 10;
+                    mp_damage = mp_damage / 10;
+                }
+                else if (ward & 0x400000)
+                {
+                    damage = damage / 5;
+                    mp_damage = mp_damage / 5;
+                }
+                else if ((ward & 0x80000000) || (ward2 & 3))
+                {
+                    damage = damage * 4 / 5;
+                    mp_damage = mp_damage * 4 / 5;
+                }
+            }
+
+            limit_damages(damage, mp_damage);
+
+            if ((self->factor_flags & 0x100) &&
+                (target->record->character_id == 0x26 || target->record->character_id == 0x116 || target->record->character_id == 0x117 ||
+                 target->record->character_id == 0x118 || target->record->character_id == 0x119 || target->record->character_id == 0x241))
+            {
+                if (!is_status_immune((const BattleObjectB84*)self) && (u16)(u32)func_0010DA50() < 0x4A38)
+                {
+                    try_instant_defeat(target, 1, 1.0f);
+                    defeated = true;
+                }
+            }
+
+            u8 guarded = false;
+
+            if (answer_hit_with_aura((Battle29DC00Object6*)target, (Battle29DC00Object7*)hit, self, damage, mp_damage, heavy) != 0)
+            {
+                critical = false;
+                guarded = true;
+            }
+
+            if (target->is_enemy == 0)
+            {
+                count_guard(g_battle->status->trophies, (bool)guarded, self);
+            }
+
+            bool reacts = true;
+            s32 reaction;
+            wake_up(target);
+
+            if (character_status_flags(target->record) & CHARACTER_STATUS_20)
+            {
+                bool freezes = false;
+
+                if (self->factor_flags & 0x8000000)
+                {
+                    freezes = true;
+                }
+
+                if (skill != 0)
+                {
+                    for (s32 i = 0; i < 2; i++)
+                    {
+                        if (skill->get_effects(i) & 0x20)
+                        {
+                            freezes = true;
+                        }
+                    }
+                }
+
+                if (!silent && !freezes && !(element & 4) && !(element & 2))
+                {
+                    end_freeze((Battle293880Object3*)target, 1, 0);
+                    bool shatters = true;
+
+                    if (g_battle->unk2c_bits.bit6)
+                    {
+                        if ((u8)(u32)func_0010DA50() < 0x8C)
+                        {
+                            shatters = false;
+                        }
+                    }
+
+                    if (!absorbed && !is_status_immune((const BattleObjectB84*)target) && is_actor_invincible(target) == 0 &&
+                        !(target->factor_flags & 0x100000) && shatters)
+                    {
+                        try_instant_defeat(target, 1, 1.0f);
+
+                        if (try_survive_defeat(target) == 0)
+                        {
+                            defeated = true;
+                        }
+
+                        if (self->is_enemy == 0)
+                        {
+                            BattleTrophies* numbers = g_battle->status->trophies;
+                            FieldVec4A* position = &target->position;
+                            check_damage_trophies(numbers, 99999999, 0, kind, index, self, target, position, ((target->unk543_bits.is_countered & 0xFF) != 0));
+                        }
+                    }
+                }
+
+                if (!battle_actor_is_down(target) && ((element & 4) || (u16)(u32)func_0010DA50() < 0x2000))
+                {
+                    end_freeze((Battle293880Object3*)target, 0, 0);
+                }
+            }
+
+            if ((u16)(u32)func_0010DA50() < 0x2EE0)
+            {
+                cure_confusion(target, 0);
+            }
+
+            if (guarded)
+            {
+                damage = 0;
+                mp_damage = 0;
+                reacts = false;
+
+                if (!silent)
+                {
+                    self->attack_recovery_timer = recovery;
+                }
+            }
+            else
+            {
+                if (absorbed && try_instant_defeat(target, 0, 1.0f) != 0)
+                {
+                    if (self->is_enemy == 0)
+                    {
+                        BattleTrophies* numbers = g_battle->status->trophies;
+                        FieldVec4A* position = &target->position;
+                        check_damage_trophies(numbers, 99999999, 0, kind, index, self, target, position, ((target->unk543_bits.is_countered & 0xFF) != 0));
+                    }
+
+                    if (try_survive_defeat(target) == 0)
+                    {
+                        defeated = true;
+                    }
+                }
+
+                if ((damage > 0 || mp_damage > 0) && !defeated)
+                {
+                    s32 absorption = target->factor_flags3;
+
+                    for (s32 i = 0; i < 4; i++)
+                    {
+                        bool heals = false;
+                        bool restores = false;
+
+                        if (element & D_3DD490[i])
+                        {
+                            if (absorption & D_3DD4A0[i].hp)
+                            {
+                                heals = true;
+                            }
+
+                            if (absorption & D_3DD4A0[i].mp)
+                            {
+                                restores = true;
+                            }
+                        }
+
+                        if (heals && damage > 0)
+                        {
+                            damage /= 20;
+                            damage = -damage;
+                        }
+
+                        if (restores && (mp_damage > 0 || damage > 0))
+                        {
+                            s32 mp = 0;
+                            s32 converted = 0;
+
+                            if (mp_damage > 0)
+                            {
+                                mp = mp_damage / 10;
+                            }
+                            else
+                            {
+                                converted = damage / 100;
+                            }
+
+                            if (converted < mp)
+                            {
+                                mp_damage = -mp;
+                            }
+                            else
+                            {
+                                mp_damage = -converted;
+                            }
+                        }
+                    }
+
+                    if (!is_status_immune((const BattleObjectB84*)target))
+                    {
+                        if (skill != 0)
+                        {
+                            for (s32 i = 0; i < 2; i++)
+                            {
+                                if (func_0010D570(0xFF) < skill->get_chance(i))
+                                {
+                                    s32 effects = skill->get_effects(i);
+
+                                    if ((effects & 1) && try_instant_defeat(target, 0, 1.0f) != 0)
+                                    {
+                                        if (self->is_enemy == 0)
+                                        {
+                                            BattleTrophies* numbers = g_battle->status->trophies;
+                                            FieldVec4A* position = &target->position;
+                                            check_damage_trophies(numbers, 99999999, 0, kind, index, self, target, position,
+                                                                  ((target->unk543_bits.is_countered & 0xFF) != 0));
+                                        }
+
+                                        if (try_survive_defeat(target) == 0)
+                                        {
+                                            defeated = true;
+                                        }
+                                    }
+
+                                    if (effects & 2)
+                                    {
+                                        paralyze_actor((Battle294670Object2*)target, 0);
+                                    }
+
+                                    if (effects & 4)
+                                    {
+                                        petrify_actor((Battle293600Object2*)target, 0);
+                                    }
+
+                                    if (effects & 8)
+                                    {
+                                        poison_actor((Battle292EA0Object2*)target, 0);
+                                    }
+
+                                    if (effects & 0x10)
+                                    {
+                                        confuse_actor((Battle294160Object2*)target);
+                                    }
+
+                                    if (effects & 0x20)
+                                    {
+                                        freeze_actor((Battle293B60Object4*)target, 0);
+                                    }
+
+                                    if (effects & 0x40)
+                                    {
+                                        silence_actor(target, 0, 1.0f);
+                                    }
+
+                                    if (effects & 0x80000000)
+                                    {
+                                        play_emitter_sound(target->sound_emitter, 0x187, 0x7F, 0x1FB8);
+                                        battle_actor_use_fury(target, 50.0f);
+                                    }
+                                }
+                            }
+                        }
+
+                        s32 gifts = self->factor_flags;
+
+                        if (gifts & 0x800000)
+                        {
+                            poison_actor((Battle292EA0Object2*)target, 0);
+                        }
+
+                        if (gifts & 0x1000000)
+                        {
+                            paralyze_actor((Battle294670Object2*)target, 0);
+                        }
+
+                        if (gifts & 0x2000000)
+                        {
+                            petrify_actor((Battle293600Object2*)target, 0);
+                        }
+
+                        if (gifts & 0x4000000)
+                        {
+                            confuse_actor((Battle294160Object2*)target);
+                        }
+
+                        if (gifts & 0x8000000)
+                        {
+                            freeze_actor((Battle293B60Object4*)target, 0);
+                        }
+
+                        if (gifts & 0x10000000)
+                        {
+                            silence_actor(target, 0, 1.0f);
+                        }
+                    }
+                }
+            }
+
+            s32 knock = 0;
+
+            if (damage > 0 || mp_damage > 0)
+            {
+                protect_from_hit(target, damage, mp_damage);
+
+                if (kind == 1 && self->echo_count > 0)
+                {
+                    for (s32 i = 0; i < self->echo_count; i++)
+                    {
+                        s32 echo_damage;
+                        s32 echo_mp_damage;
+                        float delay;
+
+                        if (i == 0)
+                        {
+                            echo_damage = damage / 2;
+                            echo_mp_damage = mp_damage / 2;
+                            delay = 0.8f * shake;
+                        }
+                        else if (i == 1)
+                        {
+                            echo_damage = damage / 4;
+                            echo_mp_damage = mp_damage / 4;
+                            delay = 0.5f * shake;
+                        }
+                        else
+                        {
+                            echo_damage = damage / 8;
+                            echo_mp_damage = mp_damage / 8;
+                            delay = 0.1f * shake;
+                        }
+
+                        push_echo(self, target, echo_damage, echo_mp_damage, sound, delay);
+                    }
+                }
+
+                if (!blocked && (self->get_chain_flags() & 4))
+                {
+                    announce_ability(self, 0x71);
+                    Battle298760Effect* effect = (Battle298760Effect*)new (4948, D_3E1B48) BattleCommonModelEffect;
+                    Battle298760Effect* shown = effect;
+
+                    if (effect != 0 && effect->func_slot68(hit, 0x39) == 0 && shown != 0)
+                    {
+                        effect->func_slot08(1);
+                    }
+
+                    if (target->hesitation_timer <= 1800.0f)
+                    {
+                        target->hesitation_timer = 1800.0f;
+                    }
+                }
+
+                if (!blocked && (self->get_chain_flags() & 8))
+                {
+                    announce_ability(self, 0x72);
+                    Battle298760Effect* effect = (Battle298760Effect*)new (4966, D_3E1B48) BattleCommonModelEffect;
+                    Battle298760Effect* shown = effect;
+
+                    if (effect != 0 && effect->func_slot68(hit, 0x35) == 0 && shown != 0)
+                    {
+                        effect->func_slot08(1);
+                    }
+
+                    battle_actor_use_fury(target, 50.0f);
+                }
+
+                if (self->record->stat_limit_type == 0)
+                {
+                    s32 type;
+
+                    if (kind == 1)
+                    {
+                        if (flashes)
+                        {
+                            type = 1;
+                        }
+                        else
+                        {
+                            type = 0;
+                        }
+                    }
+                    else if (kind == 2)
+                    {
+                        type = 3;
+                    }
+
+                    fill_bonus_gauge(self, 4, type);
+                }
+
+                if (self->fury_recovery_delay < 15.0f && !silent)
+                {
+                    self->fury_recovery_delay = 15.0f;
+                }
+
+                bool resisted = false;
+
+                if (knocks_down)
+                {
+                    draw_reaction(target, hit_chance, 0x1E, 1, knock, reaction, resisted);
+                }
+                else
+                {
+                    draw_reaction(target, hit_chance, 0, 2, knock, reaction, resisted);
+                }
+
+                if (resisted)
+                {
+                    reaction = 0;
+                }
+
+                if (target->get_ability_level(0x79) != 0 && damage <= character_hp(target->record) / 15)
+                {
+                    announce_ability(target, 0x79);
+                    reaction = 0;
+                }
+            }
+            else if (guarded)
+            {
+                reaction = 3;
+            }
+            else
+            {
+                reaction = 0;
+            }
+
+            if ((!guarded || heavy) && sound > 0 && sound < 0x22F)
+            {
+                play_varied_sound(target, sound);
+            }
+
+            if ((damage > 0 || mp_damage > 0) && reaction != 3)
+            {
+                play_damage_voice(target, damage);
+            }
+
+            limit_damages(damage, mp_damage);
+
+            if (!counter && target != 0 && target->record != 0)
+            {
+                start_added_attack(self, target, (s32)((const void*)hit), kind, index, damage, mp_damage);
+            }
+
+            self->record_damage_dealt(target, kind, index, damage, mp_damage, guarded);
+            target->record_damage_taken(self, (s32)skill, element, damage, mp_damage, kind);
+
+            if (self->is_enemy == 0)
+            {
+                BattleTrophies* numbers = g_battle->status->trophies;
+                FieldVec4A* position = &target->position;
+                check_damage_trophies(numbers, damage, mp_damage, kind, index,
+                                      self, target,
+                                      position, ((target->unk543_bits.is_countered & 0xFF) != 0));
+            }
+
+            FieldVec4A push = target->position;
+            float forward;
+            float up;
+
+            if (self->unk541_bits.touches_ground)
+            {
+                forward = self->knockback_forward;
+                up = self->knockback_up;
+            }
+            else if (skill != 0)
+            {
+                forward = skill->forward;
+                up = skill->up;
+            }
+            else
+            {
+                forward = 6.0f;
+                up = 2.5f;
+            }
+
+            LibCharacterRecord* record = self->record;
+            LibCharacterRecord* target_record = target->record;
+            s32 strength = self->unk542_bits.ignores_invincibility ? (s32)self->knockback_power : character_knockback_power(record);
+            s32 resistance = self->unk542_bits.overrides_silent_hit ? (s32)self->knockback_resistance : character_knockback_resistance(target_record);
+            float scale = knockback_scale(strength, resistance);
+            scale *= 0.5f;
+            forward *= scale;
+            up *= 0.85f * scale;
+
+            if (origin != 0)
+            {
+                subtract_position(push, origin);
+            }
+            else
+            {
+                subtract_position(push, &self->position);
+            }
+
+            func_004EA000(&push);
+            FieldVec4A heading;
+            func_004E6CF0(func_00133158(push.z, push.x), &heading);
+            push.x = forward * heading.z;
+            push.y = -up;
+            push.z = forward * heading.w;
+            push.w = 1.0f;
+
+            if (guarded)
+            {
+                clear_vector((LibVector4*)&heading);
+                heading.w = 1.0f;
+            }
+            else
+            {
+                heading = push;
+            }
+
+            if (damage > 0 || mp_damage > 0)
+            {
+                if (knock != 0 && target->state == 6 && target->knockback_kind == 1)
+                {
+                    reaction = knock;
+                }
+
+                if (self->record->stat_limit_type == 0)
+                {
+                    if (reaction == 1 && push.y <= -15.0f)
+                    {
+                        BattleData_18_98* hits = g_battle->app->hit_counter;
+                        hits->hit_count++;
+                        hits->keeps_longer = 1;
+                    }
+                    else
+                    {
+                        g_battle->app->hit_counter->hit_count++;
+                    }
+
+                    s32 hits = g_battle->app->hit_counter->hit_count;
+                    check_hit_trophies(g_battle->status->trophies, hits, target);
+                }
+
+                if (reaction != 0)
+                {
+                    u8 leader = g_battle->status->controlled_member;
+
+                    if (self->battle_slot == leader || leader == target->battle_slot)
+                    {
+                        bool flashed = false;
+
+                        if (flashes)
+                        {
+                            start_pad_motor_fade(g_battle->pads, 0, 1, 0xFA, 0, 15);
+                            flashed = true;
+                        }
+
+                        if (!(shake <= 0.0f))
+                        {
+                            g_battle->status->hit_stop_time = shake;
+                            g_battle->status->requested_pause_flags |= 0x10;
+
+                            if (!(shake < 4.0f))
+                            {
+                                shake_view(g_battle->app->camera, 4.5f, 10.5f, 4.5f, 9.0f, 0.9f);
+
+                                if (!flashed)
+                                {
+                                    start_pad_motor_fade(g_battle->pads, 0, 1, 0xDC, 0, 9);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                s32 healing = target->get_ability_level(0x83);
+
+                if (damage > 0 && healing != 0)
+                {
+                    s32 rate;
+
+                    if (healing >= 0)
+                    {
+                        rate = healing;
+                    }
+                    else
+                    {
+                        rate = -healing;
+                    }
+
+                    if (((u32)func_0010DA50() & 0xFF) < rate * 2 + 10)
+                    {
+                        lose_hp(target, (-(character_max_hp(target->record) / 5)), 1);
+                        announce_ability(target, 0x83);
+                        Battle298760Effect* effect = (Battle298760Effect*)new (5205, D_3E1B48) BattleCommonModelEffect;
+                        Battle298760Effect* shown = effect;
+
+                        if (effect != 0)
+                        {
+                            FieldVec4A point = target->position;
+                            float height = target->height;
+                            point.y -= 0.5f * height;
+
+                            if (effect->func_slot68(&point, 0x37) == 0 && shown != 0)
+                            {
+                                effect->func_slot08(1);
+                            }
+                        }
+                    }
+                }
+
+                s32 revenge = target->get_ability_level(0x84);
+
+                if (revenge != 0)
+                {
+                    s32 rate;
+
+                    if (revenge >= 0)
+                    {
+                        rate = revenge;
+                    }
+                    else
+                    {
+                        rate = -revenge;
+                    }
+
+                    if (((u32)func_0010DA50() & 0xFF) < rate * 2 + 8)
+                    {
+                        announce_ability(target, 0x84);
+                        BattleCommonSkillEffect* effect = new (5222, D_3E1B48) BattleCommonSkillEffect;
+
+                        if (effect != 0 && start_common_skill_effect((Battle3BF4A0Object3*)effect, target) == 0)
+                        {
+                            delete effect;
+                        }
+                    }
+                }
+            }
+
+            if (hp_rate != 0 || damage != 0)
+            {
+                result |= 1;
+            }
+
+            if (mp_rate != 0 || mp_damage != 0)
+            {
+                result |= 2;
+            }
+
+            if (!defeated)
+            {
+                if (reaction != 0)
+                {
+                    apply_damage(target, damage, mp_damage, result, &heading, reaction, (Battle29E210Object2*)((const void*)hit), 1, reacts);
+                }
+                else
+                {
+                    apply_damage(target, damage, mp_damage, result, (FieldVec4A*)0, reaction, (Battle29E210Object2*)((const void*)hit), 1, reacts);
+                }
+            }
+
+            set_countered(target, 0);
+
+            if (damage > 0 || mp_damage > 0)
+            {
+                g_battle->app->result_actor = (BattleData_18_118*)self;
+            }
+
+            self->func_slot30((void*)hit);
+
+            if (extra >= 0x40)
+            {
+                self->func_slot34(extra, target, hit);
+            }
+
+            if (mark_defeated(self, target) && self->is_player_controlled() != 0)
+            {
+                func_00112FE0(D_1B6624, 0xC, 0, 0, 0x7F, 0x40, 0);
+            }
+
+            if (character_status_flags(target->record) & CHARACTER_STATUS_DOWN)
+            {
+                set_character_fury(self->record, self->defeat_fury_bonus + (30.0f + character_fury(self->record)));
+            }
+
+            if (!blocked && (damage > 0 || mp_damage > 0) && (self->get_chain_flags() & 0x10))
+            {
+                target->item_thief = self;
+            }
+
+            if (guarded && !silent)
+            {
+                battle_actor_set_state((Battle2A0720Object4*)((void*)self), 6);
+                func_004EA000(&push);
+                push.y = 0.0f;
+                push.x *= -30.0f;
+                push.z *= -30.0f;
+                knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&push, 2, 1);
+                play_damage_voice(self, 0);
+            }
+
+            if (critical)
+            {
+                if (func_0010D8D0() <= critical_chance && (damage > 0 || mp_damage > 0))
+                {
+                    stun_actor((Battle294AA0Object3*)target, 0, 0);
+                }
+
+                play_emitter_sound(target->sound_emitter, 0x147, 0x7F, 0);
+                u8 leader = g_battle->status->controlled_member;
+
+                if (self->battle_slot == leader || leader == target->battle_slot)
+                {
+                    BattleState* battle = g_battle;
+
+                    battle->status->hit_stop_time = 8.0f;
+                    g_battle->status->requested_pause_flags |= 0x10;
+                    shake_view(g_battle->app->camera, 10.0f, 17.5f, 10.0f, 15.0f, 0.8f);
+
+                    start_pad_motor_fade(g_battle->pads, 0, 1, 0xFF, 0, 30);
+                    start_pad_motor_fade(g_battle->pads, 0, 0, 0xFF, 0, 7);
+
+                    if (is_leader(target))
+                    {
+                        clear_full_bonus_gauge((s32)self);
+                    }
+                }
+            }
+            else if (damage > 0 || mp_damage > 0)
+            {
+                if (!blocked && (self->get_chain_flags() & 2))
+                {
+                    announce_ability(self, 0x70);
+                    Battle298760Effect* effect = (Battle298760Effect*)new (5323, D_3E1B48) BattleCommonModelEffect;
+                    Battle298760Effect* shown = effect;
+
+                    if (effect != 0 && effect->func_slot68(hit, 0x31) == 0 && shown != 0)
+                    {
+                        effect->func_slot08(1);
+                    }
+
+                    stun_actor((Battle294AA0Object3*)target, 0, 0);
+                }
+            }
+        }
+        else
+        {
+            play_miss_sound(target, 0x165);
+            play_miss_sound(target, 0x166);
+
+            if (self->miss_effect_timer <= 0.0f)
+            {
+                void* memory = func_00100E70((s32)0x70, 5343, D_3E1B48);
+
+                if (memory != 0)
+                {
+                    memory = (void*)func_003AA510((Battle3AA510Object2*)memory, target, (s32)hit);
+                }
+
+                Battle298760Miss* miss = (Battle298760Miss*)memory;
+
+                if (miss != 0)
+                {
+                    s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, miss, 1, 0);
+
+                    if (slot >= 0)
+                    {
+                        miss->unk14 = 0;
+                        miss->unk18 = slot;
+                    }
+                    else if (miss != 0)
+                    {
+                        miss->func_slot10();
+                    }
+                }
+
+                self->miss_effect_timer = 40.0f;
+
+                u8 leader = g_battle->status->controlled_member;
+
+                if (self->battle_slot == leader || leader == target->battle_slot)
+                {
+                    if (g_battle->status->hit_stop_time < 6.0f)
+                    {
+                        g_battle->status->hit_stop_time = 6.0f;
+                    }
+
+                    g_battle->status->requested_pause_flags |= 0x10;
+                }
+            }
+
+            calculate_damage(self, target, (Battle29D5B0Object6*)&damage, (Battle29D5B0Object7*)&mp_damage, hp_rate, mp_rate, 1, 0);
+            start_counter_attack(target, (s32)((void*)self), damage, mp_damage);
+            FieldVec4A push = target->position;
+            float forward;
+            float up;
+
+            if (self->unk541_bits.touches_ground)
+            {
+                forward = self->knockback_forward;
+                up = self->knockback_up;
+            }
+            else if (skill != 0)
+            {
+                forward = skill->forward;
+                up = skill->up;
+            }
+            else
+            {
+                forward = 6.0f;
+                up = 2.5f;
+            }
+
+            LibCharacterRecord* record = self->record;
+            LibCharacterRecord* target_record = target->record;
+            s32 strength = self->unk542_bits.ignores_invincibility ? (s32)self->knockback_power : character_knockback_power(record);
+            s32 resistance = self->unk542_bits.overrides_silent_hit ? (s32)self->knockback_resistance : character_knockback_resistance(target_record);
+            float scale = knockback_scale(strength, resistance);
+            scale *= 0.25f;
+            forward *= scale;
+            up *= 0.85f * scale;
+
+            if (origin != 0)
+            {
+                subtract_position(push, origin);
+            }
+            else
+            {
+                subtract_position(push, &self->position);
+            }
+
+            func_004EA000(&push);
+            FieldVec4A heading;
+            func_004E6CF0(func_00133158(push.z, push.x), &heading);
+            push.x = forward * heading.z;
+            push.y = -up;
+            push.z = forward * heading.w;
+            push.w = 1.0f;
+
+            if (func_0010D8D0() > hit_chance || is_draw_above(target->unk567[0], 0))
+            {
+                apply_damage(target, 0, 0, result, (FieldVec4A*)0, 0, (Battle29E210Object2*)((const void*)hit), 1, 0);
+            }
+            else
+            {
+                apply_damage(target, 0, 0, result, &push, 3, (Battle29E210Object2*)((const void*)hit), 1, 0);
+            }
+
+            set_countered(target, 0);
+            g_battle->app->result_actor = (BattleData_18_118*)self;
+            self->attack_recovery_timer = recovery;
+        }
+
+        if (self->is_enemy == 0)
+        {
+            wear_equipment(self, 0);
+        }
+        else if (target->is_enemy == 0)
+        {
+            wear_protective_accessories((BattlePlayerActor*)target, 0, 0);
+        }
+    }
+}
+
 /**
  * @brief Empty hook that is called after an attack with an extra effect has hit.
  * @param self Attacker.
@@ -2509,6 +3633,18 @@ s32 BattleActor::func_slotC0()
 s32 BattleActor::get_chain_flags()
 {
     BattleEnemyActor* self = (BattleEnemyActor*)this;
+    return 0;
+}
+
+/**
+ * @brief Give no value for an actor.
+ * @param self Actor.
+ * @return Always 0.
+ *
+ * TODO: My guess is that it is a virtual method, because nothing in the overlay calls it directly.
+ */
+s32 func_002A2DF0(BattleActor* self)
+{
     return 0;
 }
 
@@ -2582,7 +3718,7 @@ void calculate_damage(BattleActor* self, BattleActor* target, Battle29D5B0Object
 
             if (target->get_tactical_skill_state(3) != 0)
             {
-                mp = mp * 7 / 10;
+                mp = mp * 2 / 10;
             }
 
             if (target->get_tactical_skill_state(7) != 0)
@@ -2590,7 +3726,7 @@ void calculate_damage(BattleActor* self, BattleActor* target, Battle29D5B0Object
                 mp = mp * 8 / 10;
             }
 
-            if (battle_get_side(target, 0) == 1)
+            if (target->is_enemy == 1)
             {
                 u16 factor = g_battle->status->enemy_defense_rate;
 
@@ -2600,7 +3736,7 @@ void calculate_damage(BattleActor* self, BattleActor* target, Battle29D5B0Object
                 }
             }
 
-            s32 limit = (self->is_enemy == 0 ? 0x270F : 0x1869F) - 0xD4;
+            s32 limit = self->is_enemy == 0 ? 9999 : 99999;
 
             if (mp > limit)
             {
@@ -2624,7 +3760,7 @@ void calculate_damage(BattleActor* self, BattleActor* target, Battle29D5B0Object
                 }
             }
 
-            limit = (self->is_enemy == 0 ? 0x270F : 0x1869F) - 0x25F;
+            limit = self->is_enemy == 0 ? 9999 : 99999;
 
             if (attack > limit)
             {
@@ -2675,14 +3811,14 @@ void calculate_damage(BattleActor* self, BattleActor* target, Battle29D5B0Object
             }
         }
 
-        hp += 0x3E1;
+        hp += 0x2B;
 
-        if (hp > 0x18A80)
+        if (hp > 0x186CA)
         {
-            hp = 0x18A80;
+            hp = 0x186CA;
         }
 
-        hp -= 0x3E1;
+        hp -= 0x2B;
 
         if (uses_stats != 0)
         {
@@ -2703,14 +3839,14 @@ void calculate_damage(BattleActor* self, BattleActor* target, Battle29D5B0Object
             }
         }
 
-        mp += 0x18E;
+        mp += 0x1C;
 
-        if (mp > 0x1882D)
+        if (mp > 0x186BB)
         {
-            mp = 0x1882D;
+            mp = 0x186BB;
         }
 
-        mp -= 0x18E;
+        mp -= 0x1C;
 
         for (s32 i = 0; i < 2; i++)
         {
@@ -2787,21 +3923,15 @@ void calculate_damage(BattleActor* self, BattleActor* target, Battle29D5B0Object
         }
     }
 
-    hp += 110;
-    mp += 0x13E;
-
-    if (hp > 0x1870D)
+    if (hp > 99999)
     {
-        hp = 0x1870D;
+        hp = 99999;
     }
 
-    if (mp > 0x187DD)
+    if (mp > 99999)
     {
-        mp = 0x187DD;
+        mp = 99999;
     }
-
-    hp -= 110;
-    mp -= 0x13E;
 
     if (hp_damage != 0)
     {
@@ -2994,6 +4124,19 @@ s32 answer_hit_with_aura(Battle29DC00Object6* self, Battle29DC00Object7* hit, Ba
     Battle29DC00Object9 fade_settings;
     FieldVec4A shake_strength;
     float stop_time;
+
+    if (attacker == 0)
+    {
+        func_115C20(3804, D_3E1B48, 0x57, 0, 0, 0, 0);
+        func_001158F0(0);
+    }
+
+    if (hit == 0)
+    {
+        func_115C20(3805, D_3E1B48, 0x57, 0, 0, 0, 0);
+        func_001158F0(0);
+    }
+
     float aura_time = self->unk6bc;
 
     if (!(0.0625f * self->unkb84->scaled_fury < 100.0f) && self->unk541_bits.bit4 != 0)
@@ -3004,7 +4147,8 @@ s32 answer_hit_with_aura(Battle29DC00Object6* self, Battle29DC00Object7* hit, Ba
         {
             aura_time = 15.0f;
             result_kind = 1;
-            battle_actor_use_fury(attacker, 1.0f);
+            battle_actor_use_fury((BattleActor*)self, 1.0f);
+            battle_actor_use_fury(attacker, 30.0f);
         }
 
         if (hit != 0)
@@ -3018,15 +4162,16 @@ s32 answer_hit_with_aura(Battle29DC00Object6* self, Battle29DC00Object7* hit, Ba
             position.x += 50.0f;
         }
 
-        s32 viewers = 0;
+        u8 controlled_slot = ((Battle29DC00Object*)g_battle)->unk68->controlled_member;
+        bool is_seen;
 
+        if (self->unk558 == controlled_slot || controlled_slot == attacker->battle_slot)
         {
-            u8 controlled_slot = ((Battle29DC00Object*)g_battle)->unk68->controlled_member;
-
-            if (self->unk558 == controlled_slot || controlled_slot == attacker->battle_slot)
-            {
-                viewers = 1;
-            }
+            is_seen = true;
+        }
+        else
+        {
+            is_seen = false;
         }
 
         Battle29DC00Object2* fade = 0;
@@ -3044,17 +4189,12 @@ s32 answer_hit_with_aura(Battle29DC00Object6* self, Battle29DC00Object7* hit, Ba
                 self->unk6c8 = 120.0f;
             }
 
-            if (battle_get_side(attacker, 0) == 0)
+            if (attacker->is_enemy == 0)
             {
-                BattleTrophies* trophies = (BattleTrophies*)(s32)((Battle29DC00Object*)g_battle)->unk68->trophies;
-
-                if (trophies != 0)
-                {
-                    count_guard_break(trophies, (BattleActor*)self);
-                }
+                count_guard_break(((Battle29DC00Object*)g_battle)->unk68->trophies, (BattleActor*)self);
             }
 
-            if (viewers != 0)
+            if (is_seen)
             {
                 shows_flash = 1;
                 Battle29DC00Object2* new_fade = (Battle29DC00Object2*)func_00100E70(0x130, 3869, D_3E1B48);
@@ -3085,34 +4225,18 @@ s32 answer_hit_with_aura(Battle29DC00Object6* self, Battle29DC00Object7* hit, Ba
 
         if ((result_kind & 0xFF) == 1 && self->unk559 == 0 && self->func_slot70(5) > 0)
         {
-            BattleTrophies* trophies2 = (BattleTrophies*)(s32)((Battle29DC00Object*)g_battle)->unk68->trophies;
-
-            if (trophies2 != 0)
-            {
-                check_aura_trophy(trophies2, attacker, (BattleActor*)self);
-            }
+            check_aura_trophy(((Battle29DC00Object*)g_battle)->unk68->trophies, attacker, (BattleActor*)self);
         }
 
         if (!heavy)
         {
             play_emitter_sound(self->unk58, 0x164, 0x7F, 0);
 
-            if (viewers != 0)
+            if (is_seen)
             {
                 shows_flash = 1;
 
-                if (viewers <= 2)
-                {
-                    start_pad_motor_fade(g_battle->pads, viewers - 1, 0, 0xFF, 0, 0xF);
-                }
-                else
-                {
-                    for (s32 i = 0; i < 2; i++)
-                    {
-                        start_pad_motor_fade(g_battle->pads, i, 0, 0xFF, 0, 0xF);
-                    }
-                }
-
+                start_pad_motor_fade(g_battle->pads, 0, 0, 0xFF, 0, 0xB);
                 Battle29DC00Object2* new_fade2 = (Battle29DC00Object2*)func_00100E70(0x130, 3907, D_3E1B48);
 
                 if (new_fade2 != 0)
@@ -3310,8 +4434,87 @@ struct Battle29E4C0Object2
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
-// ASIDE void lose_mp(BattleActor* self, s32 amount, s32 shows_number, s32 skips_record, s32 is_indirect)
-void lose_mp(BattleActor* self, s32 amount, s32 shows_number);
+/**
+ * @brief Take MP from an actor, or give MP back for a negative amount.
+ * @param self Actor to change.
+ * @param amount MP to take.
+ * @param shows_number Nonzero to show the number.
+ */
+void lose_mp(BattleActor* self, s32 amount, s32 shows_number)
+{
+    s32 result = amount;
+
+    if (is_actor_invincible(self) != 0 && self->brief_invincibility_timer <= 0.0f && result > 0)
+    {
+        result = 0;
+    }
+
+    LibCharacterRecord* target2 = self->record;
+
+    if (result > 0 && self->get_tactical_skill_state(6) == 2)
+    {
+        s32 state3 = result * 0xD;
+
+        if (character_hp(target2) - state3 <= 0)
+        {
+            state3 = character_hp(target2) - 1;
+            result -= state3 / 7;
+
+            if (result <= 0)
+            {
+                result = 1;
+            }
+        }
+        else
+        {
+            result = 0;
+        }
+
+        lose_hp(self, state3, shows_number);
+    }
+
+    const LibCharacterRecord* status = target2;
+
+    if (self->unk541_bits.overrides_silent_hit != 0 || character_status_flags(status) & 1)
+    {
+        return;
+    }
+
+    if (g_battle->app->is_invincible == 0 && self->unkc98 == 0 && self->unkc99 == 0)
+    {
+        lower_mp(target2, character_mp(target2) - result);
+    }
+
+    if (result >= 0 && self->is_enemy == 0)
+    {
+        count_damage_taken(g_battle->status->trophies, self, 0, result);
+    }
+
+    if (result > 0)
+    {
+        try_survive_defeat(self);
+    }
+
+    if (shows_number != 0)
+    {
+        if (result >= 0)
+        {
+            add_damage_number((Battle2510E0Object6*)g_battle->app->damage_numbers, (BattleLesserEyeActor*)self, result, 1);
+        }
+        else
+        {
+            add_damage_number((Battle2510E0Object6*)g_battle->app->damage_numbers, (BattleLesserEyeActor*)self, -result, 3);
+        }
+    }
+
+    self->last_mp_damage = result;
+
+    if (self->is_enemy == 0 && result > 0)
+    {
+        shake_member_panel((BattleStatusPanel*)g_battle->app->member_panels, self);
+    }
+}
+
 #pragma pop
 
 struct Battle29EAA0Object4
@@ -3329,5 +4532,111 @@ struct Battle29EAA0Object3
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
-// ASIDE void lose_hp(BattleActor* self, s32 amount, s32 shows_number, s32 skips_record, s32 is_indirect)
-void lose_hp(BattleActor* self, s32 amount, s32 shows_number);
+/**
+ * @brief Take HP from an actor, or give HP back for a negative amount.
+ * @param self Actor to change.
+ * @param amount HP to take.
+ * @param shows_number Nonzero to show the number.
+ */
+void lose_hp(BattleActor* self, s32 amount, s32 shows_number)
+{
+    s32 state;
+    s32 result = amount;
+
+    if (is_actor_invincible(self) != 0 && self->brief_invincibility_timer <= 0.0f && result > 0)
+    {
+        result = 0;
+    }
+
+    LibCharacterRecord* target2 = self->record;
+
+    if (result > 0 && self->get_tactical_skill_state(6) == 1)
+    {
+        s32 state5 = result / 7;
+
+        if (state5 <= 0)
+        {
+            state5 = 1;
+        }
+
+        if (character_mp(target2) - state5 <= 0)
+        {
+            state5 = character_mp(target2) - 1;
+            result -= state5 * 0xD;
+
+            if (result <= 0)
+            {
+                result = 1;
+            }
+        }
+        else
+        {
+            result = 0;
+        }
+
+        lose_mp(self, state5, shows_number);
+    }
+
+    const LibCharacterRecord* status = target2;
+
+    if (self->unk541_bits.overrides_silent_hit != 0 || character_status_flags(status) & 1)
+    {
+        return;
+    }
+
+    if (g_battle->app->is_invincible == 0 && self->unkc98 == 0 && self->unkc9a == 0)
+    {
+        lower_hp(target2, character_hp(target2) - result);
+    }
+
+    if (result >= 0 && self->is_enemy == 0)
+    {
+        count_damage_taken(g_battle->status->trophies, self, result, 0);
+    }
+
+    if (result > 0)
+    {
+        try_survive_defeat(self);
+    }
+
+    if (shows_number != 0)
+    {
+        if (result >= 0)
+        {
+            add_damage_number((Battle2510E0Object6*)g_battle->app->damage_numbers, (BattleLesserEyeActor*)self, result, 0);
+        }
+        else
+        {
+            add_damage_number((Battle2510E0Object6*)g_battle->app->damage_numbers, (BattleLesserEyeActor*)self, -result, 2);
+        }
+    }
+
+    if (self->is_enemy == 0 && result > 0)
+    {
+        if (result < 100000)
+        {
+            BattleState* battle = g_battle;
+            s32 total = result + battle->status->party_damage_taken;
+
+            if (total > 20000000)
+            {
+                total = 20000000;
+            }
+            else if (total < 0)
+            {
+                total = 0;
+            }
+
+            battle->status->party_damage_taken = total;
+        }
+
+        shake_member_panel((BattleStatusPanel*)g_battle->app->member_panels, self);
+    }
+
+    if (result > 99999)
+    {
+        result = 99999;
+    }
+
+    self->last_hp_damage = result;
+}

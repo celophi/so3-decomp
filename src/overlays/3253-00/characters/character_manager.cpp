@@ -1,3 +1,4 @@
+#include "overlays/3253-00/characters/stack_guard.h"
 #include "overlays/3253-00/characters/character_manager.h"
 #include "overlays/3253-00/characters/character_element3.h"
 #include "overlays/3253-00/characters/character_element.h"
@@ -124,7 +125,7 @@ void test_attack_on_actor(s32 manager)
     self->unk130 = 0;
     self->unk10c = 0;
 
-    if (shape == 0 && attacker != 0)
+    if (attacker != 0)
     {
         if (!(attacker->unk524 & 4))
         {
@@ -217,9 +218,14 @@ void test_attack_on_actor(s32 manager)
  */
 void test_attack_on_actor_on_scratchpad(s32 manager)
 {
-    u32 stack = ee_use_scratchpad_stack();
+    u32 stack;
+    u64* guard = (u64*)SCRATCHPAD_STACK_GUARD_ADDRESS;
+    u64 mark = SCRATCHPAD_STACK_GUARD;
+    set_scratchpad_guard(guard, mark);
+    stack = ee_use_scratchpad_stack();
     test_attack_on_actor(manager);
     ee_restore_stack(stack);
+    check_scratchpad_guard(guard, mark, 719, D_3E1608, 6);
 }
 
 struct Battle2725E0Object
@@ -346,12 +352,10 @@ struct Battle272690Object9
 void collect_attack_targets(Battle272690Object8* self)
 {
     float bottom, top, radius;
+    Battle272690Object* owner = self->unkfc;
     Battle272690Object2* shape;
     bool finds_points;
     bool uses_ground_shape;
-    bool found;
-    Battle272690Object* owner = self->unkfc;
-    found = false;
     shape = self->unk120;
     Battle272690Object3* results = self->unk104;
     u8 kind = self->unk128;
@@ -364,21 +368,14 @@ void collect_attack_targets(Battle272690Object8* self)
     self->unk130 = 0;
     self->unk10c = 0;
 
-    if (shape == 0)
+    if (owner != 0)
     {
-        if (owner != 0)
+        if (!(owner->unk524 & 4))
         {
-            if (!(owner->unk524 & 4))
-            {
-                return;
-            }
-
-            shape = owner->unk290;
+            return;
         }
-    }
-    else
-    {
-        found = true;
+
+        shape = owner->unk290;
     }
 
     if (shape == 0)
@@ -413,12 +410,12 @@ void collect_attack_targets(Battle272690Object8* self)
             continue;
         }
 
-        if (side != 0 && side != (battle_get_side((BattleActor*)actor, owner) & 0xFF) + 1)
+        if (side != 0 && side != ((BattleActor*)actor)->is_enemy + 1)
         {
             continue;
         }
 
-        if ((void*)actor == (void*)owner && !found)
+        if ((void*)actor == (void*)owner)
         {
             continue;
         }
@@ -486,9 +483,14 @@ void collect_attack_targets(Battle272690Object8* self)
  */
 void collect_attack_targets_on_scratchpad(void* self)
 {
-    u32 stack = ee_use_scratchpad_stack();
+    u32 stack;
+    u64* guard = (u64*)SCRATCHPAD_STACK_GUARD_ADDRESS;
+    u64 mark = SCRATCHPAD_STACK_GUARD;
+    set_scratchpad_guard(guard, mark);
+    stack = ee_use_scratchpad_stack();
     collect_attack_targets((Battle272690Object8*)self);
     ee_restore_stack(stack);
+    check_scratchpad_guard(guard, mark, 560, D_3E1608, 5);
 }
 
 struct Battle272A10Object
@@ -594,7 +596,7 @@ struct Battle272AD0Object2
  */
 void search_actor_on_segment(Battle272AD0Object3* self)
 {
-    void* source = (void*)self->unkfc;
+    BattleActor* source = (BattleActor*)self->unkfc;
     void* start = (void*)self->unk114;
     void* end = (void*)self->unk118;
     Battle272AD0Object* result = self->unk104;
@@ -608,7 +610,7 @@ void search_actor_on_segment(Battle272AD0Object3* self)
 
         if (actor != 0 && (void*)actor != source && actor->unk524 & 1)
         {
-            if (!(character_flags(actor->unkb84) & 1) && (side < 0 || side == (battle_get_side((BattleActor*)source, 0) & 0xFF)))
+            if (!(character_flags(actor->unkb84) & 1) && (side < 0 || side == source->is_enemy))
             {
                 void* actor_shape = uses_ground_shape ? (void*)actor->unk294 : (void*)actor->unk290;
 
@@ -632,9 +634,14 @@ void search_actor_on_segment(Battle272AD0Object3* self)
  */
 void search_actor_on_segment_on_scratchpad(void* self)
 {
-    u32 stack = ee_use_scratchpad_stack();
+    u32 stack;
+    u64* guard = (u64*)SCRATCHPAD_STACK_GUARD_ADDRESS;
+    u64 mark = SCRATCHPAD_STACK_GUARD;
+    set_scratchpad_guard(guard, mark);
+    stack = ee_use_scratchpad_stack();
     search_actor_on_segment((Battle272AD0Object3*)self);
     ee_restore_stack(stack);
+    check_scratchpad_guard(guard, mark, 465, D_3E1608, 4);
 }
 
 struct Battle272C90Object
@@ -863,9 +870,14 @@ void collect_touching_actors(Battle272EA0Object4* self)
  */
 void collect_touching_actors_on_scratchpad(void* self)
 {
-    u32 stack = ee_use_scratchpad_stack();
+    u32 stack;
+    u64* guard = (u64*)SCRATCHPAD_STACK_GUARD_ADDRESS;
+    u64 mark = SCRATCHPAD_STACK_GUARD;
+    set_scratchpad_guard(guard, mark);
+    stack = ee_use_scratchpad_stack();
     collect_touching_actors((Battle272EA0Object4*)self);
     ee_restore_stack(stack);
+    check_scratchpad_guard(guard, mark, 298, D_3E1608, 3);
 }
 
 struct Battle273070Object
@@ -969,7 +981,7 @@ float find_nearest_actor(BattleCharacterManager* self, Battle273110Object4* acto
             {
                 s32 wanted_side = side;
 
-                if (wanted_side == 0 || wanted_side == (battle_get_side(other, actor) & 0xFF) + 1)
+                if (wanted_side == 0 || wanted_side == other->is_enemy + 1)
                 {
                     if (!(read_character_flags(other->record) & 1) && !is_out_of_battle((const BattleObjectB84*)other))
                     {
@@ -995,36 +1007,6 @@ float find_nearest_actor(BattleCharacterManager* self, Battle273110Object4* acto
     }
 
     return nearest_distance;
-}
-
-struct Battle273310Object2
-{
-    s32 unk00;
-};
-
-/**
- * @brief Find the place of an actor in the battle.
- * @param self Character manager.
- * @param actor Actor to look for.
- * @return Place from 0 to 10, or -1 if it is not there.
- */
-s32 find_actor_slot(BattleCharacterManager* self, s32 actor)
-{
-    Battle273310Object2* entry = (Battle273310Object2*)self->actors;
-    s32 slot = 0;
-
-    do
-    {
-        if (entry->unk00 == actor)
-        {
-            return slot;
-        }
-
-        slot++;
-        entry++;
-    } while (slot < 0xB);
-
-    return -1;
 }
 
 class Battle273350Object2
@@ -1095,6 +1077,11 @@ s32 register_battle_actor(Battle273350Object2* self, BattleEnemyActor* actor, s3
         actor->battle_slot = slot;
         self->func_slot24((s32)actor, -1);
         self->unk78[slot] = actor;
+    }
+    else
+    {
+        func_115C20(189, D_3E1608, 100001, 0, 0, 0, 0);
+        func_001158F0(g_display);
     }
 
     if (side == 0)

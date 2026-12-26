@@ -1,19 +1,19 @@
+#include "overlays/3253-00/characters/stack_guard.h"
 #include "overlays/3253-00/characters/animation_manager.h"
 #include "overlays/3253-00/characters/support_auto_complement.h"
 #include "overlays/3253-00/characters/animation_kernel.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/1067-00/animation_channels.h"
 
 struct BattlePartSet;
 
 struct Battle2AEFA0Object;
 struct Battle2AEFA0Object2;
 struct Battle2AF0F0Object;
-class Battle2AF0F0Object4;
 struct Battle2AF0F0Object9;
 struct Battle2AF540Object;
-class Battle2AF540Object2;
 struct Battle2AFB00Object10;
 struct Battle2AFB00Object11;
 struct Battle2AFB00Object12;
@@ -70,9 +70,14 @@ void advance_motion_now(BattlePartSet* self)
  */
 void advance_motion_on_scratchpad(void* self)
 {
-    u32 stack = ee_use_scratchpad_stack();
+    u32 stack;
+    u64* guard = (u64*)SCRATCHPAD_STACK_GUARD_ADDRESS;
+    u64 mark = SCRATCHPAD_STACK_GUARD;
+    set_scratchpad_guard(guard, mark);
+    stack = ee_use_scratchpad_stack();
     advance_motion_now((BattlePartSet*)self);
     ee_restore_stack(stack);
+    check_scratchpad_guard(guard, mark, 269, D_3E1BE0, 2);
 }
 
 /**
@@ -120,7 +125,7 @@ struct Battle2AF0F0Object
 {
     void* unk00;
     u8 unk04[0x4];
-    Battle2AF0F0Object4* unk08;
+    FieldMotionBlend* unk08;
     u8 unk0c[0x4];
     u8 unk10[64];
     u8 unk50[64];
@@ -144,14 +149,6 @@ struct Battle2AF0F0Object2
 struct Battle2AF0F0Object3
 {
     s32 unk00;
-};
-
-class Battle2AF0F0Object4
-{
-public:
-    u8 unk00[0xC];
-
-    virtual void func_slot08(s32 value0);
 };
 
 /**
@@ -222,23 +219,15 @@ void start_blended_motion_now(Battle2AF0F0Object9* self)
         lib_animation_bind_channels((LibAnimation*)blend_animation, blend_data, self->unk08);
         func_0048DB40(blend_animation, motion->unk120, D_3E1BF8);
         lib_animation_read_channel_pose((LibAnimation*)blend_animation, (LibAnimationTarget*)motion->unk120);
-        Battle2AF0F0Object4* blend = (Battle2AF0F0Object4*)operator new(0x10, 181, D_3E1BE0);
-
-        if (blend != 0)
-        {
-            blend = (Battle2AF0F0Object4*)construct_motion_blend(blend, blend_animation, blend_frames, blend_data);
-        }
-
-        motion->unk08 = blend;
+        motion->unk08 = new (181, D_3E1BE0) FieldMotionBlend((LibAnimation*)blend_animation, blend_frames, blend_data);
         float start_frame = lib_animation_prepare_transition((LibAnimation*)blend_animation, blend_data, (LibAnimation*)old_animation, blend_frames);
 
-        if (old_motion->unk08 != 0)
-        {
-            if (old_motion->unk08 != 0)
-            {
-                old_motion->unk08->func_slot08(1);
-            }
+        FieldMotionBlend* ended_blend = old_motion->unk08;
 
+        if (ended_blend != 0)
+        {
+            ended_blend->restore_saved_entries(ended_blend->animation);
+            delete ended_blend;
             old_motion->unk08 = 0;
         }
 
@@ -273,17 +262,14 @@ void start_blended_motion_now(Battle2AF0F0Object9* self)
         return;
     }
 
-    Battle2AF0F0Object4* old_blend = old_motion->unk08;
     void* data = motion->unk00;
     void* animation = motion->unkb0;
+    FieldMotionBlend* old_blend = old_motion->unk08;
 
     if (old_blend != 0)
     {
-        if (old_blend != 0)
-        {
-            old_blend->func_slot08(1);
-        }
-
+        old_blend->restore_saved_entries(old_blend->animation);
+        delete old_blend;
         old_motion->unk08 = 0;
     }
 
@@ -330,22 +316,6 @@ struct ObjectPointer04
     void* unk04;
 };
 
-struct N57Owner2F0C
-{
-    u8 unk00[0x50];
-    u32 unk50;
-    u8 unk54[0x2E98];
-    u32 unk2f0c;
-};
-
-struct N57Owner2F24
-{
-    u8 unk00[0x50];
-    u32 unk50;
-    u8 unk54[0x2EB0];
-    u32 unk2f24;
-};
-
 struct ConstantByteSetterOwnertext_002AF470
 {
     u8 unk00[0x4];
@@ -364,45 +334,20 @@ struct HalfwordGetterOwnertext_002AF470
     s16 unk18;
 };
 
-struct ByteGetterOwnertext_002AF470
-{
-    u8 unk00[0xCD1];
-    u8 unkcd1;
-    u8 unkcd2[0x8];
-    u8 unkcda;
-    u8 unkcdb[0x4];
-    u8 unkcdf;
-    u8 unkce0[0x7];
-    u8 unkce7;
-    u8 unkce8[0x22E];
-    u8 unkf16;
-};
-
-struct WordGetterOwnertext_002AF470
-{
-    u8 unk00[0xD30];
-    u32 unkd30;
-    u32 unkd34;
-    u32 unkd38;
-};
-
-struct NestedWordResultOwnertext_002AF470
-{
-    u8 unk00[0x50];
-    u32 unk50;
-    u8 unk54[0x418];
-    u32 unk46c;
-};
-
 /**
  * @brief Start the stored motion with the stack in the scratchpad.
  * @param self Motions to change.
  */
 void start_blended_motion_on_scratchpad(void* self)
 {
-    u32 stack = ee_use_scratchpad_stack();
+    u32 stack;
+    u64* guard = (u64*)SCRATCHPAD_STACK_GUARD_ADDRESS;
+    u64 mark = SCRATCHPAD_STACK_GUARD;
+    set_scratchpad_guard(guard, mark);
+    stack = ee_use_scratchpad_stack();
     start_blended_motion_now((Battle2AF0F0Object9*)self);
     ee_restore_stack(stack);
+    check_scratchpad_guard(guard, mark, 131, D_3E1BE0, 1);
 }
 
 /**
@@ -446,21 +391,10 @@ struct Battle2AF540Object3
 struct Battle2AF540Object
 {
     u8 unk00[0x8];
-    Battle2AF540Object2* unk08;
+    FieldMotionBlend* unk08;
     u8 unk0c[0xA4];
     u8 unkb0[112];
     u8 unk120[1];
-};
-
-struct Battle2AF540Object2Base
-{
-    u8 unk00[0xC];
-};
-
-class Battle2AF540Object2 : public Battle2AF540Object2Base
-{
-public:
-    virtual void func_slot08(s32 value0);
 };
 
 /**
@@ -473,15 +407,12 @@ void release_motion_set(Battle2AF540Object3* self)
 
     if (target2 != 0)
     {
-        Battle2AF540Object2* target = target2->unk08;
+        FieldMotionBlend* blend = target2->unk08;
 
-        if (target != 0)
+        if (blend != 0)
         {
-            if (target != 0)
-            {
-                target->func_slot08(1);
-            }
-
+            blend->restore_saved_entries(blend->animation);
+            delete blend;
             target2->unk08 = 0;
         }
 
@@ -496,5 +427,48 @@ void release_motion_set(Battle2AF540Object3* self)
     self->unk23 = 0;
 }
 
-// ASIDE void FieldMotionBlend::restore_saved_entries()
-// ASIDE FieldMotionBlend::~FieldMotionBlend()
+/**
+ * @brief Put the saved entries back into the blend's animation, or release the saved channels when another animation
+ * is being released, then delete the saved entry array.
+ * @param animation Animation being released.
+ */
+void FieldMotionBlend::restore_saved_entries(LibAnimation* animation)
+{
+    FieldSavedChannelEntry* entry = saved_entries;
+
+    if (entry)
+    {
+        if (animation == this->animation)
+        {
+            for (s32 i = 0; i < saved_count; i++, entry++)
+            {
+                LibTrackRoot* channel = lib_animation_channel_at(this->animation, entry->index, 0);
+
+                if (channel)
+                {
+                    free_channel_keys(channel);
+                    channel->release();
+                }
+
+                lib_animation_set_entry_channel(this->animation, entry->index, entry->channel, entry->kind, entry->type, entry->flags);
+            }
+        }
+        else
+        {
+            for (s32 i = 0; i < saved_count; i++, entry++)
+            {
+                LibTrackRoot* channel = entry->channel;
+                free_channel_keys(channel);
+                channel->release();
+            }
+        }
+
+        delete[] saved_entries;
+        saved_entries = 0;
+    }
+}
+
+/** @brief Destroy the object; the owner restores the saved entries first. */
+FieldMotionBlend::~FieldMotionBlend()
+{
+}

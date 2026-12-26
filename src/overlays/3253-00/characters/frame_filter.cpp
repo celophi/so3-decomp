@@ -424,7 +424,6 @@ struct BattleIndexedData;
 
 struct BattleIndexedDataBlock;
 
-struct Battle26DD20Object2;
 class Battle26E1D0Object4;
 struct Battle26E1D0Object5;
 struct Battle26E1D0Object6;
@@ -451,12 +450,10 @@ struct Battle377190Object2;
 extern u8 D_15AA30[];
 extern u8 D_15AAA8[];
 extern u8 D_15AAB8[];
-extern u8 D_15AAE4[];
+extern u8 D_15AAE0[];
 extern u8 D_15AB58[];
 extern u8 D_15AB68[];
 extern u8 D_3E1568[];
-
-void* func_002750F0(Battle26DD20Object2* self, s16 value);
 
 // TODO: the effect destructors in this file only match with an inline depth of 7; I haven't worked out what the original did.
 #pragma inline_depth(7)
@@ -486,11 +483,11 @@ struct Battle26E060Object
     s8 unk65;
     s8 unk66;
     u8 unk67[0x2];
-    s8 unk68;
     s8 unk69;
-    s16 unk6a;
+    s8 unk6a;
     s16 unk6c;
-    u8 unk6e[0x10];
+    s16 unk6e;
+    u8 unk70[0x10];
     s32 unk80;
     u8 unk84[0x4];
     s32 unk88;
@@ -502,8 +499,7 @@ struct Battle26E060Object
     s32 unka0;
     float unka4;
     s8 unka8;
-    s8 unka9;
-    u8 unkaa[0x2];
+    u8 unka9[0x3];
     s32 unkac;
     u8 unkb0[0x4];
     s32 unkb4;
@@ -535,10 +531,10 @@ void* construct_frame_filter(Battle26E060Object* self)
     self->unk61 = 0;
     self->unk63 = 0;
     self->unk66 = 0;
-    self->unk68 = 0;
     self->unk69 = 0;
-    self->unk6a = 0x10;
-    self->unk6c = 1;
+    self->unk6a = 0;
+    self->unk6c = 0x10;
+    self->unk6e = 1;
     self->unk80 = 0;
     self->unk88 = 0;
     self->unk8c = 0;
@@ -551,13 +547,12 @@ void* construct_frame_filter(Battle26E060Object* self)
     self->unka0 = 0;
     self->unka4 = -1.0f;
     self->unka8 = 0;
-    self->unka9 = 0;
-    self->unk00 = (s32)D_15AAE4;
+    self->unk00 = (s32)D_15AAE0;
     self->unk90 = (s32)D_15AB58;
     self->unkac = (s32)D_15AB68;
-    self->unk6c = 0x4000;
+    self->unk6e = 0x4000;
     self->unk65 = 0;
-    self->unk6a = 0x400;
+    self->unk6c = 0x400;
     self->unkd8 = 0;
     self->unk104 = 1;
     self->unkdc = 320.0f;

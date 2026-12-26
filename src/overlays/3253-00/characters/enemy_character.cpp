@@ -52,7 +52,7 @@ s32 drop_enemy_item(BattleEnemyActor* self, s32 retry_count, s32 shows_effect, s
 
     if (uses_chance != 0)
     {
-        if (is_status_immune((const BattleObjectB84*)self) && (s32)(resident_next_random_word() & 0xFFFF) > 0x708)
+        if (is_status_immune((const BattleObjectB84*)self) && (s32)(resident_next_random_word() & 0xFFFF) > 0xBB8)
         {
             return 0;
         }

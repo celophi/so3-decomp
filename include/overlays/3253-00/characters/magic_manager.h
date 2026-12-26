@@ -16,7 +16,7 @@ class BattleActor;
 /**
  * @brief Free a magic slot.
  * @param self Magic manager.
- * @param slot Slot to free, from 0 to 3.
+ * @param slot Slot to free, from 0 to 5.
  */
 void release_magic_slot(Battle264740Object* self, s32 slot);
 
@@ -84,7 +84,7 @@ void set_magic_file_table(Battle264D20Object* self, s32 index, Battle264D20Objec
 s32 read_magic_settings(s32 unused, s32 symbol, Battle264D50Object2* settings);
 
 /**
- * @brief Return whether none of the four magic scripts is at work.
+ * @brief Return whether none of the magic scripts is at work.
  * @param self Magic manager.
  * @return 1 if all are idle, otherwise 0.
  */

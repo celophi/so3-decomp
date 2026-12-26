@@ -43,8 +43,8 @@ public:
 /**
  * @brief Refresh an actor's equipment and prepare the change of its model.
  *
- * The stamina of the equipment is kept. The test for a new weapon model is always overruled, so the function
- * returns before it loads a model.
+ * Nothing more happens when the new weapon has the same model, or in the states of the first two characters that
+ * have a model of their own.
  *
  * @param self Equipment change to prepare.
  * @param actor Actor whose equipment changed.

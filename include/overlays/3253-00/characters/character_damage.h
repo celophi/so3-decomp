@@ -34,9 +34,8 @@ u8 try_dark_circle_defeat(Battle294F80Object3* target, Battle294F80Object4* atta
  * @param origin Place to push away from, or null.
  * @param hit Place of the hit.
  * @param element Element of the hit.
- * @param index Attack index.
  */
-void apply_effect_hit(BattleActor* self, BattleActor* target, s32 hp_damage, s32 mp_damage, FieldVec4A* origin, void* hit, s32 element, s32 index);
+void apply_effect_hit(BattleActor* self, BattleActor* target, s32 hp_damage, s32 mp_damage, FieldVec4A* origin, void* hit, s32 element);
 
 /**
  * @brief Apply the effect of a thrown item to an actor.
@@ -64,7 +63,8 @@ void apply_item_hit(Battle295C00Object2* self, BattleActor* target, s32 kind, s3
  * @param uses_stats Nonzero to use attack and defense, zero to take the factors as damage.
  * @param unused Not used.
  */
-void calculate_damage(BattleActor* self, BattleActor* target, Battle29D5B0Object6* hp_damage, Battle29D5B0Object7* mp_damage, s32 hp_factor, s32 mp_factor, s32 uses_stats, s32 unused);
+void calculate_damage(BattleActor* self, BattleActor* target, Battle29D5B0Object6* hp_damage, Battle29D5B0Object7* mp_damage, s32 hp_factor,
+                      s32 mp_factor, s32 uses_stats, s32 unused);
 
 /**
  * @brief Let the aura of an actor with full fury answer a hit.
@@ -94,39 +94,8 @@ s32 answer_hit_with_aura(Battle29DC00Object6* self, Battle29DC00Object7* hit, Ba
  * @param shows_effect Nonzero to show the hit effect.
  * @param shows_number Nonzero to apply the amounts and show them.
  */
-void apply_damage(BattleActor* self, s32 hp_damage, s32 mp_damage, s32 flags, FieldVec4A* velocity, s32 reaction, Battle29E210Object2* hit, s32 shows_effect, u8 shows_number);
-
-/**
- * @brief Take MP from an actor, or give MP back for a negative amount.
- * @param self Actor to change.
- * @param amount MP to take.
- * @param shows_number Nonzero to show the number.
- */
-void lose_mp(BattleActor* self, s32 amount, s32 shows_number);
-
-/**
- * @brief Take HP from an actor, or give HP back for a negative amount.
- * @param self Actor to change.
- * @param amount HP to take.
- * @param shows_number Nonzero to show the number.
- */
-void lose_hp(BattleActor* self, s32 amount, s32 shows_number);
-
-/**
- * @brief Take MP from an actor, or give MP back for a negative amount.
- * @param self Actor to change.
- * @param amount MP to take.
- * @param shows_number Nonzero to show the number.
- */
-void lose_mp(BattleActor* self, s32 amount, s32 shows_number);
-
-/**
- * @brief Take HP from an actor, or give HP back for a negative amount.
- * @param self Actor to change.
- * @param amount HP to take.
- * @param shows_number Nonzero to show the number.
- */
-void lose_hp(BattleActor* self, s32 amount, s32 shows_number);
+void apply_damage(BattleActor* self, s32 hp_damage, s32 mp_damage, s32 flags, FieldVec4A* velocity, s32 reaction, Battle29E210Object2* hit,
+                  s32 shows_effect, u8 shows_number);
 
 /**
  * @brief Take MP from an actor, or give MP back for a negative amount.

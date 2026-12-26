@@ -98,6 +98,28 @@ template <class T> struct BootTrackPool
             count = 0;
         }
 
+#ifdef SO3_BATTLE_3253
+        /**
+         * @brief Count the tracks in use.
+         * @return Number of used slots.
+         */
+        s32 count_used() const
+        {
+            s32 limit = count;
+            s32 used_count = 0;
+
+            for (s32 index = 0; index < limit; index++)
+            {
+                if ((used[(u32)index >> 6] >> ((u32)index & 0x3F)) & 1)
+                {
+                    used_count++;
+                }
+            }
+
+            return used_count;
+        }
+
+#endif
         s32 count;
         s32 unk04;
         T* items;

@@ -7,14 +7,6 @@
 #include "overlays/3454-00/battle_stage.h"
 
 struct Battle266080Object2;
-struct Battle2689C0Object2;
-
-/**
- * @brief Construct a stage whose color changes, with the colors that the battle setup enables.
- * @param self Stage to construct.
- * @return The stage.
- */
-s32 construct_color_cycling_field(Battle2689C0Object2* self);
 
 void* func_00270090(Battle266080Object2* self);
 

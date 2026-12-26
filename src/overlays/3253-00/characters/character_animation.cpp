@@ -241,9 +241,8 @@ struct Battle2AE610Object3
 {
     u8 unk00[0x50];
     s32 unk50;
-    u8 unk54[0x4];
-    Battle2AE610Object2* unk58;
-    u8 unk5c[0x4];
+    u8 unk54[0x8];
+    Battle2AE610Object2* unk5c;
     u8 unk60[16];
     u8 unk70[32];
     u8 unk90[76];
@@ -382,13 +381,13 @@ void BattleEffectBody::update()
 
     if (self->unk50 != 0)
     {
-        Battle2AE610Object2* target = self->unk58;
+        Battle2AE610Object2* target = self->unk5c;
 
         if (target != 0)
         {
             target->func_slot34((s32)self->unk90);
-            self->unk58->func_slot44((s32)self->unk70);
-            self->unk58->func_slot20((s32)self->unk60);
+            self->unk5c->func_slot44((s32)self->unk70);
+            self->unk5c->func_slot20((s32)self->unk60);
         }
     }
 }
@@ -451,11 +450,6 @@ void func_002B3690(ObjAE810* body, void* new_value)
     body->unk1F8 = new_value;
 }
 
-struct Battle2AE820Object6
-{
-    s32 unk00;
-};
-
 struct Battle2AE820Object
 {
     s32 unk00;
@@ -511,44 +505,6 @@ struct Battle2AE820Object4
 };
 
 extern Battle2AE820Object4 D_3DD140[];
-
-/**
- * @brief Bind a motion to a model and find the node that moves it.
- * @param part Motion to bind.
- * @param model Model it moves.
- * @return Nonzero if it was bound.
- */
-static inline s32 set_part_model(Battle2AE820Object* part, void* model)
-{
-    if (model == 0)
-    {
-        return 0;
-    }
-
-    if (part == 0)
-    {
-        return 0;
-    }
-
-    if (part->unk20d != 0)
-    {
-        Battle2AE820Object2* blend = part->unk08;
-
-        if (blend != 0)
-        {
-            blend->func_slot08(1);
-        }
-
-        part->unk08 = 0;
-        func_0048DBF0((s32)part->unkb0);
-    }
-
-    u8 is_bound = func_002B5070(part->unkb0, model);
-    part->unk00 = (s32)model;
-    part->unk04 = func_004A0B70(model, D_3E1BF8);
-    part->unk20d = 1;
-    return is_bound;
-}
 
 /**
  * @brief Load a motion into a slot of a body.
@@ -607,7 +563,7 @@ u8 load_motion(BattleGeneralAttack* self, s32 data, u32 slot, u8 motion, s32 rep
             func_004904D0((s32)target3->unkb0, data);
         }
 
-        s32 state4 = set_part_model(target3, value50);
+        u8 state4 = bind_motion_model((Battle2B0020Object2*)target3, value50);
 
         if (state4 != 0)
         {
@@ -660,6 +616,8 @@ u8 allocate_motions(BattleEffectBody* self, s32 count)
 {
     if (count > 0x30)
     {
+        func_115C20(86, D_3E1BC0, 0x186A6, 0, 0, 0, 0);
+        func_001158F0(g_display);
         return 0;
     }
 
@@ -668,43 +626,14 @@ u8 allocate_motions(BattleEffectBody* self, s32 count)
 
     if (self->parts == 0)
     {
+        func_115C20(96, D_3E1BC0, 0x186A6, 0, 0, 0, 0);
+        func_001158F0(g_display);
         return 0;
     }
 
     self->part_count = count;
     return 1;
 }
-
-struct Battle2AEC20Object3
-{
-    s32 unk00;
-    u8 unk04[0xCC];
-    s32 unkd0;
-    s32 unkd4;
-    u8 unkd8[0x10];
-    s8 unke8;
-    s8 unke9;
-    u8 unkea[0x1];
-    s8 unkeb;
-    s8 unkec;
-    u8 unked[259];
-    s32 unk1f0;
-    s32 unk1f4;
-    u8 unk1f8[0x1A];
-    s8 unk212;
-    s8 unk213;
-    u8 unk214[1];
-};
-
-struct Battle2AEC20Object
-{
-    s32 unk00;
-};
-
-struct Battle2AEC20Object2
-{
-    s8 unk00;
-};
 
 /** @brief Construct a body with its motions. */
 BattleEffectBody::BattleEffectBody()
