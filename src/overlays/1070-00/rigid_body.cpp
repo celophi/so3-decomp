@@ -4680,21 +4680,6 @@ static inline float read_mass(const float* mass)
 }
 
 /**
- * @brief Subtract the first three components of a vector from another.
- * @param left Vector to subtract from.
- * @param right Vector to subtract.
- * @return The difference, with left's fourth component.
- */
-static inline FieldVec4B operator-(const FieldVec4B& left, const FieldVec4A& right)
-{
-    FieldVec4B result(left);
-    result.x -= right.x;
-    result.y -= right.y;
-    result.z -= right.z;
-    return result;
-}
-
-/**
  * @brief Divide all four components of a vector by multiplying with the reciprocal.
  * @param left Vector to divide.
  * @param right Divisor.

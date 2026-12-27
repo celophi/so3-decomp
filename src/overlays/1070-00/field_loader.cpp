@@ -2169,7 +2169,7 @@ void FieldLoader::step_scene_load()
         else if (!(load_options & LOAD_OPTION_KEEP_STATE))
         {
             player->set_position(&start_position);
-            update_heading(player, start_heading, 0.0f);
+            player->set_heading(start_heading, 0.0f);
         }
 
         follow->move_to_target(1);

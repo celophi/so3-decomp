@@ -88,7 +88,7 @@ void FieldReturnTransition::update()
         static_cast<FieldPlayerActor*>(actor)->reset_state(1);
         FieldDisplayScript* display = g_field_context_ref->context->script;
         actor->set_position(&display->return_position);
-        set_rotation_and_facing(actor, (const FieldVector2624*)&display->return_rotation, 0.0f);
+        actor->set_rotation_and_facing(&display->return_rotation, 0.0f);
 
         if (actor->idle_commands)
         {

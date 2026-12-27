@@ -58,7 +58,7 @@ void FieldInventionInfoReturn::update()
         FieldPlayerActor* player = g_field_context_ref->context->player;
         section = (FieldRuntimeValues*)resident_find_entry(entries, 4);
         FieldVec4A position = reinterpret_cast<const FieldVec4A&>(section->saved_position);
-        update_heading(player, position.w, 0.0f);
+        player->set_heading(position.w, 0.0f);
         position.w = 1.0f;
         player->set_position(&position);
         player->keep_shadow_mode = false;

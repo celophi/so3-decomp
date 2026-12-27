@@ -2404,7 +2404,7 @@ s32 FieldDisplayScript::add_treasure_chest(u32 count)
     }
 
     actor->set_position(&position);
-    update_heading(actor, heading, 0.0f);
+    actor->set_heading(heading, 0.0f);
 
     if (!create_singleton_effects())
     {

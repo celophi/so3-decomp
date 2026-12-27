@@ -939,7 +939,7 @@ void FieldBoardPiece::start_appearing()
     if (square != 0)
     {
         float heading = record_heading(static_cast<FieldBoardGame*>(owner), key, heading_offset);
-        update_heading(square->actor, heading, 0.0f);
+        square->actor->set_heading(heading, 0.0f);
     }
 }
 
@@ -1446,7 +1446,7 @@ void FieldBoardPiece::update()
             {
                 square->return_actor(1, 0);
                 float angle = record_heading(static_cast<FieldBoardGame*>(owner), square->key, 0);
-                update_heading(square->actor, angle, 0.0f);
+                square->actor->set_heading(angle, 0.0f);
                 timer = 15.0f;
                 move_step = 2;
             }
@@ -1459,8 +1459,8 @@ void FieldBoardPiece::update()
                 float angle = record_heading(controller, next_square, next_heading_offset);
                 square = find_board_square(controller, next_square);
                 square->return_actor(0, 0);
-                update_heading(square->actor, angle, 0.0f);
-                update_heading(actor, angle, 0.0f);
+                square->actor->set_heading(angle, 0.0f);
+                actor->set_heading(angle, 0.0f);
                 key = next_square;
                 actor->commands.append_node(new FieldAlphaFadeCommand(1.0f, 2, 30.0f), -1);
                 actor->commands.append_node(new FieldWaitAlphaFadeCommand, -1);
@@ -1509,7 +1509,7 @@ void FieldBoardPiece::update()
         case 1:
             if (timer <= 0.0f)
             {
-                update_heading(square->actor, record_heading(static_cast<FieldBoardGame*>(owner), key, 0), 0.0f);
+                square->actor->set_heading(record_heading(static_cast<FieldBoardGame*>(owner), key, 0), 0.0f);
                 square->return_actor(1, 0);
                 capture_step = 2;
             }
@@ -1547,7 +1547,7 @@ void FieldBoardPiece::update()
         case 2:
             if (timer <= 0.0f)
             {
-                update_heading(square->actor, record_heading(static_cast<FieldBoardGame*>(owner), key, 0), 0.5f);
+                square->actor->set_heading(record_heading(static_cast<FieldBoardGame*>(owner), key, 0), 0.5f);
                 square->return_actor(1, 0);
 
                 if (actor)
@@ -1991,7 +1991,7 @@ void FieldBoardGame::add_piece(s8 type, s8 square, s32 turned)
     FieldBoardSquareRecord* record = &square_records[square];
     place_actor(actor, FieldVec4A(100000.0f, record->y - 52.0f, record->z, 1.0f));
     s16 angle = turned ? 180 : 0;
-    update_heading(actor, 3.1415927f * (2.0f * (record->heading + angle)) / 360.0f, 0.0f);
+    actor->set_heading(3.1415927f * (2.0f * (record->heading + angle)) / 360.0f, 0.0f);
 
     if (use_resident_heap)
     {
@@ -2425,7 +2425,7 @@ void FieldBoardGame::update()
                 FieldVec4B position(FieldVec4A(record->x, record->y - 30.0f, record->z, 1.0f));
                 position.w = 1.0f;
                 actor->set_position(reinterpret_cast<FieldVec4A*>(&position));
-                update_heading(actor, 3.1415927f * (2.0f * record->heading) / 360.0f, 0.0f);
+                actor->set_heading(3.1415927f * (2.0f * record->heading) / 360.0f, 0.0f);
 
                 if (use_resident_heap)
                 {
@@ -2544,7 +2544,7 @@ void FieldBoardGame::update()
                 position.w = 1.0f;
                 actor->set_position(reinterpret_cast<FieldVec4A*>(&position));
                 s16 tilt = pending_turned ? 180 : 0;
-                update_heading(actor, 3.1415927f * (2.0f * (record->heading + tilt)) / 360.0f, 0.0f);
+                actor->set_heading(3.1415927f * (2.0f * (record->heading + tilt)) / 360.0f, 0.0f);
 
                 if (use_resident_heap)
                 {

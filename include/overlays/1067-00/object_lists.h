@@ -65,12 +65,6 @@ extern float g_inverse_frame_ticks;
 void field_detach_and_release(void* list, void* object);
 
 /**
- * @brief Reload the object's resource through load_resource with its resource_key.
- * @param object Field object.
- */
-void field_object_reload_resource(void* object);
-
-/**
  * @brief Switch the player between its shadow models and shadow copies in five seconds, unless keep_shadow_mode is set.
  * @param object Player actor.
  * @param flag Whether the shadow copies are shown when the delay runs out.
@@ -375,7 +369,7 @@ public:
     }
 
     /**
-     * @brief Call field_object_reload_resource for each listed actor.
+     * @brief Load each listed actor's resource again.
      * @param arg Unused interface argument.
      */
     virtual void on_notify(void* arg);

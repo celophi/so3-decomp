@@ -496,7 +496,7 @@ void FieldBattleStart::update()
             saved->resource_index = info->resource_index;
             FieldActor* player = g_field_context_ref->context->player;
             player->set_position(reinterpret_cast<const FieldVec4A*>(&info->player_x));
-            update_heading(player, TWO_PI * info->player_degrees / 360.0f, 0.0f);
+            player->set_heading(TWO_PI * info->player_degrees / 360.0f, 0.0f);
             FieldCameraMotion* motion = &camera->motion;
             motion->set_yaw(TWO_PI * info->camera_degrees / 360.0f, 0.0f);
             camera->view_direction_set = 0;

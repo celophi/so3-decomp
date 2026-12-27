@@ -362,7 +362,7 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
 
     if (component_differs(velocity.x, 0.0f) || component_differs(velocity.y, 0.0f) || component_differs(velocity.z, 0.0f))
     {
-        rotation_facing_direction(this, &velocity, reinterpret_cast<float*>(&root_rotation), 0.0f);
+        rotation_facing_direction(&velocity, &root_rotation, 0.0f);
     }
 
     if (move_state == MOVE_STATE_SCRIPTED)

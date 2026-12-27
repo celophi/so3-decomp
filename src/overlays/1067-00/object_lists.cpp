@@ -304,7 +304,7 @@ void FieldListLinks::set_actors_visible(s8 mode, s32 arg)
 }
 
 /**
- * @brief Call field_object_reload_resource for each listed actor.
+ * @brief Load each listed actor's resource again.
  * @param arg Unused interface argument.
  */
 void FieldObjectManager::on_notify(void* arg)
@@ -324,7 +324,7 @@ void FieldObjectManager::on_notify(void* arg)
 
         if (object->type_flags & FIELD_TYPE_ACTOR)
         {
-            field_object_reload_resource(object);
+            static_cast<FieldActor*>(object)->reload_resource();
         }
     }
 }

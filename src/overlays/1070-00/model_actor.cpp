@@ -166,8 +166,6 @@ void FieldProxyActor::release()
     FieldActor::release();
 }
 
-void set_entry_draw_layers(void* object, u32 flags, s32 index, void* scene);
-
 /**
  * @brief Put the node and its descendants in a draw layer.
  * @param flags Bit 0 clears the layer; otherwise the lowest set bit above it selects layer 1 to 32.
@@ -179,8 +177,8 @@ void FieldProxyActor::set_draw_layers(u32 flags)
         return;
     }
 
-    void* entries = node_scene;
-    set_entry_draw_layers(this, flags, lib_find_entry_index(static_cast<const LibEntryManager*>(entries), bound_node), entries);
+    LibScene* entries = node_scene;
+    set_entry_draw_layers(flags, lib_find_entry_index(entries, bound_node), entries);
 }
 
 /**
