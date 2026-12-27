@@ -3,10 +3,11 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_elastic_line_grid.h"
 #include "overlays/3253-00/interface/battle_interface_input.h"
 #include "overlays/3454-00/battle_effect_manager.h"
+#include "overlays/lib/scene.h"
 
 /**
  * @brief Fill in the default settings of an elastic line emitter.
@@ -58,14 +59,14 @@ static inline float to_rate(const float& value)
 s32 BattleElasticLineEmitter::create_model(const void* settings)
 {
     const BattleElasticLineSettings* line = (const BattleElasticLineSettings*)settings;
-    BattleElasticLineModel* new_model = new (308, D_3EA2A0) BattleElasticLineModel;
+    BattleElasticLineModel* new_model = new (308, g_elastic_line_object_cpp_name) BattleElasticLineModel;
 
     if (new_model != 0)
     {
         if (line->image_file != 0)
         {
             has_animated_grid = 1;
-            BattleElasticLineAlternateGrid* new_grid = new (313, D_3EA2A0) BattleElasticLineAlternateGrid;
+            BattleElasticLineAlternateGrid* new_grid = new (313, g_elastic_line_object_cpp_name) BattleElasticLineAlternateGrid;
 
             if (new_grid != 0)
             {
@@ -80,7 +81,7 @@ s32 BattleElasticLineEmitter::create_model(const void* settings)
         }
         else
         {
-            BattleElasticLineGrid* new_grid = new (325, D_3EA2A0) BattleElasticLineGrid;
+            BattleElasticLineGrid* new_grid = new (325, g_elastic_line_object_cpp_name) BattleElasticLineGrid;
 
             if (new_grid != 0)
             {
@@ -127,7 +128,7 @@ s32 BattleElasticLineEmitter::create_model(const void* settings)
 
     if (slot >= 0)
     {
-        func_00466A40(new_model, lines);
+        lib_image_model_hold(new_model, (LibGrid*)lines);
         new_model->pool = 3;
         new_model->slot = slot;
         new_model->set_up_drawing();
@@ -200,7 +201,7 @@ void BattleElasticLineModel::emit_lines()
     this->emission_count = next_emission_count;
     s32 line_count = (s32)next_emission_count - (s32)emission_count;
     BattleElasticLineCell* line = 0;
-    s32 cell_flags = 0;
+    LibSpriteMotion* sprite_motion = 0;
     float start_radius = this->start_radius;
     s32 has_speed_spread = speed_spread > 0.0f;
     s32 has_width_spread = width_spread > 0.0f;
@@ -244,13 +245,13 @@ void BattleElasticLineModel::emit_lines()
         vu0_set_vf2(start_radius);
         vu0_mulx_xyz_vf1_vf1_vf2x();
         vu0_store_grid_frame_vector(&start);
-        claim_cell((LibVector4*)&start, (LibCommonGridCell**)&line, &cell_flags);
+        claim_cell((LibVector4*)&start, (LibParticleCell**)&line, &sprite_motion);
 
         if (line != 0)
         {
             if (image_file != 0)
             {
-                clear_vector((LibVector4*)&((BattleAnimatedElasticLineCell*)line)->frame);
+                clear_vector((LibVector4*)&((BattleAnimatedElasticLineCell*)line)->playback);
             }
 
             line->start = start;
@@ -304,15 +305,15 @@ void BattleElasticLineModel::emit_lines_on_scratchpad()
     stack = ee_use_scratchpad_stack();
     emit_lines();
     ee_restore_stack(stack);
-    check_scratchpad_guard(guard, mark, 96, D_3EA2A0, 1101);
+    check_scratchpad_guard(guard, mark, 96, g_elastic_line_object_cpp_name, 1101);
 }
 
 /** @brief Emit new lines if the grid is ready. The scratchpad holds the stack when it is free. */
 void BattleElasticLineModel::update_emission()
 {
-    LibGridBase* grid = reference;
+    LibGrid* grid = reference;
 
-    if (grid != 0 && grid->func_slotc0() != 0)
+    if (grid != 0 && grid->has_cells())
     {
         if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
         {

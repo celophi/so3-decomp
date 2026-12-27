@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_element.h"
 #include "overlays/3454-00/characters/character_element2.h"
@@ -14,14 +14,14 @@
 
 class BattleActor;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle388FE0Object3;
 struct ObjAAAA0;
 
 extern float D_3DDB40[];
-extern u8 D_3E40A0[];
-extern u8 D_3E40A8[];
+extern const char g_uzu_text[];
+extern const char g_sphere00_text[];
 
 /**
  * @brief Find the joints and the two meshes with moving textures in the model.
@@ -31,8 +31,8 @@ void BattleGravitationEffect::on_model_created()
 {
     this->BattleEffectBody::on_model_created();
     void* model = this->model;
-    first_mesh = (void*)lib_find_renderable_entry((LibEntryManager*)model, (const char*)D_3E40A0);
-    second_mesh = (s32)lib_find_renderable_entry((LibEntryManager*)model, (const char*)D_3E40A8);
+    first_mesh = (void*)lib_find_renderable_entry((LibEntryManager*)model, g_uzu_text);
+    second_mesh = (s32)lib_find_renderable_entry((LibEntryManager*)model, g_sphere00_text);
 }
 
 struct Battle388FE0Object2
@@ -123,7 +123,7 @@ void BattleGravitationEffect::update()
         switch (self->unk36c)
         {
         case 0:
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 218.0f))
+            if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 218.0f))
             {
                 shake.unk08 = 0;
                 shake.unk00 = 6.0f;
@@ -183,7 +183,7 @@ void BattleGravitationEffect::update()
                 }
             }
 
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 320.0f))
+            if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 320.0f))
             {
                 void* old_field_modifiers = (void*)g_battle->app->stage_holder->stage->field_modifier;
                 BattleRisingGround* end_modifier = new (0) BattleRisingGround;

@@ -6,8 +6,10 @@
 #include "overlays/lib/clip_region.h"
 
 class Battle263530Object7;
-struct Battle263ED0Object14;
-class Battle263ED0Object15;
+class BattleEquipmentChange;
+
+class BattlePlayerActor;
+
 class BattleEquipmentChange;
 struct ResidentResourceHeader;
 
@@ -78,6 +80,6 @@ public:
  * @param actor Actor whose equipment changed.
  * @return 1 if a model change was started, otherwise 0.
  */
-s32 start_equipment_change(Battle263ED0Object14* self, Battle263ED0Object15* actor);
+s32 start_equipment_change(BattleEquipmentChange* self, BattlePlayerActor* actor);
 
 #endif

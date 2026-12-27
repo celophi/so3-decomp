@@ -1,7 +1,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/characters/base_polygon.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
@@ -12,6 +12,7 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/interface/inline_methods.h"
 #include "overlays/3454-00/magic/fairy_light.h"
+#include "overlays/3454-00/skills/skill_inlines.h"
 
 /**
  * @brief End the light. If it has not reached its target yet, the spell is applied now.
@@ -150,41 +151,6 @@ public:
     virtual void func_slot20(const FieldVec4A* position, float time, const FieldVec4A* in_tangent, const FieldVec4A* out_tangent);
 };
 
-struct Battle38E0A0Object2Layout
-{
-    s32 unk00;
-    u8 unk04[0x54];
-    Battle38E0A0Object13* unk58;
-    u8 unk5c[0x14];
-    FieldVec4A unk70;
-    u8 unk80[0x50];
-    u8 unkd0[24];
-    s32 unke8;
-    u8 unkec[0x88];
-    BattleActor* unk174;
-    u8 unk178[0xA8];
-};
-
-struct Battle38E0A0Object2LayoutInit : Battle38E0A0Object2Layout
-{
-    Battle38E0A0Object2LayoutInit()
-    {
-    construct_battle_model_object(this);
-    }
-
-    ~Battle38E0A0Object2LayoutInit();
-};
-
-struct Battle38E0A0Object2LayoutMade : Battle38E0A0Object2LayoutInit
-{
-    Battle38E0A0Object2LayoutMade()
-    {
-    func_003B60D0((Battle3B60D0Object2*)unkd0);
-    unk00 = (s32)D_16F5E0;
-    unke8 = (s32)D_16F600;
-    }
-};
-
 /**
  * @brief Wrap an angle that passed a full turn.
  * @param angle Angle in radians.
@@ -225,6 +191,33 @@ static inline void place_at_part(Battle38E0A0Object2* effect, s32 index)
 }
 
 /**
+ * @brief Start the particles that surround the target once the light has reached it.
+ */
+inline void BattleFairyLightEffect::create_fairy_light_particles()
+{
+    BattleModelEffect* effect = new (0) BattleModelEffect;
+
+    if (effect != 0)
+    {
+        effect->target = target;
+
+        if (effect->load((void*)hit_effect_data, 0, 0))
+        {
+            effect->sound_emitter->set_translation_vector((LibVector4*)&((BattleActorBody*)target)->position);
+            FieldVec4A scale;
+            ((BattleEffectOwner*)(&effect->pool))->get_target_scale(&scale, 2);
+            effect->model_scale = scale;
+            hit_effect = effect;
+        }
+        else if (effect != 0)
+        {
+            effect->destroy();
+            effect = 0;
+        }
+    }
+}
+
+/**
  * @brief Fly the light along a curve to the target, let it circle the target while it rises, then send it away and fade it out. It hits the target when the
  * curve ends.
  */
@@ -241,7 +234,7 @@ void BattleFairyLightEffect::update()
 
     if (self->hit_effect != 0)
     {
-        self->hit_effect->unk58->func_slot20(&((BattleActor*)self->target)->position);
+        self->hit_effect->sound_emitter->set_translation_vector((const LibVector4*)&((BattleActorBody*)self->target)->position);
     }
 
     if ((Battle38E0A0Object3*)self->glow != 0)
@@ -256,7 +249,7 @@ void BattleFairyLightEffect::update()
 
     if (self->is_fading_in != 0)
     {
-        FieldVec4A tint = self->scale;
+        FieldVec4A tint = self->color;
         float opacity = tint.x;
         opacity += 0.05f;
         opacity = ee_min_tied(opacity, 1.0f);
@@ -264,7 +257,7 @@ void BattleFairyLightEffect::update()
         tint.y = opacity;
         tint.z = opacity;
         tint.w = opacity;
-        battle_effect_body_set_color((Battle270810Object6*)self, &tint);
+        battle_effect_body_set_color((BattleModelObject*)self, &tint);
 
         if ((Battle38E0A0Object3*)self->glow != 0)
         {
@@ -290,14 +283,14 @@ void BattleFairyLightEffect::update()
     {
     case 0:
     {
-        float angle = battle_get_angle_between(&((BattleActor*)self->target)->position, &self->position, 0);
+        float angle = battle_get_angle_between(&((BattleActorBody*)self->target)->position, &self->position, 0);
         angle += 1.5707964f;
         FieldVec4A turn;
         lib_compute_sine_cosine_pair_degree9((wrap_turn(angle)), (LibVector4*)&turn);
-        float reach = 50.0f + ((BattleActor*)self->target)->get_radius();
+        float reach = 50.0f + ((BattleActorBody*)self->target)->get_radius();
         FieldVec4A offset;
         offset.x = reach * turn.z;
-        offset.y = -0.5f * ((BattleActor*)self->target)->get_height();
+        offset.y = -0.5f * ((BattleActorBody*)self->target)->get_height();
         offset.z = reach * turn.w;
         offset.w = 1.0f;
         self->goal = offset;
@@ -305,7 +298,7 @@ void BattleFairyLightEffect::update()
     }
     case 1:
     {
-        vu0_load_sum_vf1(&((BattleActor*)self->target)->position, &self->goal);
+        vu0_load_sum_vf1(&((BattleActorBody*)self->target)->position, &self->goal);
         FieldVec4A middle;
 
         if (time != 0.0f)
@@ -348,33 +341,18 @@ void BattleFairyLightEffect::update()
                 self->state = 2;
                 time = 0.0f;
                 self->next_position = end;
-                FieldVec4A center = ((BattleActor*)self->target)->position;
+                FieldVec4A center = ((BattleActorBody*)self->target)->position;
                 FieldVec4A position = self->position;
                 self->circle_angle = battle_get_angle_between(&center, &position, 0);
-                Battle38E0A0Object2* effect = (Battle38E0A0Object2*)new (0) Battle38E0A0Object2LayoutMade;
-
-                if (effect != 0)
-                {
-                    effect->unk174 = (BattleActor*)self->target;
-
-                    if (effect->func_slot50(self->hit_effect_data, 0, 0) != 0)
-                    {
-                        effect->unk58->func_slot20(&((BattleActor*)self->target)->position);
-                        place_at_part(effect, 2);
-                        self->hit_effect = effect;
-                    }
-                    else if (effect != 0)
-                    {
-                        effect->func_slot10();
-                    }
-                }
+                create_fairy_light_particles();
 
                 if (self->light_sequencer != 0)
                 {
                     self->light_sequencer->signals[7] = 1;
                 }
 
-                battle_apply_attack_hit(self->attacker, (BattleActor*)self->target, &self->position, self->attack_kind, self->attack_index, 0, (s32)(self->power_rate * self->power), 0, 0);
+                battle_apply_attack_hit(self->attacker, (BattleActorBody*)self->target, &self->position, self->attack_kind, self->attack_index, 0,
+                                        (s32)(self->power_rate * self->power), 0, 0);
             }
         }
 
@@ -395,10 +373,10 @@ void BattleFairyLightEffect::update()
         FieldVec4A turn;
         lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&turn);
         self->circle_angle = angle;
-        float reach = 50.0f + ((BattleActor*)self->target)->get_radius();
-        FieldVec4A point = ((BattleActor*)self->target)->position;
+        float reach = 50.0f + ((BattleActorBody*)self->target)->get_radius();
+        FieldVec4A point = ((BattleActorBody*)self->target)->position;
         point.x += reach * turn.z;
-        point.y -= (0.5f + 0.0055555557f * time) * ((BattleActor*)self->target)->get_height();
+        point.y -= (0.5f + 0.0055555557f * time) * ((BattleActorBody*)self->target)->get_height();
         point.z += reach * turn.w;
         self->next_position = point;
         lib_direction_angles_xz((LibVector4*)&place, (const LibVector4*)&point, 0.0f);
@@ -409,7 +387,7 @@ void BattleFairyLightEffect::update()
 
             if (self->hit_effect != 0)
             {
-                stop_effect_emitters(self->hit_effect->unkd0);
+                stop_effect_emitters(&self->hit_effect->pool);
             }
         }
         else
@@ -424,7 +402,7 @@ void BattleFairyLightEffect::update()
     {
         self->state = 4;
         time = 0.0f;
-        vu0_subtract_xyz(&self->next_position, &self->position, &((BattleActor*)self->target)->position);
+        vu0_subtract_xyz(&self->next_position, &self->position, &((BattleActorBody*)self->target)->position);
         FieldVec4A direction;
         ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&direction);
         vu0_load_direction_scale_height(&direction, 2000.0f, 400.0f + 600.0f * battle_random_fraction());
@@ -447,7 +425,7 @@ void BattleFairyLightEffect::update()
         clear_vector((LibVector4*)&rotation);
         lib_direction_angles_xz((LibVector4*)&rotation, (const LibVector4*)&direction, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&self->rotation, (const float*)&rotation);
-        vu0_move_along_xyz(&position, &position, &direction, g_frame_ticks * (0.10471976f * (2.0f * time + (50.0f + ((BattleActor*)self->target)->get_radius()))));
+        vu0_move_along_xyz(&position, &position, &direction, g_frame_ticks * (0.10471976f * (2.0f * time + (50.0f + ((BattleActorBody*)self->target)->get_radius()))));
         self->position = position;
         s32 fade_step = self->second_step;
 
@@ -460,7 +438,7 @@ void BattleFairyLightEffect::update()
             tint.y = opacity;
             tint.z = opacity;
             tint.w = opacity;
-            battle_effect_body_set_color((Battle270810Object6*)self, &tint);
+            battle_effect_body_set_color((BattleModelObject*)self, &tint);
 
             if ((Battle38E0A0Object3*)self->glow != 0)
             {
@@ -528,7 +506,7 @@ s32 load_fairy_light(BattleFairyLightEffect* self, void* model_data, s32 animati
     ((BattleModelObject*)self)->set_model_render_mode(2);
     FieldVec4A black;
     clear_vector((LibVector4*)&black);
-    battle_effect_body_set_color((Battle270810Object6*)self, &black);
+    battle_effect_body_set_color((BattleModelObject*)self, &black);
     self->is_fading_in = 1;
     BattleDiscModel* faint_light = (BattleDiscModel*)operator new(0x960, 0);
 

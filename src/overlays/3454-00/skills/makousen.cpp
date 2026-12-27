@@ -1,5 +1,5 @@
 #include "overlays/3454-00/outside_functions.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_movement.h"
@@ -81,10 +81,10 @@ void BattleAlbelActor::update_albel_makousen()
         action_step++;
         break;
     case 1:
-        if (get_motion_marker(&part_set, (float*)((void*)&marker)))
+        if (motion_player.get_marker((float*)((void*)&marker)))
         {
             action_step++;
-            set_motion_hold(&part_set, (u8)1);
+            motion_player.set_hold((u8)1);
         }
 
         break;
@@ -96,11 +96,11 @@ void BattleAlbelActor::update_albel_makousen()
 
         if (g_battle->status->phase <= 5)
         {
-            if (is_motion_held(&part_set) != 0)
+            if (motion_player.is_held() != 0)
             {
                 if (action_counter2 != 0 && ((BattlePlayerActor*)((void*)this))->pay_skill_step_fury((s32)0x19, (s32)0, (s32)1) != 0)
                 {
-                    battle_set_part_frame(&part_set, (float)64.0f);
+                    motion_player.set_frame((float)64.0f);
                     BattleMakousenEffect* running_effect = (BattleMakousenEffect*)skill_effect.object;
 
                     if (running_effect != 0)
@@ -109,7 +109,7 @@ void BattleAlbelActor::update_albel_makousen()
 
                         if (is_still_loaded)
                         {
-                            battle_set_part_frame(&running_effect->part_set, (float)64.0f);
+                            running_effect->motion_player.set_frame((float)64.0f);
                         }
                         else
                         {
@@ -121,18 +121,18 @@ void BattleAlbelActor::update_albel_makousen()
                 }
                 else
                 {
-                    set_motion_hold(&part_set, (u8)0);
+                    motion_player.set_hold((u8)0);
                     action_step++;
                 }
 
-                resume_motion(&part_set);
+                motion_player.resume();
                 return;
             }
         }
         else
         {
-            set_motion_hold(&part_set, (u8)0);
-            resume_motion(&part_set);
+            motion_player.set_hold((u8)0);
+            motion_player.resume();
             skill_effect.object = 0;
             action_step++;
             return;
@@ -140,7 +140,7 @@ void BattleAlbelActor::update_albel_makousen()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

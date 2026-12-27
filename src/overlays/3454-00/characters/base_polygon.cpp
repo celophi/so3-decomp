@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_stage.h"
 
@@ -55,15 +55,17 @@ struct Battle270480Object6;
 struct Battle2705C0Object10;
 class Battle2705C0Object4;
 class Battle2705C0Object5;
-struct Battle270810Object2;
+class BattleScene;
+
 class Battle270810Object4;
 class Battle270810Object5;
-struct Battle270810Object7;
+struct LibEntryTableHeader;
+
 struct Battle270810Object8;
 struct Battle270B40Object7;
-struct Battle270B40Object8;
-extern u8 D_15E450[];
-extern u8 D_3DFED8[];
+class LibListSentinel;
+
+extern const char g_root_text[];
 extern u8 D_50CAF0[];
 
 s32 func_004D5160(void* object0, void* object1);
@@ -550,35 +552,6 @@ void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, 
     }
 }
 
-struct Battle270810Object6
-{
-    u8 unk00[0x20];
-    float unk20;
-    float unk24;
-    float unk28;
-    float unk2c;
-    float unk30;
-    float unk34;
-    float unk38;
-    float unk3c;
-    FieldVec4A unk40;
-    Battle270810Object2* unk50;
-};
-
-struct Battle270810Object2
-{
-    u8 unk00[0x18];
-    s32 unk18;
-    u8 unk1c[0x4];
-    Battle270810Object7* unk20;
-};
-
-struct Battle270810Object7
-{
-    u8 unk00[0x4];
-    s32 unk04;
-};
-
 struct Battle270810Object3
 {
     u8 unk00;
@@ -750,24 +723,24 @@ public:
  * @param self Body.
  * @param color New color; w is the opacity.
  */
-void battle_effect_body_set_color(Battle270810Object6* self, const FieldVec4A* color)
+void battle_effect_body_set_color(BattleModelObject* self, const FieldVec4A* color)
 {
     FieldVec4A product;
 
-    if ((self->unk40.x != color->x || self->unk40.y != color->y || self->unk40.z != color->z || self->unk40.w != color->w) && self->unk50 != 0)
+    if ((self->color.x != color->x || self->color.y != color->y || self->color.z != color->z || self->color.w != color->w) && self->model != 0)
     {
-        self->unk40 = *color;
+        self->color = *color;
         product = *color;
-        product.x *= self->unk20 * self->unk30;
-        product.y *= self->unk24 * self->unk34;
-        product.z *= self->unk28 * self->unk38;
-        product.w *= self->unk2c * self->unk3c;
-        Battle270810Object2* model = self->unk50;
-        s32 entry_count = model->unk20->unk04;
+        product.x *= self->view_color_factor.x * self->color_factor.x;
+        product.y *= self->view_color_factor.y * self->color_factor.y;
+        product.z *= self->view_color_factor.z * self->color_factor.z;
+        product.w *= self->view_color_factor.w * self->color_factor.w;
+        BattleScene* model = self->model;
+        s32 entry_count = model->header->count;
 
         for (s32 i = 0; i < entry_count; i++)
         {
-            Battle270810Object3* entry = (Battle270810Object3*)(model->unk18 + i * 0x10);
+            Battle270810Object3* entry = (Battle270810Object3*)(((s32)model->entries) + i * 0x10);
 
             if (entry->unk00 == 0)
             {
@@ -879,22 +852,6 @@ struct Battle270B40Object7
     u16 unk6c;
 };
 
-class Battle270B40Object3
-{
-public:
-    u8 unk00[0x4];
-    Battle270B40Object8* unk04;
-    u8 unk08[0x8];
-
-    virtual void func_slot08(s32 value0);
-};
-
-struct Battle270B40Object8
-{
-    u8 unk00[0x4];
-    Battle270B40Object8* unk04;
-};
-
 /**
  * @brief Create the model of an object from its loaded data and add it to the scene.
  * @param self Model object with loaded data.
@@ -991,11 +948,11 @@ u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLi
     }
     else if (list_mode == 1)
     {
-        Battle270B40Object3* list = (Battle270B40Object3*)operator new(0xF980, 0);
+        LibRenderer* list = (LibRenderer*)operator new(0xF980, 0);
 
         if (list != 0)
         {
-            list = (Battle270B40Object3*)func_004D5160(list, g_battle->app->display);
+            list = (LibRenderer*)func_004D5160(list, g_battle->app->display);
         }
 
         if (list == 0)
@@ -1009,8 +966,8 @@ u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLi
         {
             self->model->skip_static_model_updates(1);
             lib_scene_enable_box_cull(self->model, 1);
-            Battle270B40Object8* node;
-            Battle270B40Object8* next = list->unk04;
+            LibListSentinel* node;
+            LibListSentinel* next = list->sentinel.previous;
 
             while (true)
             {
@@ -1021,17 +978,14 @@ u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLi
                     break;
                 }
 
-                next = next->unk04;
+                next = next->previous;
                 lib_object_detach_owner(node);
                 render_list->insert_node_after((void*)((s32)render_list), (void*)((s32)node), -1);
             }
 
             self->model->renderer = render_list;
 
-            if (list != 0)
-            {
-                list->func_slot08(1);
-            }
+            delete list;
         }
     }
 
@@ -1062,7 +1016,7 @@ u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLi
         lights->ambient.z = blue;
     }
 
-    self->sound_emitter = (LibTransform*)lib_find_transform_entry(self->model, (const char*)D_3DFED8);
+    self->sound_emitter = (LibTransform*)lib_find_transform_entry(self->model, g_root_text);
     self->on_model_created();
     self->sound_emitter->set_orientation((const LibVector4*)((s32)&self->rotation));
     self->sound_emitter->set_scale_vector((const LibVector4*)((s32)&self->model_scale));
@@ -1140,8 +1094,8 @@ BattleModelObject::BattleModelObject()
     sound_emitter = 0;
     scene_data = 0;
     render_mode = 0;
-    scale = ones;
-    unk20 = ones;
+    this->color = ones;
+    view_color_factor = ones;
     color_factor = ones;
     model_registered = 0;
     pause_mask = 1;

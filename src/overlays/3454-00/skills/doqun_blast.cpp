@@ -1,6 +1,6 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_element.h"
@@ -13,26 +13,15 @@
 #include "overlays/3454-00/skills/peppita.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
+struct Battle2B9CC0Object2;
 class BattleActor;
 class LibTransform;
 
-struct Battle2B9CC0Object2;
-struct Battle3ACC50Object;
+class FieldVec4A;
+
 struct Battle2B9CC0Object5
 {
     FieldVec4A unk00;
-};
-
-struct Battle2B9CC0Object
-{
-    u8 unk00[0x58];
-    u32 unk58;
-    u8 unk5c[0x234];
-    u8 unk290[8];
-    s32 unk298;
-    float unk29c;
-    u8 unk2a0[0xA4];
-    s32* unk344;
 };
 
 struct Battle2B9CC0Object2
@@ -82,25 +71,25 @@ void BattlePeppitaActor::hit_actor_with_doqun_blast(BattleActor* target, Battle2
     settings.animation_entry = 1;
     settings.loops = 0;
     settings.position = &point;
-    Battle2B9CC0Object* effect = (Battle2B9CC0Object*)create_effect_from_settings(&settings);
+    BattleEffect* effect = (BattleEffect*)create_effect_from_settings(&settings);
 
     if (effect != 0)
     {
-        effect->unk298 = 1;
-        effect->unk29c = 1.0f;
+        effect->end_mode = 1;
+        effect->end_limit = 1.0f;
 
-        if (is_main_target && ((BattleEffectOwner*)effect->unk290)->allocate_sound_slots(2) != 0)
+        if (is_main_target && ((BattleEffectOwner*)&effect->pool)->allocate_sound_slots(2) != 0)
         {
-            s32 sound = play_emitter_sound((LibTransform*)effect->unk58, 0x1B7, 100, 0);
-            s32* sounds = effect->unk344;
+            s32 sound = play_emitter_sound((LibTransform*)((u32)effect->sound_emitter), 0x1B7, 100, 0);
+            s32* sounds = effect->sounds;
 
             if (sounds != 0)
             {
                 sounds[0] = sound;
             }
 
-            s32 sound2 = play_emitter_sound((LibTransform*)effect->unk58, 0x1C6, 0x7F, 0);
-            s32* sounds2 = effect->unk344;
+            s32 sound2 = play_emitter_sound((LibTransform*)((u32)effect->sound_emitter), 0x1C6, 0x7F, 0);
+            s32* sounds2 = effect->sounds;
 
             if (sounds2 != 0)
             {
@@ -125,14 +114,12 @@ void BattlePeppitaActor::update_doqun_blast()
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step++;
-        BattleSequencer* sequencer = this->sequencer;
-
         release_sequencer(3);
 
         this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry((&ability_data[find_ability_slot(ability)]), 4));
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 40.0f))
+        if (!(motion_player.get_frame() < 40.0f))
         {
             turn_to_actor(target, 0.2f);
             action_step++;
@@ -146,7 +133,7 @@ void BattlePeppitaActor::update_doqun_blast()
             return;
         }
 
-        if (!(battle_get_part_frame(&part_set) < 55.0f))
+        if (!(motion_player.get_frame() < 55.0f))
         {
             action_step++;
             s32 level = get_ability_level(0x67);
@@ -197,7 +184,7 @@ void BattlePeppitaActor::update_doqun_blast()
 
                     if (other != 0 && other != target && side == (battle_get_side((BattleActor*)other, this) & 0xFF) &&
                         !((BattleActor*)other)->is_down() && !is_out_of_battle((const BattleObjectB84*)other) &&
-                        battle_point_near_actor((Battle3ACC50Object*)&contact, (BattleActor*)other, reach) != 0)
+                        battle_point_near_actor((FieldVec4A*)&contact, (BattleActor*)other, reach) != 0)
                     {
                         hit_actor_with_doqun_blast((BattleActor*)other, 0);
                     }
@@ -212,7 +199,7 @@ void BattlePeppitaActor::update_doqun_blast()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

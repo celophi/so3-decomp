@@ -1,7 +1,7 @@
 #include "overlays/3253-00/enemies/pyro_hydra.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3253-00/battle_symbols.h"
@@ -18,6 +18,7 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/enemies/enemy_helpers.h"
+#include "overlays/lib/matrix.h"
 
 struct Battle32A320Object
 {
@@ -62,7 +63,7 @@ void update_lobbed_flight(Battle32A320Object* self)
         path_direction = direction;
         direction.y += self->unk2f0;
         lib_normalize_vector3((float*)&direction);
-        func_004E7670(&new_rotation, &direction, 0.0f);
+        lib_quaternion_from_direction_xz((float*)&new_rotation, (const LibVector4*)&direction, 0.0f);
         self->unkb0 = new_rotation;
     }
 
@@ -74,7 +75,7 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle32A420Object6;
 class Battle32A960Object7;
@@ -290,7 +291,7 @@ public:
 void shoot_pyro_hydra_fireball(BattlePyroHydraActor* self, Battle32A420Object6* files, FieldVec4A* position, FieldVec4A* rotation,
                                float duration)
 {
-    Battle32A420Object* fireball = (Battle32A420Object*)new (385, D_3E7548) BattleLobbedFlightModel;
+    Battle32A420Object* fireball = (Battle32A420Object*)new (385, g_pyro_hydra_cpp_name) BattleLobbedFlightModel;
 
     if (fireball != 0)
     {
@@ -497,7 +498,7 @@ void BattlePyroHydraActor::update_skill_3()
         case 0:
             Battle328270Entry* timing = get_entry(self->unkbf8[self->unk561], i + 1);
 
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02))
+            if (!(((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)timing->unk02))
             {
                 self->unk570[i]++;
                 Battle32A960Object7* part = self->unk214[D_3E6290[i]];
@@ -631,7 +632,7 @@ void BattlePyroHydraActor::update_skill_2()
     case 0:
         Battle32ACC0Object2* timing = (Battle32ACC0Object2*)(self->unkbf8[self->unk561] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)timing->unk02))
         {
             void* records = self->unkcc0;
 
@@ -662,7 +663,7 @@ void BattlePyroHydraActor::update_skill_2()
     case 1:
         Battle32ACC0Object3* timing2 = (Battle32ACC0Object3*)(self->unkbf8[self->unk561] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing2->unk04))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)timing2->unk04))
         {
             for (s32 j = 0; j < 3; j++)
             {
@@ -765,7 +766,7 @@ void BattlePyroHydraActor::update_skill_1()
         switch (self->unk570[i])
         {
         case 0:
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)entry->unk02))
+            if (!(motion_player.get_frame() < (float)(u32)entry->unk02))
             {
                 s32 part = self->unk214[D_3E6290[i]];
 
@@ -788,7 +789,7 @@ void BattlePyroHydraActor::update_skill_1()
 
                     if (breath == 0)
                     {
-                        battle_show_debug_text(new (192, D_3E7548) BattleDebugText, D_3E7560);
+                        battle_show_debug_text(new (192, g_pyro_hydra_cpp_name) BattleDebugText, g_pyro_hydra_breath_text);
                     }
                 }
 
@@ -797,7 +798,7 @@ void BattlePyroHydraActor::update_skill_1()
 
             break;
         case 1:
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)entry->unk4))
+            if (!(motion_player.get_frame() < (float)(u32)entry->unk4))
             {
                 BattleBreathObject* breath = self->unk2f94[i];
 

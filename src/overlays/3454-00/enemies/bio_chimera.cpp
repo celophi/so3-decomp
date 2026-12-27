@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -322,12 +322,6 @@ struct Battle3169E0Object2
     BattleBreathObject* unk2f94;
 };
 
-struct Battle3169E0Object
-{
-    u8 unk00[0x2];
-    u16 unk02;
-};
-
 struct Battle3169E0Object3
 {
     s32 unk00;
@@ -356,9 +350,9 @@ struct Battle3169E0Object4
 void start_biochimera_breath(Battle3169E0Object2* self, Battle3169E0Object3* breath_entries, float breath_length)
 {
     Battle3169E0Object4 breath_settings;
-    Battle3169E0Object* timing = (Battle3169E0Object*)(self->unkbf8[self->unk561] + 0x20);
-    float frame = battle_get_part_frame((BattlePartSet*)self->unk1f0);
-    u16 start_frame = timing->unk02;
+    BattleActionTiming* timing = (BattleActionTiming*)(self->unkbf8[self->unk561] + 0x20);
+    float frame = ((BattleEffectBody*)self)->motion_player.get_frame();
+    u16 start_frame = timing->start_frame;
     float start_time = (float)(u32)start_frame;
 
     if (!(frame < start_time))
@@ -548,7 +542,7 @@ void BattleBioChimeraActor::update_skill_4()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             skill_effect.object = 0;
@@ -598,7 +592,7 @@ void BattleBioChimeraActor::update_skill_3()
     case 2:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->end_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->end_frame))
         {
             BattleBreathObject* breath2 = this->breath;
 
@@ -640,17 +634,12 @@ struct Battle317090Object2
     s8 unk4f6;
 };
 
-struct Battle317090Object5
-{
-    u8 unk00[0x10];
-};
-
 /** @brief Run Vortices: send four whirls out in four directions, with waves on the ground. */
 void BattleBioChimeraActor::update_skill_2()
 {
     FieldVec4A position;
     FieldVec4A rotation;
-    Battle317090Object5 rotation2;
+    FieldVec4A rotation2;
     FieldVec4A rotation3;
     FieldVec4A size;
     FieldVec4A end_size;
@@ -666,7 +655,7 @@ void BattleBioChimeraActor::update_skill_2()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             position = this->position;
             position.y -= 25.0f;
@@ -823,7 +812,7 @@ void BattleBioChimeraActor::update_skill_1()
         }
 
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 end_frame = timing->end_frame;
         float end_time = (float)(u32)end_frame;
 
@@ -872,7 +861,7 @@ void BattleBioChimeraActor::update_special_attack_1()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             action_step++;
             action_timer = 0.0f;
@@ -882,7 +871,7 @@ void BattleBioChimeraActor::update_special_attack_1()
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing2->end_frame))
         {
             action_step++;
         }
@@ -934,7 +923,7 @@ void BattleBioChimeraActor::update_attack()
         break;
     case 1:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 end_frame = timing->end_frame;
         float end_time = (float)(u32)end_frame;
 

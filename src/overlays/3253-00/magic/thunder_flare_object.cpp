@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_spark_settings.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/characters/character_element.h"
@@ -138,17 +138,17 @@ void hit_actors_with_thunder_flare(BattleThunderFlareEffect* self, s32 power)
 
                     if (self->attacker == 0)
                     {
-                        func_115C20(1024, D_3E82B0, 0x18A97, 0, 0, 0, 0);
+                        debug_report_error(1024, g_thunder_flare_object_cpp_name, 0x18A97, 0, 0, 0, 0);
                     }
 
                     if (self->attack_kind == -1)
                     {
-                        func_115C20(1025, D_3E82B0, 0x18A98, 0, 0, 0, 0);
+                        debug_report_error(1025, g_thunder_flare_object_cpp_name, 0x18A98, 0, 0, 0, 0);
                     }
 
                     if (self->attack_index == -1)
                     {
-                        func_115C20(1026, D_3E82B0, 0x18A98, 0, 0, 0, 0);
+                        debug_report_error(1026, g_thunder_flare_object_cpp_name, 0x18A98, 0, 0, 0, 0);
                     }
 
                     battle_apply_attack_hit(self->attacker, actor, &hit_position, self->attack_kind, self->attack_index, &center, power, 0, 0);
@@ -224,7 +224,7 @@ void BattleThunderFlareEffect::create_thunder_flare_shock_waves(u8 is_last)
 
         while (index < 2)
         {
-            BattleShockWaveModel* wave = new (903, D_3E82B0) BattleShockWaveModel;
+            BattleShockWaveModel* wave = new (903, g_thunder_flare_object_cpp_name) BattleShockWaveModel;
 
             if (wave != 0)
             {
@@ -279,7 +279,7 @@ void BattleThunderFlareEffect::create_thunder_flare_shock_waves(u8 is_last)
 
             if (wave == 0)
             {
-                battle_show_debug_text(new (941, D_3E82B0) BattleDebugText, D_3E82D0);
+                battle_show_debug_text(new (941, g_thunder_flare_object_cpp_name) BattleDebugText, g_thunder_flare_shock_wave_text);
             }
 
             index++;
@@ -304,7 +304,7 @@ struct Battle37E2E0Object2
 void create_thunder_flare_sparks(Battle37E2E0Object2* self)
 {
     BattleSparkSettings settings;
-    BattleSparkEmitter* emitter = new (803, D_3E82B0) BattleSparkEmitter;
+    BattleSparkEmitter* emitter = new (803, g_thunder_flare_object_cpp_name) BattleSparkEmitter;
 
     if (emitter != 0)
     {
@@ -351,7 +351,7 @@ void create_thunder_flare_sparks(Battle37E2E0Object2* self)
 
     if (emitter == 0)
     {
-        battle_show_debug_text(new (843, D_3E82B0) BattleDebugText, D_3E82F0);
+        battle_show_debug_text(new (843, g_thunder_flare_object_cpp_name) BattleDebugText, g_thunder_flare_girth_particle_text);
     }
 
     self->unk495 = 0;
@@ -364,7 +364,7 @@ void create_thunder_flare_sparks(Battle37E2E0Object2* self)
 void BattleThunderFlareEffect::create_thunder_flare_bolts(float height)
 {
     BattleThunderSettings settings;
-    BattleThunderEmitter* bolts = new (754, D_3E82B0) BattleThunderEmitter;
+    BattleThunderEmitter* bolts = new (754, g_thunder_flare_object_cpp_name) BattleThunderEmitter;
 
     if (bolts != 0)
     {
@@ -407,7 +407,7 @@ void BattleThunderFlareEffect::create_thunder_flare_bolts(float height)
 
     if (bolts == 0)
     {
-        battle_show_debug_text(new (785, D_3E82B0) BattleDebugText, D_3E8310);
+        battle_show_debug_text(new (785, g_thunder_flare_object_cpp_name) BattleDebugText, g_thunder_flare_outside_thunder_text);
     }
 }
 
@@ -949,7 +949,7 @@ void BattleThunderFlareEffect::update()
             if (self->unk47c == 0 && g_battle->status->phase <= 5)
             {
                 BattleThunderSettings data;
-                BattleThunderEmitter* made = new (619, D_3E82B0) BattleThunderEmitter;
+                BattleThunderEmitter* made = new (619, g_thunder_flare_object_cpp_name) BattleThunderEmitter;
 
                 BattleThunderEmitter* target = made;
 
@@ -998,7 +998,7 @@ void BattleThunderFlareEffect::update()
                 {
                     if (target == 0)
                     {
-                        battle_show_debug_text(new (654, D_3E82B0) BattleDebugText, D_3E8330);
+                        battle_show_debug_text(new (654, g_thunder_flare_object_cpp_name) BattleDebugText, g_thunder_flare_explode_thunder_text);
                     }
 
                     self->unk496 = 0;
@@ -1089,7 +1089,7 @@ s32 load_thunder_flare(Battle37F930Object5* self, void* model_data, s32 animatio
     self->unk70 = color;
     ((BattleModelObject*)self)->set_model_render_mode(2);
     battle_effect_body_set_color((Battle270810Object6*)self, &color);
-    BattleDiscModel* glow = (BattleDiscModel*)operator new(0x960, 135, D_3E82B0);
+    BattleDiscModel* glow = (BattleDiscModel*)operator new(0x960, 135, g_thunder_flare_object_cpp_name);
 
     if (glow != 0)
     {
@@ -1130,10 +1130,10 @@ s32 load_thunder_flare(Battle37F930Object5* self, void* model_data, s32 animatio
 
     if (glow == 0)
     {
-        battle_show_debug_text(new (161, D_3E82B0) BattleDebugText, D_3E8370);
+        battle_show_debug_text(new (161, g_thunder_flare_object_cpp_name) BattleDebugText, g_thunder_flare_faint_light_text);
     }
 
-    LibLight* light = (LibLight*)new (166, D_3E82B0) LibLight;
+    LibLight* light = (LibLight*)new (166, g_thunder_flare_object_cpp_name) LibLight;
 
     if (light != 0)
     {
@@ -1160,7 +1160,7 @@ s32 load_thunder_flare(Battle37F930Object5* self, void* model_data, s32 animatio
 
     if (light == 0)
     {
-        battle_show_debug_text(new (184, D_3E82B0) BattleDebugText, D_3E8390);
+        battle_show_debug_text(new (184, g_thunder_flare_object_cpp_name) BattleDebugText, g_thunder_flare_light_text);
     }
 
     self->unk39a = 2;

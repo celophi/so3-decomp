@@ -128,7 +128,7 @@ enum SkillTacticalMode
 };
 
 /** Partial 0xC4-byte character record with checksum-protected flags, HP and MP. */
-typedef struct SkillCharacterStats
+struct SkillCharacterStats
 {
     s16 character_id;
     s16 stat_limit_type;
@@ -164,7 +164,7 @@ typedef struct SkillCharacterStats
 
         return encoded_flags ^ SKILL_FLAG_ENCODING_MASK;
     }
-} SkillCharacterStats;
+};
 
 /** Partial menu resource header; resource buffers begin on a 128-byte boundary. */
 struct SkillAlignedResource
@@ -174,7 +174,7 @@ struct SkillAlignedResource
 };
 
 /** Four-float position with a zero-initializing default constructor. */
-typedef struct SkillVector4
+struct SkillVector4
 {
     /** @brief Initialize every position component to zero. */
     SkillVector4()
@@ -201,7 +201,7 @@ typedef struct SkillVector4
     float y;
     float z;
     float w;
-} SkillVector4;
+};
 
 struct SkillCharacterEquipment;
 
@@ -747,7 +747,7 @@ struct SkillRuntime
 };
 
 /** Linked node containing a pair of float values. */
-typedef struct SkillPairListNode
+struct SkillPairListNode
 {
     float first;
     float second;
@@ -764,7 +764,7 @@ typedef struct SkillPairListNode
     ~SkillPairListNode()
     {
     }
-} SkillPairListNode;
+};
 
 typedef struct SkillCharacterWindow : public FieldMenuWindow
 {
@@ -1151,7 +1151,7 @@ struct SkillHpMpGauge : public FieldPacketDrawerTransform, public SkillHpMpGauge
     u8 queued_for_release;
 };
 
-typedef struct ListItem0035CCE0
+struct ListItem0035CCE0
 {
     u8 unk00[0x18];
     SkillVector4 position;
@@ -1161,7 +1161,7 @@ typedef struct ListItem0035CCE0
     u8 unk3f;
     u8 unk40[0x54];
     u32 unk94;
-} ListItem0035CCE0;
+};
 
 /** Spell selection grid with two columns and 30 scrolling spell entries. */
 typedef struct SkillSymbologyWindow : public FieldMenuWindow
@@ -1250,11 +1250,11 @@ typedef struct SkillSymbologyWindow : public FieldMenuWindow
     s32 shift;
 } SkillSymbologyWindow;
 
-typedef struct ListNode0035CCE0
+struct ListNode0035CCE0
 {
     ListItem0035CCE0* value;
     struct ListNode0035CCE0* next;
-} ListNode0035CCE0;
+};
 
 /** Six battle skill slots with paired labels, CP values, and selection state. */
 typedef struct SkillBattleSetupWindow : public FieldMenuWindow
@@ -1614,21 +1614,9 @@ extern u32 D_364D80[];
 
 extern u32 D_364D90[][4];
 
-void func_2CEAF0(void* object, s32 flag);
-
-void* func_2BC410(void* object, s16 flag);
-
-void* func_002BC280(void* object, s16 flag);
-
 void func_44B210(void* record);
 
-void* func_4618F0(void* record, s16 flag);
-
-void* func_4C48B0(void* record, s16 flag);
-
 void func_44B110(void* object, s32 arg1, s32 arg2, void* arg3, float value, s32 flag);
-
-void func_2CEBE0(void* object);
 
 void func_4CE4C0(void* destination, const void* source);
 

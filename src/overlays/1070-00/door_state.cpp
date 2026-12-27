@@ -1,7 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00284BF0.h"
-#include "overlays/1070-00/text_002649B0.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/movie_player.h"
 #include "overlays/1067-00/idle_command_list.h"
 #include "overlays/1067-00/foot_placement.h"
@@ -89,16 +86,20 @@
 #include "overlays/lib/movie_player.h"
 #include "overlays/1067-00/field_settings.h"
 #include "overlays/1070-00/debug_build.h"
+#include "overlays/lib/image_model.h"
+#include "overlays/1067-00/field_class_154E20_inlines.h"
+#include "overlays/1067-00/glow_effects.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/lib/vector.h"
+#include "overlays/1067-00/animated_actor.h"
 
-extern const char D_335378[];
-extern const char D_3353C8[];
-extern const char D_3353D8[];
-extern const char D_3353E8[];
-extern const char D_3353F8[];
-
-extern void* D_001B6620;
-
-void func_121E80(void* owner, void* object);
+extern const char g_door_cpp_name[];
+extern const char g_door_normal_name[];
+extern const char g_door_slide_name[];
+extern const char g_door_auto_name[];
+extern const char g_door_knob_name[];
 
 /**
  * @brief Point at one row of a transform's matrix.
@@ -147,14 +148,11 @@ static inline void read_translation(LibTransform* transform, FieldVec4B* point)
     point->w = 1.0f;
 }
 
-/**
- * @brief Initialize the receiver, then pass it to the shared owner.
- * @param object Receiver to initialize and process.
- */
-void func_00286230(void* object)
+/** @brief Detach the object and add it to the resident release queue. */
+void FieldDoor::release()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 static const float DOOR_OPEN_FRAME = 30.0f;
@@ -551,7 +549,7 @@ void FieldDoor::update()
 
         if (!command)
         {
-            func_115C20(273, D_335378, 0xA0C8, 0, 0, 0, 0);
+            debug_report_error(273, g_door_cpp_name, 0xA0C8, 0, 0, 0, 0);
             return;
         }
 
@@ -884,28 +882,28 @@ s32 bind_door_node(FieldDoor* object, void* node, LibEntryManager* entries, LibA
 
     if (!object->channel)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 10, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 10, 0, 0);
     }
 
     lib_copy_handle_entry_name(entries, node, name);
     memcpy(object->name, name, 16);
     object->name[16] = 0;
 
-    if (lib_compare_bounded_strings(name, D_3353C8, 10) == 0)
+    if (lib_compare_bounded_strings(name, g_door_normal_name, 10) == 0)
     {
         object->kind = DOOR_KIND_NORMAL;
     }
-    else if (lib_compare_bounded_strings(name, D_3353D8, 9) == 0)
+    else if (lib_compare_bounded_strings(name, g_door_slide_name, 9) == 0)
     {
         object->kind = DOOR_KIND_SLIDE;
     }
-    else if (lib_compare_bounded_strings(name, D_3353E8, 8) == 0)
+    else if (lib_compare_bounded_strings(name, g_door_auto_name, 8) == 0)
     {
         object->kind = DOOR_KIND_AUTO;
     }
     else
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 8, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 8, 0, 0);
     }
 
     s32 index = lib_find_entry_index(entries, node);
@@ -917,7 +915,7 @@ s32 bind_door_node(FieldDoor* object, void* node, LibEntryManager* entries, LibA
 
         lib_copy_handle_entry_name(entries, child, name);
 
-        if (lib_compare_bounded_strings(name, D_3353F8, 8) == 0)
+        if (lib_compare_bounded_strings(name, g_door_knob_name, 8) == 0)
         {
             if (object->front_knob == 0)
             {

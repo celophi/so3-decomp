@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -59,7 +59,7 @@ void BattleLizardManActor::update_skill_1()
     {
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float start_time = (float)(u32)start_frame;
 
@@ -88,7 +88,7 @@ void BattleLizardManActor::update_skill_1()
         break;
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
-        float frame2 = battle_get_part_frame(&part_set);
+        float frame2 = motion_player.get_frame();
         u16 end_frame = timing2->end_frame;
         float end_time = (float)(u32)end_frame;
 
@@ -123,7 +123,7 @@ void BattleLizardManActor::update_special_attack_1()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             unk545_2 = 1;
             aligns_to_model = 1;
@@ -185,7 +185,7 @@ void BattleLizardManActor::on_state_change(u8 new_state, u8 previous_state)
 /** @brief Update the lizard man and go back to the standing motion after an idle gesture. */
 void BattleLizardManActor::update()
 {
-    if (is_gesturing != 0 && battle_part_is_finished(&part_set))
+    if (is_gesturing != 0 && motion_player.is_finished())
     {
         set_motion(0, 0.0f, 1, 0);
     }

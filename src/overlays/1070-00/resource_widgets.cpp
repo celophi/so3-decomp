@@ -10,7 +10,7 @@
 #include "gs.h"
 #include "overlays/1070-00/debug_build.h"
 
-extern const char D_3364E8[];
+extern const char g_cwinimage_cpp_name[];
 
 /**
  * @brief Resize the panel's fill quad, if it has one, and mark it for redraw.
@@ -152,7 +152,7 @@ s32 create_coloured_panel(FieldBevelPanel* object, u8 light_level, u8 dark_level
     object->height = height;
     object->light_level = light_level;
     object->dark_level = dark_level;
-    object->fill = new (417, D_3364E8) FieldColourQuad;
+    object->fill = new (417, g_cwinimage_cpp_name) FieldColourQuad;
     init_quad(static_cast<FieldColourQuad*>(object->fill), x, y, width, height);
     set_quad_colors(static_cast<FieldColourQuad*>(object->fill), colors);
     lib_container_attach_widget(object->container, object->fill);
@@ -161,7 +161,7 @@ s32 create_coloured_panel(FieldBevelPanel* object, u8 light_level, u8 dark_level
     {
         for (s32 i = 0; i < BEVEL_EDGE_COUNT; i++)
         {
-            FieldColourQuad* edge = new (425, D_3364E8) FieldColourQuad;
+            FieldColourQuad* edge = new (425, g_cwinimage_cpp_name) FieldColourQuad;
 
             switch (i)
             {
@@ -520,7 +520,7 @@ s32 FieldImageResourceWidget::init_image_display(float x, float y, FieldResource
 
     if (lib_allocate_drawing_storage(&unk40, 56) == 0)
     {
-        func_115C20(35, D_3364E8, 0xff98, 0, 0, 0, 0);
+        debug_report_error(35, g_cwinimage_cpp_name, 0xff98, 0, 0, 0, 0);
         return 0;
     }
 

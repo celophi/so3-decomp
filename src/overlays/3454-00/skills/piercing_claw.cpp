@@ -1,6 +1,6 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_movement.h"
@@ -90,7 +90,7 @@ void BattleRogerActor::update_piercing_claw_skill()
             attack->follows_owner_direction = 0;
             attack->power_rate = from_sixteenths(get_chain_bonus());
             attack->shape_follows_node = 1;
-            attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E05E8);
+            attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, g_adummy04_text);
             attack->add_window(4, 57.0f, 115.0f);
             ability_effect.pool = settings.pool;
             ability_effect.slot = settings.slot;
@@ -101,7 +101,7 @@ void BattleRogerActor::update_piercing_claw_skill()
         break;
     }
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             ability_effect.object = 0;

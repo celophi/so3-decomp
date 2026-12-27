@@ -242,7 +242,7 @@ void LibLightPointerList::sum_lights(const LibVector4* point, const LibVector4* 
 
     for (s32 i = 0; i < count; i++)
     {
-        LibSceneLight* light = lights[i];
+        LibSceneLight* light = static_cast<LibSceneLight*>(items[i]);
 
         if (light->kind)
         {
@@ -291,7 +291,7 @@ void LibLightPointerList::transform_into(LibTransform* source)
 
     for (s32 i = 0; i < count; i++)
     {
-        LibSceneLight* light = lights[i];
+        LibSceneLight* light = static_cast<LibSceneLight*>(items[i]);
         light->func_slot84(inverse, &normalized);
 
         if (!light->kind)

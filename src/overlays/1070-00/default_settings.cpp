@@ -1,6 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_002B4F20.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/boot/title_menu.h"
 #include "overlays/1067-00/ray_sphere_vu0.h"
 #include "overlays/1067-00/segment_closest_vu0.h"
@@ -80,12 +78,15 @@
 #include "overlays/1067-00/buffer_slots.h"
 #include "sdk/main/libc_guess_00137290.h"
 #include "overlays/1067-00/menu_manager.h"
+#include "overlays/1067-00/credits.h"
+#include "types.h"
+#include "overlays/1067-00/object_lists.h"
 
 /**
  * @brief Initialize the settings record to its default values.
  * @param settings Settings record to initialize.
  */
-void func_002B6D00(LibDrawSettings* settings)
+void reset_draw_settings(LibDrawSettings* settings)
 {
     settings->prim = 0xC;
     settings->texture_index = 0;

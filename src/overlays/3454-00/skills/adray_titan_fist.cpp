@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -18,16 +18,6 @@
 #include "overlays/3454-00/interface/camera_motion.h"
 #include "overlays/3454-00/skills/adray.h"
 #include "overlays/3454-00/system/battle_setup.h"
-
-struct Battle2F3850Object2
-{
-    u8 unk00;
-    u8 unk01[0x3];
-    s32 unk04;
-    s32 unk08;
-    u8 unk0c;
-    u8 unk0d;
-};
 
 struct Battle2F3850Object6
 {
@@ -77,7 +67,7 @@ void update_adray_titan_fist(BattleAdrayActor* self)
         break;
     }
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 108.0f))
+        if (!(self->motion_player.get_frame() < 108.0f))
         {
             s32 skill_level = self->get_ability_level(0x6C);
 
@@ -93,7 +83,7 @@ void update_adray_titan_fist(BattleAdrayActor* self)
             direction.z = 0.5f * battle_random_fraction();
             lib_normalize_vector3((float*)&direction);
             vu0_load_bounds_vf1_vf2(&self->target->position, &direction);
-            Battle2F3850Object2* action_data = (Battle2F3850Object2*)self->action_data[19];
+            BattleActionData* action_data = (BattleActionData*)self->action_data[19];
 
             switch (skill_level)
             {
@@ -108,45 +98,45 @@ void update_adray_titan_fist(BattleAdrayActor* self)
                 animation_entry = 5;
                 distance = 640.0f;
                 action_data->unk04 = 0x80000000;
-                action_data->unk0c = 50;
+                action_data->unk0c[0] = 50;
                 break;
             case 6:
             case 5:
                 animation_entry = 6;
                 distance = 710.0f;
                 action_data->unk04 = 0x80000000;
-                action_data->unk0c = 0x80;
+                action_data->unk0c[0] = 0x80;
                 break;
             case 8:
             case 7:
                 animation_entry = 7;
                 distance = 770.0f;
                 action_data->unk04 = 0x80000000;
-                action_data->unk0c = 0x80;
+                action_data->unk0c[0] = 0x80;
                 action_data->unk08 = 0x10;
-                action_data->unk0d = 100;
+                action_data->unk0c[1] = 100;
                 break;
             default:
                 animation_entry = 8;
                 distance = 840.0f;
                 action_data->unk04 = 0x80000000;
-                action_data->unk0c = 160;
+                action_data->unk0c[0] = 160;
                 s32 roll = battle_random() & 0xFF;
 
                 if (roll <= 7)
                 {
                     action_data->unk08 = 4;
-                    action_data->unk0d = 0x40;
+                    action_data->unk0c[1] = 0x40;
                 }
                 else if (roll <= 0xBF)
                 {
                     action_data->unk08 = 0x10;
-                    action_data->unk0d = 160;
+                    action_data->unk0c[1] = 160;
                 }
                 else
                 {
                     action_data->unk08 = 2;
-                    action_data->unk0d = 80;
+                    action_data->unk0c[1] = 80;
                 }
 
                 break;
@@ -192,7 +182,7 @@ void update_adray_titan_fist(BattleAdrayActor* self)
 
         break;
     case 2:
-        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 144.0f))
+        if (!(self->motion_player.get_frame() < 144.0f))
         {
             BattleEffect* running_attack = self->titan_fist_effect.object;
 
@@ -202,7 +192,7 @@ void update_adray_titan_fist(BattleAdrayActor* self)
 
                 if (is_loaded)
                 {
-                    void* wave_node = (void*)lib_find_named_entry(running_attack->model, (const char*)D_3E1078);
+                    void* wave_node = (void*)lib_find_named_entry(running_attack->model, g_sfxshockwave00_text);
 
                     if (wave_node != 0)
                     {
@@ -222,7 +212,7 @@ void update_adray_titan_fist(BattleAdrayActor* self)
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)&self->part_set))
+        if (self->motion_player.is_finished())
         {
             self->ability_active = 0;
             self->skill_effect.object = 0;

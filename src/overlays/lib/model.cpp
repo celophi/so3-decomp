@@ -17,7 +17,6 @@
 #include "vu0.h"
 #include "sdk/main/libkernl_00121940.h"
 #include "sdk/main/libc_guess_00137290.h"
-#include "overlays/lib/grid_emission.h"
 #include "overlays/lib/grid_frame_vu0.h"
 #include "overlays/lib/emission_vu0.h"
 #include "overlays/lib/morph_vu0.h"
@@ -56,11 +55,6 @@ static inline LibModelPart* lib_model_uncached_part(void* parts, s32 index)
 
 /** Heap model packets come from when set; otherwise they're malloc'd. */
 extern void* g_override_packet_heap;
-
-float func_004A22B0(void* object)
-{
-    return 1.0f;
-}
 
 /**
  * @brief Set bit 0 of the model's object kind, unless its mesh has flag 0x1 or 0x2, it's a clone, or it follows

@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -36,7 +36,7 @@ void BattleNelActor::stop_splitting_sky()
 
             if (is_loaded != 0)
             {
-                set_motion_repeat(&effect->part_set, 0);
+                effect->motion_player.set_repeat(0);
                 effect->is_fading = 1;
                 effect->fade_rate = 0.035714287f;
             }
@@ -59,7 +59,7 @@ void BattleNelActor::update_splitting_sky_skill()
 
     if (g_battle->status->phase >= 6)
     {
-        set_motion_repeat(&part_set, 0);
+        motion_player.set_repeat(0);
         action_step = 100;
         ability_effect.object = 0;
     }
@@ -106,11 +106,11 @@ void BattleNelActor::update_splitting_sky_skill()
         break;
     }
     case 1:
-        if (get_motion_marker(&part_set, (float*)&marker))
+        if (motion_player.get_marker((float*)&marker))
         {
             action_step++;
             unk2f40 = 0.0f;
-            set_motion_repeat(&part_set, 1);
+            motion_player.set_repeat(1);
             BattleGeneralAttack* looping_attack = (BattleGeneralAttack*)ability_effect.object;
 
             if (looping_attack != 0)
@@ -119,8 +119,8 @@ void BattleNelActor::update_splitting_sky_skill()
 
                 if (is_loaded)
                 {
-                    battle_set_part_frame((BattlePartSet*)looping_attack->part_set.parts, battle_get_part_frame(&part_set));
-                    set_motion_repeat((BattlePartSet*)looping_attack->part_set.parts, 1);
+                    looping_attack->motion_player.set_frame(motion_player.get_frame());
+                    looping_attack->motion_player.set_repeat(1);
                     return;
                 }
 
@@ -149,7 +149,7 @@ void BattleNelActor::update_splitting_sky_skill()
             }
 
             action_step++;
-            set_motion_repeat(&part_set, 0);
+            motion_player.set_repeat(0);
             BattleGeneralAttack* ending_attack = (BattleGeneralAttack*)ability_effect.object;
 
             if (ending_attack != 0)
@@ -158,7 +158,7 @@ void BattleNelActor::update_splitting_sky_skill()
 
                 if (is_still_loaded)
                 {
-                    set_motion_repeat((BattlePartSet*)ending_attack->part_set.parts, 0);
+                    ending_attack->motion_player.set_repeat(0);
                 }
 
                 ability_effect.object = 0;
@@ -175,7 +175,7 @@ void BattleNelActor::update_splitting_sky_skill()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

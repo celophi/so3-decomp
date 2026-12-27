@@ -1,6 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00234310.h"
-#include "overlays/1070-00/text_002649B0.h"
 #include "overlays/1067-00/particle_effects.h"
 #include "overlays/1067-00/script_sound_commands.h"
 #include "overlays/lib/transform_vu0.h"
@@ -46,7 +44,6 @@
 #include "overlays/1067-00/field_frame.h"
 #include "main/object_list.h"
 #include "overlays/lib/scene.h"
-#include "overlays/1067-00/grid_frame.h"
 #include "overlays/lib/grid_frame_vu0.h"
 #include "overlays/1067-00/animated_actor.h"
 #include "overlays/lib/vector.h"
@@ -62,29 +59,12 @@
 #include "overlays/1067-00/map_object_inlines.h"
 #include "overlays/1070-00/debug_build.h"
 #include "overlays/1067-00/path_motion.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern const char D_3351C0[];
-
-extern FieldContextRef* D_001B64B0;
-
-/** Partial callback interface with a method at offset 0x20. */
-class FieldCallbackDispatch20
-{
-public:
-    virtual void slot08();
-
-    virtual void slot0c();
-
-    virtual void slot10();
-
-    virtual void slot14();
-
-    virtual void slot18();
-
-    virtual void slot1c();
-
-    virtual void callback(void* value);
-};
+extern const char g_fld_character_cpp_name[];
 
 /** @brief Detach the actor and every actor attached to it, then run the base handler. */
 void FieldActor::release()
@@ -317,7 +297,7 @@ s32 FieldActor::attach_to_parent(FieldObject* parent, const char* name, s32 forc
                 if (!point)
                 {
                     this->parent = 0;
-                    func_002BB0E0(g_field_context_ref->context->debug_state, 0x61, parent_entry_name);
+                    debug_record_missing_name(g_field_context_ref->context->debug_state, 0x61, parent_entry_name);
                     return 0;
                 }
             }
@@ -388,85 +368,10 @@ s32 FieldActor::attach_to_parent(FieldObject* parent, const char* name, s32 forc
 }
 #pragma pop
 
-/** Partial callback interface with a two-argument method at vtable offset 0x64. */
-class FieldCallbackDispatch64TwoArgs
+/** @brief Run the actor's touch script. */
+void FieldActor::run_touch_script()
 {
-public:
-    virtual void slot08();
-
-    virtual void slot0c();
-
-    virtual void slot10();
-
-    virtual void slot14();
-
-    virtual void slot18();
-
-    virtual void slot1c();
-
-    virtual void slot20();
-
-    virtual void slot24();
-
-    virtual void slot28();
-
-    virtual void slot2c();
-
-    virtual void slot30();
-
-    virtual void slot34();
-
-    virtual void slot38();
-
-    virtual void slot3c();
-
-    virtual void slot40();
-
-    virtual void slot44();
-
-    virtual void slot48();
-
-    virtual void slot4c();
-
-    virtual void slot50();
-
-    virtual void slot54();
-
-    virtual void slot58();
-
-    virtual void slot5c();
-
-    virtual void slot60();
-
-    virtual void dispatch(void* object, u32 value);
-};
-
-/** Partial shared context containing this callback at offset 0x38. */
-struct FieldCallbackContext38TwoArgs
-{
-    u8 unk00[0x38];
-    FieldCallbackDispatch64TwoArgs* callback;
-};
-
-/** Receiver values forwarded by func_00271940. */
-struct FieldCallbackInput71940
-{
-    u8 unk00[0x70];
-    u32 index;
-    u8 unk74[0x18C];
-    void* object;
-};
-
-/**
- * @brief Dispatch receiver fields through the shared callback.
- * @param object Receiver containing the callback arguments.
- */
-void func_00271940(const FieldCallbackInput71940* object)
-{
-    FieldCallbackContext38TwoArgs* context =
-        (FieldCallbackContext38TwoArgs*)D_001B64B0->context;
-    context->callback->dispatch(object->object,
-                                (object->index << 16) | 0x204);
+    g_field_context_ref->context->script->select_packet(touch_script, (object_id << 16) | 0x204);
 }
 
 /** @brief Run the actor's talk script, then set the in-event flag. */
@@ -477,13 +382,10 @@ void FieldActor::run_event_script()
     actor_flags |= ACTOR_FLAG_IN_EVENT;
 }
 
-/**
- * @brief Pass the receiver's value at offset 0x74 to its callback at 0x20.
- * @param object Receiver with the callback value at offset 0x74.
- */
-void func_002719E0(void* object)
+void field_object_reload_resource(void* object)
 {
-    ((FieldCallbackDispatch20*)object)->callback(*(void**)((u8*)object + 0x74));
+    FieldObject* actor = static_cast<FieldObject*>(object);
+    actor->load_resource(actor->resource_key);
 }
 
 /**
@@ -501,12 +403,12 @@ s32 FieldActor::load_resource(s32 key)
 
     if (!motion_track)
     {
-        motion_track = ::new (569, D_3351C0) FieldActorMotionTrack;
+        motion_track = ::new (569, g_fld_character_cpp_name) FieldActorMotionTrack;
     }
 
     if (!motion_track)
     {
-        func_115C20(572, D_3351C0, 0xA07D, 0, 0, 0, 0);
+        debug_report_error(572, g_fld_character_cpp_name, 0xA07D, 0, 0, 0, 0);
         return 0;
     }
 

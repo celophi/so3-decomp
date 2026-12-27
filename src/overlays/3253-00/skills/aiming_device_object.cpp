@@ -2,18 +2,19 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
+#include "overlays/lib/scene.h"
 
 /** @brief Find the beam model and the two nodes that give its direction. */
 void BattleAimingDeviceEffect::on_model_created()
 {
     void* model_scene = model;
-    beam_model = (Battle2B7820Object12*)func_004A1120(model_scene, (const char*)D_3E38D8);
-    beam_start_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model_scene, (char*)D_3E38E8);
-    beam_end_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model_scene, (char*)D_3E38F8);
+    beam_model = (Battle2B7820Object12*)lib_find_renderable_entry((LibEntryManager*)model_scene, g_infrared_text);
+    beam_start_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model_scene, g_root_point_dummy_text);
+    beam_end_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model_scene, g_tip_point_dummy_text);
 }
 
 struct Battle2D5020Object3

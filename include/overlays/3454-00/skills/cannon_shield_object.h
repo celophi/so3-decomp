@@ -6,9 +6,11 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_flight.h"
 
+class BattleBurstEffect;
 class BattleCannonShieldEffect;
 class BattleRogerActor;
-struct Battle2C6CB0Object7;
+class BattleRootParticle;
+
 struct Battle2C74B0Object3;
 struct Battle2C7520Object;
 
@@ -52,9 +54,9 @@ public:
      * @param is_lobbed 1 for a lobbed missile.
      * @return The missile, or null if it could not be made.
      */
-    void* create_cannon_missile(void* node_name, u8 is_lobbed);
+    void* create_cannon_missile(const char* node_name, u8 is_lobbed);
 
-    void* caster;
+    BattleRogerActor* caster;
     s32 missile_model_data;
     s32 missile_animation_data;
     s32 missile_shape_data;
@@ -65,9 +67,9 @@ public:
     s32 explosion_animation_data;
     s32 explosion_shape_data;
     s32 explosion_shape_size;
-    Battle2C6CB0Object7* trail_particles;
-    void* burst_effect;
-    void* missiles[9];
+    BattleRootParticle* trail_particles;
+    BattleBurstEffect* burst_effect;
+    BattleCannonShieldMissile* missiles[9];
     u8 unk4b8[0x8];
 };
 

@@ -58,9 +58,9 @@ public:
     float orbit_scale;
     BattleObjectRef<BattleGeneralAttack> orbit_attacks[3];
     float hit_delays[11];
-    BattleObjectRef<Battle323560Object2> flight;
-    BattleObjectRef<void> model_effect;
-    BattleObjectRef<void> skill_effect;
+    BattleObjectRef<BattleGeneralFlight> flight;
+    BattleObjectRef<BattleEffect> model_effect;
+    BattleObjectRef<BattleModelEffect> skill_effect;
     s32 sound_handle;
     u8 is_orbiting;
     u8 unk302d[0x3];

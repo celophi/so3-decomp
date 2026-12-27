@@ -3,80 +3,13 @@
 
 #include "overlays/lib/transform.h"
 #include "main/main.h"
+#include "overlays/lib/grid_object.h"
 
 class LibImageModel;
-
-/** Secondary polymorphic base of the Lib grid emitter. */
-class LibClass173A28 : public LibLink
-{
-public:
-    virtual ~LibClass173A28()
-    {
-    }
-
-    /**
-     * @brief Free an object through the heap at g_field_allocation_heap when one is set, otherwise through operator delete.
-     * @param object Object storage, or null.
-     */
-    static void operator delete(void* object);
-
-    /**
-     * @brief Free an object whose construction failed, the same way as operator delete(void*).
-     * @param object Object storage, or null.
-     * @param heap Heap selector the object was allocated with.
-     */
-    static void operator delete(void* object, s32 heap);
-
-    /**
-     * @brief Allocate an object from the heap at g_field_allocation_heap when one is set, otherwise through operator
-     *        new.
-     * @param size Size in bytes.
-     * @param heap Heap selector passed on to operator new.
-     * @return The allocation.
-     */
-    static void* operator new(u32 size, s32 heap);
-
-    /**
-     * @brief Allocate an array from the heap at g_field_allocation_heap when one is set, otherwise through operator new.
-     * @param size Size in bytes.
-     * @param heap Heap selector passed on to operator new.
-     * @return The allocation.
-     */
-    static void* operator new[](u32 size, s32 heap);
-
-    /**
-     * @brief Free an array through the heap at g_field_allocation_heap when one is set, otherwise through operator delete.
-     * @param object Array storage, or null.
-     */
-    static void operator delete[](void* object);
-
-    /**
-     * @brief Free an array whose construction failed, the same way as operator delete[](void*).
-     * @param object Array storage, or null.
-     * @param heap Heap selector the array was allocated with.
-     */
-    static void operator delete[](void* object, s32 heap);
-
-#ifdef SO3_FIELD_1070
-    /**
-     * @brief Allocate an object like operator new(u32, s32), recording where the allocation was made.
-     * @param size Size in bytes.
-     * @param line Source line of the allocation.
-     * @param file Source file name.
-     * @return The allocation.
-     */
-    static void* operator new(u32 size, s32 line, const char* file);
-
-    /** @brief Placement delete matching the debug operator new; does nothing. */
-    static void operator delete(void* object, s32 line, const char* file)
-    {
-    }
-#endif
-};
 
 class LibImageModel;
 /** 0x4A0-byte emitter whose remaining resource and grid settings are unrecovered. */
-class LibParticleEmitter : public LibTransform, public LibClass173A28
+class LibParticleEmitter : public LibTransform, public LibGridObject
 {
 public:
     /** @brief Initialize the emitter's resources and grid settings. */
@@ -275,7 +208,7 @@ public:
 
 /**
  * Grid cell fields LibParticleEmitter::emit_entries fills. The grid's cell class decides how much of this exists: every
- * cell has the colour and motion, the larger ones the tint (LibGridFadingCell) and the rotation block (LibGridSwirlCell).
+ * cell has the colour and motion, the larger ones the tint (LibFadingCell) and the rotation block (LibSwirlingCell).
  */
 struct LibEmitterCell
 {
@@ -297,11 +230,11 @@ struct LibEmitterCell
 };
 
 /** Quadword of a claimed cell's record: four floats, some of them used as integers (a frame index, a cleared word). */
-typedef union LibEmitterQuad
+union LibEmitterQuad
 {
     float floats[4];
     s32 words[4];
-} LibEmitterQuad;
+};
 
 /** Header of a mesh part record as the emitter reads it: where its positions and normals start, from the header. */
 struct LibEmitterMeshPart

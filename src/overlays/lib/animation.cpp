@@ -13,6 +13,7 @@
 #include "overlays/lib/tracks.h"
 #include "overlays/lib/quaternion_vu0.h"
 #include "overlays/lib/quaternion_inlines.h"
+#include "overlays/lib/animation_target_inlines.h"
 #include "overlays/lib/vector.h"
 #include "overlays/lib/trig_vu0.h"
 #include "overlays/lib/vector_vu0.h"
@@ -3764,22 +3765,6 @@ void LibVectorTrackBase::reset_state()
 }
 
 /**
- * @brief Multiply two quaternions.
- * @param first Left factor.
- * @param second Right factor.
- * @return first * second.
- */
-static inline FieldVec4B quaternion_product(const FieldVec4B& first, const FieldVec4B& second)
-{
-    FieldVec4B result;
-    result.x = first.w * second.x + second.w * first.x + first.y * second.z - first.z * second.y;
-    result.y = first.w * second.y + second.w * first.y + first.z * second.x - first.x * second.z;
-    result.z = first.w * second.z + second.w * first.z + first.x * second.y - first.y * second.x;
-    result.w = first.w * second.w - first.x * second.x - first.y * second.y - first.z * second.z;
-    return result;
-}
-
-/**
  * @brief Add the channel pose to the changes kept at the last update and renormalize the rotation change.
  * @param object Animation target.
  */
@@ -3787,7 +3772,7 @@ void lib_target_add_channel_pose(LibAnimationTarget* object)
 {
     object->translation_delta += object->channel_translation;
     object->scale_delta += object->channel_scale;
-    object->orientation_delta = quaternion_product(object->channel_rotation, object->orientation_delta);
+    object->orientation_delta = multiply_rotations(object->channel_rotation, object->orientation_delta);
     lib_normalize_quaternion(&object->orientation_delta);
 }
 
@@ -3803,229 +3788,6 @@ LibAnimationTarget::LibAnimationTarget()
     has_translation = 0;
     has_orientation = 0;
     has_scale = 0;
-}
-
-/** @brief Destroy the target. */
-LibAnimationTarget::~LibAnimationTarget()
-{
-}
-
-/**
- * @brief Copy the position and keep its change from the previous position.
- * @param value New position.
- */
-void LibAnimationTarget::copy_translation(const LibVector4* value)
-{
-    LibVector4* previous = &translation;
-
-    if (has_translation)
-    {
-        translation_delta.x = value->x - previous->x;
-        translation_delta.y = value->y - previous->y;
-        translation_delta.z = value->z - previous->z;
-    }
-    else
-    {
-        has_translation = 1;
-    }
-
-    transform_dirty = 1;
-    copy_vector(&translation, value);
-}
-
-/**
- * @brief Copy the position and keep its change from the previous position.
- * @param value New position.
- */
-void LibAnimationTarget::set_translation_vector(const LibVector4* value)
-{
-    LibVector4* previous = &translation;
-
-    if (has_translation)
-    {
-        translation_delta.x = value->x - previous->x;
-        translation_delta.y = value->y - previous->y;
-        translation_delta.z = value->z - previous->z;
-    }
-    else
-    {
-        has_translation = 1;
-    }
-
-    transform_dirty = 1;
-    copy_vector(&translation, value);
-}
-
-/**
- * @brief Set the position, w of one, and keep its change from the previous position.
- * @param x First component.
- * @param y Second component.
- * @param z Third component.
- */
-void LibAnimationTarget::set_translation(float x, float y, float z)
-{
-    LibVector4* previous = &translation;
-
-    if (has_translation)
-    {
-        translation_delta.x = x - previous->x;
-        translation_delta.y = y - previous->y;
-        translation_delta.z = z - previous->z;
-    }
-    else
-    {
-        has_translation = 1;
-    }
-
-    transform_dirty = 1;
-    translation.x = x;
-    translation.y = y;
-    translation.z = z;
-    translation.w = 1.0f;
-}
-
-/**
- * @brief Copy the rotation and keep the rotation from the previous one.
- * @param value New rotation quaternion.
- */
-void LibAnimationTarget::copy_orientation(const LibVector4* value)
-{
-    LibVector4* previous = &orientation;
-
-    if (has_orientation)
-    {
-        orientation_delta = quaternion_product(lib_quaternion_inverse(*reinterpret_cast<const FieldVec4B*>(previous)),
-                                               *reinterpret_cast<const FieldVec4B*>(value));
-    }
-    else
-    {
-        has_orientation = 1;
-    }
-
-    transform_dirty = 1;
-    copy_vector(&orientation, value);
-}
-
-/**
- * @brief Copy the rotation and keep the rotation from the previous one.
- * @param value New rotation quaternion.
- */
-void LibAnimationTarget::set_orientation(const LibVector4* value)
-{
-    LibVector4* previous = &orientation;
-
-    if (has_orientation)
-    {
-        orientation_delta = quaternion_product(lib_quaternion_inverse(*reinterpret_cast<const FieldVec4B*>(previous)),
-                                               *reinterpret_cast<const FieldVec4B*>(value));
-    }
-    else
-    {
-        has_orientation = 1;
-    }
-
-    transform_dirty = 1;
-    copy_vector(&orientation, value);
-}
-
-/**
- * @brief Set the rotation and keep the rotation from the previous one.
- * @param x First quaternion component.
- * @param y Second quaternion component.
- * @param z Third quaternion component.
- * @param w Fourth quaternion component.
- */
-void LibAnimationTarget::set_orientation_components(float x, float y, float z, float w)
-{
-    LibVector4* previous = &orientation;
-
-    if (has_orientation)
-    {
-        orientation_delta = quaternion_product(lib_quaternion_inverse(*reinterpret_cast<const FieldVec4B*>(previous)), FieldVec4B(x, y, z, w));
-    }
-    else
-    {
-        has_orientation = 1;
-    }
-
-    transform_dirty = 1;
-    orientation.x = x;
-    orientation.y = y;
-    orientation.z = z;
-    orientation.w = w;
-}
-
-/**
- * @brief Copy the scale and keep its change from the previous scale.
- * @param value New scale.
- */
-void LibAnimationTarget::copy_scale(const LibVector4* value)
-{
-    LibVector4* previous = &scale;
-
-    if (has_scale)
-    {
-        scale_delta.x = value->x - previous->x;
-        scale_delta.y = value->y - previous->y;
-        scale_delta.z = value->z - previous->z;
-    }
-    else
-    {
-        has_scale = 1;
-    }
-
-    transform_dirty = 1;
-    copy_vector(&scale, value);
-}
-
-/**
- * @brief Copy the scale and keep its change from the previous scale.
- * @param value New scale.
- */
-void LibAnimationTarget::set_scale_vector(const LibVector4* value)
-{
-    LibVector4* previous = &scale;
-
-    if (has_scale)
-    {
-        scale_delta.x = value->x - previous->x;
-        scale_delta.y = value->y - previous->y;
-        scale_delta.z = value->z - previous->z;
-    }
-    else
-    {
-        has_scale = 1;
-    }
-
-    transform_dirty = 1;
-    copy_vector(&scale, value);
-}
-
-/**
- * @brief Set the scale's xyz and keep its change from the previous scale.
- * @param x First component.
- * @param y Second component.
- * @param z Third component.
- */
-void LibAnimationTarget::set_scale(float x, float y, float z)
-{
-    LibVector4* previous = &scale;
-
-    if (has_scale)
-    {
-        scale_delta.x = x - previous->x;
-        scale_delta.y = y - previous->y;
-        scale_delta.z = z - previous->z;
-    }
-    else
-    {
-        has_scale = 1;
-    }
-
-    transform_dirty = 1;
-    scale.x = x;
-    scale.y = y;
-    scale.z = z;
 }
 
 /**

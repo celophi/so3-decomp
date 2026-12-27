@@ -1,5 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/shape_channel.h"
 #include "types.h"
 #include "overlays/lib/vector_inlines.h"
@@ -134,191 +133,178 @@
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/door_state.h"
 #include "overlays/1070-00/debug_build.h"
+#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/resource_requests.h"
+#include "overlays/1067-00/screen_transitions.h"
+#include "overlays/lib/quaternion_inlines.h"
+#include "overlays/lib/light_list.h"
+#include "overlays/lib/counted_list.h"
+
 extern const char D_334480[];
-extern const char D_334498[];
-extern const char D_3344A8[];
+extern const char g_cbaseview_cpp_name[];
+extern const char g_clist_h_name[];
 
-/** Partial callback interface with a virtual method at offset 0x5C. */
-class FieldCallbackDispatch5C
+/**
+ * @brief Give a window the input focus.
+ * @param value Window that receives the button hooks.
+ */
+void FieldMenuController::set_focus_window(void* value)
 {
-public:
-    virtual void slot08();
-
-    virtual void slot0c();
-
-    virtual void slot10();
-
-    virtual void slot14();
-
-    virtual void slot18();
-
-    virtual void slot1c();
-
-    virtual void slot20();
-
-    virtual void slot24();
-
-    virtual void slot28();
-
-    virtual void slot2c();
-
-    virtual void slot30();
-
-    virtual void slot34();
-
-    virtual void slot38();
-
-    virtual void slot3c();
-
-    virtual void slot40();
-
-    virtual void slot44();
-
-    virtual void slot48();
-
-    virtual s32 slot4c();
-
-    virtual void slot50();
-
-    virtual void slot54();
-
-    virtual void slot58();
-
-    virtual void callback();
-};
-
-/** Minimal observed prefix containing the accessed word bits. */
-struct FieldWordAccess20
-{
-    u8 unk00[0x20];
-    u32 unk20;
-};
-
-/** Minimal observed prefix containing the accessed word bits. */
-struct FieldWordAccess24
-{
-    u8 unk00[0x24];
-    u32 unk24;
-};
-
-/** Minimal observed prefix containing the accessed byte. */
-struct FieldByteStore28
-{
-    u8 unk00[0x28];
-    u8 unk28;
-};
-
-/** Minimal observed prefix containing the accessed byte. */
-struct FieldSignedByteRead28
-{
-    u8 unk00[0x28];
-    s8 unk28;
-};
-
-void func_001EE190(void* object, u32 value)
-{
-    FieldWordAccess20* state = (FieldWordAccess20*)object;
-
-    state->unk20 = value;
+    focus = value;
 }
 
-u32 func_001EE1A0(const void* object)
+/**
+ * @brief Return the window with the input focus.
+ * @return Focus window.
+ */
+void* FieldMenuController::get_focus_window()
 {
-    const FieldWordAccess20* state = (const FieldWordAccess20*)object;
-
-    return state->unk20;
+    return focus;
 }
 
-void func_001EE1B0(void* object, u32 value)
+/**
+ * @brief Register the window that shows help lines.
+ * @param value Help window.
+ */
+void FieldMenuController::set_help_window(void* value)
 {
-    FieldWordAccess24* state = (FieldWordAccess24*)object;
-
-    state->unk24 = value;
+    help = value;
 }
 
-u32 func_001EE1C0(const void* object)
+/**
+ * @brief Return the window that shows help lines.
+ * @return Help window.
+ */
+void* FieldMenuController::get_help_window()
 {
-    const FieldWordAccess24* state = (const FieldWordAccess24*)object;
-
-    return state->unk24;
+    return help;
 }
 
-void func_001EE1D0(void* object, u32 value)
+/**
+ * @brief Store the argument the menu was opened with.
+ * @param value Menu argument.
+ */
+void FieldMenuController::set_menu_argument(s8 value)
 {
-    FieldByteStore28* state = (FieldByteStore28*)object;
-
-    state->unk28 = value;
+    menu_argument = value;
 }
 
-s32 func_001EE1E0(const void* object)
+/**
+ * @brief Return the argument the menu was opened with.
+ * @return Menu argument, -128 when none was given.
+ */
+s8 FieldMenuController::get_menu_argument()
 {
-    const FieldSignedByteRead28* state = (const FieldSignedByteRead28*)object;
-
-    return state->unk28;
+    return menu_argument;
 }
 
-s32 func_001EE1F0(void* object)
+/**
+ * @brief Report whether window setup finished.
+ * @return Zero in the base implementation.
+ */
+u8 FieldMenuController::windows_ready()
 {
     return 0;
 }
 
-s32 func_001EE200(void* object)
+/**
+ * @brief Load the completed resource buffer and create the windows.
+ * @param buffer Completed resource buffer.
+ * @return Zero in the base implementation.
+ */
+s32 FieldMenuController::on_resource_loaded(void* buffer)
 {
     return 0;
 }
 
-s32 func_001EE210(void* object)
+/**
+ * @brief Return the loaded resource slot.
+ * @return Zero in the base implementation.
+ */
+u32 FieldMenuController::get_resource_slot()
 {
     return 0;
 }
 
-s32 func_001EE220(void* object)
+/**
+ * @brief Create the menu windows.
+ * @return Zero in the base implementation.
+ */
+s32 FieldMenuController::init_windows()
 {
     return 0;
 }
 
-s32 func_001EE230(void* object)
+/**
+ * @brief Default receiver hook.
+ * @return Zero.
+ */
+s32 FieldMenuController::get_card_task()
 {
     return 0;
 }
 
-s32 func_001EE240(void* object)
+/**
+ * @brief Default receiver hook.
+ * @return Zero.
+ */
+s32 FieldMenuController::get_save_data()
 {
     return 0;
 }
 
-void func_001EE250(void* object)
+/** @brief Default receiver hook. */
+void FieldMenuController::unused_slot_68()
 {
 }
 
-s32 func_001EE260(void* object)
-{
-    return 0;
-}
-
-void func_001EE270(void* object)
-{
-}
-
-void func_001EE280(void* object)
-{
-}
-
-void func_001EE290(void* object)
-{
-}
-
-s32 func_001EE2A0(void* object)
+/**
+ * @brief Return the receiver's selection object.
+ * @return Null in the base implementation.
+ */
+FieldRecordSelection* FieldMenuController::selected_records()
 {
     return 0;
 }
 
-s32 func_001EE2B0(void* object)
+/** @brief Default receiver hook. */
+void FieldMenuController::unused_slot_70()
+{
+}
+
+/** @brief Default receiver hook. */
+void FieldMenuController::unused_slot_74()
+{
+}
+
+/** @brief Default receiver hook. */
+void FieldMenuController::unused_slot_78()
+{
+}
+
+/**
+ * @brief Default receiver hook.
+ * @return Zero.
+ */
+s32 FieldMenuController::unused_slot_7c()
 {
     return 0;
 }
 
-s32 func_001EE2C0(void* object)
+/**
+ * @brief Default receiver hook.
+ * @return Zero.
+ */
+s32 FieldMenuController::unused_slot_80()
+{
+    return 0;
+}
+
+/**
+ * @brief Default receiver hook.
+ * @return Zero.
+ */
+s32 FieldMenuController::unused_slot_84()
 {
     return 0;
 }
@@ -356,7 +342,8 @@ void FieldMenuController::set_windows_visible(u32 flag)
     }
 }
 
-void func_001EE3D0(void* object)
+/** @brief Default receiver hook. */
+void FieldMenuController::unused_slot_88()
 {
 }
 
@@ -386,7 +373,8 @@ void FieldMenuController::update_windows()
     }
 }
 
-void func_001EE490(void* object)
+/** @brief Run the window's per-frame work; the base window does nothing. */
+void FieldMenuWindow::update()
 {
 }
 
@@ -476,11 +464,11 @@ s32 FieldMenuController::delete_children()
  */
 u8 FieldMenuController::setup()
 {
-    cursor_grid = new (48, D_334498) FieldGridSelector;
+    cursor_grid = new (48, g_cbaseview_cpp_name) FieldGridSelector;
 
     if (cursor_grid == 0)
     {
-        func_115C20(50, D_334498, 0xEA8F, 0, 0, 0, 0);
+        debug_report_error(50, g_cbaseview_cpp_name, 0xEA8F, 0, 0, 0, 0);
         return 0;
     }
 
@@ -488,17 +476,17 @@ u8 FieldMenuController::setup()
     FieldGridSelector* grid = cursor_grid;
     grid->alpha = 64.0f;
     grid->geometry_dirty = 1;
-    cursor_parker = new (55, D_334498) FieldCursorParker;
+    cursor_parker = new (55, g_cbaseview_cpp_name) FieldCursorParker;
 
     if (cursor_parker == 0)
     {
-        func_115C20(57, D_334498, 0xEA8F, 0, 0, 0, 0);
+        debug_report_error(57, g_cbaseview_cpp_name, 0xEA8F, 0, 0, 0, 0);
         return 0;
     }
 
     if (!(u8)cursor_parker->create_cursor())
     {
-        func_115C20(60, D_334498, 0xEA8F, 0, 0, 0, 0);
+        debug_report_error(60, g_cbaseview_cpp_name, 0xEA8F, 0, 0, 0, 0);
         return 0;
     }
 
@@ -506,13 +494,10 @@ u8 FieldMenuController::setup()
     return 1;
 }
 
-/**
- * @brief Invoke the receiver's callback at vtable offset 0x5C.
- * @param object Receiver with the callback dispatch table at offset zero.
- */
-void func_001EE7D0(void* object)
+/** @brief Release the cursor and every window through destroy_menu. */
+void FieldMenuController::release()
 {
-    ((FieldCallbackDispatch5C*)object)->callback();
+    destroy_menu();
 }
 
 FieldMenuController::~FieldMenuController()
@@ -532,11 +517,11 @@ FieldMenuController::FieldMenuController()
 /** @brief Allocate the head node and start the list empty. */
 FieldMenuWindowList::FieldMenuWindowList()
 {
-    head = new (85, D_3344A8) FieldListNode;
+    head = new (85, g_clist_h_name) FieldListNode;
 
     if (head == 0)
     {
-        func_115C20(87, D_3344A8, 0xEA7B, 0, 0, 0, 0);
+        debug_report_error(87, g_clist_h_name, 0xEA7B, 0, 0, 0, 0);
         throw;
     }
 
@@ -561,11 +546,11 @@ FieldMenuWindowList::~FieldMenuWindowList()
  */
 void FieldCountedList::append_window(void* value)
 {
-    FieldListNode* node = new (116, D_3344A8) FieldListNode;
+    FieldListNode* node = new (116, g_clist_h_name) FieldListNode;
 
     if (node == 0)
     {
-        func_115C20(118, D_3344A8, 0xEA65, 0, 0, 0, 0);
+        debug_report_error(118, g_clist_h_name, 0xEA65, 0, 0, 0, 0);
         return;
     }
 

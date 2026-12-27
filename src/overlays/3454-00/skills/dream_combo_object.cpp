@@ -1,7 +1,7 @@
 #include "overlays/3454-00/skills/dream_combo_object.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -30,14 +30,14 @@ class BattleEffect;
 class LibTransform;
 
 class BattleDreamComboEffect;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class Battle2BE3D0Object;
 extern u8 D_15FFD0[];
 extern u8 D_15FFF4[];
 extern u8 D_3E04E0[];
 extern float D_3E0520[];
-extern u8 D_3E0898[];
+extern const char g_dummy_box02_text[];
 
 /**
  * @brief Show the impact on the ground for the steps that strike it, when the hit test found nothing.
@@ -68,7 +68,7 @@ void BattleEffect::hit_actor_with_dream_combo(void* origin, void* point, void* h
 /** @brief Find the point of the weapon that hits. */
 void BattleDreamComboEffect::on_model_created()
 {
-    hit_node = (void*)lib_find_named_entry(model, (const char*)D_3E0878);
+    hit_node = (LibTransform*)lib_find_named_entry(model, g_dummy_hit_pos_text);
 }
 
 /**
@@ -84,7 +84,7 @@ void attach_dream_combo(BattleDreamComboEffect* self)
     FieldVec4A end;
     FieldVec4A direction;
     FieldVec4A angles;
-    LibTransform* start_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)self->model, (char*)D_3E0888);
+    LibTransform* start_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)self->model, g_dummy_box01_text);
 
     if (start_node != 0)
     {
@@ -99,7 +99,7 @@ void attach_dream_combo(BattleDreamComboEffect* self)
         start.w = 1.0f;
         self->position = start;
         self->throw_position = start;
-        LibTransform* end_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)self->model, (char*)D_3E0898);
+        LibTransform* end_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)self->model, g_dummy_box02_text);
 
         if (end_node != 0)
         {
@@ -165,7 +165,7 @@ void start_dream_combo_step(BattleDreamComboEffect* self, u8 step, float frame)
     FieldVec4A position;
     FieldVec4A direction2;
     FieldVec4A angles;
-    battle_set_part_frame((BattlePartSet*)&self->part_set, frame);
+    self->motion_player.set_frame(frame);
     self->timer = frame;
     self->second_step = step;
     self->has_tested_hit = 0;
@@ -374,7 +374,7 @@ void update_dream_combo(s32 effect)
                 }
             }
 
-            if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+            if (((BattleEffectBody*)self)->motion_player.is_finished())
             {
                 self->unk39d = 1;
                 stop_effect_emitters(self->unk290);
@@ -409,7 +409,7 @@ void update_dream_combo(s32 effect)
             color.y = size;
             color.z = size;
             color.w *= 1.0f - fade;
-            battle_effect_body_set_color((Battle270810Object6*)self, &color);
+            battle_effect_body_set_color((BattleModelObject*)self, &color);
 
             if (fade == 1.0f)
             {

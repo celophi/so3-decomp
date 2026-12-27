@@ -37,7 +37,6 @@
 extern LibResidentUpdateList* g_lib_update_list;
 extern LibListObject* D_001B665C;
 extern LibListObject* g_image_registry;
-extern LibScreenText* g_screen_text;
 extern void* D_001B6638;
 extern ResidentDmaQueue* D_001B660C;
 extern ResidentDmaQueue* D_001B6608;
@@ -309,7 +308,7 @@ void lib_initialize(LibDisplay* display, s32 depth_far, s32 texture_cache_size, 
     }
 
     g_screen_text = new (0) LibScreenText;
-    g_screen_text->unk18 = 1;
+    g_screen_text->set_unk18(1);
     g_screen_text->load_font();
     lib_upload_default_palette();
     g_frame_seconds = 0.016666668f;

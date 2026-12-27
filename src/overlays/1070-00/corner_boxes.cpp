@@ -1,5 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00254730.h"
 #include "overlays/1067-00/corner_boxes.h"
 #include "overlays/lib/heap_probe.h"
 #include "overlays/1067-00/height_map_object.h"
@@ -75,7 +74,6 @@
 #include "overlays/lib/image_model.h"
 #include "main/main.h"
 #include "overlays/1067-00/field_class_154E20_inlines.h"
-#include "overlays/1067-00/grid_frame.h"
 #include "overlays/1067-00/field_sounds_inlines.h"
 #include "overlays/lib/grid_frame_vu0.h"
 #include "ee.h"
@@ -102,26 +100,10 @@
 #include "sdk/main/libc_guess_0013CD50.h"
 #include "sdk/main/libkernl_00121940.h"
 #include "overlays/1067-00/follow_camera.h"
-
-/** Partial receiver with a flag byte and six separately observed word slots. */
-typedef struct FieldWordReset20
-{
-    u8 unk00[0x20];
-    u8 unk20_0 : 1;
-    u8 unk20_1_7 : 7;
-    u8 unk21[0x11B];
-    u32 unk13c;
-    u8 unk140[0xC];
-    u32 unk14c;
-    u8 unk150[0xC];
-    u32 unk15c;
-    u8 unk160[0xC];
-    u32 unk16c;
-    u8 unk170[0xC];
-    u32 unk17c;
-    u8 unk180[0xC];
-    u32 unk18c;
-} FieldWordReset20;
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
 FieldBoundingSphere::~FieldBoundingSphere()
 {
@@ -352,54 +334,13 @@ FieldBoundingBox::~FieldBoundingBox()
 {
 }
 
-void func_00259220(void* object)
+void FieldBoundingBox::clear_transformed_flag()
 {
-    FieldWordReset20* state = (FieldWordReset20*)object;
+    s32 i;
+    transformed = 0;
 
-    state->unk20_0 = 0;
-    state->unk13c = 0;
-    state->unk14c = 0;
-    state->unk15c = 0;
-    state->unk16c = 0;
-    state->unk17c = 0;
-    state->unk18c = 0;
-}
-
-/**
- * @brief Build the map's line colour with the fade as its alpha.
- * @param map Map with the fade and the colour mode.
- * @param highlighted Nonzero for the highlighted colour.
- * @return Packed colour; undefined for the hidden layout.
- */
-static inline u32 map_colour(const FieldMapWindow* map, s32 highlighted)
-{
-    u32 colour;
-
-    switch (map->drawn_layout)
+    for (i = 0; i < 6; i++)
     {
-    case FIELD_MAP_LAYOUT_CORNER:
-        if (highlighted)
-        {
-            colour = (s32)(64.0f * map->fade / 128.0f) << 24 | 0xFFFF60;
-        }
-        else
-        {
-            colour = (s32)(64.0f * map->fade / 128.0f) << 24 | 0x808030;
-        }
-
-        break;
-    case FIELD_MAP_LAYOUT_FULL:
-        if (highlighted)
-        {
-            colour = (s32)(40.0f * map->fade / 128.0f) << 24 | 0xFFFF60;
-        }
-        else
-        {
-            colour = (s32)(40.0f * map->fade / 128.0f) << 24 | 0x808030;
-        }
-
-        break;
+        face_planes[i].w = 0.0f;
     }
-
-    return colour;
 }

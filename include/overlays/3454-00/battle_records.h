@@ -5,12 +5,6 @@
 
 struct BattleIndexedDataBlock;
 
-struct CachedDescriptorF2520
-{
-    BattleIndexedDataBlock* descriptor;
-    u32 unk04;
-};
-
 struct RecordF5C
 {
     s32 unk00;

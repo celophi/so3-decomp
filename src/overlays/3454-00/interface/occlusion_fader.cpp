@@ -67,7 +67,7 @@ void BattleOcclusionFader::update()
         {
             if (collision_hits_sphere(&actor->ground_shape, (const LibVector4*)&sphere, &projection, transform_scale) != 0)
             {
-                color = actor->unk20;
+                color = actor->view_color_factor;
                 color.w -= alpha_step;
 
                 if (color.w < 0.0f)
@@ -79,7 +79,7 @@ void BattleOcclusionFader::update()
             }
             else
             {
-                restored_color = actor->unk20;
+                restored_color = actor->view_color_factor;
                 restored_color.w += alpha_step;
 
                 if (!(restored_color.w <= 1.0f))

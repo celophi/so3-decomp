@@ -1,7 +1,5 @@
 #include "include_asm.h"
 #include "clamp.h"
-#include "overlays/1070-00/text_00202FB0.h"
-#include "overlays/1070-00/text_00213F40.h"
 #include "overlays/lib/character_record.h"
 #include "overlays/lib/character.h"
 #include "overlays/1067-00/resource_loader_list.h"
@@ -72,13 +70,13 @@
 #include "overlays/1067-00/resource_channel.h"
 #include "overlays/1070-00/debug_build.h"
 #include "overlays/1070-00/debug_lines.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern const char D_3349A0[];
+extern const char g_map_atr_manager_cpp_name[];
 /** Name of the shape the last successful channel test touched. */
 extern char D_344880[];
-extern void* D_001B6620;
-
-void func_121E80(void* owner, void* object);
 
 /** @brief Clear the optional owner's attachment and destroy the inherited node. */
 FieldTransformAttachment::~FieldTransformAttachment()
@@ -89,10 +87,11 @@ FieldTransformAttachment::~FieldTransformAttachment()
     }
 }
 
-void func_00216F00(void* object)
+/** @brief Detach the node and enqueue it for deferred destruction. */
+void FieldTransformAttachment::release()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /** @brief Update both matrices from the attached transform. */
@@ -430,20 +429,26 @@ FieldShapeEntry::~FieldShapeEntry()
     }
 }
 
-s32 func_002179B0(const FieldKeyList18* object, s32 key)
+/**
+ * @brief Test whether a shape channel has an added shape entry whose record has the given identifier.
+ * @param channel Shape channel.
+ * @param id Record identifier.
+ * @return 1 when such an entry exists, otherwise 0.
+ */
+s32 has_shape_entry_with_id(FieldMapShapeChannel* channel, u16 id)
 {
-    const FieldKeyNode6E* node = &object->sentinel;
+    FieldListLinks* node = channel->list_head();
 
     for (;;)
     {
         node = node->next;
 
-        if (&object->sentinel == node)
+        if (channel->list_head() == node)
         {
             break;
         }
 
-        if (node->key6e == (u16)key)
+        if (static_cast<FieldShapeEntry*>(node)->record.info.id == id)
         {
             return 1;
         }
@@ -582,9 +587,13 @@ void* find_camera_entry(FieldMapShapeChannel* object, FieldVec4A* query)
     return 0;
 }
 
-void* func_00217CC0(void* object)
+/**
+ * @brief Return this shape resource.
+ * @return The inherited resource receiver.
+ */
+FieldShapeResource* FieldMapShapeChannel::get_shape()
 {
-    return object;
+    return this;
 }
 
 /**
@@ -804,11 +813,11 @@ s32 FieldShapeChannel::test_resource(FieldShapeResource* other)
  */
 void FieldMapShapeChannel::add_transform_attachment(FieldShapeDescriptor* shape)
 {
-    FieldTransformAttachment* node = new (314, D_3349A0) FieldTransformAttachment;
+    FieldTransformAttachment* node = new (314, g_map_atr_manager_cpp_name) FieldTransformAttachment;
 
     if (!node)
     {
-        func_115C20(317, D_3349A0, 0xA0D4, 0, 0, 0, 0);
+        debug_report_error(317, g_map_atr_manager_cpp_name, 0xA0D4, 0, 0, 0, 0);
         return;
     }
 
@@ -859,11 +868,11 @@ FieldTransformAttachment* add_animated_attachments(FieldMapShapeChannel* object,
 
             if (found)
             {
-                node = new (291, D_3349A0) FieldTransformAttachment;
+                node = new (291, g_map_atr_manager_cpp_name) FieldTransformAttachment;
 
                 if (node == 0)
                 {
-                    func_115C20(294, D_3349A0, 0xA0D3, 0, 0, 0, 0);
+                    debug_report_error(294, g_map_atr_manager_cpp_name, 0xA0D3, 0, 0, 0, 0);
                     return 0;
                 }
 
@@ -905,7 +914,7 @@ void create_water_nodes(FieldMapShapeChannel* object, FieldShapeDescriptor* shap
 
         if (shape->kind == 1 && shape->transform && index != -1)
         {
-            FieldWaterShapeNode* node = new (248, D_3349A0) FieldWaterShapeNode;
+            FieldWaterShapeNode* node = new (248, g_map_atr_manager_cpp_name) FieldWaterShapeNode;
 
             if (node == 0)
             {
@@ -952,11 +961,11 @@ void FieldMapShapeChannel::create_range_nodes(FieldShapeDescriptor* shape)
 
         if (shape->kind >= SHAPE_KIND_FIRST_CAMERA && shape->kind < SHAPE_KIND_CAMERA_END && shape->transform && index != -1)
         {
-            FieldCameraZoneNode* node = new (215, D_3349A0) FieldCameraZoneNode;
+            FieldCameraZoneNode* node = new (215, g_map_atr_manager_cpp_name) FieldCameraZoneNode;
 
             if (node == 0)
             {
-                func_115C20(218, D_3349A0, 0xA0D2, 0, 0, 0, 0);
+                debug_report_error(218, g_map_atr_manager_cpp_name, 0xA0D2, 0, 0, 0, 0);
                 return;
             }
 
@@ -986,11 +995,17 @@ void FieldMapShapeChannel::create_range_nodes(FieldShapeDescriptor* shape)
     }
 }
 
-void func_00218AE0(FieldWordTriplet14* object, u32 value18, u32 value14, u32 value1c)
+/**
+ * @brief Bind the descriptor, shape data and starting record index.
+ * @param shape Descriptor associated with the node.
+ * @param data Shape data supplying the records.
+ * @param index Starting record index.
+ */
+void FieldShapeNode::bind_shape_data(FieldShapeDescriptor* shape, FieldShapeHeader* data, s32 index)
 {
-    object->unk14 = value14;
-    object->unk18 = value18;
-    object->unk1c = value1c;
+    shape_data = data;
+    descriptor = shape;
+    record_index = index;
 }
 
 /**
@@ -1032,11 +1047,11 @@ void FieldMapShapeChannel::create_shape_nodes(FieldShapeDescriptor* shape)
 
                 if (missing)
                 {
-                    FieldPlaneShapeNode* created = new (182, D_3349A0) FieldPlaneShapeNode;
+                    FieldPlaneShapeNode* created = new (182, g_map_atr_manager_cpp_name) FieldPlaneShapeNode;
 
                     if (created == 0)
                     {
-                        func_115C20(185, D_3349A0, 0xA0D1, 0, 0, 0, 0);
+                        debug_report_error(185, g_map_atr_manager_cpp_name, 0xA0D1, 0, 0, 0, 0);
                         return;
                     }
 

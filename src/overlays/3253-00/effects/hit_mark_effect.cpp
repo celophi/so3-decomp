@@ -3,7 +3,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_root_particle.h"
 
 /**
@@ -103,7 +103,7 @@ struct BattleHitMarkParticles : BattleHitMarkParticleModel
         unke8 = (s32)D_1684A0;
         unk260 = 40;
         unk270 = 1;
-        unk240 = (s32*)operator new[](160, 284, D_3E9DC0);
+        unk240 = (s32*)operator new[](160, 284, g_root_particle_object_cpp_name);
 
         if (unk240 != 0)
         {
@@ -121,8 +121,8 @@ BattleHitMarks::BattleHitMarks()
     BattleIndexedData file_list;
     FieldVec4A hp_light_color;
     FieldVec4A mp_light_color;
-    set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
-    BattleRootParticleObject* hp_particles = (BattleRootParticleObject*)new (42, D_3EA010) BattleHitMarkParticles;
+    set_indexed_data(&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
+    BattleRootParticleObject* hp_particles = (BattleRootParticleObject*)new (42, g_hit_mark_effect_cpp_name) BattleHitMarkParticles;
 
     if (hp_particles != 0)
     {
@@ -142,16 +142,16 @@ BattleHitMarks::BattleHitMarks()
             }
             else
             {
-                func_115C20(60, D_3EA010, 0x18A8B, 0, 0, 0, 0);
+                debug_report_error(60, g_hit_mark_effect_cpp_name, 0x18A8B, 0, 0, 0, 0);
             }
         }
         else
         {
-            func_115C20(66, D_3EA010, 0x18A8A, 0, 0, 0, 0);
+            debug_report_error(66, g_hit_mark_effect_cpp_name, 0x18A8A, 0, 0, 0, 0);
         }
     }
 
-    BattleRootParticleObject* mp_particles = (BattleRootParticleObject*)new (74, D_3EA010) BattleHitMarkParticles;
+    BattleRootParticleObject* mp_particles = (BattleRootParticleObject*)new (74, g_hit_mark_effect_cpp_name) BattleHitMarkParticles;
 
     if (mp_particles != 0)
     {
@@ -171,12 +171,12 @@ BattleHitMarks::BattleHitMarks()
             }
             else
             {
-                func_115C20(92, D_3EA010, 0x18A8D, 0, 0, 0, 0);
+                debug_report_error(92, g_hit_mark_effect_cpp_name, 0x18A8D, 0, 0, 0, 0);
             }
         }
         else
         {
-            func_115C20(98, D_3EA010, 0x18A8C, 0, 0, 0, 0);
+            debug_report_error(98, g_hit_mark_effect_cpp_name, 0x18A8C, 0, 0, 0, 0);
         }
     }
 

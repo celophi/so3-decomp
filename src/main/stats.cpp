@@ -1,6 +1,6 @@
 #include "main/stats.h"
 
-typedef struct ResidentStats
+struct ResidentStats
 {
     u32 unk00;
     u32 unk04;
@@ -8,7 +8,7 @@ typedef struct ResidentStats
     u32 unk0c;
     u32 unk10;
     u32 unk14;
-} ResidentStats;
+};
 
 /**
  * @brief Clamp a value to [0, 999999999] and store it at offset 0x14.

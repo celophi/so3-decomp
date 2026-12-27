@@ -58,7 +58,7 @@ BattleThunderFlareEffect::~BattleThunderFlareEffect()
  */
 void BattleMagicScript::create_thunder_flare()
 {
-    BattleThunderFlareEffect* effect = new (128, D_3E83B0) BattleThunderFlareEffect;
+    BattleThunderFlareEffect* effect = new (128, g_thunder_flare_cpp_name) BattleThunderFlareEffect;
 
     if (effect != 0)
     {
@@ -97,14 +97,14 @@ void BattleMagicScript::create_thunder_flare()
 
     if (effect == 0)
     {
-        battle_show_debug_text(new (159, D_3E83B0) BattleDebugText, D_3E83D0);
+        battle_show_debug_text(new (159, g_thunder_flare_cpp_name) BattleDebugText, g_thunder_flare_object_text);
     }
 
     this->sequencer = battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, 5));
 
     if (this->sequencer == 0)
     {
-        battle_show_debug_text(new (163, D_3E83B0) BattleDebugText, D_3E83F0);
+        battle_show_debug_text(new (163, g_thunder_flare_cpp_name) BattleDebugText, g_thunder_flare_sequencer_text);
     }
 
     BattleSequencer* sequencer = this->sequencer;

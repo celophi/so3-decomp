@@ -48,14 +48,10 @@ extern LibVectorEntry D_00507F50;
 extern LibVectorEntry D_00507F70;
 
 /** Field mask new LibForceField fields start with. */
-#ifdef SO3_FIELD_1070
 extern u32 g_default_field_mask;
-#else
-extern u32 D_001B6508;
-#endif
 
-/** Word new LibLinkNodeArray objects start with at 0x1C. */
-extern u32 D_001B6504;
+/** Mask of the force fields that new LibLinkNodeArray objects ignore. */
+extern u32 g_default_skip_mask;
 
 /** Flag byte new LibLinkNodeArray objects start with at 0x1B. */
 extern u8 g_link_arrays_use_retained;
@@ -195,11 +191,7 @@ public:
     /** @brief Start with the default field mask. */
     LibForceField()
     {
-#ifdef SO3_FIELD_1070
         field_mask = g_default_field_mask;
-#else
-        field_mask = D_001B6508;
-#endif
     }
 
     virtual ~LibForceField()
@@ -657,7 +649,7 @@ public:
     s16 group_count;
     u8 unk1a;
     u8 unk1b;
-    u32 unk1c;
+    u32 skip_mask;
     float unk20;
     LibLinkNode* unk24;
     LibLinkShape** unk28;

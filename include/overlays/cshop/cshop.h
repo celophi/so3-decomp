@@ -628,14 +628,6 @@ struct ShopSellConfirmWindow : public FieldMenuWindow
     LibTextWidget* no_label;
 };
 
-/** Shop copy of the shared movement storage receiver. */
-typedef LibMovementState ShopClass187B90;
-
-/** Shop copy of the shared intrusive-link root. */
-typedef LibLink ShopClass187B68;
-/** Shop copy of the shared intrusive-list sentinel. */
-typedef LibListSentinel ShopClass187B78;
-
 /** Shop resources, windows, selected items and transaction state. */
 struct ShopState : FieldMenuController
 {

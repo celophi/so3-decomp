@@ -1,7 +1,7 @@
 #include "overlays/3454-00/enemies/incapacitator.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_movement.h"
@@ -41,7 +41,7 @@ void BattleIncapacitatorActor::update_skill_2()
         if (is_other_object(attack, 0) != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E3A50);
+            attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, g_adummy04_text_2);
             BattleGeneralAttack* attack2 = this->attack.object;
             ((BattleGeneralAttack*)attack2)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1D), 0);
         }
@@ -49,7 +49,7 @@ void BattleIncapacitatorActor::update_skill_2()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+        if (motion_player.is_finished())
         {
             this->attack.object = 0;
         }
@@ -101,7 +101,7 @@ void BattleIncapacitatorActor::update_skill_1()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             this->attack.object = 0;
         }
@@ -143,7 +143,7 @@ void BattleIncapacitatorActor::update_attack()
             if (is_other_object(attack, 0) != 0)
             {
                 attack->shape_follows_node = 1;
-                attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E3A50);
+                attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, g_adummy04_text_2);
                 BattleGeneralAttack* attack2 = this->attack.object;
                 ((BattleGeneralAttack*)attack2)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1B), 0);
             }
@@ -151,7 +151,7 @@ void BattleIncapacitatorActor::update_attack()
             action_step++;
             break;
         default:
-            if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+            if (motion_player.is_finished())
             {
                 this->attack.object = 0;
             }

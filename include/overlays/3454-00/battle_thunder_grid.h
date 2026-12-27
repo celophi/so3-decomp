@@ -40,7 +40,7 @@ struct BattleThunderSettings
 };
 
 /** Segment of a thunder strand, with vtable D_16DCC8. The segments of a strand are linked. */
-class BattleThunderCell : public BattleParticleCell, public FieldGridFrameMotion
+class BattleThunderCell : public BattleParticleCell, public LibSpriteMotion
 {
 public:
     enum
@@ -148,11 +148,11 @@ public:
     {
     }
 
-    virtual void update(void* model);
+    virtual void begin_pass(LibTransform* model);
 
     virtual void after_rebuild();
 
-    virtual void advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector);
+    virtual void advance_sprites(s32 capacity, void* output, bool keep_trail_shape);
 
     virtual s32 fill_batch(s32 capacity, void* output);
 

@@ -38,6 +38,7 @@
 #include "main/system.h"
 #include "main/utility.h"
 #include "main/resource_queue.h"
+#include "overlays/lib/ground.h"
 
 /** @brief Leave the element uninitialized. */
 inline LibVectorEntry::LibVectorEntry()
@@ -954,8 +955,6 @@ s32 LibShadowModel::get_extra_packet_size()
     return 256;
 }
 
-/** Ground the shadows fall on, or null for none. */
-extern LibShadowGround* g_shadow_caster_ground;
 
 /**
  * @brief Set the shadow model up for one of the caster's lights: the shadow plane (a plane under the caster when the
@@ -1043,7 +1042,7 @@ void LibShadowModel::build_light_shadow(s32 index, const void* matrix, void* con
             this->shadow_plane.x = 0.0f;
             this->shadow_plane.y = -1.0f;
             this->shadow_plane.z = 0.0f;
-            this->shadow_plane.w = g_shadow_caster_ground->get_height(&origin, this);
+            this->shadow_plane.w = g_shadow_caster_ground->ground_height_at(&origin, this);
 
             if (light->kind & 3)
             {
@@ -1058,7 +1057,7 @@ void LibShadowModel::build_light_shadow(s32 index, const void* matrix, void* con
             // TODO: The game divides by w here and never uses the result.
             float inverse = 1.0f / projected.w;
             vu0_divide_by_w(&projected, &projected);
-            float ground = g_shadow_caster_ground->get_height(&projected, this);
+            float ground = g_shadow_caster_ground->ground_height_at(&projected, this);
 
             if (ground < this->shadow_plane.w)
             {
@@ -1120,7 +1119,7 @@ void LibShadowModel::build_light_shadow(s32 index, const void* matrix, void* con
 }
 
 /** Partial view of the shadow model's draw packet. */
-typedef struct LibShadowPacketHeader
+struct LibShadowPacketHeader
 {
     u8 unk00[0x60];
     unsigned __int128 shadow[4];
@@ -1138,7 +1137,7 @@ typedef struct LibShadowPacketHeader
     u8 unk29c[4];
     u64 tex0_2;
     s32 tex0_2_register;
-} LibShadowPacketHeader;
+};
 
 /**
  * @brief Build the rest of the shadow model's packet.

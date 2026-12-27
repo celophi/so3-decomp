@@ -12,27 +12,27 @@
 #define RESIDENT_SOUND_BANK_LIST_COUNT 16
 
 /** One queued bank load: which slot it fills and the file holding the picked variant. */
-typedef struct ResidentSoundBankLoad
+struct ResidentSoundBankLoad
 {
     u8 slot;
     u8 variant;
     u8 unk02[2];
     s32 file_key;
-} ResidentSoundBankLoad;
+};
 
 /** One part of registered sound bank data, which starts with a word holding its part count followed by the parts. */
-typedef struct ResidentSoundBankPart
+struct ResidentSoundBankPart
 {
     u16 sector;
     u16 unk02;
-} ResidentSoundBankPart;
+};
 
 /** The files holding each variant of one sound bank. */
-typedef struct ResidentSoundBankVariants
+struct ResidentSoundBankVariants
 {
     s32 count;
     const s32* file_keys;
-} ResidentSoundBankVariants;
+};
 
 #ifdef __cplusplus
 extern "C" {

@@ -16,7 +16,7 @@ class BattleActor;
 
 class Battle3915D0Object4;
 
-extern u8 D_3E9138[];
+extern const char g_adummy01_text_3[];
 
 class Battle3915D0Object
 {
@@ -251,7 +251,7 @@ void BattleDarkCircleEffect::create_dark_circle_soul(Battle3915D0Object4* actor)
     FieldVec4A direction;
     FieldVec4A turn_settings;
     FieldVec4A speed_settings;
-    Battle3915D0Object* soul = (Battle3915D0Object*)new (160, D_3E9120) BattleGeneralFlightModel;
+    Battle3915D0Object* soul = (Battle3915D0Object*)new (160, g_dark_circle_object_cpp_name) BattleGeneralFlightModel;
 
     if (soul != 0)
     {
@@ -267,7 +267,7 @@ void BattleDarkCircleEffect::create_dark_circle_soul(Battle3915D0Object4* actor)
         soul->unkd8 = 3;
         soul->unkdc = 50.0f;
         soul->unk2a4 = 0x3D888889;
-        Battle3915D0Object3* center_node = (Battle3915D0Object3*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E9138);
+        Battle3915D0Object3* center_node = (Battle3915D0Object3*)lib_find_named_entry((LibEntryManager*)model, g_adummy01_text_3);
 
         if (center_node->unk61 == 0)
         {
@@ -368,7 +368,7 @@ void BattleDarkCircleEffect::create_dark_circle_soul(Battle3915D0Object4* actor)
 
     if (soul == 0)
     {
-        battle_show_debug_text(new (238, D_3E9120) BattleDebugText, D_3E9150);
+        battle_show_debug_text(new (238, g_dark_circle_object_cpp_name) BattleDebugText, g_dark_circle_soul_text);
     }
 }
 
@@ -385,7 +385,7 @@ void BattleDarkCircleEffect::update()
         switch (third_step)
         {
         case 0:
-            if (!(battle_get_part_frame(&part_set) < 200.0f))
+            if (!(motion_player.get_frame() < 200.0f))
             {
                 third_step++;
                 return;
@@ -415,7 +415,7 @@ void BattleDarkCircleEffect::update()
                 actors = (BattleCharacterManager*)((u8*)actors + 4);
             } while (index < 0xB);
 
-            if (!(battle_get_part_frame(&part_set) < 340.0f))
+            if (!(motion_player.get_frame() < 340.0f))
             {
                 third_step++;
             }

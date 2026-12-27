@@ -20,21 +20,15 @@ class BattleEnemyActor;
 struct Battle28AC40Object2;
 struct Battle28AE20Object2;
 struct Battle28B4F0Object3;
-struct Battle28C440Object2;
+class BattleCharacterManager;
+
 class Battle28C690Object10;
 class Battle28CC60Object10;
 extern float D_1B6488;
 
-struct Battle28AC40Object5
-{
-    u8 unk00;
-    u8 unk01;
-    u16 unk02;
-};
-
 struct Battle28AC40Object4
 {
-    Battle28AC40Object5 unk00[7];
+    BattleBehaviorChoice unk00[7];
     u8 unk1c[0x2];
 };
 
@@ -89,15 +83,15 @@ s32 plan_enemy_attack_spell(Battle28AC40Object2* self, void* target)
 
     if (behavior_index >= 0)
     {
-        Battle28AC40Object5* choices = self->unkd1e[behavior_index].unk00;
+        BattleBehaviorChoice* choices = self->unkd1e[behavior_index].unk00;
 
         for (s32 i = 0; i < 6; i++)
         {
-            s32 rate = choices[i].unk00;
+            s32 rate = choices[i].chance;
 
-            if (rate != 0 && rate > resident_random_below(0xFF) && choices[i].unk01 == 2)
+            if (rate != 0 && rate > resident_random_below(0xFF) && choices[i].action == 2)
             {
-                s32 ability = choices[i].unk02;
+                s32 ability = choices[i].value;
 
                 if (ability > 0 && ability <= 0x1D && D_3DCF20[ability] != 0 && ((BattleActor*)self)->can_pay_ability_points(ability, 0, 0) != 0 &&
                     ((BattleActor*)self)->can_pay_ability_fury(ability, &fury_cost) != 0)
@@ -125,16 +119,9 @@ s32 plan_enemy_attack_spell(Battle28AC40Object2* self, void* target)
     return 1;
 }
 
-struct Battle28AE20Object6
-{
-    u8 unk00;
-    u8 unk01;
-    u16 unk02;
-};
-
 struct Battle28AE20Object5
 {
-    Battle28AE20Object6 unk00[7];
+    BattleBehaviorChoice unk00[7];
     u8 unk1c[0x2];
 };
 
@@ -200,13 +187,13 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
 
     if (self->unk2f0c >= 0)
     {
-        Battle28AE20Object6* choice = self->unkd1e[self->unk2f0c].unk00;
+        BattleBehaviorChoice* choice = self->unkd1e[self->unk2f0c].unk00;
 
         for (s32 i = 0; i < 6; i++)
         {
-            if (choice->unk00 != 0 && choice->unk01 == 2)
+            if (choice->chance != 0 && choice->action == 2)
             {
-                s32 ability = choice->unk02;
+                s32 ability = choice->value;
                 s32 cost;
 
                 if (((BattleActor*)self)->can_pay_ability_points(ability, 0, 0) != 0 && ((BattleActor*)self)->can_pay_ability_fury(ability, &cost) != 0)
@@ -388,16 +375,9 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
     return 0;
 }
 
-struct Battle28B4F0Object6
-{
-    u8 unk00;
-    u8 unk01;
-    u16 unk02;
-};
-
 struct Battle28B4F0Object5
 {
-    Battle28B4F0Object6 unk00[7];
+    BattleBehaviorChoice unk00[7];
     u8 unk1c[0x2];
 };
 
@@ -437,26 +417,6 @@ static inline void prepare_ability(Battle28B4F0Object3* self, s32 ability, Battl
 }
 
 /**
- * @brief Return whether HP are below half of the maximum.
- * @param record Character record or actor to test.
- * @return True if they are.
- */
-static inline bool is_weak(LibCharacterRecord* record)
-{
-    return character_hp(record) < character_max_hp(record) / 2;
-}
-
-/**
- * @brief Return whether HP are below half of the maximum.
- * @param record Character record or actor to test.
- * @return True if they are.
- */
-static inline bool is_weak(Battle284220Actor* record)
-{
-    return character_hp(record->unkb84) < character_max_hp(record->unkb84) / 2;
-}
-
-/**
  * @brief Plan a spell that heals or cures a member of the side of an enemy.
  * @param self Enemy.
  * @return 1 if one was planned.
@@ -479,13 +439,13 @@ s32 plan_enemy_healing_spell(Battle28B4F0Object3* self)
 
     if (self->unk2f0c >= 0)
     {
-        const Battle28B4F0Object6* choices = self->unkd1e[self->unk2f0c].unk00;
+        const BattleBehaviorChoice* choices = self->unkd1e[self->unk2f0c].unk00;
 
         for (s32 i = 0; i < 6; i++)
         {
-            if (choices[i].unk00 != 0 && choices[i].unk01 == 2)
+            if (choices[i].chance != 0 && choices[i].action == 2)
             {
-                s32 ability = choices[i].unk02;
+                s32 ability = choices[i].value;
 
                 if (((BattleActor*)self)->can_pay_ability_points(ability, 0, 0) != 0 && ((BattleActor*)self)->can_pay_ability_fury(ability, &fury_cost) != 0)
                 {
@@ -847,21 +807,15 @@ void record_enemy_damage(BattleEnemyActor* self, BattleActor* attacker, s32 unus
 }
 #pragma pop
 
-struct Battle28C440Object2
-{
-    u8 unk00[0x78];
-    BattleActor* unk78[11];
-};
-
 /**
  * @brief Find an actor in a list.
  * @param list Actor list.
  * @param actor Actor.
  * @return Index, or -1 for an actor outside the list.
  */
-static inline s32 find_actor(const Battle28C440Object2* list, const BattleActor* actor)
+static inline s32 find_actor(const BattleCharacterManager* list, const BattleActor* actor)
 {
-    BattleActor* const* entry = list->unk78;
+    BattleActor* const* entry = list->actors;
 
     for (s32 i = 0; i < 0xB; i++)
     {
@@ -885,7 +839,7 @@ s32 BattleEnemyActor::start_planned_special_attack(BattleActor* target)
 {
     s32 fury_cost;
     s32 choices[36];
-    s32 index = find_actor((Battle28C440Object2*)g_battle->app->characters, target);
+    s32 index = find_actor((BattleCharacterManager*)g_battle->app->characters, target);
 
     if (index < 0 || index > 0xB)
     {
@@ -1839,22 +1793,9 @@ s32 start_planned_enemy_attack(Battle28CC60Object10* self, s32 attack_kind, Batt
     return 1;
 }
 
-struct Battle28D2C0Entry
-{
-    u8 unk00[0x10];
-    u8 unk10;
-    u8 unk11[0x3];
-};
-
 struct Battle28D2C0Setup
 {
-    Battle28D2C0Entry entries[11];
-};
-
-struct Battle28D2C0Actors
-{
-    u8 unk00[0x78];
-    BattleActor* unk78[11];
+    BattleThreatMemory entries[11];
 };
 
 struct Battle28D2C0Range
@@ -2082,9 +2023,9 @@ public:
  * @param actor Actor to look for.
  * @return Slot, or -1 when the actor is not listed.
  */
-static inline s32 find_actor(Battle28D2C0Actors* actors, BattleActor* actor)
+static inline s32 find_actor(BattleCharacterManager* actors, BattleActor* actor)
 {
-    BattleActor** current = actors->unk78;
+    BattleActor** current = actors->actors;
 
     for (s32 i = 0; i < 11; current++, i++)
     {
@@ -2138,40 +2079,6 @@ static inline void face_move(Battle28D2C0Object10* self)
 }
 
 /**
- * @brief Limit a dodge level to 12.
- * @param level Level.
- * @return Limited level.
- */
-static inline s32 clamp_level(s32 level)
-{
-    return ee_movz(level, 12, level < 12);
-}
-
-/**
- * @brief Return the distance of a dodge for a radius.
- * @param level Dodge level.
- * @param radius Radius of the opponent.
- * @return Distance.
- */
-static inline float scaled_range(s32 level, float radius)
-{
-    return D_3DCEC0[level].unk00 * radius;
-}
-
-/**
- * @brief Return the distance of a dodge from a target.
- * @param level Dodge level.
- * @param target Opponent.
- * @return Distance.
- */
-static inline float scaled_range2(s32 level, BattleActor* target)
-{
-    const Battle28D2C0Range* range = &D_3DCEC0[level];
-
-    return range->unk00 * target->radius;
-}
-
-/**
  * @brief Multiply a radius by a factor.
  * @param scale Factor.
  * @param radius Radius.
@@ -2180,40 +2087,6 @@ static inline float scaled_range2(s32 level, BattleActor* target)
 static inline float scaled(float scale, float radius)
 {
     return scale * radius;
-}
-
-/**
- * @brief Multiply the radius of a target by the factor of a range.
- * @param range Range entry.
- * @param target Opponent.
- * @return Distance.
- */
-static inline float scaled3(const Battle28D2C0Range* range, BattleActor* target)
-{
-    return range->unk00 * target->radius;
-}
-
-/**
- * @brief Multiply a radius by a factor, both read from memory.
- * @param range Factor.
- * @param radius Radius.
- * @return Product.
- */
-static inline float scaled4(const float* range, const float* radius)
-{
-    return *range * *radius;
-}
-
-/**
- * @brief Multiply the radius of a target by the factor of a dodge level.
- * @param level Dodge level.
- * @param target Opponent.
- * @return Distance.
- */
-static inline float scaled5(s32 level, BattleActor* target)
-{
-    float range = D_3DCEC0[level].unk00;
-    return range * target->radius;
 }
 
 /**
@@ -2269,7 +2142,7 @@ s32 start_enemy_plan(Battle28D2C0Object10* self)
         return 0;
     }
 
-    Battle28D2C0Actors* actors = (Battle28D2C0Actors*)g_battle->app->characters;
+    BattleCharacterManager* actors = (BattleCharacterManager*)g_battle->app->characters;
     s32 slot = 0;
     BattleActor* target = self->unk2f1c;
 
@@ -2283,7 +2156,7 @@ s32 start_enemy_plan(Battle28D2C0Object10* self)
         }
     }
 
-    Battle28D2C0Entry* entry = &self->unkf20[self->unk2f1a].entries[slot];
+    BattleThreatMemory* entry = &self->unkf20[self->unk2f1a].entries[slot];
     bool started = false;
 
     if (self->unk2f19 != 1 && self->unk2f19 != 2 && self->unk2f19 != 3)
@@ -2301,7 +2174,7 @@ s32 start_enemy_plan(Battle28D2C0Object10* self)
     case 3:
         if (self->unk2f14 == 0)
         {
-            s32 dodge_level = entry->unk10;
+            s32 dodge_level = entry->failed_dodges;
 
             if (self->unk2f15 != 0)
             {
@@ -2713,16 +2586,6 @@ static inline bool has_guard_skill(Battle28DAA0Actor* self)
     }
 
     return false;
-}
-
-/**
- * @brief Get the reaction an actor has prepared.
- * @param self Actor.
- * @return Reaction, 0 for none.
- */
-static inline s32 get_reaction(const Battle28DAA0Actor* self)
-{
-    return self->follow_up;
 }
 
 /**
@@ -3168,12 +3031,6 @@ void plan_enemy_action(Battle28DAA0Actor* self)
 
 // TODO: the effect destructors in this file only match with an inline depth of 6; I haven't worked out what the original did.
 #pragma inline_depth(6)
-
-struct ConstantByteSetterOwnertext_0028EC90
-{
-    u8 unk00[0x2E];
-    u8 unk2e;
-};
 
 struct Battle28EC90Object
 {

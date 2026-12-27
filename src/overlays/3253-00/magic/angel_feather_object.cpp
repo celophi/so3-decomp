@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_object.h"
@@ -149,7 +149,7 @@ void BattleAngelFeatherEffect::update()
                 timer = 0.0f;
             }
 
-            if (!battle_part_is_finished(&part_set))
+            if (!motion_player.is_finished())
             {
                 FieldVec4A position = ((BattleActor*)this->target)->position;
                 Battle3773A0Object* emitter = (Battle3773A0Object*)get_effect_emitter((u8*)&pool, 0);
@@ -243,7 +243,7 @@ s32 load_angel_feather(Battle393AA0Object2* self, void* model_data, s32 animatio
     self->unkeb = 0;
     ((BattleEffectOwner*)self->unk290)->get_target_scale(&scale, 2);
     self->unk70 = scale;
-    BattleBufferedModel* waves = (BattleBufferedModel*)operator new(0xA60, 91, D_3E92D0);
+    BattleBufferedModel* waves = (BattleBufferedModel*)operator new(0xA60, 91, g_angel_feather_object_cpp_name);
 
     if (waves != 0)
     {
@@ -257,7 +257,7 @@ s32 load_angel_feather(Battle393AA0Object2* self, void* model_data, s32 animatio
         if (((BattleMultiWaveModel*)waves)->allocate_waves(3) != 0)
         {
             s32 texture = g_battle->app->effect_textures->get_texture();
-            set_indexed_data((CachedDescriptorF2520*)&common_files, (BattleIndexedDataBlock*)g_battle->status->common_file);
+            set_indexed_data(&common_files, (BattleIndexedDataBlock*)g_battle->status->common_file);
             (&image_table)->func_00456D60((LibResourceChunkHeader*)battle_get_indexed_entry(&common_files, 3));
             waves->set_effect_texture(texture, ((Battle393AA0Object6*)image_table.data)->unk1e0,
                                ((Battle393AA0Object6*)image_table.data)->unk1e4, 4);
@@ -292,7 +292,7 @@ s32 load_angel_feather(Battle393AA0Object2* self, void* model_data, s32 animatio
 
     if (waves == 0)
     {
-        battle_show_debug_text(new (133, D_3E92D0) BattleDebugText, D_3E92F0);
+        battle_show_debug_text(new (133, g_angel_feather_object_cpp_name) BattleDebugText, g_angel_feather_wave_text);
     }
 
     return 1;

@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_stage.h"
@@ -16,6 +16,7 @@
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
 #include "overlays/3454-00/effects/effect_global.h"
+#include "overlays/3454-00/skills/skill_inlines.h"
 
 struct Battle333C10Object2;
 
@@ -56,7 +57,7 @@ void BattleAttackBotActor::hit_actors_near_attack_bot_point(FieldVec4A* center, 
 
             if (hit_delay2 <= 0.0f)
             {
-                if (battle_point_near_actor((Battle3ACC50Object*)&center_position, (BattleActor*)member, radius))
+                if (battle_point_near_actor((FieldVec4A*)&center_position, (BattleActor*)member, radius))
                 {
                     other_position = member->position;
                     other_position.y -= 0.5f * member->get_height();
@@ -194,7 +195,7 @@ void BattleAttackBotActor::update_skill_2()
     case 1:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->end_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->end_frame))
         {
             overrides_knockback = 0;
             overrides_knockback_power = 0;
@@ -207,7 +208,7 @@ void BattleAttackBotActor::update_skill_2()
     case 2:
         BattleActionTiming* timing2 = &action_data[action]->timings[2];
 
-        if (battle_get_part_frame(&part_set) < (float)(u32)timing2->start_frame)
+        if (motion_player.get_frame() < (float)(u32)timing2->start_frame)
         {
             break;
         }
@@ -222,7 +223,7 @@ void BattleAttackBotActor::update_skill_2()
     case 3:
         BattleActionTiming* timing3 = &action_data[action]->timings[2];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing3->end_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing3->end_frame))
         {
             action_step++;
 
@@ -325,7 +326,7 @@ void BattleAttackBotActor::update_skill_1()
     case 2:
         Battle328270Entry* timing = get_entry(self->unkbf8[self->unk561], step);
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)timing->unk02))
         {
             self->unk570++;
             lib_matrix_to_quaternion((FieldVec4B*)&rotation, (const LibMatrix44Value*)(self->unk58 + 0x90));
@@ -397,7 +398,7 @@ void BattleAttackBotActor::update_attack()
         case 0:
             BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action & 0xFF] + 0x20);
 
-            if (battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame)
+            if (motion_player.get_frame() < (float)(u32)timing->start_frame)
             {
                 break;
             }
@@ -412,7 +413,7 @@ void BattleAttackBotActor::update_attack()
         case 1:
             BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[this->action] + 0x20);
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing2->end_frame))
             {
                 action_step++;
 
@@ -496,109 +497,29 @@ void BattleAttackBotActor::on_state_change(u8 new_state, u8 previous_state)
     ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
-class Battle3343C0Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    u8 unk04[0x56C];
-    FieldVec4A unk570;
-};
-
 /** @brief Let the color of a node pulse. */
 void BattleAttackBotActor::update()
 {
-    FieldVec4A node_color;
-
     if (is_ready != 0)
     {
-        BattleStatus* status = g_battle->status;
-
-        if (status->pause_flags == 0 && status->phase <= 8 && this->colored_node != 0)
+        if (g_battle->status->pause_flags == 0 && g_battle->status->phase <= 8 && colored_node != 0)
         {
+            FieldVec4A color;
             float ticks = color_time + g_frame_ticks;
-            float cycle = 0.016666668f * ticks;
+            float brightness = 0.016666668f * ticks;
 
-            if (!(cycle <= 1.0f))
+            if (!(brightness <= 1.0f))
             {
-                cycle -= 1.0f;
-                ticks = 60.0f * cycle;
+                brightness -= 1.0f;
+                ticks = 60.0f * brightness;
             }
 
             color_time = ticks;
-            node_color.x = cycle;
-            node_color.w = 1.0f;
-            node_color.y = cycle;
-            node_color.z = cycle;
-            Battle3343C0Object* colored_node = this->colored_node;
-            colored_node->unk570 = node_color;
-            colored_node->func_slot8C();
+            color.x = brightness;
+            color.y = brightness;
+            color.z = brightness;
+            color.w = 1.0f;
+            set_skill_model_color(colored_node, &color);
         }
 
         update_enemy_actor((Battle27F800Object4*)this);
@@ -627,6 +548,6 @@ void BattleAttackBotActor::on_model_created()
         break;
     }
 
-    colored_node = (Battle3343C0Object*)lib_find_renderable_entry(model, (const char*)D_3E3DA0);
+    colored_node = (LibColorModel*)lib_find_renderable_entry(model, g_e2mma_bc0_text);
     find_model_joints((Battle2A1390Object4*)this);
 }

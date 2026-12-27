@@ -14,7 +14,7 @@ typedef struct ResidentArchive ResidentArchive;
 #endif
 
 /** Voice table the sound system reads from its voice file: where each voice lies in the file. */
-typedef struct ResidentVoiceTable
+struct ResidentVoiceTable
 {
     u32 count;
 
@@ -23,15 +23,15 @@ typedef struct ResidentVoiceTable
         u16 block;
         u16 block_count;
     } entries[1];
-} ResidentVoiceTable;
+};
 
 /** How one piece of music is played. */
-typedef struct ResidentMusicEntry
+struct ResidentMusicEntry
 {
     u8 in_memory;
     u8 unk01;
     u16 resource;
-} ResidentMusicEntry;
+};
 
 /** What the sound system is busy with. Only the states I've identified are listed. */
 enum ResidentSoundState
@@ -43,7 +43,7 @@ enum ResidentSoundState
 };
 
 /** Lib's renderer as the sound interrupt sees it; only the count at 0x40C4 is known. */
-typedef struct ResidentSoundRenderer
+struct ResidentSoundRenderer
 {
     u8 unk0000[0x40C4];
 
@@ -53,7 +53,7 @@ typedef struct ResidentSoundRenderer
      * and nothing else I tried does that.
      */
     volatile s32 unk40c4;
-} ResidentSoundRenderer;
+};
 
 /**
  * The sound system: sound effects and voices in sixty slots, streamed music, and the surround output with its
@@ -175,14 +175,14 @@ void resident_sound_wake_stream(ResidentSound* sound);
 void resident_sound_start(ResidentSound* sound);
 
 /** One entry of the table resident_sound_send_setup sends to the stream. */
-typedef struct ResidentSoundSetupEntry
+struct ResidentSoundSetupEntry
 {
     u32 unk00;
     u32 unk04;
     u32 unk08;
     u32 unk0C;
     u32 unk10;
-} ResidentSoundSetupEntry;
+};
 
 
 #ifdef __cplusplus

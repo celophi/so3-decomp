@@ -23,8 +23,10 @@ class LibTransform;
 
 struct ConstantByteSetterOwnertext_003C1A40;
 
-struct Battle3CA360Object3;
-struct Battle3CA360Object4;
+class LibParticleEmitter;
+
+class LibParticleEmitter;
+
 struct Battle3CA3C0Object;
 struct Battle3CA3C0Object2;
 struct Battle3CA420Object4;
@@ -136,20 +138,6 @@ void update_particle_burst(Battle3CA1E0Object4* self)
     self->unk4c = is_finished;
 }
 
-struct Battle3CA360Object3
-{
-    u8 unk00[0x380];
-    float unk380;
-    float unk384;
-};
-
-struct Battle3CA360Object4
-{
-    u8 unk00[0x380];
-    float unk380;
-    float unk384;
-};
-
 /**
  * @brief Set the particle size of the first two emitters.
  * @param first_size Size for the first emitter.
@@ -157,13 +145,13 @@ struct Battle3CA360Object4
  */
 void BattleBurstEffect::set_burst_particle_sizes(float first_size, float second_size)
 {
-    Battle3CA360Object3* first_emitter;
-    Battle3CA360Object4* second_emitter;
+    LibParticleEmitter* first_emitter;
+    LibParticleEmitter* second_emitter;
     Battle3BFB60Object10* emitters = (Battle3BFB60Object10*)this->emitters;
 
     if (emitters != 0)
     {
-        first_emitter = (Battle3CA360Object3*)emitters->unk00;
+        first_emitter = (LibParticleEmitter*)emitters->unk00;
     }
     else
     {
@@ -172,15 +160,15 @@ void BattleBurstEffect::set_burst_particle_sizes(float first_size, float second_
 
     if (first_emitter != 0)
     {
-        first_emitter->unk380 = first_size;
-        first_emitter->unk384 = first_size;
+        first_emitter->unk380.x = first_size;
+        first_emitter->unk380.y = first_size;
     }
 
     Battle3BFB60Object10* emitters2 = (Battle3BFB60Object10*)this->emitters;
 
     if (emitters2 != 0)
     {
-        second_emitter = (Battle3CA360Object4*)emitters2->unk04;
+        second_emitter = (LibParticleEmitter*)emitters2->unk04;
     }
     else
     {
@@ -189,8 +177,8 @@ void BattleBurstEffect::set_burst_particle_sizes(float first_size, float second_
 
     if (second_emitter != 0)
     {
-        second_emitter->unk380 = second_size;
-        second_emitter->unk384 = second_size;
+        second_emitter->unk380.x = second_size;
+        second_emitter->unk380.y = second_size;
     }
 }
 
@@ -369,22 +357,6 @@ BattleBurstEffect::~BattleBurstEffect()
     }
 }
 
-/**
- * @brief Do nothing. The grids share it as an empty hook.
- * @param grid Grid.
- */
-void func_003CA720(void* grid)
-{
-}
-
-/**
- * @brief Do nothing. Grids without extra output share it.
- * @param grid Grid.
- */
-void func_003CA730(void* grid)
-{
-}
-
 /** Image model whose update can be suspended, with vtable D_15D4D0 in main data. */
 class BattleSuspendableImageModel : public LibImageModel
 {
@@ -432,79 +404,39 @@ void* BattleGutsGuardScene::create_object(u8 kind)
  */
 s32 BattleAnimatedSparkGrid::advance_frame(s32 index)
 {
-    if (frame_header == 0)
+    if (sprite_header == 0)
     {
         return 0;
     }
 
     s32 cursor = this->cursor;
-    u64* words = live_cells->bits;
+    const u64* words = live_cells->bits;
     u64 mask = 1UL << (cursor & 63);
     s32 word_index = cursor >> 6;
-    u64 active_word = words[word_index];
-    s32 frame_count = frame_header->frame_count;
-    s32 loop_mode = frame_header->loop_mode;
+    u64 live_word = words[word_index];
+    s32 frame_count = sprite_header->frame_count;
+    s32 loop_mode = sprite_header->loop_mode;
     float frame_seconds = 1.0f / 60.0f;
     vu0_set_grid_frame_delta(g_frame_seconds);
 
-    u64 is_active = active_word & mask;
+    u64 live = lib_take_next_bit(live_word, mask, word_index, words);
 
-    mask <<= 1;
-
-    if (mask == 0)
-    {
-        mask = 1;
-        active_word = words[word_index++];
-    }
-
-    if (is_active == 0)
+    if (live == 0)
     {
         return 0;
     }
 
-    FieldGridFrameMotion* motion = &cells[index];
-    FieldGridFrameState* frame = &motion->frame;
+    LibSpriteMotion* motion = &cells[index];
+    LibSpritePlayback* playback = &motion->playback;
+    playback->remaining_time -= g_frame_seconds;
+    s32 frame_index = playback->frame_index;
+    vu0_load_bounds_vf1_vf2(&motion->shape, &motion->rate);
 
-    frame->remaining_time -= g_frame_seconds;
-    s32 frame_index = frame->frame_index;
-    vu0_load_bounds_vf1_vf2(&motion->value, &motion->rate);
-
-    while (frame->remaining_time <= 0.0f)
-    {
-        frame_index += frame->reverse != 0 ? -1 : 1;
-
-        if (frame_index >= frame_count)
-        {
-            switch (loop_mode)
-            {
-            case 0:
-                frame_index = 0;
-                break;
-            case 1:
-                frame->reverse = 1;
-                frame_index--;
-                break;
-            case 2:
-                frame_index--;
-                break;
-            }
-
-            frame->boundary_count++;
-        }
-        else if (frame_index < 0)
-        {
-            frame->reverse = 0;
-            frame_index = 0;
-            frame->boundary_count++;
-        }
-
-        frame->frame_index = frame_index;
-        frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
-    }
+    lib_step_sprite(playback, frame_index, frame_count, loop_mode, frame_seconds, sprite_frames);
 
     ee_prefetch(&cells[cursor]);
     vu0_advance_grid_frame_vector();
-    vu0_store_grid_frame_vector(&motion->value);
+    vu0_store_grid_frame_vector(&motion->shape);
 
     return frame_index;
 }
@@ -736,7 +668,7 @@ BattleRisingGround::~BattleRisingGround()
 void BattleRisingGround::func_slot0C(void* mesh)
 {
     FloatScaleStateView* settings = (FloatScaleStateView*)this;
-    ((BattleFieldModifier*)this)->BattleFieldModifier::func_slot0C((Battle3B06B0Mesh*)mesh);
+    BattleFieldModifier::func_slot0C((Battle3B06B0Mesh*)mesh);
     settings->unk60 = 1.0f / settings->unk2C * settings->unk28;
 }
 
@@ -752,7 +684,7 @@ BattleSinkingGround::~BattleSinkingGround()
 void BattleSinkingGround::func_slot0C(void* mesh)
 {
     FloatScaleStateView* settings = (FloatScaleStateView*)this;
-    ((BattleFieldModifier*)this)->BattleFieldModifier::func_slot0C((Battle3B06B0Mesh*)mesh);
+    BattleFieldModifier::func_slot0C((Battle3B06B0Mesh*)mesh);
     settings->unk60 = 1.0f / settings->unk2C * settings->unk28;
 }
 
@@ -1124,88 +1056,6 @@ static inline float get_height(const Battle3CDED0Actor* actor)
 {
     return actor->unk698;
 }
-
-struct ConstantByteSetterOwnertext_003D1A40
-{
-    u8 unk00[0x60];
-    u8 unk60;
-};
-
-/** Partial receiver callback interface with a method at offset 0x58. */
-class FieldCallbackDispatch58
-{
-public:
-    virtual void slot08();
-
-    virtual void slot0c();
-
-    virtual void slot10();
-
-    virtual void slot14();
-
-    virtual void slot18();
-
-    virtual void slot1c();
-
-    virtual void slot20();
-
-    virtual void slot24();
-
-    virtual void slot28();
-
-    virtual void slot2c();
-
-    virtual void slot30();
-
-    virtual void slot34();
-
-    virtual void slot38();
-
-    virtual void slot3c();
-
-    virtual void slot40();
-
-    virtual void slot44();
-
-    virtual void slot48();
-
-    virtual void slot4c();
-
-    virtual void slot50();
-
-    virtual void slot54();
-
-    virtual void callback(u32 first, u32 second);
-};
-
-/** Battle particle pool with 0x90-byte cells, with vtable D_170720 in main data. */
-class BattleParticlePool : public FieldGrid
-{
-public:
-    virtual ~BattleParticlePool();
-
-    virtual void* row_at(s32 index);
-
-    virtual void* cell_at(s32 row, s32 column);
-
-    virtual FieldGridBitset* get_live_cells();
-
-    virtual s32 get_cell_count();
-
-    virtual s32 get_columns();
-
-    virtual u32 feature_mask();
-
-    virtual float get_particle_size();
-
-    virtual void resize(s32 cell_count, s32 columns);
-
-    BattleElasticLineCell* cells;
-    BattleElasticLineCell* cell_storage;
-    FieldGridBitset* live_cells;
-    BattleTrailPoint* rows;
-    BattleTrailPoint* row_storage;
-};
 
 #pragma push
 #pragma exceptions off

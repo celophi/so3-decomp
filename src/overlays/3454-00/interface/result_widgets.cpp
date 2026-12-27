@@ -76,7 +76,7 @@ void BattleImageNumber::update_widget()
 
     if (self->unk69 != 0)
     {
-        sprintf(text, D_3DFAB0, self->unk6c);
+        sprintf(text, g_number_format_3, self->unk6c);
         image_count = self->unk70;
         right_edge = 0.0f;
         image = self->unk50;
@@ -185,44 +185,42 @@ static inline float container_alpha(const Battle22F460Object4* container)
 /** @brief Draw the visible glyph images with the opacity of the container. */
 void BattleAnimatedWidget::draw()
 {
-    BattleAnimatedWidget* self = (BattleAnimatedWidget*)this;
-
-    if (self->packet_ready == 0)
+    if (packet_ready == 0)
     {
         s32 drawn = 0;
         Battle22F460Object3* start;
-        Battle22F460Object4* owner = (Battle22F460Object4*)self->container;
+        Battle22F460Object4* owner = (Battle22F460Object4*)container;
         FieldVec4A origin;
-        origin.x = owner->unk40 + self->rect.x;
-        origin.y = owner->unk44 + self->rect.y;
-        Battle22F460Object4* parent = (Battle22F460Object4*)self->container;
-        s32 depth = parent->unkc4 + self->depth_offset;
-        float scale = self->draw_alpha * container_alpha(parent) / 128.0f;
-        start = (Battle22F460Object3*)self->unk40.dma_address;
+        origin.x = owner->unk40 + rect.x;
+        origin.y = owner->unk44 + rect.y;
+        Battle22F460Object4* parent = (Battle22F460Object4*)container;
+        s32 depth = parent->unkc4 + depth_offset;
+        float scale = draw_alpha * container_alpha(parent) / 128.0f;
+        start = (Battle22F460Object3*)unk40.dma_address;
         Battle22F460Object3* cursor = start;
-        self->packet_tag = (u64*)start;
-        self->packet = (u64*)start;
+        packet_tag = (u64*)start;
+        packet = (u64*)start;
         cursor++;
-        Battle22F460Object2* glyph = (Battle22F460Object2*)self->animations;
+        Battle22F460Object2* glyph = (Battle22F460Object2*)animations;
 
-        for (s32 i = 0; i < self->animation_count; i++, glyph++)
+        for (s32 i = 0; i < animation_count; i++, glyph++)
         {
             if (glyph->unk60 != 0)
             {
-                glyph->set_position(self->red, self->green, self->blue);
-                glyph->set_scale(self->scale);
-                glyph->unk5e = self->blend_index;
+                glyph->set_position(red, green, blue);
+                glyph->set_scale(this->scale);
+                glyph->unk5e = blend_index;
                 lib_write_animation_quad((LibImageAnimation*)glyph, (u64**)&cursor, (LibVector4*)&origin, depth, scale, 0);
                 drawn++;
             }
         }
 
-        start = (Battle22F460Object3*)self->packet_tag;
+        start = (Battle22F460Object3*)packet_tag;
         start->unk00 = (u64)(((u32)cursor - (u32)start - 0x10) / 16) | 0x70000000;
 
         if (drawn > 0)
         {
-            self->packet_ready = 1;
+            packet_ready = 1;
         }
     }
 }

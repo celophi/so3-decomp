@@ -15,13 +15,13 @@ struct LibTextExtent;
 struct LibTextWidget;
 
 /** Text extent kept at a text widget's offset 0xE8. */
-typedef struct LibTextExtent
+struct LibTextExtent
 {
     float unk00;
     float unk04;
     float width;
     float height;
-} LibTextExtent;
+};
 
 void update_state(void* object);
 

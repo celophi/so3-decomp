@@ -1,6 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00234310.h"
-#include "overlays/1070-00/text_002649B0.h"
 #include "overlays/1067-00/particle_effects.h"
 #include "overlays/1067-00/script_sound_commands.h"
 #include "overlays/lib/transform_vu0.h"
@@ -46,7 +44,6 @@
 #include "overlays/1067-00/field_frame.h"
 #include "main/object_list.h"
 #include "overlays/lib/scene.h"
-#include "overlays/1067-00/grid_frame.h"
 #include "overlays/lib/grid_frame_vu0.h"
 #include "overlays/1067-00/animated_actor.h"
 #include "overlays/lib/vector.h"
@@ -60,10 +57,18 @@
 #include "overlays/1067-00/dust_effect.h"
 #include "overlays/1067-00/character_actor.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern const char D_335190[];
+extern const char g_check_disc_cpp_name[];
 
-s32 func_0026E770(void* object)
+/**
+ * @brief Report this notice's default list kind.
+ * @return Always 3.
+ */
+s32 FieldDiscNotice::get_default_list_kind()
 {
     return 3;
 }
@@ -126,11 +131,11 @@ s32 FieldDiscNotice::build_notice(s32 index)
 
     if (!container)
     {
-        container = new (171, D_335190) LibContainer(1, 0.0f, 0.0f, 0, 0.0f, 0);
+        container = new (171, g_check_disc_cpp_name) LibContainer(1, 0.0f, 0.0f, 0, 0.0f, 0);
 
         if (!container)
         {
-            func_115C20(174, D_335190, 0xA127, 0, 0, 0, 0);
+            debug_report_error(174, g_check_disc_cpp_name, 0xA127, 0, 0, 0, 0);
             return 0;
         }
 
@@ -139,7 +144,7 @@ s32 FieldDiscNotice::build_notice(s32 index)
 
     if (!panels[index])
     {
-        panels[index] = new (182, D_335190) LibPanel;
+        panels[index] = new (182, g_check_disc_cpp_name) LibPanel;
 
         if (!panels[index])
         {
@@ -174,7 +179,7 @@ s32 FieldDiscNotice::build_notice(s32 index)
         lines[index] = 0;
     }
 
-    lines[index] = new (197, D_335190) LibTextWidget;
+    lines[index] = new (197, g_check_disc_cpp_name) LibTextWidget;
 
     if (!lines[index])
     {

@@ -19,7 +19,6 @@ struct Battle1ED230Object3;
 struct Battle1EE070Object8;
 class BattleActor;
 struct BattleIndexedData;
-struct CachedDescriptorF2520;
 struct BattleIndexedDataBlock;
 
 /**
@@ -129,7 +128,7 @@ s32 battle_get_indexed_entry(BattleIndexedData* self, s32 index);
  * @param data Indexed data to fill.
  * @param block Loaded block.
  */
-void set_indexed_data(CachedDescriptorF2520* data, BattleIndexedDataBlock* block);
+void set_indexed_data(BattleIndexedData* data, BattleIndexedDataBlock* block);
 
 /** @brief Search for the largest block the heap can give, and free every block it tries. */
 void probe_largest_free_block();

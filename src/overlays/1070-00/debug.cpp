@@ -1,6 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_002B4F20.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/boot/title_menu.h"
 #include "overlays/1067-00/ray_sphere_vu0.h"
 #include "overlays/1067-00/segment_closest_vu0.h"
@@ -92,7 +90,6 @@
 #include "overlays/1067-00/script_field_commands.h"
 #include "overlays/1067-00/player_actor.h"
 #include "sdk/main/libc_guess_0013CD50.h"
-#include "overlays/1070-00/text_00234310.h"
 #include "overlays/1067-00/field_sounds.h"
 #include "overlays/1067-00/height_map_object.h"
 #include "overlays/1067-00/resource_loader_list.h"
@@ -103,75 +100,79 @@
 #include "main/resource_queue.h"
 #include "main/entry_table.h"
 #include "main/system.h"
+#include "main/release_queue.h"
+#include "main/packet.h"
+#include "overlays/lib/transitions.h"
+#include "types.h"
+#include "overlays/1067-00/object_lists.h"
 
-extern const char D_334548[];
-extern const char D_335C70[];
-extern const char D_335C88[];
-extern const char D_335C90[];
-extern const char D_335CA0[];
-extern const char D_335CB0[];
+extern const char g_host0_so3_image_text[];
+extern const char g_numbers_format_7[];
+extern const char g_numbers_format_8[];
+extern const char g_fld_reserve_text[];
+extern const char g_debug_cpp_name[];
 extern const char D_335CC0[];
-extern const char D_335CC8[];
+extern const char g_numbers_format_9[];
 extern const char D_335CD0[];
 extern const char D_335CD8[];
 
-extern const char D_335CE0[];
-extern const char D_335CE8[];
-extern const char D_335CF0[];
-extern const char D_335CF8[];
-extern const char D_335D00[];
-extern const char D_335D08[];
-extern const char D_335D18[];
-extern const char D_335D20[];
-extern const char D_335D30[];
-extern const char D_335D40[];
-extern const char D_335D50[];
-extern const char D_335D60[];
-extern const char D_335D68[];
-extern const char D_335D70[];
-extern const char D_335D78[];
-extern const char D_335D80[];
-extern const char D_335D88[];
-extern const char D_335D90[];
-extern const char D_335D98[];
-extern const char D_335DA0[];
+extern const char g_numbers_format_10[];
+extern const char g_x_text[];
+extern const char g_pause_text[];
+extern const char g_main_mem_text[];
+extern const char g_part_mem_text[];
+extern const char g_class_mem_text[];
+extern const char g_vram_text[];
+extern const char g_core_speed_text[];
+extern const char g_rendering_speed_text[];
+extern const char g_gs_speed_text[];
+extern const char g_total_speed_text[];
+extern const char g_storage_text[];
+extern const char g_count_text[];
+extern const char g_sound_text[];
+extern const char g_camera_text[];
+extern const char g_target_text[];
+extern const char g_roll_text[];
+extern const char g_zoom_text[];
+extern const char g_view_text[];
+extern const char g_landscape_object_name_text[];
 extern const char D_335DB8[];
 extern const char D_335DC0[];
-extern const char D_335DC8[];
-extern const char D_335DD8[];
-extern const char D_335DE8[];
-extern const char D_335DF8[];
-extern const char D_335E10[];
-extern const char D_335E20[];
-extern const char D_335E30[];
-extern const char D_335E38[];
-extern const char D_335E48[];
-extern const char D_335E58[];
-extern const char D_335E60[];
-extern const char D_335E70[];
-extern const char D_335E78[];
-extern const char D_335E80[];
-extern const char D_335E88[];
-extern const char D_335E90[];
-extern const char D_335EA0[];
-extern const char D_335EB0[];
-extern const char D_335EB8[];
-extern const char D_335EC8[];
-extern const char D_335ED8[];
-extern const char D_335EE0[];
-extern const char D_335EE8[];
-extern const char D_335EF8[];
-extern const char D_335F00[];
-extern const char D_335F10[];
-extern const char D_335F20[];
+extern const char g_se_format[];
+extern const char g_storage_status_text[];
+extern const char g_storage_mode_text[];
+extern const char g_read_sync_text[];
+extern const char g_q_reading_sound_text[];
+extern const char g_q_active_text[];
+extern const char g_numbers_format_11[];
+extern const char g_memory_map_text[];
+extern const char g_obj_data_base_text[];
+extern const char g_btl_com_text[];
+extern const char g_fld_part_class_text[];
+extern const char g_fld_part_text[];
+extern const char g_ranking_text[];
+extern const char g_btl_camp_text[];
+extern const char g_sce_com_text[];
+extern const char g_fld_class_class_text[];
+extern const char g_fld_class_text[];
+extern const char g_map_data_text[];
+extern const char g_map_anim_data_text[];
+extern const char g_map_sce_data_text[];
+extern const char g_read_map_text[];
+extern const char g_read_btl_text[];
+extern const char g_read_pack_text[];
+extern const char g_read_bgm_text[];
+extern const char g_cdcomp_format[];
+extern const char g_cd_format[];
+extern const char g_information_config_text[];
 extern const char D_335F38[];
-extern const char D_335F40[];
-extern const char D_335F58[];
-extern const char D_335F68[];
-extern const char D_335F80[];
-extern const char D_335FA0[];
-extern const char D_335FB0[];
-extern const char D_335FC8[];
+extern const char g_reset_scenario_ok_text[];
+extern const char g_push_red_key_text[];
+extern const char g_warning_text[];
+extern const char g_scenario_high_speed_text[];
+extern const char g_movie_recording_text[];
+extern const char g_creator_high_speed_text[];
+extern const char g_size_text[];
 
 /** One row of the information config screen. */
 struct FieldDebugOption
@@ -181,45 +182,23 @@ struct FieldDebugOption
 };
 
 extern const char* D_328E00[][2];
-extern const FieldDebugOption D_328E20[];
+extern const FieldDebugOption g_hz3_text[];
 extern const u64 D_4FC550[];
 extern s32 D_001B65EC;
-extern u32 D_001B666C;
-extern void* D_001B6620;
+extern u32 g_image_registry;
 
-void func_121E80(void* owner, void* object);
-
-s32 func_004DAAB0(const char* first, const char* second, u32 size);
-
-char* func_0010E1E0(char* buffer, s32 value, s32 width, s32 pad);
-
-void func_004D9590(LibScreenText* text, const char* string);
-
-void func_004D91E0(LibScreenText* text, u32 color, s32 width, s32 height);
-
-void func_004D9360(LibScreenText* text, s32 width, s32 height);
-
-void func_004D9980(LibScreenText* text, u16 x, u16 y);
+char* resident_format_decimal(char* buffer, s32 value, s32 width, s32 pad);
 
 void func_004F33D0(LibDisplay* display, float* scale_x, float* scale_y);
 
-s32 func_004F4050(ResidentDmaQueue* queue);
-
-void func_001225D0(LibPacketBuffer* packet, u64 value);
-
-void func_00122740(LibPacketBuffer* packet, s32 x, s32 y, s32 width, s32 height, s32 depth, u32 color);
+s32 func_004F4050(LibVramAllocator* allocator);
 
 s32 func_0011F220(ResidentArchive* archive);
 
 s32 func_0011B530(ResidentArchive* archive);
 
-
 ResidentResourceRequest* func_00103990(ResidentResourceQueue* queue, ResidentResourceRequest* previous, s32 file_key, u32 buffer,
                                        u32 tag, s32 byte_count, s32 request_kind);
-
-ResidentResourceRequest* func_103AF0(ResidentResourceQueue* queue, s32 file_key, u32 buffer, u32 tag, s32 byte_count, s32 request_kind);
-
-void func_4EABF0(void);
 
 void func_00432AC0(LibDisplay* display, const char* path, s32 columns, s32 rows, u32 address);
 
@@ -230,9 +209,6 @@ void func_00432140(const char* path, s32 width, s32 height, s32 index, LibDispla
 void func_004F19D0(LibCamera* camera, const FieldVec4B* offset);
 
 void func_004F4890(LibDisplay* display, s32 field);
-
-bool func_0028E350(const ResidentContextRef* ref);
-
 
 enum
 {
@@ -373,12 +349,6 @@ public:
     void* second;
 };
 
-inline LibScreenText::LibScreenText(s32 quadwords) : shared_font(0), font_image(0), packet(new (38, D_334548) LibPacketBuffer(quadwords))
-{
-    unk18 = 0;
-    depth = 0xFFFF;
-}
-
 /**
  * @brief Run the field at one step per frame.
  * @param context Field context.
@@ -396,7 +366,7 @@ static inline void field_use_fixed_step(ResidentContext* context)
 void FieldDebugCaptureTask::release()
 {
     lib_object_detach_owner(this);
-    func_121E80(D_001B6620, this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 s32 FieldDebugCaptureTask::get_default_list_kind()
@@ -424,7 +394,7 @@ void FieldDebugCaptureTask::update()
             if (next > FIELD_DEBUG_JITTER_FRAMES)
             {
                 frame = -2;
-                func_00432AC0(g_display, D_335C70, 4, 4, 0x4500000);
+                func_00432AC0(g_display, g_host0_so3_image_text, 4, 4, 0x4500000);
                 release();
             }
             else if (next < FIELD_DEBUG_JITTER_FRAMES)
@@ -441,7 +411,7 @@ void FieldDebugCaptureTask::update()
     else if (g_field_context_ref->context->debug_state->capture_frame >= FIELD_DEBUG_CAPTURE_READY)
     {
         func_004F4890(g_display, g_field_context_ref->context->render_count & 1);
-        func_00432140(D_335C70, 640, 224, g_field_context_ref->context->vblank_count, g_display, 1, 0, 0, 0x3000000);
+        func_00432140(g_host0_so3_image_text, 640, 224, g_field_context_ref->context->vblank_count, g_display, 1, 0, 0, 0x3000000);
         release();
         g_field_context_ref->context->debug_state->capture_frame = FIELD_DEBUG_CAPTURE_DONE;
     }
@@ -451,19 +421,19 @@ void FieldDebugCaptureTask::update()
  * @brief Record a missing resource in the context's debug state.
  * @param object Resource number.
  */
-void func_002BAE90(void* object)
+void debug_record_missing_resource(void* object)
 {
-    func_002BB300(g_field_context_ref->context->debug_state, 1, 3, object);
+    debug_record_missing_number(g_field_context_ref->context->debug_state, 1, 3, object);
 }
 
 void FieldDebugNamedRecord::format(char* buffer)
 {
-    sprintf(buffer, D_335C88, value, name);
+    sprintf(buffer, g_numbers_format_7, value, name);
 }
 
 void FieldDebugCodedRecord::format(char* buffer)
 {
-    sprintf(buffer, D_335C90, value, first, second);
+    sprintf(buffer, g_numbers_format_8, value, first, second);
 }
 
 void FieldDebugState::remove_watch(s32 id)
@@ -472,7 +442,7 @@ void FieldDebugState::remove_watch(s32 id)
     {
         if (watches[i].id == id)
         {
-            strcpy(watches[i].name, D_335CA0);
+            strcpy(watches[i].name, g_fld_reserve_text);
             watches[i].value = 0;
             break;
         }
@@ -491,7 +461,7 @@ static inline s32 fill_watch(FieldDebugState* state, const char* name, const voi
 {
     for (s32 i = 0; i < FIELD_DEBUG_WATCH_COUNT; i++)
     {
-        if (func_004DAAB0(state->watches[i].name, D_335CA0, FIELD_DEBUG_WATCH_NAME_SIZE) == 0)
+        if (lib_compare_bounded_strings(state->watches[i].name, g_fld_reserve_text, FIELD_DEBUG_WATCH_NAME_SIZE) == 0)
         {
             strncpy(state->watches[i].name, name, FIELD_DEBUG_WATCH_NAME_SIZE);
             state->watches[i].value = 0;
@@ -538,7 +508,7 @@ static inline bool field_node_missing(const FieldListLinks* node)
 // TODO: The record constructors only inline all the way down with a deeper limit.
 #pragma push
 #pragma inline_depth(6)
-void func_002BB0E0(FieldDebugState* state, u32 kind, const char* name)
+void debug_record_missing_name(FieldDebugState* state, u32 kind, const char* name)
 {
     if (static_cast<s32>(state->missing_records.node_count) >= FIELD_DEBUG_RECORD_LIMIT)
     {
@@ -559,17 +529,17 @@ void func_002BB0E0(FieldDebugState* state, u32 kind, const char* name)
         FieldDebugNamedRecord* record = reinterpret_cast<FieldDebugNamedRecord*>(node);
 
         if (record->kind == FIELD_DEBUG_RECORD_NAMED && kind == record->value &&
-            func_004DAAB0(name, record->name, FIELD_DEBUG_RECORD_NAME_SIZE - 1) == 0)
+            lib_compare_bounded_strings(name, record->name, FIELD_DEBUG_RECORD_NAME_SIZE - 1) == 0)
         {
             return;
         }
     }
 
-    FieldDebugNamedRecord* record = new (1190, D_335CB0) FieldDebugNamedRecord;
+    FieldDebugNamedRecord* record = new (1190, g_debug_cpp_name) FieldDebugNamedRecord;
 
     if (!record)
     {
-        func_115C20(1192, D_335CB0, 0xA0B3, 0, 0, 0, 0);
+        debug_report_error(1192, g_debug_cpp_name, 0xA0B3, 0, 0, 0, 0);
         return;
     }
 
@@ -579,7 +549,7 @@ void func_002BB0E0(FieldDebugState* state, u32 kind, const char* name)
     state->missing_records.append_node(record, LibUpdateList::DEFAULT_NODE_KIND);
 }
 
-void func_002BB300(FieldDebugState* state, u32 first, u32 second, void* object)
+void debug_record_missing_number(FieldDebugState* state, u32 first, u32 second, void* object)
 {
     if (static_cast<s32>(state->missing_records.node_count) >= FIELD_DEBUG_RECORD_LIMIT)
     {
@@ -605,11 +575,11 @@ void func_002BB300(FieldDebugState* state, u32 first, u32 second, void* object)
         }
     }
 
-    FieldDebugCodedRecord* record = new (1162, D_335CB0) FieldDebugCodedRecord;
+    FieldDebugCodedRecord* record = new (1162, g_debug_cpp_name) FieldDebugCodedRecord;
 
     if (!record)
     {
-        func_115C20(1164, D_335CB0, 0xA0B3, 0, 0, 0, 0);
+        debug_report_error(1164, g_debug_cpp_name, 0xA0B3, 0, 0, 0, 0);
         return;
     }
 
@@ -623,7 +593,7 @@ void func_002BB300(FieldDebugState* state, u32 first, u32 second, void* object)
 
 void FieldDebugState::on_packet_complete(u32 value)
 {
-    func_4EABF0();
+    lib_finish_packet(this);
 }
 
 void FieldDebugState::render()
@@ -637,92 +607,92 @@ void FieldDebugState::print_vector(const char* name, const float* vector, s32 ex
 {
     char buffer[32];
 
-    func_004D9590(text, name);
-    func_004D9590(text, D_335CC0);
+    text->print(name);
+    text->print(D_335CC0);
 
     if (exact)
     {
-        sprintf(buffer, D_335CC8, vector[0]);
-        func_004D9590(text, buffer);
+        sprintf(buffer, g_numbers_format_9, vector[0]);
+        text->print(buffer);
     }
     else
     {
-        func_004D9590(text, func_0010E1E0(buffer, vector[0], 0, ' '));
+        text->print(resident_format_decimal(buffer, vector[0], 0, ' '));
     }
 
-    func_004D9590(text, D_335CD0);
+    text->print(D_335CD0);
 
     if (exact)
     {
-        sprintf(buffer, D_335CC8, vector[1]);
-        func_004D9590(text, buffer);
+        sprintf(buffer, g_numbers_format_9, vector[1]);
+        text->print(buffer);
     }
     else
     {
-        func_004D9590(text, func_0010E1E0(buffer, vector[1], 0, ' '));
+        text->print(resident_format_decimal(buffer, vector[1], 0, ' '));
     }
 
-    func_004D9590(text, D_335CD0);
+    text->print(D_335CD0);
 
     if (exact)
     {
-        sprintf(buffer, D_335CC8, vector[2]);
-        func_004D9590(text, buffer);
+        sprintf(buffer, g_numbers_format_9, vector[2]);
+        text->print(buffer);
     }
     else
     {
-        func_004D9590(text, func_0010E1E0(buffer, vector[2], 0, ' '));
+        text->print(resident_format_decimal(buffer, vector[2], 0, ' '));
     }
 
-    func_004D9590(text, D_335CD8);
+    text->print(D_335CD8);
 }
 
 inline void FieldDebugState::print_value(const char* name, s32 value)
 {
     char buffer[16];
 
-    func_004D9590(text, name);
-    func_004D9590(text, D_335CC0);
-    func_004D9590(text, func_0010E1E0(buffer, value, 0, ' '));
-    func_004D9590(text, D_335CD8);
+    text->print(name);
+    text->print(D_335CC0);
+    text->print(resident_format_decimal(buffer, value, 0, ' '));
+    text->print(D_335CD8);
 }
 
 inline void FieldDebugState::print_pair(const char* name, s32 first, s32 second)
 {
     char buffer[16];
 
-    func_004D9590(text, name);
-    func_004D9590(text, D_335CC0);
-    func_004D9590(text, func_0010E1E0(buffer, first, 0, ' '));
-    func_004D9590(text, D_335CD0);
-    func_004D9590(text, func_0010E1E0(buffer, second, 0, ' '));
-    func_004D9590(text, D_335CD8);
+    text->print(name);
+    text->print(D_335CC0);
+    text->print(resident_format_decimal(buffer, first, 0, ' '));
+    text->print(D_335CD0);
+    text->print(resident_format_decimal(buffer, second, 0, ' '));
+    text->print(D_335CD8);
 }
 
 inline void FieldDebugState::print_address(const char* name, u32 address)
 {
     char buffer[16];
 
-    func_004D9590(text, name);
-    func_004D9590(text, D_335CE8);
-    sprintf(buffer, D_335CE0, address);
-    func_004D9590(text, buffer);
-    func_004D9590(text, D_335CD8);
+    text->print(name);
+    text->print(g_x_text);
+    sprintf(buffer, g_numbers_format_10, address);
+    text->print(buffer);
+    text->print(D_335CD8);
 }
 
 inline void FieldDebugState::print_resource(const char* name, u32 kind, u32 address)
 {
     char buffer[16];
 
-    func_004D9590(text, name);
-    func_004D9590(text, D_335CC0);
+    text->print(name);
+    text->print(D_335CC0);
     *reinterpret_cast<u32*>(buffer) = kind;
     buffer[4] = 0;
-    func_004D9590(text, buffer);
-    func_004D9590(text, D_335CD0);
-    sprintf(buffer, D_335CE0, address);
-    func_004D9590(text, buffer);
-    func_004D9590(text, D_335CD8);
+    text->print(buffer);
+    text->print(D_335CD0);
+    sprintf(buffer, g_numbers_format_10, address);
+    text->print(buffer);
+    text->print(D_335CD8);
 }
 
 /**
@@ -754,7 +724,7 @@ static inline const float* vector_components(const FieldVec4B& vector)
  */
 static inline void fill_rect(LibPacketBuffer* packet, LibScreenRect rect, s32 depth, u32 color)
 {
-    func_00122740(packet, rect.x, rect.y, rect.width, rect.height, depth, color);
+    resident_packet_add_rectangle(packet, rect.x, rect.y, rect.width, rect.height, depth, color);
 }
 
 /**
@@ -833,17 +803,17 @@ void FieldDebugState::build_packet(const void* matrix, void* context)
 
     rewind_packet(packet);
     packet->unk15 = 1;
-    func_001225D0(packet, D_4FC550[0]);
-    func_004D9360(text, 16, 16);
+    resident_packet_set_alpha_2(packet, D_4FC550[0]);
+    text->begin(16, 16);
     func_004F33D0(g_display, &scale_x, &scale_y);
 
     if (paused)
     {
         if (capture_frame < -1)
         {
-            func_004D91E0(text, FIELD_DEBUG_WHITE, 20, 20);
-            func_004D9980(text, 32, 32);
-            func_004D9590(text, D_335CF0);
+            text->set_style(FIELD_DEBUG_WHITE, 20, 20);
+            text->set_position(32, 32);
+            text->print(g_pause_text);
         }
     }
     else
@@ -858,54 +828,54 @@ void FieldDebugState::build_packet(const void* matrix, void* context)
 
             if (options & FIELD_DEBUG_MEMORY)
             {
-                main_memory_free = func_00460080();
-                print_value(D_335CF8, main_memory_free);
+                main_memory_free = lib_largest_free_block();
+                print_value(g_main_mem_text, main_memory_free);
 
                 if (g_field_context_ref->context->field_heap)
                 {
                     g_field_context_ref->context->field_heap->get_usage(&free_size, &used_size);
                     particle_memory_free = free_size;
-                    print_value(D_335D00, particle_memory_free);
+                    print_value(g_part_mem_text, particle_memory_free);
                 }
 
                 if (g_field_context_ref->context->resident_heap)
                 {
                     g_field_context_ref->context->resident_heap->get_usage(&free_size, &used_size);
-                    print_value(D_335D08, free_size);
+                    print_value(g_class_mem_text, free_size);
                 }
 
-                print_value(D_335D18, func_004F4050(D_001B660C));
+                print_value(g_vram_text, func_004F4050(g_vram_allocator));
             }
 
             if (options & FIELD_DEBUG_SPEED)
             {
                 if (g_field_context_ref->context->state_flags.time_step_hold_active)
                 {
-                    func_004D91E0(text, FIELD_DEBUG_RED, -1, -1);
+                    text->set_style(FIELD_DEBUG_RED, -1, -1);
                 }
 
-                print_pair(D_335D20, drawer_time, drawer_time_peak);
-                print_pair(D_335D30, renderer_time, renderer_time_peak);
-                print_pair(D_335D40, update_time, update_time_peak);
-                func_004D91E0(text, FIELD_DEBUG_WHITE, -1, -1);
+                print_pair(g_core_speed_text, drawer_time, drawer_time_peak);
+                print_pair(g_rendering_speed_text, renderer_time, renderer_time_peak);
+                print_pair(g_gs_speed_text, update_time, update_time_peak);
+                text->set_style(FIELD_DEBUG_WHITE, -1, -1);
 
                 if (slow_frame_hold >= 0)
                 {
-                    func_004D91E0(text, FIELD_DEBUG_RED, -1, -1);
+                    text->set_style(FIELD_DEBUG_RED, -1, -1);
                 }
 
-                print_pair(D_335D50, total_time, total_time_peak);
-                func_004D91E0(text, FIELD_DEBUG_WHITE, -1, -1);
-                print_value(D_335D60, g_resource_archive->disc_thread.unk60);
+                print_pair(g_total_speed_text, total_time, total_time_peak);
+                text->set_style(FIELD_DEBUG_WHITE, -1, -1);
+                print_value(g_storage_text, g_resource_archive->disc_thread.unk60);
             }
 
             if (options & FIELD_DEBUG_ETC)
             {
-                print_value(D_335D68, g_field_context_ref->context->update_count);
+                print_value(g_count_text, g_field_context_ref->context->update_count);
 
                 if (g_field_context_ref->context->sounds)
                 {
-                    print_vector(D_335D70,
+                    print_vector(g_sound_text,
                                  vector_components(FieldVec4B(field_sound_state(g_field_context_ref->context->sounds),
                                                               static_cast<s32>(g_field_context_ref->context->sounds->node_count), 0.0f, 1.0f)),
                                  0);
@@ -922,11 +892,11 @@ void FieldDebugState::build_packet(const void* matrix, void* context)
             {
                 FieldCamera* camera = g_field_context_ref->context->camera;
                 FieldCameraMotion* motion = &camera->motion;
-                print_vector(D_335D78, &motion->current_position.x, 1);
-                print_vector(D_335D80, &camera->focus.current_position.x, 1);
-                print_value(D_335D88, 180.0f * motion->roll / 3.1415927f);
-                print_value(D_335D90, 20.0f * motion->zoom);
-                print_value(D_335D98, 180.0f * g_field_context_ref->context->camera->active_camera->horizontal_fov / 3.1415927f);
+                print_vector(g_camera_text, &motion->current_position.x, 1);
+                print_vector(g_target_text, &camera->focus.current_position.x, 1);
+                print_value(g_roll_text, 180.0f * motion->roll / 3.1415927f);
+                print_value(g_zoom_text, 20.0f * motion->zoom);
+                print_value(g_view_text, 180.0f * g_field_context_ref->context->camera->active_camera->horizontal_fov / 3.1415927f);
             }
 
             if (options & FIELD_DEBUG_LANDSCAPE_NAME)
@@ -938,19 +908,19 @@ void FieldDebugState::build_packet(const void* matrix, void* context)
                 {
                     s32 count = reinterpret_cast<FieldMapObject*>(loader->current_object)
                                     ->collect_ground_names(&g_field_context_ref->context->player->position, names, 10);
-                    func_004D9590(text, D_335DA0);
+                    text->print(g_landscape_object_name_text);
 
                     for (s32 i = 0; i < count; i++)
                     {
-                        func_004D9590(text, names[i]);
+                        text->print(names[i]);
 
                         if (i & 1)
                         {
-                            func_004D9590(text, D_335DB8);
+                            text->print(D_335DB8);
                         }
                         else
                         {
-                            func_004D9590(text, D_335DC0);
+                            text->print(D_335DC0);
                         }
                     }
                 }
@@ -973,10 +943,10 @@ void FieldDebugState::build_packet(const void* matrix, void* context)
                     }
 
                     FieldSound* sound = static_cast<FieldSound*>(node);
-                    func_004D9980(text, 256, y);
-                    sprintf(line, D_335DC8, sound->kind_flags, sound->sound);
+                    text->set_position(256, y);
+                    sprintf(line, g_se_format, sound->kind_flags, sound->sound);
                     y += 16;
-                    func_004D9590(text, line);
+                    text->print(line);
                 }
             }
 
@@ -985,12 +955,12 @@ void FieldDebugState::build_packet(const void* matrix, void* context)
                 char name[16];
                 float x = 192.0f;
                 row = 0;
-                func_004D9980(text, x, 16);
-                print_value(D_335DD8, g_resource_archive->disc_thread.unk60);
-                print_value(D_335DE8, g_resource_archive->disc_thread.unk50);
-                print_value(D_335DF8, g_resource_archive->read_busy);
-                print_value(D_335E10, queue_reading_sound(g_resource_queue));
-                print_value(D_335E20, queue_status(g_resource_queue));
+                text->set_position(x, 16);
+                print_value(g_storage_status_text, g_resource_archive->disc_thread.unk60);
+                print_value(g_storage_mode_text, g_resource_archive->disc_thread.unk50);
+                print_value(g_read_sync_text, g_resource_archive->read_busy);
+                print_value(g_q_reading_sound_text, queue_reading_sound(g_resource_queue));
+                print_value(g_q_active_text, queue_status(g_resource_queue));
                 ResidentResourceRequest* request = 0;
 
                 while (true)
@@ -1002,14 +972,14 @@ void FieldDebugState::build_packet(const void* matrix, void* context)
                         break;
                     }
 
-                    sprintf(name, D_335E30, request->file_key);
+                    sprintf(name, g_numbers_format_11, request->file_key);
                     print_pair(name, request->request_kind, request->state);
                     row++;
 
                     if (row >= FIELD_DEBUG_ROWS)
                     {
                         x += 192.0f;
-                        func_004D9980(text, x, 16);
+                        text->set_position(x, 16);
                         row = 0;
                     }
                 }
@@ -1040,22 +1010,22 @@ void FieldDebugState::build_packet(const void* matrix, void* context)
                 float x = 192.0f;
                 row = 0;
                 ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
-                func_004D9980(text, x, 16);
-                print_value(D_335E38, memory_page);
+                text->set_position(x, 16);
+                print_value(g_memory_map_text, memory_page);
 
                 switch (memory_page)
                 {
                 case 0:
                 {
-                    print_address(D_335E48, D_001B666C);
-                    print_address(D_335E58, resident_find_entry(table, 7));
-                    print_address(D_335E60, reinterpret_cast<u32>(g_field_context_ref->context->field_heap));
-                    print_address(D_335E70, reinterpret_cast<u32>(g_field_context_ref->context->field_heap->memory));
-                    print_address(D_335E78, resident_find_entry(table, 0x76505730));
-                    print_address(D_335E80, resident_find_entry(table, 0x9525090));
-                    print_address(D_335E88, resident_find_entry(table, 4));
-                    print_address(D_335E90, reinterpret_cast<u32>(g_field_context_ref->context->resident_heap));
-                    print_address(D_335EA0, reinterpret_cast<u32>(g_field_context_ref->context->resident_heap->memory));
+                    print_address(g_obj_data_base_text, g_image_registry);
+                    print_address(g_btl_com_text, resident_find_entry(table, 7));
+                    print_address(g_fld_part_class_text, reinterpret_cast<u32>(g_field_context_ref->context->field_heap));
+                    print_address(g_fld_part_text, reinterpret_cast<u32>(g_field_context_ref->context->field_heap->memory));
+                    print_address(g_ranking_text, resident_find_entry(table, 0x76505730));
+                    print_address(g_btl_camp_text, resident_find_entry(table, 0x9525090));
+                    print_address(g_sce_com_text, resident_find_entry(table, 4));
+                    print_address(g_fld_class_class_text, reinterpret_cast<u32>(g_field_context_ref->context->resident_heap));
+                    print_address(g_fld_class_text, reinterpret_cast<u32>(g_field_context_ref->context->resident_heap->memory));
                     index = 9;
                     s32 i;
                     FieldMapObject** object = reinterpret_cast<FieldMapObject**>(g_field_context_ref->context->loader->map_objects);
@@ -1064,9 +1034,9 @@ void FieldDebugState::build_packet(const void* matrix, void* context)
                     {
                         if (*object)
                         {
-                            print_address(D_335EB0, (*object)->map_data);
-                            print_address(D_335EB8, reinterpret_cast<u32>((*object)->animation_data));
-                            print_address(D_335EC8, (*object)->script_data);
+                            print_address(g_map_data_text, (*object)->map_data);
+                            print_address(g_map_anim_data_text, reinterpret_cast<u32>((*object)->animation_data));
+                            print_address(g_map_sce_data_text, (*object)->script_data);
                             index += 3;
                         }
                     }
@@ -1099,7 +1069,7 @@ void FieldDebugState::build_packet(const void* matrix, void* context)
 
                                 if (buffer)
                                 {
-                                    print_address(D_335ED8, buffer);
+                                    print_address(g_read_map_text, buffer);
                                 }
                             }
 
@@ -1115,7 +1085,7 @@ void FieldDebugState::build_packet(const void* matrix, void* context)
 
                                 if (buffer)
                                 {
-                                    print_address(D_335EE0, buffer);
+                                    print_address(g_read_btl_text, buffer);
                                 }
                             }
 
@@ -1131,7 +1101,7 @@ void FieldDebugState::build_packet(const void* matrix, void* context)
 
                                 if (buffer)
                                 {
-                                    print_address(D_335EE8, buffer);
+                                    print_address(g_read_pack_text, buffer);
                                 }
                             }
 
@@ -1147,7 +1117,7 @@ void FieldDebugState::build_packet(const void* matrix, void* context)
 
                                 if (buffer)
                                 {
-                                    print_address(D_335EF8, buffer);
+                                    print_address(g_read_bgm_text, buffer);
                                 }
                             }
 
@@ -1160,7 +1130,7 @@ void FieldDebugState::build_packet(const void* matrix, void* context)
                         if (row >= FIELD_DEBUG_ROWS)
                         {
                             x += 192.0f;
-                            func_004D9980(text, x, 16);
+                            text->set_position(x, 16);
                             row = 0;
                         }
                     }
@@ -1193,12 +1163,12 @@ void FieldDebugState::build_packet(const void* matrix, void* context)
 
                         if (loader->started)
                         {
-                            sprintf(name, D_335F00, row + (memory_page - 2) * FIELD_DEBUG_ARCHIVE_ROWS);
+                            sprintf(name, g_cdcomp_format, row + (memory_page - 2) * FIELD_DEBUG_ARCHIVE_ROWS);
                             print_resource(name, loader->kind, reinterpret_cast<u32>(loader->data()));
                         }
                         else
                         {
-                            sprintf(name, D_335F10, row + (memory_page - 2) * FIELD_DEBUG_ARCHIVE_ROWS);
+                            sprintf(name, g_cd_format, row + (memory_page - 2) * FIELD_DEBUG_ARCHIVE_ROWS);
                             print_resource(name, loader->kind, reinterpret_cast<u32>(loader->data()));
                         }
 
@@ -1219,35 +1189,35 @@ void FieldDebugState::build_packet(const void* matrix, void* context)
         case FIELD_DEBUG_SCREEN_CONFIG:
         {
             fill_rect(packet, LibScreenRect(184, -16, 414, 44.0f + 206.0f * scale_y), g_screen_overlay_depth - 8, 0x50000000);
-            func_004D9980(text, 232, 8);
-            func_004D9590(text, D_335F20);
+            text->set_position(232, 8);
+            text->print(g_information_config_text);
             s32 y = -16.0f + 20.0f * scale_y;
 
             u32 option = 1;
 
             for (s32 i = 0; i < FIELD_DEBUG_OPTION_COUNT; i++)
             {
-                func_004D9980(text, 204, y);
-                func_004D9590(text, D_328E20[i].name);
-                func_004D9980(text, 366, y);
+                text->set_position(204, y);
+                text->print(g_hz3_text[i].name);
+                text->set_position(366, y);
 
-                const char** labels = D_328E00[D_328E20[i].kind];
+                const char** labels = D_328E00[g_hz3_text[i].kind];
 
                 if (options & option)
                 {
-                    func_004D9590(text, labels[0]);
+                    text->print(labels[0]);
                 }
                 else
                 {
-                    func_004D9590(text, labels[1]);
+                    text->print(labels[1]);
                 }
 
                 y = y + 8.0f * scale_y;
                 option <<= 1;
             }
 
-            func_004D9980(text, 192, -16.0f + (22.0f + 7.6f * config_row) * scale_y);
-            func_004D9590(text, D_335F38);
+            text->set_position(192, -16.0f + (22.0f + 7.6f * config_row) * scale_y);
+            text->print(D_335F38);
 
             if (g_field_context_ref->context->input->repeated[0] & 0x10)
             {
@@ -1342,29 +1312,29 @@ void FieldDebugState::build_packet(const void* matrix, void* context)
             break;
         case FIELD_DEBUG_SCREEN_RESET:
             fill_rect(packet, LibScreenRect(224, 68, 404, 132), g_screen_overlay_depth - 8, 0x50000000);
-            func_004D9980(text, 240, 80);
-            func_004D9590(text, D_335F40);
+            text->set_position(240, 80);
+            text->print(g_reset_scenario_ok_text);
 
             if ((g_field_context_ref->context->update_count & 63) < 32)
             {
-                func_004D91E0(text, 0x80303030, -1, -1);
+                text->set_style(0x80303030, -1, -1);
             }
             else
             {
-                func_004D91E0(text, FIELD_DEBUG_GRAY, -1, -1);
+                text->set_style(FIELD_DEBUG_GRAY, -1, -1);
             }
 
-            func_004D9980(text, 252, 104);
-            func_004D9590(text, D_335F58);
+            text->set_position(252, 104);
+            text->print(g_push_red_key_text);
             break;
         }
 
         if ((options & FIELD_DEBUG_WARNING) && missing_records.node_count)
         {
             char line[256];
-            func_004D91E0(text, FIELD_DEBUG_GRAY, -1, -1);
-            func_004D9980(text, 400, 8);
-            func_004D9590(text, D_335F68);
+            text->set_style(FIELD_DEBUG_GRAY, -1, -1);
+            text->set_position(400, 8);
+            text->print(g_warning_text);
             s32 y = 24;
             FieldListLinks* node = missing_records.list_head();
 
@@ -1378,45 +1348,46 @@ void FieldDebugState::build_packet(const void* matrix, void* context)
                 }
 
                 reinterpret_cast<FieldDebugRecord*>(node)->format(line);
-                func_004D9980(text, 400, y);
-                func_004D9590(text, line);
+                text->set_position(400, y);
+                text->print(line);
                 y = y + 8.0f * scale_y;
             }
         }
 
         if (fast_forward)
         {
-            func_004D91E0(text, FIELD_DEBUG_WHITE, 18, 18);
-            func_004D9980(text, 16, 378);
-            func_004D9590(text, D_335F80);
+            text->set_style(FIELD_DEBUG_WHITE, 18, 18);
+            text->set_position(16, 378);
+            text->print(g_scenario_high_speed_text);
         }
 
         if (movie_recording)
         {
-            func_004D91E0(text, FIELD_DEBUG_WHITE, 18, 18);
-            func_004D9980(text, 16, 360);
-            func_004D9590(text, D_335FA0);
+            text->set_style(FIELD_DEBUG_WHITE, 18, 18);
+            text->set_position(16, 360);
+            text->print(g_movie_recording_text);
         }
 
         FieldStatusPanel* status = g_field_context_ref->context->status_panel;
 
         if (status && status->creation_fast_forward)
         {
-            func_004D91E0(text, FIELD_DEBUG_WHITE, 18, 18);
-            func_004D9980(text, 16, 342);
-            func_004D9590(text, D_335FB0);
+            text->set_style(FIELD_DEBUG_WHITE, 18, 18);
+            text->set_position(16, 342);
+            text->print(g_creator_high_speed_text);
         }
 
         if (options & FIELD_DEBUG_READ_CHECK)
         {
             if (func_0011F220(g_resource_archive) > 480)
             {
-                func_00122740(packet, 8, 8, 16, 16, g_screen_overlay_depth - 8, 0x800000FF);
+                resident_packet_add_rectangle(packet, 8, 8, 16, 16, g_screen_overlay_depth - 8, 0x800000FF);
             }
             else if (g_resource_archive->read_busy)
             {
-                func_00122740(packet, 8, 8, 16, 16, g_screen_overlay_depth - 8, 0x80FFA000);
-                ResidentResourceRequest* request = func_103AF0(g_resource_queue, 0, 0, 0, -1, 0);
+                resident_packet_add_rectangle(packet, 8, 8, 16, 16, g_screen_overlay_depth - 8, 0x80FFA000);
+                ResidentResourceRequest* request =
+                    reinterpret_cast<ResidentResourceRequest*>(resident_find_resource_request(g_resource_queue, 0, 0, 0, -1, 0));
 
                 if (request)
                 {
@@ -1436,23 +1407,23 @@ void FieldDebugState::build_packet(const void* matrix, void* context)
 
                     if (size)
                     {
-                        func_004D9980(text, 24, 6);
-                        func_004D91E0(text, FIELD_DEBUG_WHITE, 16, 16);
-                        print_value(D_335FC8, func_0011B530(g_resource_archive) * 100 / size);
+                        text->set_position(24, 6);
+                        text->set_style(FIELD_DEBUG_WHITE, 16, 16);
+                        print_value(g_size_text, func_0011B530(g_resource_archive) * 100 / size);
                     }
                 }
             }
         }
     }
 
-    func_004D9980(text, 16, 16);
+    text->set_position(16, 16);
     packet_built = 1;
 }
 
 void FieldDebugState::update()
 {
     if (g_field_context_ref->context->state_flags.battle_starting || g_field_context_ref->context->unkde_2 ||
-        g_field_context_ref->context->state_flags.menu_open || func_0028E350(g_field_context_ref) ||
+        g_field_context_ref->context->state_flags.menu_open || field_movie_active(g_field_context_ref) ||
         g_field_context_ref->context->state_flags.menu_active)
     {
         return;
@@ -1501,7 +1472,7 @@ void FieldDebugState::update()
         capture_frame = FIELD_DEBUG_CAPTURE_ARMED;
         paused_before_capture = paused;
         stepping = 1;
-        FieldDebugCaptureTask* task = new (231, D_335CB0) FieldDebugCaptureTask;
+        FieldDebugCaptureTask* task = new (231, g_debug_cpp_name) FieldDebugCaptureTask;
 
         if (task)
         {
@@ -1539,7 +1510,7 @@ void FieldDebugState::update()
         {
             if (g_field_context_ref->context->input->pressed[1] & 0x1000)
             {
-                FieldDebugCaptureTask* task = new (256, D_335CB0) FieldDebugCaptureTask;
+                FieldDebugCaptureTask* task = new (256, g_debug_cpp_name) FieldDebugCaptureTask;
                 task->set_jittered(true);
 
                 if (task)
@@ -1585,7 +1556,7 @@ void FieldDebugState::update()
             {
                 if (windows[i])
                 {
-                    func_0023A2D0(reinterpret_cast<FieldConditionalState103C*>(windows[i]));
+                    windows[i]->cut_text_short();
                 }
             }
 
@@ -1629,7 +1600,7 @@ void FieldDebugState::update()
 
             if (!reload)
             {
-                func_115C20(374, D_335CB0, 0xA0B2, 0, 0, 0, 0);
+                debug_report_error(374, g_debug_cpp_name, 0xA0B2, 0, 0, 0, 0);
                 return;
             }
 
@@ -1668,11 +1639,11 @@ void FieldDebugState::update()
     switch (options_locked)
     {
     case FIELD_DEBUG_SCREEN_SETTING:
-        setting = new (417, D_335CB0) FieldDebugSetting;
+        setting = new (417, g_debug_cpp_name) FieldDebugSetting;
 
         if (!setting)
         {
-            func_115C20(419, D_335CB0, 0xA0B1, 0, 0, 0, 0);
+            debug_report_error(419, g_debug_cpp_name, 0xA0B1, 0, 0, 0, 0);
             return;
         }
 
@@ -1695,7 +1666,7 @@ void FieldDebugState::update()
 
         break;
     case FIELD_DEBUG_SCREEN_RESOURCE:
-        resource_task = new (439, D_335CB0) FieldDebugResourceTask;
+        resource_task = new (439, g_debug_cpp_name) FieldDebugResourceTask;
 
         if (resource_task)
         {
@@ -1796,25 +1767,25 @@ void FieldDebugState::set_frame_times(s32 drawer_time, s32 renderer_time, s32 up
 FieldDebugState::FieldDebugState()
 {
     void* previous = resident_exchange_allocation_heap(0);
-    display = new (49, D_335CB0) FieldTransformList(0x9C40);
+    display = new (49, g_debug_cpp_name) FieldTransformList(0x9C40);
     resident_exchange_allocation_heap(previous);
     unk98 = 0;
     unk9c = 0;
     void* text_previous = resident_exchange_allocation_heap(0);
-    text = new (54, D_335CB0) LibScreenText(0x1400);
+    text = new (54, g_debug_cpp_name) LibScreenText(0x1400);
     resident_exchange_allocation_heap(text_previous);
     void* packet_previous = resident_exchange_allocation_heap(0);
-    packet = new (55, D_335CB0) LibPacketBuffer(0x2000);
+    packet = new (55, g_debug_cpp_name) LibPacketBuffer(0x2000);
     resident_exchange_allocation_heap(packet_previous);
 
     if (!display || !text || !packet)
     {
-        func_115C20(58, D_335CB0, 0xA03B, 0, 0, 0, 0);
+        debug_report_error(58, g_debug_cpp_name, 0xA03B, 0, 0, 0, 0);
         return;
     }
 
     text->depth = g_screen_overlay_depth;
-    text->unk18 = 1;
+    text->set_unk18(1);
     static_cast<LibRenderer*>(g_renderer)->append_node(display, LibUpdateList::DEFAULT_NODE_KIND);
     options_locked = -1;
     options = 0;
@@ -1831,7 +1802,7 @@ FieldDebugState::FieldDebugState()
 
     for (s32 i = 0; i < FIELD_DEBUG_WATCH_COUNT; i++)
     {
-        strcpy(watches[i].name, D_335CA0);
+        strcpy(watches[i].name, g_fld_reserve_text);
         watches[i].value = 0;
         watches[i].id = fill_watch(this, watches[i].name, &watches[i].value, sizeof(watches[i].value));
     }

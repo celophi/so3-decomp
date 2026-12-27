@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_emitters.h"
 #include "overlays/3454-00/battle_object.h"
@@ -22,7 +22,7 @@ class BattleEffect;
 class BattleGeneralAttack;
 class LibTransform;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle3B24E0Object;
 struct Battle3B24E0Object2;
@@ -46,10 +46,10 @@ struct ObjAE810;
 extern u8 D_16F520[];
 extern u8 D_16F544[];
 extern u8 D_16F640[];
-extern u8 D_3E4B98[];
-extern u8 D_3E4BA8[];
-extern u8 D_3E4BB8[];
-extern u8 D_3E4BC8[];
+extern u8 g_bill_ctrl_format[];
+extern u8 g_emitter_format[];
+extern u8 g_filter_format[];
+extern u8 g_light_format_2[];
 
 /** @brief Update the filter effect and keep it at the node it follows. */
 void BattlePolygonFilter::update()
@@ -144,26 +144,6 @@ void BattleBloodScyllaEffect::release_effect_with_children()
         }
     }
 }
-
-struct Battle3B24E0Object6
-{
-    u8 unk00[0x50];
-    s32 unk50;
-    u8 unk54[0x290];
-    Battle3B24E0Object* unk2e4;
-    Battle3B24E0Object2* unk2e8[4];
-    Battle3B24E0Object5* unk2f8[4];
-    u8 unk308[88];
-    float unk360;
-    float unk364;
-    u8 unk368[0x31];
-    u8 unk399;
-    u8 unk39a[0x3];
-    s8 unk39d;
-    s8 unk39e;
-    u8 unk39f[0x1];
-    u8 unk3a0;
-};
 
 struct Battle3B24E0Object
 {
@@ -268,33 +248,33 @@ struct Battle3B24E0Object5
  * @brief Fade out the effect and stop its emitters. The effect is finished once nothing is visible.
  * @param self Effect to work on.
  */
-void fade_out_effect(Battle3B24E0Object6* self)
+void fade_out_effect(BattleEffect* self)
 {
-    stop_each_emitter((LibParticleEmitter**)self->unk2e4, self->unk399);
-    self->unk39e = 0;
-    float time = self->unk364;
+    stop_each_emitter((LibParticleEmitter**)((Battle3B24E0Object*)self->emitters), self->emitter_count);
+    self->has_started_fading = 0;
+    float time = self->fade_timer;
 
     if (time == 0.0f)
     {
         if (time == 0.0f)
         {
-            hide_each_part(self->unk2e4, self->unk399);
+            hide_each_part(((Battle3B24E0Object*)self->emitters), self->emitter_count);
         }
 
         ((BattleModelObject*)self)->set_model_render_mode(2);
-        self->unk39e = 1;
+        self->has_started_fading = 1;
     }
 
-    self->unk364 += g_frame_ticks;
-    float scale = 1.0f - self->unk360 * self->unk364;
+    self->fade_timer += g_frame_ticks;
+    float scale = 1.0f - self->fade_rate * self->fade_timer;
 
     if (scale <= 0.0f)
     {
         scale = 0.0f;
-        self->unk39d = 1;
+        self->is_finished = 1;
     }
 
-    void* scene = (void*)self->unk50;
+    void* scene = (void*)((s32)self->model);
     Battle3B24E0Object3* mesh = (Battle3B24E0Object3*)lib_find_renderable_entry((LibEntryManager*)scene, 0);
 
     while (mesh != 0)
@@ -306,9 +286,9 @@ void fade_out_effect(Battle3B24E0Object6* self)
         mesh = (Battle3B24E0Object3*)lib_find_next_renderable_entry((LibEntryManager*)scene, mesh);
     }
 
-    if (self->unk3a0 != 0)
+    if (self->has_filters != 0)
     {
-        Battle3B24E0Object2** filter = self->unk2e8;
+        Battle3B24E0Object2** filter = (Battle3B24E0Object2 **)&self->filters;
         s32 index = 0;
         s32 alpha = (s32)(128.0f * scale) << 0x18;
 
@@ -325,7 +305,7 @@ void fade_out_effect(Battle3B24E0Object6* self)
         }
     }
 
-    Battle3B24E0Object5** light = self->unk2f8;
+    Battle3B24E0Object5** light = (Battle3B24E0Object5 **)&self->lights;
     s32 light_index = 0;
 
     while (light_index < 4)
@@ -469,7 +449,6 @@ struct Battle3B2750Object3LayoutMade : Battle3B2750Object3LayoutInit
 /** @brief Update an effect: advance its animation, create and end its child effects, follow its owner, test hits, and release it when its end is reached. */
 void BattleEffect::update()
 {
-    BattlePolygonFilter* self = (BattlePolygonFilter*)this;
     s32 can_hit;
     Battle3B2750Object2* child;
     s32 child_index;
@@ -482,24 +461,24 @@ void BattleEffect::update()
     FieldVec4A scale_vector;
     u8 phase;
 
-    if (!has_missing_bits(((BattleState*)g_battle)->status->pause_flags, self->effect_pause_mask) &&
-        (((BattleEffectBody*)self)->BattleEffectBody::update(), phase = ((BattleState*)g_battle)->status->phase, phase <= 8))
+    if (!has_missing_bits(((BattleState*)g_battle)->status->pause_flags, effect_pause_mask) &&
+        (BattleEffectBody::update(), phase = ((BattleState*)g_battle)->status->phase, phase <= 8))
     {
-        if (self->is_fading != 0 || phase >= 6)
+        if (this->is_fading != 0 || phase >= 6)
         {
-            self->is_fading = 1;
-            self->fade_out();
+            this->is_fading = 1;
+            this->fade_out();
         }
 
-        child = (Battle3B2750Object2*)&self->unk3e0;
+        child = (Battle3B2750Object2*)&this->unk3e0;
 
-        if (self->has_child_effects != 0)
+        if (has_child_effects != 0)
         {
             for (child_index = 0; child_index < 4; child_index++)
             {
                 if (child->unk04 != 0)
                 {
-                    if (self->is_fading != 0 && child->unk00 != 0)
+                    if (this->is_fading != 0 && child->unk00 != 0)
                     {
                         child->unk04 = 0;
                         bool is_loaded = ((BattleState*)g_battle)->app->effects->is_loaded((s32)child->unk16,
@@ -521,7 +500,7 @@ void BattleEffect::update()
                         continue;
                     }
 
-                    child->unk08->func_slot50(&child_marker, battle_get_part_frame((BattlePartSet*)&self->part_set));
+                    child->unk08->func_slot50(&child_marker, motion_player.get_frame());
 
                     if (child->unk00 == 0 && !(child_marker < 0.9f))
                     {
@@ -586,8 +565,8 @@ void BattleEffect::update()
             }
         }
 
-        can_hit = self->hit_mode != 0;
-        Battle3B2750Object5* timers = (Battle3B2750Object5*)self->hit_timers;
+        can_hit = hit_mode != 0;
+        Battle3B2750Object5* timers = (Battle3B2750Object5*)this->hit_timers;
 
         if (can_hit != 0)
         {
@@ -602,142 +581,142 @@ void BattleEffect::update()
             }
         }
 
-        if (self->hit_emitter_index >= 0)
+        if (hit_emitter_index >= 0)
         {
-            test_particle_hits((Battle3B4460Object8*)&self->pool);
+            test_particle_hits((Battle3B4460Object8*)&this->pool);
         }
 
-        if (self->follows_owner_position != 0)
+        if (follows_owner_position != 0)
         {
-            self->position = owner_position = ((Battle3B2750Object14*)self->attacker)->unk60;
+            this->position = owner_position = ((Battle3B2750Object14*)attacker)->unk60;
         }
 
-        if (self->follows_owner_rotation != 0)
+        if (follows_owner_rotation != 0)
         {
-            self->rotation = ((Battle3B2750Object14*)self->attacker)->unk90;
+            this->rotation = ((Battle3B2750Object14*)attacker)->unk90;
 
-            if (self->follows_owner_direction != 0)
+            if (follows_owner_direction != 0)
             {
-                ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&self->direction);
+                ((FieldVec4B*)&this->rotation)->lib_quaternion_inverse_z_direction(&direction);
             }
         }
 
-        if (self->shape_follows_node != 0)
+        if (shape_follows_node != 0)
         {
-            Battle3B2750Object6* shape_node = (Battle3B2750Object6*)self->shape_node;
+            Battle3B2750Object6* shape_node = (Battle3B2750Object6*)this->shape_node;
 
             if (shape_node != 0)
             {
-                Battle3B2750Object7* shape = (Battle3B2750Object7*)self->shape.data;
+                Battle3B2750Object7* shape = (Battle3B2750Object7*)this->shape.data;
                 float w = shape->unk40.w;
                 shape->unk40 = shape_node->unk20;
                 shape->unk40.w = w;
             }
         }
 
-        if (self->ends_itself != 0)
+        if (this->ends_itself != 0)
         {
             if (can_hit != 0)
             {
-                float time = self->timer;
+                float time = this->timer;
 
-                if (self->hit_start_time <= time && time <= self->hit_end_time)
+                if (hit_start_time <= time && time <= hit_end_time)
                 {
-                    hit_position = self->position;
-                    test_effect_hit((BattleEffectOwner*)&self->pool, (void*)&hit_position, 0xF, 4);
+                    hit_position = this->position;
+                    test_effect_hit((BattleEffectOwner*)&this->pool, (void*)&hit_position, 0xF, 4);
                 }
             }
 
-            if (self->pool >= 0 && self->slot >= 0)
+            if (this->pool >= 0 && this->slot >= 0)
             {
-                if (self->is_finished == 0)
+                if (this->is_finished == 0)
                 {
-                    switch (self->end_mode)
+                    switch (this->end_mode)
                     {
                     case 1:
-                        if (!(self->timer < 60.0f * self->end_limit))
+                        if (!(this->timer < 60.0f * this->end_limit))
                         {
-                            self->is_finished = 1;
+                            this->is_finished = 1;
 
-                            if (self->waits_for_particles != 0)
+                            if (this->waits_for_particles != 0)
                             {
-                                stop_emitters(self->emitters, self->emitter_count);
+                                stop_emitters(this->emitters, emitter_count);
 
-                                self->advances_motion = 0;
+                                this->advances_motion = 0;
                             }
                         }
 
                         break;
                     case 0:
-                        scale_vector = self->scale;
+                        scale_vector = this->color;
 
-                        if (scale_vector.w <= self->end_limit)
+                        if (scale_vector.w <= this->end_limit)
                         {
-                            self->is_finished = 1;
+                            this->is_finished = 1;
 
-                            if (self->waits_for_particles != 0)
+                            if (this->waits_for_particles != 0)
                             {
-                                stop_emitters(self->emitters, self->emitter_count);
+                                stop_emitters(this->emitters, emitter_count);
 
-                                self->advances_motion = 0;
+                                this->advances_motion = 0;
                             }
                         }
 
                         break;
                     case 3:
-                        if (battle_part_is_finished((BattlePartSet*)&self->part_set))
+                        if (motion_player.is_finished())
                         {
-                            if (self->waits_for_particles != 0)
+                            if (this->waits_for_particles != 0)
                             {
-                                stop_emitters(self->emitters, self->emitter_count);
+                                stop_emitters(this->emitters, emitter_count);
 
-                                self->advances_motion = 0;
+                                this->advances_motion = 0;
                             }
 
-                            float end_limit = self->end_limit;
+                            float end_limit = this->end_limit;
 
                             if (end_limit <= 0.0f)
                             {
-                                self->is_finished = 1;
+                                this->is_finished = 1;
                             }
-                            else if (!(self->timer < 60.0f * end_limit))
+                            else if (!(this->timer < 60.0f * end_limit))
                             {
-                                self->is_fading = 1;
-                                self->fade_rate = 0.023809524f;
+                                this->is_fading = 1;
+                                this->fade_rate = 0.023809524f;
                             }
                         }
 
                         break;
                     case 4:
-                        get_motion_marker((BattlePartSet*)&self->part_set, &marker);
+                        motion_player.get_marker(&marker);
 
-                        if (!(marker < self->end_limit))
+                        if (!(marker < this->end_limit))
                         {
-                            self->is_finished = 1;
+                            this->is_finished = 1;
                         }
 
                         break;
                     default:
-                        self->is_finished = 1;
+                        this->is_finished = 1;
                         break;
                     }
                 }
 
-                if (self->is_finished != 0)
+                if (this->is_finished != 0)
                 {
-                    if (self->stops_emitters_at_end != 0)
+                    if (stops_emitters_at_end != 0)
                     {
-                        stop_emitters(self->emitters, self->emitter_count);
+                        stop_emitters(this->emitters, emitter_count);
                     }
 
-                    if (self->waits_for_particles == 0 || ((BattleEffectOwner*)(&self->pool))->has_live_particles() == 0 || !(self->fade_timer < 180.0f))
+                    if (this->waits_for_particles == 0 || ((BattleEffectOwner*)(&this->pool))->has_live_particles() == 0 || !(fade_timer < 180.0f))
                     {
-                        ((BattleEffectOwner*)&self->pool)->release();
+                        ((BattleEffectOwner*)&this->pool)->release();
                         return;
                     }
                 }
 
-                self->timer += g_frame_ticks;
+                this->timer += g_frame_ticks;
             }
         }
     }
@@ -783,13 +762,13 @@ struct Battle3B2F80Object2
 void attach_child_effect(Battle3B2F80Object* self, s32 index, s32 model_data, s32 animation_data)
 {
     Battle3B2F80Object2 name;
-    sprintf((char*)&name, (const char*)D_3E4B98, index);
+    sprintf((char*)&name, (const char*)g_bill_ctrl_format, index);
     void* node = lib_find_named_entry(self->unk50, (char*)&name);
 
     if (node != 0)
     {
         self->unk3e4[index].unk00 = (s32)node;
-        self->unk3e4[index].unk04 = (s32)lib_animation_find_channel((LibAnimation*)get_motion_animation((BattlePartSet*)self->unk1f0), node, 10, 0);
+        self->unk3e4[index].unk04 = (s32)lib_animation_find_channel((LibAnimation*)((BattleEffectBody*)self)->motion_player.get_animation(), node, 10, 0);
     }
 
     self->unk3e4[index].unk08 = model_data;
@@ -981,22 +960,22 @@ u8 load_effect(Battle3B31B0Object2* self, void* model_data, s32 animation_data, 
 
     for (s32 emitter_index = 0; emitter_index < (emitter_count & 0xFF); emitter_index++)
     {
-        sprintf((char*)&emitter_name, (const char*)D_3E4BA8, emitter_index);
-        self->unk2e4->unk00[emitter_index] = (s32)(self->unk50)->func_00473040((char*)&emitter_name);
+        sprintf((char*)&emitter_name, (const char*)g_emitter_format, emitter_index);
+        self->unk2e4->unk00[emitter_index] = (s32)(self->unk50)->find_emitter((char*)&emitter_name);
     }
 
     if (self->unk3a0 != 0)
     {
         for (s32 filter_index = 0; filter_index < 4; filter_index++)
         {
-            sprintf((char*)&filter_name, (const char*)D_3E4BB8, filter_index);
+            sprintf((char*)&filter_name, (const char*)g_filter_format, filter_index);
             self->unk2e8[filter_index] = (s32)lib_find_named_entry(self->unk50, (char*)&filter_name);
         }
     }
 
     for (s32 light_index = 0; light_index < 4; light_index++)
     {
-        sprintf((char*)&light_name, (const char*)D_3E4BC8, light_index);
+        sprintf((char*)&light_name, (const char*)g_light_format_2, light_index);
         self->unk2f8[light_index] = (s32)self->unk50->lib_find_light_entry((const char*)&light_name);
     }
 
@@ -1620,22 +1599,22 @@ u8 load_model_effect(Battle3B3C00Object2* self, void* model_data, s32 shape_data
 
     for (s32 k = 0; k < (emitter_count & 0xFF); k++)
     {
-        sprintf((char*)&emitter_name, (const char*)D_3E4BA8, k);
-        self->unk124->unk00[k] = (s32)(self->unk50)->func_00473040((char*)&emitter_name);
+        sprintf((char*)&emitter_name, (const char*)g_emitter_format, k);
+        self->unk124->unk00[k] = (s32)(self->unk50)->find_emitter((char*)&emitter_name);
     }
 
     if (self->unk1e0 != 0)
     {
         for (s32 i = 0; i < 4; i++)
         {
-            sprintf((char*)&filter_name, (const char*)D_3E4BB8, i);
+            sprintf((char*)&filter_name, (const char*)g_filter_format, i);
             self->unk128[i] = (s32)lib_find_named_entry(self->unk50, (char*)&filter_name);
         }
     }
 
     for (s32 j = 0; j < 4; j++)
     {
-        sprintf((char*)&light_name, (const char*)D_3E4BC8, j);
+        sprintf((char*)&light_name, (const char*)g_light_format_2, j);
         self->unk138[j] = (s32)self->unk50->lib_find_light_entry((const char*)&light_name);
     }
 

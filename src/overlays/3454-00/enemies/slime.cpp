@@ -1,6 +1,6 @@
 #include "overlays/3454-00/enemies/slime.h"
 #include "overlays/3454-00/outside_functions.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/battle_object.h"
@@ -22,7 +22,7 @@ extern FieldVec4A D_3E1AA0[];
 extern u8 D_3E1AB0[];
 extern float D_3E1AF8[];
 extern u8 D_3E1B10[];
-extern u8 D_3E3E60[];
+extern const char g_dummy22_text[];
 
 class Battle34E280Object2
 {
@@ -236,7 +236,7 @@ void shoot_slime_ball(BattleSlimeActor* self, float angle, s32 action)
             ball->unkd8 = 1;
             ball->unkdc = 300.0f;
             set_hit_flash((BattleEffectOwner*)&ball->unkd0, 0, 0);
-            Battle34E280Object4* node = (Battle34E280Object4*)lib_find_named_entry(self->model, (const char*)D_3E3E60);
+            Battle34E280Object4* node = (Battle34E280Object4*)lib_find_named_entry(self->model, g_dummy22_text);
 
             if (node->unk61 == 0)
             {
@@ -316,7 +316,7 @@ void BattleSlimeActor::update_skill_1()
     case 0:
         BattleActionTiming* timing = &action_data[18]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             float angle = 0.0f;
             s32 i = 0;
@@ -352,7 +352,7 @@ void BattleSlimeActor::update_attack()
         {
         case 0:
             BattleActionTiming* timing = &action_data[action]->timings[0];
-            float frame = battle_get_part_frame(&part_set);
+            float frame = motion_player.get_frame();
 
             if (!(frame < (float)(u32)timing->start_frame))
             {
@@ -486,8 +486,8 @@ void BattleSlimeActor::on_model_created()
         break;
     }
 
-    texture_scroll = 0;
-    unk2f94 = 0;
-    unk2f98 = 0;
+    texture_scrolls[0] = 0;
+    texture_scrolls[1] = 0;
+    texture_scrolls[2] = 0;
     find_model_joints((Battle2A1390Object4*)this);
 }

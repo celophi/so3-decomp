@@ -1,5 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00305890.h"
 #include "overlays/lib/save_data.h"
 #include "overlays/lib/memory_card.h"
 #include "overlays/1067-00/save_data.h"
@@ -42,8 +41,11 @@
 #include "main/resource_queue.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
 
-extern const char D_336C70[];
+extern const char g_check_save_data_and_inherit_cpp_name[];
 
 /** @brief Destroy the object. */
 FieldSavePrompt::~FieldSavePrompt()
@@ -96,7 +98,7 @@ void FieldSavePrompt::update()
     case SAVE_PROMPT_START_CHECK:
         if (card_task == 0)
         {
-            card_task = new (37, D_336C70) FieldSaveLoadTask;
+            card_task = new (37, g_check_save_data_and_inherit_cpp_name) FieldSaveLoadTask;
         }
 
         if (card_task != 0 && static_cast<FieldSaveLoadTask*>(card_task)->create_card_objects(0))

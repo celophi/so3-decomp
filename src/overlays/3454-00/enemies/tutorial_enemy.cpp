@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_tutorial.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/characters/enemy_behavior.h"

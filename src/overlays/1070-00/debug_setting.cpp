@@ -1,7 +1,5 @@
 #include "include_asm.h"
 #include "vu0.h"
-#include "overlays/1070-00/text_00202FB0.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/1067-00/character_resources.h"
 #include "overlays/1067-00/field_sounds.h"
 #include "overlays/1067-00/named_actor.h"
@@ -97,7 +95,6 @@
 #include "overlays/1067-00/retained_resource_loader.h"
 #include "sdk/main/libc_guess_00137290.h"
 #include "clamp.h"
-#include "overlays/1070-00/text_00213F40.h"
 #include "overlays/lib/character_record.h"
 #include "overlays/lib/character.h"
 #include "overlays/1067-00/shadow_object.h"
@@ -133,10 +130,44 @@
 #include "overlays/1070-00/character_cheat.h"
 #include "overlays/lib/widget_aggregate.h"
 #include "overlays/lib/widget_aggregate_inlines.h"
+#include "overlays/lib/system_settings.h"
+#include "overlays/1067-00/item_use.h"
+#include "overlays/lib/sound_effects.h"
+#include "overlays/lib/item_allocation.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/script_actor_commands.h"
+
+/** Partial receiver containing two checked halfword groups and their check words. */
+struct FieldCheckedState00
+{
+    s16 unk00;
+    s16 unk02;
+    s16 unk04;
+    s16 unk06;
+    s16 unk08;
+    s16 unk0a;
+    u8 unk0c[0xDC];
+    s32 unke8;
+    s32 unkec;
+    u8 unkf0[0x1C];
+    s32 unk10c;
+};
+
+/**
+ * @brief Clamp a value to 0..9999 through the biased range the receiver stores.
+ * @param object Receiver the value belongs to (unused).
+ * @param value Value to clamp.
+ * @return value limited to 0..9999.
+ */
+s32 lib_equipment_limit_stamina(FieldCheckedState00* object, s32 value);
+
+s32 lib_character_limit_agility(const LibCharacterRecord* record, s32 hit);
+
+s32 lib_character_limit_intelligence(const LibCharacterRecord* record, s32 intelligence);
 
 extern LibGameState* g_game_state;
 
-extern const char D_334910[];
+extern const char g_debug_setting_cpp_name[];
 
 enum
 {
@@ -191,15 +222,9 @@ enum
     DEBUG_TEXT_DIFFICULTIES
 };
 
-s32 func_003081C0(FieldDebugResourceView* view, s32 slot);
+s32 item_debugger_set_text_source(FieldDebugResourceView* view, s32 slot);
 
 s32 func_004609B0(FieldRuntime* runtime, void* data);
-
-s32 lib_set_relationship(LibSystemSettings* settings, s32 row, s32 column, s32 value);
-
-s32 lib_get_relationship(LibSystemSettings* settings, s32 row, s32 column);
-
-s32 func_00408D60(LibCharacterEquipment* equipment, s32 character, s32 index, s32* kind, s32* value, s32* result, s32* remainder);
 
 s32 func_0040A180(LibCharacterEquipment* equipment, s32 character, s32 kind, s32 amount, s32 replace);
 
@@ -484,8 +509,8 @@ void FieldDebugResourceTask::update()
         delete compressed;
         compressed = 0;
         resource_slot = func_00460B50(g_field_runtime, align_read_buffer(decoded));
-        view = new (932, D_334910) FieldDebugResourceView;
-        func_003081C0(view, resource_slot);
+        view = new (932, g_debug_setting_cpp_name) FieldDebugResourceView;
+        item_debugger_set_text_source(view, resource_slot);
         view->start();
         g_update_list->append_node(view, -1);
     }
@@ -582,12 +607,12 @@ LibCharacterRecord* FieldDebugSetting::find_character(s8 character)
  */
 LibTextWidget* FieldDebugSetting::create_row(u8 row, float x, float y, s32 text, u32 color, float scale)
 {
-    rows[row] = new (833, D_334910) LibTextWidget;
+    rows[row] = new (833, g_debug_setting_cpp_name) LibTextWidget;
     LibTextWidget** widget = &rows[row];
 
     if (!*widget)
     {
-        func_115C20(835, D_334910, 0xA0B7, 0, 0, 0, 0);
+        debug_report_error(835, g_debug_setting_cpp_name, 0xA0B7, 0, 0, 0, 0);
         return 0;
     }
 
@@ -613,7 +638,7 @@ void FieldDebugSetting::start_battle()
     }
 
     LibVector4 origin;
-    FieldBattleStart* start = new (816, D_334910) FieldBattleStart(zero_origin(&origin), battle, formation, area, 0);
+    FieldBattleStart* start = new (816, g_debug_setting_cpp_name) FieldBattleStart(zero_origin(&origin), battle, formation, area, 0);
 
     if (start)
     {
@@ -682,7 +707,7 @@ s32 FieldDebugSetting::step_value(s32 value, s32 count, s32 low)
  */
 static inline FieldDebugSound* create_debug_sound()
 {
-    return new (327, D_334910) FieldDebugSound;
+    return new (327, g_debug_setting_cpp_name) FieldDebugSound;
 }
 
 /** @brief Play the picked track as a sound in the field's sound list. */
@@ -771,7 +796,7 @@ void FieldDebugSetting::update()
             s32 value;
             s32 mastery;
             s32 remainder;
-            s32 learned = func_00408D60(equipment, 1, 0, &kind, &value, &mastery, &remainder);
+            s32 learned = lib_resolve_detail_entry(equipment, 1, 0, &kind, &value, &mastery, &remainder);
             set_message_argument(g_field_runtime, 12, mastery);
             create_row(4, 16.0f, 16.0f, DEBUG_TEXT_CURSOR, DEBUG_TEXT_WHITE, 1.0f);
             create_row(0, 48.0f, 16.0f, DEBUG_TEXT_MAP, DEBUG_TEXT_WHITE, 1.0f);
@@ -848,7 +873,7 @@ void FieldDebugSetting::update()
 
                     if (!change)
                     {
-                        func_115C20(237, D_334910, 0xA0B6, 0, 0, 0, 0);
+                        debug_report_error(237, g_debug_setting_cpp_name, 0xA0B6, 0, 0, 0, 0);
                         break;
                     }
 
@@ -1543,7 +1568,7 @@ void FieldDebugSetting::update()
 
                 if (equipment)
                 {
-                    learned = func_00408D60(equipment, skill_character, skill, &kind, &value, &mastery, &remainder);
+                    learned = lib_resolve_detail_entry(equipment, skill_character, skill, &kind, &value, &mastery, &remainder);
                 }
 
                 if (previous_skill != skill)
@@ -1574,7 +1599,7 @@ void FieldDebugSetting::update()
                 {
                     if (equipment)
                     {
-                        func_00408D60(equipment, skill_character, skill, &kind, &value, &mastery, &remainder);
+                        lib_resolve_detail_entry(equipment, skill_character, skill, &kind, &value, &mastery, &remainder);
                     }
                     else
                     {
@@ -1633,7 +1658,7 @@ void FieldDebugSetting::update()
  * @param count Number of bytes.
  * @return Checksum.
  */
-u32 func_00213F40(void* object, const u8* data, s32 count)
+u32 checksum_bytes(void* object, const u8* data, s32 count)
 {
     u32 checksum = 0x8D3C43F9;
     s32 i;
@@ -1678,7 +1703,7 @@ s32 lib_equipment_set_stamina(LibCharacterEquipment* equipment, s32 stamina)
  * @param equipment Character equipment record.
  * @return Stamina, or zero for an invalid checksum.
  */
-s32 func_002140E0(const LibCharacterEquipment* equipment)
+s32 lib_equipment_get_stamina(const LibCharacterEquipment* equipment)
 {
     return equipment_stamina(equipment);
 }
@@ -1723,7 +1748,7 @@ s32 lib_equipment_set_luck(LibCharacterEquipment* equipment, s32 luck)
  * @param equipment Character equipment record.
  * @return Luck, or zero for an invalid checksum.
  */
-s32 func_00214200(const LibCharacterEquipment* equipment)
+s32 lib_equipment_get_luck(const LibCharacterEquipment* equipment)
 {
     return equipment_luck(equipment);
 }
@@ -1769,7 +1794,7 @@ s32 lib_character_set_critical_rate(LibCharacterRecord* record, s32 rate)
  * @param record Character record.
  * @return Decoded value, or zero for an invalid checksum.
  */
-s32 func_00214320(const LibCharacterRecord* record)
+s32 lib_character_get_critical_rate(const LibCharacterRecord* record)
 {
     if (record->critical_rate_checksum !=
         (record->checksum_salt ^ (record->encoded_critical_rate ^ (record->encoded_base_critical_rate + record->encoded_effective_critical_rate))))
@@ -1831,14 +1856,14 @@ s32 lib_character_get_intelligence(const LibCharacterRecord* record)
 }
 
 /**
- * @brief Limit agility by type to 9999.
+ * @brief Limit intelligence by type to 9999.
  * @param record Character record.
- * @param agility Agility to limit.
- * @return Limited agility.
+ * @param intelligence Intelligence to limit.
+ * @return Limited intelligence.
  */
-s32 func_002144E0(const LibCharacterRecord* record, s32 agility)
+s32 lib_character_limit_intelligence(const LibCharacterRecord* record, s32 intelligence)
 {
-    return limit_by_type(record, agility, 9999, 9999);
+    return limit_by_type(record, intelligence, 9999, 9999);
 }
 
 /**
@@ -1869,11 +1894,13 @@ s32 lib_character_set_hit(LibCharacterRecord* record, s32 hit)
 /**
  * @brief Decode HIT after validating the HIT checksum.
  * @param record Character record.
- * @return Decoded value, or zero for an invalid checksum.
+ * @return HIT, or zero for an invalid checksum.
  */
-s32 func_00214650(const LibCharacterRecord* record)
+s32 decode_hit(const LibCharacterRecord* record)
 {
-    if (record->hit_checksum != (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
+    u32 check = record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit));
+
+    if (record->hit_checksum != check)
     {
         return 0;
     }
@@ -1887,7 +1914,7 @@ s32 func_00214650(const LibCharacterRecord* record)
  * @param agility Agility to limit.
  * @return Limited agility.
  */
-s32 func_00214690(const LibCharacterRecord* record, s32 agility)
+s32 lib_character_limit_hit(const LibCharacterRecord* record, s32 agility)
 {
     return limit_by_type(record, agility, 9999, 9999);
 }
@@ -1936,14 +1963,14 @@ s32 lib_character_get_effective_agility(const LibCharacterRecord* record)
 }
 
 /**
- * @brief Limit agility by type to 9999.
+ * @brief Limit HIT by type to 9999.
  * @param record Character record.
- * @param agility Agility to limit.
- * @return Limited agility.
+ * @param hit HIT to limit.
+ * @return Limited HIT.
  */
-s32 func_00214910(const LibCharacterRecord* record, s32 agility)
+s32 lib_character_limit_agility(const LibCharacterRecord* record, s32 hit)
 {
-    return limit_by_type(record, agility, 9999, 9999);
+    return limit_by_type(record, hit, 9999, 9999);
 }
 
 /**
@@ -1974,11 +2001,13 @@ s32 lib_character_set_defense(LibCharacterRecord* record, s32 defense)
 /**
  * @brief Decode defense after validating the defense checksum.
  * @param record Character record.
- * @return Decoded value, or zero for an invalid checksum.
+ * @return Defense, or zero for an invalid checksum.
  */
-s32 func_00214AA0(const LibCharacterRecord* record)
+s32 decode_defense(const LibCharacterRecord* record)
 {
-    if (record->defense_checksum != (record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense))))
+    u32 check = record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense));
+
+    if (record->defense_checksum != check)
     {
         return 0;
     }
@@ -2025,11 +2054,13 @@ s32 lib_character_set_attack(LibCharacterRecord* record, s32 attack)
 /**
  * @brief Decode attack after validating the attack checksum.
  * @param record Character record.
- * @return Decoded value, or zero for an invalid checksum.
+ * @return Attack, or zero for an invalid checksum.
  */
-s32 func_00214C70(const LibCharacterRecord* record)
+s32 decode_attack(const LibCharacterRecord* record)
 {
-    if (record->attack_checksum != (record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack))))
+    u32 check = record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack));
+
+    if (record->attack_checksum != check)
     {
         return 0;
     }
@@ -2063,7 +2094,7 @@ float LibCharacterRecord::lib_character_set_fury(float fury)
  * @param record Character record.
  * @return Fury.
  */
-float func_00214DA0(const LibCharacterRecord* record)
+float lib_character_get_fury(const LibCharacterRecord* record)
 {
     return character_fury(record);
 }
@@ -2369,7 +2400,7 @@ FieldDebugSetting::FieldDebugSetting()
 
     if (!font_data)
     {
-        func_115C20(67, D_334910, 0xA0B4, 0, 0, 0, 0);
+        debug_report_error(67, g_debug_setting_cpp_name, 0xA0B4, 0, 0, 0, 0);
         return;
     }
 
@@ -2377,11 +2408,11 @@ FieldDebugSetting::FieldDebugSetting()
                                     FIELD_RESOURCE_READ_TAG, FIELD_RESOURCE_PRIORITY, &reader, resident_get_resource_size(g_resource_archive, FIELD_DEBUG_FONT),
                                     0, 1);
     lib_container_init(this, 32.0f, 16.0f, 5, 0, 0.0f, 0);
-    frame = new (75, D_334910) LibAggregateFrame;
+    frame = new (75, g_debug_setting_cpp_name) LibAggregateFrame;
 
     if (!frame)
     {
-        func_115C20(77, D_334910, 0xA0B5, 0, 0, 0, 0);
+        debug_report_error(77, g_debug_setting_cpp_name, 0xA0B5, 0, 0, 0, 0);
         return;
     }
 
@@ -2429,6 +2460,10 @@ void FieldDebugSound::update()
     }
 }
 
+/**
+ * @brief Perform no work.
+ * @param object Receiver or first argument; unused.
+ */
 void func_00215EB0(void* object)
 {
 }

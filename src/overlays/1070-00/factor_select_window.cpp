@@ -3,7 +3,7 @@
 #include "overlays/lib/label_widgets.h"
 #include "overlays/lib/panel.h"
 
-extern const char D_336660[];
+extern const char g_factor_sel_win_cpp_name[];
 
 /** @brief Destroy the list. */
 FieldFactorSelectWindow::~FieldFactorSelectWindow()
@@ -47,7 +47,7 @@ void FieldFactorSelectWindow::select_factor(u16 index)
  */
 void* FieldFactorSelectWindow::create_row(s32 index)
 {
-    FieldFactorSelectRow* row = new (124, D_336660) FieldFactorSelectRow;
+    FieldFactorSelectRow* row = new (124, g_factor_sel_win_cpp_name) FieldFactorSelectRow;
 
     if (row == 0)
     {

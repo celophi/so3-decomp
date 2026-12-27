@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/characters/base_polygon.h"
@@ -26,12 +26,11 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class Battle322D90Object4;
 struct Battle322D90Object5;
 struct Battle322D90Object6;
-struct Battle323560Object3;
 extern u8 D_3E2CF0[];
 extern u8 D_3E2D10[];
 extern u8 D_3E2D28[];
@@ -205,7 +204,7 @@ void BattleShadowSavantActor::hit_actors_near_shadow_savant()
             if (hit_delay2 <= 0.0f)
             {
                 if (!member->is_down() && !is_out_of_battle((const BattleObjectB84*)member) &&
-                    battle_point_near_actor((Battle3ACC50Object*)&position, (BattleActor*)member, 150.0f))
+                    battle_point_near_actor((FieldVec4A*)&position, (BattleActor*)member, 150.0f))
                 {
                     other_position = member->position;
                     other_position.y -= 0.5f * member->get_height();
@@ -292,7 +291,7 @@ void BattleShadowSavantActor::update_skill_2()
     {
         BattleActionTiming* timing = &action_data[action]->timings[1];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             action_step++;
 
@@ -350,7 +349,7 @@ void BattleShadowSavantActor::update_skill_2()
             }
         }
 
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             for (s32 i = 0; i < 3; i++)
             {
@@ -370,21 +369,19 @@ void BattleShadowSavantActor::update_skill_2()
 /** @brief Run skill 1: play an effect that follows a joint, with sound. */
 void BattleShadowSavantActor::update_skill_1()
 {
-    FieldVec4A position;
     FieldVec4A joint_position;
-    FieldVec4A position2;
+    FieldVec4A joint_position2;
 
     if (g_battle->status->phase >= 5)
     {
         action_step = 100;
+        BattleModelEffect* effect = skill_effect.get();
 
-        BattleShadowSavantActor* target = (BattleShadowSavantActor*)this->skill_effect.get();
-
-        if (is_other_object(target, 0) != 0)
+        if (is_other_object(effect, 0) != 0)
         {
-            target->unk1e9 = 1;
-            target->unk1a0 = 0.25f;
-            this->skill_effect.object = 0;
+            effect->is_fading = 1;
+            effect->fade_rate = 0.25f;
+            skill_effect.object = 0;
         }
     }
 
@@ -395,54 +392,51 @@ void BattleShadowSavantActor::update_skill_1()
         action_step++;
         break;
     case 1:
-        BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 40);
+        BattleActionTiming* timing = &action_data[action]->timings[1];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             action_step++;
-            LibTransform* target4 = (LibTransform*)this->control_joint2;
+            LibTransform* joint = (LibTransform*)control_joint2;
 
-            if (target4->matrix_ready == 0)
+            if (!joint->matrix_ready)
             {
-                target4->update_transform_matrix();
+                joint->update_transform_matrix();
             }
 
-            position.x = target4->transform.m[0][3];
-            position.y = target4->transform.m[1][3];
-            position.z = target4->transform.m[2][3];
-            position.w = 1.0f;
-            s32 model = (s32)this->model;
-            position2.x = 1.0f;
-            position2.y = 1.0f;
-            position2.z = 1.0f;
-            position2.w = 1.0f;
-            this->skill_effect.object = (BattleShadowSavantActor*)create_enemy_effect(0x1C, &position, &rotation,
-                                                                          &position2, model, (Battle27C2A0Object7*)&this->skill_effect.slot);
+            joint_position.x = joint->transform.m[0][3];
+            joint_position.y = joint->transform.m[1][3];
+            joint_position.z = joint->transform.m[2][3];
+            joint_position.w = 1.0f;
+            s32 parent = (s32)model;
+            FieldVec4A size(1.0f, 1.0f, 1.0f, 1.0f);
+            skill_effect.object =
+                (BattleModelEffect*)create_enemy_effect(0x1C, (FieldVec4A*)&joint_position, (FieldVec4A*)&rotation,
+                                                        (FieldVec4A*)&size, parent, (Battle27C2A0Object7*)&skill_effect.slot);
+            BattleModelEffect* effect2 = skill_effect.get();
 
-            BattleShadowSavantActor* skill_effect = (BattleShadowSavantActor*)this->skill_effect.get();
-
-            if (is_other_object(skill_effect, 0) != 0)
+            if (is_other_object(effect2, 0) != 0)
             {
-                sound_handle = resident_sound_play_at(g_sound, 0x1EE, skill_effect->sound_emitter, 0, 0, 90, 0x5DC);
+                sound_handle = resident_sound_play_at(g_sound, 0x1EE, (LibTransform*)(s32)effect2->sound_emitter, 0, 0, 90, 0x5DC);
             }
         }
 
         break;
     case 2:
-        if (is_other_object((BattleShadowSavantActor*)this->skill_effect.get(), 0) != 0)
+        if (is_other_object(skill_effect.get(), 0) != 0)
         {
-            LibTransform* control_joint2 = (LibTransform*)this->control_joint2;
+            LibTransform* joint2 = (LibTransform*)control_joint2;
 
-            if (control_joint2->matrix_ready == 0)
+            if (!joint2->matrix_ready)
             {
-                control_joint2->update_transform_matrix();
+                joint2->update_transform_matrix();
             }
 
-            joint_position.x = control_joint2->transform.m[0][3];
-            joint_position.y = control_joint2->transform.m[1][3];
-            joint_position.z = control_joint2->transform.m[2][3];
-            joint_position.w = 1.0f;
-            ((BattleShadowSavantActor*)this->skill_effect.object)->position = joint_position;
+            joint_position2.x = joint2->transform.m[0][3];
+            joint_position2.y = joint2->transform.m[1][3];
+            joint_position2.z = joint2->transform.m[2][3];
+            joint_position2.w = 1.0f;
+            skill_effect.object->position = joint_position2;
         }
 
         break;
@@ -456,8 +450,6 @@ void BattleShadowSavantActor::update_special_attack_1()
 {
     float marker;
     float marker2;
-    FieldVec4A color_value;
-    FieldVec4A color_value2;
 
     if (g_battle->status->phase >= 5)
     {
@@ -467,35 +459,33 @@ void BattleShadowSavantActor::update_special_attack_1()
     switch (action_step)
     {
     case 0:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
             action_step++;
-            this->model_effect.object =
-                (BattleEffectBody*)create_enemy_model_effect((Battle27BD10Object3*)D_3E2D38, get_position(),
-                                                             get_rotation(), (s32)model, (Battle27BD10Object6*)&this->model_effect.slot, 0.0f);
+            model_effect.object =
+                (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E2D38, get_position(), get_rotation(),
+                                                         (s32)model, (Battle27BD10Object6*)&model_effect.slot, 0.0f);
+            BattleEffect* glow = model_effect.get();
 
-            BattleEffectBody* model_effect = (BattleEffectBody*)this->model_effect.get();
-
-            if (is_other_object(model_effect, 0) != 0)
+            if (is_other_object(glow, 0) != 0)
             {
-                ((BattleActor*)model_effect)->loop_motion_section(2, 0, 0, 0);
+                ((BattleActor*)glow)->loop_motion_section(2, 0, 0, 0);
             }
 
-            this->skill_effect.object = (BattleModelObject*)create_enemy_effect(0x1B, get_position(), get_rotation(),
-                                                                         (FieldVec4A*)D_3E2D50, (s32)model, (Battle27C2A0Object7*)&this->skill_effect.slot);
+            skill_effect.object = (BattleModelEffect*)create_enemy_effect(0x1B, get_position(), get_rotation(),
+                                                                          (FieldVec4A*)D_3E2D50, (s32)model, (Battle27C2A0Object7*)&skill_effect.slot);
+            BattleModelEffect* effect = skill_effect.get();
 
-            BattleModelObject* skill_effect = (BattleModelObject*)this->skill_effect.get();
-
-            if (is_other_object(skill_effect, 0) != 0)
+            if (is_other_object(effect, 0) != 0)
             {
-                sound_handle = resident_sound_play_at(g_sound, 0x1EE, (LibTransform*)(s32)skill_effect->sound_emitter, 0, 0, 90, 0x5DC);
+                sound_handle = resident_sound_play_at(g_sound, 0x1EE, (LibTransform*)(s32)effect->sound_emitter, 0, 0, 90, 0x5DC);
             }
 
-            set_motion_hold(&part_set, 1);
+            motion_player.set_hold(1);
             memset(hit_delays, 0, 0x2C);
-            this->action_timer = 1.0f;
+            action_timer = 1.0f;
             set_model_render_mode(2);
         }
 
@@ -506,64 +496,51 @@ void BattleShadowSavantActor::update_special_attack_1()
             invincibility_timer = 20.0f;
         }
 
-        float action_timer = this->action_timer;
+        float remaining_time = action_timer;
 
-        if (!(action_timer < 0.0f))
+        if (!(remaining_time < 0.0f))
         {
-            float scale3 = action_timer;
-            scale3 -= 0.05f * g_frame_ticks;
-            scale3 = ee_max(scale3, 0.0f);
-            FieldVec4A* color = &color_value;
-            color_value.x = scale3;
-            color_value.y = scale3;
-            color_value.z = scale3;
-            color_value.w = scale3;
-            battle_effect_body_set_color((Battle270810Object6*)this, color);
-            this->action_timer = scale3;
+            float brightness = remaining_time;
+            brightness -= 0.05f * g_frame_ticks;
+            brightness = ee_max(brightness, 0.0f);
+            battle_effect_body_set_color((BattleModelObject*)this, &FieldVec4A(brightness, brightness, brightness, brightness));
+            action_timer = brightness;
         }
 
         hit_actors_near_shadow_savant();
         BattleState* battle = g_battle;
         marker2 = 1.0f;
 
-        if (!(battle->app->effects->is_loaded(this->model_effect.pool, this->model_effect.slot, this->model_effect.serial) & 0xFF))
+        if (!(battle->app->effects->is_loaded(model_effect.pool, model_effect.slot, model_effect.serial) & 0xFF))
         {
-            this->model_effect.slot = -1;
-            this->model_effect.serial = -1;
-            this->model_effect.pool = -1;
-            this->model_effect.object = 0;
+            model_effect.clear();
         }
 
-        BattleEffectBody* model_effect2 = (BattleEffectBody*)this->model_effect.object;
+        BattleEffect* glow2 = model_effect.object;
 
-        if (is_other_object(model_effect2, 0) != 0)
+        if (is_other_object(glow2, 0) != 0)
         {
-            get_motion_marker(&model_effect2->part_set, &marker2);
+            glow2->motion_player.get_marker(&marker2);
         }
 
         if (!(marker2 < 1.0f))
         {
             action_step++;
-            set_motion_hold(&part_set, 0);
-            resume_motion(&part_set);
+            motion_player.set_hold(0);
+            motion_player.resume();
         }
 
         break;
     case 2:
-        float action_timer3 = this->action_timer;
+        float elapsed_time = action_timer;
 
-        if (action_timer3 < 1.0f)
+        if (elapsed_time < 1.0f)
         {
-            float action_timer2 = action_timer3;
-            action_timer2 += 0.05f * g_frame_ticks;
-            action_timer2 = ee_min(action_timer2, 1.0f);
-            FieldVec4A* color = &color_value2;
-            color_value2.x = action_timer2;
-            color_value2.y = action_timer2;
-            color_value2.z = action_timer2;
-            color_value2.w = action_timer2;
-            battle_effect_body_set_color((Battle270810Object6*)this, color);
-            this->action_timer = action_timer2;
+            float brightness2 = elapsed_time;
+            brightness2 += 0.05f * g_frame_ticks;
+            brightness2 = ee_min(brightness2, 1.0f);
+            battle_effect_body_set_color((BattleModelObject*)this, &FieldVec4A(brightness2, brightness2, brightness2, brightness2));
+            action_timer = brightness2;
         }
 
         break;
@@ -611,12 +588,6 @@ struct Battle322D90Object8
     Battle322D90Object6* unk3014;
     u8 unk3018[0x10];
     s32 unk3028;
-};
-
-struct Battle322D90Object3
-{
-    u8 unk00[0x2];
-    u16 unk02;
 };
 
 class Battle322D90Object4
@@ -706,12 +677,6 @@ struct Battle322D90Object6
     s8 unk3a1;
 };
 
-struct Battle322D90Object7
-{
-    u8 unk00[0x2];
-    u16 unk02;
-};
-
 /** @brief Run the attacks: a blast in front of the enemy, or a ball that grows in the hand and is thrown. */
 void BattleShadowSavantActor::update_attack()
 {
@@ -762,7 +727,7 @@ void BattleShadowSavantActor::update_attack()
             self->unk570++;
             break;
         case 1:
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 35.0f))
+            if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 35.0f))
             {
                 self->unk570++;
 
@@ -791,9 +756,9 @@ void BattleShadowSavantActor::update_attack()
         switch (self->unk570)
         {
         case 0:
-            Battle322D90Object3* target7 = (Battle322D90Object3*)(self->unkbf8[action] + 0x20);
+            BattleActionTiming* target7 = (BattleActionTiming*)(self->unkbf8[action] + 0x20);
 
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)target7->unk02))
+            if (!(((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)target7->start_frame))
             {
                 self->unk570++;
                 Battle322D90Object4* left_finger_joint = self->unk220;
@@ -932,9 +897,9 @@ void BattleShadowSavantActor::update_attack()
                 self->unk678 = shown_growth;
             }
 
-            Battle322D90Object7* timing = (Battle322D90Object7*)(self->unkbf8[self->unk561] + 0x20);
+            BattleActionTiming* timing = (BattleActionTiming*)(self->unkbf8[self->unk561] + 0x20);
 
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 75.0f + (float)(u32)timing->unk02))
+            if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 75.0f + (float)(u32)timing->start_frame))
             {
                 self->unk570++;
 
@@ -963,22 +928,6 @@ void BattleShadowSavantActor::update_attack()
 
     ((BattleEnemyActor*)self)->enemy_update_action();
 }
-
-struct Battle323560Object2
-{
-    u8 unk00[0x360];
-    s32 unk360;
-    u8 unk364[0x45];
-    s8 unk3a9;
-};
-
-struct Battle323560Object3
-{
-    u8 unk00[0x360];
-    s32 unk360;
-    u8 unk364[0x45];
-    s8 unk3a9;
-};
 
 /**
  * @brief Fade out all effects, make the enemy visible and stop the sound.
@@ -1024,34 +973,34 @@ void BattleShadowSavantActor::on_state_change(u8 new_state, u8 previous_state)
         color.y = 1.0f;
         color.z = 1.0f;
         color.w = 1.0f;
-        battle_effect_body_set_color((Battle270810Object6*)this, &color);
+        battle_effect_body_set_color((BattleModelObject*)this, &color);
         set_model_render_mode(0);
     }
 
-    Battle323560Object2* flight = this->flight.get();
+    BattleGeneralFlight* flight = this->flight.get();
 
     if (is_other_object(flight, 0) != 0)
     {
-        flight->unk3a9 = 1;
-        flight->unk360 = 0x3D124925;
+        flight->is_fading = 1;
+        flight->fade_rate = 0.035714287f;
         this->flight.object = 0;
     }
 
-    Battle323560Object3* model_effect = (Battle323560Object3*)this->model_effect.get();
+    BattleEffect* model_effect = this->model_effect.get();
 
     if (is_other_object(model_effect, 0) != 0)
     {
-        model_effect->unk3a9 = 1;
-        model_effect->unk360 = 0x3D124925;
+        model_effect->is_fading = 1;
+        model_effect->fade_rate = 0.035714287f;
         this->model_effect.object = 0;
     }
 
-    BattleShadowSavantActor* skill_effect = (BattleShadowSavantActor*)this->skill_effect.get();
+    BattleModelEffect* skill_effect = this->skill_effect.get();
 
     if (is_other_object(skill_effect, 0) != 0)
     {
-        skill_effect->unk1e9 = 1;
-        skill_effect->unk1a0 = 0.25f;
+        skill_effect->is_fading = 1;
+        skill_effect->fade_rate = 0.25f;
         this->skill_effect.object = 0;
     }
 

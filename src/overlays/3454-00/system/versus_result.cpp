@@ -7,8 +7,9 @@
 #include "overlays/3454-00/battle_symbols.h"
 
 struct Battle1F6660Object2;
-struct Battle1F7220Object;
-struct Battle220840Object;
+struct ResidentPacket;
+
+struct BattleState;
 
 extern u8 D_1B6068[4];
 extern u8 D_3DC1A0[];
@@ -316,7 +317,7 @@ void BattleVersusResult::draw_versus_result_image(s32 packet_address, float offs
 struct Battle1F7220Object4
 {
     u8 unk00[0x90];
-    Battle1F7220Object* unk90[11];
+    ResidentPacket* unk90[11];
     s8 unkbc[3];
     u8 unkbf;
     u8 unkc0[0x40];
@@ -325,16 +326,6 @@ struct Battle1F7220Object4
     u8 unk108[0x19];
     u8 unk121;
     u8 unk122;
-};
-
-struct Battle1F7220Object
-{
-    s32 unk00;
-    u8 unk04[0x4];
-    s32 unk08;
-    s32 unk0c;
-    u8 unk10[0x5];
-    s8 unk15;
 };
 
 struct Battle1F7220Object2
@@ -356,9 +347,9 @@ struct Battle1F7220Object3
 void build_versus_result_packet(Battle1F7220Object4* self)
 {
     self->unkbc[self->unkbf] = 0;
-    Battle1F7220Object* packet = self->unk90[self->unkbf];
-    packet->unk08 = packet->unk00 + 0x40;
-    packet->unk0c = packet->unk08;
+    ResidentPacket* packet = self->unk90[self->unkbf];
+    packet->unk08 = (u8*)(((s32)packet->unk00) + 0x40);
+    packet->unk0c = (u8*)(((s32)packet->unk08));
     packet->unk15 = 1;
     resident_packet_set_alpha_2((ResidentPacket*)packet, *(s64*)0x4ED330);
 
@@ -421,11 +412,11 @@ void BattleVersusResult::update()
 
             if (result_kind == 0)
             {
-                play_announcer_voice((Battle220840Object*)g_battle, 4);
+                play_announcer_voice((BattleState*)g_battle, 4);
             }
             else
             {
-                play_announcer_voice((Battle220840Object*)g_battle, 2);
+                play_announcer_voice((BattleState*)g_battle, 2);
             }
 
             this->step++;
@@ -447,7 +438,7 @@ void BattleVersusResult::update()
             {
                 if (result_kind == 3)
                 {
-                    play_announcer_voice((Battle220840Object*)g_battle, 3);
+                    play_announcer_voice((BattleState*)g_battle, 3);
                 }
 
                 this->step++;
@@ -550,14 +541,13 @@ s32 BattleVersusResult::set_up_versus_result()
 /** @brief Start in the first step with nothing shown and no texture loaded. */
 BattleVersusResult::BattleVersusResult() : BattleScreenCallbackPass(1)
 {
-    BattleVersusResult* self = this;
     type_id = 0x4018;
-    self->step = 0;
-    self->texture_step = 0;
-    self->texture_retry_count = 0;
-    self->opacity = 0.0f;
-    self->result_kind = 0;
-    self->is_closing = 0;
-    self->is_texture_ready = 0;
-    self->shows_winner = 0;
+    step = 0;
+    texture_step = 0;
+    texture_retry_count = 0;
+    opacity = 0.0f;
+    result_kind = 0;
+    is_closing = 0;
+    is_texture_ready = 0;
+    shows_winner = 0;
 }

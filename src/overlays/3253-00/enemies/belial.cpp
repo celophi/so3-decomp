@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/battle_object.h"
@@ -25,6 +25,7 @@
 #include "overlays/3253-00/effects/status_effect.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/quaternion.h"
 
 class BattleActor;
 class BattleGeneralAttack;
@@ -32,7 +33,7 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class Battle32CC80Object3;
 struct Battle32DDE0Object2;
@@ -134,7 +135,7 @@ void BattleBelialActor::func_0031E1F0(Battle32CC80Object4* position)
 
     if (free_index >= 0)
     {
-        LibLight* light = new (562, D_3E7598) LibLight;
+        LibLight* light = new (562, g_belial_cpp_name) LibLight;
 
         if (light != 0)
         {
@@ -403,7 +404,7 @@ void shoot_belial_flight(BattleBelialActor* self, s32 muzzle_index, s32 duration
     FieldVec4A angles;
     Battle32D070Object* rotation;
 
-    if ((rotation = (Battle32D070Object*)operator new(0x520, 413, D_3E7598)) != 0)
+    if ((rotation = (Battle32D070Object*)operator new(0x520, 413, g_belial_cpp_name)) != 0)
     {
         Battle32D070Object2* flight = (Battle32D070Object2*)&rotation->unk20;
         ((Battle32D070Head*)rotation)->unk1c = (s32)D_162048;
@@ -466,7 +467,7 @@ void shoot_belial_flight(BattleBelialActor* self, s32 muzzle_index, s32 duration
         rotation->unk2d0 = *(FieldVec4A*)&forward2;
         rotation->unk3c2 = 0;
         clear_vector((LibVector4*)&angles);
-        func_004E9850(&angles, &forward2, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&forward2, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)rotation->unkb0, (const float*)&angles);
         rotation->unk480 = D_3E6200[0];
 
@@ -626,7 +627,7 @@ void BattleBelialActor::update_skill_2()
         enemy_play_voice(voice_id);
         action_step++;
     case 1:
-        get_motion_marker((BattlePartSet*)part_set.parts, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
@@ -641,7 +642,7 @@ void BattleBelialActor::update_skill_2()
             }
 
             charge_distance = 2000.0f;
-            set_motion_repeat((BattlePartSet*)part_set.parts, 1);
+            motion_player.set_repeat(1);
         }
 
         turn_to_actor(this->target, 0.5f);
@@ -683,7 +684,7 @@ void BattleBelialActor::update_skill_2()
 
             if (is_other_object(attack2, 0) != 0)
             {
-                set_motion_repeat((BattlePartSet*)attack2->part_set.parts, 0);
+                attack2->motion_player.set_repeat(0);
                 this->attack.object->loops_endlessly = 0;
                 BattleGeneralAttack* attack4 = this->attack.object;
                 attack4->set_windows_enabled(0);
@@ -691,7 +692,7 @@ void BattleBelialActor::update_skill_2()
                 this->attack.object = 0;
             }
 
-            set_motion_repeat((BattlePartSet*)part_set.parts, 0);
+            motion_player.set_repeat(0);
         }
 
         break;
@@ -759,7 +760,7 @@ void BattleBelialActor::update_skill_1()
     case 3:
         Battle328270Entry* timing = get_entry(self->unkbf8[self->unk561], step - 1);
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)timing->unk02))
         {
             shoot_belial_flight((BattleBelialActor*)self, 3, 0x5DC, 1);
             shoot_belial_flight((BattleBelialActor*)self, 5, 0x5DC, 1);
@@ -795,7 +796,7 @@ void BattleBelialActor::update_special_attack_1()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 37.0f))
+        if (!(motion_player.get_frame() < 37.0f))
         {
             resident_sound_play_at(g_sound, 0x1CF, sound_emitter, 0, 0, 0x7F, 0);
             action_step++;
@@ -803,7 +804,7 @@ void BattleBelialActor::update_special_attack_1()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             attack.object = 0;
         }
@@ -827,7 +828,7 @@ void BattleBelialActor::update_attack()
         case 0:
             BattleActionTiming* target = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)target->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)target->start_frame))
             {
                 shoot_belial_flight((BattleBelialActor*)this, 5, 800, 0);
                 shoot_belial_flight((BattleBelialActor*)this, 6, 800, 0);
@@ -854,7 +855,7 @@ void BattleBelialActor::update_attack()
         case 1:
             BattleActionTiming* timing = &action_data[action2]->timings[0];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 for (s32 i = 0; i < 10; i++)
                 {

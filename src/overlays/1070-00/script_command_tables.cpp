@@ -1,7 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00244310.h"
-#include "overlays/1070-00/text_002E55F0.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/lib/movie_player.h"
 #include "overlays/1067-00/field_loader.h"
 #include "overlays/1067-00/field_script.h"
@@ -85,10 +82,13 @@
 #include "overlays/1067-00/enemy_actor.h"
 #include "overlays/1067-00/named_actor.h"
 #include "main/input.h"
+#include "types.h"
+#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/text_transform.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
 
-extern const char D_334DD0[];
-extern u8 g_fixed_frame_time_flag;
-
+extern const char g_sce_special_event_cpp_name[];
 /** A script command handler, called with the command's argument count. */
 typedef s32 (FieldDisplayScript::*FieldScriptCommand)(u32 count);
 
@@ -214,7 +214,7 @@ s32 FieldScript::has_factor_item_equipped()
  */
 s32 start_credits(void* object)
 {
-    g_update_list->append_node(new (386, D_334DD0) FieldCreditsScene, -1);
+    g_update_list->append_node(new (386, g_sce_special_event_cpp_name) FieldCreditsScene, -1);
     return 1;
 }
 
@@ -225,13 +225,18 @@ s32 start_credits(void* object)
  */
 s32 open_save_prompt(void* object)
 {
-    g_update_list->append_node(new (378, D_334DD0) FieldSavePrompt, -1);
+    g_update_list->append_node(new (378, g_sce_special_event_cpp_name) FieldSavePrompt, -1);
     return 1;
 }
 
-s32 func_0024DA60(FieldConditionalFlag591* object)
+/**
+ * @brief Lock or unlock the script's messages as the first variable says; locked message windows ignore page
+ *        presses and text speed changes.
+ * @return Always 1.
+ */
+s32 FieldScript::set_locked_messages()
 {
-    object->unk591_1 = object->unk428 != 0;
+    locked_messages = variables[0] != 0;
     return 1;
 }
 
@@ -244,7 +249,6 @@ struct FieldMapCellRun
     s32 map_cell_count;
     u32 unk10;
 };
-
 
 extern FieldMapCellRun g_revealed_field_1019;
 
@@ -284,7 +288,12 @@ s32 reveal_preset_maps(void* object)
     return 1;
 }
 
-s32 func_0024DBD0(void* object)
+/**
+ * @brief Field script subcommand 4, which does nothing in this build.
+ * @param object Script state; unused.
+ * @return Always 1.
+ */
+s32 unused_subcommand_4(void* object)
 {
     return 1;
 }
@@ -376,22 +385,36 @@ s32 FieldScript::assign_party_slots()
  */
 s32 exit_program(void* object)
 {
-    g_update_list->append_node(new (301, D_334DD0) FieldProgramExit, -1);
+    g_update_list->append_node(new (301, g_sce_special_event_cpp_name) FieldProgramExit, -1);
     return 1;
 }
 
-s32 func_0024DED0(const FieldConditionalFlag591* object)
+/**
+ * @brief Turn the fixed frame step on or off with bit 0 of the first variable.
+ * @return Always 1.
+ */
+s32 FieldScript::set_fixed_frame_step()
 {
-    g_fixed_frame_time_flag = (object->unk428 & 1) != 0;
+    g_fixed_frame_step = (variables[0] & 1) != 0;
     return 1;
 }
 
-s32 func_0024DEF0(void* object)
+/**
+ * @brief Field script subcommand 12, which does nothing in this build.
+ * @param object Script state; unused.
+ * @return Always 1.
+ */
+s32 unused_subcommand_12(void* object)
 {
     return 1;
 }
 
-s32 func_0024DF00(void* object)
+/**
+ * @brief Field script subcommand 11, which does nothing in this build.
+ * @param object Script state; unused.
+ * @return Always 1.
+ */
+s32 unused_subcommand_11(void* object)
 {
     return 1;
 }
@@ -414,7 +437,7 @@ s32 FieldScript::add_glow_burst()
     direction.y = args[4].number;
     direction.z = args[5].number;
     direction.w = 1.0f;
-    FieldGlowBurst* effect = new (231, D_334DD0) FieldGlowBurst;
+    FieldGlowBurst* effect = new (231, g_sce_special_event_cpp_name) FieldGlowBurst;
     effect->angles = direction;
     effect->position = position;
     g_update_list->append_node(effect, -1);
@@ -524,7 +547,7 @@ s32 FieldScript::set_owner_lit()
 
     if (!actor || !(actor->type_flags & FIELD_TYPE_CHARACTER))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x56, 0x2710, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x56, 0x2710, 0);
         return 1;
     }
 
@@ -588,7 +611,7 @@ s32 add_footstep_dust(void* object)
  * @brief Clear every saved bit flag.
  * @return Always 1.
  */
-s32 func_0024E5A0()
+s32 clear_temporary_flags_command()
 {
     FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
     memset(values->bit_flags, 0, sizeof(values->bit_flags));
@@ -607,7 +630,7 @@ s32 add_footprint_controller(void* object)
     if (!controller)
     {
         static_cast<FieldScript*>(object)->delay = 1.0f;
-        func_115C20(92, D_334DD0, 0xA0FD, 0, 0, 0, 0);
+        debug_report_error(92, g_sce_special_event_cpp_name, 0xA0FD, 0, 0, 0, 0);
         return 0;
     }
 
@@ -707,7 +730,7 @@ s32 FieldScript::add_grid_effects()
     if (!effect)
     {
         delay = 1.0f;
-        func_115C20(51, D_334DD0, 0xA0FC, 0, 0, 0, 0);
+        debug_report_error(51, g_sce_special_event_cpp_name, 0xA0FC, 0, 0, 0, 0);
         return 0;
     }
 

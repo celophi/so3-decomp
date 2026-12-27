@@ -63,7 +63,7 @@ public:
      */
     void hit_actor_with_fairy_arts(void* origin, void* point, void* hit_actor);
 
-    void* fairy_node;
+    LibTransform* fairy_node;
     BattleEffect* ground_ring;
     void* impact_node;
     void* second_impact_node;

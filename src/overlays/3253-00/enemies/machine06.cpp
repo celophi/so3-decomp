@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_models.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -21,6 +21,7 @@
 #include "overlays/3253-00/effects/ring_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/vector.h"
 
 class BattleActor;
 class BattleEffect;
@@ -35,11 +36,9 @@ extern float D_1B6124;
 extern u8 D_3E60B0[];
 extern u8 D_3E60C0[];
 extern u8 D_3E60D0[];
-extern u8 D_3E75E8[];
-extern u8 D_3E75F8[];
-extern u8 D_3E7608[];
-
-float func_004E7600(void* object0, void* object1);
+extern const char g_dummy_box17_text[];
+extern const char g_e_lma_fc0_text[];
+extern const char g_e_lma_fc0_text_2[];
 
 struct Battle330370ObjectBase
 {
@@ -195,7 +194,7 @@ void BattleMachine06Actor::drop_machine06_bomb(Battle330370Object5* files, Field
     bool has_failed;
     s32 slot;
 
-    if ((bomb = (Battle330370Object*)operator new(0x520, 513, D_3E75D8)) != 0)
+    if ((bomb = (Battle330370Object*)operator new(0x520, 513, g_machine06_cpp_name)) != 0)
     {
         flight = (Battle330370ObjectBase20*)&bomb->unk20;
         bomb->unk1c = (s32)D_162048;
@@ -485,7 +484,7 @@ void* create_machine06_heat_ring(void* self, void* position, FieldVec4A* rotatio
 {
     FieldVec4A angles;
     FieldVec4A angles2;
-    Battle330830Object* heat_ring = (Battle330830Object*)operator new(0xAC0, 422, D_3E75D8);
+    Battle330830Object* heat_ring = (Battle330830Object*)operator new(0xAC0, 422, g_machine06_cpp_name);
 
     if (heat_ring != 0)
     {
@@ -558,7 +557,7 @@ void BattleMachine06Actor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 2.0f))
         {
@@ -576,7 +575,7 @@ void BattleMachine06Actor::update_skill_2()
         forward.z = 8.0f;
         forward.w = 0.0f;
         vu0_dot_matrix_rows((void*)((s32)sound_emitter + 0x90), &forward, &velocity);
-        get_motion_marker(&part_set, &marker2);
+        motion_player.get_marker(&marker2);
 
         if (!(marker2 < 3.0f))
         {
@@ -603,7 +602,7 @@ void BattleMachine06Actor::update_skill_1()
     switch (action_step)
     {
     case 0:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 2.0f))
         {
@@ -621,7 +620,7 @@ void BattleMachine06Actor::update_skill_1()
         forward.z = -8.0f;
         forward.w = 0.0f;
         vu0_dot_matrix_rows((void*)((s32)sound_emitter + 0x90), &forward, &velocity);
-        get_motion_marker(&part_set, &marker2);
+        motion_player.get_marker(&marker2);
 
         if (!(marker2 < 3.0f))
         {
@@ -647,7 +646,7 @@ void BattleMachine06Actor::update_special_attack_1()
     switch (action_step)
     {
     case 0:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 2.0f))
         {
@@ -683,7 +682,7 @@ void BattleMachine06Actor::update_attack()
         case 0:
             BattleActionTiming* timing = &action_data[action]->timings[0];
 
-            if (battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame)
+            if (motion_player.get_frame() < (float)(u32)timing->start_frame)
             {
                 break;
             }
@@ -698,7 +697,7 @@ void BattleMachine06Actor::update_attack()
 
                 if (joint == 0)
                 {
-                    func_115C20(232, D_3E75D8, 0x18A9A, 0, 0, 0, 0);
+                    debug_report_error(232, g_machine06_cpp_name, 0x18A9A, 0, 0, 0, 0);
                 }
 
                 ((LibTransform*)flame_effect.object->sound_emitter)->parent_transform = joint;
@@ -711,7 +710,7 @@ void BattleMachine06Actor::update_attack()
 
             if (joint2 == 0)
             {
-                func_115C20(247, D_3E75D8, 0x18A9A, 0, 0, 0, 0);
+                debug_report_error(247, g_machine06_cpp_name, 0x18A9A, 0, 0, 0, 0);
             }
 
             joint_position.x = joint2->transform.m[0][3];
@@ -728,14 +727,14 @@ void BattleMachine06Actor::update_attack()
                 if (!(time < D_1B6120))
                 {
                     time -= D_1B6120;
-                    func_004E7600(&rotation, &ring_forward);
+                    ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&ring_forward);
                     create_machine06_heat_ring(this, &joint_position, (FieldVec4A*)&ring_forward);
                 }
 
                 action_timer = time;
             }
 
-            func_004E7600(&rotation, &forward);
+            ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&forward);
             *(FieldVec4B*)&forward *= 400.0f;
             joint_position.x += forward.x;
             joint_position.y += forward.y;
@@ -744,7 +743,7 @@ void BattleMachine06Actor::update_attack()
             hit_actors_near_machine06_point(&joint_position, 500.0f);
             BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing2->end_frame))
             {
                 action_step++;
                 BattleEffect* effect = flame_effect.get();
@@ -813,11 +812,11 @@ void BattleMachine06Actor::update()
         {
             if (bomb_delay <= 0.0f)
             {
-                LibTransform* drop_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E75E8);
+                LibTransform* drop_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, g_dummy_box17_text);
 
                 if (drop_node == 0)
                 {
-                    func_115C20(126, D_3E75D8, 0x18A9A, 0, 0, 0, 0);
+                    debug_report_error(126, g_machine06_cpp_name, 0x18A9A, 0, 0, 0, 0);
                 }
 
                 if (!drop_node->matrix_ready)
@@ -882,8 +881,6 @@ void BattleMachine06Actor::update()
 }
 #pragma pop
 
-s32 func_004A1120(void* object0, const char* name);
-
 /** @brief Pick the variant from the character number and find the two spinning parts. */
 void BattleMachine06Actor::on_model_created()
 {
@@ -909,8 +906,8 @@ void BattleMachine06Actor::on_model_created()
         break;
     }
 
-    spinning_nodes[0] = (LibTransform*)lib_find_named_entry((LibEntryManager*)this->model, (char*)D_3E75F8);
-    spinning_nodes[1] = (LibTransform*)lib_find_named_entry((LibEntryManager*)this->model, (char*)D_3E7608);
+    spinning_nodes[0] = (LibTransform*)lib_find_named_entry((LibEntryManager*)this->model, g_e_lma_fc0_text);
+    spinning_nodes[1] = (LibTransform*)lib_find_named_entry((LibEntryManager*)this->model, g_e_lma_fc0_text_2);
 
     if (spinning_nodes[0] != 0)
     {

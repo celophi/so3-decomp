@@ -3,8 +3,9 @@
 
 #include "types.h"
 #include "gs.h"
-#include "overlays/lib/particle_grid.h"
 #include "main/object_list.h"
+#include "overlays/lib/model.h"
+#include "overlays/lib/particle_grid.h"
 
 /** GS state an image entry carries: texture registers and the blend register. */
 struct LibImageSetupPacket
@@ -80,19 +81,20 @@ struct LibImagePacket
     u8 unk70[0x80];
 };
 
-/** Partial image entry of a FISP chunk. */
+/** Partial image entry of a FISP chunk. An animated sprite has more than one frame. */
 struct LibImageEntry
 {
-    u8 unk00;
+    u8 frame_count;
     u8 flag_count;
     u8 unk02;
-    u8 unk03[5];
+    u8 loop_mode;
+    u8 unk04[4];
     u16 width;
     u16 height;
     u8 flags[4];
     LibImageSetupPacket setup;
     u8 unkb0[0x10];
-    u8 pixels[1];
+    LibSpriteFrame frames[1];
 };
 
 #define LIB_IMAGE_SET_CHUNK_MAGIC 0x50534946
@@ -105,7 +107,7 @@ struct LibImageSet
 };
 
 /** Partial 0xAF0-byte image model, with vtable D_1751A0 in main data. */
-class LibImageModel : public LibColorModel, public DmaSubmission, public LibRenderResource, public LibClass173A28
+class LibImageModel : public LibColorModel, public DmaSubmission, public LibRenderResource, public LibGridObject
 {
 public:
     /** @brief Start without an image, with an open bounding box and two texture upload records. */
@@ -227,10 +229,10 @@ public:
      * @brief Take the next free grid cell, searching round from the one handed out last, and place it.
      * @param position Position copied into the cell.
      * @param cell Receives the cell.
-     * @param value Receives the grid's value for the cell when not null.
+     * @param sprite Receives the cell's sprite motion, when not null.
      * @return The cell index, or -1 when every cell is used.
      */
-    s32 claim_cell(const LibVector4* position, LibCommonGridCell** cell, s32* value);
+    s32 claim_cell(const LibVector4* position, LibParticleCell** cell, LibSpriteMotion** sprite);
 
     /**
      * @brief Take the next phase of a shared counter that cycles through a period.
@@ -293,7 +295,7 @@ public:
      * @brief Hold a shared object and add to its reference count.
      * @param object Shared object to hold.
      */
-    void hold_reference(LibGridBase* object)
+    void hold_reference(LibGrid* object)
     {
         holds_reference = 1;
         reference = object;
@@ -303,7 +305,7 @@ public:
     /** @brief Let go of the shared object, destroying it when this was its last holder, and clear it. */
     void release_reference()
     {
-        LibGridBase* held = reference;
+        LibGrid* held = reference;
 
         if (held)
         {
@@ -354,7 +356,7 @@ public:
     LibVector4 bounding_sphere;
     LibVector4 world_bounding_sphere;
     float unka70[4];
-    LibGridBase* reference;
+    LibGrid* reference;
     u8* unka84[2];
     u8* unka8c;
     u8* unka90[2];

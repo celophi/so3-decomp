@@ -5,7 +5,7 @@
 #include "overlays/3454-00/effects/change_clut_object.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_emitters.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3454-00/characters/character_element3.h"
@@ -16,80 +16,10 @@
 #include "overlays/3454-00/battle_spark_settings.h"
 #include "overlays/3454-00/battle_tail_line_grid.h"
 
-class Battle3A1B60Object;
+class LibTransform;
+
 struct Battle3A1B60Object3;
 class Battle3A1B60Object4;
-
-struct Battle3A1B60Object2
-{
-    u8 unk00[0x2C];
-    Battle3A1B60Object* unk2c;
-    BattleSequencer* unk30;
-    u8 unk34[0x10];
-    Battle3A1B60Object3* unk44;
-    u8 unk48[0x1D];
-    s8 unk65;
-    u8 unk66;
-};
-
-class Battle3A1B60Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
 
 struct Battle3A1B60Object3
 {
@@ -118,21 +48,21 @@ public:
  * @brief End the magic charge effect.
  * @param self Charge effect to work on.
  */
-void end_magic_charge(Battle3A1B60Object2* self)
+void end_magic_charge(BattleMagicCharge* self)
 {
     FieldVec4A position;
     self->unk65 = 3;
-    BattleSequencer* sequencer = self->unk30;
+    BattleSequencer* sequencer = ((BattleSequencer*)self->unk30);
 
     if (sequencer != 0)
     {
         g_battle->app->sequencers->schedule_release(sequencer, 3);
-        self->unk30 = 0;
+        self->unk30 = (Battle3A3460Object*)(0);
     }
 
-    if (self->unk66 != 0 && self->unk44 != 0)
+    if ((u8)self->unk66 != 0 && ((Battle3A1B60Object3*)self->unk44) != 0)
     {
-        LibTransform* node = (LibTransform*)self->unk2c;
+        LibTransform* node = (LibTransform*)((LibTransform*)self->unk2c);
 
         if (!node->matrix_ready)
         {
@@ -143,7 +73,7 @@ void end_magic_charge(Battle3A1B60Object2* self)
         position.y = node->transform.m[1][3];
         position.z = node->transform.m[2][3];
         position.w = 1.0f;
-        self->unk44->unk00->func_slot20(&position);
+        ((Battle3A1B60Object3*)self->unk44)->unk00->func_slot20(&position);
     }
 }
 
@@ -171,7 +101,6 @@ struct Battle3A3200Object8;
 extern u8 D_16E370[];
 extern u8 D_16E424[];
 extern u8 D_16E468[];
-extern u8 D_16E9D0[];
 extern u8 D_16EE50[];
 extern u8 D_16EF04[];
 extern u8 D_16EF48[];
@@ -181,29 +110,16 @@ extern u8 D_16F338[];
 
 void* func_0039B340(Battle39B340Object* self);
 
-struct Battle3A1C20Object2
-{
-    u8 unk00[0x28];
-    s32 unk28;
-    u8 unk2c[0x8];
-    s32 unk34;
-    u8 unk38[0x28];
-    s32 unk60;
-    u8 unk64[0x1];
-    s8 unk65;
-    u8 unk66;
-};
-
 /**
  * @brief Start the release phase of the magic charge effect.
  * @param self Charge effect to work on.
  */
-void release_magic_charge(Battle3A1C20Object2* self)
+void release_magic_charge(BattleMagicCharge* self)
 {
     BattleChargeTailSource* line;
     self->unk65 = 2;
 
-    if (self->unk66 != 0 && self->unk34 != 0)
+    if ((u8)self->unk66 != 0 && self->unk34 != 0)
     {
         BattleTailLineEmitter* tail_pool = g_battle->app->tail_lines;
 
@@ -214,8 +130,8 @@ void release_magic_charge(Battle3A1C20Object2* self)
 
             if (line != 0)
             {
-                line->sphere = (LibModel*)self->unk34;
-                void* actor = (void*)self->unk28;
+                line->sphere = (LibModel*)((s32)self->unk34);
+                void* actor = (void*)((s32)self->unk28);
 
                 if (battle_get_side((BattleActor*)actor, actor) == 0)
                 {
@@ -1418,10 +1334,6 @@ public:
     u8 unka00[1];
 };
 
-struct Battle3A2630Object13
-{
-    u8 unk00[0x8];
-};
 struct Battle3A2630Object5Layout
 {
     s32 unk00;
@@ -1588,7 +1500,7 @@ static inline Battle3A2630Object7* create_spinning_part()
  */
 s32 create_magic_charge_parts(Battle3A2630Object12* self)
 {
-    Battle3A2630Object13 file_list;
+    BattleIndexedData file_list;
     Battle3A2630Object14 layout;
     Battle3A2630Object* node = self->unk2c;
     s32 texture = g_battle->app->effect_textures->model->texture;
@@ -1682,8 +1594,8 @@ s32 create_magic_charge_parts(Battle3A2630Object12* self)
         orb->unk961 = 5;
         orb->ring_count = 5;
         orb->texture = (void*)(g_battle->app->effect_textures->model->texture);
-        set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
-        func_00456D60(&layout, (void*)battle_get_indexed_entry((BattleIndexedData*)&file_list, 3));
+        set_indexed_data(&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
+        func_00456D60(&layout, (void*)battle_get_indexed_entry(&file_list, 3));
         Battle3A2630Object19* layout_view = layout.unk04;
         orb->uv_start = layout_view->unk260;
         orb->uv_end = layout_view->unk264;

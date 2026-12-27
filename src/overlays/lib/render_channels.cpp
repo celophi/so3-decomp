@@ -838,7 +838,7 @@ struct LibImageUpload16
 };
 
 /** "Vram exhaused\n" */
-extern const char D_00507270[];
+extern const char g_vram_exhaused_text[];
 
 /**
  * @brief Reserve VRAM for a 16 by 16 CT32 image and queue its upload.
@@ -859,7 +859,7 @@ s16 func_004D8C20(const void* colors, s32 slot)
 
     if (index == -1)
     {
-        printf(D_00507270);
+        printf(g_vram_exhaused_text);
     }
 
     sceGsSetDefLoadImage(&upload->image, (g_vram_allocator->allocations[index] >> 5) & 0x3FFF, 1, 0, 0, 0, 16, 16);
@@ -900,7 +900,7 @@ s32 func_004D8D20(u8* image, s32 slot)
 
         if (palette_index == -1)
         {
-            printf(D_00507270);
+            printf(g_vram_exhaused_text);
         }
 
         sceGsSetDefLoadImage(&upload->image, (g_vram_allocator->allocations[palette_index] >> 5) & 0x3FFF,
@@ -956,7 +956,7 @@ s32 func_004D8D20(u8* image, s32 slot)
 
     if (index == -1)
     {
-        printf(D_00507270);
+        printf(g_vram_exhaused_text);
     }
 
     LibImageUpload16* upload = new (0) LibImageUpload16;

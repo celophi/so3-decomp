@@ -36,27 +36,27 @@
 extern LibGameState* g_game_state;
 
 /** Starting facilities and line count of one workshop. */
-typedef struct LibWorkshopDefaults
+struct LibWorkshopDefaults
 {
     u16 facility_mask;
     u8 line_count;
     u8 unk03;
-} LibWorkshopDefaults;
+};
 
 /** 0xA0-byte table the game keeps in the resident entry table under LIB_ENTRY_VALUE_TABLE. */
-typedef struct LibValueTable
+struct LibValueTable
 {
     u32 unk00;
     u16 values[LIB_VALUE_TABLE_COUNT];
     u8 order[LIB_VALUE_TABLE_COUNT];
-} LibValueTable;
+};
 
 /** Factor ID and the value func_0040D680 adds for it. */
-typedef struct LibFactorValue
+struct LibFactorValue
 {
     u16 factor;
     u16 value;
-} LibFactorValue;
+};
 
 /** Starting values of LibValueTable::values, falling from 850 to 1. */
 extern const u16 D_00501D30[LIB_VALUE_TABLE_COUNT];
@@ -1035,11 +1035,11 @@ void LibGameState::pay_ranking_rewards()
 }
 
 /** An inventor's ID and points while the inventors are ranked. */
-typedef struct LibGameStateRank
+struct LibGameStateRank
 {
     s32 id;
     s32 value;
-} LibGameStateRank;
+};
 
 /**
  * @brief Swap two ranking entries.
@@ -1713,13 +1713,13 @@ s16 lib_allocation_get_identifier(const ItemCreationAllocationRecord* record)
 }
 
 /** One packed word of an allocation record seen as three 10-bit fields. */
-typedef struct LibAllocationFactorWord
+struct LibAllocationFactorWord
 {
     u32 low : 10;
     u32 middle : 10;
     u32 high : 10;
     u32 unused : 2;
-} LibAllocationFactorWord;
+};
 
 // TODO: Only matches with common subexpressions off; the factor reads otherwise reuse the checksum's loads.
 #pragma push

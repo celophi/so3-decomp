@@ -1229,3 +1229,4 @@ get_root_window__15FieldMenuWindowFv = 0x002CE450; // type:func absolute:True
 g_menu_runtime = 0x001B643C; // size:0x4 absolute:True
 g_screen_overlay_depth = 0x001B6694; // size:0x4 absolute:True
 g_item_catalog = 0x001B64F0; // size:0x4 absolute:True
+g_star_ocean_text = 0x0036F738;

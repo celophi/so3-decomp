@@ -1,7 +1,7 @@
 #include "overlays/3454-00/skills/turrell_mine.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_movement.h"
@@ -13,15 +13,16 @@
 #include "overlays/3454-00/skills/tri_funnel.h"
 #include "overlays/3454-00/skills/turrell_mine_object.h"
 #include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/skills/skill_inlines.h"
 
 class BattleActor;
 struct BattleIndexedData;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class BattleTurrellMine;
 class BattleTurrellMineSetup;
-extern u8 D_3E0920[];
+extern u8 g_atr_dummy_format[];
 
 /** @brief Keep the effect at its target and finish it at the frame 150. */
 void BattleTurrellMineSetup::update()
@@ -40,7 +41,7 @@ void BattleTurrellMineSetup::update()
     this->rotation = rotation;
     BattleEffect::update();
 
-    if (!(battle_get_part_frame(&part_set) < 150.0f))
+    if (!(motion_player.get_frame() < 150.0f))
     {
         is_finished = 1;
     }
@@ -65,7 +66,7 @@ void BattleRogerActor::stop_turrell_mine()
 
             if (is_loaded != 0)
             {
-                battle_set_part_frame((BattlePartSet*)((void*)(effect + 0x1F0)), 150.0f);
+                ((BattleEffectBody*)effect)->motion_player.set_frame(150.0f);
             }
 
             ability_effect.clear();
@@ -76,12 +77,8 @@ void BattleRogerActor::stop_turrell_mine()
 /**
  * @brief Drop the mines one after the other while Roger moves, and end the ability three seconds after the last one.
  */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 void BattleRogerActor::drop_turrell_mines()
 {
-    FieldVec4A position;
-    FieldVec4A size;
-
     if (g_battle->status->phase >= 6)
     {
         ability_active = 0;
@@ -94,52 +91,49 @@ void BattleRogerActor::drop_turrell_mines()
     switch (mine_step)
     {
     case 1:
-        float interval = mine_interval;
         float timer = mine_timer;
         timer += g_frame_ticks;
 
-        if (!(timer < interval))
+        if (!(timer < mine_interval))
         {
             u8 mine_index = dropped_mine_count;
-            timer -= interval;
-            BattleTurrellMine* new_effect = new (0) BattleTurrellMine;
-            BattleTurrellMine* mine = new_effect;
+            timer -= mine_interval;
+            BattleTurrellMine* mine = new (0) BattleTurrellMine;
 
             if (mine != 0)
             {
                 mine->set_actors(mine_target, this);
                 s32 ability = this->ability;
                 mine->set_attack(2, ability);
-                mine->position = position = this->position;
+                FieldVec4A position = this->position;
+                mine->position = position;
+                FieldVec4A size;
                 size.x = 1.6f;
                 size.y = 1.6f;
                 size.z = 1.6f;
                 size.w = 1.0f;
                 mine->model_scale = size;
-                void* record;
-                bool has_failed;
-                record = (void*)((s32)this + find_ability_slot(this->ability) * 8 + 0xDA4);
-                has_failed = 1;
+                BattleIndexedData* record = &ability_data[find_ability_slot(this->ability)];
+                bool has_failed = 1;
 
-                if (mine->load((void*)battle_get_indexed_entry((BattleIndexedData*)record, 2), battle_get_indexed_entry((BattleIndexedData*)record, 3), 0, 0) &
-                    0xFF)
+                if (mine->load((void*)battle_get_indexed_entry(record, 2), battle_get_indexed_entry(record, 3), 0, 0) & 0xFF)
                 {
-                    BattleEffectManager* manager = g_battle->app->effects;
-                    s32 slot = manager->add(mine, 1, 2);
+                    BattleEffectManager* effects = get_effect_manager();
+                    s32 slot = effects->add(mine, 1, 2);
 
                     if (slot >= 0)
                     {
                         float chain_rate = from_sixteenths(mine_chain_bonus);
                         has_failed = 0;
                         mine->power_rate = chain_rate;
-                        mine->ability_record = (s32)record;
+                        mine->ability_record = record;
                         mine->pool = 2;
                         mine->slot = slot;
                         mine->hit_mode = 1;
                         s32 index = mine_index & 0xFF;
                         mines[index].pool = 2;
                         mines[index].slot = slot;
-                        mines[index].serial = manager->get_serial(2, slot);
+                        mines[index].serial = effects->get_serial(2, slot);
                     }
                 }
 
@@ -151,7 +145,7 @@ void BattleRogerActor::drop_turrell_mines()
                 }
             }
 
-            mines[mine_index & 0xFF].object = mine;
+            mines[mine_index].object = mine;
             dropped_mine_count++;
 
             if (dropped_mine_count >= mine_count)
@@ -328,7 +322,7 @@ void BattleRogerActor::update_turrell_mine_skill()
         action_step = step + 1;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             mine_step = 1;
             ability_effect.object = 0;

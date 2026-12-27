@@ -1,7 +1,7 @@
 #include "overlays/3454-00/magic/ice_needle_object.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/characters/base_polygon.h"
@@ -83,21 +83,20 @@ public:
  */
 void BattleIceNeedleEffect::update()
 {
-    BattleIceNeedleEffect* self = (BattleIceNeedleEffect*)this;
     void* hit_actor;
     FieldVec4A color;
     FieldVec4A position;
     Battle387660Object4 query;
     s32 hit_kind;
 
-    if (has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
-    ((BattleModelEffect*)self)->BattleModelEffect::update();
-    u8 state = self->state;
-    float time = self->timer;
+    BattleModelEffect::update();
+    u8 state = this->state;
+    float time = timer;
 
     switch (state)
     {
@@ -108,31 +107,31 @@ void BattleIceNeedleEffect::update()
         if (opacity <= 0.0f)
         {
             opacity = 0.0f;
-            self->is_finished = 1;
+            is_finished = 1;
         }
 
         color.x = opacity;
         color.y = opacity;
         color.z = opacity;
         color.w = opacity;
-        battle_effect_body_set_color((Battle270810Object6*)self, &color);
+        battle_effect_body_set_color((BattleModelObject*)this, &color);
     case 0:
-        const void* point = &self->position;
-        const void* direction = (u8*)&self->direction;
+        const void* point = &this->position;
+        const void* direction = (u8*)&this->direction;
         vu0_move_along_xyz_scale_first(&position, point, direction, 35.0f * g_frame_ticks);
 
-        if (self->state != 2)
+        if (this->state != 2)
         {
             u8 one = 1;
             query.unk0c = one;
             query.unk0f = one;
             query.unk11 = 4;
             query.unk00 = (s32)&position;
-            query.unk04 = (s32)&self->hit_position;
+            query.unk04 = (s32)&hit_position;
             query.unk08 = (s32)&hit_actor;
             query.unk0d = 0;
             query.unk0e = 0;
-            hit_kind = find_effect_hit((BattleEffectOwner*)((u8*)self + 0xD0), &query);
+            hit_kind = find_effect_hit((BattleEffectOwner*)((u8*)this + 0xD0), &query);
         }
         else
         {
@@ -141,28 +140,28 @@ void BattleIceNeedleEffect::update()
 
         if (hit_kind == 0)
         {
-            battle_apply_attack_hit(self->attacker, hit_actor, &self->hit_position, self->attack_kind, self->attack_index, &position, (s32)(self->power_rate * self->power), 0, 0);
+            battle_apply_attack_hit(attacker, hit_actor, &hit_position, attack_kind, attack_index, &position, (s32)(power_rate * power), 0, 0);
             position.y = 10000.0f;
-            self->has_broken = 1;
-            self->is_finished = 1;
+            has_broken = 1;
+            is_finished = 1;
         }
         else if (hit_kind == 3)
         {
-            self->is_finished = 1;
+            is_finished = 1;
         }
-        else if (!(time < self->unk2a0))
+        else if (!(time < unk2a0))
         {
-            if (self->end_mode == 0)
+            if (end_mode == 0)
             {
                 position.y = 10000.0f;
-                self->has_broken = 1;
-                self->is_finished = 1;
+                has_broken = 1;
+                is_finished = 1;
             }
             else
             {
-                self->state = 1;
+                this->state = 1;
                 time = 0.0f;
-                ((BattleModelObject*)self)->set_model_render_mode(2);
+                ((BattleModelObject*)this)->set_model_render_mode(2);
             }
         }
         else
@@ -181,30 +180,30 @@ void BattleIceNeedleEffect::update()
                 if (!(position.y < ground))
                 {
                     position.y = ground;
-                    self->hit_position = position;
+                    hit_position = position;
                     position.y = 10000.0f;
-                    self->has_broken = 1;
-                    self->is_finished = 1;
+                    has_broken = 1;
+                    is_finished = 1;
                 }
             }
         }
 
-        self->position = position;
-        Battle387660Object3* tail = (Battle387660Object3*)self->tail_line;
+        this->position = position;
+        Battle387660Object3* tail = (Battle387660Object3*)tail_line;
 
-        if (tail != 0 && self->state == 0)
+        if (tail != 0 && this->state == 0)
         {
             tail->func_slot5C((s32)&position, 1);
         }
 
         break;
     default:
-        self->is_finished = 1;
+        is_finished = 1;
         break;
     }
 
     time += g_frame_ticks;
-    self->timer = time;
+    timer = time;
 }
 
 /**

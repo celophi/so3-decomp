@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
@@ -28,7 +28,7 @@ void BattleMirageActor::update_mirage_crescent_locus()
     {
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat(&part_set, 0);
+        motion_player.set_repeat(0);
         action_step++;
         release_sequencer(3);
 
@@ -61,7 +61,7 @@ void BattleMirageActor::update_mirage_crescent_locus()
         break;
     }
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             skill_effect.object = 0;

@@ -14,10 +14,4 @@ class BattleGeneralAttack;
  */
 void apply_attack_window_hit(BattleGeneralAttack* self, void* origin, void* point, void* hit_actor);
 
-/**
- * @brief Create an attack without hit windows.
- * @param object Memory of the new object.
- */
-void* func_003C3BC0(void* object);
-
 #endif

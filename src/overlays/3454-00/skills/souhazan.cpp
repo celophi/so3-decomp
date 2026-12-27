@@ -1,6 +1,6 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -65,7 +65,7 @@ void BattleAlbelActor::update_albel_souhazan()
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 49.0f))
+        if (!(motion_player.get_frame() < 49.0f))
         {
             turn_to_actor(target, (float)0.050000004f);
             action_step++;
@@ -73,7 +73,7 @@ void BattleAlbelActor::update_albel_souhazan()
 
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 52.0f))
+        if (!(motion_player.get_frame() < 52.0f))
         {
             action_step++;
             BattleGeneralAttack* running_attack = skill_effect.object;
@@ -100,7 +100,7 @@ void BattleAlbelActor::update_albel_souhazan()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

@@ -1,6 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00223F90.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/lib/tracks.h"
 #include "overlays/1067-00/object_lists.h"
 #include "overlays/1067-00/sprite_grid_effect.h"
@@ -99,12 +97,8 @@
 #include "overlays/lib/animation_channels.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/1067-00/camera_motion.h"
-
-extern void* D_001B6620;
-
-void func_4D7EB0(void* object);
-
-void func_121E80(void* owner, void* object);
+#include "main/release_queue.h"
+#include "types.h"
 
 /** @brief Stop the pad vibration. */
 FieldPadVibration::~FieldPadVibration()
@@ -112,14 +106,11 @@ FieldPadVibration::~FieldPadVibration()
     resident_pad_set_vibration(g_input_system, 0, 0, 0);
 }
 
-/**
- * @brief Detach the receiver, then process it through the shared owner.
- * @param object Receiver to detach and process.
- */
-void func_00228480(void* object)
+/** @brief Detach the effect and add it to the resident release queue. */
+void FieldPadVibration::release()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /** @brief Advance the timers and send the current motor levels to the pad. */
@@ -159,33 +150,41 @@ void FieldPadVibration::update()
     }
 }
 
-void func_00228670(FieldFloatResetState1C* object, u8 first_state, u8 second_state, float first, float second)
+/**
+ * @brief Start the vibration.
+ * @param small_motor Small motor setting.
+ * @param large_motor Large motor level to reach.
+ * @param duration Time before the effect ends.
+ * @param ramp_duration Time to reach the large motor level, or zero to set it at once.
+ */
+void FieldPadVibration::start(u8 small_motor, u8 large_motor, float duration, float ramp_duration)
 {
-    object->unk1c = 0;
-    object->unk1e = 0;
-    object->unk1d = 0;
-    object->unk2c = 0.0f;
-    object->unk28 = 0.0f;
-    object->unk24 = 0.0f;
-    object->unk20 = 0.0f;
-    object->unk1c = first_state;
-    object->unk1d = second_state;
-    object->unk20 = first;
-    object->unk28 = second;
+    this->small_motor = 0;
+    large_motor_start = 0;
+    this->large_motor = 0;
+    ramp_elapsed = 0.0f;
+    this->ramp_duration = 0.0f;
+    elapsed = 0.0f;
+    this->duration = 0.0f;
+    this->small_motor = small_motor;
+    this->large_motor = large_motor;
+    this->duration = duration;
+    this->ramp_duration = ramp_duration;
 
-    if (second == 0.0f)
+    if (ramp_duration == 0.0f)
     {
-        object->unk1e = object->unk1d;
+        large_motor_start = this->large_motor;
     }
 }
 
-void func_002286C0(FieldFloatResetState1C* object)
+/** @brief Clear the motor levels and timers. */
+void FieldPadVibration::reset()
 {
-    object->unk1c = 0;
-    object->unk1e = 0;
-    object->unk1d = 0;
-    object->unk2c = 0.0f;
-    object->unk28 = 0.0f;
-    object->unk24 = 0.0f;
-    object->unk20 = 0.0f;
+    small_motor = 0;
+    large_motor_start = 0;
+    large_motor = 0;
+    ramp_elapsed = 0.0f;
+    ramp_duration = 0.0f;
+    elapsed = 0.0f;
+    duration = 0.0f;
 }

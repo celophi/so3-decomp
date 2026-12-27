@@ -5,7 +5,8 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
-struct Battle3B24E0Object6;
+class BattleEffect;
+
 struct Battle3B2F80Object;
 class Battle3B31B0Object2;
 struct Battle3B3C00Object2;
@@ -30,7 +31,7 @@ public:
  * @brief Fade out the effect and stop its emitters. The effect is finished once nothing is visible.
  * @param self Effect to work on.
  */
-void fade_out_effect(Battle3B24E0Object6* self);
+void fade_out_effect(BattleEffect* self);
 
 /**
  * @brief Set up a child effect that follows one of the effect's control nodes.

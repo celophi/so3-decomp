@@ -7,7 +7,8 @@
 
 class BattleEffectOwner;
 struct Battle3B4160Object2;
-struct Battle3B41F0Object2;
+class BattleEffectOwner;
+
 class Battle3B4460Object8;
 class Battle3B46E0Object;
 class BattleEffectOwner;
@@ -16,6 +17,27 @@ class BattleEffectOwner;
 struct Battle3B5F70Object;
 struct BattleModelSettingsData;
 class FieldVec4A;
+
+/**
+ * @brief Remember a sound that an effect plays.
+ * @param effect Effect that plays it.
+ * @param index Entry of its sound list.
+ * @param sound Handle of the sound.
+ */
+static inline void set_effect_sound(BattleEffectOwner& effect, s32 index, s32 sound)
+{
+    if (effect.sounds != 0)
+    {
+#ifdef SO3_BATTLE_3253
+        if (index >= effect.sound_count)
+        {
+            debug_report_error(286, g_base_polygon_object_h_name, 0x18A9F, 0, 0, 0, 0);
+        }
+
+#endif
+        ((s32*)effect.sounds)[index] = sound;
+    }
+}
 
 /**
  * @brief Choose the sparks that the effect shows on a hit.
@@ -32,7 +54,7 @@ void set_hit_flash(BattleEffectOwner* self, u8 kind, Battle3B4160Object2* color)
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_effect(Battle3B41F0Object2* self, s32 origin, s32 point, s32 hit_actor);
+void hit_actor_with_effect(BattleEffectOwner* self, s32 origin, s32 point, s32 hit_actor);
 
 /**
  * @brief Hit the actors of the target's side that touch a live particle of the effect.

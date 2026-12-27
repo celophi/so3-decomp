@@ -30,7 +30,7 @@ public:
     void shoot_radiation_bit_laser(s32 target_actor);
 
     FieldVec4A goal;
-    s32 ability_data;
+    BattleIndexedData* ability_data;
     s32 bit_index;
     float goal_timer;
     float formation_time;

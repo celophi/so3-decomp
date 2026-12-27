@@ -48,7 +48,7 @@ public:
     s32 unk4b0;
     s32 unk4b4;
     float unk4b8;
-    u8 unk4bc[0x4];
+    s32 unk4bc;
     FieldVec4A velocity;
 };
 

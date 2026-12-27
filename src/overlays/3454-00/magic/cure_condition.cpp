@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -15,7 +15,7 @@
 class BattleActor;
 class BattleEffect;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 extern u8 D_16C790[];
 extern u8 D_16C7B4[];
@@ -95,7 +95,7 @@ void* func_00391CC0(Battle391CC0Object2* self, s16 flags)
  */
 void fade_out_cure_condition(void* effect)
 {
-    fade_out_effect((Battle3B24E0Object6*)effect);
+    fade_out_effect((BattleEffect*)effect);
 
     if (((u8*)effect)[0x39D] != 0)
     {
@@ -116,11 +116,11 @@ void BattleCureConditionEffect::update()
 
     position = ((BattleActor*)this->target)->position;
 
-    if (!battle_part_is_finished((BattlePartSet*)part_set.parts))
+    if (!motion_player.is_finished())
     {
         BattleEffect::update();
 
-        if (!!battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (!!motion_player.is_finished())
         {
             stop_effect_emitters(&pool);
         }

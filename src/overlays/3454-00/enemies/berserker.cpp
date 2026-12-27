@@ -1,6 +1,6 @@
 #include "overlays/3454-00/enemies/berserker.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_element2.h"
@@ -38,7 +38,7 @@ void BattleBerserkerActor::update_skill_2()
         break;
     case 1:
         BattleActionTiming* timing = &action_data[action]->timings[1];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float start_time = (float)(u32)start_frame;
 
@@ -63,7 +63,7 @@ void BattleBerserkerActor::update_skill_2()
         break;
     case 2:
         BattleActionTiming* timing2 = &action_data[action]->timings[1];
-        float frame2 = battle_get_part_frame(&part_set);
+        float frame2 = motion_player.get_frame();
         u16 end_frame = timing2->end_frame;
         float end_time = (float)(u32)end_frame;
 
@@ -122,7 +122,7 @@ void BattleBerserkerActor::update_special_attack_1()
         break;
     }
 
-    if (battle_part_is_finished(&part_set))
+    if (motion_player.is_finished())
     {
         unk545_2 = 1;
         aligns_to_model = 1;

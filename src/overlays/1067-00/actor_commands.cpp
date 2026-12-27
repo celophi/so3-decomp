@@ -30,13 +30,13 @@ enum FieldActorFeatures
 };
 
 /** One key of FieldAppendTrackKeysCommand's records: the key, then the three vectors the track node holds. */
-typedef struct FieldTrackKeyRecord
+struct FieldTrackKeyRecord
 {
     float key;
     float first[3];
     float second[3];
     float third[3];
-} FieldTrackKeyRecord;
+};
 
 FieldEnableSceneEntryCommand::~FieldEnableSceneEntryCommand()
 {

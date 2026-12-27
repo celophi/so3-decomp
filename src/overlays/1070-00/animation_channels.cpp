@@ -1,5 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00254730.h"
 #include "overlays/1067-00/corner_boxes.h"
 #include "overlays/lib/heap_probe.h"
 #include "overlays/1067-00/height_map_object.h"
@@ -75,7 +74,6 @@
 #include "overlays/lib/image_model.h"
 #include "main/main.h"
 #include "overlays/1067-00/field_class_154E20_inlines.h"
-#include "overlays/1067-00/grid_frame.h"
 #include "overlays/1067-00/field_sounds_inlines.h"
 #include "overlays/lib/grid_frame_vu0.h"
 #include "ee.h"
@@ -105,10 +103,13 @@
 #include "overlays/1067-00/field_duration.h"
 #include "types.h"
 #include "overlays/1070-00/debug_build.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern const char D_335060[];
+extern const char g_support_auto_complement_cpp_name[];
 
-extern const char D_335080[];
+extern const char g_controllerpool_h_name[];
 
 /** @brief Delete the owned objects and every listed object, then destroy the list. */
 FieldMotionList::~FieldMotionList()
@@ -216,14 +217,14 @@ enum
 /**
  * @brief Save type-6 animation entries and replace their channels with pooled channels.
  * @param animation Animation whose entries are updated.
- * @param owner Owner argument; unused.
  * @param duration Duration argument; unused.
+ * @param owner Owner argument; unused.
  */
-FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, void* owner, float duration)
+FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, float duration, void* owner)
 {
     this->animation = animation;
     saved_entries = 0;
-    FieldSavedChannelEntry* temporary = new (12, D_335060) FieldSavedChannelEntry[MAX_SAVED_CHANNELS];
+    FieldSavedChannelEntry* temporary = new (12, g_support_auto_complement_cpp_name) FieldSavedChannelEntry[MAX_SAVED_CHANNELS];
     FieldSavedChannelEntry* saved = temporary;
     s32 count = 0;
     s32 total = animation->entry_count;
@@ -258,7 +259,7 @@ FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, void* owner, float d
     {
         void* heap = resident_exchange_allocation_heap(0);
         u32 size = count * sizeof(FieldSavedChannelEntry);
-        saved_entries = new (43, D_335060) FieldSavedChannelEntry[count];
+        saved_entries = new (43, g_support_auto_complement_cpp_name) FieldSavedChannelEntry[count];
         resident_exchange_allocation_heap(heap);
 
         if (saved_entries)
@@ -298,7 +299,7 @@ LibPooledSlerpQuaternionTrack* allocate_pooled_channel(LibTrackPool<LibPooledSle
         return 0;
     }
 
-    return pool->allocate(D_335080);
+    return pool->allocate(g_controllerpool_h_name);
 }
 
 /** @brief Reset the sequence: no keys, both end modes cycling, the search indices cleared. */

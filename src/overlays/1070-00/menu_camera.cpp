@@ -24,12 +24,26 @@
 #include "overlays/lib/transform_vu0.h"
 #include "vu0.h"
 #include "overlays/1070-00/debug_build.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/field_loader_storage.h"
 #include "overlays/lib/heap_probe.h"
 #include "overlays/1067-00/field_runtime.h"
+#include "overlays/1067-00/enemy_actor.h"
+#include "overlays/1067-00/resource_loader_list.h"
+#include "overlays/1067-00/target_shapes.h"
+#include "overlays/1067-00/shape_channel.h"
+#include "overlays/1067-00/field_delta.h"
+#include "clamp.h"
+#include "sdk/main/libkernl_00121940.h"
+#include "sdk/main/libc_guess_00137290.h"
+#include "overlays/lib/tracks.h"
+#include "overlays/lib/quaternion_track.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/particle_effects.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
 
-extern const char D_3343A0[];
+extern const char g_camp_switcher_cpp_name[];
 
     /**
      * @brief Run slot 0x28 on every listed object.
@@ -77,7 +91,7 @@ void FieldMenuCamera::release()
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-void func_001E30D0(void* object)
+void FieldCallback::reserved_callback()
 {
 }
 
@@ -170,7 +184,7 @@ void open_field_menu(void* object, s32 requested_menu, s32 argument, float fade_
 
             if (!add_position(storage, position))
             {
-                func_002BB300(g_field_context_ref->context->debug_state, 0x71, 0, 0);
+                debug_record_missing_number(g_field_context_ref->context->debug_state, 0x71, 0, 0);
                 break;
             }
         }
@@ -233,22 +247,17 @@ void open_field_menu(void* object, s32 requested_menu, s32 argument, float fade_
     saved->camera_angle = g_field_context_ref->context->camera->motion.rotation.y -
                      g_field_context_ref->context->camera->motion.heading;
 
-    camera->menu = new (385, D_3343A0) FieldMenuOwner(camera->requested_menu, camera->menu_argument);
+    camera->menu = new (385, g_camp_switcher_cpp_name) FieldMenuOwner(camera->requested_menu, camera->menu_argument);
 
     if (!camera->menu)
     {
-        func_115C20(388, D_3343A0, 0xA0AF, 0, 0, 0, 0);
+        debug_report_error(388, g_camp_switcher_cpp_name, 0xA0AF, 0, 0, 0, 0);
         return;
     }
 
     g_field_context_ref->context->disc_notice->hidden = 1;
     camera->menu->set_result_callback(static_cast<FieldCallback*>(camera), 0);
     g_update_list->append_node(camera->menu, -1);
-}
-
-u8 func_001E3660(const FieldByteState14* object)
-{
-    return object->unk14;
 }
 
 /**
@@ -322,7 +331,7 @@ void FieldMenuCamera::on_notify(void* arg)
 
         if (static_cast<u8>(record->continue_selected) == 1)
         {
-            g_update_list->append_node(new (223, D_3343A0) FieldProgramExit, -1);
+            g_update_list->append_node(new (223, g_camp_switcher_cpp_name) FieldProgramExit, -1);
             return;
         }
     }
@@ -439,12 +448,12 @@ void FieldMenuCamera::update()
 
     if (!saved_blur)
     {
-        saved_blur = new (92, D_3343A0) LibBlurPass;
+        saved_blur = new (92, g_camp_switcher_cpp_name) LibBlurPass;
     }
 
     if (!saved_glow)
     {
-        saved_glow = new (93, D_3343A0) LibGlowPass;
+        saved_glow = new (93, g_camp_switcher_cpp_name) LibGlowPass;
     }
 
     context = g_field_context_ref->context;
@@ -587,23 +596,26 @@ FieldMenuCamera::FieldMenuCamera()
     button_delay = 10.0f;
 }
 
-void func_001E4440(void* object)
+void FieldCallback::on_notify(void* arg)
 {
 }
 
-s32 func_001E4450(void* object)
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 3.
+ */
+s32 FieldListObject::get_default_list_kind()
 {
     return 3;
 }
 
-void func_001E4460(void* object)
+/** @brief Delete the node through its virtual destructor. */
+void FieldListObject::release()
 {
-    if (object != 0)
-    {
-        ((FieldUnaryCallback*)object)->callback(1);
-    }
+    delete this;
 }
 
-void func_001E4490(void* object)
+/** @brief Default update handler that performs no work. */
+void FieldListObject::update()
 {
 }

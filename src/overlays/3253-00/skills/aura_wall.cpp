@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
@@ -37,10 +37,10 @@ void BattleAlbelActor::update_albel_aura_wall()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (60, D_3E45C8) BattleDebugText, D_3E45E0);
+            battle_show_debug_text(new (60, g_masyouheki_cpp_name) BattleDebugText, g_masyouheki_sequencer_text);
         }
 
-        BattleGeneralAttack* wall = new (62, D_3E45C8) BattleGeneralAttack;
+        BattleGeneralAttack* wall = new (62, g_masyouheki_cpp_name) BattleGeneralAttack;
 
         if (wall != 0)
         {
@@ -90,14 +90,14 @@ void BattleAlbelActor::update_albel_aura_wall()
 
         if (wall == 0)
         {
-            battle_show_debug_text(new (112, D_3E45C8) BattleDebugText, D_3E4600);
+            battle_show_debug_text(new (112, g_masyouheki_cpp_name) BattleDebugText, g_masyouheki_object_text);
         }
 
         action_step++;
         break;
     }
     case 1:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             action_step++;

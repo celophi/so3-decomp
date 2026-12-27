@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3454-00/battle_symbols.h"
@@ -48,11 +48,11 @@ void BattleEffect::hit_actor_with_fujin(s32 origin, void* contact_point, void* a
 void BattleFujinEffect::on_model_created()
 {
     void* model_scene = model;
-    wind_model = (void*)lib_find_renderable_entry((LibEntryManager*)model_scene, (const char*)D_3E0B18);
-    spin_node = (s32)lib_find_named_entry((LibEntryManager*)model_scene, (char*)D_3E0B20);
-    spin_node2 = (s32)lib_find_named_entry((LibEntryManager*)model_scene, (char*)D_3E0B28);
-    spin_node3 = (s32)lib_find_named_entry((LibEntryManager*)model_scene, (char*)D_3E0888);
-    second_wind_model = (void*)lib_find_renderable_entry((LibEntryManager*)model_scene, (const char*)D_3E0B38);
+    wind_model = (LibColorModel*)lib_find_renderable_entry((LibEntryManager*)model_scene, g_wind01_text);
+    spin_nodes[0] = (LibTransform*)lib_find_named_entry((LibEntryManager*)model_scene, g_dummy06_text);
+    spin_nodes[1] = (LibTransform*)lib_find_named_entry((LibEntryManager*)model_scene, g_dummy_wind_text);
+    spin_nodes[2] = (LibTransform*)lib_find_named_entry((LibEntryManager*)model_scene, g_dummy_box01_text);
+    second_wind_model = (LibColorModel*)lib_find_renderable_entry((LibEntryManager*)model_scene, g_box01_text);
 }
 
 struct Battle2D01A0Object4
@@ -484,7 +484,7 @@ void BattleNelActor::update_fujin_skill()
         action_counter2 = 0;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
         }

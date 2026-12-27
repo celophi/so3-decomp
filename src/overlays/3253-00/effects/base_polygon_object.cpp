@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_emitters.h"
 #include "overlays/3454-00/battle_object.h"
@@ -18,6 +18,8 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/magic/blood_scylla_object.h"
 #include "overlays/3253-00/magic/fire_bolt_object.h"
+#include "overlays/lib/scene.h"
+#include "overlays/lib/vector.h"
 
 class Battle270B40Object6;
 class Battle3B2750Object15;
@@ -40,15 +42,13 @@ struct Battle3B3710Object7;
 struct Battle3B3710Object8;
 struct Battle3B3C00Object;
 struct Battle3B5870Object;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 struct ObjAE810;
 
-extern u8 D_3EA4C8[];
-extern u8 D_3EA500[];
-extern u8 D_3EA510[];
-extern u8 D_3EA520[];
-
-float func_004E7600(void* object0, void* object1);
+extern u8 g_bill_ctrl_format[];
+extern u8 g_emitter_format[];
+extern u8 g_filter_format[];
+extern u8 g_light_format_2[];
 
 /** @brief Update the filter effect and keep it at the node it follows. */
 void BattlePolygonFilter::update()
@@ -225,7 +225,7 @@ void fade_out_effect(Battle3B24E0Object6* self)
     }
 
     void* scene = (void*)self->unk50;
-    Battle3B24E0Object3* mesh = (Battle3B24E0Object3*)func_004A1120(scene, 0);
+    Battle3B24E0Object3* mesh = (Battle3B24E0Object3*)lib_find_renderable_entry((LibEntryManager*)scene, 0);
 
     while (mesh != 0)
     {
@@ -399,11 +399,11 @@ void BattleEffect::update()
                         continue;
                     }
 
-                    child->unk08->func_slot50(&child_marker, battle_get_part_frame((BattlePartSet*)&self->part_set));
+                    child->unk08->func_slot50(&child_marker, self->motion_player.get_frame());
 
                     if (child->unk00 == 0 && !(child_marker < 0.9f))
                     {
-                        new_child = (BattlePolygonFilter*)new (1750, D_3EA490) BattlePolygonFilter;
+                        new_child = (BattlePolygonFilter*)new (1750, g_base_polygon_object_cpp_name) BattlePolygonFilter;
 
                         if (new_child != 0)
                         {
@@ -456,7 +456,7 @@ void BattleEffect::update()
 
                         if (new_child == 0)
                         {
-                            battle_show_debug_text(new (1790, D_3EA490) BattleDebugText, D_3EA4B0);
+                            battle_show_debug_text(new (1790, g_base_polygon_object_cpp_name) BattleDebugText, g_base_polygon_filter_text);
                         }
                     }
                     else if (!(child_marker < 1.9f))
@@ -545,7 +545,7 @@ void BattleEffect::update()
 
                         break;
                     case 0:
-                        scale_vector = self->scale;
+                        scale_vector = self->color;
 
                         if (scale_vector.w <= self->end_limit)
                         {
@@ -561,7 +561,7 @@ void BattleEffect::update()
 
                         break;
                     case 3:
-                        if (battle_part_is_finished((BattlePartSet*)&self->part_set))
+                        if (self->motion_player.is_finished())
                         {
                             if (self->waits_for_particles != 0)
                             {
@@ -585,7 +585,7 @@ void BattleEffect::update()
 
                         break;
                     case 4:
-                        get_motion_marker((BattlePartSet*)&self->part_set, &marker);
+                        self->motion_player.get_marker(&marker);
 
                         if (!(marker < self->end_limit))
                         {
@@ -658,13 +658,13 @@ struct Battle3B2F80Object2
 void attach_child_effect(Battle3B2F80Object* self, s32 index, s32 model_data, s32 animation_data)
 {
     Battle3B2F80Object2 name;
-    sprintf((char*)&name, (const char*)D_3EA4C8, index);
+    sprintf((char*)&name, (const char*)g_bill_ctrl_format, index);
     void* node = lib_find_named_entry(self->unk50, (char*)&name);
 
     if (node != 0)
     {
         self->unk3e4[index].unk00 = (s32)node;
-        self->unk3e4[index].unk04 = (s32)lib_animation_find_channel((LibAnimation*)get_motion_animation((BattlePartSet*)self->unk1f0), node, 10, 0);
+        self->unk3e4[index].unk04 = (s32)lib_animation_find_channel((LibAnimation*)((BattleEffectBody*)self)->motion_player.get_animation(), node, 10, 0);
     }
 
     self->unk3e4[index].unk08 = model_data;
@@ -689,7 +689,7 @@ void BattleGeneralAttack::start_effect_sequencer(void* data, s32 stays_in_place)
         }
         else
         {
-            sequencer = new (941, D_3E9FA0) BattleSequencer;
+            sequencer = new (941, g_effect_global_cpp_name) BattleSequencer;
 
             if (sequencer != 0)
             {
@@ -720,7 +720,7 @@ void BattleGeneralAttack::start_effect_sequencer(void* data, s32 stays_in_place)
     }
     else
     {
-        LibTransform* transform = new (1657, D_3EA490) LibTransform;
+        LibTransform* transform = new (1657, g_base_polygon_object_cpp_name) LibTransform;
 
         if (transform != 0)
         {
@@ -731,7 +731,7 @@ void BattleGeneralAttack::start_effect_sequencer(void* data, s32 stays_in_place)
 
     if (this->sequencer == 0)
     {
-        battle_show_debug_text(new (1663, D_3EA490) BattleDebugText, D_3EA4E0);
+        battle_show_debug_text(new (1663, g_base_polygon_object_cpp_name) BattleDebugText, g_animation_chr_sequencer_text);
     }
 }
 
@@ -836,7 +836,7 @@ u8 load_effect(Battle3B31B0Object2* self, void* model_data, s32 animation_data, 
             func_002B3690((ObjAE810*)self, self->unk2d0);
         }
 
-        self->unk3c4 = new (1578, D_3EA490) BattleShapeLines((FieldShapeResource*)self->unk2d0);
+        self->unk3c4 = new (1578, g_base_polygon_object_cpp_name) BattleShapeLines((FieldShapeResource*)self->unk2d0);
         battle_show_shape_lines(self->unk3c4);
     }
 
@@ -858,7 +858,7 @@ u8 load_effect(Battle3B31B0Object2* self, void* model_data, s32 animation_data, 
 
     ((BattleEffectBody*)self)->set_model_fog(self->unk3a3);
     u8 emitter_count = self->unk399;
-    self->unk2e4 = (Battle3B31B0Object*)operator new[](emitter_count * 4, 1602, D_3EA490);
+    self->unk2e4 = (Battle3B31B0Object*)operator new[](emitter_count * 4, 1602, g_base_polygon_object_cpp_name);
 
     if (self->unk2e4 == 0)
     {
@@ -867,28 +867,28 @@ u8 load_effect(Battle3B31B0Object2* self, void* model_data, s32 animation_data, 
 
     for (s32 emitter_index = 0; emitter_index < (emitter_count & 0xFF); emitter_index++)
     {
-        sprintf((char*)&emitter_name, (const char*)D_3EA500, emitter_index);
-        self->unk2e4->unk00[emitter_index] = (s32)(self->unk50)->func_00473040((char*)&emitter_name);
+        sprintf((char*)&emitter_name, (const char*)g_emitter_format, emitter_index);
+        self->unk2e4->unk00[emitter_index] = (s32)(self->unk50)->find_emitter((char*)&emitter_name);
     }
 
     if (self->unk3a0 != 0)
     {
         for (s32 filter_index = 0; filter_index < 4; filter_index++)
         {
-            sprintf((char*)&filter_name, (const char*)D_3EA510, filter_index);
+            sprintf((char*)&filter_name, (const char*)g_filter_format, filter_index);
             self->unk2e8[filter_index] = (s32)lib_find_named_entry(self->unk50, (char*)&filter_name);
         }
     }
 
     for (s32 light_index = 0; light_index < 4; light_index++)
     {
-        sprintf((char*)&light_name, (const char*)D_3EA520, light_index);
-        self->unk2f8[light_index] = func_004A0FC0((s32)self->unk50, &light_name);
+        sprintf((char*)&light_name, (const char*)g_light_format_2, light_index);
+        self->unk2f8[light_index] = (s32)self->unk50->lib_find_light_entry((const char*)&light_name);
     }
 
     if (self->unk3a2 != 0)
     {
-        func_004E7600(self->unk90, self->unk2b0);
+        ((FieldVec4B*)self->unk90)->lib_quaternion_inverse_z_direction((FieldVec4A*)self->unk2b0);
     }
 
     return 1;
@@ -1081,7 +1081,7 @@ void fade_out_model_effect(Battle3B34B0Object3* self)
     }
 
     void* scene = (void*)self->unk50;
-    Battle3B34B0Object4* entry = (Battle3B34B0Object4*)func_004A1120(scene, 0);
+    Battle3B34B0Object4* entry = (Battle3B34B0Object4*)lib_find_renderable_entry((LibEntryManager*)scene, 0);
 
     while (entry != 0)
     {
@@ -1397,7 +1397,7 @@ void BattleFireBoltEffect::start_model_effect_sequencer(void* data, s32 stays_in
         }
         else
         {
-            sequencer = new (941, D_3E9FA0) BattleSequencer;
+            sequencer = new (941, g_effect_global_cpp_name) BattleSequencer;
 
             if (sequencer != 0)
             {
@@ -1428,7 +1428,7 @@ void BattleFireBoltEffect::start_model_effect_sequencer(void* data, s32 stays_in
     }
     else
     {
-        LibTransform* transform = new (1340, D_3EA490) LibTransform;
+        LibTransform* transform = new (1340, g_base_polygon_object_cpp_name) LibTransform;
 
         if (transform != 0)
         {
@@ -1439,7 +1439,7 @@ void BattleFireBoltEffect::start_model_effect_sequencer(void* data, s32 stays_in
 
     if (this->sequencer == 0)
     {
-        battle_show_debug_text(new (1346, D_3EA490) BattleDebugText, D_3EA530);
+        battle_show_debug_text(new (1346, g_base_polygon_object_cpp_name) BattleDebugText, g_base_polygon_sequencer_text);
     }
 }
 
@@ -1514,13 +1514,13 @@ u8 load_model_effect(Battle3B3C00Object2* self, void* model_data, s32 shape_data
     {
         bind_shape_resource((FieldShapeResource*)self->unk110, (void*)((shape_data + 0x7F) & ~0x7F));
         bind_shape_transforms((FieldShapeResource*)self->unk110, self->unk50);
-        self->unk204 = new (1273, D_3EA490) BattleShapeLines((FieldShapeResource*)self->unk110);
+        self->unk204 = new (1273, g_base_polygon_object_cpp_name) BattleShapeLines((FieldShapeResource*)self->unk110);
         battle_show_shape_lines(self->unk204);
     }
 
     ((BattleEffectBody*)self)->set_model_fog(self->unk1e3);
     u8 emitter_count = self->unk1d9;
-    self->unk124 = (Battle3B3C00Object*)operator new[](emitter_count * 4, 1285, D_3EA490);
+    self->unk124 = (Battle3B3C00Object*)operator new[](emitter_count * 4, 1285, g_base_polygon_object_cpp_name);
 
     if (self->unk124 == 0)
     {
@@ -1529,28 +1529,28 @@ u8 load_model_effect(Battle3B3C00Object2* self, void* model_data, s32 shape_data
 
     for (s32 k = 0; k < (emitter_count & 0xFF); k++)
     {
-        sprintf((char*)&emitter_name, (const char*)D_3EA500, k);
-        self->unk124->unk00[k] = (s32)(self->unk50)->func_00473040((char*)&emitter_name);
+        sprintf((char*)&emitter_name, (const char*)g_emitter_format, k);
+        self->unk124->unk00[k] = (s32)(self->unk50)->find_emitter((char*)&emitter_name);
     }
 
     if (self->unk1e0 != 0)
     {
         for (s32 i = 0; i < 4; i++)
         {
-            sprintf((char*)&filter_name, (const char*)D_3EA510, i);
+            sprintf((char*)&filter_name, (const char*)g_filter_format, i);
             self->unk128[i] = (s32)lib_find_named_entry(self->unk50, (char*)&filter_name);
         }
     }
 
     for (s32 j = 0; j < 4; j++)
     {
-        sprintf((char*)&light_name, (const char*)D_3EA520, j);
-        self->unk138[j] = func_004A0FC0((s32)self->unk50, &light_name);
+        sprintf((char*)&light_name, (const char*)g_light_format_2, j);
+        self->unk138[j] = (s32)self->unk50->lib_find_light_entry((const char*)&light_name);
     }
 
     if (self->unk1e2 != 0)
     {
-        func_004E7600(self->unk90, self->unkf0);
+        ((FieldVec4B*)self->unk90)->lib_quaternion_inverse_z_direction((FieldVec4A*)self->unkf0);
     }
 
     return 1;

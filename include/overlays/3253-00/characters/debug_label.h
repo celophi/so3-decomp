@@ -8,19 +8,8 @@
 #include "overlays/lib/render_channels.h"
 
 extern u32 D_1B66C0;
-extern const char D_3E08C0[];
 extern const char D_3E15D8[];
-extern const char D_3E1C58[];
-
-/**
- * @brief Start without a font.
- * @param quadwords Size of the text packet in quadwords.
- */
-inline LibScreenText::LibScreenText(s32 quadwords) : shared_font(0), font_image(0), packet(new (38, D_3E08C0) LibPacketBuffer(quadwords))
-{
-    unk18 = 0;
-    depth = 0xFFFF;
-}
+extern const char g_debugfunc_h_name[];
 
 /** Text of the debug build that is drawn with a printer of its own, with vtable D_157360 in main data. */
 class ResidentDebugLabel : public LibListObject
@@ -31,7 +20,7 @@ public:
     {
         followed = 0;
         color = 0x80FFFFFF;
-        printer = new (143, D_3E1C58) LibScreenText(0x100);
+        printer = new (143, g_debugfunc_h_name) LibScreenText(0x100);
 
         if (printer != 0)
         {

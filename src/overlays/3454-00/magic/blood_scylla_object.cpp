@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_damage.h"
 #include "overlays/3454-00/characters/character_element.h"
@@ -12,10 +12,11 @@
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/spark_object.h"
 #include "overlays/3454-00/battle_spark_settings.h"
+#include "overlays/3454-00/skills/skill_inlines.h"
 
 class BattleActor;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class Battle3925E0Object5;
 
@@ -87,37 +88,6 @@ struct Battle3925E0Object9
 {
     BattleActor* unk00;
     float unk04;
-};
-
-struct Battle3925E0Object7
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    u8 unk90[352];
-    u8 unk1f0[180];
-    u8 unk2a4;
-    u8 unk2a5[0x8F];
-    s32 unk334;
-    void* unk338;
-    u8 unk33c[0x1C];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0x8];
-    float unk368;
-    u8 unk36c;
-    u8 unk36d[0x23];
-    s32 unk390;
-    float unk394;
-    u8 unk398[0xC8];
-    u8 unk460[16];
-    BattleSparkEmitter* unk470;
-    Battle3925E0Object9 unk474[8];
-    s32 unk4b4;
-    s32 unk4b8;
-    s32 unk4bc;
-    s32 unk4c0;
-    s32 unk4c4;
 };
 
 class Battle3925E0Object5
@@ -258,33 +228,12 @@ public:
     s32 unkbb8;
 };
 
-static inline float get_unit(float value, float length)
-{
-    return value * (1.0f / length);
-}
-
-static inline float get_height(const BattleActor* target)
-{
-    return target->height;
-}
-
-static inline s32 clamp_damage(s32 value)
-{
-    if (value < 0)
-    {
-        value = 0;
-    }
-
-    return value;
-}
-
 /**
  * @brief Drain the actors within 1000 units at random moments and count the HP and MP they lose. At the end the caster gets all of it, with an effect of its
  * own. If the battle ends early the caster gets what was counted so far.
  */
 void BattleBloodScyllaEffect::update()
 {
-    Battle3925E0Object7* self = (Battle3925E0Object7*)this;
     float distance;
     FieldVec4A center;
     FieldVec4A offset;
@@ -292,39 +241,39 @@ void BattleBloodScyllaEffect::update()
     FieldVec4A spark_rotation;
     FieldVec4A hit_position;
 
-    if (has_missing_bits(g_battle->status->pause_flags, self->unk2a4) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
-    ((BattleEffect*)self)->BattleEffect::update();
+    BattleEffect::update();
 
-    if (g_battle->status->phase >= 6 && self->unk36c != 3)
+    if (g_battle->status->phase >= 6 && state != 3)
     {
-        self->unk36c = 3;
-        void* caster = self->unk338;
+        state = 3;
+        void* caster = attacker;
 
         if (!((BattleActor*)caster)->is_down() && !is_out_of_battle((const BattleObjectB84*)caster))
         {
-            lose_hp((BattleActor*)caster, -self->unk4c0, 1, 0, 0);
-            lose_mp((BattleActor*)caster, -self->unk4c4, 1, 0, 0);
+            lose_hp((BattleActor*)caster, -drained_hp, 1, 0, 0);
+            lose_mp((BattleActor*)caster, -drained_mp, 1, 0, 0);
         }
     }
 
-    switch (self->unk36c)
+    switch (state)
     {
     case 0:
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 145.0f))
+        if (!(((BattleEffectBody*)this)->motion_player.get_frame() < 145.0f))
         {
-            self->unk36c = 1;
-            ((BattleBloodScyllaEffect*)self)->create_blood_scylla_sparks();
+            state = 1;
+            ((BattleBloodScyllaEffect*)this)->create_blood_scylla_sparks();
         }
 
         break;
     case 1:
-        center = self->unk60;
-        Battle3925E0Object9* entry = self->unk474;
-        s32 victim_count = self->unk4b4;
+        center = this->position;
+        Battle3925E0Object9* entry = (Battle3925E0Object9*)&victims;
+        s32 victim_count = this->victim_count;
 
         for (s32 index = 0; index < victim_count; index++)
         {
@@ -348,10 +297,10 @@ void BattleBloodScyllaEffect::update()
                         const FieldVec4A* position = &target->position;
                         spark_direction = *position;
                         spark_direction.y -= 0.5f * get_height(target);
-                        vu0_subtract_xyz(&spark_direction, &spark_direction, self->unk460);
+                        vu0_subtract_xyz(&spark_direction, &spark_direction, (unsigned char*)&drain_position);
                         clear_vector((LibVector4*)&spark_rotation);
                         spark_rotation.w = 1.0f;
-                        BattleSparkEmitter* sparks = self->unk470;
+                        BattleSparkEmitter* sparks = ((BattleSparkEmitter*)this->sparks);
 
                         if (sparks != 0)
                         {
@@ -375,7 +324,7 @@ void BattleBloodScyllaEffect::update()
                         direction_z *= inverse_distance;
                         hit_position.x += direction_x * radius;
                         hit_position.z += direction_z * radius;
-                        battle_apply_attack_hit(self->unk338, target, &hit_position, self->unk358, self->unk35c, &center, (s32)(self->unk394 * self->unk390), 0,
+                        battle_apply_attack_hit(attacker, target, &hit_position, attack_kind, attack_index, &center, (s32)(power_rate * power), 0,
                                                 0);
                         s32 hp_damage = target->last_hp_damage;
 
@@ -384,7 +333,7 @@ void BattleBloodScyllaEffect::update()
                             hp_damage = 0;
                         }
 
-                        self->unk4c0 += hp_damage;
+                        drained_hp += hp_damage;
                         s32 mp_damage = target->last_mp_damage;
 
                         if (mp_damage < 0)
@@ -392,7 +341,7 @@ void BattleBloodScyllaEffect::update()
                             mp_damage = 0;
                         }
 
-                        self->unk4c4 += mp_damage;
+                        drained_mp += mp_damage;
                     }
                 }
             }
@@ -400,32 +349,32 @@ void BattleBloodScyllaEffect::update()
             entry++;
         }
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 240.0f))
+        if (!(((BattleEffectBody*)this)->motion_player.get_frame() < 240.0f))
         {
-            self->unk36c = 2;
+            state = 2;
         }
 
         break;
     case 2:
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 340.0f))
+        if (!(((BattleEffectBody*)this)->motion_player.get_frame() < 340.0f))
         {
-            self->unk36c = 3;
-            void* living_caster = self->unk338;
+            state = 3;
+            void* living_caster = attacker;
 
             if (!((BattleActor*)living_caster)->is_down() && !is_out_of_battle((const BattleObjectB84*)living_caster))
             {
-                lose_hp((BattleActor*)living_caster, -self->unk4c0, 1, 0, 0);
-                lose_mp((BattleActor*)living_caster, -self->unk4c4, 1, 0, 0);
-                void* effect_position = &self->unk60;
-                void* rotation = self->unk90;
+                lose_hp((BattleActor*)living_caster, -drained_hp, 1, 0, 0);
+                lose_mp((BattleActor*)living_caster, -drained_mp, 1, 0, 0);
+                void* effect_position = &this->position;
+                void* rotation = (unsigned char*)&this->rotation;
                 BattleEffectSettings settings;
                 settings.data = 0;
-                settings.model_entry = self->unk4b8;
-                settings.animation_entry = self->unk4bc;
+                settings.model_entry = cure_model_data;
+                settings.animation_entry = cure_animation_data;
                 settings.position = (FieldVec4A*)effect_position;
                 settings.rotation = (FieldVec4A*)rotation;
-                settings.attacker = (BattleActor*)self->unk338;
-                settings.target = (BattleActor*)self->unk334;
+                settings.attacker = (BattleActor*)attacker;
+                settings.target = (BattleActor*)((s32)this->target);
                 BattleEffect* cure_effect = create_effect_from_settings(&settings);
 
                 if (cure_effect != 0)
@@ -439,16 +388,16 @@ void BattleBloodScyllaEffect::update()
 
         break;
     default:
-        BattleSparkEmitter* remaining_sparks = self->unk470;
+        BattleSparkEmitter* remaining_sparks = ((BattleSparkEmitter*)this->sparks);
         bool are_sparks_done = false;
 
         if (remaining_sparks != 0)
         {
             if (remaining_sparks->has_live_cells() == 0)
             {
-                delete self->unk470;
+                delete ((BattleSparkEmitter*)this->sparks);
 
-                self->unk470 = 0;
+                this->sparks = (Battle392CD0Object*)(0);
                 are_sparks_done = true;
             }
         }
@@ -457,15 +406,15 @@ void BattleBloodScyllaEffect::update()
             are_sparks_done = 1;
         }
 
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0) && are_sparks_done)
+        if (((BattleEffectBody*)this)->motion_player.is_finished() && are_sparks_done)
         {
-            ((BattleBloodScyllaEffect*)self)->release_effect_with_children();
+            ((BattleBloodScyllaEffect*)this)->release_effect_with_children();
         }
 
         break;
     }
 
-    self->unk368 += g_frame_ticks;
+    timer += g_frame_ticks;
 }
 
 struct Battle392BE0Object

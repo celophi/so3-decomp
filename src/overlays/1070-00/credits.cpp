@@ -1,6 +1,5 @@
 #include "include_asm.h"
 #include "overlays/1067-00/credits.h"
-#include "overlays/1070-00/text_00305890.h"
 #include "overlays/1067-00/battle_start.h"
 #include "overlays/1067-00/item_panel.h"
 #include "overlays/1067-00/menu_camera.h"
@@ -26,14 +25,15 @@
 #include "main/input.h"
 #include "main/utility.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
 
-extern const char D_336C90[];
-extern const char D_337770[];
-extern const char D_337858[];
+extern const char g_fld_staff_roll_cpp_name[];
+extern const char g_staffroll_cpp_name[];
+extern const char g_passed_text[];
 extern const char D_337860[];
 extern const char D_337868[];
-
-void func_004D9590(void* text, const char* string);
 
 void func_4F4740(LibDisplay* display, s32 first, s32 second);
 
@@ -123,7 +123,7 @@ void FieldCreditsScene::update()
         step = 1;
         break;
     case 1:
-        credits = new (42, D_336C90) FieldCredits(g_display);
+        credits = new (42, g_fld_staff_roll_cpp_name) FieldCredits(g_display);
         g_update_list->append_node(credits, -1);
         step = 2;
         break;
@@ -295,8 +295,8 @@ inline void FieldImageQuad::set_texture(const LibImageResource* texture)
         model->destroy();
     }
 
-    draw_buffer = new (1235, D_337770) LibDrawBuffer;
-    model = new (1236, D_337770) LibModel;
+    draw_buffer = new (1235, g_staffroll_cpp_name) LibDrawBuffer;
+    model = new (1236, g_staffroll_cpp_name) LibModel;
     draw_buffer->allocate_storage(1, 0x600, 2, 8);
     lib_draw_buffer_add_texture(draw_buffer, texture);
     const LibImageInfo* info = lib_image_info(texture);
@@ -456,7 +456,7 @@ void FieldCredits::add_credits_model(s32 model, float scale)
 
     if (!widescreen)
     {
-        area_clips[i] = new (1013, D_337770) LibClipRegion;
+        area_clips[i] = new (1013, g_staffroll_cpp_name) LibClipRegion;
         static_cast<LibRenderer*>(g_renderer)->append_node(area_clips[i], -1);
         set_clip(area_clips[i], 0, 45, 639, 403);
     }
@@ -464,7 +464,7 @@ void FieldCredits::add_credits_model(s32 model, float scale)
     if (music_version == 1)
     {
         float shadow = 12.0f * (0.6f * base_scale);
-        models[i] = new (1021, D_337770) FieldImageQuad;
+        models[i] = new (1021, g_staffroll_cpp_name) FieldImageQuad;
         models[i]->centered = 1;
         models[i]->set_texture((const LibImageResource*)(((u32)texture_buffer + 0x7F) & ~0x7F));
         models[i]->set_rectangle((s32)g_credits_models[model].x, (s32)g_credits_models[model].y, (s32)g_credits_models[model].width,
@@ -478,7 +478,7 @@ void FieldCredits::add_credits_model(s32 model, float scale)
     }
 
     i = claim_model();
-    models[i] = new (1035, D_337770) FieldImageQuad;
+    models[i] = new (1035, g_staffroll_cpp_name) FieldImageQuad;
     models[i]->centered = 1;
     models[i]->set_texture((const LibImageResource*)(((u32)texture_buffer + 0x7F) & ~0x7F));
     models[i]->set_rectangle((s32)g_credits_models[model].x, (s32)g_credits_models[model].y, (s32)g_credits_models[model].width,
@@ -491,7 +491,7 @@ void FieldCredits::add_credits_model(s32 model, float scale)
 
     if (!widescreen)
     {
-        screen_clips[i] = new (1048, D_337770) LibClipRegion;
+        screen_clips[i] = new (1048, g_staffroll_cpp_name) LibClipRegion;
         static_cast<LibRenderer*>(g_renderer)->append_node(screen_clips[i], -1);
         set_clip(screen_clips[i], 0, 0, 639, 447);
     }
@@ -515,7 +515,7 @@ void add_line_row(FieldCredits* object, s32 count, const s32* keys)
         if (object->music_version == 1)
         {
             s32 i = object->claim_line();
-            object->lines[i] = new (954, D_337770) LibTextWidget(object->message_slot, keys[n] + 3, 1, 0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT);
+            object->lines[i] = new (954, g_staffroll_cpp_name) LibTextWidget(object->message_slot, keys[n] + 3, 1, 0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT);
             object->lines[i]->set_scale(0.85f * object->x_scale * object->zoom);
             object->lines[i]->set_scale_y(0.85f * object->zoom);
             object->lines[i]->set_tint(CREDITS_TEXT_TINT);
@@ -527,7 +527,7 @@ void add_line_row(FieldCredits* object, s32 count, const s32* keys)
         }
 
         s32 i = object->claim_line();
-        object->lines[i] = new (970, D_337770) LibTextWidget(object->message_slot, keys[n] + 1, 1, 0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT);
+        object->lines[i] = new (970, g_staffroll_cpp_name) LibTextWidget(object->message_slot, keys[n] + 1, 1, 0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT);
         object->lines[i]->set_scale(music_scale * (0.85f * object->x_scale * object->zoom));
         object->lines[i]->set_scale_y(0.85f * object->zoom * music_scale);
         object->lines[i]->set_tint(object->music_version == 1 ? CREDITS_SHADOW_TINT : CREDITS_TEXT_TINT);
@@ -554,7 +554,7 @@ void FieldCredits::add_title(s32 key, s32 tinted)
     {
         {
             s32 i = claim_line();
-            lines[i] = new (825, D_337770) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 3, 1);
+            lines[i] = new (825, g_staffroll_cpp_name) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 3, 1);
             lines[i]->set_scale(0.7f * x_scale * zoom);
             lines[i]->set_scale_y(0.7f * zoom);
             lines[i]->set_tint(CREDITS_TEXT_TINT);
@@ -567,7 +567,7 @@ void FieldCredits::add_title(s32 key, s32 tinted)
 
         {
             s32 i = claim_line();
-            lines[i] = new (839, D_337770) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 4, 1);
+            lines[i] = new (839, g_staffroll_cpp_name) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 4, 1);
             lines[i]->set_scale(0.7f * x_scale * zoom);
             lines[i]->set_scale_y(0.7f * zoom);
             lines[i]->set_tint(CREDITS_TEXT_TINT);
@@ -580,7 +580,7 @@ void FieldCredits::add_title(s32 key, s32 tinted)
         }
 
         s32 i = claim_line();
-        lines[i] = new (853, D_337770) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 5, 1);
+        lines[i] = new (853, g_staffroll_cpp_name) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 5, 1);
         lines[i]->set_scale(x_scale * zoom);
         lines[i]->set_scale_y(zoom);
         lines[i]->set_tint(CREDITS_TEXT_TINT);
@@ -596,7 +596,7 @@ void FieldCredits::add_title(s32 key, s32 tinted)
         if (tinted)
         {
             s32 i = claim_line();
-            lines[i] = new (869, D_337770) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 6, 1);
+            lines[i] = new (869, g_staffroll_cpp_name) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 6, 1);
             lines[i]->set_scale(x_scale * zoom);
             lines[i]->set_scale_y(zoom);
             lines[i]->set_tint(CREDITS_TEXT_TINT);
@@ -610,7 +610,7 @@ void FieldCredits::add_title(s32 key, s32 tinted)
 
     {
         s32 i = claim_line();
-        lines[i] = new (884, D_337770) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key, 1);
+        lines[i] = new (884, g_staffroll_cpp_name) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key, 1);
         lines[i]->set_scale(music_scale * (0.7f * x_scale * zoom));
         lines[i]->set_scale_y(0.7f * zoom * music_scale);
         lines[i]->set_tint(music_version == 1 ? CREDITS_SHADOW_TINT : CREDITS_TEXT_TINT);
@@ -624,7 +624,7 @@ void FieldCredits::add_title(s32 key, s32 tinted)
 
     {
         s32 i = claim_line();
-        lines[i] = new (898, D_337770) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 1, 1);
+        lines[i] = new (898, g_staffroll_cpp_name) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 1, 1);
         lines[i]->set_scale(music_scale * (0.7f * x_scale * zoom));
         lines[i]->set_scale_y(0.7f * zoom * music_scale);
         lines[i]->set_tint(music_version == 1 ? CREDITS_SHADOW_TINT : CREDITS_TEXT_TINT);
@@ -637,7 +637,7 @@ void FieldCredits::add_title(s32 key, s32 tinted)
     }
 
     s32 i = claim_line();
-    lines[i] = new (912, D_337770) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 2, 1);
+    lines[i] = new (912, g_staffroll_cpp_name) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 2, 1);
     lines[i]->set_scale(music_scale * (x_scale * zoom));
     lines[i]->set_scale_y(zoom * music_scale);
     lines[i]->set_tint(music_version == 1 ? CREDITS_SHADOW_TINT : CREDITS_TEXT_TINT);
@@ -653,7 +653,7 @@ void FieldCredits::add_title(s32 key, s32 tinted)
     if (tinted)
     {
         s32 i = claim_line();
-        lines[i] = new (928, D_337770) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 6, 1);
+        lines[i] = new (928, g_staffroll_cpp_name) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 6, 1);
         lines[i]->set_scale(music_scale * (x_scale * zoom));
         lines[i]->set_scale_y(zoom * music_scale);
         lines[i]->set_tint(music_version == 1 ? CREDITS_SHADOW_TINT : CREDITS_TEXT_TINT);
@@ -681,7 +681,7 @@ void FieldCredits::add_heading(s32 key, s32 small, s32 tinted)
         if (small)
         {
             s32 i = claim_line();
-            lines[i] = new (721, D_337770) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 2, 1);
+            lines[i] = new (721, g_staffroll_cpp_name) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 2, 1);
             lines[i]->set_scale(0.7f * x_scale * zoom);
             lines[i]->set_scale_y(0.7f * zoom);
             lines[i]->set_tint(CREDITS_TEXT_TINT);
@@ -693,7 +693,7 @@ void FieldCredits::add_heading(s32 key, s32 small, s32 tinted)
         }
 
         s32 i = claim_line();
-        lines[i] = new (737, D_337770) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 3, 1);
+        lines[i] = new (737, g_staffroll_cpp_name) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 3, 1);
         lines[i]->set_scale(x_scale * zoom);
         lines[i]->set_scale_y(zoom);
         lines[i]->set_tint(CREDITS_TEXT_TINT);
@@ -709,7 +709,7 @@ void FieldCredits::add_heading(s32 key, s32 small, s32 tinted)
         if (tinted)
         {
             s32 i = claim_line();
-            lines[i] = new (755, D_337770) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 4, 1);
+            lines[i] = new (755, g_staffroll_cpp_name) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 4, 1);
             lines[i]->set_scale(x_scale * zoom);
             lines[i]->set_scale_y(zoom);
             lines[i]->set_tint(CREDITS_TEXT_TINT);
@@ -724,7 +724,7 @@ void FieldCredits::add_heading(s32 key, s32 small, s32 tinted)
     if (small)
     {
         s32 i = claim_line();
-        lines[i] = new (773, D_337770) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key, 1);
+        lines[i] = new (773, g_staffroll_cpp_name) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key, 1);
         lines[i]->set_scale(music_scale * (0.7f * x_scale * zoom));
         lines[i]->set_scale_y(0.7f * zoom * music_scale);
         lines[i]->set_tint(music_version == 1 ? CREDITS_SHADOW_TINT : CREDITS_TEXT_TINT);
@@ -737,7 +737,7 @@ void FieldCredits::add_heading(s32 key, s32 small, s32 tinted)
     }
 
     s32 i = claim_line();
-    lines[i] = new (788, D_337770) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 1, 1);
+    lines[i] = new (788, g_staffroll_cpp_name) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 1, 1);
     lines[i]->set_scale(music_scale * (x_scale * zoom));
     lines[i]->set_scale_y(zoom * music_scale);
     lines[i]->set_tint(music_version == 1 ? CREDITS_SHADOW_TINT : CREDITS_TEXT_TINT);
@@ -753,7 +753,7 @@ void FieldCredits::add_heading(s32 key, s32 small, s32 tinted)
     if (tinted)
     {
         s32 i = claim_line();
-        lines[i] = new (804, D_337770) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 4, 1);
+        lines[i] = new (804, g_staffroll_cpp_name) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 4, 1);
         lines[i]->set_scale(music_scale * (x_scale * zoom));
         lines[i]->set_scale_y(zoom * music_scale);
         lines[i]->set_tint(music_version == 1 ? CREDITS_SHADOW_TINT : CREDITS_TEXT_TINT);
@@ -779,7 +779,7 @@ void FieldCredits::add_raised_line(s32 key, u8 small)
     if (music_version == 1)
     {
         s32 i = claim_line();
-        lines[i] = new (679, D_337770) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 2, 1);
+        lines[i] = new (679, g_staffroll_cpp_name) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 2, 1);
         lines[i]->set_scale(scale * (0.9f * x_scale * zoom));
         lines[i]->set_scale_y(0.9f * zoom * scale);
         lines[i]->set_tint(CREDITS_TEXT_TINT);
@@ -791,7 +791,7 @@ void FieldCredits::add_raised_line(s32 key, u8 small)
     }
 
     s32 i = claim_line();
-    lines[i] = new (695, D_337770) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key, 1);
+    lines[i] = new (695, g_staffroll_cpp_name) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key, 1);
     lines[i]->set_scale(scale * (music_scale * (0.9f * x_scale * zoom)));
     lines[i]->set_scale_y(scale * (0.9f * zoom * music_scale));
     lines[i]->set_tint(music_version == 1 ? CREDITS_SHADOW_TINT : CREDITS_TEXT_TINT);
@@ -839,7 +839,7 @@ void FieldCredits::add_name(s32 key, s32 column, s32 count, float delay, s32 sty
         if (style)
         {
             s32 i = claim_line();
-            lines[i] = new (583, D_337770) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 2, 1);
+            lines[i] = new (583, g_staffroll_cpp_name) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 2, 1);
             lines[i]->set_scale(0.8f * (x_scale * zoom));
             lines[i]->set_scale_y(0.8f * zoom);
             lines[i]->set_tint(CREDITS_TEXT_TINT);
@@ -888,7 +888,7 @@ void FieldCredits::add_name(s32 key, s32 column, s32 count, float delay, s32 sty
         }
 
         s32 i = claim_line();
-        lines[i] = new (606, D_337770) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 3, 1);
+        lines[i] = new (606, g_staffroll_cpp_name) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 3, 1);
         lines[i]->set_scale(x_scale * zoom);
         lines[i]->set_scale_y(zoom);
         lines[i]->set_tint(CREDITS_TEXT_TINT);
@@ -923,7 +923,7 @@ void FieldCredits::add_name(s32 key, s32 column, s32 count, float delay, s32 sty
     if (style)
     {
         s32 i = claim_line();
-        lines[i] = new (627, D_337770) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key, 1);
+        lines[i] = new (627, g_staffroll_cpp_name) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key, 1);
         lines[i]->set_scale(music_scale * (0.8f * (x_scale * zoom)));
         lines[i]->set_scale_y(0.8f * zoom * music_scale);
         lines[i]->set_tint(music_version == 1 ? CREDITS_SHADOW_TINT : CREDITS_TEXT_TINT);
@@ -975,7 +975,7 @@ void FieldCredits::add_name(s32 key, s32 column, s32 count, float delay, s32 sty
     }
 
     s32 i = claim_line();
-    lines[i] = new (652, D_337770) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 1, 1);
+    lines[i] = new (652, g_staffroll_cpp_name) LibTextWidget(0.0f, 0.0f, CREDITS_SCREEN_WIDTH, CREDITS_SCREEN_HEIGHT, message_slot, key + 1, 1);
     lines[i]->set_scale(music_scale * (x_scale * zoom));
     lines[i]->set_scale_y(zoom * music_scale);
     lines[i]->set_tint(music_version == 1 ? CREDITS_SHADOW_TINT : CREDITS_TEXT_TINT);
@@ -1329,10 +1329,10 @@ extern const float D_336CB0[];
 static inline void print_time_left(FieldCredits* object)
 {
     char buffer[16];
-    func_004D9590(g_screen_text, D_337858);
-    func_004D9590(g_screen_text, D_337860);
-    func_004D9590(g_screen_text, resident_format_decimal(buffer, (s32)object->time_left, 0, ' '));
-    func_004D9590(g_screen_text, D_337868);
+    g_screen_text->print(g_passed_text);
+    g_screen_text->print(D_337860);
+    g_screen_text->print(resident_format_decimal(buffer, (s32)object->time_left, 0, ' '));
+    g_screen_text->print(D_337868);
 }
 
 /**
@@ -1388,19 +1388,19 @@ void FieldCredits::update()
 
                 if (!widescreen)
                 {
-                    area_container = new (204, D_337770) LibContainer(10, 0.0f, 0.0f, 0.0f);
-                    area_back_container = new (205, D_337770) LibContainer(7, 0.0f, 0.0f, 0.0f);
+                    area_container = new (204, g_staffroll_cpp_name) LibContainer(10, 0.0f, 0.0f, 0.0f);
+                    area_back_container = new (205, g_staffroll_cpp_name) LibContainer(7, 0.0f, 0.0f, 0.0f);
                     lib_queue_display_object(g_field_runtime, area_container);
                     lib_queue_display_object(g_field_runtime, area_back_container);
-                    area_clip_widget = new (210, D_337770) LibScissorWidget(0.0f, 45.0f, 640.0f, 358.0f);
-                    clip_restore_widget = new (211, D_337770) LibScissorWidget(1);
+                    area_clip_widget = new (210, g_staffroll_cpp_name) LibScissorWidget(0.0f, 45.0f, 640.0f, 358.0f);
+                    clip_restore_widget = new (211, g_staffroll_cpp_name) LibScissorWidget(1);
                     lib_container_attach_widget(area_container, area_clip_widget);
                     lib_container_attach_widget(area_back_container, clip_restore_widget);
                 }
 
-                music_line_container = new (216, D_337770) LibContainer(8, 0.0f, 0.0f, 0.0f);
+                music_line_container = new (216, g_staffroll_cpp_name) LibContainer(8, 0.0f, 0.0f, 0.0f);
                 lib_queue_display_object(g_field_runtime, music_line_container);
-                line_container = new (218, D_337770) LibContainer(9, 0.0f, 0.0f, 0.0f);
+                line_container = new (218, g_staffroll_cpp_name) LibContainer(9, 0.0f, 0.0f, 0.0f);
                 lib_queue_display_object(g_field_runtime, line_container);
             }
 

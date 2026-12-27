@@ -284,7 +284,7 @@ s32 queue_named_camera_switch(FieldCamera* camera, const char* name, u32 flags)
     return 1;
 }
 
-extern const char D_31A8B0[];
+extern const char g_camera01_text_2[];
 
 /**
  * @brief Make an object the display manager's current display.
@@ -337,7 +337,7 @@ void FieldCamera::switch_to_queued_camera()
         if (scene->scene)
         {
             LibCamera* named = static_cast<LibCamera*>(
-                lib_find_named_entry(static_cast<const LibEntryManager*>(scene->scene), D_31A8B0));
+                lib_find_named_entry(static_cast<const LibEntryManager*>(scene->scene), g_camera01_text_2));
 
             if (named && named->look_at_target)
             {
@@ -531,7 +531,7 @@ FieldCamera::~FieldCamera()
     motion.delete_zoom_curve();
 }
 
-extern const char D_31A8C0[];
+extern const char g_default_camera_text_2[];
 
 /**
  * @brief Reset the camera owner to the default camera: restart both motions, rebind them to the camera, queue a
@@ -554,7 +554,7 @@ void FieldCamera::reset_to_default(s32 flag)
     focus.select_target(0, 0);
     motion.track->clear();
     focus.track->clear();
-    memcpy(camera_name, D_31A8C0, 0x10);
+    memcpy(camera_name, g_default_camera_text_2, 0x10);
     camera_name[0x10] = 0;
     install_pending = 1;
     motion.follow_transform(camera, 0xB);
@@ -660,7 +660,7 @@ void install_default_camera(FieldCamera* owner)
 FieldCamera::FieldCamera()
 {
     memset(camera_name, 0, sizeof(camera_name));
-    memcpy(camera_name, D_31A8C0, 0x10);
+    memcpy(camera_name, g_default_camera_text_2, 0x10);
     memset(depth_camera_name, 0, sizeof(depth_camera_name));
     next_camera = 0;
     active_camera = 0;

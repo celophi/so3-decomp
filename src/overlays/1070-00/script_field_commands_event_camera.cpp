@@ -1,6 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00234310.h"
-#include "overlays/1070-00/text_002649B0.h"
 #include "overlays/1067-00/particle_effects.h"
 #include "overlays/1067-00/script_sound_commands.h"
 #include "overlays/lib/transform_vu0.h"
@@ -46,7 +44,6 @@
 #include "overlays/1067-00/field_frame.h"
 #include "main/object_list.h"
 #include "overlays/lib/scene.h"
-#include "overlays/1067-00/grid_frame.h"
 #include "overlays/lib/grid_frame_vu0.h"
 #include "overlays/1067-00/animated_actor.h"
 #include "overlays/lib/vector.h"
@@ -81,6 +78,10 @@
 #include "overlays/1067-00/camera_motion.h"
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/menu_camera.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
 /**
  * @brief Script command: switch the event camera on (bit 0 of the flags) or off. Switching on saves the camera
@@ -240,7 +241,6 @@ void FieldDisplayScript::set_event_camera(u32 flags)
     {
         player->motion_list->flags |= 0x100;
     }
-
 
     g_field_context_ref->context->time_scale = 1.0f;
     field_set_display_blend(g_field_context_ref->context, 0.0f);

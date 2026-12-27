@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_movement.h"
@@ -26,7 +26,7 @@ extern s32 D_3DD9F4[];
 extern u8 D_3E2030[];
 extern u8 D_3E2050[];
 extern u8 D_3E20A0[];
-extern u8 D_3E3DD8[];
+extern const char g_dummy_box02_text_2[];
 
 class Battle33FF70Object
 {
@@ -376,11 +376,6 @@ void lob_grape_vine_seed(BattleGrapeVineActor* self, FieldVec4A* position, void*
     }
 }
 
-struct Battle340310Object4
-{
-    u8 unk00[0x10];
-};
-
 /**
  * @brief Let an attack come out of the ground under the target.
  * @param down_chance Chance to knock the target down, or -1 for the normal one.
@@ -391,10 +386,10 @@ struct Battle340310Object4
 void BattleGrapeVineActor::create_grape_vine_root(s32 down_chance, float forward_knockback, float up_knockback)
 {
     FieldVec4A root_position;
-    Battle340310Object4 rotation;
+    FieldVec4A rotation;
     FieldVec4A root_angles;
     root_position = target->position;
-    root_position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)&root_position, 0);
+    root_position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)&root_position, 0);
     FieldVec4A* origin = &position;
     root_angles.y = atan2f(root_position.x - origin->x, root_position.z - origin->z);
     root_angles.w = 1.0f;
@@ -452,7 +447,7 @@ void BattleGrapeVineActor::update_skill_3()
     case 1:
         Battle340520Object* root_event = (Battle340520Object*)((s32)D_3E20A0 + action_counter2 * 0x10);
 
-        if (!(battle_get_part_frame(&part_set) < root_event->unk00))
+        if (!(motion_player.get_frame() < root_event->unk00))
         {
             create_grape_vine_root(0xFF, root_event->unk04, root_event->unk08);
             action_counter2++;
@@ -545,7 +540,7 @@ void BattleGrapeVineActor::update_skill_2()
     case 1:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             launch_angles.x = 0.08726646f;
             Battle340630Object3* mouth_node;
@@ -554,7 +549,7 @@ void BattleGrapeVineActor::update_skill_2()
             *angle = angles.y;
             launch_angles.z = 0.0f;
             launch_angles.w = 1.0f;
-            mouth_node = (Battle340630Object3*)lib_find_named_entry(model, (const char*)D_3E3DD8);
+            mouth_node = (Battle340630Object3*)lib_find_named_entry(model, g_dummy_box02_text_2);
 
             if (mouth_node->unk61 == 0)
             {
@@ -684,11 +679,11 @@ void BattleGrapeVineActor::update_skill_1()
     case 2:
         step = get_event((BattleActionData*)action_data[action], action_step);
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)step->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)step->start_frame))
         {
             action_step++;
             FieldVec4A* opponent_position = (FieldVec4A*)((s32)this->target + 0x60);
-            Battle340870Object3* node = (Battle340870Object3*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E3DD8);
+            Battle340870Object3* node = (Battle340870Object3*)lib_find_named_entry((LibEntryManager*)model, g_dummy_box02_text_2);
 
             if (node->unk61 == 0)
             {
@@ -770,7 +765,7 @@ void BattleGrapeVineActor::update_attack()
         case 0:
             BattleActionTiming* timing = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 create_grape_vine_root(-1, -1.0f, -1.0f);
                 action_step++;

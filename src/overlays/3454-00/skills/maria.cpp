@@ -1,7 +1,7 @@
 #include "overlays/3454-00/skills/maria.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -28,8 +28,8 @@
 void BattleMariaActor::on_model_created()
 {
     find_model_joints((Battle2A1390Object4*)this);
-    gun_joint = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E0BE0);
-    support_joint = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E0BF0);
+    gun_joint = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, g_bip01_r_hand_text);
+    support_joint = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, g_bip01_l_hand_text);
 }
 
 /**
@@ -42,11 +42,11 @@ void BattleMariaActor::check_maria_dodge_attack()
         action_counter3 = 1;
     }
 
-    if (!(battle_get_part_frame(&part_set) < 21.0f) && action_counter3 != 0)
+    if (!(motion_player.get_frame() < 21.0f) && action_counter3 != 0)
     {
         action = 4;
 
-        if (func_00277C90((Battle277C90Object4*)this, (Battle277C90Object5*)selected_target, 4) != 0)
+        if (func_00277C90((Battle277C90Object4*)this, (BattleActor*)selected_target, 4) != 0)
         {
             action_step = 0;
             action_counter2 = 0;
@@ -59,7 +59,7 @@ void BattleMariaActor::check_maria_dodge_attack()
             push.x *= 20.0f;
             push.z *= 20.0f;
             knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&push, 0, 1);
-            battle_set_part_frame(&part_set, 12.0f);
+            motion_player.set_frame(12.0f);
             turn_to_actor((BattleActor*)selected_target, 0.1f);
         }
     }
@@ -68,14 +68,14 @@ void BattleMariaActor::check_maria_dodge_attack()
 /** @brief Update Maria's dodge, which can be turned into an attack. */
 void BattleMariaActor::update_dodge()
 {
-    ((BattlePlayerActor*)this)->BattlePlayerActor::update_dodge();
+    BattlePlayerActor::update_dodge();
     check_maria_dodge_attack();
 }
 
 /** @brief Update Maria's dodge to the back, which can be turned into an attack. */
 void BattleMariaActor::update_back_dodge()
 {
-    ((BattlePlayerActor*)this)->BattlePlayerActor::update_back_dodge();
+    BattlePlayerActor::update_back_dodge();
     check_maria_dodge_attack();
 }
 
@@ -89,11 +89,6 @@ struct Battle2D6F30Object5
     FieldVec4A unk00;
 };
 
-struct Battle2D6F30Object6
-{
-    u8 unk00[0x8];
-};
-
 struct Battle2D6F30Object8
 {
     u8 unk00[0x10];
@@ -105,10 +100,10 @@ struct Battle2D6F30Object8
  */
 void BattleMariaActor::create_muzzle_flash(Battle2D6F30Object5* color)
 {
-    Battle2D6F30Object6 effect_data;
-    set_indexed_data((CachedDescriptorF2520*)&effect_data, (BattleIndexedDataBlock*)((void*)g_battle->app->characters->files[battle_slot]));
+    BattleIndexedData effect_data;
+    set_indexed_data(&effect_data, (BattleIndexedDataBlock*)((void*)g_battle->app->characters->files[battle_slot]));
     BattleEffectSettings settings;
-    settings.data = (BattleIndexedData*)&effect_data;
+    settings.data = &effect_data;
     settings.model_entry = 29;
     settings.animation_entry = 30;
     LibTransform* gun_node = control_joint3;
@@ -229,11 +224,6 @@ public:
     s8 unk276;
 };
 
-struct Battle2D7110Object6
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Fire a laser from Maria's gun, with its sound.
  * @param step_count Number of steps the laser moves in one update.
@@ -248,7 +238,7 @@ struct Battle2D7110Object6
 void BattleMariaActor::create_laser_shot(s32 step_count, s32 attack_kind, float speed, float max_length, float aim_range, s32 attack_index,
                        FieldVec4A* fixed_direction, u8 power)
 {
-    Battle2D7110Object6 shot_data;
+    BattleIndexedData shot_data;
     FieldVec4A laser_position;
     FieldVec4A direction;
     FieldVec4A angles;
@@ -320,11 +310,11 @@ void BattleMariaActor::create_laser_shot(s32 step_count, s32 attack_kind, float 
         lib_quaternion_from_euler((FieldVec4B*)laser->unk90, (const float*)&angles);
         vu0_move_along_xyz(&laser_position, &laser_position, &direction, 80.0f);
         laser->unk60 = laser_position;
-        set_indexed_data((CachedDescriptorF2520*)&shot_data,
+        set_indexed_data(&shot_data,
                          (BattleIndexedDataBlock*)((void*)g_battle->app->characters->files[battle_slot & 0xFF & 0xFF]));
         has_failed = 1;
 
-        if (laser->func_slot50(battle_get_indexed_entry((BattleIndexedData*)&shot_data, 0x1C), 0, 0) & 0xFF)
+        if (laser->func_slot50(battle_get_indexed_entry(&shot_data, 0x1C), 0, 0) & 0xFF)
         {
             effect_slot = g_battle->app->effects->add(laser, 1, 2);
 
@@ -358,8 +348,8 @@ extern u8 D_160CC0[];
 extern u8 D_160DE0[];
 extern u8 D_160E04[];
 extern Battle2B7510Object D_3E03C0[];
-extern u8 D_3E0C50[];
-extern u8 D_3E0C68[];
+extern const char g_dummy_box_tip_point_text[];
+extern u8 g_light_format[];
 
 /** @brief Update the ability Maria is using, unless the player cancels it into another one. */
 void BattleMariaActor::update_ability()
@@ -433,8 +423,8 @@ void BattleMariaActor::stop_maria_skill_effects()
             if (is_loaded && bit->state <= 1)
             {
                 bit->state = 2;
-                battle_set_part_frame(&bit->part_set, 82.0f);
-                set_motion_repeat(&bit->part_set, 0);
+                bit->motion_player.set_frame(82.0f);
+                bit->motion_player.set_repeat(0);
             }
 
             maria->radiation_bits[i].clear();
@@ -579,7 +569,7 @@ void BattleMariaActor::update_maria_shot(s32 shot)
         switch (step)
         {
         case 0:
-            if (!(battle_get_part_frame(&part_set) < D_3E03C0[shot].unk00 - 6.0f))
+            if (!(motion_player.get_frame() < D_3E03C0[shot].unk00 - 6.0f))
             {
                 ((BattleActor*)this)->turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target, 0.1f);
 
@@ -598,7 +588,7 @@ void BattleMariaActor::update_maria_shot(s32 shot)
                 is_aiming = 1;
             }
 
-            float frame = battle_get_part_frame(&part_set);
+            float frame = motion_player.get_frame();
             Battle2B7510Object* timing = &D_3E03C0[shot];
             float shot_frame = timing->unk04;
 
@@ -691,7 +681,7 @@ void BattleMariaActor::update_attack()
     case 0xC:
         update_dash_attack(15.0f);
 
-        if (!battle_part_is_finished(&part_set))
+        if (!motion_player.is_finished())
         {
             return;
         }
@@ -731,7 +721,7 @@ void BattleMariaActor::update_attack()
             if (!(own_position.y - target_position.y < 150.0f))
             {
                 this->action = 3;
-                func_00277C90((Battle277C90Object4*)this, (Battle277C90Object5*)target, 3);
+                func_00277C90((Battle277C90Object4*)this, (BattleActor*)target, 3);
                 return;
             }
 
@@ -830,8 +820,6 @@ void BattleMariaActor::change_maria_state(u8 state, s32 previous_state)
                 break;
             default:
                 ability_active = 0;
-                BattleSequencer* sequencer = this->sequencer;
-
                 release_sequencer(3);
 
                 break;

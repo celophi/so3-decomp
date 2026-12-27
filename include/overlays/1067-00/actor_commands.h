@@ -25,7 +25,7 @@ class LibModel;
 struct LibMorphTarget;
 
 /** Partial target whose vector at offset 0x40 FieldFaceBlendState::move_coordinates sets. */
-typedef struct FieldFaceOffsetNode
+struct FieldFaceOffsetNode
 {
     u8 unk00[0x10];
     FieldObject* object;
@@ -34,7 +34,7 @@ typedef struct FieldFaceOffsetNode
     u8 unk19[0x27];
     FieldVec4B offset;
     s32 hide_state;
-} FieldFaceOffsetNode;
+};
 
 /** Eye modes of FieldFaceBlendState; the blinking modes 1 to 7 blink more often the higher they are. */
 enum EyeBlendModes
@@ -48,7 +48,7 @@ enum EyeBlendModes
  * 0x80-byte blend state an actor keeps at offset 0x584, whose mode and rates FieldFaceBlendState::set_mode_and_rates sets. unk40[i] holds the
  * current coordinates (x, y) and the frames left (w); unk60[i] holds the per-frame rates (x, y) and the goals (z, w).
  */
-typedef struct FieldFaceBlendState
+struct FieldFaceBlendState
 {
     /**
      * @brief Move both coordinate pairs toward new goals over a number of frames, or apply them at once.
@@ -101,7 +101,7 @@ typedef struct FieldFaceBlendState
     u8 unk38[8];
     FieldVec4A coordinates[2];
     FieldVec4A coordinate_rates[2];
-} FieldFaceBlendState;
+};
 
 /**
  * @brief Refresh the command list's state from its actor.

@@ -4,3 +4,5 @@
 // lib_transition_unused_scale stands in for whatever used the double helpers
 // before LibScreenWarp::update (see the TODO on it in transitions.cpp).
 lib_transition_unused_scale__Ff
+// LibLinkGround's default test: only overlays make the object, so the kept copies are theirs.
+test__13LibLinkGroundFPC10FieldVec4APfPf

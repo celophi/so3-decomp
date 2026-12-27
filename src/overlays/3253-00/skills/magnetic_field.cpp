@@ -3,7 +3,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
@@ -20,8 +20,8 @@
 class BattleGeneralAttack;
 struct BattleIndexedData;
 
-extern u8 D_3E3A68[];
-extern u8 D_3E3A78[];
+extern const char g_bip01_r_hand_text[];
+extern const char g_bip01_l_hand_text[];
 
 /** @brief Destroy the object. */
 BattleMagneticFieldEffect::~BattleMagneticFieldEffect()
@@ -43,12 +43,12 @@ void BattleMariaActor::update_magnetic_field_skill()
         has_placed_object = 1;
         unkcc0 = 0;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat(&part_set, 0);
+        motion_player.set_repeat(0);
         action_step++;
 
         release_sequencer(3);
 
-        BattleMagneticFieldEffect* effect = new (67, D_3E3A30) BattleMagneticFieldEffect;
+        BattleMagneticFieldEffect* effect = new (67, g_magnetic_field_cpp_name) BattleMagneticFieldEffect;
 
         if (effect != 0)
         {
@@ -88,7 +88,7 @@ void BattleMariaActor::update_magnetic_field_skill()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (106, D_3E3A30) BattleDebugText, D_3E3A50);
+            battle_show_debug_text(new (106, g_magnetic_field_cpp_name) BattleDebugText, g_magnetic_field_object_text);
         }
 
         magnetic_field_effect.object = effect;
@@ -96,7 +96,7 @@ void BattleMariaActor::update_magnetic_field_skill()
     }
     default:
     {
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 

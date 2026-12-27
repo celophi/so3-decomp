@@ -127,7 +127,7 @@ struct Battle394C80ObjectMade : Battle394C80ObjectInit
  */
 void attach_magic_start_ring_entry(Battle394C80Object2* self)
 {
-    Battle394C80Object* entry = new (274, D_3E93F8) Battle394C80ObjectMade(self);
+    Battle394C80Object* entry = new (274, g_wave_object_h_name) Battle394C80ObjectMade(self);
 
     self->unk920 = entry;
 }

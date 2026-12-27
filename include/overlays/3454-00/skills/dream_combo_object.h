@@ -51,10 +51,10 @@ public:
      */
     void miss_with_dream_combo(void* position);
 
-    s32 holder;
+    BattleActor* holder;
     s32 impact_model_data;
     s32 impact_animation_data;
-    void* hit_node;
+    LibTransform* hit_node;
     BattleObject* lights[3];
     u8 unk47c[0x4];
     FieldVec4A throw_angles;

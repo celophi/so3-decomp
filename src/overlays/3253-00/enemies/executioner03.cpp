@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -22,6 +22,8 @@
 #include "overlays/3253-00/effects/general_flight_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/matrix.h"
+#include "overlays/lib/vector.h"
 
 class BattleActor;
 class BattleEffect;
@@ -30,14 +32,14 @@ class LibTransform;
 
 class BattleEnemyActor;
 class BattleExecutioner03Actor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle265660Object3;
 struct Battle27C2A0Object7;
 struct Battle317E20Object5;
 struct Battle317E20Object7;
 struct Battle3185A0Object3;
-extern u8 D_3DE100[];
+extern const char g_laser_dummy_text[];
 extern s8 D_3DE10D[];
 extern u8 D_3E6B10[];
 extern u8 D_3E6B20[];
@@ -49,11 +51,9 @@ extern u8 D_3E6B90[];
 extern u8 D_3E6BA0[];
 extern u8 D_3E6BB0[];
 extern float D_3E6BC0[];
-extern u8 D_3E7238[];
-extern u8 D_3E7248[];
-extern u8 D_3E7258[];
-
-float func_004E7600(void* object0, void* object1);
+extern const char g_bill_dummy_r_text[];
+extern const char g_bill_dummy_l_text[];
+extern const char g_bill_dummy_text[];
 
 struct Battle317E20Object5
 {
@@ -86,7 +86,7 @@ s32 BattleExecutioner03Actor::shoot_enforcer_laser(s32 model_entry, Battle317E20
 {
     FieldVec4A direction;
     FieldVec4A position2;
-    BattleExecutioner03Laser* laser = new (574, D_3E7220) BattleExecutioner03Laser;
+    BattleExecutioner03Laser* laser = new (574, g_executioner03_cpp_name) BattleExecutioner03Laser;
 
     BattleExecutioner03Laser* laser2 = laser;
     s32 slot = -1;
@@ -109,7 +109,7 @@ s32 BattleExecutioner03Actor::shoot_enforcer_laser(s32 model_entry, Battle317E20
         float range = laser_settings->unk0c;
         laser2->range = range;
         laser2->ray_radius = 0.2f * range;
-        func_004E7600(rotation, &direction);
+        ((FieldVec4B*)rotation)->lib_quaternion_inverse_z_direction(&direction);
         laser2->direction = direction;
         laser2->takes_rotation_direction = 0;
         laser2->rotation = (*rotation);
@@ -191,8 +191,8 @@ void BattleExecutioner03Actor::update_skill_2()
 
         if (is_other_object(effect2, 0) != 0)
         {
-            this->dummy_nodes[0] = (LibTransform*)lib_find_named_entry(effect2->model, (const char*)D_3E7238);
-            this->dummy_nodes[1] = (LibTransform*)lib_find_named_entry(this->effect.object->model, (const char*)D_3E7248);
+            this->dummy_nodes[0] = (LibTransform*)lib_find_named_entry(effect2->model, g_bill_dummy_r_text);
+            this->dummy_nodes[1] = (LibTransform*)lib_find_named_entry(this->effect.object->model, g_bill_dummy_l_text);
             BattleEffect* effect = this->effect.object;
             ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x2A), 0);
         }
@@ -202,7 +202,7 @@ void BattleExecutioner03Actor::update_skill_2()
     case 1:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) <= (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() <= (float)(u32)timing->start_frame))
         {
             BattleCharacterManager* world = g_battle->app->characters;
             s32 target_count = 0;
@@ -257,7 +257,7 @@ void BattleExecutioner03Actor::update_skill_2()
                     direction.x = -(-1.0f * quaternion.w);
                     direction.y = -(-1.0f * quaternion.z);
                     direction.z = 0.0f;
-                    func_004E7670(&facing, &direction, 0.0f);
+                    lib_quaternion_from_direction_xz((float*)&facing, (const LibVector4*)&direction, 0.0f);
                     flight = (Battle3146E0Object4*)battle_enemy_create_flight_model((BattleEnemyActor*)this, (Battle27B870Object6*)D_3E6B90, 1800.0f,
                                                                                     &node_position, (FieldVec4A*)&facing,
                                                                                     (Battle27B870Object9*)D_3E6BA0, 0);
@@ -344,7 +344,7 @@ void BattleExecutioner03Actor::update_skill_1()
     case 1:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() <= (float)(u32)timing->start_frame))
         {
             LibTransform* joint = (LibTransform*)control_joint3;
 
@@ -400,7 +400,7 @@ void BattleExecutioner03Actor::update_enforcer_special_attack()
     {
     case 0:
         BattleActionTiming* timing = &this->action_data[action]->timings[2];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         s32 start_frame = timing->start_frame;
         float start_time = (float)(u32)start_frame;
 
@@ -463,7 +463,7 @@ void BattleExecutioner03Actor::update_attack()
         case 0:
             BattleActionTiming* timing = action_data[action]->timings;
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) <= (float)(u32)timing->start_frame))
+            if (!(motion_player.get_frame() <= (float)(u32)timing->start_frame))
             {
                 action_timer = 0.0f;
                 action_step++;
@@ -530,7 +530,7 @@ void BattleExecutioner03Actor::update_attack()
 
             if (is_other_object(effect, 0) != 0)
             {
-                dummy_nodes[0] = (LibTransform*)lib_find_named_entry(effect->model, (const char*)D_3E7258);
+                dummy_nodes[0] = (LibTransform*)lib_find_named_entry(effect->model, g_bill_dummy_text);
                 dummy_nodes[1] = 0;
                 action_step++;
             }
@@ -547,7 +547,7 @@ void BattleExecutioner03Actor::update_attack()
             {
                 BattleActionTiming* timing2 = (BattleActionTiming*)&action_data[this->action]->timings[1].shape_mask;
 
-                if (!(battle_get_part_frame((BattlePartSet*)effect2->part_set.parts) <= (float)(u32)timing2->start_frame - 60.0f))
+                if (!(effect2->motion_player.get_frame() <= (float)(u32)timing2->start_frame - 60.0f))
                 {
                     s32 sound = (s32)body_joint;
                     resident_sound_play_at(g_sound, 0x1A2, (LibTransform*)sound, 0, 0, 0x7F, 0);
@@ -567,7 +567,7 @@ void BattleExecutioner03Actor::update_attack()
             {
                 BattleActionTiming* timing3 = (BattleActionTiming*)&action_data[this->action]->timings[1].shape_mask;
 
-                if (!(battle_get_part_frame((BattlePartSet*)effect3->part_set.parts) <= (float)(u32)timing3->start_frame))
+                if (!(effect3->motion_player.get_frame() <= (float)(u32)timing3->start_frame))
                 {
                     action_timer = 0.0f;
                     action_step++;
@@ -589,7 +589,7 @@ void BattleExecutioner03Actor::update_attack()
                 if (time2 < 0.0f)
                 {
                     D_3DE10D[0] = action_counter2 + 0x30;
-                    LibTransform* node = (LibTransform*)lib_find_named_entry(this->effect.object->model, (const char*)D_3DE100);
+                    LibTransform* node = (LibTransform*)lib_find_named_entry(this->effect.object->model, g_laser_dummy_text);
 
                     if (node->matrix_ready == 0)
                     {

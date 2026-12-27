@@ -1,6 +1,6 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
@@ -81,10 +81,10 @@ void BattleRogerActor::update_piercing_claw_skill()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (59, (const char*)D_3E2F68) BattleDebugText, D_3E2F80);
+            battle_show_debug_text(new (59, g_ex_arm_cpp_name) BattleDebugText, g_ex_arm_sequencer_text);
         }
 
-        BattleGeneralAttack* attack = new (62, (const char*)D_3E2F68) BattleGeneralAttack;
+        BattleGeneralAttack* attack = new (62, g_ex_arm_cpp_name) BattleGeneralAttack;
 
         if (attack != 0)
         {
@@ -133,13 +133,13 @@ void BattleRogerActor::update_piercing_claw_skill()
 
         if (attack == 0)
         {
-            battle_show_debug_text(new (111, (const char*)D_3E2F68) BattleDebugText, D_3E2F98);
+            battle_show_debug_text(new (111, g_ex_arm_cpp_name) BattleDebugText, g_ex_arm_object_text);
         }
 
         ability_effect.object = attack;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             ability_effect.object = 0;

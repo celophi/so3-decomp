@@ -8,6 +8,12 @@
 #include "overlays/3253-00/characters/character_status.h"
 #include "overlays/3253-00/interface/camera_motion.h"
 #include "overlays/3454-00/battle_stage.h"
+#include "overlays/lib/camera_context.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/panel.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/render_buffer.h"
+#include "overlays/lib/vector.h"
 
 class BattleActor;
 struct ResidentResourceHeader;
@@ -24,10 +30,6 @@ extern float D_3DE5A0[];
 extern float D_3DE7C0[];
 extern float D_3DEA00[];
 extern float D_3DEB50[];
-
-void func_00496730(void* object0, void* object1);
-
-void func_004E7600(void* object0, void* object1);
 
 /** Partial LibTextWidget text widget. */
 class SkillStatusText : public LibTextWidget
@@ -64,14 +66,14 @@ void BattleTutorial::show_tutorial_marker(float x, float y, float angle)
 
     if (this->marker == 0)
     {
-        this->marker = new (966, D_3EA970) BattleTutorialMarker;
+        this->marker = new (966, g_battletutorial_cpp_name) BattleTutorialMarker;
         BattleTutorialMarker* marker = this->marker;
 
         if (marker->set_resource(&marker->buffer))
         {
             marker->display_manager = (LibDisplayManager*)D_1B665C;
 
-            if (func_0046A590(&marker->buffer, 2, 0xC00, 2, 8))
+            if (marker->buffer.allocate_storage(2, 0xC00, 2, 8))
             {
                 marker->build_tutorial_marker();
                 marker->unk798_2 = 1;
@@ -89,7 +91,7 @@ void BattleTutorial::show_tutorial_marker(float x, float y, float angle)
     axis.y = 0.0f;
     axis.z = 1.0f;
     axis.w = angle;
-    func_004E8230(&orientation, &axis);
+    lib_quaternion_from_axis_angle((FieldVec4B*)&orientation, (const LibVector4*)&axis);
     this->marker->set_orientation(&orientation);
 }
 
@@ -211,7 +213,7 @@ void BattleTutorial::run_tutorial_script()
             script++;
             BattleActor* actor = (g_battle->app->characters->actors)[(s32)next()];
             FieldVec4A direction;
-            func_004E7600(&actor->rotation, &direction);
+            ((FieldVec4B*)&actor->rotation)->lib_quaternion_inverse_z_direction(&direction);
 
             if (!(direction.x <= 0.0f) || direction.z < -0.5f || !(direction.z <= 0.5f))
             {
@@ -944,13 +946,13 @@ void show_tutorial_action_message(BattleTutorial* self, s32 is_cancel)
     {
         if (self->message_container == 0)
         {
-            self->message_container = new (370, D_3EA970) LibContainer(9, 0.0f, 0.0f, 0.0f);
+            self->message_container = new (370, g_battletutorial_cpp_name) LibContainer(9, 0.0f, 0.0f, 0.0f);
             lib_queue_display_object(g_field_runtime, self->message_container);
         }
 
         if (self->message == 0)
         {
-            self->message = new (375, D_3EA970) LibTextWidget(self->resource_slot, is_cancel != 0 ? 0xB : 10, 1, 32.0f, 307.0f, 280.0f, 24.0f);
+            self->message = new (375, g_battletutorial_cpp_name) LibTextWidget(self->resource_slot, is_cancel != 0 ? 0xB : 10, 1, 32.0f, 307.0f, 280.0f, 24.0f);
             self->message_alpha = 128.0f;
             self->message_seconds = 1.0f;
             set_alpha(self->message, self->message_alpha);
@@ -1030,7 +1032,7 @@ void BattleTutorial::set_tutorial_state(s32 new_state)
 
         if (shown_help == 0)
         {
-            help = new (352, D_3EA970) LibTextWidget(resource_slot, help_text, 1, 330.0f, 310.0f, 280.0f, 24.0f);
+            help = new (352, g_battletutorial_cpp_name) LibTextWidget(resource_slot, help_text, 1, 330.0f, 310.0f, 280.0f, 24.0f);
             help_alpha = 0.0f;
             set_alpha(help, help_alpha);
             help_fades_out = 0;
@@ -1053,15 +1055,15 @@ void BattleTutorial::show_tutorial_title(s32 text_id)
 {
     if (help_container == 0)
     {
-        help_container = new (272, D_3EA970) LibContainer(9, 0.0f, 0.0f, 0.0f);
+        help_container = new (272, g_battletutorial_cpp_name) LibContainer(9, 0.0f, 0.0f, 0.0f);
         lib_queue_display_object(g_field_runtime, help_container);
     }
 
     if (titles[0] == 0)
     {
         title_y = 64.0f;
-        titles[0] = new (278, D_3EA970) SkillStatusText(32.0f, title_y, resource_slot, text_id);
-        titles[1] = new (279, D_3EA970) SkillStatusText(32.0f, title_y, resource_slot, text_id);
+        titles[0] = new (278, g_battletutorial_cpp_name) SkillStatusText(32.0f, title_y, resource_slot, text_id);
+        titles[1] = new (279, g_battletutorial_cpp_name) SkillStatusText(32.0f, title_y, resource_slot, text_id);
         lib_container_attach_widget(help_container, titles[0]);
         lib_container_attach_widget(help_container, titles[1]);
         title_alphas[0] = 0.0f;
@@ -1071,8 +1073,8 @@ void BattleTutorial::show_tutorial_title(s32 text_id)
     else
     {
         title_index ^= 1;
-        func_00496730(help_container, titles[0]);
-        func_00496730(help_container, titles[1]);
+        help_container->detach_widget(titles[0]);
+        help_container->detach_widget(titles[1]);
         lib_container_attach_widget(help_container, titles[title_index ^ 1]);
         lib_container_attach_widget(help_container, titles[title_index]);
         lib_text_set_resource(titles[title_index], resource_slot, text_id, 0);
@@ -1384,7 +1386,7 @@ void BattleTutorialMarker::build_tutorial_marker()
 
         for (s32 j = 0; j < 3; j++)
         {
-            float brightness = 0.8f + 0.2f * func_004E70B0(angle);
+            float brightness = 0.8f + 0.2f * lib_sine_degree9(angle);
             s32 index = j + i * 3;
             u32 color = D_3DE550[index];
             FieldVec4A position = D_3DE430[index];

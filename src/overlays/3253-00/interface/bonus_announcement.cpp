@@ -5,6 +5,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_packets.h"
+#include "overlays/lib/camera_context.h"
 
 class BattleActor;
 
@@ -273,7 +274,7 @@ void BattleBonusAnnouncement::draw_bonus_banner(s32 buffer)
         packet->unk00 = unkf0;
         packet->unk08 = unkf8;
         packet->unk10 = 0x256;
-        float shade = 0.8f + 0.24f * func_004E70B0(pulse);
+        float shade = 0.8f + 0.24f * lib_sine_degree9(pulse);
         set_color(rgba, scale_color_23E7B0(with_alpha_23FC00(0x206C80, 128.0f, level), shade));
         BattleImageRegion* image = get_image(116);
         float width = 1.25f * ((float)(u32)image->width * scale_x);
@@ -316,7 +317,7 @@ void BattleBonusAnnouncement::draw_bonus_title(s32 buffer)
     packet->unk08 = unkf8;
     packet->unk10 = 0x256;
     u32* rgba = (u32*)((s64*)packet + 3);
-    float shade = 0.8f + 0.24f * func_004E70B0(pulse);
+    float shade = 0.8f + 0.24f * lib_sine_degree9(pulse);
     set_color(rgba, scale_rgb((u32)(128.0f * alpha) << 24 | 0x206C80, shade));
     BattleImageRegion* image = get_image(116);
     float width = 0.9f * ((float)(u32)image->width * scale_x);
@@ -552,7 +553,7 @@ void draw_bonus_rows(Battle240D80Window* self, s32 buffer)
             sprite->unk00 = self->unkf0;
             sprite->unk08 = self->unkf8;
             sprite->unk10 = 0x256;
-            float shade = 0.95f + 0.12f * func_004E70B0(self->unk148);
+            float shade = 0.95f + 0.12f * lib_sine_degree9(self->unk148);
             set_color(rgba, scale_rgb(with_alpha_23FC00(0x347474, 128.0f, alpha), shade));
             BattleImageRegion* image = get_image(117);
             float width = 1.1f * ((float)(u32)image->width * scale_x);
@@ -1082,7 +1083,7 @@ s32 init_bonus_announcement(Battle242570Object5* self, s32 is_new_bonus)
             }
         }
 
-        BattleScreenFade* fade = new (146, D_3E0E58) BattleScreenFade(10);
+        BattleScreenFade* fade = new (146, g_bonus_draw_cpp_name) BattleScreenFade(10);
 
         if (fade != 0)
         {
@@ -1121,7 +1122,7 @@ s32 init_bonus_announcement(Battle242570Object5* self, s32 is_new_bonus)
     {
         if (bonuses & (1 << k))
         {
-            LibTextWidget* label = new (177, D_3E0E58) LibTextWidget;
+            LibTextWidget* label = new (177, g_bonus_draw_cpp_name) LibTextWidget;
 
             if (label != 0)
             {
@@ -1143,7 +1144,7 @@ s32 init_bonus_announcement(Battle242570Object5* self, s32 is_new_bonus)
 
     if (is_new_bonus == 1)
     {
-        LibTextWidget* prompt = new (194, D_3E0E58) LibTextWidget;
+        LibTextWidget* prompt = new (194, g_bonus_draw_cpp_name) LibTextWidget;
 
         if (prompt != 0)
         {

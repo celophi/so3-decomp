@@ -51,14 +51,11 @@ public:
 
     s32 variant;
     BattleObjectRef<BattleEffect> flame_effect;
-    float hit_delays[1];
-    u8 unk2fa8[0x28];
+    float hit_delays[11];
     s32 bomb_count;
     float bomb_delay;
-    void* spinning_node;
-    s32 spinning_node2;
-    float spin_angle;
-    float spin_angle2;
+    LibTransform* spinning_nodes[2];
+    float spin_angles[2];
     s32 sound_handle;
     u8 unk2fec[0x4];
 };

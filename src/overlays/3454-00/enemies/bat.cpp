@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_movement.h"
@@ -21,7 +21,7 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle350230Object;
 struct Battle350230Object5;
@@ -266,7 +266,7 @@ void BattleBatActor::update_skill_2()
         action_counter2++;
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+        if (motion_player.is_finished())
         {
             this->attack.object = 0;
         }
@@ -277,17 +277,12 @@ void BattleBatActor::update_skill_2()
     enemy_update_action();
 }
 
-struct Battle350030Object6
-{
-    u8 unk00[0x10];
-};
-
 /** @brief Run skill 1: send out sound waves, spread evenly over the hit window. */
 void BattleBatActor::update_skill_1()
 {
     FieldVec4A start;
     Battle34FBC0Object8 direction;
-    Battle350030Object6 rotation;
+    FieldVec4A rotation;
 
     if (g_battle->status->phase >= 5)
     {
@@ -306,7 +301,7 @@ void BattleBatActor::update_skill_1()
         action_step++;
         break;
     case 1:
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         s32 sent_count = action_counter2;
         float sent_count_real = (float)(u32)sent_count;
         s32 start_frame = timing->start_frame;
@@ -375,13 +370,6 @@ struct Battle350230Object
     u8 unk38[8];
 };
 
-struct Battle350230Object2
-{
-    u8 unk00[0x2];
-    u16 unk02;
-    u16 unk04;
-};
-
 /**
  * @brief Move the bat down to its target and back up to its flight height in step with the motion.
  * @param self Enemy that acts.
@@ -397,14 +385,14 @@ void update_bat_dive(Battle350230Object5* self, s32 sound, s32 volume, s32 is_hi
 
     if (self->unkb88 != 0)
     {
-        float frame = battle_get_part_frame((BattlePartSet*)self->unk1f0);
+        float frame = ((BattleEffectBody*)self)->motion_player.get_frame();
         Battle350230Object* action_data = self->unkbf8[self->unk561];
-        Battle350230Object2* dive_timing = (Battle350230Object2*)action_data->unk30;
-        float dive_start = (float)(u32)dive_timing->unk02;
-        dive_end = (float)(u32)dive_timing->unk04;
-        Battle350230Object2* rise_timing = (Battle350230Object2*)action_data->unk38;
-        float rise_start = (float)(u32)rise_timing->unk02;
-        float rise_end = (float)(u32)rise_timing->unk04;
+        BattleActionTiming* dive_timing = (BattleActionTiming*)action_data->unk30;
+        float dive_start = (float)(u32)dive_timing->start_frame;
+        dive_end = (float)(u32)dive_timing->end_frame;
+        BattleActionTiming* rise_timing = (BattleActionTiming*)action_data->unk38;
+        float rise_start = (float)(u32)rise_timing->start_frame;
+        float rise_end = (float)(u32)rise_timing->end_frame;
         s32 step = self->unk570;
 
         switch (step)
@@ -446,7 +434,7 @@ void update_bat_dive(Battle350230Object5* self, s32 sound, s32 volume, s32 is_hi
             if (!(frame < rise_start))
             {
                 self->unk570 = step + 1;
-                self->unk2fa8 = (((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)self->unk60), 0) - self->unk6a4 - self->unk64) /
+                self->unk2fa8 = (((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)((s32)self->unk60), 0) - self->unk6a4 - self->unk64) /
                                 (rise_end - frame);
             }
 

@@ -1,7 +1,6 @@
 #include "include_asm.h"
 #include "overlays/1070-00/debug_build.h"
 #include "overlays/1070-00/debug_lines.h"
-#include "overlays/1070-00/text_00254730.h"
 #include "overlays/1067-00/corner_boxes.h"
 #include "overlays/lib/heap_probe.h"
 #include "overlays/1067-00/height_map_object.h"
@@ -77,7 +76,6 @@
 #include "overlays/lib/image_model.h"
 #include "main/main.h"
 #include "overlays/1067-00/field_class_154E20_inlines.h"
-#include "overlays/1067-00/grid_frame.h"
 #include "overlays/1067-00/field_sounds_inlines.h"
 #include "overlays/lib/grid_frame_vu0.h"
 #include "ee.h"
@@ -105,17 +103,17 @@
 #include "sdk/main/libkernl_00121940.h"
 #include "overlays/1067-00/follow_camera.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern const char D_334FA8[];
-extern const char D_334FC8[];
-extern const char D_334FD8[];
-extern const char D_334FE8[];
-extern const char D_334FF8[];
-extern const char D_335000[];
-
-void func_121E80(void* owner, void* object);
-
-extern void* D_001B6620;
+extern const char g_fld_map_cpp_name[];
+extern const char g_door_normal_prefix[];
+extern const char g_door_slide_prefix[];
+extern const char g_door_auto_prefix[];
+extern const char g_atr_text[];
+extern const char g_root_text_2[];
 
 static const float HEIGHT_CELL_SIZE = 1000.0f;
 
@@ -137,26 +135,6 @@ static inline s16 field_cell_index(s8 columns, float x, float z)
 {
     return (s8)(s32)(x / HEIGHT_CELL_SIZE) + columns * (s8)(s32)(z / HEIGHT_CELL_SIZE);
 }
-
-/** Partial list element with a signed key and signed state byte. */
-typedef struct FieldKeyedStateElementE4
-{
-    FieldResourceListNode link;
-    u8 unk0c[0xD8];
-    s16 unke4;
-    u8 unke6[0x17];
-    s8 unkfd;
-} FieldKeyedStateElementE4;
-
-/** Partial keyed list element containing the word returned by the lookup. */
-struct FieldKeyedWordElement28
-{
-    FieldResourceListNode link;
-    u8 unk0c[8];
-    u32 unk14;
-    u8 unk18[0x10];
-    u32 unk28;
-};
 
 /** @brief Detach the grid and add it to the resident release queue. */
 void FieldGroundGrid::release()
@@ -462,7 +440,7 @@ void add_light_flickers(FieldMapObject* actor)
             continue;
         }
 
-        FieldLightFlicker* flicker = new (783, D_334FA8) FieldLightFlicker;
+        FieldLightFlicker* flicker = new (783, g_fld_map_cpp_name) FieldLightFlicker;
         flicker->light = static_cast<LibLight*>(actor->scene->entries[i].handle);
         flicker->intensity = flicker->base = flicker->light->color.w;
         flicker->scale = flicker->base;
@@ -500,83 +478,94 @@ void set_map_shape_resource(void* object, void* resource, s32 first, s32 second)
 
     if (!(attributes->prefix.flags & 0x7F))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 87, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 87, 0, 0);
     }
 }
 
-s32 is_map_animation_playing(const FieldKeyedFlagOwnerD8* object, u32 key)
+/**
+ * @brief Test whether the animation with a key is playing.
+ * @param key Animation key.
+ * @return One while it plays, or zero when it doesn't or no animation has the key.
+ */
+s32 FieldMapObject::is_animation_playing(u32 key)
 {
-    FieldResourceListNode* node;
-    FieldKeyedFlagList14* list = object->unkd8;
-    FieldResourceListNode* sentinel = &list->unk14;
-    node = sentinel;
+    FieldListLinks* node;
+    FieldListLinks* head = animations->list_head();
 
-    for (;;)
+    for (node = head; ; )
     {
         node = node->next;
 
-        if (node == 0 || sentinel == node)
+        if (node == 0 || head == node)
         {
             break;
         }
 
-        FieldKeyedFlagElement28* element = (FieldKeyedFlagElement28*)node;
+        FieldKeyedAnimationEntry* entry = static_cast<FieldKeyedAnimationEntry*>(node);
 
-        if (key == element->unk28)
+        if (key == entry->key)
         {
-            return element->unk2c_0;
-        }
-    }
-
-    return 0;
-}
-
-u32 find_map_animation(const FieldKeyedFlagOwnerD8* object, u32 key)
-{
-    FieldResourceListNode* node;
-    FieldKeyedFlagList14* list = object->unkd8;
-    FieldResourceListNode* sentinel = &list->unk14;
-    node = sentinel;
-
-    for (;;)
-    {
-        node = node->next;
-
-        if (node == 0 || sentinel == node)
-        {
-            break;
-        }
-
-        const FieldKeyedWordElement28* element = (const FieldKeyedWordElement28*)node;
-
-        if (key == element->unk28)
-        {
-            return element->unk14;
+            return entry->playing;
         }
     }
 
     return 0;
 }
 
-void start_map_animation(FieldKeyedFlagOwnerD8* object, u32 key, s32 value)
+/**
+ * @brief Find the animation with a key.
+ * @param key Animation key.
+ * @return The animation, or null when no entry has the key.
+ */
+LibAnimation* FieldMapObject::find_animation(u32 key)
 {
-    FieldResourceListNode* sentinel = &object->unkd8->unk14;
-    FieldResourceListNode* node = sentinel;
+    FieldListLinks* node;
+    FieldListLinks* head = animations->list_head();
 
-    for (;;)
+    for (node = head; ; )
     {
         node = node->next;
 
-        if (node == 0 || sentinel == node)
+        if (node == 0 || head == node)
         {
             break;
         }
 
-        FieldKeyedFlagElement28* element = (FieldKeyedFlagElement28*)node;
+        FieldKeyedAnimationEntry* entry = static_cast<FieldKeyedAnimationEntry*>(node);
 
-        if (key == element->unk28)
+        if (key == entry->key)
         {
-            func_001E7020(element, value);
+            return entry->animation;
+        }
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Start the animation with a key from the beginning.
+ * @param key Animation key.
+ * @param value Integer the entry stores as a float.
+ */
+void FieldMapObject::start_animation(u32 key, s32 value)
+{
+    FieldListLinks* node;
+    FieldListLinks* head = animations->list_head();
+
+    for (node = head; ; )
+    {
+        node = node->next;
+
+        if (node == 0 || head == node)
+        {
+            break;
+        }
+
+        FieldKeyedAnimationEntry* entry = static_cast<FieldKeyedAnimationEntry*>(node);
+
+        if (key == entry->key)
+        {
+            entry->restart(value);
             break;
         }
     }
@@ -594,11 +583,11 @@ void FieldMapObject::add_animation(void* data, u32 key)
         return;
     }
 
-    FieldKeyedAnimationEntry* entry = new (701, D_334FA8) FieldKeyedAnimationEntry(data, key);
+    FieldKeyedAnimationEntry* entry = new (701, g_fld_map_cpp_name) FieldKeyedAnimationEntry(data, key);
 
     if (!entry)
     {
-        func_115C20(704, D_334FA8, 0xA0C7, 0, 0, 0, 0);
+        debug_report_error(704, g_fld_map_cpp_name, 0xA0C7, 0, 0, 0, 0);
         return;
     }
 
@@ -635,10 +624,18 @@ FieldDoor* find_door_by_name(FieldMapObject* object, const char* name)
     return 0;
 }
 
-s32 func_0025A040(const FieldKeyedFlagOwnerD8* object, s32 key)
+/**
+ * @brief Test whether an actor is still going through one of the map object's doors: a door it drives whose state
+ *        is 1 to 5.
+ * @param context Map object.
+ * @param selector Object ID of the actor.
+ * @return One when such a door exists, otherwise zero.
+ */
+s32 is_actor_using_door(void* context, s32 selector)
 {
-    const FieldResourceListNode* node = &object->unkdc;
-    const FieldResourceListNode* sentinel = node;
+    const FieldMapObject* object = static_cast<const FieldMapObject*>(context);
+    const FieldListLinks* node = reinterpret_cast<const FieldListLinks*>(&object->doors.sentinel);
+    const FieldListLinks* sentinel = node;
 
     for (;;)
     {
@@ -650,13 +647,13 @@ s32 func_0025A040(const FieldKeyedFlagOwnerD8* object, s32 key)
             break;
         }
 
-        const FieldKeyedStateElementE4* element = (const FieldKeyedStateElementE4*)node;
+        const FieldDoor* element = static_cast<const FieldDoor*>(node);
 
-        if (key == element->unke4)
+        if (selector == static_cast<s16>(element->key))
         {
             bool active;
 
-            if (element->unkfd <= 0 || element->unkfd >= 6)
+            if (element->state <= 0 || element->state >= 6)
             {
                 active = false;
             }
@@ -719,7 +716,7 @@ s32 close_door_near_actor(void* context, s32 selector, u32 value)
 
     if (!actor->head_entry)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 2, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 2, 0, 0);
         return 0;
     }
 
@@ -784,7 +781,7 @@ s32 drive_nearest_door(void* context, s32 selector, u32 value)
 
     if (!actor->head_entry)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 2, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 2, 0, 0);
         return 0;
     }
 
@@ -861,15 +858,15 @@ void FieldMapObject::create_door_states()
         lib_copy_handle_entry_name(scene, node, name);
         bool door = false;
 
-        if (lib_compare_bounded_strings(name, D_334FC8, 10) == 0)
+        if (lib_compare_bounded_strings(name, g_door_normal_prefix, 10) == 0)
         {
             door = true;
         }
-        else if (lib_compare_bounded_strings(name, D_334FD8, 9) == 0)
+        else if (lib_compare_bounded_strings(name, g_door_slide_prefix, 9) == 0)
         {
             door = true;
         }
-        else if (lib_compare_bounded_strings(name, D_334FE8, 8) == 0)
+        else if (lib_compare_bounded_strings(name, g_door_auto_prefix, 8) == 0)
         {
             door = true;
         }
@@ -879,11 +876,11 @@ void FieldMapObject::create_door_states()
             continue;
         }
 
-        FieldDoor* object = new (557, D_334FA8) FieldDoor;
+        FieldDoor* object = new (557, g_fld_map_cpp_name) FieldDoor;
 
         if (!object)
         {
-            func_115C20(560, D_334FA8, 0xA0C6, 0, 0, 0, 0);
+            debug_report_error(560, g_fld_map_cpp_name, 0xA0C6, 0, 0, 0, 0);
             return;
         }
 
@@ -906,7 +903,7 @@ void FieldMapObject::create_door_states()
         }
         else
         {
-            func_002BB300(g_field_context_ref->context->debug_state, 9, 0, 0);
+            debug_record_missing_number(g_field_context_ref->context->debug_state, 9, 0, 0);
             delete object;
         }
     }
@@ -979,11 +976,11 @@ s32 FieldMapObject::allocate_shape_channel()
         return 1;
     }
 
-    shape_channel = new (496, D_334FA8) FieldMapShapeChannel;
+    shape_channel = new (496, g_fld_map_cpp_name) FieldMapShapeChannel;
 
     if (!shape_channel)
     {
-        func_115C20(499, D_334FA8, 0xA081, 0, 0, 0, 0);
+        debug_report_error(499, g_fld_map_cpp_name, 0xA081, 0, 0, 0, 0);
         return 0;
     }
 
@@ -1080,7 +1077,7 @@ s32 FieldMapObject::collect_ground_names(FieldVec4A* point, char (*names)[17], s
                         }
                     }
 
-                    strcpy(*names, D_334FF8);
+                    strcpy(*names, g_atr_text);
                     count++;
                     break;
                 }
@@ -1200,12 +1197,11 @@ s32 FieldMapObject::collect_heights(const FieldVec4A* point, float* heights, s16
     return count;
 }
 
-
 /** @brief Allocate the points and start with half transparent black lines 120 units apart, in the debug display's list. */
 inline FieldGroundGrid::FieldGroundGrid()
 {
     spacing = 120.0f;
-    points = new (899, D_334FA8) FieldVec4B[FIELD_GROUND_GRID_SIZE * FIELD_GROUND_GRID_SIZE];
+    points = new (899, g_fld_map_cpp_name) FieldVec4B[FIELD_GROUND_GRID_SIZE * FIELD_GROUND_GRID_SIZE];
     color = 0x80000080;
     g_field_context_ref->context->debug_state->display->append_node(
         static_cast<FieldGsRegisterTransform*>(this), -1);
@@ -1224,7 +1220,7 @@ void FieldMapObject::restore_visibility()
         g_update_list->append_node(animations, -1);
     }
 
-    ground_grid = new (305, D_334FA8) FieldGroundGrid;
+    ground_grid = new (305, g_fld_map_cpp_name) FieldGroundGrid;
 
     if (ground_grid)
     {
@@ -1324,7 +1320,7 @@ void FieldMapObject::load_scene_and_heights()
         lib_scene_set_part_markers(scene);
     }
 
-    transform = static_cast<LibTransform*>(lib_find_transform_entry(scene, D_335000));
+    transform = static_cast<LibTransform*>(lib_find_transform_entry(scene, g_root_text_2));
     set_shadow_alpha_write(1);
     lib_scene_set_hidden(scene, 1);
     s32 count = scene->header->count;
@@ -1356,17 +1352,17 @@ void FieldMapObject::load_scene_and_heights()
 
     if (height_entry_count)
     {
-        height_entries = new (172, D_334FA8) FieldHeightEntry[height_entry_count];
+        height_entries = new (172, g_fld_map_cpp_name) FieldHeightEntry[height_entry_count];
 
         if (!height_entries)
         {
-            func_115C20(175, D_334FA8, 0xA0C5, 0, 0, 0, 0);
+            debug_report_error(175, g_fld_map_cpp_name, 0xA0C5, 0, 0, 0, 0);
             return;
         }
 
         if (height_entry_count >= 32)
         {
-            func_002BB300(g_field_context_ref->context->debug_state, 107, 0, 0);
+            debug_record_missing_number(g_field_context_ref->context->debug_state, 107, 0, 0);
         }
 
         grid = static_cast<LibHeightGridTransform*>(lib_scene_first_height_grid(scene));
@@ -1376,7 +1372,7 @@ void FieldMapObject::load_scene_and_heights()
         total.min_z = 3.4028235e38f;
         total.max_x = -3.4028235e38f;
         total.max_z = -3.4028235e38f;
-        FieldHeightBounds* bounds = new (185, D_334FA8) FieldHeightBounds[height_entry_count];
+        FieldHeightBounds* bounds = new (185, g_fld_map_cpp_name) FieldHeightBounds[height_entry_count];
 
         while (grid)
         {
@@ -1458,7 +1454,7 @@ void FieldMapObject::load_scene_and_heights()
             cell_rows = 1;
         }
 
-        cell_masks = new (239, D_334FA8) u32[cell_columns * cell_rows];
+        cell_masks = new (239, g_fld_map_cpp_name) u32[cell_columns * cell_rows];
 
         if (cell_masks)
         {
@@ -1493,24 +1489,29 @@ void FieldMapObject::load_scene_and_heights()
     is_loaded = 1;
 }
 
-FieldFloatRecord16* func_0025BB50(FieldFloatRecord16* object)
+/**
+ * @brief Set a map object's map flags.
+ * @param object Map object.
+ * @param flags Map flags, MAP_FLAG_ bits.
+ */
+void set_map_flags(FieldMapObject* object, u32 flags)
 {
-    object->unk00 = object->unk04 = object->unk08 = object->unk0c = 0.0f;
-    return object;
+    object->map_flags = flags;
+    object->shape_heights = (flags & MAP_FLAG_SHAPE_HEIGHTS) != 0;
 }
 
-void func_0025BB70(FieldMirroredFlags* object, u32 value)
+/**
+ * @brief Give a map object its map data (its MAP block), which it then releases itself, and its map flags.
+ * @param object Map object.
+ * @param map_data Map data buffer.
+ * @param flags Map flags, MAP_FLAG_ bits.
+ */
+void set_map_data(FieldMapObject* object, u32 map_data, u32 flags)
 {
-    object->unk1dc = value;
-    object->unk1f6_1 = (value & 0x2) != 0;
-}
-
-void func_0025BBA0(FieldMirroredFlags* object, void* data, u32 flags)
-{
-    object->unk1f6_0 = 0;
-    object->unk1d0 = data;
-    object->unk1dc = flags;
-    object->unk1f6_1 = (flags & 0x2) != 0;
+    object->keeps_map_data = 0;
+    object->map_data = map_data;
+    object->map_flags = flags;
+    object->shape_heights = (flags & MAP_FLAG_SHAPE_HEIGHTS) != 0;
 }
 
 /**
@@ -1520,11 +1521,11 @@ void func_0025BBA0(FieldMirroredFlags* object, void* data, u32 flags)
  */
 static inline bool create_map_scene(FieldMapObject* object)
 {
-    object->scene = new (268, D_334FA8) FieldScene;
+    object->scene = new (268, g_fld_map_cpp_name) FieldScene;
 
     if (!object->scene)
     {
-        func_115C20(271, D_334FA8, 0xA046, 0, 0, 0, 0);
+        debug_report_error(271, g_fld_map_cpp_name, 0xA046, 0, 0, 0, 0);
         return false;
     }
 
@@ -1559,7 +1560,7 @@ void setup_map_object(FieldMapObject* object, s32 mode, s32 skip_script)
     }
 
     object->shape_data = (void*)RESIDENT_ALIGN_RESOURCE(object->shape_resource);
-    object->animations = new (107, D_334FA8) FieldMapAnimationList;
+    object->animations = new (107, g_fld_map_cpp_name) FieldMapAnimationList;
 
     // TODO: This check does nothing, but the game reads the list back here; I think code after it was removed.
     if (!object->animations)
@@ -1640,7 +1641,7 @@ FieldMapObject::~FieldMapObject()
 
     if (!keeps_map_data && map_data)
     {
-        FieldDelayedAllocationRelease* release = new (68, D_334FA8) FieldDelayedAllocationRelease;
+        FieldDelayedAllocationRelease* release = new (68, g_fld_map_cpp_name) FieldDelayedAllocationRelease;
         release->allocation = reinterpret_cast<void*>(map_data);
         g_update_list->append_node(release, -1);
         map_data = 0;
@@ -1705,43 +1706,4 @@ void FieldLightFlicker::release()
 s32 FieldLightFlicker::get_default_list_kind()
 {
     return 4;
-}
-
-/**
- * @brief Build the map's line colour with the fade as its alpha.
- * @param map Map with the fade and the colour mode.
- * @param highlighted Nonzero for the highlighted colour.
- * @return Packed colour; undefined for the hidden layout.
- */
-static inline u32 map_colour(const FieldMapWindow* map, s32 highlighted)
-{
-    u32 colour;
-
-    switch (map->drawn_layout)
-    {
-    case FIELD_MAP_LAYOUT_CORNER:
-        if (highlighted)
-        {
-            colour = (s32)(64.0f * map->fade / 128.0f) << 24 | 0xFFFF60;
-        }
-        else
-        {
-            colour = (s32)(64.0f * map->fade / 128.0f) << 24 | 0x808030;
-        }
-
-        break;
-    case FIELD_MAP_LAYOUT_FULL:
-        if (highlighted)
-        {
-            colour = (s32)(40.0f * map->fade / 128.0f) << 24 | 0xFFFF60;
-        }
-        else
-        {
-            colour = (s32)(40.0f * map->fade / 128.0f) << 24 | 0x808030;
-        }
-
-        break;
-    }
-
-    return colour;
 }

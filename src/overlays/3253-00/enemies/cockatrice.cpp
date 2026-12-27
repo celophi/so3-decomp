@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/base_polygon.h"
@@ -303,7 +303,7 @@ void drop_cockatrice_rock(BattleCockatriceActor* self, Battle32F6D0Object6* file
                           Battle32F6D0Object9* velocity)
 {
     FieldVec4A rotation;
-    Battle32F6D0Object* rock = (Battle32F6D0Object*)new (338, D_3E75B0) BattleCockatriceRockfall;
+    Battle32F6D0Object* rock = (Battle32F6D0Object*)new (338, g_ckatrice_cpp_name) BattleCockatriceRockfall;
 
     if (rock != 0)
     {
@@ -352,7 +352,7 @@ void drop_cockatrice_rock(BattleCockatriceActor* self, Battle32F6D0Object6* file
 
         if (rock == 0)
         {
-            battle_show_debug_text(new (386, D_3E75B0) BattleDebugText, D_3E75C0);
+            battle_show_debug_text(new (386, g_ckatrice_cpp_name) BattleDebugText, g_make_rockfall_object_bp_text);
         }
     }
 }
@@ -394,11 +394,11 @@ void BattleCockatriceActor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 3.0f))
         {
-            set_motion_repeat(&part_set, 1);
+            motion_player.set_repeat(1);
             breath_time = 60.0f + 60.0f * battle_random_fraction();
             s32 joint = (s32)control_joint3;
 
@@ -428,7 +428,7 @@ void BattleCockatriceActor::update_skill_2()
 
         if (!(ticks < breath_time))
         {
-            set_motion_repeat(&part_set, 0);
+            motion_player.set_repeat(0);
             breath = this->breath;
 
             if (breath != 0)
@@ -503,7 +503,7 @@ void BattleCockatriceActor::update_skill_1()
     case 2:
         Battle328270Entry* timing = get_entry(self->unkbf8[self->unk561], step + 1);
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)timing->unk02))
         {
             LibTransform* control_joint4 = self->unk26c;
 
@@ -568,7 +568,7 @@ void BattleCockatriceActor::update_attack()
         case 0:
             BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 0x28);
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 start_battle_camera_shake_at(g_battle->app->camera, D_3E6110, (LibTransform*)sound_emitter, 30.0f, 0.0f);
                 LibTransform* emitter = (LibTransform*)sound_emitter;

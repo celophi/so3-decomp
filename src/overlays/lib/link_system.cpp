@@ -26,6 +26,7 @@
 #include "overlays/lib/direction_vu0.h"
 #include "overlays/lib/light_glare_inlines.h"
 #include "overlays/lib/counted_list_inlines.h"
+#include "overlays/lib/ground.h"
 
 // TODO: The retained-set transforms' destructors inline these two ordinary functions, and LibMoviePlayer::destroy
 // inlines lib_movie_stop the same way, so I think the original unit was built with auto-inlining. Until the flags are
@@ -1023,21 +1024,6 @@ void LibLinkNodeArray::func_00426650(float rate)
     }
 }
 
-/** Ground the link system tests free nodes against; first virtual is the test. */
-class LibLinkGround
-{
-public:
-    /**
-     * @brief Test a point against the ground.
-     * @param point Point to test.
-     * @param height Receives the ground height.
-     * @param depth Receives the push depth.
-     * @return Nonzero when the point is below the ground.
-     */
-    virtual s32 test(const LibVector4* point, float* height, float* depth);
-};
-
-extern LibLinkGround* g_link_ground;
 extern u8 g_physics_substeps;
 
 // TODO: The accessors below are only here for instruction order. The game forms the segment's address
@@ -1517,10 +1503,9 @@ void LibLinkNodeArray::update()
 
             if ((node->flags & 0x10) && g_link_ground && !node->fixed)
             {
-                LibVector4 point;
+                FieldVec4A point(node->position.x, node->position.y + node->unk18, node->position.z, 1.0f);
                 float height;
                 float depth;
-                set_vector(&point, node->position.x, node->position.y + node->unk18, node->position.z, 1.0f);
 
                 if (g_link_ground->test(&point, &height, &depth))
                 {

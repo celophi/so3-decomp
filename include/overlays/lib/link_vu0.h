@@ -135,65 +135,6 @@ static inline void vu0_store_vf5(void* vector)
 }
 
 /**
- * @brief Move a point by the matrix the caller left in vf24-vf27 into vf1.
- * @param point Aligned point.
- * @see Lib's shape pair tests from 0x425C90, which run inside a pass that loaded the other shape's inverse there.
- */
-static inline void vu0_shape_point_to_local(const void* point)
-{
-    asm __volatile__(
-        "lqc2       $vf1, 0x0(%0)\n"
-        "vmulax.xyzw $ACC, $vf24, $vf1x\n"
-        "vmadday.xyzw $ACC, $vf25, $vf1y\n"
-        "vmaddaz.xyzw $ACC, $vf26, $vf1z\n"
-        "vmaddw.xyzw $vf1, $vf27, $vf0w\n"
-        :
-        : "r"(point)
-        : "memory");
-}
-
-/**
- * @brief Put two radii in vf3.x and vf4.x and scale the local point in vf1 per axis by their sum over
- *        (second + scale * first).
- * @param first First radius (vf3.x).
- * @param second Second radius (vf4.x).
- * @param scale Aligned per-axis scale.
- * @see Lib's sphere-capsule test at 0x425C90.
- */
-static inline void vu0_shape_scale_local_point(float first, float second, const void* scale)
-{
-    u32 scratch;
-
-    asm __volatile__(
-        "mfc1       %0, %1\n"
-        "nop\n"
-        "qmtc2.ni   %0, $vf3\n"
-        "mfc1       %0, %2\n"
-        "nop\n"
-        "qmtc2.ni   %0, $vf4\n"
-        "lqc2       $vf5, 0x0(%3)\n"
-        "vadd.x     $vf6, $vf3, $vf4\n"
-        "vaddax.xyzw $ACC, $vf0, $vf4x\n"
-        "vmaddx.xyz $vf5, $vf5, $vf3x\n"
-        "vdiv       $Q, $vf6x, $vf5x\n"
-        "vwaitq\n"
-        "vmulq.x    $vf1, $vf1, $Q\n"
-        "vnop\n"
-        "vnop\n"
-        "vdiv       $Q, $vf6x, $vf5y\n"
-        "vwaitq\n"
-        "vmulq.y    $vf1, $vf1, $Q\n"
-        "vnop\n"
-        "vnop\n"
-        "vdiv       $Q, $vf6x, $vf5z\n"
-        "vwaitq\n"
-        "vmulq.z    $vf1, $vf1, $Q\n"
-        : "=r"(scratch)
-        : "f"(first), "f"(second), "r"(scale)
-        : "memory");
-}
-
-/**
  * @brief Store vf1.
  * @param vector Aligned destination.
  * @see vu0_shape_point_to_local.
@@ -401,62 +342,6 @@ static inline void vu0_store_unit_offset(void* direction)
         "vwaitq\n"
         "vmulq.xyz  $vf13, $vf10, $Q\n"
         "sqc2       $vf13, 0x0(%0)\n"
-        :
-        : "r"(direction)
-        : "memory");
-}
-
-/**
- * @brief Leave in vf11 the offset between the points at two fractions along two segments (the first's minus the
- *        second's), and start the reciprocal square root of its length squared.
- * @param segment Aligned first segment: start, then axis.
- * @param fraction Fraction along the first segment.
- * @param point Aligned start of the second segment.
- * @param axis Aligned axis of the second segment.
- * @param other_fraction Fraction along the second segment.
- * @see Lib's capsule-capsule test at 0x4260C0.
- */
-static inline void vu0_segment_pair_offset(const LibVector4* segment, float fraction, const void* point,
-                                           const void* axis, float other_fraction)
-{
-    u32 scratch;
-
-    asm __volatile__(
-        "lqc2       $vf4, 0x0(%4)\n"
-        "lqc2       $vf5, 0x0(%5)\n"
-        "mfc1       %0, %6\n"
-        "nop\n"
-        "qmtc2.ni   %0, $vf6\n"
-        "lqc2       $vf1, 0x0(%1)\n"
-        "lqc2       $vf2, 0x0(%2)\n"
-        "mfc1       %0, %3\n"
-        "nop\n"
-        "qmtc2.ni   %0, $vf3\n"
-        "vaddax.xyz $ACC, $vf4, $vf0x\n"
-        "vmaddax.xyz $ACC, $vf5, $vf6x\n"
-        "vmsubaw.xyz $ACC, $vf1, $vf0w\n"
-        "vmsubx.xyz $vf11, $vf2, $vf3x\n"
-        "vmaxw.xyzw $vf31, $vf0, $vf0w\n"
-        "vmul.xyz   $vf13, $vf11, $vf11\n"
-        "vadday.x   $ACC, $vf13, $vf13y\n"
-        "vmaddz.x   $vf14, $vf31, $vf13z\n"
-        "vrsqrt     $Q, $vf0w, $vf14x\n"
-        : "=r"(scratch)
-        : "r"(point), "r"(axis), "f"(other_fraction), "r"(segment), "r"(segment + 1), "f"(fraction)
-        : "memory");
-}
-
-/**
- * @brief Store the offset vu0_segment_pair_offset left in vf11, normalised.
- * @param direction Aligned destination.
- * @see vu0_segment_pair_offset.
- */
-static inline void vu0_store_unit_pair_offset(void* direction)
-{
-    asm __volatile__(
-        "vwaitq\n"
-        "vmulq.xyz  $vf15, $vf11, $Q\n"
-        "sqc2       $vf15, 0x0(%0)\n"
         :
         : "r"(direction)
         : "memory");
@@ -972,44 +857,6 @@ static inline void vu0_field_length_squared(const void* vector, void* output)
         "sqc2       $vf24, 0x0(%1)\n"
         :
         : "r"(vector), "r"(output)
-        : "memory");
-}
-
-/**
- * @brief Move a segment (start and the axis in the next quadword) by the matrix the caller left in vf24-vf27: the
- *        start into vf1 (with translation), the axis into vf2.
- * @param segment Aligned segment: start, then axis.
- * @see Lib's capsule-capsule test at 0x425E10.
- */
-static inline void vu0_shape_segment_to_local(const void* segment)
-{
-    asm __volatile__(
-        "lqc2       $vf1, 0x0(%0)\n"
-        "lqc2       $vf2, 0x10(%0)\n"
-        "vmulax.xyzw $ACC, $vf24, $vf1x\n"
-        "vmadday.xyzw $ACC, $vf25, $vf1y\n"
-        "vmaddaz.xyzw $ACC, $vf26, $vf1z\n"
-        "vmaddw.xyzw $vf1, $vf27, $vf0w\n"
-        "vmulax.xyzw $ACC, $vf24, $vf2x\n"
-        "vmadday.xyzw $ACC, $vf25, $vf2y\n"
-        "vmaddz.xyzw $vf2, $vf26, $vf2z\n"
-        :
-        : "r"(segment)
-        : "memory");
-}
-
-/**
- * @brief Store vf1 and vf2 to consecutive quadwords.
- * @param vectors Aligned destination for two quadwords.
- * @see vu0_shape_segment_to_local.
- */
-static inline void vu0_store_vf1_vf2(void* vectors)
-{
-    asm __volatile__(
-        "sqc2 $vf1, 0x0(%0)\n"
-        "sqc2 $vf2, 0x10(%0)\n"
-        :
-        : "r"(vectors)
         : "memory");
 }
 

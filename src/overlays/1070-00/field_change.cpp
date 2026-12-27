@@ -1,6 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00234310.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/1067-00/grid_effect.h"
 #include "overlays/1067-00/character_actor.h"
 #include "overlays/lib/grid_emitter.h"
@@ -90,6 +88,9 @@
 #include "overlays/1067-00/paired_actors.h"
 #include "overlays/lib/panel.h"
 #include "overlays/lib/movie_player.h"
+#include "main/release_queue.h"
+#include "main/object.h"
+#include "types.h"
 
 /**
  * @brief Ask every listed context loader to remove itself.
@@ -102,50 +103,82 @@ bool remove_context_loaders();
  * @param ref Context reference.
  * @return True while one does.
  */
-bool func_0028E350(const ResidentContextRef* ref);
-
-extern void* D_001B6620;
-
-void func_4D7EB0(void* object);
-
-void func_121E80(void* owner, void* object);
-
-s32 func_00243B30(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::change_sound(u32 count)
 {
     return 1;
 }
 
-s32 func_00243B40(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::stop_sound(u32 count)
 {
     return 1;
 }
 
-s32 func_00243B50(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_sound_object(u32 count)
 {
     return 1;
 }
 
-s32 func_00243B60(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_positioned_sound_object(u32 count)
 {
     return 1;
 }
 
-s32 func_00243B70(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_music_track(u32 count)
 {
     return 1;
 }
 
-s32 func_00243B80(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::select_music_track(u32 count)
 {
     return 1;
 }
 
-s32 func_00243B90(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::start_default_track(u32 count)
 {
     return 1;
 }
 
-s32 func_00243BA0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::switch_music(u32 count)
 {
     return 1;
 }
@@ -155,11 +188,11 @@ FieldChangeRequest::~FieldChangeRequest()
 {
 }
 
-/** Initialize the receiver, then process it through the shared owner. */
-void func_00243C40(void* object)
+/** @brief Detach the object and add it to the resident release queue. */
+void FieldChangeRequest::release()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /**
@@ -200,7 +233,7 @@ void FieldChangeRequest::update()
 
     if (loader)
     {
-        if (!g_field_context_ref->context->is_suspended && !g_field_context_ref->context->unkde_2 && !func_0028E350(g_field_context_ref))
+        if (!g_field_context_ref->context->is_suspended && !g_field_context_ref->context->unkde_2 && !field_movie_active(g_field_context_ref))
         {
             lib_object_detach_owner(this);
             release();

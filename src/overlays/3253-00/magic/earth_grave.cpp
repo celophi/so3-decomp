@@ -8,20 +8,21 @@
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/vector.h"
 
 /**
  * @brief Start the attack of Earth Grave in front of the caster. It hits in three windows.
  */
 void BattleMagicScript::create_earth_grave_attack()
 {
-    BattleGeneralAttack* attack = new (113, D_3E9028) BattleGeneralAttack;
+    BattleGeneralAttack* attack = new (113, g_earth_grave_cpp_name) BattleGeneralAttack;
 
     if (attack != 0)
     {
         BattleActor* caster = this->caster;
         FieldVec4A direction;
         attack->rotation = caster->rotation;
-        func_004E7600(&caster->rotation, &direction);
+        ((FieldVec4B*)&caster->rotation)->lib_quaternion_inverse_z_direction(&direction);
         attack->direction = direction;
         attack->takes_rotation_direction = 0;
         FieldVec4A position = caster->position;
@@ -62,14 +63,14 @@ void BattleMagicScript::create_earth_grave_attack()
 
     if (attack == 0)
     {
-        battle_show_debug_text(new (176, D_3E9028) BattleDebugText, D_3E9040);
+        battle_show_debug_text(new (176, g_earth_grave_cpp_name) BattleDebugText, g_ethereal_blast_effect_text_2);
     }
 
     sequencer = battle_start_sequencer(this->caster, (void*)battle_get_indexed_entry(&data, 3));
 
     if (sequencer == 0)
     {
-        battle_show_debug_text(new (180, D_3E9028) BattleDebugText, D_3E9060);
+        battle_show_debug_text(new (180, g_earth_grave_cpp_name) BattleDebugText, g_earth_grave_sequencer_text);
     }
 }
 

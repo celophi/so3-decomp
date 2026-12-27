@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3454-00/battle_tail_line.h"
@@ -30,13 +30,14 @@ void BattleFireBoltEffect::fade_out_fire_bolt()
 class BattleActor;
 
 class Battle38C870Object2;
-class Battle38C870Object7;
+class BattleBurstEffect;
+
 struct Battle3CA3C0Object;
 extern u8 D_170350[];
 extern u8 D_170370[];
-extern u8 D_3E4150[];
-extern u8 D_3E4160[];
-extern u8 D_3E4170[];
+extern const char g_sp_ptcl01_text[];
+extern const char g_sp_ptcl02_text[];
+extern const char g_sp_ptcl03_text[];
 
 class Battle38C870Object2
 {
@@ -88,60 +89,6 @@ struct Battle38C870Object6
     s32 unk3ec;
 };
 
-class Battle38C870Object7
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual u8 func_slot50(s32 value0, s32 value1, s32 value2);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x60];
-    s32 unkd0;
-    s32 unkd4;
-    u8 unkd8[0x10];
-    s32 unke8;
-    u8 unkec[0xF1];
-    s8 unk1dd;
-    u8 unk1de[0x42];
-    s32 unk220;
-};
-
 struct Battle38C870Object8
 {
     s32 unk00;
@@ -168,11 +115,6 @@ static inline float to_radians(const float& degrees)
 }
 
 static inline float lowered(float height, float size)
-{
-    return height - 0.75f * size;
-}
-
-static inline float lowered_ref(const float& height, float size)
 {
     return height - 0.75f * size;
 }
@@ -261,7 +203,6 @@ struct Battle38C870Object8Made2 : Battle38C870Object8Init2
  */
 void BattleFireBoltEffect::update()
 {
-    BattleFireBoltEffect* self = (BattleFireBoltEffect*)this;
     void* state;
     FieldVec4A vector;
     FieldVec4A vector2;
@@ -274,39 +215,39 @@ void BattleFireBoltEffect::update()
     FieldVec4A vector8;
     FieldVec4A vector9;
 
-    if (has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
-    ((BattleModelEffect*)self)->BattleModelEffect::update();
+    BattleModelEffect::update();
 
-    if (self->state <= 3)
+    if (this->state <= 3)
     {
-        Battle38C870Object2* target2 = (Battle38C870Object2*)self->glow;
+        Battle38C870Object2* target2 = (Battle38C870Object2*)glow;
 
         if (target2 != 0)
         {
-            target2->func_slot20((s32)&self->position);
+            target2->func_slot20((s32)&position);
         }
 
-        LibLight* target3 = self->light;
+        LibLight* target3 = light;
 
         if (target3 != 0)
         {
-            target3->set_translation_vector((const LibVector4*)((s32)&self->position));
+            target3->set_translation_vector((const LibVector4*)((s32)&position));
         }
     }
 
-    u8 value1ac = self->state;
-    float scale2 = self->timer;
+    u8 value1ac = this->state;
+    float scale2 = timer;
 
     switch (value1ac)
     {
     case 1:
         if (!(scale2 < 60.0f))
         {
-            self->is_finished = 1;
+            is_finished = 1;
         }
 
         break;
@@ -317,15 +258,15 @@ void BattleFireBoltEffect::update()
         vector.y = result;
         vector.z = result;
         vector.w = result;
-        battle_effect_body_set_color((Battle270810Object6*)self, &vector);
+        battle_effect_body_set_color((BattleModelObject*)this, &vector);
 
-        if ((Battle38C870Object2*)self->glow != 0)
+        if ((Battle38C870Object2*)glow != 0)
         {
             u8 alpha = (u8)(90.0f * result);
-            set_faint_light_color((u8*)(Battle38C870Object2*)self->glow, alpha << 24, 0x81);
+            set_faint_light_color((u8*)(Battle38C870Object2*)glow, alpha << 24, 0x81);
         }
 
-        LibLight* target12 = self->light;
+        LibLight* target12 = light;
 
         if (target12 != 0)
         {
@@ -334,27 +275,27 @@ void BattleFireBoltEffect::update()
 
         if (!(result < 1.0f))
         {
-            self->state = 2;
+            this->state = 2;
             scale2 = 0.0f;
-            ((BattleModelObject*)self)->set_model_render_mode((u8)0);
+            ((BattleModelObject*)this)->set_model_render_mode((u8)0);
         }
 
         break;
     case 2:
-        void* state3 = &self->position;
+        void* state3 = &position;
         vu0_load_vf1(state3);
-        vector2 = self->direction;
+        vector2 = direction;
 
         if (scale2 <= 100.0f)
         {
-            vector3 = ((BattleActor*)self->target)->position;
-            vector3.y = lowered(vector3.y, ((BattleActor*)self->target)->height);
+            vector3 = ((BattleActor*)this->target)->position;
+            vector3.y = lowered(vector3.y, ((BattleActor*)this->target)->height);
             float scale = to_radians(0.1f * scale2 * g_frame_ticks);
             turn_direction_by_yaw_pitch(state3, &vector3, (FieldVec4A*)&vector2, scale, 1.5f * scale);
             clear_vector((LibVector4*)&vector4);
             lib_direction_angles_xz((LibVector4*)&vector4, (const LibVector4*)&vector2, 0.0f);
-            lib_quaternion_from_euler((FieldVec4B*)&self->rotation, (const float*)&vector4);
-            self->direction = vector2;
+            lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&vector4);
+            direction = vector2;
         }
 
         vu0_advance_vf1(&vector2, 35.0f, g_frame_ticks);
@@ -365,22 +306,22 @@ void BattleFireBoltEffect::update()
         data.unk0f = 1;
         data.unk11 = 4;
         data.unk00 = (s32)&vector5;
-        data.unk04 = (s32)&self->hit_position;
+        data.unk04 = (s32)&hit_position;
         data.unk08 = (s32)&state;
 
-        void* finder = (u8*)&self->pool;
+        void* finder = (u8*)&pool;
 
         switch (find_effect_hit((BattleEffectOwner*)finder, &data))
         {
         case 0:
-            self->state = 3;
-            battle_apply_attack_hit(self->attacker, state, &self->hit_position, self->attack_kind, self->attack_index, &vector5, (s32)(self->power_rate * self->power), 0, 0);
+            this->state = 3;
+            battle_apply_attack_hit(attacker, state, &hit_position, attack_kind, attack_index, &vector5, (s32)(power_rate * power), 0, 0);
             break;
         case 1:
         case 2:
-            self->state = 3;
+            this->state = 3;
 
-            if (battle_get_side((BattleActor*)self->target, self->attacker) == 0)
+            if (battle_get_side((BattleActor*)this->target, attacker) == 0)
             {
                 BattleTrophies* valuef0 = g_battle->status->trophies;
 
@@ -393,17 +334,17 @@ void BattleFireBoltEffect::update()
             break;
         case 3:
             vector5.y = 10000.0f;
-            LibLight* target6 = self->light;
+            LibLight* target6 = light;
 
             if (target6 != 0)
             {
                 target6->color.w = 0.0f;
             }
 
-            self->state = 1;
+            this->state = 1;
             scale2 = 0.0f;
 
-            if (battle_get_side((BattleActor*)self->target, self->attacker) == 0)
+            if (battle_get_side((BattleActor*)this->target, attacker) == 0)
             {
                 BattleTrophies* valuef02 = g_battle->status->trophies;
 
@@ -416,58 +357,58 @@ void BattleFireBoltEffect::update()
             break;
         }
 
-        self->position = vector5;
+        position = vector5;
         break;
     case 3:
-        ((BattleModelObject*)self)->set_model_render_mode((u8)2);
+        ((BattleModelObject*)this)->set_model_render_mode((u8)2);
         clear_vector((LibVector4*)&vector6);
-        battle_effect_body_set_color((Battle270810Object6*)self, &vector6);
-        Battle38C870Object4* target7 = (Battle38C870Object4*)func_00473040(self->model, D_3E4150);
+        battle_effect_body_set_color((BattleModelObject*)this, &vector6);
+        Battle38C870Object4* target7 = (Battle38C870Object4*)model->find_emitter(g_sp_ptcl01_text);
 
         if (target7 != 0)
         {
             target7->unk3ec = 0;
         }
 
-        Battle38C870Object5* target8 = (Battle38C870Object5*)func_00473040(self->model, D_3E4160);
+        Battle38C870Object5* target8 = (Battle38C870Object5*)model->find_emitter(g_sp_ptcl02_text);
 
         if (target8 != 0)
         {
             target8->unk3ec = 0;
         }
 
-        Battle38C870Object6* target9 = (Battle38C870Object6*)func_00473040(self->model, D_3E4170);
+        Battle38C870Object6* target9 = (Battle38C870Object6*)model->find_emitter(g_sp_ptcl03_text);
 
         if (target9 != 0)
         {
             target9->unk3ec = 0;
         }
 
-        Battle38C870Object7* target10 = (Battle38C870Object7*)new (0) Battle38C870Object7LayoutMade;
+        BattleBurstEffect* target10 = (BattleBurstEffect*)new (0) Battle38C870Object7LayoutMade;
 
-        Battle38C870Object7* target14 = target10;
+        BattleBurstEffect* target14 = target10;
 
         if (target14 != 0)
         {
             clear_vector((LibVector4*)&vector7);
             vector7.w = 1.0f;
-            target14->unk60 = vector7;
+            target14->position = vector7;
             bool state2 = 1;
 
-            if (target14->func_slot50(self->explosion_data, 0, 0) & 0xFF)
+            if (target14->load((void*)explosion_data, 0, 0) & 0xFF)
             {
                 s32 result3 = g_battle->app->effects->add(target14, 1, 2);
 
                 if (result3 >= 0)
                 {
-                    target14->unkd0 = 2;
-                    target14->unkd4 = result3;
+                    target14->pool = 2;
+                    target14->slot = result3;
                     ((BattleBurstEffect*)target14)->set_burst_particle_sizes(4.0f, 2.0f);
                     Battle38C870Object8* target11 = new (0) Battle38C870Object8Made2;
 
                     if (target11 != 0)
                     {
-                        target11->unk10 = self->hit_position;
+                        target11->unk10 = hit_position;
                         target11->unk20 = 8.0f;
                         target11->unk2c = 1.0f;
                         target11->unk28 = 1;
@@ -482,21 +423,21 @@ void BattleFireBoltEffect::update()
 
             if (state2)
             {
-                target14->func_slot10();
+                target14->destroy();
                 target14 = 0;
                 FlushCache(0);
             }
         }
 
-        self->explosion = (void*)target14;
-        ((BattleFireBoltEffect*)self)->start_model_effect_sequencer((void*)self->explosion_sequence, 1);
-        LibLight* target5 = self->light;
+        explosion = (void*)target14;
+        ((BattleFireBoltEffect*)this)->start_model_effect_sequencer((void*)explosion_sequence, 1);
+        LibLight* target5 = light;
 
         if (target5 != 0)
         {
             target5->set_range(250.0f);
 
-            BattleLightMapModel* target15 = self->unk238;
+            BattleLightMapModel* target15 = unk238;
 
             if (target15 != 0)
             {
@@ -504,7 +445,7 @@ void BattleFireBoltEffect::update()
             }
         }
 
-        Battle38C870Object2* target4 = (Battle38C870Object2*)self->glow;
+        Battle38C870Object2* target4 = (Battle38C870Object2*)glow;
 
         if (target4 != 0)
         {
@@ -512,31 +453,31 @@ void BattleFireBoltEffect::update()
         }
 
         scale2 = 0.0f;
-        self->state = 4;
+        this->state = 4;
         break;
     case 4:
-        ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&vector8);
-        vu0_load_vf1_advanced(&vector8, &self->position, 35.0f, g_frame_ticks, 0.05f);
+        ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&vector8);
+        vu0_load_vf1_advanced(&vector8, &position, 35.0f, g_frame_ticks, 0.05f);
         vu0_store_grid_frame_vector(&vector9);
-        self->position = vector9;
-        Battle38C870Object7* target = (Battle38C870Object7*)self->explosion;
+        position = vector9;
+        BattleBurstEffect* target = (BattleBurstEffect*)explosion;
 
         if (target != 0 && !(scale2 <= 30.0f))
         {
-            target->unk1dd = 1;
-            self->explosion = 0;
+            target->is_finished = 1;
+            explosion = 0;
         }
 
         float result2 = 1.0f - 0.012f * scale2;
         result2 = ee_max_tied(result2, 0.0f);
 
-        if ((Battle38C870Object2*)self->glow != 0)
+        if ((Battle38C870Object2*)glow != 0)
         {
             u8 alpha = (u8)(90.0f * result2);
-            set_faint_light_color((u8*)(Battle38C870Object2*)self->glow, alpha << 24, 0x81);
+            set_faint_light_color((u8*)(Battle38C870Object2*)glow, alpha << 24, 0x81);
         }
 
-        LibLight* target13 = self->light;
+        LibLight* target13 = light;
 
         if (target13 != 0)
         {
@@ -545,18 +486,18 @@ void BattleFireBoltEffect::update()
 
         if (!(scale2 < 100.0f))
         {
-            self->state++;
-            self->is_finished = 1;
+            this->state++;
+            is_finished = 1;
         }
 
         break;
     default:
-        self->is_finished = 1;
+        is_finished = 1;
         break;
     }
 
     scale2 += g_frame_ticks;
-    self->timer = scale2;
+    timer = scale2;
 }
 
 /**
@@ -579,7 +520,7 @@ s32 load_fire_bolt(BattleFireBoltEffect* self, void* model_data, s32 shape_data,
     ((BattleModelObject*)self)->set_model_render_mode(2);
     FieldVec4A color;
     clear_vector((LibVector4*)&color);
-    battle_effect_body_set_color((Battle270810Object6*)self, &color);
+    battle_effect_body_set_color((BattleModelObject*)self, &color);
     BattleDiscModel* glow = (BattleDiscModel*)operator new(0x960, 0);
 
     if (glow != 0)

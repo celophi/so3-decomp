@@ -16,12 +16,12 @@ class LibListObject;
 class LibUpdateList;
 
 /** Partial list node; the leading bytes and full object extent are unknown. */
-typedef struct LibListNode
+struct LibListNode
 {
     u8 unk00[8];
     struct LibListNode* next;
     s16 unk0c;
-} LibListNode;
+};
 
 /**
  * @brief Detach an object from its owner.

@@ -6,6 +6,7 @@
 #include "overlays/1067-00/field_map.h"
 #include "overlays/1067-00/field_semaphore.h"
 #include "overlays/1067-00/status_damage.h"
+#include "overlays/lib/ground.h"
 
 class FieldLoader;
 struct FieldVec4A;
@@ -40,22 +41,8 @@ public:
     s8 mode;
 };
 
-/** Link-system ground test with vtable D_153A98 in main data; the default reports ground below any raised point. */
-class FieldLinkGround
-{
-public:
-    /**
-     * @brief Test a point against the ground.
-     * @param point Point to test.
-     * @param height Receives the ground height.
-     * @param depth Receives the push depth.
-     * @return One when the point is above the ground, otherwise zero.
-     */
-    virtual s32 test(const FieldVec4A* point, float* height, float* depth);
-};
-
 /** Ground test against the current field object's collision entries, with vtable D_153CA0 in main data. */
-class FieldMapGroundTest : public FieldLinkGround
+class FieldMapGroundTest : public LibLinkGround
 {
 public:
     /**
@@ -71,18 +58,11 @@ public:
     u32 map_image;
 };
 
-/** Ground height query the field loader answers for actors. */
-class FieldGroundQuery
-{
-public:
-    virtual float ground_height_at(const FieldVec4B* position, LibSecondPassTransform* object) = 0;
-};
-
 class FieldContextResourceLoader;
 class FieldSceneResourceRequest;
 
 /** Field resource loader with a position query and context callback. */
-class FieldLoader : public FieldListObject, public FieldGroundQuery, public FieldCallback
+class FieldLoader : public FieldListObject, public LibGround, public FieldCallback
 {
 public:
     FieldLoader();
@@ -124,7 +104,7 @@ public:
      * @param object Model whose attachment decides the search, or null.
      * @return The chosen height, or zero without a current object.
      */
-    virtual float ground_height_at(const FieldVec4B* position, LibSecondPassTransform* object);
+    virtual float ground_height_at(const FieldVec4B* position, LibModel* object);
 
     /**
      * @brief Delete the loader's worker thread.

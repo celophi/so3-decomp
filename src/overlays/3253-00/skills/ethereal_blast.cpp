@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -20,6 +20,7 @@
 #include "overlays/3253-00/skills/fayt.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/scene.h"
 
 class Battle2B60B0Object2;
 struct Battle2B60B0Object6;
@@ -58,7 +59,7 @@ void fade_out_ethereal_blast(Battle2B5C60Object2* self)
         self->unk468 = 1;
         stop_effect_emitters(self->unk290);
         self->unkeb = 0;
-        self->unk460 = (Battle2B5C60Object*)func_004A0FC0(self->unk50, D_3E2318);
+        self->unk460 = (Battle2B5C60Object*)((LibScene*)self->unk50)->lib_find_light_entry(g_light00_text);
         Battle2B5C60Object* light = self->unk460;
 
         if (light != 0)
@@ -177,7 +178,7 @@ void BattleFaytActor::stop_ethereal_blast()
                 effect->unk468 = 1;
                 stop_effect_emitters(effect->unk290);
                 effect->unkeb = 0;
-                effect->unk460 = (Battle2B5C60Object*)func_004A0FC0(effect->unk50, D_3E2318);
+                effect->unk460 = (Battle2B5C60Object*)((LibScene*)effect->unk50)->lib_find_light_entry(g_light00_text);
                 Battle2B5C60Object* light = effect->unk460;
 
                 if (light != 0)
@@ -435,12 +436,12 @@ void BattleFaytActor::update_ethereal_blast_skill()
 
         if (this->sequencer == 0)
         {
-            battle_show_debug_text(new (57, D_3E2320) BattleDebugText, D_3E2330);
+            battle_show_debug_text(new (57, g_shotgun_volt_cpp_name) BattleDebugText, g_shotgun_volt_sequencer_text);
         }
 
         position = this->position;
         rotation = *(FieldVec4A*)&((LibTransform*)sound_emitter)->orientation;
-        BattleEffect* emitter = new (66, D_3E2320) BattleEffect;
+        BattleEffect* emitter = new (66, g_shotgun_volt_cpp_name) BattleEffect;
 
         if (emitter != 0)
         {
@@ -478,10 +479,10 @@ void BattleFaytActor::update_ethereal_blast_skill()
 
         if (emitter == 0)
         {
-            battle_show_debug_text(new (94, D_3E2320) BattleDebugText, D_3E2350);
+            battle_show_debug_text(new (94, g_shotgun_volt_cpp_name) BattleDebugText, g_shotgun_volt_emitter_text);
         }
 
-        BattleEtherealBlastEffect* effect = new (97, D_3E2320) BattleEtherealBlastEffect;
+        BattleEtherealBlastEffect* effect = new (97, g_shotgun_volt_cpp_name) BattleEtherealBlastEffect;
 
         if (effect != 0)
         {
@@ -525,14 +526,14 @@ void BattleFaytActor::update_ethereal_blast_skill()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (133, D_3E2320) BattleDebugText, D_3E2370);
+            battle_show_debug_text(new (133, g_shotgun_volt_cpp_name) BattleDebugText, g_shotgun_volt_object_text);
         }
 
         ability_effect.object = (BattleGeneralAttack*)effect;
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             ability_effect.object = 0;

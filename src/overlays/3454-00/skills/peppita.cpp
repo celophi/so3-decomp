@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_stage.h"
@@ -20,15 +20,16 @@
 
 class BattleActor;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 class BattlePlayerActor;
 
 struct Battle2BA870Object2;
-class Battle2BADB0Object7;
+class BattlePeppitaActor;
+
 extern u8 D_15FDD0[];
-extern const u8 D_3E07B8[];
-extern u8 D_3E07C0[];
-extern u8 D_3E07D0[];
+extern const char g_himo04_text[];
+extern const char g_amp_souffle_text[];
+extern const char g_shadow_text[];
 
 /** @brief Update the ability Peppita is using, unless the player cancels it into another one. */
 void BattlePeppitaActor::update_ability()
@@ -84,7 +85,7 @@ void update_peppita_long_light_attack(void* actor)
     switch (self->action_step)
     {
     case 0:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)self + 0x1F0))) < 41.0f))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 41.0f))
         {
             self->turn_to_actor(self->target, 0.1f);
             self->action_step++;
@@ -92,7 +93,7 @@ void update_peppita_long_light_attack(void* actor)
 
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)self + 0x1F0))) < 90.0f))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 90.0f))
         {
             self->step_timer = 5.0f;
             self->action_step++;
@@ -150,7 +151,7 @@ void BattlePeppitaActor::start_peppita_counter()
             if (action == 0)
             {
                 action = 3;
-                func_00277C90((Battle277C90Object4*)this, (Battle277C90Object5*)this->target, 3);
+                func_00277C90((Battle277C90Object4*)this, (BattleActor*)this->target, 3);
 
                 if (brief_invincibility_timer < 60.0f)
                 {
@@ -161,7 +162,7 @@ void BattlePeppitaActor::start_peppita_counter()
             else
             {
                 action = 9;
-                func_00277C90((Battle277C90Object4*)this, (Battle277C90Object5*)this->target, 9);
+                func_00277C90((Battle277C90Object4*)this, (BattleActor*)this->target, 9);
 
                 if (brief_invincibility_timer < 120.0f)
                 {
@@ -217,7 +218,7 @@ void BattlePeppitaActor::update_attack()
             action_step++;
             break;
         case 1:
-            if (!(battle_get_part_frame(&part_set) < 61.0f))
+            if (!(motion_player.get_frame() < 61.0f))
             {
                 BattleActionData* attack_data2 = action_data[this->action];
                 attack_data2->down_chance = 0xFF;
@@ -279,8 +280,6 @@ void BattlePeppitaActor::change_peppita_state(u8 new_state, s32 previous_state)
             {
             case 0x60:
                 ability_active = 0;
-                BattleSequencer* sequencer = this->sequencer;
-
                 release_sequencer(3);
 
                 Battle2BA870Object* daggers = (Battle2BA870Object*)ability_effect.object;
@@ -318,7 +317,7 @@ void BattlePeppitaActor::change_peppita_state(u8 new_state, s32 previous_state)
                 stop_fairy_arts();
                 break;
             case 0x66:
-                stop_beyond_lure((Battle2BADB0Object7*)this);
+                stop_beyond_lure((BattlePeppitaActor*)this);
                 break;
             case 0x69:
                 stop_dream_combo();
@@ -372,7 +371,7 @@ void BattlePeppitaActor::on_model_created()
 {
     N57Owner2F24* self = (N57Owner2F24*)this;
     find_model_joints((Battle2A1390Object4*)this);
-    self->unk2f24 = (u32)lib_find_named_entry((const LibEntryManager*)self->unk50, (const char*)D_3E07B8);
+    self->unk2f24 = (u32)lib_find_named_entry((const LibEntryManager*)self->unk50, g_himo04_text);
 }
 
 struct Battle2BAB50Object

@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/battle_field.h"
@@ -46,15 +46,6 @@ void BattleCliffActor::stop_cliff_hammer_of_might()
         skill_effect.object = 0;
     }
 }
-
-struct Battle2E0040Object2
-{
-    u8 unk00[0x290];
-    u8 unk290[277];
-    s8 unk3a5;
-    s8 unk3a6;
-    s8 unk3a7;
-};
 
 /**
  * @brief Run Cliff's Hammer of Might: an effect that follows him, then an attack on the ground in front of him.
@@ -106,7 +97,7 @@ void BattleCliffActor::update_cliff_hammer_of_might()
             return;
         }
 
-        if (battle_get_part_frame(&part_set) < 69.0f)
+        if (motion_player.get_frame() < 69.0f)
         {
             return;
         }
@@ -174,7 +165,7 @@ void BattleCliffActor::update_cliff_hammer_of_might()
         break;
     }
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

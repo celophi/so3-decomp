@@ -1,7 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_002E55F0.h"
-#include "overlays/1070-00/text_002649B0.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/list_window.h"
 #include "overlays/1067-00/item_panel.h"
 #include "overlays/1067-00/resource_widgets.h"
@@ -89,8 +86,15 @@
 #include "overlays/1067-00/field_sounds.h"
 #include "sdk/main/libkernl_00121940.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
+#include "overlays/1067-00/field_shapes.h"
+#include "overlays/lib/link_system.h"
+#include "overlays/lib/transform.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern const char D_336460[];
+extern const char g_read_bgmdata_cpp_name[];
 
 /**
  * @brief Allocate the next record's buffer and start its read once the field is idle, asking the context and battle
@@ -170,7 +174,7 @@ void FieldMusicLoader::update_requests(s32 cancel_request)
 
             if (buffer == 0)
             {
-                func_115C20(62, D_336460, 0xA0A4, size, 0, 0, 0);
+                debug_report_error(62, g_read_bgmdata_cpp_name, 0xA0A4, size, 0, 0, 0);
                 return;
             }
         }

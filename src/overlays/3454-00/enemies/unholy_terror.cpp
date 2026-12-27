@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_stage.h"
@@ -43,7 +43,7 @@ void BattleUnholyTerrorActor::update_skill_3()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             particles.rings[0].color = 0xC0FFFFFF;
             clear_vector((LibVector4*)&size);
@@ -141,7 +141,7 @@ void drain_unholy_terror_target(BattleUnholyTerrorActor* self, s32 kind)
     case 1:
         BattleActionTiming* timing = (BattleActionTiming*)((int)self->action_data[self->action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < (float)(u32)timing->start_frame))
+        if (!(self->motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             BattleDamageNumbers* damage_numbers = g_battle->app->damage_numbers;
 
@@ -293,11 +293,6 @@ void drain_unholy_terror_target(BattleUnholyTerrorActor* self, s32 kind)
 }
 #pragma pop
 
-struct Battle335A80Object6
-{
-    u8 unk00[0x10];
-};
-
 /**
  * @brief Vanish and appear at another place before the hit.
  * @param turns_around Zero to appear behind the target, nonzero to stay and turn around.
@@ -308,7 +303,7 @@ void BattleUnholyTerrorActor::teleport_unholy_terror(s32 turns_around)
     FieldVec4A joint_position;
     FieldVec4A direction;
     FieldVec4A turned_rotation;
-    Battle335A80Object6 rotation;
+    FieldVec4A rotation;
     FieldVec4A new_direction;
 
     if (g_battle->status->phase >= 5)
@@ -318,7 +313,7 @@ void BattleUnholyTerrorActor::teleport_unholy_terror(s32 turns_around)
     }
 
     BattleActionTiming* timing = &action_data[action]->timings[0];
-    float frame = battle_get_part_frame(&part_set);
+    float frame = motion_player.get_frame();
 
     switch (action_step)
     {
@@ -331,7 +326,7 @@ void BattleUnholyTerrorActor::teleport_unholy_terror(s32 turns_around)
 
         break;
     case 1:
-        color = scale;
+        color = this->color;
 
         if (!(frame < (float)(u32)timing->start_frame - (fade_out_start - fade_out_time)))
         {
@@ -406,7 +401,7 @@ void BattleUnholyTerrorActor::teleport_unholy_terror(s32 turns_around)
             color.w = 1.0f - (frame - ((float)(u32)timing->start_frame - fade_out_start)) / fade_out_time;
         }
 
-        battle_effect_body_set_color((Battle270810Object6*)this, &color);
+        battle_effect_body_set_color((BattleModelObject*)this, &color);
         break;
     case 2:
         if (!(frame < (float)(u32)timing->start_frame - fade_in_start))
@@ -416,7 +411,7 @@ void BattleUnholyTerrorActor::teleport_unholy_terror(s32 turns_around)
 
         break;
     case 3:
-        color = scale;
+        color = this->color;
 
         if (!(frame < (float)(u32)timing->start_frame - (fade_in_start - fade_in_time)))
         {
@@ -429,7 +424,7 @@ void BattleUnholyTerrorActor::teleport_unholy_terror(s32 turns_around)
             color.w = (frame - ((float)(u32)timing->start_frame - fade_in_start)) / fade_in_time;
         }
 
-        battle_effect_body_set_color((Battle270810Object6*)this, &color);
+        battle_effect_body_set_color((BattleModelObject*)this, &color);
         break;
     }
 
@@ -538,9 +533,9 @@ void BattleUnholyTerrorActor::on_state_change(u8 new_state, u8 previous_state)
     if (old_state == 5 || old_state == 0xD)
     {
         set_model_render_mode(0);
-        FieldVec4A color = scale;
+        FieldVec4A color = this->color;
         color.w = 1.0f;
-        battle_effect_body_set_color((Battle270810Object6*)this, &color);
+        battle_effect_body_set_color((BattleModelObject*)this, &color);
     }
 
     BattleEffect* effect = this->effect.get();

@@ -9,7 +9,7 @@
 #include "overlays/3454-00/effects/change_clut_object.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_spark_settings.h"
 
 class BattleActor;
@@ -24,8 +24,6 @@ class Battle3AA370Object2;
 union BattleQuaternionView;
 struct BattleVector4View;
 struct RecordF5C;
-
-extern u8 D_16EDF0[];
 
 struct Battle3A9DD0Object8
 {
@@ -57,11 +55,6 @@ public:
     virtual void func_slot10(BattleSparkSettings* params);
 };
 
-struct Battle3A9DD0Object7
-{
-    u8 unk00[0x8];
-};
-
 struct Battle3A9DD0Object3Layout
 {
     s32 unk00;
@@ -69,84 +62,6 @@ struct Battle3A9DD0Object3Layout
     s8 unk08;
     u8 unk09[0x3];
     u8* unk0c;
-};
-
-struct Battle3A9DD0Object4Layout
-{
-    s32 unk00;
-    u8 unk04[0x21C];
-    float unk220;
-    float unk224;
-    float unk228;
-    float unk22c;
-    u8 unk230[16];
-    u8 unk240[16];
-    u8 unk250[16];
-    float unk260;
-    s32 unk264;
-    float unk268;
-    u8 unk26c[0x8];
-    s32 unk274;
-    float unk278;
-    float unk27c;
-    float unk280;
-    u8 unk284[0x4];
-    s8 unk288;
-    s8 unk289;
-    s8 unk28a;
-    u8 unk28b;
-    s8 unk28c;
-    s8 unk28d;
-    s8 unk28e;
-    s8 unk28f;
-    s8 unk290;
-    s8 unk291;
-    u8 unk292[0x2];
-    s32 unk294;
-    s32 unk298;
-    u8 unk29c[0x4];
-};
-
-struct Battle3A9DD0Object4LayoutInit2 : Battle3A9DD0Object4Layout
-{
-    Battle3A9DD0Object4LayoutInit2()
-    {
-    func_002DE170(this);
-    }
-
-    ~Battle3A9DD0Object4LayoutInit2();
-};
-
-struct Battle3A9DD0Object4LayoutMade2 : Battle3A9DD0Object4LayoutInit2
-{
-    Battle3A9DD0Object4LayoutMade2()
-    {
-    unk00 = (s32)D_1789E0;
-    fill_vector((BattleVector4View*)&unk220, 1.0f);
-    func_001F5DD0((RecordF5C*)unk230);
-    func_001F5DD0((RecordF5C*)unk240);
-    func_001F5DD0((RecordF5C*)unk250);
-    unk260 = 40.0f;
-    unk264 = 0;
-    unk268 = 480.0f;
-    unk274 = 0;
-    unk278 = 44.0f;
-    unk27c = 1.0f;
-    unk288 = 0;
-    unk289 = 0;
-    unk28a = 0;
-    unk28b = 0;
-    unk28c = 0;
-    unk28d = 0;
-    unk28e = 0;
-    unk28f = 0;
-    unk290 = 0;
-    unk291 = 0;
-    unk294 = 0;
-    unk298 = 7;
-    ((LibTransformOwner*)this)->set_type_id(3);
-    set_identity_quaternion((BattleQuaternionView*)unk250);
-    }
 };
 
 /**
@@ -173,7 +88,7 @@ s32 create_guard_mark_parts(BattleCounterAuraMaker* self)
     bool is_added;
     Battle3A9DD0Object3* spark_emitter;
     s32 texture;
-    Battle3A9DD0Object7 file_list;
+    BattleIndexedData file_list;
     Battle3A9DD0Object8 layout;
     texture = g_battle->app->effect_textures->model->texture;
     waves = (BattleMultiWaveModel*)operator new(0xA60, 0);
@@ -196,8 +111,8 @@ s32 create_guard_mark_parts(BattleCounterAuraMaker* self)
             waves->end_mode = 1;
             waves->end_limit = 0.2f;
             waves->texture = (void*)(g_battle->app->effect_textures->model->texture);
-            set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
-            func_00456D60(&layout, (void*)battle_get_indexed_entry((BattleIndexedData*)&file_list, 3));
+            set_indexed_data(&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
+            func_00456D60(&layout, (void*)battle_get_indexed_entry(&file_list, 3));
             Battle3A9DD0Object13* layout_view = layout.unk04;
             waves->uv_start = layout_view->unk1b0;
             waves->uv_end = layout_view->unk1b4;
@@ -284,7 +199,7 @@ s32 create_guard_mark_parts(BattleCounterAuraMaker* self)
         }
     }
 
-    LibLight* light = (LibLight*)new (0) Battle3A9DD0Object4LayoutMade2;
+    LibLight* light = new (0) LibLight;
 
     if (light != 0)
     {

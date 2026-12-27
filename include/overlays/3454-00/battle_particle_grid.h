@@ -2,23 +2,52 @@
 #define SO3_OVERLAYS_3454_00_BATTLE_PARTICLE_GRID_H
 
 #include "types.h"
+#include "main/resident_data.h"
+#include "overlays/3454-00/battle_allocation.h"
+#ifdef SO3_BATTLE_3253
+#include "overlays/3253-00/battle_debug.h"
+#endif
+#include "overlays/lib/grid_frame_vu0.h"
+#include "overlays/lib/particle_grid.h"
+#include "overlays/lib/particle_grid_methods.h"
 #include "overlays/1067-00/grid_effect.h"
+#include "overlays/3454-00/battle_checks.h"
+#include "overlays/3454-00/battle_data.h"
 #include "overlays/3454-00/battle_model_settings.h"
-#include "overlays/3454-00/battle_pools.h"
+#include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_vu0_steps.h"
 
-/** Point of a particle in the draw buffer. */
-struct BattleParticleVertex
+/** Particle of a battle effect. */
+class BattleParticleCell : public LibParticleCell
 {
-    FieldVec4A position;
-    FieldVec4A color;
-    FieldVec4A size;
+public:
+    enum
+    {
+        FEATURES = LIB_CELL_POSITION
+    };
+
+    BattleParticleCell()
+    {
+        age = 0.0f;
+        earlier_age = 0.0f;
+        is_drawn = 0;
+    }
+
+    virtual ~BattleParticleCell()
+    {
+    }
+
+    float age;
+    float earlier_age;
+    u8 is_drawn;
+    u8 unk39[0x7];
 };
 
 /**
- * Grid of battle particles that an image model draws. It answers the grid questions that have the same answer for every
- * kind of particle and leaves out the features that the battle particles do not have.
+ * Particles that a battle effect moves itself. The settings of the particles in scene files, such as trails and emitters,
+ * have no meaning for them.
  */
-template <class Cell> class BattleParticleGrid : public BattlePool<Cell>, public BattleModelSettings
+template <class Cell> class BattleParticleGrid : public LibCellGrid<Cell>, public BattleModelSettings
 {
 public:
     BattleParticleGrid()
@@ -30,162 +59,327 @@ public:
     {
     }
 
-    virtual s32 func_slot20(s32 index)
+    /** @brief Get no sprite motion. */
+    virtual LibSpriteMotion* get_sprite_motion(s32 index)
     {
         return 0;
     }
 
-    /** @brief Do nothing. The grid needs no step after it was built again. */
+    /** @brief Do nothing: nothing has to happen after a rebuild. */
     virtual void after_rebuild()
     {
     }
 
-    /** @brief Do nothing. The cells have no settings of this kind. */
-    virtual void func_slot40()
+    /** @brief Do nothing: these particles have no trails. */
+    virtual void place_trail(LibParticleCell* cell, LibTrailElement* trail, bool write_size, const LibVector4* velocity,
+                             const LibVector4* angles, const LibVector4* radius, const LibVector4* angle_velocity,
+                             const LibVector4* radius_velocity)
     {
     }
 
-    /** @brief Do nothing. The cells have no settings of this kind. */
-    virtual void func_slot44()
+    /** @brief Do nothing: these particles have no trails. */
+    virtual void collapse_trail(LibParticleCell* cell, LibTrailElement* trail, bool write_size, const LibVector4* point)
     {
     }
 
-    /**
-     * @brief Get the particle size, which is the same for all battle grids.
-     * @return Particle size.
-     */
+    /** @brief Get how far the particles reach past their positions. */
     virtual float get_particle_size()
     {
         return 100.0f;
     }
 
-    /**
-     * @brief Do nothing. The particle size cannot be changed.
-     * @param value Not used.
-     */
+    /** @brief Do nothing: the size is fixed. */
     virtual void set_particle_size(float value)
     {
     }
 
-    /**
-     * @brief Do nothing. A plain grid has no frame animation.
-     * @param header Not used.
-     * @param records Not used.
-     */
-    virtual void bind_grid_frame_resource(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
+    /** @brief Do nothing: these particles play no images. */
+    virtual void bind_sprite(LibImageEntry* header, LibSpriteFrame* frames)
     {
     }
 
-    /**
-     * @brief Do nothing. A plain grid has no frame animation.
-     * @param skip_playback Not used.
-     */
-    virtual void clear_grid_frame_resource(s32 skip_playback)
+    /** @brief Do nothing: these particles play no images. */
+    virtual void clear_sprite(s32 skip_playback)
     {
     }
 
-    virtual void func_slot5C()
+    /** @brief Do nothing: these particles have no trails. */
+    virtual void set_trail_color_mode(u8 mode)
     {
     }
 
-    virtual u8 func_slot60()
+    /** @brief Get the color mode of no trails. */
+    virtual u8 get_trail_color_mode()
     {
         return 0;
     }
 
-    virtual void func_slot64()
+    /** @brief Do nothing: these particles have no trails. */
+    virtual void set_trail_alpha_step(float value)
     {
     }
 
-    virtual void func_slot68()
+    /** @brief Do nothing: these particles have no trails. */
+    virtual void set_trail_mode(u8 mode)
     {
     }
 
-    virtual s32 func_slot6C()
+    /** @brief Get the size mode of no trails. */
+    virtual u8 get_trail_mode()
     {
         return 0;
     }
 
-    virtual void func_slot70()
+    /** @brief Do nothing: these particles have no trails. */
+    virtual void set_trail_scale(float value)
     {
     }
 
-    virtual float func_slot74()
+    /** @brief Get the size change of no trails. */
+    virtual float get_trail_scale()
     {
         return 0.0f;
     }
 
-    virtual void func_slot78()
+    /** @brief Do nothing: these particles have no trails. */
+    virtual void set_trail_spacing(float value)
     {
     }
 
-    virtual void func_slot7C(void* object)
+    /** @brief Do nothing: these particles emit nothing. */
+    virtual void set_end_emitter(LibParticleEmitter* emitter)
     {
     }
 
-    virtual s32 func_slot80()
-    {
-        return 0;
-    }
-
-    virtual void func_slot84()
-    {
-    }
-
-    virtual void func_slot88()
-    {
-    }
-
-    virtual void func_slot8C(void* object)
-    {
-    }
-
-    virtual s32 func_slot90()
+    /** @brief Get no emitter. */
+    virtual LibParticleEmitter* get_end_emitter()
     {
         return 0;
     }
 
-    virtual void func_slot94()
+    /** @brief Do nothing: these particles emit nothing. */
+    virtual void set_end_emission_count(u8 count)
     {
     }
 
-    virtual void func_slot98()
+    /** @brief Do nothing: these particles emit nothing. */
+    virtual void set_end_emission_flags(u8 flags)
     {
     }
 
-    virtual void func_slot9C()
+    /** @brief Do nothing: these particles emit nothing. */
+    virtual void set_flight_emitter(LibParticleEmitter* emitter)
     {
     }
 
-    virtual void func_slotA0(void* value)
-    {
-    }
-
-    virtual void func_slotA4(void* links)
-    {
-    }
-
-    virtual s32 func_slotA8()
+    /** @brief Get no emitter. */
+    virtual LibParticleEmitter* get_flight_emitter()
     {
         return 0;
     }
 
-    virtual void func_slotAC(void* links)
+    /** @brief Do nothing: these particles emit nothing. */
+    virtual void set_flight_emission_count(u8 count)
     {
     }
 
-    virtual s32 func_slotB0()
+    /** @brief Do nothing: these particles emit nothing. */
+    virtual void set_flight_emission_interval(float value)
+    {
+    }
+
+    /** @brief Do nothing: these particles emit nothing. */
+    virtual void set_flight_emission_scale(float value)
+    {
+    }
+
+    /** @brief Do nothing: these particles emit nothing. */
+    virtual void set_flight_emission_flags(u8 flags)
+    {
+    }
+
+    /** @brief Do nothing: these particles aren't pushed. */
+    virtual void set_lights(LibLightPointerList* lights)
+    {
+    }
+
+    /** @brief Get no lights. */
+    virtual LibLightPointerList* get_lights()
     {
         return 0;
     }
 
-    virtual void func_slotB8(float value)
+    /** @brief Do nothing: these particles don't bounce. */
+    virtual void set_colliders(LibColliderList* colliders)
     {
     }
 
-    virtual float func_slotBC()
+    /** @brief Get no colliders. */
+    virtual LibColliderList* get_colliders()
+    {
+        return 0;
+    }
+
+    /** @brief Do nothing: the particles end by themselves. */
+    virtual void set_end_limit(float value)
+    {
+    }
+
+    /** @brief Get the limit of no end condition. */
+    virtual float get_end_limit()
     {
         return 0.0f;
+    }
+
+    /**
+     * @brief Make room for another number of cells without trail points.
+     * @param new_cell_count Cell count.
+     * @param new_columns Points per cell to remember.
+     * @param file Source file of the allocations, in the debug build.
+     * @param cells_line Source line that allocates the cells.
+     * @param heap_bits_line Source line that allocates the bit set from the field heap.
+     * @param bits_line Source line that allocates the bit set from the default heap.
+     */
+#ifdef SO3_BATTLE_3253
+    void resize_without_trails(s32 new_cell_count, s32 new_columns, const char* file, s32 cells_line, s32 heap_bits_line,
+                             s32 bits_line)
+#else
+    void resize_without_trails(s32 new_cell_count, s32 new_columns)
+#endif
+    {
+        cells = 0;
+        trails = 0;
+        delete[] cell_storage;
+        cell_storage = LIB_NEW(cells_line, file) Cell[new_cell_count + 2];
+
+        if (cell_storage == 0)
+        {
+            return;
+        }
+
+        delete live_cells;
+
+        if (g_field_allocation_heap != 0)
+        {
+            void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
+            live_cells = LIB_NEW(heap_bits_line, file) LibGridBitset(new_cell_count);
+            resident_exchange_allocation_heap(heap);
+        }
+        else
+        {
+            live_cells = LIB_NEW(bits_line, file) LibGridBitset(new_cell_count);
+        }
+
+        if (live_cells == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            return;
+        }
+
+        if (live_cells->bits == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete live_cells;
+            live_cells = 0;
+            return;
+        }
+
+        delete[] trail_storage;
+        trail_storage = 0;
+
+        if (cell_storage != 0)
+        {
+            cells = cell_storage + 1;
+        }
+
+        cell_count = new_cell_count;
+        columns = new_columns;
+        live_cells->clear();
+    }
+
+    /**
+     * @brief Make room for another number of cells. Every cell gets as many trail points as there are columns.
+     * @param new_cell_count Cell count.
+     * @param new_columns Trail points per cell.
+     * @param file Source file of the allocations, in the debug build.
+     * @param cells_line Source line that allocates the cells.
+     * @param heap_bits_line Source line that allocates the bit set from the field heap.
+     * @param bits_line Source line that allocates the bit set from the default heap.
+     * @param trails_line Source line that allocates the trail points.
+     */
+#ifdef SO3_BATTLE_3253
+    void resize_with_full_trails(s32 new_cell_count, s32 new_columns, const char* file, s32 cells_line, s32 heap_bits_line,
+                               s32 bits_line, s32 trails_line)
+#else
+    void resize_with_full_trails(s32 new_cell_count, s32 new_columns)
+#endif
+    {
+        cells = 0;
+        trails = 0;
+        delete[] cell_storage;
+        cell_storage = LIB_NEW(cells_line, file) Cell[new_cell_count + 2];
+
+        if (cell_storage == 0)
+        {
+            return;
+        }
+
+        delete live_cells;
+
+        if (g_field_allocation_heap != 0)
+        {
+            void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
+            live_cells = LIB_NEW(heap_bits_line, file) LibGridBitset(new_cell_count);
+            resident_exchange_allocation_heap(heap);
+        }
+        else
+        {
+            live_cells = LIB_NEW(bits_line, file) LibGridBitset(new_cell_count);
+        }
+
+        if (live_cells == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            return;
+        }
+
+        if (live_cells->bits == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete live_cells;
+            live_cells = 0;
+            return;
+        }
+
+        delete[] trail_storage;
+        trail_storage = LIB_NEW(trails_line, file) LibTrailElement[new_cell_count * new_columns + 2];
+
+        if (trail_storage == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete live_cells;
+            live_cells = 0;
+            return;
+        }
+
+        if (cell_storage != 0)
+        {
+            cells = cell_storage + 1;
+        }
+
+        if (trail_storage != 0)
+        {
+            trails = trail_storage + 1;
+        }
+
+        cell_count = new_cell_count;
+        columns = new_columns;
+        live_cells->clear();
     }
 
     s32 cursor;
@@ -197,9 +391,9 @@ template <class Cell> class BattleAnimatedParticleGrid : public BattleParticleGr
 public:
     BattleAnimatedParticleGrid()
     {
-        frame_header = 0;
-        frame_records = 0;
-        skip_frame_playback = 0;
+        sprite_header = 0;
+        sprite_frames = 0;
+        skip_playback = 0;
     }
 
     virtual ~BattleAnimatedParticleGrid()
@@ -211,49 +405,49 @@ public:
      *
      * The frame time stays stopped when a paused grid has no animation.
      *
-     * @param capacity Number of records that fit, counted in steps of the column count.
-     * @param output FieldGridOutputRecord records, each cell written at the start of its row.
-     * @param preserve_row_vector Nonzero to keep the vector of the first trail point.
+     * @param capacity Number of vertices that fit.
+     * @param vertices First vertex; every cell starts a row of the grid's columns.
+     * @param keep_trail_shape Whether to leave the shape of the newest trail element alone.
      */
-    virtual void advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector);
+    virtual void advance_sprites(s32 capacity, void* vertices, bool keep_trail_shape);
 
     /**
      * @brief Give the cells the frames of their animation. A single frame does not have to be played.
      * @param header Header of the animation.
-     * @param records Frames of the animation.
+     * @param frames Images of the animation.
      */
-    virtual void bind_grid_frame_resource(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
+    virtual void bind_sprite(LibImageEntry* header, LibSpriteFrame* frames)
     {
-        frame_header = header;
-        frame_records = records;
-        skip_frame_playback = frame_header->frame_count == 1;
+        sprite_header = header;
+        sprite_frames = frames;
+        skip_playback = sprite_header->frame_count == 1;
     }
 
     /**
      * @brief Take the animation away.
-     * @param skip_playback Nonzero to also stop playing frames.
+     * @param stop_playback Nonzero to also stop playing frames.
      */
-    virtual void clear_grid_frame_resource(s32 skip_playback)
+    virtual void clear_sprite(s32 stop_playback)
     {
-        frame_header = 0;
-        frame_records = 0;
+        sprite_header = 0;
+        sprite_frames = 0;
 
-        if (skip_playback)
+        if (stop_playback)
         {
-            skip_frame_playback = 1;
+            skip_playback = 1;
         }
         else
         {
-            skip_frame_playback = 0;
+            skip_playback = 0;
         }
     }
 
-    FieldGridFrameHeader* frame_header;
-    FieldGridFrameRecord* frame_records;
-    u8 skip_frame_playback;
+    LibImageEntry* sprite_header;
+    LibSpriteFrame* sprite_frames;
+    u8 skip_playback;
 };
 
-template <class Cell> void BattleAnimatedParticleGrid<Cell>::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
+template <class Cell> void BattleAnimatedParticleGrid<Cell>::advance_sprites(s32 capacity, void* vertices, bool keep_trail_shape)
 {
     float saved_seconds = g_frame_seconds;
 
@@ -262,21 +456,21 @@ template <class Cell> void BattleAnimatedParticleGrid<Cell>::advance_into_batch(
         g_frame_seconds = 0.0f;
     }
 
-    if (frame_header == 0)
+    if (sprite_header == 0)
     {
         return;
     }
 
-    FieldGridOutputRecord* record = static_cast<FieldGridOutputRecord*>(output);
+    LibParticleVertex* output = static_cast<LibParticleVertex*>(vertices);
     s32 columns = this->columns;
     s32 index = this->cursor;
     s32 cell_count = this->cell_count;
-    u64* words = live_cells->bits;
+    const u64* words = live_cells->bits;
     u64 mask = (u64)1 << (index & 63);
     s32 word_index = index >> 6;
-    u64 active_word = words[word_index++];
+    u64 live_word = words[word_index++];
 
-    if (skip_frame_playback != 0)
+    if (skip_playback != 0)
     {
         s32 consumed = 0;
         vu0_set_grid_frame_delta(g_frame_seconds);
@@ -285,82 +479,68 @@ template <class Cell> void BattleAnimatedParticleGrid<Cell>::advance_into_batch(
         {
             while (consumed < capacity && index < cell_count)
             {
-                u64 active = active_word & mask;
-                mask <<= 1;
+                u64 live = lib_take_next_bit(live_word, mask, word_index, words);
 
-                if (mask == 0)
-                {
-                    mask = 1;
-                    active_word = words[word_index++];
-                }
-
-                if (active == 0)
+                if (live == 0)
                 {
                     index++;
                     continue;
                 }
 
-                FieldGridFrameMotion* state = &cells[index];
-                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+                LibSpriteMotion* motion = &cells[index];
+                vu0_load_grid_frame_vectors(&motion->shape, &motion->rate);
                 index++;
                 ee_prefetch(&cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
-                vu0_store_grid_frame_vector(&record->frame_vector);
-                vu0_store_grid_frame_vector(&state->value);
-                record += columns;
+                vu0_store_grid_frame_vector(&output->shape);
+                vu0_store_grid_frame_vector(&motion->shape);
+                output += columns;
             }
         }
         else
         {
             while (consumed < capacity && index < cell_count)
             {
-                u64 active = active_word & mask;
-                mask <<= 1;
+                u64 live = lib_take_next_bit(live_word, mask, word_index, words);
 
-                if (mask == 0)
-                {
-                    mask = 1;
-                    active_word = words[word_index++];
-                }
-
-                if (active == 0)
+                if (live == 0)
                 {
                     index++;
                     continue;
                 }
 
-                FieldGridFrameMotion* state = &cells[index];
+                LibSpriteMotion* motion = &cells[index];
 
-                if (rows != 0)
+                if (trails != 0)
                 {
-                    FieldGridFrameVector* previous = &reinterpret_cast<FieldGridSubElementData*>(rows)[index * (columns - 1)].frame_vector;
+                    LibParticleShape* previous = &trails[index * (columns - 1)].shape;
 
-                    if (preserve_row_vector == 0)
+                    if (!keep_trail_shape)
                     {
-                        previous->packed = state->value.packed;
+                        previous->packed = motion->shape.packed;
                     }
 
-                    previous->components.frame_index = 0;
+                    previous->sprite.frame_index = 0;
                 }
 
-                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+                vu0_load_grid_frame_vectors(&motion->shape, &motion->rate);
                 index++;
                 ee_prefetch(&cells[index]);
                 vu0_mulx_w_vf1_vf0_vf0x();
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
-                vu0_store_grid_frame_vector(&record->frame_vector);
-                vu0_store_grid_frame_vector(&state->value);
-                record += columns;
+                vu0_store_grid_frame_vector(&output->shape);
+                vu0_store_grid_frame_vector(&motion->shape);
+                output += columns;
             }
         }
     }
     else
     {
         s32 consumed = 0;
-        s32 frame_count = frame_header->frame_count;
-        s32 loop_mode = frame_header->loop_mode;
+        s32 frame_count = sprite_header->frame_count;
+        s32 loop_mode = sprite_header->loop_mode;
         float frame_seconds = 1.0f / 60.0f;
         vu0_set_grid_frame_delta(g_frame_seconds);
 
@@ -368,153 +548,73 @@ template <class Cell> void BattleAnimatedParticleGrid<Cell>::advance_into_batch(
         {
             while (consumed < capacity && index < cell_count)
             {
-                u64 active = active_word & mask;
-                mask <<= 1;
+                u64 live = lib_take_next_bit(live_word, mask, word_index, words);
 
-                if (mask == 0)
-                {
-                    mask = 1;
-                    active_word = words[word_index++];
-                }
-
-                if (active == 0)
+                if (live == 0)
                 {
                     index++;
                     continue;
                 }
 
-                FieldGridFrameMotion* state = &cells[index];
-                FieldGridFrameState* frame = &state->frame;
-                frame->remaining_time -= g_frame_seconds;
-                s32 frame_index = frame->frame_index;
-                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+                LibSpriteMotion* motion = &cells[index];
+                LibSpritePlayback* playback = &motion->playback;
+                playback->remaining_time -= g_frame_seconds;
+                s32 frame_index = playback->frame_index;
+                vu0_load_grid_frame_vectors(&motion->shape, &motion->rate);
 
-                while (frame->remaining_time <= 0.0f)
-                {
-                    frame_index += frame->reverse != 0 ? -1 : 1;
-
-                    if (frame_index >= frame_count)
-                    {
-                        switch (loop_mode)
-                        {
-                        case FIELD_GRID_FRAME_WRAP:
-                            frame_index = 0;
-                            break;
-
-                        case FIELD_GRID_FRAME_PING_PONG:
-                            frame->reverse = 1;
-                            frame_index--;
-                            break;
-
-                        case FIELD_GRID_FRAME_HOLD_LAST:
-                            frame_index--;
-                            break;
-                        }
-
-                        frame->boundary_count++;
-                    }
-                    else if (frame_index < 0)
-                    {
-                        frame->reverse = 0;
-                        frame_index = 0;
-                        frame->boundary_count++;
-                    }
-
-                    frame->frame_index = frame_index;
-                    frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
-                }
+                lib_step_sprite(playback, frame_index, frame_count, loop_mode, frame_seconds, sprite_frames);
 
                 index++;
                 ee_prefetch(&cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
-                vu0_store_grid_frame_vector(&record->frame_vector);
-                record->frame_vector.components.frame_index = frame_index;
-                vu0_store_grid_frame_vector(&state->value);
-                record += columns;
+                vu0_store_grid_frame_vector(&output->shape);
+                output->shape.sprite.frame_index = frame_index;
+                vu0_store_grid_frame_vector(&motion->shape);
+                output += columns;
             }
         }
         else
         {
             while (consumed < capacity && index < cell_count)
             {
-                u64 active = active_word & mask;
-                mask <<= 1;
+                u64 live = lib_take_next_bit(live_word, mask, word_index, words);
 
-                if (mask == 0)
-                {
-                    mask = 1;
-                    active_word = words[word_index++];
-                }
-
-                if (active == 0)
+                if (live == 0)
                 {
                     index++;
                     continue;
                 }
 
-                FieldGridFrameMotion* state = &cells[index];
-                FieldGridFrameState* frame = &state->frame;
-                frame->remaining_time -= g_frame_seconds;
-                s32 frame_index = frame->frame_index;
+                LibSpriteMotion* motion = &cells[index];
+                LibSpritePlayback* playback = &motion->playback;
+                playback->remaining_time -= g_frame_seconds;
+                s32 frame_index = playback->frame_index;
 
-                if (rows != 0)
+                if (trails != 0)
                 {
-                    FieldGridFrameVector* previous = &reinterpret_cast<FieldGridSubElementData*>(rows)[index * (columns - 1)].frame_vector;
+                    LibParticleShape* previous = &trails[index * (columns - 1)].shape;
 
-                    if (preserve_row_vector == 0)
+                    if (!keep_trail_shape)
                     {
-                        previous->packed = state->value.packed;
+                        previous->packed = motion->shape.packed;
                     }
 
-                    previous->components.frame_index = frame_index;
+                    previous->sprite.frame_index = frame_index;
                 }
 
-                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+                vu0_load_grid_frame_vectors(&motion->shape, &motion->rate);
 
-                while (frame->remaining_time <= 0.0f)
-                {
-                    frame_index += frame->reverse != 0 ? -1 : 1;
-
-                    if (frame_index >= frame_count)
-                    {
-                        switch (loop_mode)
-                        {
-                        case FIELD_GRID_FRAME_WRAP:
-                            frame_index = 0;
-                            break;
-
-                        case FIELD_GRID_FRAME_PING_PONG:
-                            frame->reverse = 1;
-                            frame_index--;
-                            break;
-
-                        case FIELD_GRID_FRAME_HOLD_LAST:
-                            frame_index--;
-                            break;
-                        }
-
-                        frame->boundary_count++;
-                    }
-                    else if (frame_index < 0)
-                    {
-                        frame->reverse = 0;
-                        frame_index = 0;
-                        frame->boundary_count++;
-                    }
-
-                    frame->frame_index = frame_index;
-                    frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
-                }
+                lib_step_sprite(playback, frame_index, frame_count, loop_mode, frame_seconds, sprite_frames);
 
                 index++;
                 ee_prefetch(&cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
-                vu0_store_grid_frame_vector(&record->frame_vector);
-                record->frame_vector.components.frame_index = frame_index;
-                vu0_store_grid_frame_vector(&state->value);
-                record += columns;
+                vu0_store_grid_frame_vector(&output->shape);
+                output->shape.sprite.frame_index = frame_index;
+                vu0_store_grid_frame_vector(&motion->shape);
+                output += columns;
             }
         }
     }

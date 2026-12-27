@@ -34,7 +34,7 @@ void lib_matrix_to_quaternion(ResidentVector4* output, const ResidentMatrix* inp
 float func_4E28D0(ResidentImageObjectBase* camera);
 }
 
-typedef struct ResidentImageObjectOptions
+struct ResidentImageObjectOptions
 {
     u8 pad00[0x2B4];
     u32 unk2B4;
@@ -42,7 +42,7 @@ typedef struct ResidentImageObjectOptions
     u8 pad2BC[0x7];
     u8 unk2C3;
     u8 unk2C4;
-} ResidentImageObjectOptions;
+};
 
 /**
  * @brief Replace the image channel with a new one bound to the record, while the object is registered and animated.

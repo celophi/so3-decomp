@@ -2,6 +2,7 @@
 #define SO3_OVERLAYS_LIB_RENDER_CHANNELS_H
 
 #include "types.h"
+#include "overlays/lib/debug_allocation.h"
 #include "main/dma_queue.h"
 #include "gs.h"
 #include "ee.h"
@@ -13,20 +14,19 @@
 #include "sdk/main/libdma_0012B2C8.h"
 #include "overlays/lib/model.h"
 #include "overlays/lib/render_channel.h"
+#include "overlays/lib/screen_text.h"
 
 struct LibScreenRect;
 
 #ifdef SO3_FIELD_1070
-void* operator new(u32 size, s32 line, const char* file);
-
-extern const char D_335970[];
+extern const char g_vramcachemanager_h_name[];
 #endif
 
 #define LIB_VU1_PROGRAM_COUNT 11
 #define LIB_TEXTURE_CACHE_MAX_CLUTS 64
 
 /** Partial object with a busy flag that something else clears; the rest is unknown. */
-typedef struct LibBusyObject
+struct LibBusyObject
 {
     /**
      * @brief Queue the busy object on a channel.
@@ -38,7 +38,7 @@ typedef struct LibBusyObject
     u8 unk00[0x50];
     volatile u8 busy;
     u8 channel;
-} LibBusyObject;
+};
 
 /** Data of each VU1 microprogram, for LibMicrocodeLoader::select_program. */
 extern const void* const lib_vu1_programs[LIB_VU1_PROGRAM_COUNT];
@@ -53,14 +53,6 @@ extern ResidentDmaQueue* D_001B6608;
  * @param scratchpad Scratchpad address.
  */
 void func_004D9030(void* address, void* scratchpad);
-
-/**
- * @brief LibScreenText::begin, for modules that only have their own view of the printer.
- * @param object Screen text printer.
- * @param x Left margin in screen pixels.
- * @param y Top line in screen pixels.
- */
-void lib_screen_text_begin(void* object, u16 x, u16 y);
 
 /**
  * @brief Compare two strings for equality up to a signed character limit.
@@ -223,7 +215,7 @@ public:
         }
 
 #ifdef SO3_FIELD_1070
-        return ::operator new(size, 102, D_335970);
+        return ::operator new(size, 102, g_vramcachemanager_h_name);
 #else
         return ::operator new(size, heap);
 #endif
@@ -460,57 +452,5 @@ static inline void lib_set_color_fade_area(const LibScreenRect& rect, s32 depth)
 {
     lib_set_color_fade_area(&rect, depth);
 }
-
-/** Partial 0x28-byte screen text printer g_screen_text (vtable D_178E90); its data comes before the vptr. */
-class LibScreenText
-{
-public:
-    /** @brief Start without a font, with a 0x2000-quadword text packet. */
-    LibScreenText() : shared_font(0), font_image(0), packet(new (0) LibPacketBuffer(0x2000))
-    {
-        unk18 = 0;
-        depth = 0xFFFF;
-    }
-
-#ifdef SO3_FIELD_1070
-    /**
-     * @brief Start without a font.
-     * @param quadwords Size of the text packet in quadwords.
-     */
-    inline LibScreenText(s32 quadwords);
-#endif
-
-    /**
-     * @brief Set the default colours and cell size for the display's scale, put the cursor at a screen position
-     *        and start the text packet with the font's drawing state.
-     * @param x Left margin in screen pixels.
-     * @param y Top line in screen pixels.
-     */
-    void begin(u16 x, u16 y);
-
-    /**
-     * @brief Load and decode the font unless one is attached, upload it to its VRAM slot and restart the text at
-     *        the top-left corner.
-     */
-    void load_font();
-
-    s16 left;
-    s16 cursor_y;
-    s16 cursor_x;
-    s16 cell_width;
-    s16 cell_height;
-    u8 unk0a[2];
-    u32 depth;
-    u32 color;
-    u32 shadow_color;
-    u8 unk18;
-    u8 shared_font;
-    u8 unk1a[2];
-    u8* font_image;
-    LibPacketBuffer* packet;
-
-    /** @brief Destroy the printer. */
-    virtual ~LibScreenText();
-};
 
 #endif

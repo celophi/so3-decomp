@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -23,6 +23,7 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/enemies/flight_inlines.h"
+#include "overlays/lib/vector.h"
 
 class BattleActor;
 class BattleEffect;
@@ -30,12 +31,12 @@ class BattleGeneralAttack;
 struct BattleIndexedData;
 class LibTransform;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 extern u8 D_3E4C40[];
-extern const char D_3E7FD0[];
-extern const char D_3E7FF0[];
-extern const char D_3E7FB0[];
+extern const char g_greater_demon_breath01_text[];
+extern const char g_greater_demon_breath02_text[];
+extern const char g_greater_demon_breath_text[];
 extern u8 D_3E4C50[];
 extern u8 D_3E4C60[];
 extern u8 D_3E4C70[];
@@ -43,8 +44,6 @@ extern u8 D_3E4C80[];
 extern u8 D_3E4C90[];
 extern FieldVec4A D_3E4CA0[];
 extern u8 D_3E4CB0[];
-
-float func_004E7600(void* object0, void* object1);
 
 struct Battle369BD0Object2
 {
@@ -211,7 +210,7 @@ void BattleGreaterDemonActor::shoot_greater_demon_wave(Battle369D00Object3* reco
                               FieldVec4A* handle, float range)
 {
     void* records_table;
-    Battle369D00Object* flight = (Battle369D00Object*)new (733, D_3E7F90) BattleGeneralFlight;
+    Battle369D00Object* flight = (Battle369D00Object*)new (733, g_greater_demon_cpp_name) BattleGeneralFlight;
 
     if (flight != 0)
     {
@@ -272,7 +271,7 @@ void BattleGreaterDemonActor::update_skill_7()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
         }
@@ -341,7 +340,7 @@ void BattleGreaterDemonActor::update_skill_6()
     switch (action_step)
     {
     case 0:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 80.0f))
+        if (!(motion_player.get_frame() < 80.0f))
         {
             this->effect.object =
                 (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E4C80, &position, &rotation,
@@ -353,7 +352,7 @@ void BattleGreaterDemonActor::update_skill_6()
     case 1:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 40);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             impact = position;
             impact.y = ((Battle369F90Object5*)g_battle->app->stage_holder->stage)->func_slot38((s32)&impact, 0) - 5.0f;
@@ -365,7 +364,7 @@ void BattleGreaterDemonActor::update_skill_6()
             start_battle_camera_shake_at(g_battle->app->camera, &amplitude, sound_emitter, 30.0f, 0.0f);
             resident_sound_play_at(g_sound, 0x21D, sound_emitter, 0, 0, 0x7F, 0);
             resident_sound_play_at(g_sound, 0x1D2, sound_emitter, 0, 0, 0x7F, 0);
-            impact_effect = new (651, D_3E7F90) BattleModelEffect;
+            impact_effect = new (651, g_greater_demon_cpp_name) BattleModelEffect;
 
             if (impact_effect != 0)
             {
@@ -465,7 +464,7 @@ void BattleGreaterDemonActor::update_skill_5()
     {
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float start_time = (float)(u32)start_frame;
 
@@ -475,7 +474,7 @@ void BattleGreaterDemonActor::update_skill_5()
 
             if (node == 0)
             {
-                func_115C20(558, D_3E7F90, 0x18A89, 0, 0, 0, 0);
+                debug_report_error(558, g_greater_demon_cpp_name, 0x18A89, 0, 0, 0, 0);
             }
 
             if (node != 0)
@@ -495,7 +494,7 @@ void BattleGreaterDemonActor::update_skill_5()
 
                 if (this->breath == 0)
                 {
-                    battle_show_debug_text(new (577, D_3E7F90) BattleDebugText, D_3E7FB0);
+                    battle_show_debug_text(new (577, g_greater_demon_cpp_name) BattleDebugText, g_greater_demon_breath_text);
                 }
             }
 
@@ -505,7 +504,7 @@ void BattleGreaterDemonActor::update_skill_5()
         break;
     case 1:
         end_timing = (Battle36A360Object3*)((s32)action_data[action] + 0x20);
-        float frame2 = battle_get_part_frame(&part_set);
+        float frame2 = motion_player.get_frame();
         u16 end_frame = end_timing->unk04;
         float end_time = (float)(u32)end_frame;
 
@@ -587,14 +586,14 @@ void BattleGreaterDemonActor::update_skill_4()
     case 1:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             BattleIndexedData* records = &effect_records;
             s32 node = (s32)control_joint3;
 
             if (node == 0)
             {
-                func_115C20(466, D_3E7F90, 0x18A89, 0, 0, 0, 0);
+                debug_report_error(466, g_greater_demon_cpp_name, 0x18A89, 0, 0, 0, 0);
             }
 
             if (node != 0)
@@ -613,7 +612,7 @@ void BattleGreaterDemonActor::update_skill_4()
 
                 if (this->breath == 0)
                 {
-                    battle_show_debug_text(new (483, D_3E7F90) BattleDebugText, D_3E7FD0);
+                    battle_show_debug_text(new (483, g_greater_demon_cpp_name) BattleDebugText, g_greater_demon_breath01_text);
                 }
             }
 
@@ -621,7 +620,7 @@ void BattleGreaterDemonActor::update_skill_4()
 
             if (second_node == 0)
             {
-                func_115C20(489, D_3E7F90, 0x18A89, 0, 0, 0, 0);
+                debug_report_error(489, g_greater_demon_cpp_name, 0x18A89, 0, 0, 0, 0);
             }
 
             if (second_node != 0)
@@ -635,7 +634,7 @@ void BattleGreaterDemonActor::update_skill_4()
 
                 if (this->second_breath == 0)
                 {
-                    battle_show_debug_text(new (503, D_3E7F90) BattleDebugText, D_3E7FF0);
+                    battle_show_debug_text(new (503, g_greater_demon_cpp_name) BattleDebugText, g_greater_demon_breath02_text);
                 }
             }
 
@@ -646,7 +645,7 @@ void BattleGreaterDemonActor::update_skill_4()
     case 2:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing2->end_frame))
         {
             BattleBreathObject* breath2 = this->breath;
 
@@ -696,7 +695,7 @@ void BattleGreaterDemonActor::update_skill_3()
     case 0:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 40);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             FieldVec4A size;
             FieldVec4A end_size;
@@ -756,7 +755,7 @@ void BattleGreaterDemonActor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 98.0f))
+        if (!(motion_player.get_frame() < 98.0f))
         {
             action_step++;
             resident_sound_play_at(g_sound, 0x21D, sound_emitter, 0, 0, 0x7F, 0);
@@ -804,7 +803,7 @@ void BattleGreaterDemonActor::update_skill_1()
     {
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float start_time = (float)(u32)start_frame;
 
@@ -814,7 +813,7 @@ void BattleGreaterDemonActor::update_skill_1()
 
             if (node == 0)
             {
-                func_115C20(277, D_3E7F90, 0x18A89, 0, 0, 0, 0);
+                debug_report_error(277, g_greater_demon_cpp_name, 0x18A89, 0, 0, 0, 0);
             }
 
             if (node != 0)
@@ -834,7 +833,7 @@ void BattleGreaterDemonActor::update_skill_1()
 
                 if (this->breath == 0)
                 {
-                    battle_show_debug_text(new (296, D_3E7F90) BattleDebugText, D_3E7FB0);
+                    battle_show_debug_text(new (296, g_greater_demon_cpp_name) BattleDebugText, g_greater_demon_breath_text);
                 }
             }
 
@@ -844,7 +843,7 @@ void BattleGreaterDemonActor::update_skill_1()
         break;
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
-        float frame2 = battle_get_part_frame(&part_set);
+        float frame2 = motion_player.get_frame();
         u16 end_frame = timing2->end_frame;
         float end_time = (float)(u32)end_frame;
 
@@ -888,7 +887,7 @@ void BattleGreaterDemonActor::update_special_attack_1()
     switch (action_step)
     {
     case 0:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 20.0f))
+        if (!(motion_player.get_frame() < 20.0f))
         {
             u32 own_rotation = (u32) & this->rotation;
             u32 own_position = (u32) & this->position;
@@ -901,21 +900,21 @@ void BattleGreaterDemonActor::update_special_attack_1()
     case 1:
         Battle36AD60Object2* shot_timing = (Battle36AD60Object2*)((s32)D_3E4CB0 + action_counter2 * 8);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < shot_timing->unk00))
+        if (!(motion_player.get_frame() < shot_timing->unk00))
         {
             action_counter2++;
             start = this->position;
             start.y -= 50.0f;
             lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&FieldVec4A(0.0f, shot_timing->unk04, 0.0f, 1.0f));
             vu0_quaternion_multiply_assign((FieldVec4B*)&rotation, (FieldVec4B*)&this->rotation);
-            func_004E7600(&rotation, &direction);
+            ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction((FieldVec4A*)&direction);
             shoot_greater_demon_wave((Battle369D00Object3*)D_3E4C50, (FieldVec4A*)&start, &direction, (FieldVec4A*)&rotation, 500.0f);
             resident_sound_play_at(g_sound, 502, sound_emitter, 0, 0, 0x7F, 0);
         }
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (motion_player.is_finished())
         {
             effect.object = 0;
         }
@@ -950,7 +949,7 @@ void BattleGreaterDemonActor::update_attack()
             break;
         case 1:
             BattleActionTiming* timing = &action_data[action]->timings[0];
-            float frame = battle_get_part_frame(&part_set);
+            float frame = motion_player.get_frame();
             u16 start_frame = timing->start_frame;
             float start_time = (float)(u32)start_frame;
 

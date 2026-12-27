@@ -1,6 +1,6 @@
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/outside_functions.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
@@ -8,8 +8,6 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_stage.h"
-#include "overlays/3454-00/characters/animation_kernel.h"
-#include "overlays/3454-00/characters/animation_manager.h"
 
 struct Battle2AE610Object;
 class Battle2AE820Object2;
@@ -21,7 +19,7 @@ void BattleEffectBody::on_model_created()
 
     if (value50 != 0)
     {
-        divide_joint = (s32)lib_find_named_entry((LibEntryManager*)value50, (char*)D_3E00B8);
+        divide_joint = (s32)lib_find_named_entry((LibEntryManager*)value50, g_divide_text);
     }
 }
 
@@ -174,17 +172,6 @@ void stop_motion_section_loop(ObjAE500* body)
     body->unkEC = 0;
 }
 
-struct Battle2AE510Object2
-{
-    float unk00;
-};
-
-struct Battle2AE510Object3
-{
-    u8 unk00[0x4];
-    float unk04;
-};
-
 /**
  * @brief Repeat some sections of the current motion.
  * @param count Times to repeat.
@@ -194,47 +181,47 @@ struct Battle2AE510Object3
  */
 void BattleActor::loop_motion_section(s32 count, s32 first, s32 last, s32 hold)
 {
-    Battle2AE510Object2* target;
-    Battle2AE510Object3* target6;
+    BattleMotionSection* first_section;
+    BattleMotionSection* last_section;
     section_loop_count = count;
-    BattleBodyPart* motion = part_set.parts[part_set.index];
+    BattleMotion* motion = motion_player.motions[motion_player.index];
 
     if (first >= motion->section_count || first < 0)
     {
-        target = 0;
+        first_section = 0;
     }
     else
     {
-        target = (Battle2AE510Object2*)(motion->sections + first * 8);
+        first_section = &motion->sections[first];
     }
 
-    section_start = target->unk00;
-    BattleBodyPart* motion2 = part_set.parts[part_set.index];
+    section_start = first_section->start;
+    BattleMotion* motion2 = motion_player.motions[motion_player.index];
 
     if (last >= motion2->section_count || last < 0)
     {
-        target6 = 0;
+        last_section = 0;
     }
     else
     {
-        target6 = (Battle2AE510Object3*)(motion2->sections + last * 8);
+        last_section = &motion2->sections[last];
     }
 
-    section_end = target6->unk04;
+    section_end = last_section->end;
     is_section_looping = 1;
     is_section_loop_done = 0;
     holds_after_loop = hold;
 
     if (hold != 0 && count <= 0)
     {
-        BattleBodyPart* motion3 = part_set.parts[part_set.index];
+        BattleMotion* motion3 = motion_player.motions[motion_player.index];
 
         if (motion3 != 0)
         {
             motion3->is_held = 0;
         }
 
-        BattleBodyPart* motion4 = part_set.parts[part_set.index];
+        BattleMotion* motion4 = motion_player.motions[motion_player.index];
 
         if (motion4 != 0)
         {
@@ -298,7 +285,7 @@ void BattleEffectBody::update()
 
     if (self->unkeb != 0)
     {
-        advance_motion((BattlePartSet*)self->unk1f0, 0, 0, 1.0f);
+        ((BattleEffectBody*)self)->motion_player.advance(0, 0, 1.0f);
     }
 
     if (self->unke8 != 0)
@@ -372,18 +359,8 @@ void BattleEffectBody::update()
  */
 void advance_body_motion(void* body, s32 movement, s32 turn, float speed)
 {
-    advance_motion((BattlePartSet*)((u8*)body + 0x1F0), (FieldVec4A*)movement, (FieldVec4A*)turn, speed);
+    ((BattleEffectBody*)body)->motion_player.advance((FieldVec4A*)movement, (FieldVec4A*)turn, speed);
 }
-
-struct Battle2AE7A0Object3
-{
-    u8 unk00[0x220];
-};
-
-struct Battle2AE7A0Object2
-{
-    Battle2AE7A0Object3 unk00[1];
-};
 
 /**
  * @brief Start a motion of a body, if another one runs and the motion is loaded.
@@ -400,7 +377,7 @@ void BattleEffectBody::set_body_motion(s32 motion, float blend_frames, bool loop
 
         if (slot >= 0)
         {
-            start_blended_motion(&part_set, &((Battle2AE7A0Object2*)parts)->unk00[slot], loop, keeps_time, blend_frames);
+            motion_player.start_motion(&parts[slot], loop, keeps_time, blend_frames);
             is_section_looping = 0;
             is_section_loop_done = 0;
             loops_endlessly = 0;
@@ -509,7 +486,7 @@ static inline s32 set_part_model(Battle2AE820Object* part, void* model)
 
     u8 is_bound = lib_animation_bind_targets(part->unkb0, model);
     part->unk00 = (s32)model;
-    part->unk04 = (s32)lib_find_named_entry((const LibEntryManager*)model, (const char*)D_3DFE60);
+    part->unk04 = (s32)lib_find_named_entry((const LibEntryManager*)model, g_bip01_text);
     part->unk20d = 1;
     return is_bound;
 }
@@ -609,9 +586,7 @@ u8 BattleGeneralAttack::load_motion(s32 data, u32 slot, u8 motion, s32 replace)
     return state3;
 }
 
-struct BattlePartSet;
-
-class Battle2AEDC0Object2;
+struct BattleMotionPlayer;
 
 /**
  * @brief Allocate the motion slots of a body.
@@ -625,7 +600,7 @@ u8 BattleEffectBody::allocate_motions(s32 count)
         return 0;
     }
 
-    parts = (BattleBodyPart*)func_00142F10((s32) operator new[](count * 0x220 + 0x10, 0), (void*)construct_motion, (void*)destroy_motion, 0x220, count);
+    parts = new (0) BattleMotion[count];
 
     if (parts == 0)
     {
@@ -639,11 +614,6 @@ u8 BattleEffectBody::allocate_motions(s32 count)
 /** @brief Construct a body with its motions. */
 BattleEffectBody::BattleEffectBody()
 {
-    part_set.uses_scratchpad = 1;
-    part_set.index = 0;
-    part_set.parts[0] = 0;
-    part_set.parts[1] = 0;
-    release_motion_set(&part_set);
     parts = 0;
     part_index = -1;
     is_section_looping = 0;
@@ -668,13 +638,10 @@ BattleEffectBody::BattleEffectBody()
     }
 }
 
-/**
- * @brief Let a held motion go on.
- * @param motions Motions to change.
- */
-void resume_motion(BattlePartSet* motions)
+/** @brief Let a held motion go on. */
+void BattleMotionPlayer::resume()
 {
-    BattleBodyPart* motion = motions->parts[motions->index];
+    BattleMotion* motion = motions[index];
 
     if (motion)
     {
@@ -684,12 +651,11 @@ void resume_motion(BattlePartSet* motions)
 
 /**
  * @brief Return whether the current motion waits at the end of its section.
- * @param motions Motions to read.
  * @return Nonzero if it does.
  */
-s32 is_motion_held(BattlePartSet* motions)
+s32 BattleMotionPlayer::is_held()
 {
-    BattleBodyPart* motion = motions->parts[motions->index];
+    BattleMotion* motion = motions[index];
 
     if (motion == 0)
     {
@@ -701,12 +667,11 @@ s32 is_motion_held(BattlePartSet* motions)
 
 /**
  * @brief Set whether the motion stops at the end of its section.
- * @param motions Motions to change.
  * @param hold Nonzero to stop there.
  */
-void set_motion_hold(BattlePartSet* motions, u8 hold)
+void BattleMotionPlayer::set_hold(u8 hold)
 {
-    BattleBodyPart* motion = motions->parts[motions->index];
+    BattleMotion* motion = motions[index];
 
     if (motion)
     {
@@ -719,11 +684,10 @@ void set_motion_hold(BattlePartSet* motions, u8 hold)
  *
  * This is used when the motion jumps to another frame, so that the actor does not jump with it.
  *
- * @param motions Motions to change.
  */
-void skip_motion_movement(BattlePartSet* motions)
+void BattleMotionPlayer::skip_movement()
 {
-    BattleBodyPart* motion = motions->parts[motions->index];
+    BattleMotion* motion = motions[index];
 
     if (motion)
     {
@@ -731,72 +695,29 @@ void skip_motion_movement(BattlePartSet* motions)
     }
 }
 
-class Battle2AEDC0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50(void* object0, float value1);
-};
-
 /**
- * @brief Read a channel of the current motion.
- * @param self Motions to read.
- * @param channel Channel, 0 to 15.
- * @return Value, or zero without the channel.
+ * @brief Read a track of the current motion.
+ * @param track Track, 0 to 15.
+ * @return Value, or zero without the track.
  */
-float get_motion_channel(BattlePartSet* self, s32 channel)
+float BattleMotionPlayer::get_track_value(s32 track)
 {
-    BattleBodyPart* part = self->parts[self->index];
+    BattleMotion* motion = motions[index];
 
-    if (part == 0)
+    if (motion == 0)
     {
         return 0.0f;
     }
 
     float result = 0.0f;
 
-    if (channel < 0x10 && channel >= 0)
+    if (track < BATTLE_MOTION_TRACK_COUNT && track >= 0)
     {
-        Battle2AEDC0Object2* track = (Battle2AEDC0Object2*)part->channels[channel];
+        LibTrackRoot* channel = motion->channels[track];
 
-        if (track != 0)
+        if (channel != 0)
         {
-            track->func_slot50(&result, part->frame);
+            channel->evaluate(motion->frame, &result);
         }
     }
 
@@ -805,29 +726,27 @@ float get_motion_channel(BattlePartSet* self, s32 channel)
 
 /**
  * @brief Return the animation of the current motion.
- * @param self Motions to read.
- * @return Animation, or 0 without a motion.
+ * @return Animation, or null without a motion.
  */
-s32 get_motion_animation(BattlePartSet* self)
+LibAnimation* BattleMotionPlayer::get_animation()
 {
-    s32 part = (s32)self->parts[self->index];
+    BattleMotion* motion = motions[index];
 
-    if (part == 0)
+    if (motion == 0)
     {
         return 0;
     }
 
-    return part + 0xB0;
+    return &motion->animation;
 }
 
 /**
  * @brief Set whether the motion repeats its section.
- * @param motions Motions to change.
  * @param repeat Nonzero to repeat it.
  */
-void set_motion_repeat(BattlePartSet* motions, u8 repeat)
+void BattleMotionPlayer::set_repeat(u8 repeat)
 {
-    BattleBodyPart* motion = motions->parts[motions->index];
+    BattleMotion* motion = motions[index];
 
     if (motion)
     {
@@ -837,13 +756,12 @@ void set_motion_repeat(BattlePartSet* motions, u8 repeat)
 
 /**
  * @brief Read the marker of the current motion.
- * @param self Motions to read.
  * @param marker Receives the marker.
  * @return Nonzero at the end of a section.
  */
-u8 get_motion_marker(BattlePartSet* self, float* marker)
+u8 BattleMotionPlayer::get_marker(float* marker)
 {
-    BattleBodyPart* motion = self->parts[self->index];
+    BattleMotion* motion = motions[index];
 
     if (motion == 0)
     {
@@ -856,12 +774,11 @@ u8 get_motion_marker(BattlePartSet* self, float* marker)
 
 /**
  * @brief Return whether the current motion moves the actor up and down itself.
- * @param motions Motions to read.
  * @return Nonzero if it does.
  */
-s32 does_motion_set_height(BattlePartSet* motions)
+s32 BattleMotionPlayer::sets_height()
 {
-    BattleBodyPart* motion = motions->parts[motions->index];
+    BattleMotion* motion = motions[index];
 
     if (motion == 0)
     {
@@ -873,12 +790,11 @@ s32 does_motion_set_height(BattlePartSet* motions)
 
 /**
  * @brief Return whether the current motion is over.
- * @param self Motions to read.
  * @return Nonzero if it is, or without a motion.
  */
-u8 battle_part_is_finished(BattlePartSet* self)
+u8 BattleMotionPlayer::is_finished()
 {
-    BattleBodyPart* part = self->parts[self->index];
+    BattleMotion* part = motions[index];
 
     if (part == 0)
     {
@@ -890,12 +806,11 @@ u8 battle_part_is_finished(BattlePartSet* self)
 
 /**
  * @brief Return the frame of the current motion.
- * @param self Motions to read.
  * @return Frame, or zero without a motion.
  */
-float battle_get_part_frame(BattlePartSet* self)
+float BattleMotionPlayer::get_frame()
 {
-    BattleBodyPart* part = self->parts[self->index];
+    BattleMotion* part = motions[index];
 
     if (part == 0)
     {
@@ -907,12 +822,11 @@ float battle_get_part_frame(BattlePartSet* self)
 
 /**
  * @brief Set the frame of the current motion.
- * @param motions Motions to change.
  * @param frame Frame to go to.
  */
-void battle_set_part_frame(BattlePartSet* motions, float frame)
+void BattleMotionPlayer::set_frame(float frame)
 {
-    BattleBodyPart* motion = motions->parts[motions->index];
+    BattleMotion* motion = motions[index];
 
     if (motion)
     {

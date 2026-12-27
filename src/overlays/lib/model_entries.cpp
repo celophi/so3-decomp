@@ -35,12 +35,12 @@
 #include "overlays/lib/screen_strip_vu0.h"
 
 /** Partial indexed-resource fields at CC and D0. */
-typedef struct LibIndexedResourceState
+struct LibIndexedResourceState
 {
     u8 pad00[0xCC];
     s32 current;
     s32 selected;
-} LibIndexedResourceState;
+};
 
 extern ResidentDmaQueue* D_001B6604;
 

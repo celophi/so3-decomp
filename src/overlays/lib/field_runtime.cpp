@@ -28,21 +28,21 @@
 #include "overlays/lib/model_entries.h"
 
 /** Partial runtime queue links carried by each transform receiver. */
-typedef struct LibRuntimeListNode
+struct LibRuntimeListNode
 {
     u8 pad00[0x94];
     FieldRuntime* owner;
     struct LibRuntimeListNode* previous;
     struct LibRuntimeListNode* next;
-} LibRuntimeListNode;
+};
 /** Partial runtime display queue with its head, tail, and count. */
-typedef struct LibRuntimeListState
+struct LibRuntimeListState
 {
     u8 pad00[0x55C];
     LibRuntimeListNode* first;
     LibRuntimeListNode* last;
     s32 count;
-} LibRuntimeListState;
+};
 
 /**
  * @brief Return the list kind the runtime is queued under.
@@ -360,11 +360,11 @@ void* FieldRuntime::func_00465340(u32 slot_index, s32 key)
     return result;
 }
 
-typedef struct LibResourceSlotOwner
+struct LibResourceSlotOwner
 {
     u8 pad00[0x14];
     LibManagedResourceSlot slots[16];
-} LibResourceSlotOwner;
+};
 
 /**
  * @brief Queue the slot allocation for release and deactivate the resource slot.

@@ -1,5 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_002F5880.h"
 #include "overlays/1067-00/item_use.h"
 #include "main/resident_data.h"
 #include "main/system.h"
@@ -12,6 +11,55 @@
 #include "overlays/lib/sound_effects.h"
 #include "overlays/lib/item_allocation.h"
 #include "overlays/1070-00/character_cheat.h"
+#include "types.h"
+
+/** Partial receiver containing checked word and halfword groups. */
+struct FieldCheckedState7C
+{
+    u8 unk00[0x34];
+    u32 unk34;
+    u32 unk38;
+    u32 unk3c;
+    u32 unk40;
+    u32 unk44;
+    u32 unk48;
+    u32 unk4c;
+    u32 unk50;
+    u32 unk54;
+    u32 unk58;
+    u32 unk5c;
+    u32 unk60;
+    u8 unk64[8];
+    u32 unk6c;
+    u8 unk70[0xC];
+    s16 unk7c;
+    s16 unk7e;
+    s16 unk80;
+    u8 unk82[0x12];
+    u32 unk94;
+    u32 unk98;
+    u32 unk9c;
+    u32 unka0;
+    u8 unka4[4];
+    s32 unka8;
+    s32 unkac;
+};
+
+/**
+ * @brief Validate the word group at offset 0x58 and decode the value at offset 0x6C.
+ * @param object Receiver to inspect.
+ * @return The decoded value, or zero when the check does not match.
+ */
+s32 lib_character_get_intelligence(const FieldCheckedState7C* object);
+
+/**
+ * @brief Validate the word group at offset 0x4C and decode the value at offset 0x50.
+ * @param object Receiver to inspect.
+ * @return The decoded value, or zero when the check does not match.
+ */
+s32 lib_character_get_effective_agility(const FieldCheckedState7C* object);
+
+s32 lib_character_limit_intelligence(const LibCharacterRecord* record, s32 intelligence);
 
 enum
 {
@@ -1626,7 +1674,7 @@ static inline void change_effective_attack(LibCharacterRecord* record, s32 value
         record->encoded_effective_attack = value ^ LIB_CHARACTER_XOR_WORD;
         record->attack_checksum = record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack));
 
-        if (value < func_00214C70(record))
+        if (value < decode_attack(record))
         {
             lib_character_set_attack(record, value);
         }
@@ -1678,7 +1726,7 @@ static inline void change_effective_intelligence(LibCharacterRecord* record, s32
 {
     if (record->hit_checksum == (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
-        value = func_002144E0(record, value);
+        value = lib_character_limit_intelligence(record, value);
         record->encoded_effective_intelligence = value ^ LIB_CHARACTER_XOR_WORD;
         record->hit_checksum = record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit));
 
@@ -1698,7 +1746,7 @@ static inline void change_base_intelligence(LibCharacterRecord* record, s32 valu
 {
     if (record->hit_checksum == (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
-        value = func_002144E0(record, value);
+        value = lib_character_limit_intelligence(record, value);
         record->encoded_base_intelligence = value ^ LIB_CHARACTER_XOR_WORD;
         record->hit_checksum = record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit));
     }
@@ -1713,7 +1761,7 @@ static inline void change_intelligence(LibCharacterRecord* record, s32 value)
 {
     if (record->hit_checksum == (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
-        value = func_002144E0(record, value);
+        value = lib_character_limit_intelligence(record, value);
 
         if (value > (record->encoded_effective_intelligence ^ LIB_CHARACTER_XOR_WORD))
         {
@@ -1738,7 +1786,7 @@ static inline void change_effective_defense(LibCharacterRecord* record, s32 valu
         record->encoded_effective_defense = value ^ LIB_CHARACTER_XOR_WORD;
         record->defense_checksum = record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense));
 
-        if (value < func_00214AA0(record))
+        if (value < decode_defense(record))
         {
             lib_character_set_defense(record, value);
         }
@@ -1790,11 +1838,11 @@ static inline void change_effective_hit(LibCharacterRecord* record, s32 value)
 {
     if (record->hit_checksum == (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
-        value = func_00214690(record, value);
+        value = lib_character_limit_hit(record, value);
         record->encoded_effective_hit = value ^ LIB_CHARACTER_XOR_WORD;
         record->hit_checksum = record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit));
 
-        if (value < func_00214650(record))
+        if (value < decode_hit(record))
         {
             lib_character_set_hit(record, value);
         }
@@ -1810,7 +1858,7 @@ static inline void change_base_hit(LibCharacterRecord* record, s32 value)
 {
     if (record->hit_checksum == (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
-        value = func_00214690(record, value);
+        value = lib_character_limit_hit(record, value);
         record->encoded_base_hit = value ^ LIB_CHARACTER_XOR_WORD;
         record->hit_checksum = record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit));
     }
@@ -1825,7 +1873,7 @@ static inline void change_hit(LibCharacterRecord* record, s32 value)
 {
     if (record->hit_checksum == (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
-        value = func_00214690(record, value);
+        value = lib_character_limit_hit(record, value);
 
         if (value > (record->encoded_effective_hit ^ LIB_CHARACTER_XOR_WORD))
         {
@@ -1945,10 +1993,10 @@ static inline void set_event_flag(s32 index, bool value)
  */
 static inline void store_tactical_state(LibCharacterEquipment* equipment, s32 index, s32 state)
 {
-    if (equipment->tactical_skill_states_checksum == func_00213F40(equipment, equipment->encoded_tactical_skill_states, 7))
+    if (equipment->tactical_skill_states_checksum == checksum_bytes(equipment, equipment->encoded_tactical_skill_states, 7))
     {
         *(s8*)&equipment->encoded_tactical_skill_states[index] = state ^ 0x77;
-        equipment->tactical_skill_states_checksum = func_00213F40(equipment, equipment->encoded_tactical_skill_states, 7);
+        equipment->tactical_skill_states_checksum = checksum_bytes(equipment, equipment->encoded_tactical_skill_states, 7);
     }
 }
 

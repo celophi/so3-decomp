@@ -1,7 +1,7 @@
 #include "overlays/3454-00/skills/gravity_bullet.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_movement.h"
@@ -77,7 +77,7 @@ void BattleMariaActor::update_gravity_bullet_skill()
         has_placed_object = 1;
         unkcc0 = 0;
         set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat(&part_set, (u8)0);
+        motion_player.set_repeat((u8)0);
         action_step++;
         release_sequencer(3);
 
@@ -156,7 +156,7 @@ void BattleMariaActor::update_gravity_bullet_skill()
         gravity_bullet_effect.object = effect;
         break;
     case 1:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
@@ -179,7 +179,7 @@ void BattleMariaActor::update_gravity_bullet_skill()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             release_sequencer(3);

@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_3454_00_BATTLE_ACTOR_H
 
 #include "types.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_data.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_sequencer_manager.h"
@@ -12,9 +12,12 @@ struct BattleTintTexture;
 
 struct Battle3A8F80Object10;
 
-struct Battle292CD0Object;
-class Battle293FB0Object;
-struct Battle2944F0Object;
+class BattlePoisonEffect;
+
+class BattleConfusionEffect;
+
+class BattleParalysisEffect;
+
 struct Battle2A1CA0Object2;
 struct Battle2A1CA0Object4;
 struct Battle2A9B80Object3;
@@ -74,7 +77,11 @@ public:
     s8 unk4a0;
     u8 unk4a1[0x3];
     s32 unk4a4;
-    u8 unk4a8[0x78];
+    u8 unk4a8[0x50];
+    s8 unk4f8;
+    u8 unk4f9[0x3];
+    s8 unk4fc;
+    u8 unk4fd[0x23];
     float radius;
     u8 collision_flags;
     u8 unk525[0x3];
@@ -88,7 +95,8 @@ public:
     class BattleShapeLines* shape_lines;
     u8 unk538[0x8];
 #else
-    u8 unk534[0xC];
+    s32 unk534;
+    u8 unk538[0x8];
 #endif
 
     u8 is_looking_at_target : 1;
@@ -170,18 +178,11 @@ public:
     u8 unk546_7 : 1;
 #endif
 
-    union
-    {
-        u8 is_foot_down;
-        BattleFlagBits unk547_bits;
-    };
-
-    u8 are_feet_down[0x5];
-    u8 was_foot_down;
+    u8 are_feet_down[6];
 #ifdef SO3_BATTLE_3253
-    u8 were_feet_down[0x4];
+    u8 were_feet_down[5];
 #else
-    u8 were_feet_down[0x5];
+    u8 were_feet_down[6];
 #endif
     u8 controller;
     u8 has_step_motions;
@@ -336,8 +337,7 @@ public:
     float knockback_forward;
     float knockback_up;
     float down_timer;
-    float footstep_timer;
-    float footstep_timers[5];
+    float footstep_timers[6];
     float max_reach;
     float min_reach;
     float footstep_effect_size;
@@ -398,7 +398,8 @@ public:
 struct Battle2901D0Object2;
 struct Battle2901D0Object3;
 struct Battle290620Object2;
-struct Battle2952E0Object4;
+class BattleActor;
+
 struct Battle29D5B0Object6;
 struct Battle29D5B0Object7;
 struct Battle2A8B40Object8;
@@ -496,7 +497,7 @@ public:
 
     virtual s32 is_reward_withheld();
 
-    virtual s32 get_equipment();
+    virtual LibCharacterEquipment* get_equipment();
 
     virtual s32 get_used_item_flags();
 
@@ -580,9 +581,9 @@ public:
     Battle3A8F80Object10* aura_effect;
     BattleMagicCharge* cast_effect;
     Battle3BC5C0Object4* stun_effect;
-    Battle2944F0Object* paralysis_effect;
-    Battle293FB0Object* confusion_effect;
-    Battle292CD0Object* poison_effect;
+    BattleParalysisEffect* paralysis_effect;
+    BattleConfusionEffect* confusion_effect;
+    BattlePoisonEffect* poison_effect;
     void* freeze_effect;
     BattleSequencer* sequencer;
     void* trail;
@@ -812,7 +813,7 @@ public:
      * @param origin Place the attack comes from, or null for the attacker.
      * @return Nonzero if it lands.
      */
-    u8 does_attack_land(Battle2952E0Object4* target, FieldVec4A* origin);
+    u8 does_attack_land(BattleActor* target, FieldVec4A* origin);
 
     /**
      * @brief End freezing.

@@ -2,7 +2,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
@@ -78,6 +78,8 @@
 #include "overlays/3253-00/enemies/machine05.h"
 #include "overlays/3253-00/enemies/machine06.h"
 #include "overlays/3253-00/enemies/machine07.h"
+#include "overlays/lib/vector.h"
+#include "overlays/lib/quaternion.h"
 #include "overlays/3253-00/enemies/masque.h"
 #include "overlays/3253-00/enemies/mechafly.h"
 #include "overlays/3253-00/enemies/moth_giant.h"
@@ -137,7 +139,7 @@ class BattleFireCorpseActor;
 class BattleIronGolemActor;
 class BattleKillerWaspActor;
 class BattleLesserDemonActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 class BattleStagBeetleActor;
 class BattleTutorialEnemyActor;
 
@@ -153,10 +155,8 @@ extern u8 D_15F550[];
 extern u8 D_3E5C30[];
 extern u8 D_3E6B30[];
 extern u8 D_3E6DD8[];
-extern const char D_3E8100[];
+extern const char g_controllerpool_h_name_3[];
 extern u8 D_3E7020[];
-
-float func_004E7600(void* object0, void* object1);
 
 /** @brief Destroy the object. */
 BattleSuccubusEffect::~BattleSuccubusEffect()
@@ -1097,13 +1097,13 @@ BattleDoradoActor::~BattleDoradoActor()
 /** @brief Run skill 1 with two repeats of the steps it shares with skill 2. */
 void BattleDoradoActor::update_skill_1()
 {
-    update_dorado_rush((Battle338840Object4*)this, 2);
+    update_rush(2);
 }
 
 /** @brief Run skill 2 with five repeats of the steps it shares with skill 1. */
 void BattleDoradoActor::update_skill_2()
 {
-    update_dorado_rush((Battle338840Object4*)this, 5);
+    update_rush(5);
 }
 
 /** @brief Destroy the object. */
@@ -1363,33 +1363,24 @@ BattleHugeSpiderStickyWave::~BattleHugeSpiderStickyWave()
 {
 }
 
-struct Battle3725F0Object
-{
-    u8 unk00[0x1F0];
-    u8 unk1f0[0x260];
-    FieldVec4A unk460;
-    u8 unk470[0xA4];
-    u8 unk514;
-};
-
 /**
  * @brief Let the net land: go on with its motion and stop its flight. This happens only once.
  * @param self Net that landed.
  */
-void hit_ground_with_huge_spider_net(Battle3725F0Object* self)
+void hit_ground_with_huge_spider_net(BattleHugeSpiderNet* self)
 {
     FieldVec4A velocity;
 
-    if (self->unk514 == 0)
+    if (self->has_landed == 0)
     {
-        set_motion_hold((BattlePartSet*)self->unk1f0, 0);
-        resume_motion((BattlePartSet*)self->unk1f0);
+        self->motion_player.set_hold(0);
+        self->motion_player.resume();
         velocity.x = 0.0f;
         velocity.w = 1.0f;
         velocity.y = 0.0f;
         velocity.z = 0.0f;
-        self->unk460 = velocity;
-        self->unk514 = 1;
+        self->speed = velocity;
+        self->has_landed = 1;
     }
 }
 
@@ -1563,9 +1554,9 @@ void BattleFireCorpseMissile::update()
     Battle372AB0Object* self = (Battle372AB0Object*)this;
     Battle372AB0Object2 rotation;
     lib_quaternion_from_euler((FieldVec4B*)&rotation, (float*)&self->unk2e0);
-    func_004E9500(&rotation, self->unk2d0);
+    lib_quaternion_multiply_assign(*(FieldVec4B*)(&rotation), *(const FieldVec4B*)self->unk2d0);
     advance_vector(self->unk2e0, self->unk2f0);
-    func_004E7600(&rotation, self->unkf0);
+    ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction((FieldVec4A*)self->unkf0);
     BattleGeneralFlightModel::update();
 }
 
@@ -2171,7 +2162,7 @@ LibPooledFloatCurveTrack* float_curve_track_pool_allocate(LibTrackPool<LibPooled
         return 0;
     }
 
-    return pool->allocate(D_3E8100);
+    return pool->allocate(g_controllerpool_h_name_3);
 }
 #pragma pop
 
@@ -2191,7 +2182,7 @@ LibPooledVectorTrack* vector_track_pool_allocate(LibTrackPool<LibPooledVectorTra
         return 0;
     }
 
-    return pool->allocate(D_3E8100);
+    return pool->allocate(g_controllerpool_h_name_3);
 }
 #pragma pop
 
@@ -2211,6 +2202,6 @@ LibPooledFloatTrack* float_track_pool_allocate(LibTrackPool<LibPooledFloatTrack>
         return 0;
     }
 
-    return pool->allocate(D_3E8100);
+    return pool->allocate(g_controllerpool_h_name_3);
 }
 #pragma pop

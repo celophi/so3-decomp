@@ -1,7 +1,5 @@
 #include "include_asm.h"
 #include "vu0.h"
-#include "overlays/1070-00/text_00202FB0.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/1067-00/character_resources.h"
 #include "overlays/1067-00/field_sounds.h"
 #include "overlays/1067-00/named_actor.h"
@@ -97,8 +95,11 @@
 #include "overlays/1067-00/retained_resource_loader.h"
 #include "sdk/main/libc_guess_00137290.h"
 #include "overlays/1070-00/debug_build.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern const char D_334650[];
+extern const char g_camera_object_cpp_name[];
 
 /** @brief Start the interpolation from the current position and mark it running. */
 void FieldTransformMotion::start_interpolation()
@@ -107,9 +108,13 @@ void FieldTransformMotion::start_interpolation()
     interpolating = 1;
 }
 
-bool func_00203BE0(const FieldByteFlags81* object)
+/**
+ * @brief Report whether the interpolation is running.
+ * @return True while it runs.
+ */
+bool FieldTransformMotion::is_busy() const
 {
-    return object->unk81_0 != 0;
+    return interpolating != 0;
 }
 
 /**
@@ -162,8 +167,8 @@ void FieldTransformMotion::create_lists()
     if (!lists_created)
     {
         void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->field_heap);
-        track = new (99, D_334650) FieldCameraMotionTrack;
-        commands = new (100, D_334650) FieldMotionCommandList;
+        track = new (99, g_camera_object_cpp_name) FieldCameraMotionTrack;
+        commands = new (100, g_camera_object_cpp_name) FieldMotionCommandList;
         resident_exchange_allocation_heap(heap);
         commands->motion = this;
         lists_created = 1;

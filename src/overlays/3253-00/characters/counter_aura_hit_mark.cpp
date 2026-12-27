@@ -4,7 +4,7 @@
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_emitters.h"
 #include "overlays/3454-00/battle_spark_settings.h"
 
@@ -22,12 +22,6 @@ public:
     virtual s32 func_slot0C(BattleSparkSettings* params);
 
     virtual void func_slot10(BattleSparkSettings* params);
-};
-
-struct Battle2735B0Files
-{
-    s32 unk00;
-    s32 unk04;
 };
 
 struct Battle2735B0Colors
@@ -59,10 +53,10 @@ struct Battle2735B0Colors
  */
 void create_element_hit_mark(void* self, s32 element, const FieldVec4A* position)
 {
-    Battle2735B0Files files;
+    BattleIndexedData files;
     FieldVec4A color;
-    set_indexed_data((CachedDescriptorF2520*)&files, (BattleIndexedDataBlock*)(g_battle->status->common_file));
-    Battle2735B0Colors* colors = (Battle2735B0Colors*)battle_get_indexed_entry((BattleIndexedData*)&files, 0x2C);
+    set_indexed_data(&files, (BattleIndexedDataBlock*)(g_battle->status->common_file));
+    Battle2735B0Colors* colors = (Battle2735B0Colors*)battle_get_indexed_entry(&files, 0x2C);
 
     switch (element)
     {
@@ -94,7 +88,7 @@ void create_element_hit_mark(void* self, s32 element, const FieldVec4A* position
 
     if (element != 0x20)
     {
-        BattleTimedSparkEmitter* task = new (96, D_3E1620) BattleTimedSparkEmitter;
+        BattleTimedSparkEmitter* task = new (96, g_counter_aura_hit_mark_cpp_name) BattleTimedSparkEmitter;
 
         if (task != 0)
         {
@@ -150,12 +144,12 @@ void create_element_hit_mark(void* self, s32 element, const FieldVec4A* position
 
         if (task == 0)
         {
-            battle_show_debug_text(new (138, D_3E1620) BattleDebugText, D_3E1640);
+            battle_show_debug_text(new (138, g_counter_aura_hit_mark_cpp_name) BattleDebugText, g_counter_aura_hit_mark_text);
         }
     }
     else
     {
-        BattleTimedSparkEmitter* task = new (142, D_3E1620) BattleTimedSparkEmitter;
+        BattleTimedSparkEmitter* task = new (142, g_counter_aura_hit_mark_cpp_name) BattleTimedSparkEmitter;
 
         if (task != 0)
         {
@@ -214,7 +208,7 @@ void create_element_hit_mark(void* self, s32 element, const FieldVec4A* position
 
         if (task == 0)
         {
-            battle_show_debug_text(new (185, D_3E1620) BattleDebugText, D_3E1640);
+            battle_show_debug_text(new (185, g_counter_aura_hit_mark_cpp_name) BattleDebugText, g_counter_aura_hit_mark_text);
         }
     }
 }

@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -11,18 +11,6 @@
 #include "overlays/3253-00/interface/bonus_announcement.h"
 #include "overlays/3253-00/magic/item_effect_list.h"
 #include "overlays/3454-00/battle_items.h"
-
-/**
- * @brief Checks whether an item ID is in the item table.
- *
- * @param item_id Item ID.
- * @return Whether the ID is valid.
- */
-static inline bool is_item(s32 item_id)
-{
-    u8 valid = item_id > 0 && item_id <= 0xBB8;
-    return valid;
-}
 
 /**
  * @brief Let the weapon or the accessories of an actor break by chance.

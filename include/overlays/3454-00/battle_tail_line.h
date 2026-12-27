@@ -63,7 +63,7 @@ public:
         s32 count = frames + 1;
         delay = frames;
         delay_index = 0;
-        BattleModelVector* positions = BATTLE_NEW(91, D_3EA930) BattleModelVector[count];
+        BattleModelVector* positions = BATTLE_NEW(91, g_taillineobject_h_name) BattleModelVector[count];
 
         if (positions != 0)
         {
@@ -148,7 +148,7 @@ public:
      */
     virtual float get_opacity()
     {
-        return flight->scale.w;
+        return flight->color.w;
     }
 };
 
@@ -156,7 +156,7 @@ public:
 class BattleCellTailSource : public BattleTailLineSource
 {
 public:
-    LibCommonGridCell* cell;
+    LibParticleCell* cell;
     LibImageModel* model;
     u8 unk58[0x8];
     FieldVec4A position;
@@ -182,7 +182,7 @@ public:
      */
     virtual float get_opacity()
     {
-        return 0.0078125f * cell->color.floats[3];
+        return 0.0078125f * cell->color.w;
     }
 };
 

@@ -6,7 +6,9 @@
 #include "overlays/lib/animation.h"
 #include "overlays/lib/colliders.h"
 #include "overlays/lib/disc_effects.h"
-#include "overlays/lib/grid_settings.h"
+#include "overlays/lib/lights.h"
+#include "overlays/lib/particle_steps.h"
+#include "overlays/lib/pointer_list.h"
 #include "overlays/lib/light_glare.h"
 #include "overlays/lib/scene.h"
 #include "overlays/lib/model.h"
@@ -15,42 +17,44 @@
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/lib/model_entries.h"
 #include "overlays/lib/scene_objects.h"
+#include "overlays/lib/scene_particles.h"
 #include "overlays/lib/counted_list_inlines.h"
 #include "main/object_list.h"
 #include "overlays/lib/emission.h"
+#include "overlays/lib/grid_emitter.h"
 
 /** Partial LibColorModel: its destination alpha test and the flag that rebuilds its packet header. */
-typedef struct LibDestAlphaTestView
+struct LibDestAlphaTestView
 {
     u8 unk00[0x59C];
     u8 dest_alpha_test;
     u8 header_dirty : 1;
     u8 unk59d_1_7 : 7;
-} LibDestAlphaTestView;
+};
 
 /** Partial inherited transform state shared by the setter's callers. */
-typedef struct LibTransformByteState
+struct LibTransformByteState
 {
     u8 unk00[0x50];
     u8 transform_dirty;
-} LibTransformByteState;
+};
 
 /** Partial receiver with its halfword flags at 0x6A. */
-typedef struct LibObjectFlags6A
+struct LibObjectFlags6A
 {
     u8 unk00[0x6A];
     u16 flags;
-} LibObjectFlags6A;
+};
 
 /** Partial LibModel: the count of shadows it casts. */
-typedef struct LibShadowCasterView
+struct LibShadowCasterView
 {
     u8 unk00[0x790];
     u8 shadow_count;
-} LibShadowCasterView;
+};
 
 /** Partial receiver with a flag byte at 0x8D. */
-typedef struct LibFlagState8D
+struct LibFlagState8D
 {
     /**
      * @brief Set bit 1 of the flag byte at receiver offset 0x8D.
@@ -61,80 +65,6 @@ typedef struct LibFlagState8D
     u8 unk8d_0 : 1;
     u8 unk8d_1 : 1;
     u8 unk8d_2_7 : 6;
-} LibFlagState8D;
-
-/** Fixed-capacity list of pointers, with vtable D_175380 in main data; its data comes before the vptr. */
-class LibPointerList
-{
-public:
-    s16 capacity;
-    s16 count;
-    void** items;
-
-    /**
-     * @brief Allocate room for a number of pointers.
-     * @param size Capacity to allocate.
-     */
-    LibPointerList(s32 size);
-
-    /** @brief Free the pointer array. */
-    virtual ~LibPointerList()
-    {
-        delete[] items;
-    }
-
-    /**
-     * @brief Append an item; a full list ignores it.
-     * @param item Item to append.
-     */
-    virtual void append(void* item);
-
-    /**
-     * @brief Replace the pointer array with an empty one of a new capacity.
-     * @param size Capacity to allocate; stays zero when allocation fails.
-     */
-    void reserve(s32 size)
-    {
-        delete[] items;
-        items = new (0) void*[size];
-
-        if (items)
-        {
-            capacity = size;
-        }
-
-        count = 0;
-    }
-};
-
-/** Pointer list with vtable D_175360 in main data. */
-class LibClass175360 : public LibPointerList
-{
-public:
-    LibClass175360(s32 size) : LibPointerList(size)
-    {
-    }
-
-    /** @brief Destroy the list. */
-    virtual ~LibClass175360();
-
-    u8 unk0c[4];
-    LibVectorEntry unk10;
-    u8 unk20[0x10];
-};
-
-/** Pointer list with vtable D_175370 in main data. */
-class LibClass175370 : public LibPointerList
-{
-public:
-    LibClass175370(s32 size) : LibPointerList(size)
-    {
-    }
-
-    /** @brief Destroy the list. */
-    virtual ~LibClass175370();
-
-    u8 unk0c[4];
 };
 
 /** Node of a scene's object list, with vtable D_175390 in main data. */
@@ -225,7 +155,7 @@ public:
 };
 
 /** Partial object an entry's link points at another manager's entry through. */
-typedef struct LibLinkTarget
+struct LibLinkTarget
 {
     u8 unk00[0x6C];
     u16 type_id;
@@ -235,10 +165,10 @@ typedef struct LibLinkTarget
     LibShadowCasterView* shadow_caster;
     u8 unk834[4];
     LibShadowCasterView* copy_caster;
-} LibLinkTarget;
+};
 
 /** Partial kind-10 entry object with a linked object of its own. */
-typedef struct LibLinkGroup
+struct LibLinkGroup
 {
     u8 unk00[0x3E4];
     LibLinkTarget* object;
@@ -246,10 +176,10 @@ typedef struct LibLinkGroup
     u8 unk499_0 : 1;
     u8 unk499_1 : 1;
     u8 unk499_2_7 : 6;
-} LibLinkGroup;
+};
 
 /** Partial transform record of a scene entry. */
-typedef struct LibSceneTransformRecord
+struct LibSceneTransformRecord
 {
     u8 unk00[4];
     s32 parent;
@@ -265,10 +195,10 @@ typedef struct LibSceneTransformRecord
     float offset_translation[3];
     u8 unk70[4];
     float offset_scale[3];
-} LibSceneTransformRecord;
+};
 
 /** Partial kind-1/8 renderable entry object. */
-typedef struct LibRenderableEntryObject
+struct LibRenderableEntryObject
 {
     u8 unk00[0xF];
     u8 unk0f;
@@ -277,7 +207,7 @@ typedef struct LibRenderableEntryObject
     u8 unk798_0 : 1;
     u8 unk798_1 : 1;
     u8 unk798_2_7 : 6;
-} LibRenderableEntryObject;
+};
 
     /**
      * @brief Store a value at 0x42C of the emitter and clear flag bit 4 of 0x49C.
@@ -459,7 +389,7 @@ void LibAnimationBindingOwner::lib_animation_register_binding(void* animation, s
 }
 
 /** Link-system resource header; the node, link and shape records follow at 0x18. */
-typedef struct LibLinkSystemRecord
+struct LibLinkSystemRecord
 {
     float unk00;
     float unk04;
@@ -471,10 +401,10 @@ typedef struct LibLinkSystemRecord
     u8 unk16;
     u8 has_unk30;
     u32 entries[1];
-} LibLinkSystemRecord;
+};
 
 /** One node of a link-system resource. */
-typedef struct LibLinkNodeRecord
+struct LibLinkNodeRecord
 {
     u32 transform;
     u32 shape;
@@ -491,10 +421,10 @@ typedef struct LibLinkNodeRecord
     u8 link_count;
     u8 flag20;
     u8 flag40;
-} LibLinkNodeRecord;
+};
 
 /** One link of a link-system resource; extended links add two vectors. */
-typedef struct LibLinkRecord
+struct LibLinkRecord
 {
     s32 node;
     s32 target;
@@ -509,10 +439,10 @@ typedef struct LibLinkRecord
     u8 flag08 : 7;
     float unk1c[3];
     float unk28[3];
-} LibLinkRecord;
+};
 
 /** Short link record: LibLinkRecord without the two vectors. */
-typedef struct LibShortLinkRecord
+struct LibShortLinkRecord
 {
     s32 node;
     s32 target;
@@ -524,7 +454,7 @@ typedef struct LibShortLinkRecord
     u8 flag01;
     u8 extended;
     u8 unk1b;
-} LibShortLinkRecord;
+};
 
 /**
  * @brief Build a link system's nodes, links and collision shapes from its resource record, then set the links up.
@@ -741,232 +671,8 @@ void LibScene::func_0046C090(void* handle)
     }
 }
 
-/** Partial view of the scene record a particle grid is built from. */
-struct LibGridSceneRecord
-{
-    u32 unk00;
-    s32 unk04;
-    u32 unk08;
-    u32 unk0c;
-    s32 unk10;
-    s32 image_offset;
-    s32 rows;
-    u8 columns;
-    u8 shape;
-    u8 kind;
-    u8 unk1f;
-    float unk20;
-    float unk24;
-    void* unk28;
-    u8 unk2c;
-    u8 unk2d;
-    u8 unk2e;
-    u8 unk2f;
-    u8 unk30[0x1];
-    u8 unk31;
-    s16 image_slot;
-    float unk34;
-    float unk38;
-    float unk3c;
-    float unk40;
-    float unk44;
-    float unk48;
-    float unk4c;
-    float unk50;
-    float unk54;
-    float unk58;
-    u32 unk5c;
-    float unk60;
-    float unk64;
-    u8 emission;
-    u8 unk69;
-    u8 unk6a;
-    u8 unk6b;
-    u8 unk6c;
-    u8 unk6d;
-    u8 unk6e;
-    u8 unk6f;
-    u8 unk70;
-    u8 unk71;
-    u8 unk72;
-    u8 unk73;
-    u8 unk74;
-    u8 unk75;
-    u8 keyed;
-    u8 unk77;
-    u8 unk78;
-    u8 unk79;
-    u8 unk7a;
-    u8 unk7b;
-    u8 unk7c;
-    u8 unk7d;
-    u8 unk7e;
-    u8 unk7f;
-    u8 unk80;
-    u8 unk81;
-    u8 unk82;
-    u8 unk83;
-    u8 unk84;
-    u8 unk85;
-    u8 unk86;
-    u8 unk87;
-    u8 unk88;
-    u8 unk89[0x3];
-    float unk8c;
-    float unk90;
-    float unk94;
-    float value;
-    float unk9c;
-    float unka0;
-    float unka4;
-    float unka8;
-    float unkac;
-    float unkb0;
-    float unkb4;
-    float unkb8;
-    float unkbc;
-    float unkc0;
-    float unkc4;
-    float unkc8;
-    float unkcc;
-    float unkd0;
-    float unkd4;
-    float unkd8;
-    float unkdc;
-    float unke0;
-    float unke4;
-    u8 unke8;
-    u8 unke9;
-    u8 unkea;
-    u8 unkeb;
-    float unkec;
-    float unkf0;
-    float unkf4;
-    float unkf8;
-    float unkfc;
-    float unk100;
-    float unk104;
-    float unk108;
-    float unk10c;
-    float unk110;
-    float unk114;
-    float unk118;
-    float unk11c;
-    float unk120;
-    float unk124;
-    float unk128;
-    float unk12c;
-    float unk130;
-    float unk134;
-    float unk138;
-    u8 unk13c;
-    u8 unk13d;
-    u8 unk13e;
-    u8 unk13f;
-    u8 unk140;
-    u8 unk141;
-    u8 unk142;
-    u8 unk143;
-    float unk144;
-    float unk148;
-    float unk14c;
-    float unk150;
-    float unk154;
-    float unk158;
-    float unk15c;
-    float unk160;
-    float unk164;
-    float unk168;
-    float unk16c;
-    float unk170;
-    float unk174;
-    float unk178;
-    float unk17c;
-    float unk180;
-    float unk184;
-    float unk188;
-    float unk18c;
-    float unk190;
-    float unk194;
-    float unk198;
-    float unk19c;
-    float unk1a0;
-    float unk1a4;
-    u8 unk1a8;
-    u8 unk1a9;
-    u8 unk1aa;
-    u8 unk1ab;
-    float unk1ac;
-    float unk1b0;
-    float unk1b4;
-    float unk1b8;
-    float unk1bc;
-    float unk1c0;
-    float unk1c4;
-    float unk1c8;
-    u8 unk1cc;
-    u8 unk1cd;
-    u8 unk1ce;
-    u8 unk1cf;
-    u8 unk1d0;
-    u8 unk1d1;
-    u8 unk1d2;
-    u8 unk1d3;
-    u8 unk1d4;
-    u8 unk1d5;
-    u8 unk1d6;
-    u8 unk1d7[0x1];
-    float unk1d8;
-    float unk1dc;
-    float unk1e0;
-    float unk1e4;
-    float unk1e8;
-    float unk1ec;
-    float unk1f0;
-    float unk1f4;
-    float unk1f8;
-    float unk1fc;
-    float unk200;
-    float unk204;
-    float unk208;
-    float unk20c;
-    float unk210;
-    float unk214;
-    float unk218;
-    float unk21c;
-    float unk220;
-    float unk224;
-    float unk228;
-    float unk22c;
-    float unk230;
-    float unk234;
-    float unk238;
-    float unk23c;
-    s16 key_count;
-    s16 link_count;
-    s32 keys_offset;
-    u8 unk248;
-    u8 unk249;
-    u8 unk24a;
-    u8 unk24b;
-    u8 unk24c;
-    u8 unk24d[3];
-    s32 links[1];
-};
-
-/** Key of a keyed grid in its scene record: a key byte and a vector. */
-struct LibGridSceneKey
-{
-    u8 key;
-    u8 unk01[3];
-    float x;
-    float y;
-    float z;
-    float w;
-};
-
 /**
- * @brief Create a LibClass176D50 particle grid for a scene record and take its emission settings from the record.
+ * @brief Create a LibSceneSwirlingSprites particle grid for a scene record and take its emission settings from the record.
  * @param unk1 Unused.
  * @param unk2 Unused.
  * @param record Scene record.
@@ -974,35 +680,15 @@ struct LibGridSceneKey
  */
 void* LibScene::create_emission_grid(void* unk1, void* unk2, void* record)
 {
-    LibGridSceneRecord* source = static_cast<LibGridSceneRecord*>(record);
-    LibClass176D50* grid = new (0) LibClass176D50;
+    LibSceneParticleRecord* source = static_cast<LibSceneParticleRecord*>(record);
+    LibSceneSwirlingSprites* grid = new (0) LibSceneSwirlingSprites;
 
     if (grid == 0)
     {
         return 0;
     }
 
-    switch (source->emission)
-    {
-    case 0:
-        grid->set_emission(1, source->value);
-        break;
-    case 1:
-        grid->set_emission(2, source->value * source->value);
-        break;
-    case 2:
-        grid->emission_kind = 3;
-        break;
-    case 3:
-        grid->set_emission(4, source->value);
-        break;
-    case 4:
-        grid->set_emission(5, source->value);
-        break;
-    case 5:
-        grid->set_emission(6, source->value);
-        break;
-    }
+    lib_set_sprite_end(grid, source);
 
     return grid;
 }
@@ -1090,8 +776,8 @@ void LibScene::func_0046C3F0(LibTransform* object, const LibSceneTransformRecord
  */
 void* LibScene::create_particle_grid(void* record)
 {
-    LibGridSceneRecord* source = static_cast<LibGridSceneRecord*>(record);
-    LibClass173A40* grid = 0;
+    LibSceneParticleRecord* source = static_cast<LibSceneParticleRecord*>(record);
+    LibGrid* grid = 0;
 
     switch (source->kind)
     {
@@ -1099,7 +785,7 @@ void* LibScene::create_particle_grid(void* record)
         switch (source->shape)
         {
         case 0:
-            grid = new (0) LibClass176BB0;
+            grid = new (0) LibSceneStillParticles;
 
             if (!grid)
             {
@@ -1108,7 +794,7 @@ void* LibScene::create_particle_grid(void* record)
 
             break;
         case 1:
-            grid = new (0) LibClass173CD0;
+            grid = new (0) LibSceneStillStrip;
 
             if (!grid)
             {
@@ -1117,7 +803,7 @@ void* LibScene::create_particle_grid(void* record)
 
             break;
         case 2:
-            grid = new (0) LibClass176A10;
+            grid = new (0) LibSceneStillSizedParticles;
 
             if (!grid)
             {
@@ -1128,7 +814,7 @@ void* LibScene::create_particle_grid(void* record)
         case 3:
         case 5:
         case 6:
-            grid = new (0) LibClass1767A0;
+            grid = new (0) LibSceneStillSprites;
 
             if (!grid)
             {
@@ -1137,7 +823,7 @@ void* LibScene::create_particle_grid(void* record)
 
             break;
         case 4:
-            grid = new (0) LibClass176600;
+            grid = new (0) LibSceneStillSizedSprites;
 
             if (!grid)
             {
@@ -1155,7 +841,7 @@ void* LibScene::create_particle_grid(void* record)
         case 1:
         case 2:
         {
-            LibClass176390* emitter = new (0) LibClass176390;
+            LibSceneMovingParticles* emitter = new (0) LibSceneMovingParticles;
             grid = emitter;
 
             if (!emitter)
@@ -1163,19 +849,19 @@ void* LibScene::create_particle_grid(void* record)
                 return 0;
             }
 
-            switch (source->emission)
+            switch (source->end_condition)
             {
-            case 0:
-                emitter->set_emission(1, source->value);
+            case LIB_SCENE_PARTICLE_END_AGE:
+                emitter->set_end(LIB_PARTICLE_END_AGE, source->end_limit);
                 break;
-            case 1:
-                emitter->set_emission(2, source->value * source->value);
+            case LIB_SCENE_PARTICLE_END_DISTANCE:
+                emitter->set_end(LIB_PARTICLE_END_DISTANCE, source->end_limit * source->end_limit);
                 break;
-            case 4:
-                emitter->set_emission(5, source->value);
+            case LIB_SCENE_PARTICLE_END_HEIGHT:
+                emitter->set_end(LIB_PARTICLE_END_HEIGHT, source->end_limit);
                 break;
-            case 5:
-                emitter->set_emission(6, source->value);
+            case LIB_SCENE_PARTICLE_END_COLLISION:
+                emitter->set_end(LIB_PARTICLE_END_COLLISION, source->end_limit);
                 break;
             }
 
@@ -1186,7 +872,7 @@ void* LibScene::create_particle_grid(void* record)
         case 5:
         case 6:
         {
-            LibClass176120* emitter = new (0) LibClass176120;
+            LibSceneMovingSprites* emitter = new (0) LibSceneMovingSprites;
             grid = emitter;
 
             if (!emitter)
@@ -1194,22 +880,22 @@ void* LibScene::create_particle_grid(void* record)
                 return 0;
             }
 
-            switch (source->emission)
+            switch (source->end_condition)
             {
-            case 0:
-                emitter->set_emission(1, source->value);
+            case LIB_SCENE_PARTICLE_END_AGE:
+                emitter->set_end(LIB_PARTICLE_END_AGE, source->end_limit);
                 break;
-            case 1:
-                emitter->set_emission(2, source->value * source->value);
+            case LIB_SCENE_PARTICLE_END_DISTANCE:
+                emitter->set_end(LIB_PARTICLE_END_DISTANCE, source->end_limit * source->end_limit);
                 break;
-            case 3:
-                emitter->set_emission(4, source->value);
+            case LIB_SCENE_PARTICLE_END_SPRITE_LOOPS:
+                emitter->set_end(LIB_PARTICLE_END_SPRITE_LOOPS, source->end_limit);
                 break;
-            case 4:
-                emitter->set_emission(5, source->value);
+            case LIB_SCENE_PARTICLE_END_HEIGHT:
+                emitter->set_end(LIB_PARTICLE_END_HEIGHT, source->end_limit);
                 break;
-            case 5:
-                emitter->set_emission(6, source->value);
+            case LIB_SCENE_PARTICLE_END_COLLISION:
+                emitter->set_end(LIB_PARTICLE_END_COLLISION, source->end_limit);
                 break;
             }
 
@@ -1225,7 +911,7 @@ void* LibScene::create_particle_grid(void* record)
         case 1:
         case 2:
         {
-            LibClass175EB0* emitter = new (0) LibClass175EB0;
+            LibSceneFadingParticles* emitter = new (0) LibSceneFadingParticles;
             grid = emitter;
 
             if (!emitter)
@@ -1233,24 +919,7 @@ void* LibScene::create_particle_grid(void* record)
                 return 0;
             }
 
-            switch (source->emission)
-            {
-            case 0:
-                emitter->set_emission(1, source->value);
-                break;
-            case 1:
-                emitter->set_emission(2, source->value * source->value);
-                break;
-            case 2:
-                emitter->emission_kind = 3;
-                break;
-            case 4:
-                emitter->set_emission(5, source->value);
-                break;
-            case 5:
-                emitter->set_emission(6, source->value);
-                break;
-            }
+            lib_set_particle_end(emitter, source);
 
             break;
         }
@@ -1259,7 +928,7 @@ void* LibScene::create_particle_grid(void* record)
         case 5:
         case 6:
         {
-            LibClass175C40* emitter = new (0) LibClass175C40;
+            LibSceneFadingSprites* emitter = new (0) LibSceneFadingSprites;
             grid = emitter;
 
             if (!emitter)
@@ -1267,27 +936,7 @@ void* LibScene::create_particle_grid(void* record)
                 return 0;
             }
 
-            switch (source->emission)
-            {
-            case 0:
-                emitter->set_emission(1, source->value);
-                break;
-            case 1:
-                emitter->set_emission(2, source->value * source->value);
-                break;
-            case 2:
-                emitter->emission_kind = 3;
-                break;
-            case 3:
-                emitter->set_emission(4, source->value);
-                break;
-            case 4:
-                emitter->set_emission(5, source->value);
-                break;
-            case 5:
-                emitter->set_emission(6, source->value);
-                break;
-            }
+            lib_set_sprite_end(emitter, source);
 
             break;
         }
@@ -1301,7 +950,7 @@ void* LibScene::create_particle_grid(void* record)
         case 1:
         case 2:
         {
-            LibClass1759D0* emitter = new (0) LibClass1759D0;
+            LibSceneSwirlingParticles* emitter = new (0) LibSceneSwirlingParticles;
             grid = emitter;
 
             if (!emitter)
@@ -1309,24 +958,7 @@ void* LibScene::create_particle_grid(void* record)
                 return 0;
             }
 
-            switch (source->emission)
-            {
-            case 0:
-                emitter->set_emission(1, source->value);
-                break;
-            case 1:
-                emitter->set_emission(2, source->value * source->value);
-                break;
-            case 2:
-                emitter->emission_kind = 3;
-                break;
-            case 4:
-                emitter->set_emission(5, source->value);
-                break;
-            case 5:
-                emitter->set_emission(6, source->value);
-                break;
-            }
+            lib_set_particle_end(emitter, source);
 
             break;
         }
@@ -1335,7 +967,7 @@ void* LibScene::create_particle_grid(void* record)
         case 5:
         case 6:
         {
-            LibClass176D50* emitter = new (0) LibClass176D50;
+            LibSceneSwirlingSprites* emitter = new (0) LibSceneSwirlingSprites;
             grid = emitter;
 
             if (!emitter)
@@ -1343,27 +975,7 @@ void* LibScene::create_particle_grid(void* record)
                 return 0;
             }
 
-            switch (source->emission)
-            {
-            case 0:
-                emitter->set_emission(1, source->value);
-                break;
-            case 1:
-                emitter->set_emission(2, source->value * source->value);
-                break;
-            case 2:
-                emitter->emission_kind = 3;
-                break;
-            case 3:
-                emitter->set_emission(4, source->value);
-                break;
-            case 4:
-                emitter->set_emission(5, source->value);
-                break;
-            case 5:
-                emitter->set_emission(6, source->value);
-                break;
-            }
+            lib_set_sprite_end(emitter, source);
 
             break;
         }
@@ -1377,7 +989,7 @@ void* LibScene::create_particle_grid(void* record)
         case 1:
         case 2:
         {
-            LibSceneKind4Particles80* emitter = new (0) LibSceneKind4Particles80;
+            LibSceneCollidingParticles* emitter = new (0) LibSceneCollidingParticles;
             grid = emitter;
 
             if (!emitter)
@@ -1385,24 +997,7 @@ void* LibScene::create_particle_grid(void* record)
                 return 0;
             }
 
-            switch (source->emission)
-            {
-            case 0:
-                emitter->set_emission(1, source->value);
-                break;
-            case 1:
-                emitter->set_emission(2, source->value * source->value);
-                break;
-            case 2:
-                emitter->emission_kind = 3;
-                break;
-            case 4:
-                emitter->set_emission(5, source->value);
-                break;
-            case 5:
-                emitter->set_emission(6, source->value);
-                break;
-            }
+            lib_set_particle_end(emitter, source);
 
             break;
         }
@@ -1411,7 +1006,7 @@ void* LibScene::create_particle_grid(void* record)
         case 5:
         case 6:
         {
-            LibClass175690* emitter = new (0) LibClass175690;
+            LibSceneCollidingSprites* emitter = new (0) LibSceneCollidingSprites;
             grid = emitter;
 
             if (!emitter)
@@ -1419,27 +1014,7 @@ void* LibScene::create_particle_grid(void* record)
                 return 0;
             }
 
-            switch (source->emission)
-            {
-            case 0:
-                emitter->set_emission(1, source->value);
-                break;
-            case 1:
-                emitter->set_emission(2, source->value * source->value);
-                break;
-            case 2:
-                emitter->emission_kind = 3;
-                break;
-            case 3:
-                emitter->set_emission(4, source->value);
-                break;
-            case 4:
-                emitter->set_emission(5, source->value);
-                break;
-            case 5:
-                emitter->set_emission(6, source->value);
-                break;
-            }
+            lib_set_sprite_end(emitter, source);
 
             break;
         }
@@ -1453,7 +1028,7 @@ void* LibScene::create_particle_grid(void* record)
         case 1:
         case 2:
         {
-            LibClass1755C0* list = new (0) LibClass1755C0;
+            LibSceneScriptedParticles* list = new (0) LibSceneScriptedParticles;
             grid = list;
 
             if (!list)
@@ -1461,26 +1036,22 @@ void* LibScene::create_particle_grid(void* record)
                 return 0;
             }
 
-            list->set_emission(1, source->value);
+            list->set_end(LIB_PARTICLE_END_AGE, source->end_limit);
 
-            if (source->keyed)
+            if (source->swirls)
             {
                 list->swirl = 1;
             }
 
-            LibGridSceneKey* key = reinterpret_cast<LibGridSceneKey*>(reinterpret_cast<u8*>(source) + source->keys_offset);
-            s32 count = source->key_count;
-            list->borrowed_script = 0;
-            list->script_opcodes = new (0) u8[count];
-            list->script_operands = new (0) LibVectorEntry[count];
-            list->script_capacity = count;
-            list->script_length = 0;
+            const LibSceneParticleInstruction* instruction = lib_get_particle_script(source);
+            s32 count = source->instruction_count;
+            list->allocate_script(count);
 
             for (s32 i = 0; i < count; i++)
             {
-                reinterpret_cast<LibKeyedVectorList*>(list)->func_00479F50(key->key,
-                              reinterpret_cast<const LibFloat4*>(&FieldVec4A(key->x, key->y, key->z, key->w)));
-                key++;
+                list->add_instruction(instruction->opcode,
+                                      FieldVec4A(instruction->x, instruction->y, instruction->z, instruction->w));
+                instruction++;
             }
 
             break;
@@ -1490,7 +1061,7 @@ void* LibScene::create_particle_grid(void* record)
         case 5:
         case 6:
         {
-            LibSceneScriptedParticles* list = new (0) LibSceneScriptedParticles;
+            LibSceneScriptedSprites* list = new (0) LibSceneScriptedSprites;
             grid = list;
 
             if (!list)
@@ -1498,26 +1069,22 @@ void* LibScene::create_particle_grid(void* record)
                 return 0;
             }
 
-            list->set_emission(1, source->value);
+            list->set_end(LIB_PARTICLE_END_AGE, source->end_limit);
 
-            if (source->keyed)
+            if (source->swirls)
             {
                 list->swirl = 1;
             }
 
-            LibGridSceneKey* key = reinterpret_cast<LibGridSceneKey*>(reinterpret_cast<u8*>(source) + source->keys_offset);
-            s32 count = source->key_count;
-            list->borrowed_script = 0;
-            list->script_opcodes = new (0) u8[count];
-            list->script_operands = new (0) LibVectorEntry[count];
-            list->script_capacity = count;
-            list->script_length = 0;
+            const LibSceneParticleInstruction* instruction = lib_get_particle_script(source);
+            s32 count = source->instruction_count;
+            list->allocate_script(count);
 
             for (s32 i = 0; i < count; i++)
             {
-                reinterpret_cast<LibKeyedVectorList*>(list)->func_00479EF0(key->key,
-                              reinterpret_cast<const LibFloat4*>(&FieldVec4A(key->x, key->y, key->z, key->w)));
-                key++;
+                list->add_instruction(instruction->opcode,
+                                      FieldVec4A(instruction->x, instruction->y, instruction->z, instruction->w));
+                instruction++;
             }
 
             break;
@@ -1526,7 +1093,7 @@ void* LibScene::create_particle_grid(void* record)
 
         break;
     case 6:
-        grid = static_cast<LibClass173A40*>(create_emission_grid(reinterpret_cast<void*>(source->shape), source->unk28, record));
+        grid = static_cast<LibGrid*>(create_emission_grid(reinterpret_cast<void*>(source->shape), source->unk28, record));
         break;
     }
 
@@ -1553,7 +1120,7 @@ static inline const unsigned __int128* as_quadword(const FieldVec4A& vector)
  */
 void* LibScene::create_emitter_entry(void* unk1, void* unk2, void* record)
 {
-    LibGridSceneRecord* source = static_cast<LibGridSceneRecord*>(record);
+    LibSceneParticleRecord* source = static_cast<LibSceneParticleRecord*>(record);
 
     if (source->unk1ce != 6)
     {
@@ -1588,7 +1155,7 @@ void* LibScene::create_emitter_entry(void* unk1, void* unk2, void* record)
             return 0;
         }
 
-        LibClass173A40* grid = static_cast<LibClass173A40*>(create_particle_grid(record));
+        LibGrid* grid = static_cast<LibGrid*>(create_particle_grid(record));
 
         if (!grid)
         {
@@ -1597,60 +1164,60 @@ void* LibScene::create_emitter_entry(void* unk1, void* unk2, void* record)
             return 0;
         }
 
-        lib_image_model_hold(object, reinterpret_cast<LibGridBase*>(grid));
+        lib_image_model_hold(object, reinterpret_cast<LibGrid*>(grid));
         grid->resize(source->rows, source->columns);
         grid->set_particle_size(source->unk20);
 
         switch (source->unk2d)
         {
         case 0:
-            grid->func_slot5C(0);
+            grid->set_trail_color_mode(0);
             break;
         case 1:
-            grid->func_slot5C(1);
+            grid->set_trail_color_mode(1);
             break;
         case 2:
-            grid->func_slot5C(2);
+            grid->set_trail_color_mode(2);
             break;
         case 3:
-            grid->func_slot5C(3);
+            grid->set_trail_color_mode(3);
             break;
         }
 
-        grid->func_slot64(source->unk34);
+        grid->set_trail_alpha_step(source->unk34);
 
         if (source->columns > 1)
         {
-            grid->func_slot68(source->unk1d5);
-            grid->func_slot70(source->unk64);
+            grid->set_trail_mode(source->unk1d5);
+            grid->set_trail_scale(source->unk64);
         }
 
-        grid->func_slot78(source->unk24);
+        grid->set_trail_spacing(source->unk24);
 
         if (source->unk6f)
         {
-            grid->func_slot7C(source->unk00);
-            grid->func_slot84(source->unk70);
-            grid->func_slot88((source->unk71 ? 1 : 0) | (source->unk72 ? 2 : 0) | (source->unk73 ? 4 : 0) |
+            grid->set_end_emitter(reinterpret_cast<LibParticleEmitter*>(source->unk00));
+            grid->set_end_emission_count(source->unk70);
+            grid->set_end_emission_flags((source->unk71 ? 1 : 0) | (source->unk72 ? 2 : 0) | (source->unk73 ? 4 : 0) |
                               (source->unk74 ? 8 : 0));
         }
         else
         {
-            grid->func_slot7C(0);
+            grid->set_end_emitter(0);
         }
 
         if (source->unk81)
         {
-            grid->func_slot8C(source->unk0c);
-            grid->func_slot94(source->unk82);
-            grid->func_slot98(source->unk90);
-            grid->func_slot9C(source->unk94);
-            grid->func_slotA0((source->unk83 ? 1 : 0) | (source->unk84 ? 2 : 0) | (source->unk85 ? 4 : 0) |
+            grid->set_flight_emitter(reinterpret_cast<LibParticleEmitter*>(source->unk0c));
+            grid->set_flight_emission_count(source->unk82);
+            grid->set_flight_emission_interval(source->unk90);
+            grid->set_flight_emission_scale(source->unk94);
+            grid->set_flight_emission_flags((source->unk83 ? 1 : 0) | (source->unk84 ? 2 : 0) | (source->unk85 ? 4 : 0) |
                               (source->unk86 ? 8 : 0));
         }
         else
         {
-            grid->func_slot8C(0);
+            grid->set_flight_emitter(0);
         }
 
         if ((source->shape > 2 && source->shape < 5) || source->shape == 6)
@@ -1946,7 +1513,7 @@ void* LibScene::create_emitter_entry(void* unk1, void* unk2, void* record)
         }
     }
 
-    if (source->kind > 2 && source->keyed)
+    if (source->kind > 2 && source->swirls)
     {
         switch (source->unk77)
         {
@@ -2559,15 +2126,15 @@ bool lib_scene_copy(LibScene* scene, LibScene* source, u8 with_transforms)
                                     scene->renderer->append_node(image, LibUpdateList::DEFAULT_NODE_KIND);
                                     emitter->attach_source(image);
                                     lib_scene_set_layer_and_manager(scene, image, metadata->layer_mask);
-                                    LibClass173A40* grid = static_cast<LibClass173A40*>(scene->create_particle_grid(data));
+                                    LibGrid* grid = static_cast<LibGrid*>(scene->create_particle_grid(data));
 
                                     if (!grid)
                                     {
                                         return 0;
                                     }
 
-                                    grid->copy_settings(reinterpret_cast<LibClass173A40*>(image->reference));
-                                    lib_image_model_hold(image, reinterpret_cast<LibGridBase*>(grid));
+                                    grid->copy_settings(reinterpret_cast<LibGrid*>(image->reference));
+                                    lib_image_model_hold(image, reinterpret_cast<LibGrid*>(grid));
                                     break;
                                 }
                                 case 20:
@@ -3097,7 +2664,7 @@ inline LibLinkNodeArray::LibLinkNodeArray()
     unk44 = 0;
     unk48 = 0;
     unk4c = 0;
-    unk1c = D_001B6504;
+    skip_mask = g_default_skip_mask;
     unk1b = g_link_arrays_use_retained;
     object_kind |= 4;
 }
@@ -3789,11 +3356,11 @@ void* lib_scene_next_height_grid(const LibEntryManager* manager, void* handle)
 }
 
 /**
- * @brief Find the next kind-10 entry after the entry that owns a handle.
+ * @brief Find the next particle emitter after the entry that owns a handle.
  * @param handle Handle of the current entry.
  * @return The next entry of kind 10 that passes the state filter, or null.
  */
-void* LibScene::func_00472DA0(void* handle) const
+LibParticleEmitter* LibScene::find_next_emitter(void* handle) const
 {
     s32 found;
     s32 index;
@@ -3821,7 +3388,7 @@ void* LibScene::func_00472DA0(void* handle) const
             if (entries[index].metadata != 0 && (entries[index].metadata->state == 2 || entries[index].metadata->state == 0) &&
                 entries[index].metadata->kind == 10)
             {
-                return entries[index].handle;
+                return (LibParticleEmitter*)entries[index].handle;
             }
         }
     }
@@ -3883,11 +3450,11 @@ s32 lib_find_entry_index(const LibEntryManager* manager, void* handle)
 }
 
 /**
- * @brief Find a kind-10 entry whose metadata passes the state and name filters.
+ * @brief Find a particle emitter whose metadata passes the state and name filters.
  * @param name Name to compare, or null or empty to accept any name.
  * @return The first matching handle, or null.
  */
-void* LibScene::func_00473040(const char* name)
+LibParticleEmitter* LibScene::find_emitter(const char* name)
 {
     u8 any_name = 0;
     s32 index;
@@ -3917,7 +3484,7 @@ void* LibScene::func_00473040(const char* name)
             if (any_name || lib_compare_bounded_strings(name, (const char*)metadata + metadata->data_offset,
                                                         LIB_ENTRY_NAME_COMPARE_LENGTH) == 0)
             {
-                return entries[index].handle;
+                return (LibParticleEmitter*)entries[index].handle;
             }
         }
     }
@@ -4257,7 +3824,7 @@ static inline void lib_scene_release_emitter(LibParticleEmitter* emitter)
 
         if (source)
         {
-            LibGridBase* grid = source->reference;
+            LibGrid* grid = source->reference;
             lib_image_model_release(source);
 
             if (grid && grid->user_count == 0)
@@ -6610,7 +6177,7 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
                     break;
                 }
 
-                LibGridSceneRecord* data = reinterpret_cast<LibGridSceneRecord*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
+                LibSceneParticleRecord* data = reinterpret_cast<LibSceneParticleRecord*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
 
                 if ((s32)emitter->unk428 > 0)
                 {
@@ -6635,25 +6202,25 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
                 }
                 else
                 {
-                    LibGridBase* grid = emitter->source->reference;
-                    index = grid->func_slot80();
+                    LibGrid* grid = emitter->source->reference;
+                    index = reinterpret_cast<s32>(grid->get_end_emitter());
 
                     if (index > 0)
                     {
-                        grid->func_slot7c(scene->entries[index].handle);
+                        grid->set_end_emitter(static_cast<LibParticleEmitter*>(scene->entries[index].handle));
                     }
 
-                    index = grid->func_slot90();
+                    index = reinterpret_cast<s32>(grid->get_flight_emitter());
 
                     if (index > 0)
                     {
-                        grid->func_slot8c(scene->entries[index].handle);
+                        grid->set_flight_emitter(static_cast<LibParticleEmitter*>(scene->entries[index].handle));
                     }
 
                     if (data->unk6a && data->link_count > 0)
                     {
                         s32* indices = data->links;
-                        LibClass175370* links = new (0) LibClass175370(data->link_count);
+                        LibColliderList* links = new (0) LibColliderList(data->link_count);
                         LibClass175390* node = new (0) LibClass175390(emitter, links, 1);
 
                         if (!node || !links)
@@ -6662,7 +6229,7 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
                         }
 
                         scene->unk80.append(node);
-                        grid->func_slotac(links);
+                        grid->set_colliders(links);
 
                         for (s32 k = 0; k < data->link_count; k++)
                         {
@@ -6678,7 +6245,7 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
                     if (data->unk69 && data->link_count > 0)
                     {
                         s32* indices = data->links;
-                        LibClass175360* links = new (0) LibClass175360(data->link_count);
+                        LibLightPointerList* links = new (0) LibLightPointerList(data->link_count);
                         LibClass175390* node = new (0) LibClass175390(emitter, links, 2);
 
                         if (!node || !links)
@@ -6687,7 +6254,7 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
                         }
 
                         scene->unk80.append(node);
-                        grid->func_slota4(links);
+                        grid->set_lights(links);
 
                         for (s32 k = 0; k < data->link_count; k++)
                         {
@@ -7131,16 +6698,6 @@ LibScene::LibScene()
 
     linked = 0;
     unk9E = 0;
-}
-
-/** @brief Destroy the list. */
-LibClass175360::~LibClass175360()
-{
-}
-
-/** @brief Destroy the list. */
-LibClass175370::~LibClass175370()
-{
 }
 
 /** @brief Destroy the transform. */

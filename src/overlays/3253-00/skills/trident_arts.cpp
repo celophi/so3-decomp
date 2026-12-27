@@ -1,7 +1,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
@@ -50,7 +50,7 @@ void BattleMariaActor::update_trident_arts_skill()
         stop_maria_skill_effects();
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat(&part_set, 0);
+        motion_player.set_repeat(0);
         action_step++;
 
         release_sequencer(3);
@@ -60,10 +60,10 @@ void BattleMariaActor::update_trident_arts_skill()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (76, D_3E3830) BattleDebugText, D_3E3840);
+            battle_show_debug_text(new (76, g_trident_arts_cpp_name) BattleDebugText, g_trident_arts_sequencer_text);
         }
 
-        BattleGeneralAttack* attack = new (80, D_3E3830) BattleGeneralAttack;
+        BattleGeneralAttack* attack = new (80, g_trident_arts_cpp_name) BattleGeneralAttack;
 
         if (attack != 0)
         {
@@ -90,7 +90,7 @@ void BattleMariaActor::update_trident_arts_skill()
                     attack->slot = slot;
                     has_failed = 0;
                     attack->shape_follows_node = 1;
-                    attack->shape_node = lib_find_named_entry(attack->model, D_3E2048);
+                    attack->shape_node = lib_find_named_entry(attack->model, g_adummy04_text);
                     attack->hit_interval = 15.0f;
                     s32 first_window = attack->add_window(4, 14.0f, 22.0f);
                     s32 second_window = attack->add_window(4, 50.0f, 59.0f);
@@ -119,7 +119,7 @@ void BattleMariaActor::update_trident_arts_skill()
 
         if (attack == 0)
         {
-            battle_show_debug_text(new (140, D_3E3830) BattleDebugText, D_3E3860);
+            battle_show_debug_text(new (140, g_trident_arts_cpp_name) BattleDebugText, g_trident_arts_object_text);
         }
 
         break;
@@ -130,7 +130,7 @@ void BattleMariaActor::update_trident_arts_skill()
         kick = step != 1;
         const Battle2D0EB0Object6* entry = &D_3E1DB0[kick];
 
-        if (!(battle_get_part_frame(&part_set) < entry->unk00))
+        if (!(motion_player.get_frame() < entry->unk00))
         {
             turn_to_actor(target, entry->unk04);
             action_step++;
@@ -143,7 +143,7 @@ void BattleMariaActor::update_trident_arts_skill()
     {
         kick = step != 2;
 
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         const Battle2D0EB0Object6* entry = &D_3E1DB0[kick];
 
         if (!(frame < entry->unk08))
@@ -161,7 +161,7 @@ void BattleMariaActor::update_trident_arts_skill()
         break;
     }
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             ability_effect.object = 0;

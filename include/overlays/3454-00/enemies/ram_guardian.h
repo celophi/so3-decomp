@@ -60,8 +60,7 @@ public:
 
     s32 variant;
     LibTransform* blast_node;
-    float hit_delays[1];
-    u8 unk2f9c[0x28];
+    float hit_delays[11];
     BattleObjectRef<BattleEffect> skill_effect;
     BattleObjectRef<BattleGeneralAttack> attack;
     u8 unk2fe4[0xC];

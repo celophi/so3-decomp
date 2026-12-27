@@ -4,7 +4,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_stage.h"
@@ -19,12 +19,13 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/quaternion.h"
 
 class BattleGeneralAttack;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class Battle331CD0Object3;
 class Battle332200Object3;
@@ -43,9 +44,7 @@ extern u8 D_3E6070[];
 extern u8 D_3E6080[];
 extern u8 D_3E6090[];
 extern u8 D_3E60A0[];
-extern u8 D_3E7628[];
-
-float func_004E7600(void* object0, void* object1);
+extern const char g_e2mma_bc0_text[];
 
 /** @brief Run skill 3: rise, fire four shots and land. */
 void BattleMachine05Actor::update_skill_3()
@@ -66,7 +65,7 @@ void BattleMachine05Actor::update_skill_3()
     switch (step)
     {
     case 0:
-        get_motion_marker((BattlePartSet*)part_set.parts, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
@@ -100,7 +99,7 @@ void BattleMachine05Actor::update_skill_3()
     case 2:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             action_step++;
             this->move_time = 0.0f;
@@ -108,7 +107,7 @@ void BattleMachine05Actor::update_skill_3()
 
             if (joint == 0)
             {
-                func_115C20(841, D_3E7618, 0x18A9A, 0, 0, 0, 0);
+                debug_report_error(841, g_machine05_cpp_name, 0x18A9A, 0, 0, 0, 0);
             }
 
             if (joint->matrix_ready == 0)
@@ -241,7 +240,7 @@ void BattleMachine05Actor::update_skill_2()
     switch (step)
     {
     case 0:
-        get_motion_marker((BattlePartSet*)part_set.parts, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
@@ -280,7 +279,7 @@ void BattleMachine05Actor::update_skill_2()
 
         if (joint == 0)
         {
-            func_115C20(673, D_3E7618, 0x18A9A, 0, 0, 0, 0);
+            debug_report_error(673, g_machine05_cpp_name, 0x18A9A, 0, 0, 0, 0);
         }
 
         if (joint->unk61 == 0)
@@ -292,7 +291,7 @@ void BattleMachine05Actor::update_skill_2()
         lib_matrix_to_quaternion((FieldVec4B*)&rotation, (const LibMatrix44Value*)joint->get_unk90());
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 0x20);
 
-        float frame = battle_get_part_frame((BattlePartSet*)part_set.parts);
+        float frame = motion_player.get_frame();
 
         if (!(frame < (float)(u32)timing->start_frame))
         {
@@ -306,7 +305,7 @@ void BattleMachine05Actor::update_skill_2()
                 if (!(last_shot_frame <= (float)(u32)timing->start_frame - 1.0f))
                 {
                     float blend = (frame - last_shot_frame) / (frame - this->last_shot_frame);
-                    func_004E7DC0(&shot_rotation, &rotation, &last_muzzle_rotation, blend);
+                    lib_quaternion_slerp_async((FieldVec4B*)&shot_rotation, (const FieldVec4B*)&rotation, (const FieldVec4B*)&last_muzzle_rotation, blend);
                     FieldVec4B shot_position = *(FieldVec4B*)&last_muzzle_position;
                     FieldVec4B current_position = *(FieldVec4B*)&muzzle_position;
                     shot_position *= blend;
@@ -460,11 +459,11 @@ void BattleMachine05Actor::update_skill_1()
 
         break;
     case 1:
-        get_motion_marker((BattlePartSet*)part_set.parts, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
-            set_motion_repeat((BattlePartSet*)part_set.parts, 1);
+            motion_player.set_repeat(1);
             action_step++;
             move_start = this->position;
             move_end = this->target->position;
@@ -490,14 +489,14 @@ void BattleMachine05Actor::update_skill_1()
         faces_target = 1;
         break;
     case 2:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 30.0f))
+        if (!(motion_player.get_frame() < 30.0f))
         {
             action_step++;
             Battle332200Object3* body_joint = (Battle332200Object3*)this->body_joint;
 
             if (body_joint == 0)
             {
-                func_115C20(562, D_3E7618, 0x18A9A, 0, 0, 0, 0);
+                debug_report_error(562, g_machine05_cpp_name, 0x18A9A, 0, 0, 0, 0);
             }
 
             if (body_joint->unk61 == 0)
@@ -517,7 +516,7 @@ void BattleMachine05Actor::update_skill_1()
         if (!(move_time < charge_time))
         {
             action_step++;
-            set_motion_repeat((BattlePartSet*)part_set.parts, 0);
+            motion_player.set_repeat(0);
             clear_vector((LibVector4*)&velocity);
             velocity.w = 1.0f;
         }
@@ -532,7 +531,7 @@ void BattleMachine05Actor::update_skill_1()
         this->move_time = move_time + g_frame_ticks;
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (motion_player.is_finished())
         {
             this->attack.object = 0;
         }
@@ -591,7 +590,7 @@ void BattleMachine05Actor::update_special_attack_1()
     switch (step)
     {
     case 0:
-        get_motion_marker((BattlePartSet*)part_set.parts, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
@@ -626,7 +625,7 @@ void BattleMachine05Actor::update_special_attack_1()
 
         break;
     case 2:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 59.0f))
+        if (!(motion_player.get_frame() < 59.0f))
         {
             action_step++;
             this->move_time = 0.0f;
@@ -675,7 +674,7 @@ void BattleMachine05Actor::update_special_attack_1()
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (motion_player.is_finished())
         {
             attack.object = 0;
         }
@@ -718,11 +717,11 @@ void BattleMachine05Actor::update_attack()
         switch (action_step)
         {
         case 0:
-            get_motion_marker((BattlePartSet*)part_set.parts, &marker);
+            motion_player.get_marker(&marker);
 
             if (!(marker < 1.0f))
             {
-                set_motion_repeat((BattlePartSet*)part_set.parts, 1);
+                motion_player.set_repeat(1);
                 action_step++;
                 move_start = this->position;
                 move_end = this->target->position;
@@ -753,7 +752,7 @@ void BattleMachine05Actor::update_attack()
             if (!(value2fd0 < charge_time))
             {
                 action_step = 100;
-                set_motion_repeat((BattlePartSet*)part_set.parts, 0);
+                motion_player.set_repeat(0);
                 clear_vector((LibVector4*)&velocity);
                 velocity.w = 1.0f;
             }
@@ -779,7 +778,7 @@ void BattleMachine05Actor::update_attack()
         switch (step)
         {
         case 0:
-            get_motion_marker((BattlePartSet*)part_set.parts, &marker2);
+            motion_player.get_marker(&marker2);
 
             if (!(marker2 < 1.0f))
             {
@@ -816,7 +815,7 @@ void BattleMachine05Actor::update_attack()
         case 2:
             BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 0x20);
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 action_step++;
                 this->move_time = 0.0f;
@@ -824,7 +823,7 @@ void BattleMachine05Actor::update_attack()
 
                 if (joint == 0)
                 {
-                    func_115C20(322, D_3E7618, 0x18A9A, 0, 0, 0, 0);
+                    debug_report_error(322, g_machine05_cpp_name, 0x18A9A, 0, 0, 0, 0);
                 }
 
                 if (joint->matrix_ready == 0)

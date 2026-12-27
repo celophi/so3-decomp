@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -23,7 +23,7 @@ class BattleEffect;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class Battle32B480Object;
 struct Battle32B8B0Object2;
@@ -237,7 +237,7 @@ void shoot_moth_giant_flight(Battle32B480Object4* self, float yaw_offset, float 
 
     if (look_joint == 0)
     {
-        func_115C20(297, D_3E7578, 0x18A89, 0, 0, 0, 0);
+        debug_report_error(297, g_moth_giant_cpp_name, 0x18A89, 0, 0, 0, 0);
     }
 
     if (look_joint->unk61 == 0)
@@ -324,14 +324,14 @@ void BattleMothGiantActor::update_skill_1()
 
         if (is_other_object(effect, 0) != 0)
         {
-            emitter_nodes[2] = (LibParticleEmitter*)((LibScene*)effect->model)->func_00473040((char*)D_3E6A38);
+            emitter_nodes[2] = (LibParticleEmitter*)((LibScene*)effect->model)->find_emitter(g_emitter00_text_4);
         }
 
         resident_sound_play_at(g_sound, 0x20D, sound_emitter, 0, 0, 0x7F, 0);
         action_step++;
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+        if (motion_player.is_finished())
         {
             skill_effect.object = 0;
             emitter_nodes[2] = 0;
@@ -391,7 +391,7 @@ void BattleMothGiantActor::update_attack()
     }
 
     Battle32B8B0Object2* timing = self->unkbf8[self->unk561];
-    float frame = battle_get_part_frame((BattlePartSet*)self->unk1f0);
+    float frame = ((BattleEffectBody*)self)->motion_player.get_frame();
     u8 action = self->unk561;
 
     if (action == 0)
@@ -493,7 +493,7 @@ void BattleMothGiantActor::update()
                 // TODO: My guess is that a debug check stood behind one of the two tests.
                 if (emitter_node != 0 && emitter_node != 0)
                 {
-                    LibGridEmitter* particle_emitter = (LibGridEmitter*)emitter_node->source->reference;
+                    LibGrid* particle_emitter = emitter_node->source->reference;
                     LibGridBitset* particles = particle_emitter->get_live_cells();
 
                     if (particles != 0)
@@ -516,7 +516,7 @@ void BattleMothGiantActor::update()
                                             if (is_slot_used(particles, k))
                                             {
                                                 FieldVec4A hit_position;
-                                                vu0_apply_matrix(&particle_emitter->unk60, &particle_emitter->func_slot1c(k)->position, &hit_position);
+                                                vu0_apply_matrix(static_cast<LibGridEmitter<LibMovingCell>*>(particle_emitter)->transform_rows, &particle_emitter->get_cell(k)->position, &hit_position);
 
                                                 if (battle_point_near_actor((Battle3ACC50Object*)&hit_position, (BattleActor*)member, 1.0f))
                                                 {
@@ -577,7 +577,7 @@ void BattleMothGiantActor::on_model_created()
     }
 
     find_model_joints((Battle2A1390Object4*)this);
-    emitter_nodes[0] = (LibParticleEmitter*)((LibScene*)model)->func_00473040((char*)D_3E6A38);
-    emitter_nodes[1] = (LibParticleEmitter*)((LibScene*)model)->func_00473040((char*)D_3E7458);
+    emitter_nodes[0] = (LibParticleEmitter*)((LibScene*)model)->find_emitter(g_emitter00_text_4);
+    emitter_nodes[1] = (LibParticleEmitter*)((LibScene*)model)->find_emitter(g_emitter01_text);
     emitter_nodes[2] = 0;
 }

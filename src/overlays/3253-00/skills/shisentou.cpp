@@ -1,6 +1,6 @@
 #include "overlays/3253-00/skills/shisentou.h"
 #include "overlays/3253-00/battle_symbols.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -35,7 +35,7 @@ void BattleShisentouEffect::fade_out_shisentou()
 /** @brief Find the node the hits are tested at. */
 void BattleShisentouEffect::on_model_created()
 {
-    hit_node = (LibTransform*)lib_find_named_entry(model, (const char*)D_3E3390);
+    hit_node = (LibTransform*)lib_find_named_entry(model, g_adummy01_text);
 }
 
 /** @brief Update the shock wave: it can hit from tick 39 to 69, and is released after its last particle. */
@@ -53,7 +53,7 @@ void BattleShisentouEffect::update()
     BattleEffect::update();
     ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
 
-    if (!battle_part_is_finished(&part_set) && is_ending == 0)
+    if (!motion_player.is_finished() && is_ending == 0)
     {
         float time = timer;
 
@@ -157,10 +157,10 @@ void BattleNelActor::update_shisentou_skill()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (57, D_3E33A0) BattleDebugText, D_3E33B0);
+            battle_show_debug_text(new (57, g_shisentou_cpp_name) BattleDebugText, g_shisentou_sequencer_text);
         }
 
-        BattleShisentouEffect* effect = new (60, D_3E33A0) BattleShisentouEffect;
+        BattleShisentouEffect* effect = new (60, g_shisentou_cpp_name) BattleShisentouEffect;
 
         if (effect != 0)
         {
@@ -205,14 +205,14 @@ void BattleNelActor::update_shisentou_skill()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (104, D_3E33A0) BattleDebugText, D_3E33D0);
+            battle_show_debug_text(new (104, g_shisentou_cpp_name) BattleDebugText, g_shisentou_object_text);
         }
 
         ability_effect.object = effect;
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             ability_effect.object = 0;

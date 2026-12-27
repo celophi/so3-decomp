@@ -4,6 +4,7 @@
 #include "overlays/3253-00/system/screen_pass.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/lib/camera_context.h"
 
 class BattleActor;
 
@@ -250,8 +251,8 @@ void draw_target_cursor(Battle25C070Object* self)
         self->unk174 = 0.0f;
     }
 
-    if (!self->unke8->is_down() && self->unk188 == 0 && !(alpha <= 0.0f) && !(self->unke8->scale.w <= 0.0f) &&
-        !(self->unke8->unk20.w <= 0.0f) && !(self->unke8->color_factor.w <= 0.0f))
+    if (!self->unke8->is_down() && self->unk188 == 0 && !(alpha <= 0.0f) && !(self->unke8->color.w <= 0.0f) &&
+        !(self->unke8->view_color_factor.w <= 0.0f) && !(self->unke8->color_factor.w <= 0.0f))
     {
         Battle25C070GaugePacket* packet = (Battle25C070GaugePacket*)resident_packet_reserve((ResidentPacket*)buffer, 0xB);
 
@@ -310,7 +311,7 @@ void draw_target_cursor(Battle25C070Object* self)
         }
         else if (amount <= 30.0f)
         {
-            brightness = 0.7f + 0.3f * func_004E70B0(self->unk174);
+            brightness = 0.7f + 0.3f * lib_sine_degree9(self->unk174);
         }
 
         packet->strip.unk10 = 0x24C;
@@ -449,20 +450,6 @@ void draw_target_cursor(Battle25C070Object* self)
     }
 }
 #pragma pop
-
-struct WrapperPointer200
-{
-    u8 pad00[0x1FC];
-    void* field200;
-};
-
-struct N59Receiver78_0025DFE0
-{
-    u8 pad00[0x10];
-    void* vtable;
-    u8 pad14[0x64];
-    u32 unk78;
-};
 
 struct Battle25DFE0Object9
 {

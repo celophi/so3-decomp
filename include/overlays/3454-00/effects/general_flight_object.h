@@ -5,7 +5,8 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
-struct Battle3C8990Object;
+class BattleGeneralFlight;
+
 struct Battle3C8990Object2;
 struct Battle3C8A10Object6;
 struct Battle3C92E0Object;
@@ -13,9 +14,9 @@ struct Battle3C92E0Object2;
 struct Battle3C9360Object6;
 struct Battle3C9A30Object;
 class FieldVec4A;
-class Battle3C9A70Object;
 class FieldVec4A;
-struct Battle3C9DF0Object;
+class FieldVec4A;
+
 class BattleGeneralFlight;
 class BattleGeneralFlightModel;
 class BattleSophiaPachinkoShot;
@@ -51,7 +52,7 @@ public:
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_flight(Battle3C8990Object* self, s32 origin, Battle3C8990Object2* point, void* hit_actor);
+void hit_actor_with_flight(BattleGeneralFlight* self, s32 origin, Battle3C8990Object2* point, void* hit_actor);
 
 /**
  * @brief End the flight. The body moves out of sight, and its trail and particles fade on their own.
@@ -74,28 +75,6 @@ void hit_actor_with_model_flight(Battle3C92E0Object* self, s32 origin, Battle3C9
  */
 void finish_model_flight(Battle3C9360Object6* self);
 
-/**
- * @brief Choose how the flight turns toward its goal.
- * @param self Flight to work on.
- * @param mode Zero for a straight line, one for separate turns around and up, two for a direct turn, three for random steps.
- * @param settings Turn speeds of the mode, or null to keep them.
- * @param duration Time after which the flight stops turning, or zero for no limit.
- */
-void set_flight_homing(Battle3C9A30Object* self, s32 mode, FieldVec4A* settings, float duration);
-
-/**
- * @brief Turn a flight by its homing mode and move it on for this frame, with its acceleration.
- *
- * Mode 1 turns sideways and up at two speeds, mode 2 turns at one speed that can change, mode 3 turns by a
- * random angle now and then. Other modes are left to the flight's own function.
- *
- * @param self Flight state.
- * @param position Position, updated.
- * @param goal Point it flies to.
- * @param direction Direction, updated.
- */
-void move_flight(Battle3C9A70Object* self, FieldVec4A* position, void* goal, FieldVec4A* direction);
-
-void* func_003C9DF0(Battle3C9DF0Object* self);
+void* func_003C9DF0(FieldVec4A* self);
 
 #endif

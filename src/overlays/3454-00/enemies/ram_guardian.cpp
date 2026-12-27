@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
@@ -42,7 +42,7 @@ extern u8 D_3E2BB0[];
 extern u8 D_3E2BC0[];
 extern FieldVec4A D_3E2BD0[];
 extern u8 D_3E2BE0[];
-extern u8 D_3E3CE0[];
+extern const char g_dummy12_text[];
 
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
@@ -81,7 +81,7 @@ void BattleRamGuardianActor::hit_actors_in_ram_guardian_blast(FieldVec4A* center
 
             if (hit_delay2 <= 0.0f)
             {
-                if (battle_point_near_actor((Battle3ACC50Object*)&center_position, (BattleActor*)member, radius))
+                if (battle_point_near_actor((FieldVec4A*)&center_position, (BattleActor*)member, radius))
                 {
                     other_position = member->position;
                     other_position.y -= 0.5f * member->get_height();
@@ -550,7 +550,7 @@ void BattleRamGuardianActor::update_skill_2()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             clear_vector((LibVector4*)&angles);
             angles.z = 1.0f;
@@ -589,7 +589,7 @@ void BattleRamGuardianActor::update_skill_2()
 
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 130.0f))
+        if (!(motion_player.get_frame() < 130.0f))
         {
             action_step++;
         }
@@ -615,7 +615,7 @@ void BattleRamGuardianActor::update_skill_2()
     case 2:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing2->end_frame))
         {
             action_step++;
             extend_attack_boost((ObjAAAA0*)this, 0x180, 1200.0f);
@@ -627,22 +627,12 @@ void BattleRamGuardianActor::update_skill_2()
     enemy_update_action();
 }
 
-struct Battle325BD0Object4
-{
-    u8 unk00[0x10];
-};
-
-struct Battle325BD0Object5
-{
-    u8 unk00[0x10];
-};
-
 /** @brief Run skill 1: play an effect, then shoot. */
 void BattleRamGuardianActor::update_skill_1()
 {
     FieldVec4A position;
-    Battle325BD0Object4 forward;
-    Battle325BD0Object5 rotation;
+    FieldVec4A forward;
+    FieldVec4A rotation;
     u8 next_step;
 
     if (g_battle->status->phase >= 5)
@@ -671,7 +661,7 @@ void BattleRamGuardianActor::update_skill_1()
         action_step = next_step;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 75.0f))
+        if (!(motion_player.get_frame() < 75.0f))
         {
             resident_sound_play_at(g_sound, 0x214, sound_emitter, 0, 0, 0x7F, 0);
             next_step = action_step + 1;
@@ -682,7 +672,7 @@ void BattleRamGuardianActor::update_skill_1()
         break;
     case 2:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float hit_frame = (float)(u32)start_frame;
 
@@ -749,14 +739,14 @@ void BattleRamGuardianActor::update_attack()
             if (is_other_object(attack, 0) != 0)
             {
                 attack->shape_follows_node = 1;
-                attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E3860);
+                attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, g_adummy01_text_3);
             }
 
             action_step++;
             break;
         case 1:
             BattleActionTiming* timing = &action_data[action]->timings[1];
-            float frame = battle_get_part_frame(&part_set);
+            float frame = motion_player.get_frame();
             u16 start_frame = timing->start_frame;
 
             if (!(frame < (float)(u32)start_frame))
@@ -826,6 +816,6 @@ void BattleRamGuardianActor::on_model_created()
         break;
     }
 
-    blast_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E3CE0);
+    blast_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, g_dummy12_text);
     find_model_joints((Battle2A1390Object4*)this);
 }

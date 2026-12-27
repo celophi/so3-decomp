@@ -1,6 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00223F90.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/lib/tracks.h"
 #include "overlays/1067-00/object_lists.h"
 #include "overlays/1067-00/sprite_grid_effect.h"
@@ -100,20 +98,11 @@
 #include "overlays/lib/field_runtime.h"
 #include "overlays/1067-00/camera_motion.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
 
-extern const char D_334CA0[];
+extern const char g_encount_format[];
 
-extern const char D_334CB8[];
-extern FieldContextRef* D_001B64B0;
-
-void func_00248FD0(void* object, u32 value, u32 nextValue);
-
-/** Partial receiver with a word cursor at offset 0x540. */
-struct FieldWordCursor540
-{
-    u8 unk00[0x540];
-    u32* cursor;
-};
+extern const char g_sce_battle_cpp_name[];
 
 /**
  * @brief Clear every temporary flag (script keys 0x5000 and up).
@@ -128,18 +117,14 @@ s32 FieldDisplayScript::clear_temporary_flags(u32 count)
 }
 
 /**
- * @brief Advance the receiver's word cursor and pass its values to a helper.
- * @param object Receiver containing the cursor at offset 0x540.
- * @return One after the helper call.
+ * @brief Set temporary flag 0x5000 plus the next word to the following word.
+ * @param count Number of command operand words.
+ * @return Always 1.
  */
-s32 func_00233B40(void* object)
+s32 FieldDisplayScript::set_temporary_flag(u32 count)
 {
-    FieldWordCursor540* state = (FieldWordCursor540*)object;
-    u32* cursor = state->cursor;
-    state->cursor = cursor + 1;
-    u32 first = cursor[0];
-    u32 second = state->cursor[0];
-    func_00248FD0(object, first + 0x5000, second);
+    const u32* operand = current++;
+    write_script_variable(*operand + SCRIPT_KEY_TEMPORARY_FLAGS, *current);
     return 1;
 }
 
@@ -224,15 +209,25 @@ s32 FieldDisplayScript::set_battle_options(u32 count)
     return 1;
 }
 
-s32 func_00233D50(const FieldWordSource540* object)
+/**
+ * @brief Set the scripted battle's music from the next word.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::set_scripted_battle_music(u32 count)
 {
-    D_001B64B0->context->unkb0 = *object->unk540;
+    g_field_context_ref->context->scripted_battle.music = *current;
     return 1;
 }
 
-s32 func_00233D70(const FieldWordSource540* object)
+/**
+ * @brief Set the field's battle music from the next word.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::set_battle_music(u32 count)
 {
-    D_001B64B0->context->unka4 = *object->unk540;
+    g_field_context_ref->context->battle_music = *current;
     return 1;
 }
 
@@ -281,9 +276,14 @@ s32 FieldDisplayScript::request_resource(u32 count)
     return 1;
 }
 
-s32 func_00233EA0(const FieldWordSource540* object)
+/**
+ * @brief Set the battle area that encounters use when the script passes no level.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::set_battle_area(u32 count)
 {
-    D_001B64B0->context->unka6 = *object->unk540;
+    g_field_context_ref->context->battle_area = *current;
     return 1;
 }
 
@@ -349,7 +349,7 @@ s32 FieldDisplayScript::start_encounter(u32 count)
         formation = operand >> 24;
     }
 
-    printf(D_334CA0, (u16)level, id, formation);
+    printf(g_encount_format, (u16)level, id, formation);
     script->instruction_index += command_operand_count(script) + 1;
 
     if ((flags & 0xFF) == 0xFF)
@@ -416,11 +416,11 @@ s32 FieldDisplayScript::start_encounter(u32 count)
     }
 
     LibVector4 origin;
-    FieldBattleStart* battle = new (115, D_334CB8) FieldBattleStart(script_origin(&origin), id, formation, (u16)level, flags);
+    FieldBattleStart* battle = new (115, g_sce_battle_cpp_name) FieldBattleStart(script_origin(&origin), id, formation, (u16)level, flags);
 
     if (!battle)
     {
-        func_115C20(118, D_334CB8, 0xA0F0, 0, 0, 0, 0);
+        debug_report_error(118, g_sce_battle_cpp_name, 0xA0F0, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }

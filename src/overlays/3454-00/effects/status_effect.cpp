@@ -9,7 +9,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_emitters.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_spark_settings.h"
@@ -20,7 +20,8 @@ struct BattleIndexedData;
 
 struct BattleIndexedDataBlock;
 
-struct Battle3BADF0Object2;
+class LibParticleEmitter;
+
 struct Battle3BBBB0Object4;
 struct Battle3BBBB0Object5;
 struct Battle3BBF90Object2;
@@ -29,14 +30,15 @@ struct Battle3BC3C0Object2;
 struct Battle3BC3C0Object3;
 struct Battle3BC3C0Object5;
 struct Battle3BC5C0Object;
-struct Battle3BC5C0Object2;
+class BattleSparkModel;
+
 struct Battle3BC5C0Object3;
 class Battle3BC680Object;
 struct Battle3BC680Object3;
 class Battle3BC680Object4;
 class Battle3BCA60Object;
 struct Battle3BCE80Object2;
-struct Battle3BD070Object;
+class LibParticleEmitter;
 
 extern u8 D_16CD18[];
 
@@ -52,23 +54,6 @@ struct Battle3BADF0Object3
     s8 unk79;
 };
 
-struct Battle3BADF0Object2
-{
-    u8 unk00[0x270];
-    FieldVec4A unk270;
-    u8 unk280[0x100];
-    float unk380;
-    float unk384;
-    u8 unk388[0x8];
-    float unk390;
-    float unk394;
-};
-
-struct Battle3BADF0Object4
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Stop the growing ice and start the pieces that fly off when it breaks.
  *
@@ -79,17 +64,17 @@ struct Battle3BADF0Object4
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 void shatter_freeze_effect(Battle3BADF0Object3* self)
 {
-    Battle3BADF0Object4 resources;
+    BattleIndexedData resources;
     FieldVec4A color;
     self->unk78 = 1;
     BattleRootParticle* shards = new (0) BattleRootParticle(0);
 
     if (shards != 0)
     {
-        set_indexed_data((CachedDescriptorF2520*)&resources, (BattleIndexedDataBlock*)g_battle->status->common_file);
+        set_indexed_data(&resources, (BattleIndexedDataBlock*)g_battle->status->common_file);
         bool failed = 1;
 
-        if (shards->load((void*)(battle_get_indexed_entry((BattleIndexedData*)&resources, (s32)0x34)), 0, 0) & 0xFF)
+        if (shards->load((void*)(battle_get_indexed_entry(&resources, (s32)0x34)), 0, 0) & 0xFF)
         {
             s32 slot = g_battle->app->effects->add(shards, 1, 2);
 
@@ -97,18 +82,18 @@ void shatter_freeze_effect(Battle3BADF0Object3* self)
             {
                 shards->pool = 2;
                 shards->slot = slot;
-                Battle3BADF0Object2* emitter = (Battle3BADF0Object2*)shards->emitter;
+                LibParticleEmitter* emitter = (LibParticleEmitter*)shards->emitter;
                 failed = 0;
 
                 if (emitter != 0)
                 {
                     float size_scale = self->unk68;
                     float size = 5.0f * size_scale;
-                    emitter->unk380 = size;
+                    emitter->unk380.x = size;
                     float size_change = 3.0f * size_scale;
-                    emitter->unk384 = size;
-                    emitter->unk390 = size_change;
-                    emitter->unk394 = size_change;
+                    emitter->unk380.y = size;
+                    emitter->unk390.x = size_change;
+                    emitter->unk390.y = size_change;
                     color.x = 64.0f;
                     color.y = 96.0f;
                     color.z = 128.0f;
@@ -672,11 +657,6 @@ struct Battle3BBBB0Object5
     s8 unk3c;
 };
 
-struct Battle3BBBB0Object2
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Start the ice that grows on a frozen actor.
  *
@@ -688,7 +668,7 @@ struct Battle3BBBB0Object2
  */
 bool start_freeze_effect(Battle3BBBB0Object* self, BattleActor* actor)
 {
-    Battle3BBBB0Object2 resources;
+    BattleIndexedData resources;
     Battle3BBBB0Object3 settings;
     float size_scale;
     float growth_scale;
@@ -696,8 +676,8 @@ bool start_freeze_effect(Battle3BBBB0Object* self, BattleActor* actor)
     s32 duration;
     s32 shatter_steps;
     self->unk64 = actor;
-    set_indexed_data((CachedDescriptorF2520*)&resources, (BattleIndexedDataBlock*)g_battle->status->common_file);
-    memcpy(&settings, (void*)(battle_get_indexed_entry((BattleIndexedData*)&resources, 60)), 0x160);
+    set_indexed_data(&resources, (BattleIndexedDataBlock*)g_battle->status->common_file);
+    memcpy(&settings, (void*)(battle_get_indexed_entry(&resources, 60)), 0x160);
     settings.unkb8 = g_battle->app->effect_textures->model->texture;
     settings.unk124 = actor;
     float radius = ee_min(actor->radius, 200.0f);
@@ -829,11 +809,6 @@ struct Battle3BBF90Object3
     s8 unkaf0;
 };
 
-struct Battle3BBF90Object6
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Start the bubbles on a poisoned actor, scaled to the size of the actor.
  * @param actor Poisoned actor.
@@ -841,7 +816,7 @@ struct Battle3BBF90Object6
  */
 s32 BattlePoisonEffect::start_poison_effect(BattleActor* actor)
 {
-    Battle3BBF90Object6 resources;
+    BattleIndexedData resources;
     FieldVec4A extent;
     FieldVec4A origin;
     bool is_loaded;
@@ -850,9 +825,9 @@ s32 BattlePoisonEffect::start_poison_effect(BattleActor* actor)
     this->actor = (BattleActor*)actor;
     BattleScene* model = this->model;
     model->unkb0 = 1;
-    set_indexed_data((CachedDescriptorF2520*)&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
+    set_indexed_data(&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
 
-    if (load_model_effect((Battle3B3C00Object2*)this, (void*)battle_get_indexed_entry((BattleIndexedData*)&resources, 0x3E), 0, 0) == 0)
+    if (load_model_effect((Battle3B3C00Object2*)this, (void*)battle_get_indexed_entry(&resources, 0x3E), 0, 0) == 0)
     {
         is_loaded = 0;
     }
@@ -861,7 +836,7 @@ s32 BattlePoisonEffect::start_poison_effect(BattleActor* actor)
         clear_vector((LibVector4*)&origin);
         origin.w = 1.0f;
         position = origin;
-        this->emitter = (LibParticleEmitter*)(func_00473040(this->model, D_3E4B60));
+        this->emitter = (LibParticleEmitter*)(this->model->find_emitter((const char*)D_3E4B60));
         is_loaded = 1;
     }
 
@@ -1017,11 +992,6 @@ struct Battle3BC3C0Object5
     float unk698;
 };
 
-struct Battle3BC3C0Object6
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Start the sparks on a paralyzed actor, scaled to the size of the actor.
  * @param effect Paralysis effect.
@@ -1030,7 +1000,7 @@ struct Battle3BC3C0Object6
  */
 s32 start_paralysis_effect(void* effect, void* actor)
 {
-    Battle3BC3C0Object6 resources;
+    BattleIndexedData resources;
     FieldVec4A extent;
     FieldVec4A origin;
     bool is_loaded;
@@ -1040,9 +1010,9 @@ s32 start_paralysis_effect(void* effect, void* actor)
     self->actor = (Battle3BC1D0Object7*)target_actor;
     BattleScene* model = self->model;
     model->unkb0 = 1;
-    set_indexed_data((CachedDescriptorF2520*)&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
+    set_indexed_data(&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
 
-    if (load_model_effect((Battle3B3C00Object2*)self, (void*)battle_get_indexed_entry((BattleIndexedData*)&resources, 0x2F), 0, 0) == 0)
+    if (load_model_effect((Battle3B3C00Object2*)self, (void*)battle_get_indexed_entry(&resources, 0x2F), 0, 0) == 0)
     {
         is_loaded = 0;
     }
@@ -1051,7 +1021,7 @@ s32 start_paralysis_effect(void* effect, void* actor)
         clear_vector((LibVector4*)&origin);
         origin.w = 1.0f;
         self->position = origin;
-        self->emitter = (LibParticleEmitter*)(func_00473040(self->model, D_3E4B60));
+        self->emitter = (LibParticleEmitter*)(self->model->find_emitter((const char*)D_3E4B60));
         is_loaded = 1;
     }
 
@@ -1123,15 +1093,7 @@ struct Battle3BC5C0Object4
 
 struct Battle3BC5C0Object
 {
-    Battle3BC5C0Object2* unk00;
-};
-
-struct Battle3BC5C0Object2
-{
-    u8 unk00[0xA80];
-    Battle3BC5C0Object3* unka80;
-    u8 unka84[0x88];
-    s32 unkb0c;
+    BattleSparkModel* unk00;
 };
 
 struct Battle3BC5C0Object3
@@ -1157,7 +1119,7 @@ void end_stun_effect(Battle3BC5C0Object4* self)
 
     if (emitter != 0)
     {
-        Battle3BC5C0Object2* spark_model = emitter->unk00;
+        BattleSparkModel* spark_model = emitter->unk00;
         speed.x = 100.0f;
         speed.z = 100.0f;
         speed.y = 250.0f;
@@ -1166,16 +1128,16 @@ void end_stun_effect(Battle3BC5C0Object4* self)
         clear_vector((LibVector4*)&bend);
         bend.y = -1.5f;
 
-        if (spark_model->unkb0c != 0)
+        if (spark_model->image_file != 0)
         {
-            ((BattleSparkTiledGrid*)spark_model->unka80)->bend_directions(&bend);
+            ((BattleSparkTiledGrid*)((Battle3BC5C0Object3*)spark_model->reference))->bend_directions(&bend);
         }
         else
         {
-            ((BattleSparkGrid*)spark_model->unka80)->bend_directions(&bend);
+            ((BattleSparkGrid*)((Battle3BC5C0Object3*)spark_model->reference))->bend_directions(&bend);
         }
 
-        Battle3BC5C0Object3* sparks = spark_model->unka80;
+        Battle3BC5C0Object3* sparks = ((Battle3BC5C0Object3*)spark_model->reference);
         sparks->unk80 = -150.0f;
         sparks->unk84 = -125.0f;
         sparks->unk88 = -1.0f;
@@ -1724,19 +1686,18 @@ struct Battle3BCE80Object2
 /** @brief Emit the dust of every waiting burst and drop the bursts that are done. */
 void BattleGroundDust::update()
 {
-    BattleGroundDust* self = (BattleGroundDust*)this;
     LibParticleEmitter* emitter;
     bool has_deleted;
     Battle3BCE80Object5* burst;
     Battle3BCE80Object5* next_burst;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
-        emitter = (LibParticleEmitter*)self->emitter;
+        emitter = (LibParticleEmitter*)this->emitter;
 
         if (emitter != 0)
         {
-            burst = self->bursts;
+            burst = bursts;
             has_deleted = 0;
 
             if (burst != 0)
@@ -1762,7 +1723,7 @@ void BattleGroundDust::update()
                         }
                         else
                         {
-                            self->bursts = next_burst;
+                            bursts = next_burst;
                         }
 
                         if (next_burst != 0)
@@ -1827,17 +1788,6 @@ void* func_003BD000(Battle3BD000Object* self, s16 delete_flag)
     return self;
 }
 
-struct Battle3BD070Object
-{
-    u8 unk00[0x270];
-    FieldVec4A unk270;
-};
-
-struct Battle3BD070Object4
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Load the dust that is raised from the ground and set its color.
  * @param color Color of the dust.
@@ -1845,11 +1795,11 @@ struct Battle3BD070Object4
  */
 s32 BattleGroundDust::start_ground_dust(FieldVec4A* color)
 {
-    Battle3BD070Object4 resources;
+    BattleIndexedData resources;
     bool is_loaded;
-    set_indexed_data((CachedDescriptorF2520*)&resources, (BattleIndexedDataBlock*)g_battle->status->common_file);
+    set_indexed_data(&resources, (BattleIndexedDataBlock*)g_battle->status->common_file);
 
-    if (load_model_effect((Battle3B3C00Object2*)this, (void*)battle_get_indexed_entry((BattleIndexedData*)&resources, 0x2E), 0, 0) == 0)
+    if (load_model_effect((Battle3B3C00Object2*)this, (void*)battle_get_indexed_entry(&resources, 0x2E), 0, 0) == 0)
     {
         is_loaded = 0;
     }
@@ -1859,7 +1809,7 @@ s32 BattleGroundDust::start_ground_dust(FieldVec4A* color)
         clear_vector((LibVector4*)&origin);
         origin.w = 1.0f;
         position = origin;
-        this->emitter = (LibParticleEmitter*)(((LibScene*)model)->func_00473040((char*)D_3E4B60));
+        this->emitter = (LibParticleEmitter*)(((LibScene*)model)->find_emitter((char*)D_3E4B60));
         is_loaded = 1;
     }
 
@@ -1871,7 +1821,7 @@ s32 BattleGroundDust::start_ground_dust(FieldVec4A* color)
         {
             pool = 2;
             this->slot = slot;
-            Battle3BD070Object* emitter = (Battle3BD070Object*)this->emitter;
+            LibParticleEmitter* emitter = (LibParticleEmitter*)this->emitter;
 
             if (emitter != 0)
             {

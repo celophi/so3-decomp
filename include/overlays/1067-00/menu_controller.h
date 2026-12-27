@@ -8,7 +8,7 @@
 class FieldMenuController;
 
 /** Node of a FieldCountedList; the list's head node holds no value. */
-typedef struct FieldListNode
+struct FieldListNode
 {
     void* value;
     struct FieldListNode* next;
@@ -16,13 +16,13 @@ typedef struct FieldListNode
     ~FieldListNode()
     {
     }
-} FieldListNode;
+};
 
 /**
  * Singly linked pointer list with a dummy head node and a count. Each list type in the menus has its own copy of
  * these operations at its own address, hence the many address-named twins.
  */
-typedef struct FieldCountedList
+struct FieldCountedList
 {
     /**
      * @brief Append a value at the tail of the list.
@@ -207,7 +207,7 @@ typedef struct FieldCountedList
 
     FieldListNode* head;
     s32 count;
-} FieldCountedList;
+};
 
 /** List of a menu controller's windows. */
 class FieldMenuWindowList : public FieldCountedList

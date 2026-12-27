@@ -3,60 +3,10 @@
 
 #include "types.h"
 #include "main/packet.h"
-
-/** GS packet buffer with vtable D_1525F0 in main data; its data comes before the vptr. */
-class FieldGsPacket : public ResidentPacket
-{
-public:
-    /**
-     * @brief Allocate the packet's storage.
-     * @param quadwords Storage size in quadwords.
-     */
-    FieldGsPacket(s32 quadwords)
-    {
-        unk04 = 0;
-        unk15 = 0;
-        resident_packet_allocate(this, quadwords);
-    }
-
-    /** @brief Release the packet storage unless it is borrowed. */
-    virtual ~FieldGsPacket();
-};
-
-/** Partial 0x28-byte screen text printer (vtable D_153C50) whose packet precedes its native virtual pointer. */
-typedef struct FieldPacketDrawer
-{
-    /** @brief Start without a font, with a 0x2000-quadword text packet. */
-    FieldPacketDrawer();
-
-    /**
-     * @brief Start without a font, with a text packet of the given size.
-     * @param quadwords Packet size in quadwords.
-     */
-    FieldPacketDrawer(s32 quadwords);
-
-    /**
-     * @brief Load and decode the font unless one is attached, upload it to its VRAM slot and restart the text at
-     *        the top-left corner.
-     */
-    void load_font();
-
-    u8 unk00[0xC];
-    u32 depth;
-    u8 unk10[8];
-    u8 unk18;
-    u8 shared_font;
-    u8 unk1a[2];
-    u8* font_image;
-    struct FieldGsPacket* packet;
-
-    /** @brief Free the font image unless it is shared, then the packet. */
-    virtual ~FieldPacketDrawer();
-} FieldPacketDrawer;
+#include "overlays/lib/clip_region.h"
+#include "overlays/lib/screen_text.h"
 
 typedef struct LibPacketQueue LibPacketQueue;
-
-extern FieldPacketDrawer* g_screen_text;
 
 extern LibPacketQueue* g_packet_queue;
 

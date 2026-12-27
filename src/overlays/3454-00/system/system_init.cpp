@@ -26,7 +26,7 @@ extern u8 D_174610[];
 extern u8 D_174684[];
 extern u8 D_1B6090[8];
 extern s8 D_1B646C[8];
-extern u8 D_3DC300[];
+extern u8 g_system_message_resource[];
 extern s32 D_3DC480[];
 extern u8 D_3DC490[8][4];
 
@@ -58,7 +58,7 @@ void BattleSystemSetup::start_battle_setup()
     }
 
     BattleStatus* status = g_battle->status;
-    status->system_messages = lib_bind_resource_slot(g_field_runtime, D_3DC300);
+    status->system_messages = lib_bind_resource_slot(g_field_runtime, g_system_message_resource);
     app->disc_error = new (0) BattleDiscError;
     g_update_list->append_node(app->disc_error, -1);
     BattleStatus* padded_status = g_battle->status;

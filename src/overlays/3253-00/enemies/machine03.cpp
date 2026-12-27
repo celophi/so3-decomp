@@ -9,22 +9,23 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_models.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
+#include "overlays/lib/quaternion.h"
 
 class BattleEffect;
 class BattleGeneralAttack;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class Battle3580E0Object;
 extern u8 D_3E5220[];
-extern const char D_3E7CE0[];
-extern const char D_3E7CC0[];
-extern const char D_3E7CA8[];
+extern const char g_machine03_special_attack01_text[];
+extern const char g_machine03_special_attack02_text[];
+extern const char g_machine03_cpp_name[];
 extern u8 D_3E5230[];
 extern u8 D_3E5240[];
 extern u8 D_3E5250[];
@@ -180,7 +181,7 @@ void BattleMachine03Actor::shoot_machine03_bullet()
 
         if (node == 0)
         {
-            func_115C20(309, D_3E7CA8, 0x18A89, 0, 0, 0, 0);
+            debug_report_error(309, g_machine03_cpp_name, 0x18A89, 0, 0, 0, 0);
         }
 
         if (node->matrix_ready == 0)
@@ -197,7 +198,7 @@ void BattleMachine03Actor::shoot_machine03_bullet()
         vu0_dot_matrix_rows((void*)node->get_transform_matrix(), &local_vector, &direction);
         lib_normalize_vector3((float*)&direction);
         clear_vector((LibVector4*)&local_vector);
-        func_004E9850(&local_vector, &direction, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&local_vector, (const LibVector4*)&direction, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&rotation, (float*)&local_vector);
 
         if (shoot_enemy_projectile(0x1B, (Battle27B1F0Object3*)D_3E5260, &start, (FieldVec4A*)&rotation, 0x11, 0) != 0)
@@ -218,7 +219,7 @@ void BattleMachine03Actor::update_skill_3()
     switch (action_step)
     {
     case 0:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 145.0f))
+        if (!(motion_player.get_frame() < 145.0f))
         {
             action_timer = 0.0f;
             action_step++;
@@ -244,7 +245,7 @@ void BattleMachine03Actor::update_skill_3()
 
         action_timer = time_left;
 
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 230.0f))
+        if (!(motion_player.get_frame() < 230.0f))
         {
             action_step++;
         }
@@ -268,7 +269,7 @@ void BattleMachine03Actor::update_skill_2()
     switch (step)
     {
     case 0:
-        if (!(battle_get_part_frame(&part_set) < 68.0f))
+        if (!(motion_player.get_frame() < 68.0f))
         {
             action_step++;
             this->attack.object = ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5250, 4, (Battle27BF90Object7*)&position,
@@ -291,13 +292,13 @@ void BattleMachine03Actor::update_skill_2()
 
             if (is_same_object(this->attack.get(), 0) != 0)
             {
-                battle_show_debug_text(new (221, D_3E7CA8) BattleDebugText, D_3E7CC0);
+                battle_show_debug_text(new (221, g_machine03_cpp_name) BattleDebugText, g_machine03_special_attack02_text);
             }
         }
 
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 129.0f))
+        if (!(motion_player.get_frame() < 129.0f))
         {
             BattleGeneralAttack* attack = this->attack.get();
 
@@ -329,7 +330,7 @@ void BattleMachine03Actor::update_skill_1()
     switch (step)
     {
     case 0:
-        if (!(battle_get_part_frame(&part_set) < 59.0f))
+        if (!(motion_player.get_frame() < 59.0f))
         {
             action_step++;
             this->attack.object =
@@ -355,13 +356,13 @@ void BattleMachine03Actor::update_skill_1()
 
             if (is_same_object(this->attack.get(), 0) != 0)
             {
-                battle_show_debug_text(new (176, D_3E7CA8) BattleDebugText, D_3E7CE0);
+                battle_show_debug_text(new (176, g_machine03_cpp_name) BattleDebugText, g_machine03_special_attack01_text);
             }
         }
 
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 129.0f))
+        if (!(motion_player.get_frame() < 129.0f))
         {
             this->attack.object = 0;
             action_step++;
@@ -393,7 +394,7 @@ void BattleMachine03Actor::update_attack()
             action_step++;
             break;
         case 1:
-            if (!(battle_get_part_frame(&part_set) < 36.0f))
+            if (!(motion_player.get_frame() < 36.0f))
             {
                 action_step++;
                 create_machine03_shock_wave((Battle3580E0Object3*)this, 2);
@@ -412,7 +413,7 @@ void BattleMachine03Actor::update_attack()
             action_step++;
             break;
         case 1:
-            if (!(battle_get_part_frame(&part_set) < 110.0f))
+            if (!(motion_player.get_frame() < 110.0f))
             {
                 action_step++;
                 create_machine03_shock_wave((Battle3580E0Object3*)this, 2);

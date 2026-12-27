@@ -3,11 +3,12 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_spark_grid.h"
 #include "overlays/3454-00/battle_tail_line_grid.h"
 #include "overlays/3253-00/interface/battle_interface_input.h"
 #include "overlays/3454-00/battle_effect_manager.h"
+#include "overlays/lib/scene.h"
 
 /**
  * @brief Fill in the default settings of a spark emitter.
@@ -71,14 +72,14 @@ void BattleSparkEmitter::set_default_settings(void* settings)
 s32 BattleSparkEmitter::create_model(const void* settings)
 {
     const BattleSparkSettings* spark = (const BattleSparkSettings*)settings;
-    BattleSparkModel* new_model = new (559, D_3E9DB0) BattleSparkModel;
+    BattleSparkModel* new_model = new (559, g_spark_object_cpp_name) BattleSparkModel;
 
     if (new_model != 0)
     {
         if (spark->image_file != 0)
         {
             has_animated_grid = 1;
-            BattleSparkTiledGrid* new_grid = new (564, D_3E9DB0) BattleSparkTiledGrid;
+            BattleSparkTiledGrid* new_grid = new (564, g_spark_object_cpp_name) BattleSparkTiledGrid;
 
             if (new_grid != 0)
             {
@@ -93,7 +94,7 @@ s32 BattleSparkEmitter::create_model(const void* settings)
         }
         else
         {
-            BattleSparkGrid* new_grid = new (576, D_3E9DB0) BattleSparkGrid;
+            BattleSparkGrid* new_grid = new (576, g_spark_object_cpp_name) BattleSparkGrid;
 
             if (new_grid != 0)
             {
@@ -161,7 +162,7 @@ s32 BattleSparkEmitter::create_model(const void* settings)
 
     if (slot >= 0)
     {
-        func_00466A40(new_model, sparks);
+        lib_image_model_hold(new_model, (LibGrid*)sparks);
         new_model->pool = 3;
         new_model->slot = slot;
         new_model->set_up_drawing();
@@ -250,7 +251,7 @@ void BattleSparkModel::emit_sparks()
     float spin_speed;
     float angle;
     BattleSparkCell* spark;
-    s32 cell_flags;
+    LibSpriteMotion* sprite_motion;
     FieldVec4A color;
     FieldVec4A position_range;
     FieldVec4A velocity;
@@ -312,7 +313,7 @@ void BattleSparkModel::emit_sparks()
     flies_to_target = this->flies_to_target != 0;
     has_tail_line = has_tail_lines != 0;
     spark = 0;
-    cell_flags = 0;
+    sprite_motion = 0;
     s32 emission_flags = this->emission_flags;
     emission_rate = this->emission_rate;
     bool uses_exact_position = 0;
@@ -416,7 +417,7 @@ void BattleSparkModel::emit_sparks()
             start = exact_position;
         }
 
-        cell_index = claim_cell((LibVector4*)&start, (LibCommonGridCell**)&spark, &cell_flags);
+        cell_index = claim_cell((LibVector4*)&start, (LibParticleCell**)&spark, &sprite_motion);
 
         if (spark != 0)
         {
@@ -443,7 +444,7 @@ void BattleSparkModel::emit_sparks()
 
             if (image_file != 0)
             {
-                clear_vector((LibVector4*)&((BattleTiledSparkCell*)spark)->frame);
+                clear_vector((LibVector4*)&((BattleTiledSparkCell*)spark)->playback);
             }
 
             vu0_load_vf1(&velocity);
@@ -501,7 +502,7 @@ void BattleSparkModel::emit_sparks()
 
             if (has_tail_line)
             {
-                BattleSparkTailSource* tail_source = new (363, D_3E9DB0) BattleSparkTailSource;
+                BattleSparkTailSource* tail_source = new (363, g_spark_object_cpp_name) BattleSparkTailSource;
 
                 if (tail_source != 0)
                 {
@@ -537,15 +538,15 @@ void BattleSparkModel::emit_sparks_on_scratchpad()
     stack = ee_use_scratchpad_stack();
     emit_sparks();
     ee_restore_stack(stack);
-    check_scratchpad_guard(guard, mark, 87, D_3E9DB0, 1102);
+    check_scratchpad_guard(guard, mark, 87, g_spark_object_cpp_name, 1102);
 }
 
 /** @brief Emit new sparks if the grid is ready. The scratchpad holds the stack when it is free. */
 void BattleSparkModel::update_emission()
 {
-    LibGridBase* grid = reference;
+    LibGrid* grid = reference;
 
-    if (grid != 0 && grid->func_slotc0() != 0)
+    if (grid != 0 && grid->has_cells())
     {
         if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
         {

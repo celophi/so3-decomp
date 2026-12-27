@@ -1,5 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/shape_channel.h"
 #include "types.h"
 #include "overlays/lib/vector_inlines.h"
@@ -134,9 +133,16 @@
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/door_state.h"
 #include "overlays/1070-00/debug_build.h"
-#include "overlays/1070-00/text_00254730.h"
+#include "overlays/lib/counted_list.h"
 
-extern const char D_3343E0[];
+/**
+ * @brief Follow relative record offsets to a tag and test its word discriminator.
+ * @param source Non-null starting record.
+ * @return Whether the first record tagged 0x53414648 has word 0x18 equal to eight.
+ */
+bool is_supported_animation_file(const void* source);
+
+extern const char g_map_animation_manager_cpp_name[];
 
 /** @brief Destroy the animation. */
 FieldKeyedAnimationEntry::~FieldKeyedAnimationEntry()
@@ -161,17 +167,17 @@ void FieldKeyedAnimationEntry::update()
 
         if (current->activation_delay <= 0.0f)
         {
-            animation = new (214, D_3343E0) LibAnimation;
+            animation = new (214, g_map_animation_manager_cpp_name) LibAnimation;
 
             if (!animation)
             {
-                func_002BB300(g_field_context_ref->context->debug_state, 0x34, 0, 0);
+                debug_record_missing_number(g_field_context_ref->context->debug_state, 0x34, 0, 0);
                 return;
             }
 
-            if (!func_00262000((const void*)RESIDENT_ALIGN_RESOURCE(data)))
+            if (!is_supported_animation_file((const void*)RESIDENT_ALIGN_RESOURCE(data)))
             {
-                func_002BB300(g_field_context_ref->context->debug_state, 0x68, 1, 0);
+                debug_record_missing_number(g_field_context_ref->context->debug_state, 0x68, 1, 0);
             }
 
             aligned = (void*)RESIDENT_ALIGN_RESOURCE(data);
@@ -198,12 +204,16 @@ void FieldKeyedAnimationEntry::update()
     }
 }
 
-void func_001E7020(FieldKeyedFlagElement28* object, s32 value)
+/**
+ * @brief Play the animation again from frame zero.
+ * @param value Integer the entry stores as a float.
+ */
+void FieldKeyedAnimationEntry::restart(s32 value)
 {
-    object->unk1c = 0.0f;
-    object->unk20 = 0;
-    object->unk24 = (float)value;
-    object->unk2c_0 = 1;
+    frame = 0;
+    unk20 = 0;
+    unk24 = (float)value;
+    playing = 1;
 }
 
 /**
@@ -264,19 +274,19 @@ void FieldMapAnimationList::load_and_play_animation(void* data, void* scene)
 {
     LibAnimation* loaded;
     void* aligned;
-    animation = new (27, D_3343E0) LibAnimation;
+    animation = new (27, g_map_animation_manager_cpp_name) LibAnimation;
 
     if (!animation)
     {
-        func_115C20(30, D_3343E0, 0xA0CD, 0, 0, 0, 0);
+        debug_report_error(30, g_map_animation_manager_cpp_name, 0xA0CD, 0, 0, 0, 0);
         return;
     }
 
     aligned = (void*)RESIDENT_ALIGN_RESOURCE(data);
 
-    if (!func_00262000(aligned))
+    if (!is_supported_animation_file(aligned))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x68, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x68, 0, 0);
     }
 
     loaded = animation;
@@ -301,7 +311,7 @@ FieldMapAnimationList::~FieldMapAnimationList()
     release_nodes();
 }
 
-s32 func_001E73D0(void* object)
+s32 FieldMapAnimationList::get_default_list_kind()
 {
     return 4;
 }

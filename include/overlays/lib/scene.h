@@ -17,9 +17,10 @@ class LibCamera;
 class LibDisplay;
 class LibClass1728E0;
 class LibDisplayManager;
-class LibGridBase;
+class LibGrid;
 class LibLightList;
 class LibImageModel;
+class LibParticleEmitter;
 class LibRenderer;
 class LibScene;
 class LibUpdateList;
@@ -93,24 +94,24 @@ enum LibSceneEntryKind
 };
 
 /** Runtime handle and source metadata for one resource entry. */
-typedef struct LibManagedEntry
+struct LibManagedEntry
 {
     u8 unk00;
     u8 unk01[3];
     u32 unk04;
     void* handle;
     LibEntryMetadata* metadata;
-} LibManagedEntry;
+};
 
 /** Resource flags and signed entry count used by table searches. */
-typedef struct LibEntryTableHeader
+struct LibEntryTableHeader
 {
     u32 flags;
     s32 count;
-} LibEntryTableHeader;
+};
 
 /** One 16-byte value, copied as a quadword. */
-typedef struct LibQuadword
+struct LibQuadword
 {
     /**
      * @brief Copy one 16-byte value and return the copy.
@@ -120,9 +121,9 @@ typedef struct LibQuadword
     LibQuadword func_004790D0(const LibQuadword* source);
 
     unsigned __int128 value;
-} LibQuadword;
+};
 
-typedef struct WordGetterOwnertext_0046AE20
+struct WordGetterOwnertext_0046AE20
 {
     u8 unk00[0x8];
     u32 unk08;
@@ -136,10 +137,10 @@ typedef struct WordGetterOwnertext_0046AE20
     u32 unkb4;
     u32 unkb8;
     u32 unkbc;
-} WordGetterOwnertext_0046AE20;
+};
 
 /** Four aligned floats; the C view of a Lib vector. */
-typedef struct LibFloat4
+struct LibFloat4
 {
     /**
      * @brief Set a vector to (x, y, z, 1).
@@ -164,10 +165,10 @@ typedef struct LibFloat4
     float y;
     float z;
     float w;
-} __attribute__((aligned(16))) LibFloat4;
+} __attribute__((aligned(16)));
 
 /** Partial fixed-capacity list of key bytes with a parallel array of vectors. */
-typedef struct LibKeyedVectorList
+struct LibKeyedVectorList
 {
     /**
      * @brief Append a key and an optional value to a fixed-capacity keyed list; full lists ignore it.
@@ -189,7 +190,7 @@ typedef struct LibKeyedVectorList
     u8 unkB8[8];
     s32 capacity;
     s32 count;
-} LibKeyedVectorList;
+};
 
 /**
  * @brief Create the runtime objects for a loaded scene's entries and hook them up to the display, lists and renderer.
@@ -406,7 +407,7 @@ void lib_shadow_copy_set_plane(void* object, const unsigned __int128* value);
  */
 void func_004B3D80(LibAnimation* object, const void* target);
 
-    void lib_image_model_hold(LibImageModel* holder, LibGridBase* reference);
+    void lib_image_model_hold(LibImageModel* holder, LibGrid* reference);
 
 class LibLinkNodeArray;
 class LibTransform;
@@ -504,18 +505,18 @@ public:
     void skip_static_model_updates(s32 enable);
 
     /**
-     * @brief Find the next kind-10 entry after the entry that owns a handle.
+     * @brief Find the next particle emitter after the entry that owns a handle.
      * @param handle Handle of the current entry.
      * @return The next entry of kind 10 that passes the state filter, or null.
      */
-    void* func_00472DA0(void* handle) const;
+    LibParticleEmitter* find_next_emitter(void* handle) const;
 
     /**
-     * @brief Find a kind-10 entry whose metadata passes the state and name filters.
+     * @brief Find a particle emitter whose metadata passes the state and name filters.
      * @param name Name to compare, or null or empty to accept any name.
      * @return The first matching handle, or null.
      */
-    void* func_00473040(const char* name);
+    LibParticleEmitter* find_emitter(const char* name);
 
     /**
      * @brief Find a named entry by searching circularly from the last successful index.
@@ -612,13 +613,6 @@ struct LibNodeLink
     u8 unk3c[4];
 
     LibNodeLink() {}
-};
-/** Partial Lib class with vtable D_175320 in main data; its destructor is func_004792A0. */
-class LibClass175320
-{
-public:
-    /** @brief Destroy the object. */
-    virtual ~LibClass175320();
 };
 
 /**

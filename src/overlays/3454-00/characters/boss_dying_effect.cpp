@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_item_effects.h"
 #include "overlays/3454-00/characters/base_polygon.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -353,7 +353,7 @@ s32 collect_model_emitters(Battle26E380Object2* self)
 
     self->unk08 = 0;
     void* model = (void*)self->unk00->unk50;
-    void* emitter = ((LibScene*)model)->func_00473040(0);
+    void* emitter = ((LibScene*)model)->find_emitter(0);
     s32 count = 0;
 
     while (emitter != 0)
@@ -367,7 +367,7 @@ s32 collect_model_emitters(Battle26E380Object2* self)
 
         self->unk04->unk00[self->unk08] = (s32)emitter;
         self->unk08++;
-        emitter = ((LibScene*)model)->func_00472DA0(emitter);
+        emitter = ((LibScene*)model)->find_next_emitter(emitter);
     }
 
     return 1;
@@ -451,7 +451,7 @@ s32 prepare_dying_model(Battle26E450Object6* self, BattleActor* actor)
         case 0x1DF:
         case 480:
         case 0x1E1:
-            self->unk0c->unk00[self->unk10] = (s32)lib_find_renderable_entry(boss->model, (const char*)D_3DFEA0);
+            self->unk0c->unk00[self->unk10] = (s32)lib_find_renderable_entry(boss->model, g_eye_text);
             s32 eye_count = self->unk10;
 
             if (self->unk0c->unk00[eye_count] != 0)
@@ -864,7 +864,7 @@ s32 BattleBossDyingEffect::set_up_boss_dying_effect(BattleActor* boss, void* fil
 
     if (!!archive)
     {
-        set_indexed_data((CachedDescriptorF2520*)archive, (BattleIndexedDataBlock*)file);
+        set_indexed_data((BattleIndexedData*)archive, (BattleIndexedDataBlock*)file);
     }
 
     if (archive == 0)

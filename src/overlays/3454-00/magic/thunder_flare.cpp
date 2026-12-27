@@ -9,7 +9,8 @@
 #include "overlays/3454-00/effects/spark_object.h"
 #include "overlays/3454-00/effects/thunder_object.h"
 
-class Battle37E5E0Object3;
+class LibLight;
+
 class BattleActor;
 class BattleEffect;
 
@@ -43,84 +44,16 @@ BattleThunderFlareEffect::~BattleThunderFlareEffect()
     bolts = 0;
     delete sparks;
     sparks = 0;
-    Battle37E5E0Object3* target4 = light;
+    LibLight* target4 = light;
 
     if (target4 != 0)
     {
-        target4->func_slot10();
+        target4->destroy();
         light = 0;
     }
 
     FlushCache(0);
 }
-
-class Battle37FE70Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x28C];
-    u8 unk290[24];
-    s32 unk2a8;
-    u8 unk2ac[0x88];
-    s32 unk334;
-    BattleActor* unk338;
-    u8 unk33c[0x1C];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0xC];
-    s8 unk36c;
-    u8 unk36d[0x27];
-    float unk394;
-    u8 unk398[0xD8];
-    s32 unk470;
-    s32 unk474;
-    s32 unk478;
-    s32 unk47c;
-    s32 unk480;
-    s32 unk484;
-    u8 unk488[0x4];
-    u8 unk48c[8];
-    s8 unk494;
-};
 
 struct Battle37FE70Object2Base
 {
@@ -158,32 +91,32 @@ public:
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 void BattleMagicScript::create_thunder_flare()
 {
-    Battle37FE70Object* made = (Battle37FE70Object*)new (0) BattleThunderFlareEffect;
-    Battle37FE70Object* effect = made;
+    BattleThunderFlareEffect* made = (BattleThunderFlareEffect*)new (0) BattleThunderFlareEffect;
+    BattleThunderFlareEffect* effect = made;
 
     if (effect != 0)
     {
-        effect->unk334 = (s32)(void*)targets[0];
-        effect->unk338 = caster;
-        ((Battle37FE70Object2*)effect->unk290)->func_slot2C();
-        effect->unk358 = 0;
-        effect->unk35c = 2;
+        effect->target = (void*)((s32)(void*)targets[0]);
+        effect->attacker = caster;
+        ((Battle37FE70Object2*)&effect->pool)->func_slot2C();
+        effect->attack_kind = 0;
+        effect->attack_index = 2;
         s32 shape_entry = battle_get_indexed_entry(&data, 2);
         s32 shape_data = battle_copy_aligned(shape_entry, battle_get_indexed_entry(&data, 3) - shape_entry);
         bool has_failed = 1;
 
-        if (effect->func_slot54(battle_get_indexed_entry(&data, 0), battle_get_indexed_entry(&data, 1), shape_data, 1) & 0xFF)
+        if (effect->load((void*)battle_get_indexed_entry(&data, 0), battle_get_indexed_entry(&data, 1), shape_data, 1) & 0xFF)
         {
             void* image_data = (void*)battle_get_indexed_entry(&data, 4);
-            effect->unk484 = battle_get_indexed_entry(&data, 3);
-            ((LibChunkData*)effect->unk48c)->func_00456D60((LibResourceChunkHeader*)image_data);
+            effect->thunder_texture = battle_get_indexed_entry(&data, 3);
+            ((LibChunkData*)effect->thunder_image)->func_00456D60((LibResourceChunkHeader*)image_data);
             s32 slot = g_battle->app->effects->add(effect, 1, 2);
 
             if (slot >= 0)
             {
                 if (state.is_chained != 0)
                 {
-                    effect->unk394 = from_sixteenths(caster->get_chain_bonus());
+                    effect->power_rate = from_sixteenths(caster->get_chain_bonus());
                 }
 
                 effects[0].slot = slot;
@@ -194,7 +127,7 @@ void BattleMagicScript::create_thunder_flare()
 
         if (has_failed)
         {
-            effect->func_slot10();
+            effect->destroy();
             effect = 0;
             FlushCache(0);
         }

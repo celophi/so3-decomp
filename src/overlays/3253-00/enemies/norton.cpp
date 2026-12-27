@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -23,15 +23,15 @@ class BattleGeneralAttack;
 struct BattleIndexedData;
 class LibTransform;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle3564A0Object4;
 struct Battle357630Object4;
 
 extern float D_3DDCF0[];
-extern const char D_3E7C70[];
-extern const char D_3E7C90[];
-extern const char D_3E7C58[];
+extern const char g_norton_random_shot_text[];
+extern const char g_vieigue_back_attack_text[];
+extern const char g_norton_cpp_name[];
 extern u8 D_3DDF40[];
 extern u8 D_3DDF70[];
 extern u8 D_3DDFB0[];
@@ -94,12 +94,12 @@ static inline void turn_norton_to_target(BattleNortonActor* self)
 
     if (muzzle == 0)
     {
-        func_115C20(923, D_3E7C58, 0x18A89, 0, 0, 0, 0);
+        debug_report_error(923, g_norton_cpp_name, 0x18A89, 0, 0, 0, 0);
     }
 
     if (target_node == 0)
     {
-        func_115C20(924, D_3E7C58, 0x18A89, 0, 0, 0, 0);
+        debug_report_error(924, g_norton_cpp_name, 0x18A89, 0, 0, 0, 0);
     }
 
     get_direction_between_nodes(self, (LibTransform*)muzzle, (LibTransform*)target_node, &direction);
@@ -170,7 +170,7 @@ void BattleNortonActor::create_norton_muzzle_effect(float duration)
 
             if (ammunition != 0)
             {
-                Battle3564A0Object3* renderable = (Battle3564A0Object3*)((LibScene*)effect->model)->func_00473040(0);
+                Battle3564A0Object3* renderable = (Battle3564A0Object3*)((LibScene*)effect->model)->find_emitter(0);
 
                 while (renderable != 0)
                 {
@@ -187,7 +187,7 @@ void BattleNortonActor::create_norton_muzzle_effect(float duration)
                         light->set_tint(*place(&blue_color, 0.05f, 0.15f, 1.0f, 1.0f));
                     }
 
-                    renderable = (Battle3564A0Object3*)((LibScene*)effect->model)->func_00472DA0(renderable);
+                    renderable = (Battle3564A0Object3*)((LibScene*)effect->model)->find_next_emitter(renderable);
                 }
             }
         }
@@ -264,7 +264,7 @@ void BattleNortonActor::shoot_norton_heavy_shot()
 
             if (node == 0)
             {
-                func_115C20(844, D_3E7C58, 0x18A89, 0, 0, 0, 0);
+                debug_report_error(844, g_norton_cpp_name, 0x18A89, 0, 0, 0, 0);
             }
 
             if (node->matrix_ready == 0)
@@ -302,7 +302,7 @@ void BattleNortonActor::shoot_norton_heavy_shot()
 
             if (node2 == 0)
             {
-                func_115C20(844, D_3E7C58, 0x18A89, 0, 0, 0, 0);
+                debug_report_error(844, g_norton_cpp_name, 0x18A89, 0, 0, 0, 0);
             }
 
             if (node2->matrix_ready == 0)
@@ -447,7 +447,7 @@ void BattleNortonActor::shoot_norton_bullet()
 
         if (node == 0)
         {
-            func_115C20(844, D_3E7C58, 0x18A89, 0, 0, 0, 0);
+            debug_report_error(844, g_norton_cpp_name, 0x18A89, 0, 0, 0, 0);
         }
 
         if (node->matrix_ready == 0)
@@ -504,7 +504,7 @@ void BattleNortonActor::update_norton_heavy_attack()
     case 0:
         BattleActionTiming* timing = &action_data[6]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame - 12.0f))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame - 12.0f))
         {
             turn_norton_to_target((BattleNortonActor*)this);
             action_step++;
@@ -514,7 +514,7 @@ void BattleNortonActor::update_norton_heavy_attack()
     case 1:
         BattleActionTiming* timing2 = &action_data[6]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing2->start_frame))
         {
             shoot_norton_heavy_shot();
             action_step++;
@@ -545,7 +545,7 @@ void BattleNortonActor::update_norton_burst_attack()
     switch (step)
     {
     case 0:
-        get_motion_marker((BattlePartSet*)part_set.parts, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
@@ -555,7 +555,7 @@ void BattleNortonActor::update_norton_burst_attack()
 
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)action_data->timings[0].start_frame - 12.0f))
+        if (!(motion_player.get_frame() < (float)(u32)action_data->timings[0].start_frame - 12.0f))
         {
             turn_norton_to_target(this);
             action_step++;
@@ -563,7 +563,7 @@ void BattleNortonActor::update_norton_burst_attack()
 
         break;
     case 2:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)action_data->timings[0].start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)action_data->timings[0].start_frame))
         {
             shoot_norton_bullet();
             action_step++;
@@ -571,9 +571,9 @@ void BattleNortonActor::update_norton_burst_attack()
 
         break;
     default:
-        if (!battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (!motion_player.is_finished())
         {
-            if (get_motion_marker((BattlePartSet*)part_set.parts, (float*)&end_marker) && is_section_loop_done == 0)
+            if (motion_player.get_marker((float*)&end_marker) && is_section_loop_done == 0)
             {
                 action_step--;
             }
@@ -617,9 +617,9 @@ static inline void update_norton_triple_attack(BattleNortonActor* self)
     case 0:
     case 1:
     case 2:
-        BattlePartSet* motion = &self->part_set;
+        BattleMotionPlayer* motion = &self->motion_player;
         BattleActionTiming* timing = get_norton_timing(self->action_data[0], self->action_step);
-        float frame = battle_get_part_frame(motion);
+        float frame = motion->get_frame();
 
         if (!(frame < (float)(u32)timing->start_frame - 12.0f))
         {
@@ -724,7 +724,7 @@ void BattleNortonActor::load_norton_ammunition(s32 kind)
     case 1:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame - 60.0f))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame - 60.0f))
         {
             BattleEffect* effect = loading_effect.get();
 
@@ -753,7 +753,7 @@ void BattleNortonActor::load_norton_ammunition(s32 kind)
     case 2:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing2->start_frame))
         {
             resident_sound_play_at(g_sound, kind == 0 ? 0x19C : 0x1A7, sound_emitter, 0, 0, 0x7F, 0);
             action_step++;
@@ -761,7 +761,7 @@ void BattleNortonActor::load_norton_ammunition(s32 kind)
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ammunition = kind + 1;
             loading_effect.object = 0;
@@ -818,7 +818,7 @@ void BattleNortonActor::update_norton_random_shot()
     case 0:
         BattleActionTiming* timing = &action_data[18]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             action_step++;
             BattleIndexedData* records = &effect_records;
@@ -826,7 +826,7 @@ void BattleNortonActor::update_norton_random_shot()
 
             if (node == 0)
             {
-                func_115C20(385, D_3E7C58, 0x18A89, 0, 0, 0, 0);
+                debug_report_error(385, g_norton_cpp_name, 0x18A89, 0, 0, 0, 0);
             }
 
             memcpy(&settings, (void*)battle_get_indexed_entry(records, 0x17), 0x160);
@@ -838,7 +838,7 @@ void BattleNortonActor::update_norton_random_shot()
 
             if (this->breath == 0)
             {
-                battle_show_debug_text(new (401, D_3E7C58) BattleDebugText, D_3E7C70);
+                battle_show_debug_text(new (401, g_norton_cpp_name) BattleDebugText, g_norton_random_shot_text);
             }
 
             if (this->breath != 0)
@@ -857,7 +857,7 @@ void BattleNortonActor::update_norton_random_shot()
     case 1:
         BattleActionTiming* timing2 = &action_data[18]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing2->end_frame))
         {
             action_step++;
             BattleBreathObject* breath2 = this->breath;
@@ -961,13 +961,13 @@ void BattleNortonActor::update_norton_close_attack()
 
         if (is_same_object(this->attack.get(), 0) != 0)
         {
-            battle_show_debug_text(new (285, D_3E7C58) BattleDebugText, D_3E7C90);
+            battle_show_debug_text(new (285, g_norton_cpp_name) BattleDebugText, g_vieigue_back_attack_text);
         }
 
         break;
     case 1:
         BattleActionTiming* timing = &action_data[15]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float start_time = (float)(u32)start_frame;
 
@@ -1100,7 +1100,7 @@ void BattleNortonActor::on_state_change(u8 new_state, u8 previous_state)
 void BattleNortonActor::on_model_created()
 {
     find_model_joints((Battle2A1390Object4*)this);
-    muzzle_node = (s32)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E7AF8);
+    muzzle_node = (s32)lib_find_named_entry((LibEntryManager*)model, g_bip01_r_hand_text_2);
 
     switch (record->character_id)
     {

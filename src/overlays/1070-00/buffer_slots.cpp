@@ -1,8 +1,5 @@
 #include "include_asm.h"
 #include "overlays/1070-00/debug_build.h"
-#include "overlays/1070-00/text_002E55F0.h"
-#include "overlays/1070-00/text_002649B0.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/list_window.h"
 #include "overlays/1067-00/item_panel.h"
 #include "overlays/1067-00/resource_widgets.h"
@@ -89,45 +86,39 @@
 #include "overlays/1067-00/resource_loader_list.h"
 #include "overlays/1067-00/field_sounds.h"
 #include "sdk/main/libkernl_00121940.h"
+#include "types.h"
+#include "overlays/1067-00/field_shapes.h"
+#include "overlays/lib/link_system.h"
+#include "overlays/lib/transform.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern const char D_336490[];
-extern const char D_336498[];
-extern const char D_3364A0[];
-extern const char D_3364B0[];
+extern u8 g_builtin_dtt_data[];
 
-extern void* D_001B6620;
+extern const char g_metal00_text[];
+extern const char g_metal01_text[];
+extern const char g_dummy_pitching_text[];
+extern const char g_fld_occluder_manager_cpp_name[];
 
-void func_121E80(void* owner, void* object);
-
-extern u8 D_329170[];
-
-void func_4D7EB0(void* object);
-
-/** Partial receiver with three zeroed words at offsets 0x3C0, 0x3C4, and 0x3C8. */
-struct FieldZeroState3C0
-{
-    u8 unk00[0x3C0];
-    u32 unk3c0;
-    u32 unk3c4;
-    u32 unk3c8;
-};
-
-s32 func_002EBA30(void* object)
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 14.
+ */
+s32 FieldBufferSlots::get_default_list_kind()
 {
     return 14;
 }
 
-/**
- * @brief Initialize the receiver, then pass it to the shared owner.
- * @param object Receiver to initialize and process.
- */
-void func_002EBA40(void* object)
+/** @brief Detach the object and queue it for disposal. */
+void FieldBufferSlots::release()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
-void func_002EBA70(void* object)
+/** @brief Do nothing. */
+void FieldBufferSlots::update()
 {
 }
 
@@ -321,9 +312,15 @@ u8 FieldBufferSlots::attach_allocation(void* allocation, u8 index)
     return 1;
 }
 
-void* func_002EBD10(void)
+/**
+ * @brief Return the built-in DTT resource data.
+ * @param object Callback receiver; unused.
+ * @param raw_index Resource slot index; unused.
+ * @return Address of the embedded DTT data.
+ */
+void* field_get_builtin_resource_data(void* object, u32 raw_index)
 {
-    return D_329170;
+    return g_builtin_dtt_data;
 }
 
 /**
@@ -405,13 +402,16 @@ FieldSavePoint::~FieldSavePoint()
 {
 }
 
-void func_002EBFC0(void* object)
+/**
+ * @brief Run the base handler, then forget the three models looked up in the scene.
+ * @param value Release mode; the release ring passes zero.
+ */
+void FieldSavePoint::unload(s32 value)
 {
-    FieldZeroState3C0* state = (FieldZeroState3C0*)object;
-    func_0026FEB0(object);
-    state->unk3c0 = 0;
-    state->unk3c8 = 0;
-    state->unk3c4 = 0;
+    FieldAnimatedActor::unload(value);
+    pitching_model = 0;
+    metal01_model = 0;
+    metal00_model = 0;
 }
 
 /**
@@ -495,12 +495,12 @@ void FieldSavePoint::update()
 
     if (!metal00_model && scene)
     {
-        metal00_model = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), D_336490));
+        metal00_model = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), g_metal00_text));
     }
 
     if (!metal01_model && scene)
     {
-        metal01_model = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), D_336498));
+        metal01_model = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), g_metal01_text));
     }
 
     if (near)
@@ -545,7 +545,7 @@ void FieldSavePoint::update()
     {
         if (scene)
         {
-            pitching_model = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), D_3364A0));
+            pitching_model = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), g_dummy_pitching_text));
         }
     }
     else
@@ -621,7 +621,7 @@ void FieldOccluder::release_renderer_occluder()
 static inline void create_occluder(FieldOccluder* node, const LibVector4* translation,
                                    const LibVector4* orientation, float half_width, float half_depth, u8 one_sided)
 {
-    node->occluder = new (89, D_3364B0) LibOccluder;
+    node->occluder = new (89, g_fld_occluder_manager_cpp_name) LibOccluder;
 
     if (node->occluder != 0)
     {

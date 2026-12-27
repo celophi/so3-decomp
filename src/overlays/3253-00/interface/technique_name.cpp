@@ -544,7 +544,7 @@ BattleTechniqueName::BattleTechniqueName()
     unke3 = 0;
     init_shaded_quad_tag(&unke8);
     init_sprite_tag(&unkf8);
-    LibTextWidget* new_label = new (68, D_3E1288) LibTextWidget;
+    LibTextWidget* new_label = new (68, g_tech_name_cpp_name) LibTextWidget;
 
     if (new_label != 0)
     {

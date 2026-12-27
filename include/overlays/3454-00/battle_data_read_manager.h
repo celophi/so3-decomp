@@ -229,7 +229,7 @@ public:
 
         if (request->owns_data && request->data != 0)
         {
-            BATTLE_FREE(request->data, D_3E1200, 65);
+            BATTLE_FREE(request->data, g_datareadmanager_cpp_name, 65);
             request->data = 0;
 
             if (request->is_packed && request->decompression != -1)

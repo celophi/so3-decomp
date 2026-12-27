@@ -146,7 +146,7 @@ struct ItemAllocationOwnerView
 };
 
 /** Partial 0xC4-byte character record with checksum-protected flags, HP and MP. */
-typedef struct ItemCharacterStats
+struct ItemCharacterStats
 {
     s16 character_id;
     s16 stat_limit_type;
@@ -205,7 +205,7 @@ typedef struct ItemCharacterStats
 
         return encoded_flags ^ ITEM_STAT_WORD_XOR_KEY;
     }
-} ItemCharacterStats;
+};
 
 /** Checksum-protected 0x114-byte character equipment record. */
 class ItemCharacterEquipment

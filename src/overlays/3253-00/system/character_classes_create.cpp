@@ -127,10 +127,6 @@ class BattleStagBeetleActor;
 class BattleTutorialEnemyActor;
 struct StateF5E60;
 
-struct Battle2E9C20Object;
-
-void* construct_sophia_actor(Battle2E9C20Object* self);
-
 /**
  * @brief Create the actor class that belongs to an enemy id. Ids without a class of their own get the plain enemy
  *        actor.
@@ -148,7 +144,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x215:
     case 0x216:
     case 0x217:
-        actor = new (230, D_3DFB20) BattleEnemyAlbelActor;
+        actor = new (230, g_chr_classes_create_cpp_name) BattleEnemyAlbelActor;
         break;
 
     case 0x1:
@@ -156,7 +152,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x67:
     case 0x68:
     case 0x69:
-        actor = new (238, D_3DFB20) BattleEarthDragonActor;
+        actor = new (238, g_chr_classes_create_cpp_name) BattleEarthDragonActor;
         break;
 
     case 0x3:
@@ -164,7 +160,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x6F:
     case 0x70:
     case 0x71:
-        actor = new (246, D_3DFB20) BattleBrassDragonActor;
+        actor = new (246, g_chr_classes_create_cpp_name) BattleBrassDragonActor;
         break;
 
     case 0x47:
@@ -173,7 +169,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x1A8:
     case 0x1A9:
     case 0x243:
-        actor = new (255, D_3DFB20) BattleMachine03Actor;
+        actor = new (255, g_chr_classes_create_cpp_name) BattleMachine03Actor;
         break;
 
     case 0x1FA:
@@ -184,12 +180,12 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x22F:
     case 0x235:
     case 0x237:
-        actor = new (266, D_3DFB20) BattleNortonActor;
+        actor = new (266, g_chr_classes_create_cpp_name) BattleNortonActor;
         break;
 
     case 0x1FB:
     case 0x236:
-        actor = new (271, D_3DFB20) BattleShellbyActor;
+        actor = new (271, g_chr_classes_create_cpp_name) BattleShellbyActor;
         break;
 
     case 0x32:
@@ -197,7 +193,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x14B:
     case 0x14C:
     case 0x14D:
-        actor = new (279, D_3DFB20) BattleRivingArmorActor;
+        actor = new (279, g_chr_classes_create_cpp_name) BattleRivingArmorActor;
         break;
 
     case 0x25:
@@ -205,7 +201,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x113:
     case 0x114:
     case 0x115:
-        actor = new (287, D_3DFB20) BattleAxeBeakActor;
+        actor = new (287, g_chr_classes_create_cpp_name) BattleAxeBeakActor;
         break;
 
     case 0xD:
@@ -213,7 +209,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x97:
     case 0x98:
     case 0x99:
-        actor = new (295, D_3DFB20) BattleGiantMantisActor;
+        actor = new (295, g_chr_classes_create_cpp_name) BattleGiantMantisActor;
         break;
 
     case 0x15:
@@ -221,7 +217,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0xCB:
     case 0xCC:
     case 0xCD:
-        actor = new (303, D_3DFB20) BattleDemonImpActor;
+        actor = new (303, g_chr_classes_create_cpp_name) BattleDemonImpActor;
         break;
 
     case 0xE:
@@ -229,7 +225,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x9B:
     case 0x9C:
     case 0x9D:
-        actor = new (311, D_3DFB20) BattleLizardManActor;
+        actor = new (311, g_chr_classes_create_cpp_name) BattleLizardManActor;
         break;
 
     case 0x1F:
@@ -237,7 +233,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0xF7:
     case 0xF8:
     case 0xF9:
-        actor = new (319, D_3DFB20) BattleScorpionActor;
+        actor = new (319, g_chr_classes_create_cpp_name) BattleScorpionActor;
         break;
 
     case 0x20E:
@@ -245,7 +241,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x227:
     case 0x228:
     case 0x229:
-        actor = new (327, D_3DFB20) BattleSgActor;
+        actor = new (327, g_chr_classes_create_cpp_name) BattleSgActor;
         break;
 
     case 0x33:
@@ -253,7 +249,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x157:
     case 0x158:
     case 0x159:
-        actor = new (335, D_3DFB20) BattleIronGolemActor;
+        actor = new (335, g_chr_classes_create_cpp_name) BattleIronGolemActor;
         break;
 
     case 0x17:
@@ -261,7 +257,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0xD3:
     case 0xD4:
     case 0xD5:
-        actor = new (343, D_3DFB20) BattleDemonicHoundActor;
+        actor = new (343, g_chr_classes_create_cpp_name) BattleDemonicHoundActor;
         break;
 
     case 0x43:
@@ -269,7 +265,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x197:
     case 0x198:
     case 0x199:
-        actor = new (351, D_3DFB20) BattleYuantiActor;
+        actor = new (351, g_chr_classes_create_cpp_name) BattleYuantiActor;
         break;
 
     case 0x26:
@@ -281,11 +277,11 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x212:
     case 0x213:
     case 0x241:
-        actor = new (363, D_3DFB20) BattleThievingScumbagActor;
+        actor = new (363, g_chr_classes_create_cpp_name) BattleThievingScumbagActor;
         break;
 
     case 0x23D:
-        actor = new (367, D_3DFB20) BattleTutorialEnemyActor;
+        actor = new (367, g_chr_classes_create_cpp_name) BattleTutorialEnemyActor;
         break;
 
     case 0x9:
@@ -293,7 +289,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x87:
     case 0x88:
     case 0x89:
-        actor = new (375, D_3DFB20) BattleTarantulaActor;
+        actor = new (375, g_chr_classes_create_cpp_name) BattleTarantulaActor;
         break;
 
     case 0x21:
@@ -306,7 +302,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x103:
     case 0x104:
     case 0x105:
-        actor = new (388, D_3DFB20) BattleSlimeActor;
+        actor = new (388, g_chr_classes_create_cpp_name) BattleSlimeActor;
         break;
 
     case 0x1E:
@@ -319,7 +315,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0xF3:
     case 0xF4:
     case 0xF5:
-        actor = new (401, D_3DFB20) BattlePorcupineActor;
+        actor = new (401, g_chr_classes_create_cpp_name) BattlePorcupineActor;
         break;
 
     case 0x11:
@@ -332,7 +328,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x183:
     case 0x184:
     case 0x185:
-        actor = new (414, D_3DFB20) BattlePolyhedronActor;
+        actor = new (414, g_chr_classes_create_cpp_name) BattlePolyhedronActor;
         break;
 
     case 0x35:
@@ -340,7 +336,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x15F:
     case 0x160:
     case 0x161:
-        actor = new (422, D_3DFB20) BattleFireCorpseActor;
+        actor = new (422, g_chr_classes_create_cpp_name) BattleFireCorpseActor;
         break;
 
     case 0x2B:
@@ -348,7 +344,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x12B:
     case 0x12C:
     case 0x12D:
-        actor = new (430, D_3DFB20) BattleNecromancerActor;
+        actor = new (430, g_chr_classes_create_cpp_name) BattleNecromancerActor;
         break;
 
     case 0x4B:
@@ -356,7 +352,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x1B7:
     case 0x1B8:
     case 0x1B9:
-        actor = new (438, D_3DFB20) BattleMachine07Actor;
+        actor = new (438, g_chr_classes_create_cpp_name) BattleMachine07Actor;
         break;
 
     case 0x30:
@@ -364,7 +360,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x143:
     case 0x144:
     case 0x145:
-        actor = new (446, D_3DFB20) BattleTrapPlantActor;
+        actor = new (446, g_chr_classes_create_cpp_name) BattleTrapPlantActor;
         break;
 
     case 0x22:
@@ -372,7 +368,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x107:
     case 0x108:
     case 0x109:
-        actor = new (454, D_3DFB20) BattleChameleonActor;
+        actor = new (454, g_chr_classes_create_cpp_name) BattleChameleonActor;
         break;
 
     case 0x1B:
@@ -380,7 +376,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0xE3:
     case 0xE4:
     case 0xE5:
-        actor = new (462, D_3DFB20) BattleBatActor;
+        actor = new (462, g_chr_classes_create_cpp_name) BattleBatActor;
         break;
 
     case 0x3F:
@@ -388,7 +384,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x187:
     case 0x188:
     case 0x189:
-        actor = new (470, D_3DFB20) BattleSkeletonWarriorActor;
+        actor = new (470, g_chr_classes_create_cpp_name) BattleSkeletonWarriorActor;
         break;
 
     case 0x64:
@@ -396,7 +392,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x14F:
     case 0x150:
     case 0x151:
-        actor = new (478, D_3DFB20) BattleFloatingArmorActor;
+        actor = new (478, g_chr_classes_create_cpp_name) BattleFloatingArmorActor;
         break;
 
     case 0x41:
@@ -404,7 +400,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x18F:
     case 0x190:
     case 0x191:
-        actor = new (486, D_3DFB20) BattleGhostlyHagActor;
+        actor = new (486, g_chr_classes_create_cpp_name) BattleGhostlyHagActor;
         break;
 
     case 0xC:
@@ -412,7 +408,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x93:
     case 0x94:
     case 0x95:
-        actor = new (494, D_3DFB20) BattleKillerWaspActor;
+        actor = new (494, g_chr_classes_create_cpp_name) BattleKillerWaspActor;
         break;
 
     case 0x10:
@@ -420,12 +416,12 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0xB7:
     case 0xB8:
     case 0xB9:
-        actor = new (502, D_3DFB20) BattleToadBeastActor;
+        actor = new (502, g_chr_classes_create_cpp_name) BattleToadBeastActor;
         break;
 
     case 0x200:
     case 0x238:
-        actor = new (507, D_3DFB20) BattleAzazelActor;
+        actor = new (507, g_chr_classes_create_cpp_name) BattleAzazelActor;
         break;
 
     case 0x31:
@@ -433,7 +429,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x147:
     case 0x148:
     case 0x149:
-        actor = new (515, D_3DFB20) BattlePuppetGolemActor;
+        actor = new (515, g_chr_classes_create_cpp_name) BattlePuppetGolemActor;
         break;
 
     case 0x39:
@@ -441,7 +437,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x16F:
     case 0x170:
     case 0x171:
-        actor = new (523, D_3DFB20) BattleNovasBlazeActor;
+        actor = new (523, g_chr_classes_create_cpp_name) BattleNovasBlazeActor;
         break;
 
     case 0xA:
@@ -449,7 +445,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x8B:
     case 0x8C:
     case 0x8D:
-        actor = new (531, D_3DFB20) BattleHugeSpiderActor;
+        actor = new (531, g_chr_classes_create_cpp_name) BattleHugeSpiderActor;
         break;
 
     case 0x50:
@@ -457,7 +453,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x1CB:
     case 0x1CC:
     case 0x1CD:
-        actor = new (539, D_3DFB20) BattleExecutioner02Actor;
+        actor = new (539, g_chr_classes_create_cpp_name) BattleExecutioner02Actor;
         break;
 
     case 0x2D:
@@ -466,7 +462,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x134:
     case 0x135:
     case 0x242:
-        actor = new (548, D_3DFB20) BattleLoveWitchActor;
+        actor = new (548, g_chr_classes_create_cpp_name) BattleLoveWitchActor;
         break;
 
     case 0x34:
@@ -474,7 +470,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x15B:
     case 0x15C:
     case 0x15D:
-        actor = new (556, D_3DFB20) BattleDragonZombieActor;
+        actor = new (556, g_chr_classes_create_cpp_name) BattleDragonZombieActor;
         break;
 
     case 0x48:
@@ -482,7 +478,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x1AB:
     case 0x1AC:
     case 0x1AD:
-        actor = new (564, D_3DFB20) BattleIncapacitatorActor;
+        actor = new (564, g_chr_classes_create_cpp_name) BattleIncapacitatorActor;
         break;
 
     case 0x24:
@@ -491,7 +487,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x110:
     case 0x111:
     case 0x232:
-        actor = new (573, D_3DFB20) BattleGiantBatActor;
+        actor = new (573, g_chr_classes_create_cpp_name) BattleGiantBatActor;
         break;
 
     case 0x19:
@@ -499,7 +495,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0xDB:
     case 0xDC:
     case 0xDD:
-        actor = new (581, D_3DFB20) BattleChimeraActor;
+        actor = new (581, g_chr_classes_create_cpp_name) BattleChimeraActor;
         break;
 
     case 0xF:
@@ -532,7 +528,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0xB3:
     case 0xB4:
     case 0xB5:
-        actor = new (614, D_3DFB20) BattleBogleActor;
+        actor = new (614, g_chr_classes_create_cpp_name) BattleBogleActor;
         break;
 
     case 0x2E:
@@ -540,7 +536,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x137:
     case 0x138:
     case 0x139:
-        actor = new (622, D_3DFB20) BattleGrapeVineActor;
+        actor = new (622, g_chr_classes_create_cpp_name) BattleGrapeVineActor;
         break;
 
     case 0x58:
@@ -548,7 +544,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x1EB:
     case 0x1EC:
     case 0x1ED:
-        actor = new (630, D_3DFB20) BattleSootieActor;
+        actor = new (630, g_chr_classes_create_cpp_name) BattleSootieActor;
         break;
 
     case 0x3C:
@@ -556,7 +552,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x17B:
     case 0x17C:
     case 0x17D:
-        actor = new (638, D_3DFB20) BattleCrystalStatueActor;
+        actor = new (638, g_chr_classes_create_cpp_name) BattleCrystalStatueActor;
         break;
 
     case 0x8:
@@ -564,7 +560,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x83:
     case 0x84:
     case 0x85:
-        actor = new (646, D_3DFB20) BattleStagBeetleActor;
+        actor = new (646, g_chr_classes_create_cpp_name) BattleStagBeetleActor;
         break;
 
     case 0x27:
@@ -572,7 +568,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x11B:
     case 0x11C:
     case 0x11D:
-        actor = new (654, D_3DFB20) BattleBerserkerActor;
+        actor = new (654, g_chr_classes_create_cpp_name) BattleBerserkerActor;
         break;
 
     case 0x36:
@@ -580,7 +576,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x163:
     case 0x164:
     case 0x165:
-        actor = new (662, D_3DFB20) BattleEarthPlutoActor;
+        actor = new (662, g_chr_classes_create_cpp_name) BattleEarthPlutoActor;
         break;
 
     case 0x37:
@@ -588,7 +584,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x167:
     case 0x168:
     case 0x169:
-        actor = new (670, D_3DFB20) BattleAquaRegiaActor;
+        actor = new (670, g_chr_classes_create_cpp_name) BattleAquaRegiaActor;
         break;
 
     case 0x56:
@@ -596,7 +592,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x1E3:
     case 0x1E4:
     case 0x1E5:
-        actor = new (678, D_3DFB20) BattleBigFootActor;
+        actor = new (678, g_chr_classes_create_cpp_name) BattleBigFootActor;
         break;
 
     case 0x42:
@@ -604,12 +600,12 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x193:
     case 0x194:
     case 0x195:
-        actor = new (686, D_3DFB20) BattleUnholyTerrorActor;
+        actor = new (686, g_chr_classes_create_cpp_name) BattleUnholyTerrorActor;
         break;
 
     case 0x201:
     case 0x239:
-        actor = new (691, D_3DFB20) BattleBelzeberActor;
+        actor = new (691, g_chr_classes_create_cpp_name) BattleBelzeberActor;
         break;
 
     case 0x4:
@@ -617,7 +613,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x73:
     case 0x74:
     case 0x75:
-        actor = new (699, D_3DFB20) BattleWaterReaperActor;
+        actor = new (699, g_chr_classes_create_cpp_name) BattleWaterReaperActor;
         break;
 
     case 0x5:
@@ -625,7 +621,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x77:
     case 0x78:
     case 0x79:
-        actor = new (707, D_3DFB20) BattleCurrentFishActor;
+        actor = new (707, g_chr_classes_create_cpp_name) BattleCurrentFishActor;
         break;
 
     case 0x6:
@@ -633,12 +629,12 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x7B:
     case 0x7C:
     case 0x7D:
-        actor = new (715, D_3DFB20) BattleDoradoActor;
+        actor = new (715, g_chr_classes_create_cpp_name) BattleDoradoActor;
         break;
 
     case 0x202:
     case 0x23A:
-        actor = new (720, D_3DFB20) BattleBelialActor;
+        actor = new (720, g_chr_classes_create_cpp_name) BattleBelialActor;
         break;
 
     case 0x53:
@@ -646,7 +642,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x1D7:
     case 0x1D8:
     case 0x1D9:
-        actor = new (728, D_3DFB20) BattleCockatriceActor;
+        actor = new (728, g_chr_classes_create_cpp_name) BattleCockatriceActor;
         break;
 
     case 0x46:
@@ -654,7 +650,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x1A3:
     case 0x1A4:
     case 0x1A5:
-        actor = new (736, D_3DFB20) BattleAttackBotActor;
+        actor = new (736, g_chr_classes_create_cpp_name) BattleAttackBotActor;
         break;
 
     case 0x4A:
@@ -662,7 +658,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x1B3:
     case 0x1B4:
     case 0x1B5:
-        actor = new (744, D_3DFB20) BattleMachine06Actor;
+        actor = new (744, g_chr_classes_create_cpp_name) BattleMachine06Actor;
         break;
 
     case 0x45:
@@ -670,7 +666,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x19F:
     case 0x1A0:
     case 0x1A1:
-        actor = new (752, D_3DFB20) BattleMechaflyActor;
+        actor = new (752, g_chr_classes_create_cpp_name) BattleMechaflyActor;
         break;
 
     case 0x29:
@@ -678,12 +674,12 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x123:
     case 0x124:
     case 0x125:
-        actor = new (760, D_3DFB20) BattleNoviceFighterActor;
+        actor = new (760, g_chr_classes_create_cpp_name) BattleNoviceFighterActor;
         break;
 
     case 0x209:
     case 0x23C:
-        actor = new (765, D_3DFB20) BattleSoldier04Actor;
+        actor = new (765, g_chr_classes_create_cpp_name) BattleSoldier04Actor;
         break;
 
     case 0x13:
@@ -691,7 +687,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0xC3:
     case 0xC4:
     case 0xC5:
-        actor = new (773, D_3DFB20) BattleLesserDemonActor;
+        actor = new (773, g_chr_classes_create_cpp_name) BattleLesserDemonActor;
         break;
 
     case 0x49:
@@ -699,13 +695,13 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x1AF:
     case 0x1B0:
     case 0x1B1:
-        actor = new (781, D_3DFB20) BattleMachine05Actor;
+        actor = new (781, g_chr_classes_create_cpp_name) BattleMachine05Actor;
         break;
 
     case 0x20B:
     case 0x233:
     case 0x234:
-        actor = new (787, D_3DFB20) BattleSoldier06Actor;
+        actor = new (787, g_chr_classes_create_cpp_name) BattleSoldier06Actor;
         break;
 
     case 0x206:
@@ -724,7 +720,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x22B:
     case 0x22C:
     case 0x23E:
-        actor = new (806, D_3DFB20) BattleCommonSoldierActor;
+        actor = new (806, g_chr_classes_create_cpp_name) BattleCommonSoldierActor;
         break;
 
     case 0x3A:
@@ -733,7 +729,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x174:
     case 0x175:
     case 0x230:
-        actor = new (815, D_3DFB20) BattleWillOWispActor;
+        actor = new (815, g_chr_classes_create_cpp_name) BattleWillOWispActor;
         break;
 
     case 0x2F:
@@ -746,7 +742,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x13F:
     case 0x140:
     case 0x141:
-        actor = new (828, D_3DFB20) BattleShriekerActor;
+        actor = new (828, g_chr_classes_create_cpp_name) BattleShriekerActor;
         break;
 
     case 0x1C:
@@ -754,7 +750,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0xE7:
     case 0xE8:
     case 0xE9:
-        actor = new (836, D_3DFB20) BattleDireWolfActor;
+        actor = new (836, g_chr_classes_create_cpp_name) BattleDireWolfActor;
         break;
 
     case 0x1A:
@@ -762,7 +758,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0xDF:
     case 0xE0:
     case 0xE1:
-        actor = new (844, D_3DFB20) BattlePyroHydraActor;
+        actor = new (844, g_chr_classes_create_cpp_name) BattlePyroHydraActor;
         break;
 
     case 0x20:
@@ -770,7 +766,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0xFB:
     case 0xFC:
     case 0xFD:
-        actor = new (852, D_3DFB20) BattleGiantViperActor;
+        actor = new (852, g_chr_classes_create_cpp_name) BattleGiantViperActor;
         break;
 
     case 0x40:
@@ -778,7 +774,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x18B:
     case 0x18C:
     case 0x18D:
-        actor = new (860, D_3DFB20) BattleRamGuardianActor;
+        actor = new (860, g_chr_classes_create_cpp_name) BattleRamGuardianActor;
         break;
 
     case 0x65:
@@ -786,7 +782,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x153:
     case 0x154:
     case 0x155:
-        actor = new (868, D_3DFB20) BattleFlyingKnightActor;
+        actor = new (868, g_chr_classes_create_cpp_name) BattleFlyingKnightActor;
         break;
 
     case 0xB:
@@ -794,7 +790,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x8F:
     case 0x90:
     case 0x91:
-        actor = new (876, D_3DFB20) BattleMothGiantActor;
+        actor = new (876, g_chr_classes_create_cpp_name) BattleMothGiantActor;
         break;
 
     case 0x14:
@@ -802,7 +798,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0xC7:
     case 0xC8:
     case 0xC9:
-        actor = new (884, D_3DFB20) BattleSuccubusActor;
+        actor = new (884, g_chr_classes_create_cpp_name) BattleSuccubusActor;
         break;
 
     case 0x16:
@@ -810,7 +806,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0xCF:
     case 0xD0:
     case 0xD1:
-        actor = new (892, D_3DFB20) BattleGreaterDemonActor;
+        actor = new (892, g_chr_classes_create_cpp_name) BattleGreaterDemonActor;
         break;
 
     case 0x18:
@@ -818,7 +814,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0xD7:
     case 0xD8:
     case 0xD9:
-        actor = new (900, D_3DFB20) BattleArcDemonActor;
+        actor = new (900, g_chr_classes_create_cpp_name) BattleArcDemonActor;
         break;
 
     case 0x23:
@@ -826,12 +822,12 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x10B:
     case 0x10C:
     case 0x10D:
-        actor = new (908, D_3DFB20) BattleHarpyActor;
+        actor = new (908, g_chr_classes_create_cpp_name) BattleHarpyActor;
         break;
 
     case 0x203:
     case 0x23B:
-        actor = new (913, D_3DFB20) BattleBlairActor;
+        actor = new (913, g_chr_classes_create_cpp_name) BattleBlairActor;
         break;
 
     case 0x4F:
@@ -839,7 +835,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x1C7:
     case 0x1C8:
     case 0x1C9:
-        actor = new (921, D_3DFB20) BattleProclaimerActor;
+        actor = new (921, g_chr_classes_create_cpp_name) BattleProclaimerActor;
         break;
 
     case 0x38:
@@ -847,7 +843,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x16B:
     case 0x16C:
     case 0x16D:
-        actor = new (929, D_3DFB20) BattleRobinwindActor;
+        actor = new (929, g_chr_classes_create_cpp_name) BattleRobinwindActor;
         break;
 
     case 0x3B:
@@ -855,7 +851,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x177:
     case 0x178:
     case 0x179:
-        actor = new (937, D_3DFB20) BattleShadowSavantActor;
+        actor = new (937, g_chr_classes_create_cpp_name) BattleShadowSavantActor;
         break;
 
     case 0x59:
@@ -863,11 +859,11 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x1EF:
     case 0x1F0:
     case 0x1F1:
-        actor = new (945, D_3DFB20) BattlePhantomStrikerActor;
+        actor = new (945, g_chr_classes_create_cpp_name) BattlePhantomStrikerActor;
         break;
 
     case 0x204:
-        actor = new (949, D_3DFB20) BattleFirstLutherActor;
+        actor = new (949, g_chr_classes_create_cpp_name) BattleFirstLutherActor;
         break;
 
     case 0x5B:
@@ -879,7 +875,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x1FD:
     case 0x1FE:
     case 0x21E:
-        actor = new (961, D_3DFB20) BattleDragoonActor;
+        actor = new (961, g_chr_classes_create_cpp_name) BattleDragoonActor;
         break;
 
     case 0x7:
@@ -887,7 +883,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x7F:
     case 0x80:
     case 0x81:
-        actor = new (969, D_3DFB20) BattleLarvaCrabActor;
+        actor = new (969, g_chr_classes_create_cpp_name) BattleLarvaCrabActor;
         break;
 
     case 0x28:
@@ -895,7 +891,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x11F:
     case 0x120:
     case 0x121:
-        actor = new (977, D_3DFB20) BattleNoblemanActor;
+        actor = new (977, g_chr_classes_create_cpp_name) BattleNoblemanActor;
         break;
 
     case 0x2A:
@@ -903,7 +899,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x127:
     case 0x128:
     case 0x129:
-        actor = new (985, D_3DFB20) BattleMasqueActor;
+        actor = new (985, g_chr_classes_create_cpp_name) BattleMasqueActor;
         break;
 
     case 0x4C:
@@ -911,7 +907,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x1BB:
     case 0x1BC:
     case 0x1BD:
-        actor = new (993, D_3DFB20) BattleCrocellActor;
+        actor = new (993, g_chr_classes_create_cpp_name) BattleCrocellActor;
         break;
 
     case 0x4D:
@@ -919,7 +915,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x1BF:
     case 0x1C0:
     case 0x1C1:
-        actor = new (1001, D_3DFB20) BattleIseriaQueenActor;
+        actor = new (1001, g_chr_classes_create_cpp_name) BattleIseriaQueenActor;
         break;
 
     case 0x4E:
@@ -927,7 +923,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x1C3:
     case 0x1C4:
     case 0x1C5:
-        actor = new (1009, D_3DFB20) BattleGabrielCelestaActor;
+        actor = new (1009, g_chr_classes_create_cpp_name) BattleGabrielCelestaActor;
         break;
 
     case 0x51:
@@ -935,7 +931,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x1CF:
     case 0x1D0:
     case 0x1D1:
-        actor = new (1017, D_3DFB20) BattleExecutioner03Actor;
+        actor = new (1017, g_chr_classes_create_cpp_name) BattleExecutioner03Actor;
         break;
 
     case 0x52:
@@ -943,7 +939,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x1D3:
     case 0x1D4:
     case 0x1D5:
-        actor = new (1025, D_3DFB20) BattleBioChimeraActor;
+        actor = new (1025, g_chr_classes_create_cpp_name) BattleBioChimeraActor;
         break;
 
     case 0x55:
@@ -951,7 +947,7 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x1DF:
     case 0x1E0:
     case 0x1E1:
-        actor = new (1033, D_3DFB20) BattleLesserEyeActor;
+        actor = new (1033, g_chr_classes_create_cpp_name) BattleLesserEyeActor;
         break;
 
     case 0x57:
@@ -960,11 +956,11 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x1E8:
     case 0x1E9:
     case 0x231:
-        actor = new (1042, D_3DFB20) BattleMudmanActor;
+        actor = new (1042, g_chr_classes_create_cpp_name) BattleMudmanActor;
         break;
 
     case 0x205:
-        actor = new (1046, D_3DFB20) BattleLuciferAfterActor;
+        actor = new (1046, g_chr_classes_create_cpp_name) BattleLuciferAfterActor;
         break;
 
     case 0x5A:
@@ -972,19 +968,19 @@ BattleEnemyActor* create_enemy_by_id(void* self, u32 enemy_id)
     case 0x1F3:
     case 0x1F4:
     case 0x1F5:
-        actor = new (1054, D_3DFB20) BattleStormBrigadeActor;
+        actor = new (1054, g_chr_classes_create_cpp_name) BattleStormBrigadeActor;
         break;
 
     case 0x23F:
-        actor = new (1058, D_3DFB20) BattleLennethActor;
+        actor = new (1058, g_chr_classes_create_cpp_name) BattleLennethActor;
         break;
 
     case 0x240:
-        actor = new (1062, D_3DFB20) BattleFreyActor;
+        actor = new (1062, g_chr_classes_create_cpp_name) BattleFreyActor;
         break;
 
     default:
-        actor = new (1073, D_3DFB20) BattleEnemyActor;
+        actor = new (1073, g_chr_classes_create_cpp_name) BattleEnemyActor;
         break;
     }
 
@@ -1284,7 +1280,7 @@ RecordF5C* func_001FCE50(RecordF5C* reference)
  */
 template <class T> static inline void* create_party_class(u32 size, s32 line, void* (*construct)(T*))
 {
-    void* actor = operator new(size, line, D_3DFB20);
+    void* actor = operator new(size, line, g_chr_classes_create_cpp_name);
 
     if (actor != 0)
     {
@@ -1310,7 +1306,7 @@ void* create_party_actor(void* self, s32 character_id)
         actor = create_party_class(0x2F30, 159, func_002BB7E0);
         break;
     case 2:
-        actor = new (164, D_3DFB20) BattleSophiaActor;
+        actor = new (164, g_chr_classes_create_cpp_name) BattleSophiaActor;
         break;
     case 3:
         actor = create_party_class(0x2F70, 169, func_002E5900);
@@ -1331,11 +1327,11 @@ void* create_party_actor(void* self, s32 character_id)
         actor = create_party_class(0x2F10, 194, func_002C20D0);
         break;
     case 10:
-        actor = new (199, D_3DFB20) BattleAdrayActor;
+        actor = new (199, g_chr_classes_create_cpp_name) BattleAdrayActor;
         break;
     default:
-        func_115C20(205, D_3DFB20, 0x186AF, 0, 0, 0, 0);
-        func_001158F0(g_display);
+        debug_report_error(205, g_chr_classes_create_cpp_name, 0x186AF, 0, 0, 0, 0);
+        debug_show_errors(g_display);
         break;
     }
 

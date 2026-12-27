@@ -1,6 +1,6 @@
 #include "overlays/3253-00/enemies/berserker.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_element2.h"
@@ -16,7 +16,7 @@ class LibTransform;
 class BattleEnemyActor;
 
 extern u8 D_3E5160[];
-extern const char D_3E7EA8[];
+extern const char g_berserker_cpp_name[];
 extern u8 D_3E5170[];
 
 /** @brief Run skill 2: make an attack at the foot when the second hit window opens, and dust when it closes. */
@@ -39,7 +39,7 @@ void BattleBerserkerActor::update_skill_2()
         break;
     case 1:
         BattleActionTiming* timing = &action_data[action]->timings[1];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float start_time = (float)(u32)start_frame;
 
@@ -50,7 +50,7 @@ void BattleBerserkerActor::update_skill_2()
 
             if (node == 0)
             {
-                func_115C20(161, D_3E7EA8, 0x18A9A, 0, 0, 0, 0);
+                debug_report_error(161, g_berserker_cpp_name, 0x18A9A, 0, 0, 0, 0);
             }
 
             if (!node->matrix_ready)
@@ -69,7 +69,7 @@ void BattleBerserkerActor::update_skill_2()
         break;
     case 2:
         BattleActionTiming* timing2 = &action_data[action]->timings[1];
-        float frame2 = battle_get_part_frame(&part_set);
+        float frame2 = motion_player.get_frame();
         u16 end_frame = timing2->end_frame;
         float end_time = (float)(u32)end_frame;
 
@@ -128,7 +128,7 @@ void BattleBerserkerActor::update_special_attack_1()
         break;
     }
 
-    if (battle_part_is_finished(&part_set))
+    if (motion_player.is_finished())
     {
         this->attack.object = 0;
     }

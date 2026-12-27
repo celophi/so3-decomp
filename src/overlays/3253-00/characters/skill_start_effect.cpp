@@ -79,7 +79,7 @@ void BattlePlayerActor::create_skill_start_effect()
     Battle27AFB0Object* effect;
     bool has_failed;
     Battle27AFB0Object3* settings;
-    effect = (Battle27AFB0Object*)operator new(0xB0, 43, D_3E1730);
+    effect = (Battle27AFB0Object*)operator new(0xB0, 43, g_skill_start_effect_cpp_name);
 
     if (effect != 0)
     {
@@ -155,7 +155,7 @@ void BattlePlayerActor::create_skill_start_effect()
 
     if (effect == 0)
     {
-        battle_show_debug_text(new (92, D_3E1730) BattleDebugText, D_3E1750);
+        battle_show_debug_text(new (92, g_skill_start_effect_cpp_name) BattleDebugText, g_skill_start_effect_line_text);
     }
 
     resident_sound_play_at(g_sound, 0x1F3, sound_emitter, 0, 0, 0x7F, 0);

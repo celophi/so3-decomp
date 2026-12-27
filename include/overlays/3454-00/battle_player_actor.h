@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_object_ref.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 
 class BattleActor;
 struct LibCharacterEquipment;
@@ -81,7 +81,7 @@ public:
 
     virtual s32 is_reward_withheld();
 
-    virtual s32 get_equipment();
+    virtual LibCharacterEquipment* get_equipment();
 
     virtual s32 get_used_item_flags();
 

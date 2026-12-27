@@ -6,12 +6,11 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_items.h"
+#include "overlays/lib/character.h"
 
 class BattleActor;
 
 class BattlePlayerActor;
-
-s32 func_0046B6D0(void* object0, s32 value1);
 
 struct Battle230880Object6
 {
@@ -257,7 +256,7 @@ void refresh_party_item_effects(void* self)
 
         for (u32 i = 0; i < 6; i++)
         {
-            if (func_0046B6D0(trophies, D_3DD000[i].unk00) != 0)
+            if (lib_factor_counted((LibFactorCounts*)trophies, D_3DD000[i].unk00))
             {
                 flags |= D_3DD000[i].unk04;
             }
@@ -316,18 +315,6 @@ static inline void set_max_fury(LibCharacterRecord* record, float fury)
     {
         set_character_fury(record, fury);
     }
-}
-
-/**
- * @brief Checks whether an item ID is in the item table.
- *
- * @param item_id Item ID.
- * @return Whether the ID is valid.
- */
-static inline bool is_item(s32 item_id)
-{
-    u8 valid = item_id > 0 && item_id <= 0xBB8;
-    return valid;
 }
 
 /**
@@ -1138,16 +1125,6 @@ void refresh_item_factors(Battle230EA0Object4* self)
 }
 
 /**
- * @brief Test an item record's number.
- * @param number One-based record number.
- * @return True inside the table.
- */
-static inline bool is_item_number(s16 number)
-{
-    return number > 0 && number <= 3000;
-}
-
-/**
  * @brief Calculate an item record's checksum.
  * @param record Item record.
  * @return Calculated checksum.
@@ -1337,7 +1314,7 @@ void BattlePlayerActor::refresh_equipment()
     const LibCharacterRecord* record;
     const LibCharacterEquipment* equipment = this->equipment;
     record = this->record;
-    func_003F9EF0(record, equipment, 0, -1);
+    lib_character_recalculate_stats((LibCharacterRecord*)record, (LibCharacterEquipment*)equipment, 0, -1);
     refresh_item_factors((Battle230EA0Object4*)this);
     refresh_party_item_effects(this);
     attack_bonus = stat_bonus((const Battle232D70Stat*)&record->encoded_base_attack, record->attack_checksum, record->checksum_salt);

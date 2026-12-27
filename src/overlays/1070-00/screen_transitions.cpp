@@ -1,7 +1,5 @@
 #include "include_asm.h"
 #include "overlays/1070-00/debug_build.h"
-#include "overlays/1070-00/text_00234310.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/1067-00/grid_effect.h"
 #include "overlays/1067-00/character_actor.h"
 #include "overlays/lib/grid_emitter.h"
@@ -91,6 +89,7 @@
 #include "overlays/1067-00/paired_actors.h"
 #include "overlays/lib/panel.h"
 #include "overlays/lib/movie_player.h"
+#include "types.h"
 
 /** One 64-pixel strip of a screen capture, allocated from the field heap; vtable 0x152560. */
 class FieldScreenStrip : public LibImageCapture
@@ -120,8 +119,7 @@ public:
     u8 unk210[0x10];
 };
 
-
-extern const char D_334D48[];
+extern const char g_fld_fader_cpp_name[];
 
 /** @brief Destroy the packet. */
 inline FieldColorTransition::~FieldColorTransition()
@@ -157,12 +155,12 @@ void FieldColorTransition::set_default_draw_bucket()
 void FieldTextureTransition::allocate_packet()
 {
     void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->field_heap);
-    packet = new (616, D_334D48) LibPacketBuffer(0x100);
+    packet = new (616, g_fld_fader_cpp_name) LibPacketBuffer(0x100);
     resident_exchange_allocation_heap(heap);
 
     if (!packet)
     {
-        func_115C20(620, D_334D48, 0xA03C, 0, 0, 0, 0);
+        debug_report_error(620, g_fld_fader_cpp_name, 0xA03C, 0, 0, 0, 0);
         return;
     }
 }
@@ -201,7 +199,7 @@ void FieldTextureTransition::render()
         {
             if (!g_packet_queue->enqueue(LIB_PACKET_SEND_CHAIN, 0, reinterpret_cast<const void*>(*extra), 0, 0))
             {
-                func_002BB300(g_field_context_ref->context->debug_state, 100, 0, reinterpret_cast<void*>(i));
+                debug_record_missing_number(g_field_context_ref->context->debug_state, 100, 0, reinterpret_cast<void*>(i));
             }
 
             extra++;
@@ -209,7 +207,7 @@ void FieldTextureTransition::render()
 
         if (!g_packet_queue->enqueue(LIB_PACKET_SEND, 0, reinterpret_cast<const void*>(chunk->address & 0x0FFFFFFF), chunk->size, 0))
         {
-            func_002BB300(g_field_context_ref->context->debug_state, 100, 1, reinterpret_cast<void*>(i));
+            debug_record_missing_number(g_field_context_ref->context->debug_state, 100, 1, reinterpret_cast<void*>(i));
         }
 
         chunk++;
@@ -217,7 +215,7 @@ void FieldTextureTransition::render()
 
     if (!g_packet_queue->enqueue(LIB_PACKET_SEND, 0, reinterpret_cast<const void*>(chunk->address & 0x0FFFFFFF), chunk->size, static_cast<FieldCallback*>(this)))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 100, 2, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 100, 2, 0);
     }
 }
 
@@ -286,7 +284,6 @@ struct FieldCaptureStrip
     u8 unk28[0x58];
     u8 pixels[0x10];
 };
-
 
 #pragma push
 #pragma inline_depth(6)
@@ -358,7 +355,7 @@ void FieldTextureTransition::build_packet(const void* matrix, void* context)
     }
     else
     {
-        func_115C20(504, D_334D48, 0xA129, texture, 0, 0, 0);
+        debug_report_error(504, g_fld_fader_cpp_name, 0xA129, texture, 0, 0, 0);
         return;
     }
 
@@ -545,7 +542,7 @@ s32 FieldTextureTransition::start(u32 from_color, u32 to_color, float duration, 
 
     if (buffer == 0)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x63, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x63, 0, 0);
         return 0;
     }
 
@@ -967,12 +964,12 @@ s32 FieldColorTransition::start(u32 from_color, u32 to_color, float duration, s8
 void FieldColorTransition::allocate_packet()
 {
     void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->field_heap);
-    packet = new (54, D_334D48) LibPacketBuffer(0x80);
+    packet = new (54, g_fld_fader_cpp_name) LibPacketBuffer(0x80);
     resident_exchange_allocation_heap(heap);
 
     if (!packet)
     {
-        func_115C20(58, D_334D48, 0xA03C, 0, 0, 0, 0);
+        debug_report_error(58, g_fld_fader_cpp_name, 0xA03C, 0, 0, 0, 0);
         return;
     }
 }

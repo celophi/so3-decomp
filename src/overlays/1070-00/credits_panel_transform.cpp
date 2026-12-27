@@ -6,7 +6,7 @@
 #include "overlays/lib/renderer.h"
 #include "overlays/lib/transform_owner_inlines.h"
 
-extern const char D_337870[];
+extern const char g_window_frame_x_cpp_name[];
 
 /** @brief Draw in bucket 2. */
 void FieldPanelTransform::set_default_draw_bucket()
@@ -119,7 +119,7 @@ void FieldPanelTransform::update()
 s32 attach_panel(FieldPanelTransform* object, LibPanel* panel)
 {
     object->panel = panel;
-    object->packet = new (60, D_337870) FieldGsPacket(0x100);
+    object->packet = new (60, g_window_frame_x_cpp_name) LibPacketBuffer(0x100);
 
     if (object->packet == 0)
     {
@@ -128,8 +128,8 @@ s32 attach_panel(FieldPanelTransform* object, LibPanel* panel)
 
     if (object->packet == 0)
     {
-        func_115C20(64, D_337870, 0x57, 0, 0, 0, 0);
-        func_001158F0(0);
+        debug_report_error(64, g_window_frame_x_cpp_name, 0x57, 0, 0, 0, 0);
+        debug_show_errors(0);
     }
 
     return 1;

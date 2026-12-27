@@ -34,12 +34,10 @@ struct LibFactorCounts;
 #define LIB_CHARACTER_RECORD_COUNT 8
 #endif
 
-typedef ItemCreationCategoryDefinition LibCategoryDefinition;
-
 struct LibCharacterEquipment;
 
 /** Checksum-protected 0xC4-byte character statistics record. */
-typedef struct LibCharacterRecord
+struct LibCharacterRecord
 {
     /**
      * @brief Give Sophia's records their starting values: level 1, three equipment slots with the first three
@@ -263,10 +261,10 @@ typedef struct LibCharacterRecord
     s32 knockback_resistance_checksum;
     s32 unkb4[3];
     s32 unkc0;
-} LibCharacterRecord;
+};
 
 /** Checksum-protected 0x114-byte character equipment and skill record. */
-typedef struct LibCharacterEquipment
+struct LibCharacterEquipment
 {
     /**
      * @brief Decode luck after validating its checksum.
@@ -457,46 +455,46 @@ typedef struct LibCharacterEquipment
     u32 status_skill_levels_checksum;
     u32 checksum_salt;
     u32 unk110;
-} LibCharacterEquipment;
+};
 
 /** Two-byte entry of a LibCodeList; only its first byte is searched. */
-typedef struct LibCodeListEntry
+struct LibCodeListEntry
 {
     u8 code;
     u8 unk01;
-} LibCodeListEntry;
+};
 
 /** One of the ten 0x42-byte code lists at D_001B64CC. */
-typedef struct LibCodeList
+struct LibCodeList
 {
     LibCodeListEntry entries[LIB_CODE_LIST_ENTRY_COUNT];
     u8 unk40[2];
-} LibCodeList;
+};
 
 /** One of the ten 0x56-byte code tables at D_001B64D0. */
-typedef struct LibCodeTable
+struct LibCodeTable
 {
     LibCodeListEntry high_codes[26];
     LibCodeListEntry low_codes[16];
     u8 unk54[2];
-} LibCodeTable;
+};
 
 /** Packed allocation view with the four-bit equipped owner spanning bytes C and D. */
-typedef struct LibAllocationEquipmentView
+struct LibAllocationEquipmentView
 {
     u8 unk00[12];
     u16 modification_number : 7;
     u16 equipped_owner : 4;
     u16 unk0d_high : 5;
     u16 checksum;
-} LibAllocationEquipmentView;
+};
 
 /** Previous and next one-based allocation IDs in a resident category list. */
-typedef struct LibInventoryAllocationLinks
+struct LibInventoryAllocationLinks
 {
     s16 previous;
     s16 next;
-} LibInventoryAllocationLinks;
+};
 
 /** Inventor contract states: LibInventorRecord::contract_status. */
 enum LibInventorContract
@@ -519,7 +517,7 @@ enum LibInventorWork
  * Inventor in the game state, one for each inventor ID. IDs below LIB_FIRST_PARTY_INVENTOR are the inventors met
  * around the world; the rest are the party characters.
  */
-typedef struct LibInventorRecord
+struct LibInventorRecord
 {
     u32 points;
     u16 item_type;
@@ -529,48 +527,48 @@ typedef struct LibInventorRecord
     u8 invents_alone;
     u8 work_state;
     u8 unk0b;
-} LibInventorRecord;
+};
 
 /** Development line of a workshop: the inventors working on it and their creation skill. */
-typedef struct LibWorkshopLine
+struct LibWorkshopLine
 {
     u8 inventors[LIB_LINE_INVENTOR_COUNT];
     u8 skill;
     u8 unk04[0xC];
-} LibWorkshopLine;
+};
 
 /** Player workshop with its development lines and facilities. */
-typedef struct LibWorkshopRecord
+struct LibWorkshopRecord
 {
     LibWorkshopLine lines[LIB_WORKSHOP_LINE_COUNT];
     u16 facility_mask;
     u8 id;
     u8 line_count;
-} LibWorkshopRecord;
+};
 
 /**
  * Newly invented item type on its way to the shops: it counts up until LibGameState::delivery_time, then the item type
  * is added to the dynamic shops in shop_mask.
  */
-typedef struct LibShopDeliveryTimer
+struct LibShopDeliveryTimer
 {
     u16 item_type;
     u16 shop_mask;
     u16 elapsed;
-} LibShopDeliveryTimer;
+};
 
 /** Shop whose stock grows with inventions: one bit per item type ID minus one. */
-typedef struct LibDynamicShop
+struct LibDynamicShop
 {
     u16 item_count;
     u8 item_flags[0x5E];
-} LibDynamicShop;
+};
 
 /**
  * Resident game state at g_game_state: allocation records and their item type lists, inventors, workshops and the
  * shops that inventions stock.
  */
-typedef struct LibGameState
+struct LibGameState
 {
     /**
      * @brief Finish the current invention round now: let the working inventors invent, rank the inventors and make the
@@ -679,7 +677,7 @@ typedef struct LibGameState
     u8 state_changed;
     u8 invention_round_done;
     u8 unk117a6[0x1E];
-} LibGameState;
+};
 
 /**
  * @brief Decode effective agility after validating the agility checksum.

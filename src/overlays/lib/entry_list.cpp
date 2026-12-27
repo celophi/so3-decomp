@@ -16,7 +16,6 @@
 #include "vu0.h"
 #include "sdk/main/libkernl_00121940.h"
 #include "sdk/main/libc_guess_00137290.h"
-#include "overlays/lib/grid_emission.h"
 #include "overlays/lib/grid_frame_vu0.h"
 #include "overlays/lib/emission_vu0.h"
 #include "overlays/lib/morph_vu0.h"

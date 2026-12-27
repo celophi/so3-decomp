@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -88,7 +88,7 @@ void BattleRaikouhaEffect::find_next_raikouha_target()
  */
 void BattleRaikouhaEffect::hit_actor_with_raikouha(s32 origin, void* contact_point, s32 actor)
 {
-    hit_actor_with_effect((Battle3B41F0Object2*)&pool, origin, (s32)contact_point, (s32)((void*)actor));
+    hit_actor_with_effect((BattleEffectOwner*)&pool, origin, (s32)contact_point, (s32)((void*)actor));
     is_finished = 0;
     has_ended = 1;
 
@@ -189,14 +189,6 @@ void BattleNelActor::cancel_raikouha()
     }
 }
 
-struct Battle2CC6B0Object2
-{
-    u8 unk00[0x3A5];
-    s8 unk3a5;
-    s8 unk3a6;
-    s8 unk3a7;
-};
-
 /**
  * @brief Update Raikouha: show the charge, then send out the lightning at frame 48. It lasts 180, 270 or 360 frames by the level of the ability.
  */
@@ -269,7 +261,7 @@ void BattleNelActor::update_raikouha_skill()
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 48.0f))
+        if (!(motion_player.get_frame() < 48.0f))
         {
             action_step++;
             ability_effect.object = 0;
@@ -283,7 +275,7 @@ void BattleNelActor::update_raikouha_skill()
                 s32 index = ability;
                 effect->set_attack(2, index);
                 effect->deletes_itself = 1;
-                LibTransform* node = (LibTransform*)lib_find_named_entry((const LibEntryManager*)model, (const char*)D_3E0AA0);
+                LibTransform* node = (LibTransform*)lib_find_named_entry((const LibEntryManager*)model, g_weapon02_text);
 
                 if (node->matrix_ready == 0)
                 {
@@ -356,7 +348,7 @@ void BattleNelActor::update_raikouha_skill()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             release_sequencer(3);

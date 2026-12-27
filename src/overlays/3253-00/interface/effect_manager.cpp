@@ -5,16 +5,13 @@
 #include "overlays/lib/blur.h"
 #include "overlays/lib/image_model.h"
 #include "overlays/lib/renderer.h"
+#include "overlays/lib/render_buffer.h"
 
-extern const char D_3E0E70[];
-extern const char D_3E0E90[];
-extern const char D_3E0EB0[];
-extern const char D_3E0EE0[];
+extern const char g_error_battle_effect_leak_text[];
+extern const char g_press_o_or_x_text[];
+extern const char g_category_id_ret_addr_x_format[];
+extern const char g_effect_manager_cpp_name[];
 extern u16 D_3DCFE8[];
-
-void func_004D91E0(LibScreenText* text, u32 color, s32 width, s32 height);
-
-void func_459DB0(void* object);
 
 /**
  * @brief Count the slots of a pool that are not in use.
@@ -23,7 +20,7 @@ void func_459DB0(void* object);
  */
 s32 BattleEffectManager::count_free_slots(s32 pool)
 {
-    const BattleGridBitset* slots = &used_slots[pool];
+    const LibGridBitset* slots = &used_slots[pool];
     LibListObject** objects = effects[pool];
     s32 free_count = 0;
 
@@ -44,7 +41,7 @@ s32 BattleEffectManager::count_free_slots(s32 pool)
  */
 void BattleEffectManager::reattach_model_effects(BattleModelObject* model)
 {
-    const BattleGridBitset* slots = &used_slots[MODEL_EFFECT_POOL];
+    const LibGridBitset* slots = &used_slots[MODEL_EFFECT_POOL];
     s32 count = slots->count;
 
     for (s32 i = 0; i < count; i++)
@@ -188,7 +185,7 @@ s32 BattleEffectManager::add(void* effect, s32 list_kind, s32 pool)
  */
 s32 BattleEffectManager::find_free_slot(s32 pool)
 {
-    const BattleGridBitset* slots = &used_slots[pool];
+    const LibGridBitset* slots = &used_slots[pool];
     LibListObject** objects = effects[pool];
     s32 count = slots->count;
 
@@ -210,7 +207,7 @@ s32 BattleEffectManager::find_free_slot(s32 pool)
  */
 void BattleEffectManager::remove(s32 pool, u32 slot)
 {
-    BattleGridBitset* slots = &used_slots[pool];
+    LibGridBitset* slots = &used_slots[pool];
     LibListObject** entry = &effects[pool][slot];
 
     if (*entry != 0)
@@ -253,7 +250,7 @@ void BattleEffectManager::remove(s32 pool, u32 slot)
 /** @brief Release the resources of an image model and queue it for deletion. */
 void LibImageModel::destroy()
 {
-    func_459DB0((u8*)this + 0x5A4);
+    ((LibRenderResource*)((u8*)this + 0x5A4))->release_textures();
     LibColorModel::destroy();
 }
 
@@ -266,7 +263,7 @@ static inline void find_effect_leak(BattleEffectManager* manager, bool& has_leak
 {
     for (s32 pool = 0; pool < BattleEffectManager::POOL_COUNT; pool++)
     {
-        const BattleGridBitset* slots = &manager->used_slots[pool];
+        const LibGridBitset* slots = &manager->used_slots[pool];
         LibListObject** objects = manager->effects[pool];
 
         for (s32 slot = 0; slot < slots->count; slot++)
@@ -302,16 +299,16 @@ void BattleEffectManager::check_leaks()
             frame++;
             lib_packet_queue_sync(g_packet_queue, 0);
             lib_begin_frame_packet();
-            ((LibScreenText*)g_screen_text)->begin(0x20, 0x20);
-            func_004D91E0((LibScreenText*)g_screen_text, 0x80808040, 0x10, 0x10);
-            func_004D9590((LibScreenText*)g_screen_text, D_3E0E70);
-            func_004D91E0((LibScreenText*)g_screen_text, 0x80404080, 0x16, 0x16);
-            func_004D9590((LibScreenText*)g_screen_text, D_3E0E90);
-            func_004D91E0((LibScreenText*)g_screen_text, 0x80808080, 0x12, 0x11);
+            (g_screen_text)->begin(0x20, 0x20);
+            g_screen_text->set_style(0x80808040, 0x10, 0x10);
+            g_screen_text->print(g_error_battle_effect_leak_text);
+            g_screen_text->set_style(0x80404080, 0x16, 0x16);
+            g_screen_text->print(g_press_o_or_x_text);
+            g_screen_text->set_style(0x80808080, 0x12, 0x11);
 
             for (s32 pool = 0; pool < POOL_COUNT; pool++)
             {
-                const BattleGridBitset* slots = &used_slots[pool];
+                const LibGridBitset* slots = &used_slots[pool];
                 LibListObject** objects = effects[pool];
 
                 for (s32 slot = 0; slot < slots->count; slot++)
@@ -322,8 +319,8 @@ void BattleEffectManager::check_leaks()
 
                         if (address != 0)
                         {
-                            sprintf(text, D_3E0EB0, pool, slot, address);
-                            func_004D9590((LibScreenText*)g_screen_text, text);
+                            sprintf(text, g_category_id_ret_addr_x_format, pool, slot, address);
+                            g_screen_text->print(text);
                         }
                     }
                 }
@@ -335,7 +332,7 @@ void BattleEffectManager::check_leaks()
             }
 
             FlushCache(0);
-            resident_packet_submit(((LibScreenText*)g_screen_text)->packet, 0);
+            resident_packet_submit((g_screen_text)->packet, 0);
             lib_packet_queue_sync(g_packet_queue, 0);
             g_display->wait_for_field(frame);
         } while (!is_done);
@@ -359,7 +356,7 @@ void BattleEffectManager::remove_all()
  */
 void BattleEffectManager::remove_pool(s32 pool)
 {
-    const BattleGridBitset* slots = &used_slots[pool];
+    const LibGridBitset* slots = &used_slots[pool];
 
     for (s32 i = 0; i < slots->count; i++)
     {
@@ -384,26 +381,17 @@ BattleEffectManager::~BattleEffectManager()
     }
 }
 
-/** @brief Free the bits. */
-BattleGridBitset::~BattleGridBitset()
-{
-    if (!borrowed)
-    {
-        delete[] bits;
-    }
-}
-
 /** @brief Start with five empty pools. */
 BattleEffectManager::BattleEffectManager()
 {
-    BattleGridBitset* slots = used_slots;
+    LibGridBitset* slots = used_slots;
 
     for (s32 i = 0; i < POOL_COUNT; i++)
     {
         slots->resize(D_3DCFE8[i]);
         slots->clear();
         slots++;
-        effects[i] = new (55, D_3E0EE0) LibListObject*[D_3DCFE8[i]];
+        effects[i] = new (55, g_effect_manager_cpp_name) LibListObject*[D_3DCFE8[i]];
         LibListObject** entry = effects[i];
         s32 slot = 0;
 
@@ -420,8 +408,8 @@ BattleEffectManager::BattleEffectManager()
 
         // TODO: My guess is that this was a plain serials[i]; that gives another instruction order here.
         u8* tables = (u8*)((s32)this + i * 4);
-        *(s32**)(tables + 0x78) = new (63, D_3E0EE0) s32[D_3DCFE8[i]];
-        return_addresses[i] = new (66, D_3E0EE0) s32[D_3DCFE8[i]];
+        *(s32**)(tables + 0x78) = new (63, g_effect_manager_cpp_name) s32[D_3DCFE8[i]];
+        return_addresses[i] = new (66, g_effect_manager_cpp_name) s32[D_3DCFE8[i]];
         s32 k = 0;
 
         if (k < D_3DCFE8[i])

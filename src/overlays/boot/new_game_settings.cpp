@@ -26,8 +26,8 @@
 #include "overlays/lib/selection_cursor.h"
 #include "overlays/lib/system_settings.h"
 #include "overlays/lib/vector_inlines.h"
+#include "overlays/lib/ground.h"
 
-extern BootFloorQuery* g_floor_query;
 extern const struct BootLabelOffsets g_settings_label_offsets;
 extern const char g_root_node_name[];
 extern const char g_look_node_name[];
@@ -2099,7 +2099,7 @@ BootNewGameSettings::~BootNewGameSettings()
         resident_pad_set_vibration(g_input_system, 0, 0, 0);
     }
 
-    g_floor_query = 0;
+    g_shadow_model_ground = 0;
 }
 
 /** @brief Start loading the page images and the speaker setup scenes, and clear the owned objects. */
@@ -2145,7 +2145,7 @@ BootNewGameSettings::BootNewGameSettings()
     girl_scene = 0;
     on_speaker_setup = 0;
     rumble_frames = 0;
-    g_floor_query = &flat_floor;
+    g_shadow_model_ground = &flat_floor;
     page = 0;
     loaded_model_blocks = 0;
     resource = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);

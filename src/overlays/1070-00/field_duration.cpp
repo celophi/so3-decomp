@@ -1,5 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/shape_channel.h"
 #include "types.h"
 #include "overlays/lib/vector_inlines.h"
@@ -133,52 +132,39 @@
 #include "main/heap.h"
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/door_state.h"
+#include "overlays/lib/counted_list.h"
 
-extern void* D_001B661C;
-
-void func_120ED0(void* object);
-
-s32 func_001EDBD0(const FieldTimeState* object)
+/**
+ * @brief Get the duration in seconds.
+ * @return Hours, minutes and seconds combined.
+ */
+s32 FieldDuration::get_seconds() const
 {
-    s32 value = 0;
-    value += object->hours * 3600;
-    value += object->minutes * 60;
-    value += object->seconds;
-    return value;
+    s32 total = 0;
+
+    total += hours * 3600;
+    total += minutes * 60;
+    total += seconds;
+    return total;
 }
 
-void func_001EDC10(FieldTimeState* object, u32 value)
+void FieldDuration::set_unk00(u32 value)
 {
-    object->unk00 = value;
+    unk00 = value;
 }
 
-void func_001EDC20(FieldTimeState* object, u32 seconds)
+/**
+ * @brief Split seconds into hours, minutes, and seconds, capped at 999:59:59.
+ * @param value Unsigned duration in seconds; zero clears every field.
+ */
+void FieldDuration::set_seconds(u32 value)
 {
-    if (seconds == 0)
-    {
-        object->unk00 = object->hours = object->minutes = object->seconds = 0;
-    }
-    else
-    {
-        object->seconds = seconds % 60;
-        object->minutes = (seconds / 60) % 60;
-
-        if (seconds >= 3600000)
-        {
-            object->hours = 999;
-            object->minutes = 59;
-            object->seconds = 59;
-        }
-        else
-        {
-            object->hours = seconds / 3600;
-        }
-    }
+    split_seconds(value);
 }
 
-void func_001EDCE0(void)
+u32 FieldDuration::get_play_seconds()
 {
-    func_120ED0(D_001B661C);
+    return resident_input_get_seconds(g_input_system);
 }
 
 s16 FieldDuration::second_digit(s32 position)

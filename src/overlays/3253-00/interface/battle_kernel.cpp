@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_packets.h"
 #include "overlays/3454-00/battle_tutorial.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/battle_field.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -28,6 +28,7 @@
 #include "overlays/3253-00/system/versus_timer.h"
 #include "overlays/3454-00/battle_script.h"
 #include "overlays/3454-00/battle_items.h"
+#include "overlays/lib/vector.h"
 
 class BattleActor;
 
@@ -38,15 +39,13 @@ struct Battle242570Object5;
 class Battle2A0720Object4;
 struct BattleObjectB84;
 
-extern const char D_3E0B00[];
-extern const char D_3E0B10[];
-extern const char D_3E0B30[];
-extern const char D_3E0B50[];
+extern const char g_battle_start_text[];
+extern const char g_battle_timeout_text[];
+extern const char g_main_game_st_format[];
+extern const char g_kernel_st_format[];
 extern u8 D_3DD070[];
 
 s32 func_00408720(s32 value0);
-
-float func_004E7600(void* object0, void* object1);
 
 /** Pack a corner given in fixed-point units. */
 
@@ -294,7 +293,7 @@ s32 try_dodge(BattleKernel* self, BattleActor* actor, FieldVec4A* stick)
     bool can_dodge;
     s32 motion;
     direction = (*stick);
-    func_004E7600(&actor->rotation, &facing);
+    ((FieldVec4B*)&actor->rotation)->lib_quaternion_inverse_z_direction(&facing);
     ((Battle21CF80Object4*)self->camera)->func_slot1C(&direction);
     float turn = atan2f(direction.z, direction.x) - atan2f(facing.z, facing.x);
 
@@ -371,7 +370,7 @@ void handle_movement_input(BattleKernel* self)
     BattleActor* actor = self->characters->actors[g_battle->status->controlled_member];
     u8 state = actor->state;
 
-    if ((state == 0 || state == 4) && (actor->is_blocked != 0 || actor->is_on_ground != 0 || does_motion_set_height(&actor->part_set)))
+    if ((state == 0 || state == 4) && (actor->is_blocked != 0 || actor->is_on_ground != 0 || actor->motion_player.sets_height()))
     {
         if (!(character_status_flags(actor->record) & 0x10))
         {
@@ -1480,31 +1479,31 @@ static inline void point_at(BattleTargetCursor* cursor, BattleActor* member, Bat
 void create_battle_interface(void* kernel)
 {
     BattleKernel* self = (BattleKernel*)kernel;
-    self->selector = new (502, D_3E0AC8) BattleTargetSelector;
-    self->target_marker = new (503, D_3E0AC8) BattleTargetCursor;
-    self->member_marker = new (504, D_3E0AC8) BattleActorMarker;
-    self->arrows = new (505, D_3E0AC8) BattleDirectionArrows;
-    BattleMemberPanels* member_panels = new (508, D_3E0AC8) BattleMemberPanels;
+    self->selector = new (502, g_kernel_cpp_name) BattleTargetSelector;
+    self->target_marker = new (503, g_kernel_cpp_name) BattleTargetCursor;
+    self->member_marker = new (504, g_kernel_cpp_name) BattleActorMarker;
+    self->arrows = new (505, g_kernel_cpp_name) BattleDirectionArrows;
+    BattleMemberPanels* member_panels = new (508, g_kernel_cpp_name) BattleMemberPanels;
 
     g_battle->app->member_panels = member_panels;
     member_panels->object_kind |= 4;
-    BattleDamageNumbers* damage_numbers = new (513, D_3E0AC8) BattleDamageNumbers;
+    BattleDamageNumbers* damage_numbers = new (513, g_kernel_cpp_name) BattleDamageNumbers;
 
     g_battle->app->damage_numbers = damage_numbers;
-    BattleTechniqueName* technique_name = new (517, D_3E0AC8) BattleTechniqueName;
+    BattleTechniqueName* technique_name = new (517, g_kernel_cpp_name) BattleTechniqueName;
 
     BattleBonusGauge* bonus_gauge = 0;
     g_battle->app->technique_name = technique_name;
 
     if (g_battle->status->unk08_bits.has_bonus_gauge != 0)
     {
-        bonus_gauge = new (532, D_3E0AC8) BattleBonusGauge;
+        bonus_gauge = new (532, g_kernel_cpp_name) BattleBonusGauge;
         g_battle->app->bonus_gauge = bonus_gauge;
     }
 
-    BattleWordPopups* word_popups = new (537, D_3E0AC8) BattleWordPopups;
+    BattleWordPopups* word_popups = new (537, g_kernel_cpp_name) BattleWordPopups;
     g_battle->app->word_popups = word_popups;
-    BattleHitCounter* hit_counter = new (541, D_3E0AC8) BattleHitCounter;
+    BattleHitCounter* hit_counter = new (541, g_kernel_cpp_name) BattleHitCounter;
     g_battle->app->hit_counter = hit_counter;
     ((LibUpdateList*)g_renderer)->append_node(damage_numbers, -1);
     ((LibUpdateList*)g_renderer)->append_node(self->member_marker, -1);
@@ -1565,7 +1564,7 @@ void update_battle_ending(void* kernel)
             self->is_interface_closed = 1;
         }
 
-        self->battle_end = new (392, D_3E0AC8) BattleEnd;
+        self->battle_end = new (392, g_kernel_cpp_name) BattleEnd;
 
         if (self->battle_end != 0)
         {
@@ -1583,7 +1582,7 @@ void update_battle_ending(void* kernel)
     case 4:
         if (g_battle->status->phase >= 8)
         {
-            BattleScreenFade* fade = new (405, D_3E0AC8) BattleScreenFade(10);
+            BattleScreenFade* fade = new (405, g_kernel_cpp_name) BattleScreenFade(10);
 
             if (fade != 0)
             {
@@ -1739,7 +1738,7 @@ void BattleKernel::update()
     {
     case 0:
         create_battle_interface(this);
-        printf(D_3E0B00);
+        printf(g_battle_start_text);
         g_battle->status->phase = 4;
         phase++;
         break;
@@ -1753,12 +1752,12 @@ void BattleKernel::update()
         if (are_buffers_allocated == 0 && g_battle->app->unk202 != 0)
         {
             void* old_heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-            u8* spacer = new (225, D_3E0AC8) u8[0x14000];
+            u8* spacer = new (225, g_kernel_cpp_name) u8[0x14000];
 
             for (s32 i = 0; i < 32; i++)
             {
                 BattleApp* app = g_battle->app;
-                app->unk33c[i] = new (227, D_3E0AC8) u8[0x10000];
+                app->unk33c[i] = new (227, g_kernel_cpp_name) u8[0x10000];
             }
 
             operator delete(spacer);
@@ -1767,14 +1766,14 @@ void BattleKernel::update()
             if (g_battle->app->packet_heap != 0)
             {
                 void* field_heap = resident_exchange_allocation_heap(g_battle->app->packet_heap);
-                u8* spacer1 = new (236, D_3E0AC8) u8[0x100000];
-                u8* spacer2 = new (237, D_3E0AC8) u8[0x80000];
-                u8* spacer3 = new (238, D_3E0AC8) u8[0x80000];
+                u8* spacer1 = new (236, g_kernel_cpp_name) u8[0x100000];
+                u8* spacer2 = new (237, g_kernel_cpp_name) u8[0x80000];
+                u8* spacer3 = new (238, g_kernel_cpp_name) u8[0x80000];
 
                 for (s32 i = 0; i < 32; i++)
                 {
                     BattleApp* app = g_battle->app;
-                    app->unk3bc[i] = new (240, D_3E0AC8) u8[0x40000];
+                    app->unk3bc[i] = new (240, g_kernel_cpp_name) u8[0x40000];
                 }
 
                 operator delete(spacer1);
@@ -1803,7 +1802,7 @@ void BattleKernel::update()
 
             if (gauge >= 0x1900 && gauge_value != gauge && g_battle->status->unk08_bits.has_bonus_gauge != 0)
             {
-                BattleBonusAnnouncement* announcement = new (268, D_3E0AC8) BattleBonusAnnouncement;
+                BattleBonusAnnouncement* announcement = new (268, g_kernel_cpp_name) BattleBonusAnnouncement;
 
                 if (announcement != 0)
                 {
@@ -1899,11 +1898,11 @@ void BattleKernel::update()
         else
         {
             char text[0x80];
-            func_004D9590((LibScreenText*)g_screen_text, D_3E0B10);
-            sprintf(text, D_3E0B30, g_battle->status->phase);
-            func_004D9590((LibScreenText*)g_screen_text, text);
-            sprintf(text, D_3E0B50, phase, step, selection_step, unk9c);
-            func_004D9590((LibScreenText*)g_screen_text, text);
+            g_screen_text->print(g_battle_timeout_text);
+            sprintf(text, g_main_game_st_format, g_battle->status->phase);
+            g_screen_text->print(text);
+            sprintf(text, g_kernel_st_format, phase, step, selection_step, unk9c);
+            g_screen_text->print(text);
         }
     }
 }

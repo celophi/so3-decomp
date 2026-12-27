@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_item_effects.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -18,6 +18,7 @@
 #include "overlays/3253-00/interface/bonus_announcement.h"
 #include "overlays/3253-00/interface/camera_motion.h"
 #include "overlays/3253-00/interface/technique_name.h"
+#include "overlays/lib/quaternion.h"
 
 class BattleActor;
 class LibTransform;
@@ -527,7 +528,7 @@ void BattlePlayerActor::update_hurt()
 s32 BattleActor::update_player_action()
 {
     u8 is_finished;
-    BattleBodyPart* motion = part_set.parts[part_set.index];
+    BattleMotion* motion = motion_player.motions[motion_player.index];
 
     if (motion == 0)
     {
@@ -552,7 +553,7 @@ s32 BattleActor::update_player_action()
 void BattlePlayerActor::update_attack()
 {
     u8 state;
-    BattleBodyPart* motion = part_set.parts[part_set.index];
+    BattleMotion* motion = motion_player.motions[motion_player.index];
 
     if (motion == 0)
     {
@@ -667,7 +668,7 @@ s32 BattlePlayerActor::pay_skill_step_fury(s32 skill, s32 step, s32 can_extend)
 
             chain_flags |= 0x100;
             chain_flags |= 0x100;
-            Battle2783A0Object* target = (Battle2783A0Object*)new (2971, D_3E1658) BattleCommonModelEffect;
+            Battle2783A0Object* target = (Battle2783A0Object*)new (2971, g_player_chr_cpp_name) BattleCommonModelEffect;
 
             if (target != 0)
             {
@@ -821,7 +822,7 @@ s32 select_slot_ability(BattlePlayerActor* self, u8 buttons, BattleActor* target
  * @param animation Animation.
  * @return Frame.
  */
-static inline float animation_frame(BattleBodyPart* animation)
+static inline float animation_frame(BattleMotion* animation)
 {
     float frame = 0.0f;
 
@@ -840,7 +841,7 @@ static inline float animation_frame(BattleBodyPart* animation)
  */
 static inline float current_frame(BattlePlayerActor* self)
 {
-    BattleBodyPart* animation = self->part_set.parts[self->part_set.index];
+    BattleMotion* animation = self->motion_player.motions[self->motion_player.index];
 
     if (animation == 0)
     {
@@ -994,7 +995,7 @@ public:
     u8 unkac[0x28];
     s32 unkd4;
     u8 unkd8[0x118];
-    BattleBodyPart* unk1f0[8];
+    BattleMotion* unk1f0[8];
     u8 unk210[0x3];
     u8 unk213;
     u8 unk214[0x31C];
@@ -1071,7 +1072,7 @@ s32 update_dodge_step(Battle278C40Object2* self)
         play_emitter_sound(self->unk58, 0x11C, 0x68, 0x5DC);
         self->unk570++;
     case 1:
-        BattleBodyPart* motion = self->unk1f0[self->unk213];
+        BattleMotion* motion = self->unk1f0[self->unk213];
 
         if (motion != 0)
         {
@@ -1300,7 +1301,7 @@ static inline void set_direction(FieldVec4A* rotation, FieldVec4A* direction)
 {
     FieldVec4A angles;
     clear_vector((LibVector4*)&angles);
-    func_004E9850(&angles, direction, 0.0f);
+    lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)direction, 0.0f);
     lib_quaternion_from_euler((FieldVec4B*)rotation, (const float*)&angles);
 }
 
@@ -1622,7 +1623,7 @@ void BattlePlayerActor::begin_attack()
 
             chain_flags |= 0x100;
             chain_flags |= 0x100;
-            BattleCommonModelEffect* effect = new (2971, D_3E1658) BattleCommonModelEffect;
+            BattleCommonModelEffect* effect = new (2971, g_player_chr_cpp_name) BattleCommonModelEffect;
 
             if (effect != 0)
             {
@@ -1675,7 +1676,7 @@ void BattlePlayerActor::begin_attack()
         direction.z = -direction.z;
         direction.w = 1.0f;
         clear_vector((LibVector4*)&target_rotation);
-        func_004E9850(&target_rotation, &direction, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&target_rotation, (const LibVector4*)&direction, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&turn_target_rotation, (const float*)&target_rotation);
         turn_ticks = 0;
         rotation = turn_target_rotation;

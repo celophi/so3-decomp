@@ -326,16 +326,6 @@ struct Battle25B640Actor
     float unk698;
 };
 
-struct Battle25B640Packet
-{
-    s32 unk00;
-    u8 unk04[0x4];
-    s32 unk08;
-    s32 unk0c;
-    u8 unk10[0x5];
-    s8 unk15;
-};
-
 struct Battle25B640Marker
 {
     float unk00;
@@ -348,7 +338,7 @@ struct Battle25B640Marker
 struct Battle25B640Object
 {
     u8 unk00[0x90];
-    Battle25B640Packet* unk90[11];
+    ResidentPacket* unk90[11];
     u8 unkbc[0x2];
     s8 unkbe;
     u8 unkbf;
@@ -473,9 +463,9 @@ void BattleDirectionArrows::update()
         return;
     }
 
-    Battle25B640Packet* packet = self->unk90[self->unkbf];
-    packet->unk08 = packet->unk00 + 0x40;
-    packet->unk0c = packet->unk08;
+    ResidentPacket* packet = self->unk90[self->unkbf];
+    packet->unk08 = (u8*)(((s32)packet->unk00) + 0x40);
+    packet->unk0c = (u8*)(((s32)packet->unk08));
     packet->unk15 = 1;
     resident_packet_set_alpha_2((ResidentPacket*)packet, *(s64*)0x4ED330);
     BattleStatus* status = (BattleStatus*)g_battle->status;

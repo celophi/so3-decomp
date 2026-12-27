@@ -15,9 +15,9 @@ class BattleEnemyNelActor;
 class BattleGeneralAttack;
 class BattleRaikouhaEffect;
 class BattleKokuyousenEffect;
-struct Battle300AE0Object3;
+class BattleEnemyNelActor;
+
 struct Battle300D80Object2;
-struct Battle302AE0Object3;
 
 /** Battle object with vtable D_1627C0 in main data. */
 class BattleEnemyNelActor : public BattleEnemyActor
@@ -79,7 +79,7 @@ public:
     BattleEffectHandle<BattleEffect> unk2fa8;
     BattleEffectHandle<BattleEffect> unk2fb4;
     BattleEffectHandle<Battle300D80Object2> dash_effect;
-    BattleEffectHandle<Battle302AE0Object3> dive_effect;
+    BattleEffectHandle<BattleEffect> dive_effect;
     BattleEffectHandle<BattleRaikouhaEffect> lightning_flight;
     BattleEffectHandle<BattleKokuyousenEffect> guillotine_flight;
     FieldVec4A last_rush_position;
@@ -94,7 +94,7 @@ public:
     u8 unk3023[0xD];
 };
 
-void create_enemy_nel_dash_glow(Battle300AE0Object3* self);
+void create_enemy_nel_dash_glow(BattleEnemyNelActor* self);
 
 /**
  * @brief Run the dive attack: jump up and come down on the target. When it does not follow another attack she walks up

@@ -10,7 +10,6 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
-class Battle38E0A0Object2;
 class BattleEffect;
 
 class BattleEnemyActor;
@@ -136,13 +135,13 @@ BattleFairyLightEffect::~BattleFairyLightEffect()
         glow = 0;
     }
 
-    Battle38E0A0Object2* target = hit_effect;
+    BattleModelEffect* target = hit_effect;
 
     if (target != 0)
     {
         if (target != 0)
         {
-            target->func_slot10();
+            target->destroy();
             hit_effect = 0;
         }
 

@@ -79,10 +79,4 @@ public:
     u8 unk464[0xC];
 };
 
-/**
- * @brief Stop the shot where it is and play the last part of its motion.
- * @param self Effect to work on.
- */
-void end_adray_shot(Battle2F13A0Object* self);
-
 #endif

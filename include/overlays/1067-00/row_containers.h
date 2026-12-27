@@ -18,7 +18,7 @@ struct LibImageFormat;
 #endif
 
 /** One image of an upload batch: its file, its hook, and the TEX0 words of its texture and palette once loaded. */
-typedef struct FieldImageBatchEntry
+struct FieldImageBatchEntry
 {
     /** @brief Start empty. */
     FieldImageBatchEntry()
@@ -31,14 +31,14 @@ typedef struct FieldImageBatchEntry
     u64 clut_tex0;
     void* image_buffer;
     void* hook;
-} FieldImageBatchEntry;
+};
 
 /** Start of an image file in a batch entry's buffer: a 16-byte block, then the image header. */
-typedef struct FieldImageFile
+struct FieldImageFile
 {
     u8 unk00[0x10];
     LibImageHeader header;
-} FieldImageFile;
+};
 
 /**
  * @brief Fill the visible rows with the entries from a scroll row on; the base has no rows.

@@ -1,6 +1,6 @@
 #include "overlays/3253-00/enemies/yuanti.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -11,8 +11,8 @@
 #include "overlays/3253-00/effects/breath_object.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
-extern const char D_3E7B08[];
-extern const char D_3E7B20[];
+extern const char g_yuanti_cpp_name[];
+extern const char g_yuanti_breath_text[];
 
 class BattleActor;
 class BattleEffect;
@@ -72,7 +72,7 @@ void BattleYuantiActor::update_skill_1()
         action_step++;
         break;
     case 1:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 3.0f))
         {
@@ -92,13 +92,13 @@ void BattleYuantiActor::update_skill_1()
 
             if (this->breath == 0)
             {
-                battle_show_debug_text(new (154, D_3E7B08) BattleDebugText, D_3E7B20);
+                battle_show_debug_text(new (154, g_yuanti_cpp_name) BattleDebugText, g_yuanti_breath_text);
             }
         }
 
         break;
     case 2:
-        get_motion_marker(&part_set, &marker2);
+        motion_player.get_marker(&marker2);
 
         if (!(marker2 < 4.0f))
         {

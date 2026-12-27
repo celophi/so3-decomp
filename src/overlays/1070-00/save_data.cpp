@@ -1,5 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00305890.h"
 #include "overlays/lib/save_data.h"
 #include "overlays/lib/memory_card.h"
 #include "overlays/1067-00/save_data.h"
@@ -54,11 +53,14 @@
 #include "overlays/lib/image_capture.h"
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/script_party_commands.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
 
-extern const char D_3367A0[];
-extern const char D_336C58[];
+extern const char g_cmcdatamanager_cpp_name[];
+extern const char g_clist_h_name_4[];
 
-void func_001158F0(LibDisplay* display);
+void debug_show_errors(LibDisplay* display);
 
 /**
  * @brief Point the memory card request at the first files of the object's file list, in its save directory.
@@ -76,41 +78,6 @@ static inline void set_card_request(FieldSaveData* object, s32 file_count)
 extern char g_save_directory_name[];
 
 extern const char g_save_number_format[];
-
-void func_137F40(void* object, s32 start, s32 size);
-
-extern void* D_001B64BC;
-
-struct FieldStatus140
-{
-    u8 unk00[0x140];
-    u8 unk140;
-};
-
-struct FieldStatusRoot64BC
-{
-    u8 unk00[0x20];
-    FieldStatus140* unk20;
-};
-
-/** Partial receiver containing the object passed to func_137F40 at offset 0x180. */
-struct FieldHelperObjectAt180
-{
-    u8 unk00[0x180];
-    void* object;
-};
-
-struct FieldHalfword1050
-{
-    u8 unk00[0x1050];
-    u16 unk1050;
-};
-
-struct FieldByte121E
-{
-    u8 unk00[0x121e];
-    u8 unk121e;
-};
 
 /**
  * @brief Get a header from the object's header list, without a range check.
@@ -158,10 +125,12 @@ void add_save_header(FieldSaveData* object, FieldSaveHeader* entry)
     object->headers.append_save_header_node(entry);
 }
 
-void func_0030B080(void* object)
+/**
+ * @brief Clear the card file header.
+ */
+void FieldSaveData::clear_file_header()
 {
-    FieldHelperObjectAt180* state = (FieldHelperObjectAt180*)object;
-    func_137F40(state->object, 0, 0x80);
+    memset(file_header, 0, sizeof(FieldSaveHeader));
 }
 
 extern const char g_full_width_space[];
@@ -268,11 +237,11 @@ s32 FieldSaveData::ascii_to_full_width(char* text)
 {
     char* write;
     char* read;
-    char* converted = new (1950, D_3367A0) char[strlen(text) * 2 + 1];
+    char* converted = new (1950, g_cmcdatamanager_cpp_name) char[strlen(text) * 2 + 1];
 
     if (!converted)
     {
-        func_115C20(1953, D_3367A0, 0xEA79, 0, 0, 0, 0);
+        debug_report_error(1953, g_cmcdatamanager_cpp_name, 0xEA79, 0, 0, 0, 0);
         return 0;
     }
 
@@ -679,9 +648,14 @@ s32 FieldSaveData::ascii_to_full_width(char* text)
     return 1;
 }
 
-u16 func_0030BAC0(const FieldHalfword1050* object)
+/**
+ * @brief Count the save headers read from the card.
+ * @param object Save state.
+ * @return Number of headers in the header list.
+ */
+u16 get_header_count(const FieldSaveData* object)
 {
-    return object->unk1050;
+    return object->headers.count;
 }
 
 /**
@@ -799,7 +773,7 @@ u8 request_trophy_file(FieldSaveData* object)
 
     if (object->trophy_data == 0)
     {
-        object->trophy_data = new (1716, D_3367A0) u8[SAVE_TROPHY_FILE_SIZE];
+        object->trophy_data = new (1716, g_cmcdatamanager_cpp_name) u8[SAVE_TROPHY_FILE_SIZE];
 
         if (object->trophy_data == 0)
         {
@@ -817,9 +791,14 @@ u8 request_trophy_file(FieldSaveData* object)
     return 1;
 }
 
-u8 func_0030BE80(const FieldByte121E* object)
+/**
+ * @brief Report whether the trophy file request has been set up.
+ * @param object Save state.
+ * @return Nonzero once request_trophy_file set up the request.
+ */
+u8 is_trophy_requested(const FieldSaveData* object)
 {
-    return object->unk121e;
+    return object->trophy_requested;
 }
 
 /**
@@ -894,7 +873,7 @@ u8 request_save_header(FieldSaveData* object, s16 index)
 {
     if (index < 0 || index > object->directory_count)
     {
-        func_115C20(1579, D_3367A0, 0xEA81, 0, 0, 0, 0);
+        debug_report_error(1579, g_cmcdatamanager_cpp_name, 0xEA81, 0, 0, 0, 0);
         return 0;
     }
 
@@ -946,7 +925,7 @@ s32 select_within_limit(FieldSaveData* object, s16 index)
 {
     if (index < 0 || index > object->directory_count)
     {
-        func_115C20(1539, D_3367A0, 0xEA81, 0, 0, 0, 0);
+        debug_report_error(1539, g_cmcdatamanager_cpp_name, 0xEA81, 0, 0, 0, 0);
         return 0;
     }
 
@@ -1420,7 +1399,7 @@ static inline u8 next_scramble_byte(FieldRandomTable* random)
  */
 s32 FieldSaveData::scramble_save_data(u8* data, u32 length, u8 encode)
 {
-    func_00460080();
+    lib_largest_free_block();
 
     if (encode == 1)
     {
@@ -1432,11 +1411,11 @@ s32 FieldSaveData::scramble_save_data(u8* data, u32 length, u8 encode)
         seed_random(scramble_seed);
     }
 
-    u8* buffer = new (1033, D_3367A0) u8[data_size];
+    u8* buffer = new (1033, g_cmcdatamanager_cpp_name) u8[data_size];
 
     if (buffer == 0)
     {
-        func_115C20(1035, D_3367A0, 0xea83, 0, 0, 0, 0);
+        debug_report_error(1035, g_cmcdatamanager_cpp_name, 0xea83, 0, 0, 0, 0);
         return -1;
     }
 
@@ -1637,8 +1616,8 @@ s32 FieldSaveData::fill_icon_sys()
 
     if (strlen(title) >= 0x40)
     {
-        func_115C20(954, D_3367A0, 0x57, 0, 0, 0, 0);
-        func_001158F0(0);
+        debug_report_error(954, g_cmcdatamanager_cpp_name, 0x57, 0, 0, 0, 0);
+        debug_show_errors(0);
     }
 
     strcpy(icon_sys->title, title);
@@ -1728,12 +1707,12 @@ s32 FieldSaveData::write_save_body(u8* data)
         ((FieldRuntimeValues*)cursor)->flags[0x8A] = (((FieldRuntimeValues*)cursor)->flags[0x8A] & ~8) | 8;
     }
 
-    void* block = new (737, D_3367A0) u8[this->data_size];
+    void* block = new (737, g_cmcdatamanager_cpp_name) u8[this->data_size];
     buffer = static_cast<u8*>(block);
 
     if (!buffer)
     {
-        func_115C20(739, D_3367A0, 0xEA82, 0, 0, 0, 0);
+        debug_report_error(739, g_cmcdatamanager_cpp_name, 0xEA82, 0, 0, 0, 0);
         return -1;
     }
 
@@ -2159,12 +2138,16 @@ void FieldSaveData::find_largest_save_count()
  * @param name Name to copy; ignored when null or too long.
  * @param suffix Text appended after the name, or null.
  */
-void func_0030F180(FieldSaveData* object, const char* name, const char* suffix)
+void set_save_name(FieldSaveData* object, const char* name, const char* suffix)
 {
     field_save_set_name(object, name, suffix);
 }
 
-void func_0030F200(void* object)
+/**
+ * @brief Perform no work.
+ * @param arg Unused.
+ */
+void FieldSaveData::on_notify(void* arg)
 {
 }
 
@@ -2214,19 +2197,19 @@ u8 setup_save_buffers(FieldSaveData* object, u8 mode)
 
     if (!found)
     {
-        func_115C20(264, D_3367A0, 0xea8a, 0, 0, 0, 0);
+        debug_report_error(264, g_cmcdatamanager_cpp_name, 0xea8a, 0, 0, 0, 0);
         return 0;
     }
 
-    object->icon_sys = new (268, D_3367A0) LibIconSys;
-    object->icon_sys_copy = new (269, D_3367A0) u8[sizeof(LibIconSys)];
-    object->data_buffer = new (270, D_3367A0) u8[object->data_size];
-    object->file_header = new (271, D_3367A0) FieldSaveHeader;
+    object->icon_sys = new (268, g_cmcdatamanager_cpp_name) LibIconSys;
+    object->icon_sys_copy = new (269, g_cmcdatamanager_cpp_name) u8[sizeof(LibIconSys)];
+    object->data_buffer = new (270, g_cmcdatamanager_cpp_name) u8[object->data_size];
+    object->file_header = new (271, g_cmcdatamanager_cpp_name) FieldSaveHeader;
 
     if (mode)
     {
         object->restore_loaded = 1;
-        object->loaded_buffer = new (275, D_3367A0) u8[object->data_size];
+        object->loaded_buffer = new (275, g_cmcdatamanager_cpp_name) u8[object->data_size];
         memset(object->loaded_buffer, 0, object->data_size);
         object->loaded_data = object->loaded_buffer;
     }
@@ -2252,8 +2235,8 @@ s32 FieldSaveData::look_up_resident_entries()
 
     if (!table)
     {
-        func_115C20(226, D_3367A0, 0x57, 0, 0, 0, 0);
-        func_001158F0(0);
+        debug_report_error(226, g_cmcdatamanager_cpp_name, 0x57, 0, 0, 0, 0);
+        debug_show_errors(0);
     }
 
     settings = (LibSystemSettings*)resident_find_entry(table, LIB_ENTRY_SYSTEM_SETTINGS);
@@ -2274,11 +2257,15 @@ s32 FieldSaveData::look_up_resident_entries()
     return 1;
 }
 
-u8 func_0030F690(void)
+/**
+ * @brief Report whether the menu's buffer slots, which hold the save icon, have their buffers attached.
+ * @param object Unused.
+ * @return Nonzero once the buffers are attached.
+ */
+u8 save_buffers_attached(void* object)
 {
-    return ((FieldStatusRoot64BC*)D_001B64BC)->unk20->unk140;
+    return g_menu_runtime->buffers->buffers_attached;
 }
-
 
 /**
  * @brief Delete every save header read from the card and empty the header list.
@@ -2458,11 +2445,11 @@ FieldSaveData::FieldSaveData()
 /** @brief Allocate the head node and initialize the empty list. */
 FieldSaveHeaderList::FieldSaveHeaderList()
 {
-    head = new (85, D_336C58) FieldListNode;
+    head = new (85, g_clist_h_name_4) FieldListNode;
 
     if (head == 0)
     {
-        func_115C20(87, D_336C58, 0xEA7B, 0, 0, 0, 0);
+        debug_report_error(87, g_clist_h_name_4, 0xEA7B, 0, 0, 0, 0);
         throw;
     }
 
@@ -2488,11 +2475,11 @@ FieldSaveHeaderList::~FieldSaveHeaderList()
  */
 void FieldCountedList::append_save_header_node(void* value)
 {
-    FieldListNode* node = new (116, D_336C58) FieldListNode;
+    FieldListNode* node = new (116, g_clist_h_name_4) FieldListNode;
 
     if (node == 0)
     {
-        func_115C20(118, D_336C58, 0xEA65, 0, 0, 0, 0);
+        debug_report_error(118, g_clist_h_name_4, 0xEA65, 0, 0, 0, 0);
     }
     else
     {
@@ -2566,18 +2553,22 @@ void FieldCountedList::clear_save_header_nodes()
     count = 0;
 }
 
-FieldIndexedListNode* func_003100B0(const FieldIndexedList* list, s32 index)
+void* counted_list_node_at(void* object, s32 count)
 {
-    FieldIndexedListNode* node = list->head->next;
+    void* node;
+    s32 traversed;
+    node = *(void**)(*(u8**)object + 4);
+    traversed = 0;
 
-    for (s32 i = 0; i < index; i++)
+    while (traversed < count)
     {
         if (node == 0)
         {
             return 0;
         }
 
-        node = node->next;
+        node = *(void**)((u8*)node + 4);
+        traversed += 1;
     }
 
     return node;

@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_emitters.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3454-00/battle_spark_settings.h"
@@ -204,7 +204,7 @@ void release_magic_charge(Battle3A1C20Object2* self)
 
     if (self->unk66 != 0 && self->unk34 != 0)
     {
-        line = new (646, D_3E9EE0) BattleChargeTailSource;
+        line = new (646, g_magic_charge_effect_cpp_name) BattleChargeTailSource;
 
         if (line != 0)
         {
@@ -1422,10 +1422,6 @@ public:
     virtual void func_slot24(void* value0, s32 value1);
 };
 
-struct Battle3A2630Object13
-{
-    u8 unk00[0x8];
-};
 struct Battle3A2630Object5Layout
 {
     s32 unk00;
@@ -1501,7 +1497,7 @@ struct Battle3A2630Object5LayoutMade2 : Battle3A2630Object5LayoutInit2
         unk640 = (s32)D_168CBC;
         unk838 = (s32)D_168D00;
         unk6e = 0x5004;
-        Battle3A2630Object6* target4 = new (35, D_3E9F40) Battle3A2630Object6Made;
+        Battle3A2630Object6* target4 = new (35, g_faint_light_object_cpp_name) Battle3A2630Object6Made;
 
         unk920 = target4;
         unk947 = 5;
@@ -1576,7 +1572,7 @@ static inline bool is_player_side(void* object)
  */
 s32 create_magic_charge_parts(Battle3A2630Object12* self)
 {
-    Battle3A2630Object13 file_list;
+    BattleIndexedData file_list;
     Battle3A2630Object14 layout;
     Battle3A2630Object* node = self->unk2c;
     s32 texture = g_battle->app->effect_textures->model->texture;
@@ -1592,7 +1588,7 @@ s32 create_magic_charge_parts(Battle3A2630Object12* self)
     position.z = node->unkbc;
     position.w = 1.0f;
     s32 is_player = is_player_side((void*)self->unk28);
-    BattleSparkEmitter* emitter = (BattleSparkEmitter*)new (166, D_3E9EE0) BattleSparkEmitter;
+    BattleSparkEmitter* emitter = (BattleSparkEmitter*)new (166, g_magic_charge_effect_cpp_name) BattleSparkEmitter;
 
     if (emitter != 0)
     {
@@ -1648,12 +1644,12 @@ s32 create_magic_charge_parts(Battle3A2630Object12* self)
 
     if (emitter == 0)
     {
-        battle_show_debug_text(new (204, D_3E9EE0) BattleDebugText, D_3E9F00);
+        battle_show_debug_text(new (204, g_magic_charge_effect_cpp_name) BattleDebugText, g_magic_charge_effect_spark_text);
     }
 
     FieldVec4A rotation;
     clear_vector((LibVector4*)&rotation);
-    BattleSphereModel* orb = (BattleSphereModel*)new (215, D_3E9EE0) Battle3A2630Object4LayoutMade;
+    BattleSphereModel* orb = (BattleSphereModel*)new (215, g_magic_charge_effect_cpp_name) Battle3A2630Object4LayoutMade;
 
     if (orb != 0)
     {
@@ -1676,8 +1672,8 @@ s32 create_magic_charge_parts(Battle3A2630Object12* self)
         orb->unk961 = 5;
         orb->ring_count = 5;
         orb->texture = (void*)(g_battle->app->effect_textures->model->texture);
-        set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
-        func_00456D60(&layout, (void*)battle_get_indexed_entry((BattleIndexedData*)&file_list, 3));
+        set_indexed_data(&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
+        func_00456D60(&layout, (void*)battle_get_indexed_entry(&file_list, 3));
         Battle3A2630Object19* layout_view = layout.unk04;
         orb->uv_start = layout_view->unk260;
         orb->uv_end = layout_view->unk264;
@@ -1710,10 +1706,10 @@ s32 create_magic_charge_parts(Battle3A2630Object12* self)
 
     if (orb == 0)
     {
-        battle_show_debug_text(new (244, D_3E9EE0) BattleDebugText, D_3E9F20);
+        battle_show_debug_text(new (244, g_magic_charge_effect_cpp_name) BattleDebugText, g_magic_charge_effect_sphere_text);
     }
 
-    BattleDiscModel* glow = (BattleDiscModel*)new (247, D_3E9EE0) Battle3A2630Object5LayoutMade2;
+    BattleDiscModel* glow = (BattleDiscModel*)new (247, g_magic_charge_effect_cpp_name) Battle3A2630Object5LayoutMade2;
 
     if (glow != 0)
     {
@@ -1761,7 +1757,7 @@ s32 create_magic_charge_parts(Battle3A2630Object12* self)
 
     if (glow == 0)
     {
-        battle_show_debug_text(new (274, D_3E9EE0) BattleDebugText, D_3E9F60);
+        battle_show_debug_text(new (274, g_magic_charge_effect_cpp_name) BattleDebugText, g_magic_charge_effect_faint_light_text);
     }
 
     FieldVec4A scale;
@@ -1769,7 +1765,7 @@ s32 create_magic_charge_parts(Battle3A2630Object12* self)
 
     for (s32 i = 0; i < 2; i++)
     {
-        Battle3A2630Object7* ring = (Battle3A2630Object7*)new (281, D_3E9EE0) BattleShockWaveModel;
+        Battle3A2630Object7* ring = (Battle3A2630Object7*)new (281, g_magic_charge_effect_cpp_name) BattleShockWaveModel;
 
         if (ring != 0)
         {
@@ -1846,13 +1842,13 @@ s32 create_magic_charge_parts(Battle3A2630Object12* self)
 
         if (ring == 0)
         {
-            battle_show_debug_text(new (328, D_3E9EE0) BattleDebugText, D_3E9F80);
+            battle_show_debug_text(new (328, g_magic_charge_effect_cpp_name) BattleDebugText, g_magic_charge_effect_ring_text);
         }
     }
 
     if (self->unk67 != 0)
     {
-        LibLight* light = (LibLight*)new (339, D_3E9EE0) LibLight;
+        LibLight* light = (LibLight*)new (339, g_magic_charge_effect_cpp_name) LibLight;
 
         if (light != 0)
         {
@@ -2140,7 +2136,7 @@ static inline BattleSequencer* start_charge_sequencer(BattleActor* actor, void* 
         return 0;
     }
 
-    BattleSequencer* sequencer = new (910, D_3E9FA0) BattleSequencer;
+    BattleSequencer* sequencer = new (910, g_effect_global_cpp_name) BattleSequencer;
 
     if (sequencer != 0)
     {
@@ -2185,7 +2181,7 @@ void* func_0039D3F0(Battle3A3460Object2* self, BattleActor* actor)
 
     if (joint == 0)
     {
-        func_115C20(62, D_3E9EE0, 0x18A88, 0, 0, 0, 0);
+        debug_report_error(62, g_magic_charge_effect_cpp_name, 0x18A88, 0, 0, 0, 0);
     }
 
     self->unk2c = joint;
@@ -2208,7 +2204,7 @@ void* func_0039D3F0(Battle3A3460Object2* self, BattleActor* actor)
 
     if (self->unk30 == 0)
     {
-        battle_show_debug_text(new (89, D_3E9EE0) BattleDebugText, D_3E9FC0);
+        battle_show_debug_text(new (89, g_magic_charge_effect_cpp_name) BattleDebugText, g_magic_charge_sequencer_text);
     }
 
     return self;

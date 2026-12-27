@@ -2,9 +2,8 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_object.h"
-#include "overlays/3454-00/characters/animation_manager.h"
 #include "overlays/3454-00/characters/character_collision.h"
 #include "overlays/3454-00/characters/character_condition.h"
 #include "overlays/3454-00/characters/character_element.h"
@@ -14,7 +13,7 @@
 class BattleActor;
 class LibTransform;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class Battle2A7900Object5;
 class Battle2A8300Object;
@@ -89,7 +88,7 @@ public:
     FieldVec4A unka0;
     FieldVec4A unkb0;
     u8 unkc0[0x130];
-    BattleBodyPart* unk1f0[8];
+    BattleMotion* unk1f0[8];
     u8 unk210[0x3];
     u8 unk213;
     u8 unk214[0x31C];
@@ -224,7 +223,7 @@ public:
 /** Read the frame the current motion has reached; zero without a motion. */
 static inline float motion_frame(Battle2A7900Object8* self)
 {
-    BattleBodyPart* motion = self->unk1f0[self->unk213];
+    BattleMotion* motion = self->unk1f0[self->unk213];
 
     if (motion == 0)
     {
@@ -423,7 +422,7 @@ void BattleActor::update()
     {
         if (!(motion_frame(self) <= 0.0f))
         {
-            BattleBodyPart* motion = self->unk1f0[self->unk213];
+            BattleMotion* motion = self->unk1f0[self->unk213];
 
             if (motion != 0)
             {
@@ -436,7 +435,7 @@ void BattleActor::update()
         }
     }
 
-    advance_motion((BattlePartSet*)self->unk1f0, &movement, 0, speed);
+    ((BattleEffectBody*)self)->motion_player.advance(&movement, 0, speed);
 
     if (self->unk55e == 1)
     {
@@ -508,7 +507,7 @@ void BattleActor::update()
         self->skips_push_turn = 0;
     }
 
-    BattleBodyPart* motion = self->unk1f0[self->unk213];
+    BattleMotion* motion = self->unk1f0[self->unk213];
 
     if ((motion == 0 ? false : motion->sets_height) && self->unk55e != 0x10)
     {
@@ -852,28 +851,18 @@ BattleActor::BattleActor()
         action_entry++;
     }
 
-    elemental_responses[0] = 0;
-    elemental_responses[1] = 0;
-    elemental_responses[2] = 0;
-    elemental_responses[3] = 0;
-    is_foot_down = 1;
-    was_foot_down = 1;
-    footstep_timer = 8.0f;
-    are_feet_down[0] = 1;
-    were_feet_down[0] = 1;
-    footstep_timers[0] = 8.0f;
-    are_feet_down[1] = 1;
-    were_feet_down[1] = 1;
-    footstep_timers[1] = 8.0f;
-    are_feet_down[2] = 1;
-    were_feet_down[2] = 1;
-    footstep_timers[2] = 8.0f;
-    are_feet_down[3] = 1;
-    were_feet_down[3] = 1;
-    footstep_timers[3] = 8.0f;
-    are_feet_down[4] = 1;
-    were_feet_down[4] = 1;
-    footstep_timers[4] = 8.0f;
+    for (s32 i = 0; i < 4; i++)
+    {
+        elemental_responses[i] = 0;
+    }
+
+    for (s32 i = 0; i < 6; i++)
+    {
+        are_feet_down[i] = 1;
+        were_feet_down[i] = 1;
+        footstep_timers[i] = 8.0f;
+    }
+
     appearance_delay = 6;
     voice_set = -1;
     cast_slot = -1;

@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
@@ -15,12 +15,12 @@
 #include "overlays/3253-00/skills/albel.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/vector.h"
 
 class Battle2B2050Object;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-
-float func_004E7600(void* object0, void* object1);
 
 /** @brief Destroy the object. */
 BattleKuhazanEffect::~BattleKuhazanEffect()
@@ -36,15 +36,6 @@ BattleKuhazanEffect::BattleKuhazanEffect()
 }
 #pragma pop
 
-struct PointBattle2E6C20Object3
-{
-    float unk00[4];
-
-    PointBattle2E6C20Object3()
-    {
-    }
-};
-
 /**
  * @brief Run Albel's Kuhazan: an effect at his hand and a blade of air that flies toward the target.
  */
@@ -57,7 +48,7 @@ void BattleAlbelActor::update_albel_kuhazan()
         prepare_skill();
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat(&part_set, 0);
+        motion_player.set_repeat(0);
         action_step++;
 
         release_sequencer(3);
@@ -66,13 +57,13 @@ void BattleAlbelActor::update_albel_kuhazan()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (59, D_3E4788) BattleDebugText, D_3E47A0);
+            battle_show_debug_text(new (59, g_ku_ha_zan_cpp_name) BattleDebugText, g_kuhazan_sequencer_text);
         }
 
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 40.0f))
+        if (!(motion_player.get_frame() < 40.0f))
         {
             turn_to_actor(target, 0.1f);
             action_step++;
@@ -82,12 +73,12 @@ void BattleAlbelActor::update_albel_kuhazan()
     case 2:
     {
         float marker;
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
             Battle2B2050Object* hand_node = (Battle2B2050Object*)control_joint2;
-            check_joint(hand_node, 83, D_3E4788);
+            check_joint(hand_node, 83, g_ku_ha_zan_cpp_name);
 
             if (hand_node->unk61 == 0)
             {
@@ -101,7 +92,7 @@ void BattleAlbelActor::update_albel_kuhazan()
             position.w = 1.0f;
             FieldVec4A rotation = this->rotation;
             BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
-            BattleEffect* smoke = new (97, D_3E4788) BattleEffect;
+            BattleEffect* smoke = new (97, g_ku_ha_zan_cpp_name) BattleEffect;
 
             if (smoke != 0)
             {
@@ -139,10 +130,10 @@ void BattleAlbelActor::update_albel_kuhazan()
 
             if (smoke == 0)
             {
-                battle_show_debug_text(new (124, D_3E4788) BattleDebugText, D_3E47C0);
+                battle_show_debug_text(new (124, g_ku_ha_zan_cpp_name) BattleDebugText, g_kuhazan_smoke_text);
             }
 
-            BattleKuhazanEffect* wave = new (127, D_3E4788) BattleKuhazanEffect;
+            BattleKuhazanEffect* wave = new (127, g_ku_ha_zan_cpp_name) BattleKuhazanEffect;
 
             if (wave != 0)
             {
@@ -150,13 +141,13 @@ void BattleAlbelActor::update_albel_kuhazan()
                 wave->set_attack(2, ability);
                 wave->position = position;
                 FieldVec4A direction;
-                func_004E7600(&rotation, &direction);
+                ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
                 turn_direction_by_yaw_pitch(&position, &target->position, (FieldVec4A*)&direction, 0.05235988f, 0.0f);
                 wave->direction = direction;
                 wave->takes_rotation_direction = 0;
                 FieldVec4A angles;
                 clear_vector((LibVector4*)&angles);
-                func_004E9850(&angles, &direction, 0.0f);
+                lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
                 lib_quaternion_from_euler((FieldVec4B*)&wave->rotation, (const float*)&angles);
                 s32 shape_source = battle_get_indexed_entry(data, 1);
                 s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(data, 2) - shape_source);
@@ -185,7 +176,7 @@ void BattleAlbelActor::update_albel_kuhazan()
 
             if (wave == 0)
             {
-                battle_show_debug_text(new (168, D_3E4788) BattleDebugText, D_3E47D0);
+                battle_show_debug_text(new (168, g_ku_ha_zan_cpp_name) BattleDebugText, g_kuhazan_object_text);
             }
 
             action_step++;
@@ -195,7 +186,7 @@ void BattleAlbelActor::update_albel_kuhazan()
     }
     default:
     {
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

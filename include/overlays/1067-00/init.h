@@ -5,14 +5,14 @@
 #include "main/program.h"
 
 /** Partial module object containing its dispatch prefix and state flags. */
-typedef struct FieldModuleObject
+struct FieldModuleObject
 {
     ResidentRegisteredObject registered;
     u8 unk04[0xD9];
     u8 unkdd;
     u8 unkde;
     u8 unkdf;
-} FieldModuleObject;
+};
 
 extern FieldModuleObject g_field_module;
 

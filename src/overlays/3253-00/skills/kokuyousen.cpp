@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
@@ -15,6 +15,8 @@
 #include "overlays/3253-00/skills/nel.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/vector.h"
 
 /**
  * @brief Hit an actor without ending the flight.
@@ -31,7 +33,7 @@ void BattleKokuyousenEffect::hit_actor_with_kokuyousen(s32 origin, void* contact
 /** @brief Find the node that stays on the ground below the blade, and set whom the blade can hit. */
 void BattleKokuyousenEffect::on_model_created()
 {
-    ground_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E28B8);
+    ground_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)model, g_dummy_box01_text);
     hit_target_flags = 3;
 }
 
@@ -163,7 +165,7 @@ void BattleKokuyousenEffect::update()
             float previous_yaw = battle_get_angle_between(&zero, &previous_direction, 0);
             float yaw = battle_get_angle_between(&zero, &direction, 0);
             clear_vector((LibVector4*)&angles);
-            func_004E9850(&angles, &direction, 0.0f);
+            lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
             angles.z = ee_min(3.0f * (yaw - previous_yaw), 0.43633232f);
             lib_quaternion_from_euler((FieldVec4B*)self->unk90, (float*)&angles);
             BattleActor* caster = self->unk338;
@@ -197,7 +199,7 @@ void BattleKokuyousenEffect::update()
             lib_normalize_vector3((float*)&level_direction);
             self->unk2b0 = level_direction;
             clear_vector((LibVector4*)&level_angles);
-            func_004E9850(&level_angles, &level_direction, 0.0f);
+            lib_direction_angles_xz((LibVector4*)&level_angles, (const LibVector4*)&level_direction, 0.0f);
             lib_quaternion_from_euler((FieldVec4B*)self->unk90, (float*)&level_angles);
             new_position.y = ground_level - 40.0f;
             self->unk60 = new_position;
@@ -242,8 +244,6 @@ void BattleKokuyousenEffect::update()
     }
 }
 
-float func_004E7600(void* object0, void* object1);
-
 /**
  * @brief Update Kokuyousen: throw the blade at frame 41 and hold the motion until it is over.
  */
@@ -262,7 +262,7 @@ void BattleNelActor::update_kokuyousen_skill()
         ability_active = 1;
         has_placed_object = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_hold(&part_set, 1);
+        motion_player.set_hold(1);
         action_step++;
 
         release_sequencer(3);
@@ -272,10 +272,10 @@ void BattleNelActor::update_kokuyousen_skill()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (70, D_3E36B8) BattleDebugText, D_3E36D0);
+            battle_show_debug_text(new (70, g_kokuyousen_cpp_name) BattleDebugText, g_kokuyousen_sequencer_text);
         }
 
-        BattleEffect* effect = new (73, D_3E36B8) BattleEffect;
+        BattleEffect* effect = new (73, g_kokuyousen_cpp_name) BattleEffect;
 
         if (effect != 0)
         {
@@ -319,15 +319,15 @@ void BattleNelActor::update_kokuyousen_skill()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (114, D_3E36B8) BattleDebugText, D_3E36F0);
+            battle_show_debug_text(new (114, g_kokuyousen_cpp_name) BattleDebugText, g_kokuyousen_start_effect_text);
         }
 
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 41.0f))
+        if (!(motion_player.get_frame() < 41.0f))
         {
-            BattleKokuyousenEffect* blade = new (125, D_3E36B8) BattleKokuyousenEffect;
+            BattleKokuyousenEffect* blade = new (125, g_kokuyousen_cpp_name) BattleKokuyousenEffect;
 
             if (blade != 0)
             {
@@ -339,7 +339,7 @@ void BattleNelActor::update_kokuyousen_skill()
                 blade->deletes_itself = 1;
                 FieldVec4A start_position;
                 FieldVec4A direction;
-                func_004E7600(&this->rotation, &direction);
+                ((FieldVec4B*)&this->rotation)->lib_quaternion_inverse_z_direction(&direction);
                 start_position = this->position;
                 start_position.x += 50.0f * direction.x;
                 start_position.y -= 0.5f * height;
@@ -352,7 +352,7 @@ void BattleNelActor::update_kokuyousen_skill()
                 blade->takes_rotation_direction = 0;
                 FieldVec4A angles;
                 clear_vector((LibVector4*)&angles);
-                func_004E9850(&angles, &direction, 0.0f);
+                lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
                 lib_quaternion_from_euler((FieldVec4B*)&blade->rotation, (const float*)&angles);
                 FieldVec4A speed(38.87f, 0.0f, 38.87f, 0.0f);
                 blade->speed = speed;
@@ -392,7 +392,7 @@ void BattleNelActor::update_kokuyousen_skill()
 
             if (blade == 0)
             {
-                battle_show_debug_text(new (204, D_3E36B8) BattleDebugText, D_3E3710);
+                battle_show_debug_text(new (204, g_kokuyousen_cpp_name) BattleDebugText, g_kokuyousen_effect_text);
             }
 
             ability_effect.object = 0;
@@ -401,10 +401,10 @@ void BattleNelActor::update_kokuyousen_skill()
 
         break;
     default:
-        if (is_motion_held(&part_set) != 0)
+        if (motion_player.is_held() != 0)
         {
-            set_motion_hold(&part_set, 0);
-            resume_motion(&part_set);
+            motion_player.set_hold(0);
+            motion_player.resume();
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
             release_sequencer(3);

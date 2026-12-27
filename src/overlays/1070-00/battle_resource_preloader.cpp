@@ -1,7 +1,5 @@
 #include "include_asm.h"
 #include "clamp.h"
-#include "overlays/1070-00/text_00202FB0.h"
-#include "overlays/1070-00/text_00213F40.h"
 #include "overlays/lib/character_record.h"
 #include "overlays/lib/character.h"
 #include "overlays/1067-00/resource_loader_list.h"
@@ -90,17 +88,20 @@
 #include "angle.h"
 #include "overlays/1070-00/debug_build.h"
 #include "overlays/lib/save_data.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern const char D_3349F0[];
-extern const char D_334A08[];
-extern const char D_334A20[];
-extern const char D_334A40[];
-extern const char D_334A60[];
-extern const char D_334A80[];
-extern const char D_334A90[];
-extern const char D_334AB0[];
-extern const char D_334AD0[];
-extern const char D_334AF0[];
+extern const char g_read_finish_battle_text[];
+extern const char g_delete_format[];
+extern const char g_del_btl_data_format[];
+extern const char g_read_finish_battle_run_text[];
+extern const char g_read_file_adr_format_3[];
+extern const char g_read_data_text_3[];
+extern const char g_read_data_destruction_text_9[];
+extern const char g_read_data_destruction_text_10[];
+extern const char g_read_data_destruction_text_11[];
+extern const char g_read_data_destruction_text_12[];
 
 /** @brief Clear the field context's pointer to this object, then destroy it. */
 FieldBattleResourcePreloader::~FieldBattleResourcePreloader()
@@ -220,7 +221,7 @@ inline bool FieldBattleResourcePreloader::skip_finished_requests()
     if (current_request >= request_count)
     {
         request_state = FIELD_REQUEST_COMPLETE;
-        printf(D_3349F0);
+        printf(g_read_finish_battle_text);
         return true;
     }
 
@@ -281,7 +282,7 @@ void FieldBattleResourcePreloader::reconcile_requests(LibBattleSetup* source)
         {
             if (record->buffer_address())
             {
-                printf(D_334A08, record->file_key);
+                printf(g_delete_format, record->file_key);
             }
 
             record->release();
@@ -293,7 +294,7 @@ void FieldBattleResourcePreloader::reconcile_requests(LibBattleSetup* source)
         {
             if (record->buffer_address())
             {
-                printf(D_334A20, record->file_key);
+                printf(g_del_btl_data_format, record->file_key);
             }
 
             record->release();
@@ -309,7 +310,7 @@ void FieldBattleResourcePreloader::reconcile_requests(LibBattleSetup* source)
         {
             if (record->buffer_address())
             {
-                printf(D_334A20, record->file_key);
+                printf(g_del_btl_data_format, record->file_key);
             }
 
             record->read_complete = 0;
@@ -407,7 +408,7 @@ void FieldBattleResourcePreloader::update_requests(s32 flag)
         if (request_state == FIELD_REQUEST_IDLE)
         {
             request_state = FIELD_REQUEST_COMPLETE;
-            printf(D_334A40);
+            printf(g_read_finish_battle_run_text);
         }
         else
         {
@@ -487,7 +488,7 @@ void FieldBattleResourcePreloader::update_requests(s32 flag)
             }
         }
 
-        if (func_00460080() < 0x177000)
+        if (lib_largest_free_block() < 0x177000)
         {
             return;
         }
@@ -522,13 +523,12 @@ void FieldBattleResourcePreloader::update_requests(s32 flag)
     FieldResourcePreloader::update_requests(flag);
 }
 
-
-#define FIELD_LOADER_READ_MESSAGE D_334A60
-#define FIELD_LOADER_WATCH_NAME D_334A80
-#define FIELD_LOADER_RECLAIMED_MESSAGE D_334A90
-#define FIELD_LOADER_REMOVED_MESSAGE D_334AB0
-#define FIELD_LOADER_RELEASED_MESSAGE D_334AD0
-#define FIELD_LOADER_DELETED_MESSAGE D_334AF0
+#define FIELD_LOADER_READ_MESSAGE g_read_file_adr_format_3
+#define FIELD_LOADER_WATCH_NAME g_read_data_text_3
+#define FIELD_LOADER_RECLAIMED_MESSAGE g_read_data_destruction_text_9
+#define FIELD_LOADER_REMOVED_MESSAGE g_read_data_destruction_text_10
+#define FIELD_LOADER_RELEASED_MESSAGE g_read_data_destruction_text_11
+#define FIELD_LOADER_DELETED_MESSAGE g_read_data_destruction_text_12
 #define FIELD_LOADER FieldResourcePreloader
 #define FIELD_LOADER_REQUEST FieldPreloadRequest
 #define FIELD_LOADER_ALLOCATE allocate_preload_buffer

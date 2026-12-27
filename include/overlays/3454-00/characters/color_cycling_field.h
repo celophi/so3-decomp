@@ -19,9 +19,9 @@ public:
 
     /** Unused here. */
     virtual void on_model_created();
-
 };
 
+#ifndef SO3_BATTLE_3253
 /** Stage whose color keeps changing, with vtable D_15F130 in main data. */
 class BattleColorCyclingStage : public BattleStage
 {
@@ -42,5 +42,6 @@ public:
     s32 unk20c[4];
     float unk21c;
 };
+#endif
 
 #endif

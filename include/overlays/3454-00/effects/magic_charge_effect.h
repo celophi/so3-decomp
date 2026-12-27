@@ -4,8 +4,10 @@
 #include "types.h"
 #include "overlays/3454-00/battle_emitters.h"
 
-struct Battle3A1B60Object2;
-struct Battle3A1C20Object2;
+class BattleMagicCharge;
+
+class BattleMagicCharge;
+
 class BattleActor;
 
 class Battle3A1D70Object4;
@@ -50,12 +52,12 @@ public:
     s8 unk67;
 };
 
-void release_magic_charge(Battle3A1C20Object2* self);
+void release_magic_charge(BattleMagicCharge* self);
 
 /**
  * @brief End the magic charge effect.
  * @param self Charge effect to work on.
  */
-void end_magic_charge(Battle3A1B60Object2* self);
+void end_magic_charge(BattleMagicCharge* self);
 
 #endif

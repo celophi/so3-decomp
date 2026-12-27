@@ -4,6 +4,7 @@
 #include "overlays/3253-00/characters/ally_plan.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/lib/camera_context.h"
 
 class BattleActor;
 
@@ -461,7 +462,7 @@ void draw_member_manual_sign(BattleStatusPanel* self, s32 member, s32 buffer)
 
     if (level > 0.0f)
     {
-        float shade = 1.0f + 0.19f * func_004E70B0(self->unk134);
+        float shade = 1.0f + 0.19f * lib_sine_degree9(self->unk134);
         s32 offset;
         u32 color = (u32)(128.0f * shade) | (u32)(96.0f * shade) << 8 | (u32)(48.0f * shade) << 16 | 0x80000000;
         offset = member * 204;
@@ -685,8 +686,8 @@ void draw_member_conditions(BattleStatusPanel* self, s32 index, s32 buffer, Batt
             case 1:
                 if (flags & 4)
                 {
-                    offset_x = 40.0f + 2.0f * func_004E70B0(self->unk1bc);
-                    offset_y = 53.0f + 2.0f * func_004E6EF0(self->unk1bc);
+                    offset_x = 40.0f + 2.0f * lib_sine_degree9(self->unk1bc);
+                    offset_y = 53.0f + 2.0f * lib_cosine_degree9(self->unk1bc);
                     icon = 0x7B;
                     visible = true;
                 }
@@ -709,7 +710,7 @@ void draw_member_conditions(BattleStatusPanel* self, s32 index, s32 buffer, Batt
                     scale_x = 1.0f;
                     scale_y = 1.0f;
                     offset_x = 10.0f;
-                    offset_y = -6.0f + 3.0f * func_004E70B0(self->unk1bc);
+                    offset_y = -6.0f + 3.0f * lib_sine_degree9(self->unk1bc);
                     icon = 0x7F;
                     visible = true;
                 }
@@ -729,7 +730,7 @@ void draw_member_conditions(BattleStatusPanel* self, s32 index, s32 buffer, Batt
             case 5:
                 if (flags & 8)
                 {
-                    scale_x = 0.8f + 0.15f * func_004E70B0(self->unk1bc);
+                    scale_x = 0.8f + 0.15f * lib_sine_degree9(self->unk1bc);
                     scale_y = scale_x;
                     offset_x = 66.0f;
                     offset_y = -6.0f;
@@ -772,8 +773,8 @@ void draw_member_conditions(BattleStatusPanel* self, s32 index, s32 buffer, Batt
 
                 if (angle != 0.0f)
                 {
-                    float sine = func_004E70B0(angle);
-                    float cosine = func_004E6EF0(angle);
+                    float sine = lib_sine_degree9(angle);
+                    float cosine = lib_cosine_degree9(angle);
                     float center_x = self->unk98 + self->unka8 * (column + (self->unk124 + offset_x));
                     float center_y = self->unk9c + self->unkac * (0.5f * (self->unk128 + offset_y));
 
@@ -941,7 +942,7 @@ void draw_member_numbers(BattleStatusPanel* self, s32 index, s32 buffer)
 
             if (value <= 30)
             {
-                float factor = 0.9f + 0.22f * func_004E70B0(self->unk138);
+                float factor = 0.9f + 0.22f * lib_sine_degree9(self->unk138);
                 scale_rgb_in_place(color, factor);
             }
         }
@@ -1107,7 +1108,7 @@ void draw_member_bars(BattleStatusPanel* self, s32 index, s32 buffer)
 
             if ((float)current <= 30.0f)
             {
-                glow = 0.8f + 0.2f * func_004E70B0(self->unk138);
+                glow = 0.8f + 0.2f * lib_sine_degree9(self->unk138);
             }
         }
 
@@ -1312,7 +1313,7 @@ void draw_member_portrait(BattleStatusPanel* self, s32 member, s32 buffer, LibCh
 
     if (((s32)g_battle->shown_target == actor || (g_battle->target_flags & 9) == 9))
     {
-        level = 0.82f + 0.25f * func_004E70B0(self->unk110);
+        level = 0.82f + 0.25f * lib_sine_degree9(self->unk110);
     }
     else
     {
@@ -1520,7 +1521,7 @@ void draw_controlled_member_frame(BattleStatusPanel* self, s32 member, s32 buffe
 
         for (s32 i = 0; i < 2; i++)
         {
-            fade_color_fixed(colors[i], 52.0f + 28.0f * func_004E70B0(self->unk12c));
+            fade_color_fixed(colors[i], 52.0f + 28.0f * lib_sine_degree9(self->unk12c));
         }
 
         Battle2045B0Object2* quad = (Battle2045B0Object2*)packet;

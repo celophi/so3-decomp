@@ -1,6 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00234310.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/1067-00/grid_effect.h"
 #include "overlays/1067-00/character_actor.h"
 #include "overlays/lib/grid_emitter.h"
@@ -97,6 +95,7 @@
 #include "overlays/1067-00/script_field_commands_inlines.h"
 #include "overlays/1070-00/map_reload.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
 
 #pragma push
 #pragma inline_depth(6)

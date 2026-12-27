@@ -11,6 +11,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3253-00/characters/character_status.h"
+#include "overlays/lib/camera_context.h"
 
 class BattleActor;
 
@@ -38,22 +39,16 @@ struct BattleObjectB84;
 extern u32 D_3D7C30[][2];
 
 extern const char* D_3D7C00[];
-extern const char D_3E07F0[];
-extern const char D_3E07F8[];
+extern const char g_reset_text[];
+extern const char g_set_text[];
 
-void func_004D9590(FieldPacketDrawer* text, const char* string);
-
-void func_004D91E0(FieldPacketDrawer* text, u32 color, s32 width, s32 height);
-
-void func_004D9980(FieldPacketDrawer* text, u32 x, u32 y);
-
-typedef struct N66Vector4Source
+struct N66Vector4Source
 {
     float x;
     float y;
     float z;
     float w;
-} N66Vector4Source;
+};
 
 struct WrapperPointerSlots
 {
@@ -124,12 +119,12 @@ struct FourWordClearOwnertext_0020D730
     u32 words[4];
 };
 
-typedef struct FlagQuadwordOwnertext_0020D730
+struct FlagQuadwordOwnertext_0020D730
 {
     u8 unk00[0x20];
     unsigned __int128 slots[3];
     u8 ready;
-} FlagQuadwordOwnertext_0020D730;
+};
 
 struct FlagFloatQuadOwnertext_0020D730
 {
@@ -139,13 +134,13 @@ struct FlagFloatQuadOwnertext_0020D730
     u8 flag50;
 };
 
-typedef struct FlagFloatTripleOwnertext_0020D730
+struct FlagFloatTripleOwnertext_0020D730
 {
     u8 pad00[0x40];
     float values[3];
     u8 pad4C[4];
     u8 flag50;
-} FlagFloatTripleOwnertext_0020D730;
+};
 
 struct PackedModePair
 {
@@ -1543,7 +1538,7 @@ void BattleTargetSelector::update()
                     self->unk1d0 = 0.0f;
                 }
 
-                self->unk1d4 = 1.4f + 0.55f * func_004E70B0(self->unk1d0);
+                self->unk1d4 = 1.4f + 0.55f * lib_sine_degree9(self->unk1d0);
             }
 
             ((BattleTargetSelector*)((void*)self))->finish_target_selection();
@@ -1793,22 +1788,22 @@ void BattleTargetSelector::update()
             const BattleState* state = g_battle;
             float scale_x = state->area_scale_x;
             float scale_y = state->area_scale_y;
-            func_004D9980(g_screen_text, (u32)(48.0f * scale_x), (u32)(188.0f * scale_y / 2.0f));
-            func_004D9980(g_screen_text, (u32)(256.0f + (screen.x - 2048.0f)), (u32)(208.0f + (screen.y - 2048.0f)));
+            g_screen_text->set_position(48.0f * scale_x, 188.0f * scale_y / 2.0f);
+            g_screen_text->set_position(256.0f + (screen.x - 2048.0f), 208.0f + (screen.y - 2048.0f));
 
             if (self->menu_sets_status == 0)
             {
-                func_004D91E0(g_screen_text, 0x80408040, 0x13, 0x13);
-                func_004D9590(g_screen_text, D_3E07F0);
+                g_screen_text->set_style(0x80408040, 0x13, 0x13);
+                g_screen_text->print(g_reset_text);
             }
             else
             {
-                func_004D91E0(g_screen_text, 0x80404080, 0x13, 0x13);
-                func_004D9590(g_screen_text, D_3E07F8);
+                g_screen_text->set_style(0x80404080, 0x13, 0x13);
+                g_screen_text->print(g_set_text);
             }
 
-            func_004D91E0(g_screen_text, 0x80408080, 0x13, 0x13);
-            func_004D9590(g_screen_text, D_3D7C00[self->menu_line]);
+            g_screen_text->set_style(0x80408080, 0x13, 0x13);
+            g_screen_text->print(D_3D7C00[self->menu_line]);
             break;
         }
     }
@@ -2587,7 +2582,7 @@ BattleTargetSelector::BattleTargetSelector() : BattleScreenCallbackPass(1)
 
     while (1)
     {
-        LibPacketBuffer* packet = new (127, D_3E0770) LibPacketBuffer(0x23C);
+        LibPacketBuffer* packet = new (127, g_base2_dobject_cpp_name) LibPacketBuffer(0x23C);
 
         slot->unk00 = packet;
 
@@ -2629,7 +2624,7 @@ BattleTargetSelector::BattleTargetSelector() : BattleScreenCallbackPass(1)
     LibTextWidget* name_text;
     LibCharacterRecord** records = g_battle->app->enemy_records;
     self->unk160 = 0;
-    name_text = (LibTextWidget*)new (130, D_3E0870) LibTextWidget;
+    name_text = (LibTextWidget*)new (130, g_select_target_cpp_name) LibTextWidget;
 
     if (name_text != 0)
     {
@@ -2655,7 +2650,7 @@ BattleTargetSelector::BattleTargetSelector() : BattleScreenCallbackPass(1)
     }
 
     self->unk164 = 0;
-    LibTextWidget* hint_text = (LibTextWidget*)new (151, D_3E0870) LibTextWidget;
+    LibTextWidget* hint_text = (LibTextWidget*)new (151, g_select_target_cpp_name) LibTextWidget;
 
     if (hint_text != 0)
     {
@@ -2676,7 +2671,7 @@ BattleTargetSelector::BattleTargetSelector() : BattleScreenCallbackPass(1)
         self->unk164 = hint_text;
     }
 
-    Battle211090Object7* range_marker = (Battle211090Object7*)operator new(0x70, 166, D_3E0870);
+    Battle211090Object7* range_marker = (Battle211090Object7*)operator new(0x70, 166, g_select_target_cpp_name);
 
     if (range_marker != 0)
     {

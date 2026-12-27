@@ -1,5 +1,6 @@
 #include "include_asm.h"
 #include "vu0.h"
+#include "overlays/lib/grid_emitter.h"
 #include "overlays/lib/matrix_vu0.h"
 #include "overlays/lib/vector_inlines.h"
 #include "clamp.h"
@@ -75,7 +76,7 @@ void LibImageModel::destroy()
  * @param object Array storage, or null.
  * @param heap Heap selector the array was allocated with.
  */
-void LibClass173A28::operator delete[](void* object, s32 heap)
+void LibGridObject::operator delete[](void* object, s32 heap)
 {
     if (g_field_allocation_heap)
     {
@@ -94,7 +95,7 @@ void LibClass173A28::operator delete[](void* object, s32 heap)
  * @brief Free an array through the heap at g_field_allocation_heap when one is set, otherwise through operator delete.
  * @param object Array storage, or null.
  */
-void LibClass173A28::operator delete[](void* object)
+void LibGridObject::operator delete[](void* object)
 {
     if (g_field_allocation_heap)
     {
@@ -114,7 +115,7 @@ void LibClass173A28::operator delete[](void* object)
  * @param object Object storage, or null.
  * @param heap Heap selector the object was allocated with.
  */
-void LibClass173A28::operator delete(void* object, s32 heap)
+void LibGridObject::operator delete(void* object, s32 heap)
 {
     if (g_field_allocation_heap)
     {
@@ -133,7 +134,7 @@ void LibClass173A28::operator delete(void* object, s32 heap)
  * @brief Free an object through the heap at g_field_allocation_heap when one is set, otherwise through operator delete.
  * @param object Object storage, or null.
  */
-void LibClass173A28::operator delete(void* object)
+void LibGridObject::operator delete(void* object)
 {
     if (g_field_allocation_heap)
     {
@@ -155,7 +156,7 @@ void LibClass173A28::operator delete(void* object)
  * @param heap Heap selector passed on to operator new.
  * @return The allocation.
  */
-void* LibClass173A28::operator new[](u32 size, s32 heap)
+void* LibGridObject::operator new[](u32 size, s32 heap)
 {
     if (g_field_allocation_heap)
     {
@@ -171,7 +172,7 @@ void* LibClass173A28::operator new[](u32 size, s32 heap)
  * @param heap Heap selector passed on to operator new.
  * @return The allocation.
  */
-void* LibClass173A28::operator new(u32 size, s32 heap)
+void* LibGridObject::operator new(u32 size, s32 heap)
 {
     if (g_field_allocation_heap)
     {
@@ -962,44 +963,45 @@ static inline s32 emit_random_index(u8 count)
 }
 
 /**
- * @brief Fill a new cell's record: the image frame, then the two value groups.
+ * @brief Fill a new sprite's first frame, its shape and how fast that changes.
  * @param self Emitter.
- * @param slot Where claim_cell stored the record.
+ * @param slot Where claim_cell stored the sprite motion.
  */
-static inline void emit_fill_record(LibParticleEmitter* self, void** slot)
+static inline void emit_fill_sprite(LibParticleEmitter* self, LibSpriteMotion** slot)
 {
-    float rate = 0.016666668f;
-    LibEmitterQuad* record = static_cast<LibEmitterQuad*>(*slot);
-    emit_zero_quad(record + 2);
-    LibEmitterQuad* channel = record + 2;
-    LibGridFrameRecord* frames = self->source->image != 0 ? reinterpret_cast<LibGridFrameRecord*>(reinterpret_cast<u8*>(self->source->image) + 0xC0) : 0;
+    float frame_time = 0.016666668f;
+    LibSpriteMotion* motion = *slot;
+    emit_zero_quad(&motion->playback);
+    // TODO: My guess is that the original went over the three parts with one pointer; a pointer for each swaps registers.
+    LibParticleShape* shape = reinterpret_cast<LibParticleShape*>(&motion->playback);
+    LibSpriteFrame* frames = self->source->image != 0 ? self->source->image->frames : 0;
 
     if (self->unk495 != 0)
     {
         s32 pick = emit_random_index(self->unk495);
         s32 step = self->unk496;
-        channel->words[1] = self->unk494 + step * pick;
+        reinterpret_cast<LibSpritePlayback*>(shape)->frame_index = self->unk494 + step * pick;
     }
     else
     {
-        channel->words[1] = self->unk494;
+        reinterpret_cast<LibSpritePlayback*>(shape)->frame_index = self->unk494;
     }
 
     if (frames != 0)
     {
-        channel->floats[2] = rate * frames[channel->words[1]].duration_frames;
+        reinterpret_cast<LibSpritePlayback*>(shape)->remaining_time = frame_time * frames[reinterpret_cast<LibSpritePlayback*>(shape)->frame_index].duration_frames;
     }
 
-    channel = static_cast<LibEmitterQuad*>(*slot);
-    channel->words[3] = 0;
+    shape = &(*slot)->shape;
+    shape->sprite.frame_index = 0;
 
     switch (self->unk488[4])
     {
     case 0:
-        channel->floats[0] = self->unk3c0[0];
+        shape->sprite.rotation = self->unk3c0[0];
         break;
     case 1:
-        channel->floats[0] = emit_random_jitter(&self->unk3c0[0], &self->unk3c0[1]);
+        shape->sprite.rotation = emit_random_jitter(&self->unk3c0[0], &self->unk3c0[1]);
         break;
     }
 
@@ -1008,13 +1010,13 @@ static inline void emit_fill_record(LibParticleEmitter* self, void** slot)
         switch (self->unk488[6])
         {
         case 0:
-            channel->floats[2] = self->unk380.x;
+            shape->sprite.height = self->unk380.x;
             break;
         case 1:
         case 2:
         {
             float r = emit_random_unit();
-            channel->floats[2] = self->unk380.x + r * self->unk390.x - 0.5f * self->unk390.x;
+            shape->sprite.height = self->unk380.x + r * self->unk390.x - 0.5f * self->unk390.x;
             break;
         }
         }
@@ -1022,10 +1024,10 @@ static inline void emit_fill_record(LibParticleEmitter* self, void** slot)
         switch (self->unk497)
         {
         case 0:
-            channel->floats[1] = self->unk3c0[4];
+            shape->sprite.width = self->unk3c0[4];
             break;
         case 1:
-            channel->floats[1] = emit_random_jitter(&self->unk3c0[4], &self->unk3c0[5]);
+            shape->sprite.width = emit_random_jitter(&self->unk3c0[4], &self->unk3c0[5]);
             break;
         }
     }
@@ -1034,18 +1036,18 @@ static inline void emit_fill_record(LibParticleEmitter* self, void** slot)
         switch (self->unk488[6])
         {
         case 0:
-            channel->floats[1] = self->unk380.x;
-            channel->floats[2] = self->unk380.y;
+            shape->sprite.width = self->unk380.x;
+            shape->sprite.height = self->unk380.y;
             break;
         case 1:
-            channel->floats[1] = emit_random_jitter(&self->unk380.x, &self->unk390.x);
-            channel->floats[2] = emit_random_jitter(&self->unk380.y, &self->unk390.y);
+            shape->sprite.width = emit_random_jitter(&self->unk380.x, &self->unk390.x);
+            shape->sprite.height = emit_random_jitter(&self->unk380.y, &self->unk390.y);
             break;
         case 2:
         {
             float r = emit_random_unit();
-            channel->floats[1] = self->unk380.x + r * self->unk390.x - 0.5f * self->unk390.x;
-            channel->floats[2] = self->unk380.y + r * self->unk390.y - 0.5f * self->unk390.y;
+            shape->sprite.width = self->unk380.x + r * self->unk390.x - 0.5f * self->unk390.x;
+            shape->sprite.height = self->unk380.y + r * self->unk390.y - 0.5f * self->unk390.y;
             break;
         }
         }
@@ -1054,23 +1056,23 @@ static inline void emit_fill_record(LibParticleEmitter* self, void** slot)
     switch (self->unk490)
     {
     case 1:
-        channel->floats[3] = self->unk43c;
+        shape->floats[3] = self->unk43c;
         break;
     case 2:
-        channel->floats[3] = emit_random_jitter(&self->unk43c, &self->unk440);
+        shape->floats[3] = emit_random_jitter(&self->unk43c, &self->unk440);
         break;
     }
 
-    channel = static_cast<LibEmitterQuad*>(*slot) + 1;
-    channel->words[3] = 0;
+    shape = &(*slot)->rate;
+    shape->sprite.frame_index = 0;
 
     switch (self->unk488[5])
     {
     case 0:
-        channel->floats[0] = self->unk3c0[2];
+        shape->sprite.rotation = self->unk3c0[2];
         break;
     case 1:
-        channel->floats[0] = emit_random_jitter(&self->unk3c0[2], &self->unk3c0[3]);
+        shape->sprite.rotation = emit_random_jitter(&self->unk3c0[2], &self->unk3c0[3]);
         break;
     }
 
@@ -1079,13 +1081,13 @@ static inline void emit_fill_record(LibParticleEmitter* self, void** slot)
         switch (self->unk488[7])
         {
         case 0:
-            channel->floats[2] = self->unk3a0.x;
+            shape->sprite.height = self->unk3a0.x;
             break;
         case 1:
         case 2:
         {
             float r = emit_random_unit();
-            channel->floats[2] = self->unk3a0.x + r * self->unk3b0.x - 0.5f * self->unk3b0.x;
+            shape->sprite.height = self->unk3a0.x + r * self->unk3b0.x - 0.5f * self->unk3b0.x;
             break;
         }
         }
@@ -1093,10 +1095,10 @@ static inline void emit_fill_record(LibParticleEmitter* self, void** slot)
         switch (self->unk498)
         {
         case 0:
-            channel->floats[1] = self->unk3c0[6];
+            shape->sprite.width = self->unk3c0[6];
             break;
         case 1:
-            channel->floats[1] = emit_random_jitter(&self->unk3c0[6], &self->unk3c0[7]);
+            shape->sprite.width = emit_random_jitter(&self->unk3c0[6], &self->unk3c0[7]);
             break;
         }
     }
@@ -1105,18 +1107,18 @@ static inline void emit_fill_record(LibParticleEmitter* self, void** slot)
         switch (self->unk488[7])
         {
         case 0:
-            channel->floats[1] = self->unk3a0.x;
-            channel->floats[2] = self->unk3a0.y;
+            shape->sprite.width = self->unk3a0.x;
+            shape->sprite.height = self->unk3a0.y;
             break;
         case 1:
-            channel->floats[1] = emit_random_jitter(&self->unk3a0.x, &self->unk3b0.x);
-            channel->floats[2] = emit_random_jitter(&self->unk3a0.y, &self->unk3b0.y);
+            shape->sprite.width = emit_random_jitter(&self->unk3a0.x, &self->unk3b0.x);
+            shape->sprite.height = emit_random_jitter(&self->unk3a0.y, &self->unk3b0.y);
             break;
         case 2:
         {
             float r = emit_random_unit();
-            channel->floats[1] = self->unk3a0.x + r * self->unk3b0.x - 0.5f * self->unk3b0.x;
-            channel->floats[2] = self->unk3a0.y + r * self->unk3b0.y - 0.5f * self->unk3b0.y;
+            shape->sprite.width = self->unk3a0.x + r * self->unk3b0.x - 0.5f * self->unk3b0.x;
+            shape->sprite.height = self->unk3a0.y + r * self->unk3b0.y - 0.5f * self->unk3b0.y;
             break;
         }
         }
@@ -1152,7 +1154,7 @@ static inline void emit_set_rotation(LibEmitterCell* cell, const FieldVec4A* ang
  * @param extra6 Starting angles, or null.
  * @param extra9 Starting scale.
  */
-static inline void emit_cell_motion(LibParticleEmitter* self, LibGridBase* grid, s32 index, LibEmitterCell** cell, FieldVec4A* motion, FieldVec4A* angles, FieldVec4A* scale, FieldVec4A* angle_velocity, FieldVec4A* scale_velocity, const FieldVec4A* world, const LibMatrix44Value* inverse, const LibVector4* extra6, const LibVector4* extra9)
+static inline void emit_cell_motion(LibParticleEmitter* self, LibGrid* grid, s32 index, LibEmitterCell** cell, FieldVec4A* motion, FieldVec4A* angles, FieldVec4A* scale, FieldVec4A* angle_velocity, FieldVec4A* scale_velocity, const FieldVec4A* world, const LibMatrix44Value* inverse, const LibVector4* extra6, const LibVector4* extra9)
 {
     FieldVec4A cell_position;
     FieldVec4A offset;
@@ -1196,7 +1198,7 @@ static inline void emit_cell_motion(LibParticleEmitter* self, LibGridBase* grid,
     cell_position.z = cell_position.z + offset.z + motion->z * self->unk434;
     (*cell)->position = cell_position;
 
-    if (extra6 != 0 && (grid->func_slot3c() & 8))
+    if (extra6 != 0 && (grid->feature_mask() & LIB_CELL_SWIRL))
     {
         emit_set_rotation(*cell, &start_angles, &start_scale);
     }
@@ -1209,11 +1211,11 @@ static inline void emit_cell_motion(LibParticleEmitter* self, LibGridBase* grid,
         shaded = true;
     }
 
-    u8 flag = shaded ? true : false;
+    bool flag = shaded ? true : false;
 
     if (self->unk49a == 1)
     {
-        grid->func_slot40((*cell), grid->func_slot24(index, 0), flag, reinterpret_cast<const LibVector4*>(motion),
+        grid->place_trail(reinterpret_cast<LibParticleCell*>(*cell), grid->get_trail_element(index, 0), flag, reinterpret_cast<const LibVector4*>(motion),
                           reinterpret_cast<const LibVector4*>(angles), reinterpret_cast<const LibVector4*>(scale),
                           reinterpret_cast<const LibVector4*>(angle_velocity),
                           reinterpret_cast<const LibVector4*>(scale_velocity));
@@ -1233,7 +1235,7 @@ static inline void emit_cell_motion(LibParticleEmitter* self, LibGridBase* grid,
         direction.y *= self->unk434;
         direction.z *= self->unk434;
         vu0_apply_matrix(inverse, &direction, &direction);
-        grid->func_slot44((*cell), grid->func_slot24(index, 0), flag, reinterpret_cast<const LibVector4*>(&direction));
+        grid->collapse_trail(reinterpret_cast<LibParticleCell*>(*cell), grid->get_trail_element(index, 0), flag, reinterpret_cast<const LibVector4*>(&direction));
     }
 }
 
@@ -1245,11 +1247,11 @@ static inline void emit_cell_motion(LibParticleEmitter* self, LibGridBase* grid,
  * @param entry_total Number of entries.
  * @param color Colour picked for the cell.
  */
-static inline void emit_copy_entries(LibParticleEmitter* self, LibGridBase* grid, s32 index, s32 entry_total, const FieldVec4A* color)
+static inline void emit_copy_entries(LibParticleEmitter* self, LibGrid* grid, s32 index, s32 entry_total, const FieldVec4A* color)
 {
-    LibGridRow40* rows = reinterpret_cast<LibGridRow40*>(grid->func_slot24(index, 0));
+    LibTrailElement* rows = grid->get_trail_element(index, 0);
 
-    if (grid->func_slot60() == 3)
+    if (grid->get_trail_color_mode() == LIB_TRAIL_COLOR_OWN_FADING)
     {
         for (s32 j = 0; j < entry_total; j++)
         {
@@ -1288,7 +1290,7 @@ void LibParticleEmitter::emit_entries(s32 count, const LibVector4* position_offs
 {
     if (source != 0)
     {
-        if (source->reference != 0 && source->reference->func_slotc0())
+        if (source->reference != 0 && source->reference->has_cells())
         {
             if (!matrix_ready)
             {
@@ -1324,11 +1326,11 @@ void LibParticleEmitter::emit_entries(s32 count, const LibVector4* position_offs
             rotation.m[3][1] = 0.0f;
             rotation.m[3][2] = 0.0f;
             const LibMatrix44Value* inverse = &source->inverse_transform;
-            LibGridBase* grid = source->reference;
+            LibGrid* grid = source->reference;
 
             for (i = 0; i < count; i++)
             {
-                void* record;
+                LibSpriteMotion* sprite;
                 LibEmitterCell* cell;
                 FieldVec4A world;
                 FieldVec4A spin_velocity;
@@ -1706,8 +1708,8 @@ void LibParticleEmitter::emit_entries(s32 count, const LibVector4* position_offs
 
                 FieldVec4A local;
                 vu0_apply_matrix(inverse, &world, &local);
-                s32 index = source->claim_cell(reinterpret_cast<const LibVector4*>(&local), reinterpret_cast<LibCommonGridCell**>(&cell),
-                                                reinterpret_cast<s32*>(&record));
+                s32 index = source->claim_cell(reinterpret_cast<const LibVector4*>(&local), reinterpret_cast<LibParticleCell**>(&cell),
+                                                &sprite);
 
                 if (index == -1)
                 {
@@ -1800,7 +1802,7 @@ void LibParticleEmitter::emit_entries(s32 count, const LibVector4* position_offs
 
                 FieldVec4A motion;
 
-                if (grid->func_slot3c() & 2)
+                if (grid->feature_mask() & LIB_CELL_MOTION)
                 {
                     emit_cell_velocity(this, cell, &motion, &spin_velocity, &spin, &position, &normal, matrix, inverse, first_offset, second_offset);
                 }
@@ -1810,19 +1812,19 @@ void LibParticleEmitter::emit_entries(s32 count, const LibVector4* position_offs
                     emit_zero_quad(&spin_velocity);
                 }
 
-                if (grid->func_slot3c() & 8)
+                if (grid->feature_mask() & LIB_CELL_SWIRL)
                 {
                     emit_cell_rotation(this, cell, &angles, &scale, &angle_velocity, &scale_velocity, &angle_accel, &scale_accel, extra6, extra7, extra8, extra9, extra10, extra11);
                 }
 
-                if (grid->func_slot3c() & 4)
+                if (grid->feature_mask() & LIB_CELL_FADE)
                 {
                     emit_cell_tint(this, cell, &position);
                 }
 
-                if (record != 0 && (grid->func_slot3c() & 0x20))
+                if (sprite != 0 && (grid->feature_mask() & LIB_CELL_SPRITE))
                 {
-                    emit_fill_record(this, &record);
+                    emit_fill_sprite(this, &sprite);
                 }
 
                 s32 entry_total = entry_count;
@@ -1832,7 +1834,7 @@ void LibParticleEmitter::emit_entries(s32 count, const LibVector4* position_offs
                     emit_copy_entries(this, grid, index, entry_total, &color);
                 }
 
-                if (unk49b_3 && (grid->func_slot3c() & 2))
+                if (unk49b_3 && (grid->feature_mask() & LIB_CELL_MOTION))
                 {
                     emit_zero_quad(&cell->velocity);
                 }
@@ -1907,28 +1909,19 @@ void LibParticleEmitter::emit_entries(s32 count, const LibVector4* position_offs
                         shaded = true;
                     }
 
-                    u8 flag = shaded ? true : false;
-                    grid->func_slot44(cell, grid->func_slot24(index, 0), flag, 0);
+                    bool flag = shaded ? true : false;
+                    grid->collapse_trail(reinterpret_cast<LibParticleCell*>(cell), grid->get_trail_element(index, 0), flag, 0);
                 }
             }
         }
     }
 }
 
-typedef struct ByteClearOwnertext_0043A920
+struct ByteClearOwnertext_0043A920
 {
     u8 unk00[0x480];
     u8 unk480;
-} ByteClearOwnertext_0043A920;
-
-/**
- * @brief Report the cell features the emitters may fill in: every one.
- * @return The mask -1.
- */
-u32 LibClass173A40::feature_mask()
-{
-    return -1;
-}
+};
 
 typedef struct QuadwordSetter230Ownertext_0043A920 { u8 unk00[0x230]; unsigned __int128 value230; u8 unk240[0x241]; u8 flag481; } QuadwordSetter230Ownertext_0043A920;
 typedef struct QuadwordSetter250Ownertext_0043A920 { u8 unk00[0x250]; unsigned __int128 value250; u8 unk260[0x222]; u8 flag482; } QuadwordSetter250Ownertext_0043A920;
@@ -1953,7 +1946,7 @@ typedef struct ClearFlagSlot270Ownertext_0043A920 { u8 pad00[0x270]; unsigned __
 typedef struct ClearFlagSlot250Ownertext_0043A920 { u8 pad00[0x250]; unsigned __int128 value250; u8 pad260[0x222]; u8 flag482; } ClearFlagSlot250Ownertext_0043A920;
 typedef struct ClearFlagSlot230Ownertext_0043A920 { u8 pad00[0x230]; unsigned __int128 value230; u8 pad240[0x241]; u8 flag481; } ClearFlagSlot230Ownertext_0043A920;
 
-typedef struct FlagFloat230Fivetext_0043A920
+struct FlagFloat230Fivetext_0043A920
 {
     u8 pad00[0x230];
     float first230;
@@ -1964,9 +1957,9 @@ typedef struct FlagFloat230Fivetext_0043A920
     float fifth244;
     u8 pad248[0x239];
     u8 flag481;
-} FlagFloat230Fivetext_0043A920;
+};
 
-typedef struct Word42CFlag49Ctext_0043A920
+struct Word42CFlag49Ctext_0043A920
 {
     u8 pad00[0x42C];
     s32 value42C;
@@ -1976,7 +1969,7 @@ typedef struct Word42CFlag49Ctext_0043A920
     u8 bit2 : 1;
     u8 bit3 : 1;
     u8 bit4 : 1;
-} Word42CFlag49Ctext_0043A920;
+};
 
 typedef struct TwoQuadwordFlag3A0Ownertext_0043A920 { u8 pad00[0x3A0]; unsigned __int128 values[2]; u8 pad3C0[0xCF]; u8 flag48F; } TwoQuadwordFlag3A0Ownertext_0043A920;
 
@@ -2027,13 +2020,13 @@ void func_0043A990(void* object, float first, float second)
     *(float*)(bytes + 0x440) = second;
 }
 
-typedef struct LibFloat43CByte490
+struct LibFloat43CByte490
 {
     u8 unk00[0x43C];
     float unk43C;
     u8 unk440[0x50];
     u8 unk490;
-} LibFloat43CByte490;
+};
 
 /** Set the byte at receiver offset 0x490 and store the float at offset 0x43C. */
 void func_0043A9B0(void* object, float value)
@@ -2372,7 +2365,7 @@ void func_0043ADF0(void* object, s32 value)
     receiver->bit4 = 0;
 }
 
-typedef struct EmitterSettings43AE20
+struct EmitterSettings43AE20
 {
     u8 pad00[0x220];
     unsigned __int128 value220;
@@ -2390,7 +2383,7 @@ typedef struct EmitterSettings43AE20
     u8 bit2 : 1;
     u8 bit3 : 1;
     u8 bit4 : 1;
-} EmitterSettings43AE20;
+};
 
 /**
  * @brief Set the emitter's mode to 11 with a vector, two values, a word and flag bit 3; clear flag bit 4.
@@ -2637,7 +2630,7 @@ void LibParticleEmitter::update()
 
             if (users == 0)
             {
-                LibGridBase* grid = source->reference;
+                LibGrid* grid = source->reference;
                 lib_image_model_release(source);
 
                 if (grid->user_count == 0)
@@ -2831,14 +2824,4 @@ LibParticleEmitter::LibParticleEmitter()
     unk496 = 1;
     unk3e8 = 0;
     unk428 = 0;
-}
-
-/** @brief Do nothing (shared by every grid). */
-void LibClass173A40::func_slot10()
-{
-}
-
-/** @brief Do nothing (shared by every grid). */
-void LibClass173A40::func_slot14()
-{
 }

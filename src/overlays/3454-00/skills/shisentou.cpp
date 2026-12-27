@@ -1,6 +1,6 @@
 #include "overlays/3454-00/skills/shisentou.h"
 #include "overlays/3454-00/battle_symbols.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -35,7 +35,7 @@ void fade_out_shisentou(BattleShisentouEffect* self)
 /** @brief Find the node the hits are tested at. */
 void BattleShisentouEffect::on_model_created()
 {
-    hit_node = (LibTransform*)lib_find_named_entry(model, (const char*)D_3E06E0);
+    hit_node = (LibTransform*)lib_find_named_entry(model, g_adummy01_text);
 }
 
 /** @brief Update the shock wave: it can hit from tick 39 to 69, and is released after its last particle. */
@@ -54,7 +54,7 @@ void BattleShisentouEffect::update()
         {
             BattleEffect::update();
 
-            if (!battle_part_is_finished(&part_set) && is_ending == 0)
+            if (!motion_player.is_finished() && is_ending == 0)
             {
                 float time = timer;
 
@@ -184,7 +184,7 @@ void BattleNelActor::update_shisentou_skill()
                     {
                         effect->power_rate = from_sixteenths(get_chain_bonus());
                         effect->shape_follows_node = 1;
-                        effect->shape_node = (void*)lib_find_named_entry(effect->model, (char*)D_3E06E0);
+                        effect->shape_node = (void*)lib_find_named_entry(effect->model, g_adummy01_text);
                         effect->hit_mode = 2;
                         effect->pool = 2;
                         effect->slot = effect_slot;
@@ -208,7 +208,7 @@ void BattleNelActor::update_shisentou_skill()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             ability_effect.object = 0;

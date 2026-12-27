@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -37,28 +37,14 @@ void BattleGeneralAttack::place_uraouka_sakkou(s32 index)
     position = new_position;
 }
 
-struct Battle2D0C20Object
+/** @brief Start the strikes of Uraouka Sakkou: start its sounds and go to the part of the motion after the run. */
+void BattleUraoukaSakkouEffect::start_strikes()
 {
-    u8 unk00[0x1F0];
-    u8 unk1f0[352];
-    float unk350;
-    u8 unk354[0x1B];
-    s8 unk36f;
-    u8 unk370[0x294];
-    void* unk604;
-};
-
-/**
- * @brief Start the strikes of Uraouka Sakkou: start its sounds and go to the part of the motion after the run.
- * @param self Attack effect.
- */
-void start_uraouka_sakkou_strikes(Battle2D0C20Object* self)
-{
-    ((BattleGeneralAttack*)self)->start_effect_sequencer(self->unk604, 0);
-    set_motion_repeat((BattlePartSet*)self->unk1f0, 0);
-    battle_set_part_frame((BattlePartSet*)self->unk1f0, 61.0f);
-    self->unk350 = 15.0f;
-    self->unk36f = 2;
+    start_effect_sequencer(strike_sequence, 0);
+    motion_player.set_repeat(0);
+    motion_player.set_frame(61.0f);
+    hit_interval = 15.0f;
+    third_step = 2;
 }
 
 /**
@@ -75,9 +61,9 @@ void BattleUraoukaSakkouEffect::update()
         switch (third_step)
         {
         case 0:
-            if (get_motion_marker(&part_set, (float*)&marker))
+            if (motion_player.get_marker((float*)&marker))
             {
-                set_motion_repeat(&part_set, 1);
+                motion_player.set_repeat(1);
                 third_step = 1;
                 return;
             }
@@ -91,7 +77,7 @@ void BattleUraoukaSakkouEffect::update()
             rotation = caster_rotation;
             break;
         case 2:
-            if (!(battle_get_part_frame(&part_set) <= windows[2].end_frame))
+            if (!(motion_player.get_frame() <= windows[2].end_frame))
             {
                 hit_interval = 6.0f;
                 third_step = 3;
@@ -100,7 +86,7 @@ void BattleUraoukaSakkouEffect::update()
 
             break;
         case 3:
-            if (!(battle_get_part_frame(&part_set) <= windows[3].end_frame))
+            if (!(motion_player.get_frame() <= windows[3].end_frame))
             {
                 hit_interval = 20.0f;
                 third_step = 4;
@@ -109,7 +95,7 @@ void BattleUraoukaSakkouEffect::update()
 
             break;
         case 4:
-            if (!(battle_get_part_frame(&part_set) <= windows[6].end_frame))
+            if (!(motion_player.get_frame() <= windows[6].end_frame))
             {
                 hit_interval = 8.0f;
                 third_step = 5;
@@ -132,8 +118,6 @@ void BattleNelActor::stop_uraouka_sakkou()
     {
         running_sequencer->signals[6] = 1;
     }
-
-    BattleSequencer* sequencer = this->sequencer;
 
     release_sequencer(3);
 
@@ -164,7 +148,7 @@ class BattleActor;
 class BattleGeneralAttack;
 struct BattleIndexedData;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle2D0EB0Object6
 {
@@ -174,11 +158,6 @@ struct Battle2D0EB0Object6
 };
 
 extern Battle2D0EB0Object6 D_3E0420[];
-
-struct Battle2D0EB0Object8
-{
-    u8 unk00[0x10];
-};
 
 /**
  * @brief Update Uraouka Sakkou.
@@ -191,7 +170,7 @@ void BattleNelActor::update_uraouka_sakkou_skill()
     s32 marker;
     FieldVec4A start_position;
     FieldVec4A start_rotation;
-    Battle2D0EB0Object8 run_direction;
+    FieldVec4A run_direction;
     FieldVec4A movement;
     FieldVec4A direction;
     FieldVec4A angles;
@@ -283,7 +262,7 @@ void BattleNelActor::update_uraouka_sakkou_skill()
                         has_failed = 0;
                         effect->slot = effect_slot;
                         effect->shape_follows_node = 1;
-                        effect->shape_node = (void*)lib_find_named_entry((const LibEntryManager*)effect->model, (const char*)D_3E0B60);
+                        effect->shape_node = (void*)lib_find_named_entry((const LibEntryManager*)effect->model, g_adummy06_text);
                         effect->add_window(4, 67.0f, 77.0f);
                         effect->add_window(4, 88.0f, 97.0f);
                         third_window = effect->add_window(4, 112.0f, 125.0f);
@@ -323,9 +302,9 @@ void BattleNelActor::update_uraouka_sakkou_skill()
         ability_effect.object = (BattleEffect*)effect;
         break;
     case 1:
-        if (get_motion_marker(&part_set, (float*)&marker))
+        if (motion_player.get_marker((float*)&marker))
         {
-            set_motion_repeat(&part_set, (u8)1);
+            motion_player.set_repeat((u8)1);
             unk2f40 = 30.0f;
             unk2f44 = 0.08726646f;
             action_step++;
@@ -418,18 +397,18 @@ void BattleNelActor::update_uraouka_sakkou_skill()
         {
             clear_vector((LibVector4*)&no_movement);
             knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&no_movement, 0, 1);
-            skip_motion_movement(&part_set);
-            set_motion_repeat(&part_set, (u8)0);
+            motion_player.skip_movement();
+            motion_player.set_repeat((u8)0);
 
             if (has_found_actor)
             {
-                battle_set_part_frame(&part_set, (float)61.0f);
+                motion_player.set_frame((float)61.0f);
 
                 if (run_effect != 0)
                 {
                     ((BattleGeneralAttack*)run_effect)->start_effect_sequencer(run_effect->strike_sequence, (s32)0);
-                    set_motion_repeat(&run_effect->part_set, (u8)0);
-                    battle_set_part_frame(&run_effect->part_set, (float)61.0f);
+                    run_effect->motion_player.set_repeat((u8)0);
+                    run_effect->motion_player.set_frame((float)61.0f);
                     run_effect->hit_interval = 15.0f;
                     run_effect->third_step = 2;
                 }
@@ -468,7 +447,7 @@ void BattleNelActor::update_uraouka_sakkou_skill()
         Battle2D0EB0Object6* strike_entry = &D_3E0420[strike];
         float limit = strike_entry->unk00;
 
-        if (!(battle_get_part_frame(&part_set) < limit))
+        if (!(motion_player.get_frame() < limit))
         {
             turn_to_actor((BattleActor*)strike_target, strike_entry->unk08);
             unk2f48 = strike_entry->unk04;
@@ -479,7 +458,7 @@ void BattleNelActor::update_uraouka_sakkou_skill()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

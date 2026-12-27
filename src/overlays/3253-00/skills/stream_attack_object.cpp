@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_element3.h"
@@ -16,6 +16,7 @@
 #include "overlays/3253-00/skills/cannon_shield_object.h"
 #include "overlays/3253-00/skills/roger.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
+#include "overlays/lib/quaternion.h"
 
 /**
  * @brief Show a burst where the shell hits, apply the hit and tell Roger that the shell has landed.
@@ -25,7 +26,7 @@
  */
 void BattleStreamAttackShell::hit_actor_with_stream_shell(FieldVec4A* origin, FieldVec4A* contact_point, BattleActor* actor)
 {
-    BattleBurstEffect* bursts = new (358, D_3E2FB0) BattleBurstEffect;
+    BattleBurstEffect* bursts = new (358, g_stream_attack_object_cpp_name) BattleBurstEffect;
 
     if (bursts != 0)
     {
@@ -45,7 +46,7 @@ void BattleStreamAttackShell::hit_actor_with_stream_shell(FieldVec4A* origin, Fi
                 bursts->slot = slot;
                 bursts->set_burst_particle_sizes(3.0f, 1.7f);
                 has_failed = 0;
-                BattleParticleBurst* burst = new (375, D_3E2FB0) BattleParticleBurst;
+                BattleParticleBurst* burst = new (375, g_stream_attack_object_cpp_name) BattleParticleBurst;
 
                 if (burst != 0)
                 {
@@ -73,7 +74,7 @@ void BattleStreamAttackShell::hit_actor_with_stream_shell(FieldVec4A* origin, Fi
 
     if (bursts == 0)
     {
-        battle_show_debug_text(new (392, D_3E2FB0) BattleDebugText, D_3E2FD0);
+        battle_show_debug_text(new (392, g_stream_attack_object_cpp_name) BattleDebugText, g_stream_attack_explode_text);
     }
 
     hit_actor_with_model_flight((Battle3C92E0Object*)this, (s32)origin, contact_point, actor);
@@ -104,9 +105,9 @@ void BattleStreamAttackEffect::hit_actor_with_stream_attack(FieldVec4A* origin, 
     attacker->knockback_resistance = (void*)0x20;
     attacker->down_chance = 0xFF;
     attacker->hit_sound = 0x13F;
-    check_attacker(attacker, 319, D_3E2FB0);
-    check_attack_number(attack_kind, 320, D_3E2FB0);
-    check_attack_number(attack_index, 321, D_3E2FB0);
+    check_attacker(attacker, 319, g_stream_attack_object_cpp_name);
+    check_attack_number(attack_kind, 320, g_stream_attack_object_cpp_name);
+    check_attack_number(attack_index, 321, g_stream_attack_object_cpp_name);
     battle_apply_attack_hit(attacker, actor, &hit_position, attack_kind, attack_index, origin, 0x100, 0, 0);
     velocity = actor->velocity;
     clear_vector((LibVector4*)&zero);
@@ -158,7 +159,7 @@ void BattleStreamAttackEffect::update()
     switch (third_step)
     {
     case 0:
-        if (!(battle_get_part_frame(&part_set) < 38.0f))
+        if (!(motion_player.get_frame() < 38.0f))
         {
             hit_actor_count = 0;
             has_shell_target = 0;
@@ -185,7 +186,7 @@ void BattleStreamAttackEffect::update()
 
                 for (s32 i = 0; i < 5; i++)
                 {
-                    BattleGeneralLaser* laser = new (102, D_3E2FB0) BattleGeneralLaser;
+                    BattleGeneralLaser* laser = new (102, g_stream_attack_object_cpp_name) BattleGeneralLaser;
 
                     if (laser != 0)
                     {
@@ -207,7 +208,7 @@ void BattleStreamAttackEffect::update()
                         laser_direction.z = sine_cosine.w;
                         lib_normalize_vector3((float*)&laser_direction);
                         clear_vector((LibVector4*)&laser_angles);
-                        func_004E9850(&laser_angles, &laser_direction, 0.0f);
+                        lib_direction_angles_xz((LibVector4*)&laser_angles, (const LibVector4*)&laser_direction, 0.0f);
                         lib_quaternion_from_euler((FieldVec4B*)&laser->rotation, (const float*)&laser_angles);
                         vu0_move_along_xyz(&laser_position, &origin, &laser_direction, 80.0f);
                         laser->position = laser_position;
@@ -235,7 +236,7 @@ void BattleStreamAttackEffect::update()
 
                     if (laser == 0)
                     {
-                        battle_show_debug_text(new (164, D_3E2FB0) BattleDebugText, D_3E2FF0);
+                        battle_show_debug_text(new (164, g_stream_attack_object_cpp_name) BattleDebugText, g_stream_attack_laser_text);
                     }
 
                     angle += step;
@@ -249,7 +250,7 @@ void BattleStreamAttackEffect::update()
 
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 82.0f))
+        if (!(motion_player.get_frame() < 82.0f))
         {
             third_step++;
         }
@@ -258,14 +259,14 @@ void BattleStreamAttackEffect::update()
     case 2:
         test_effect_hit((Battle3B5870Object*)&pool, (void*)(s32)&position, 3, 4);
 
-        if (!(battle_get_part_frame(&part_set) < 89.0f))
+        if (!(motion_player.get_frame() < 89.0f))
         {
             third_step++;
         }
 
         break;
     case 3:
-        if (!(battle_get_part_frame(&part_set) < 130.0f))
+        if (!(motion_player.get_frame() < 130.0f))
         {
             bool was_target_hit = 0;
 
@@ -290,11 +291,11 @@ void BattleStreamAttackEffect::update()
 
         break;
     case 4:
-        if (!(battle_get_part_frame(&part_set) < 140.0f))
+        if (!(motion_player.get_frame() < 140.0f))
         {
             if (g_battle->status->phase < 5)
             {
-                BattleStreamAttackShell* shell = new (224, D_3E2FB0) BattleStreamAttackShell;
+                BattleStreamAttackShell* shell = new (224, g_stream_attack_object_cpp_name) BattleStreamAttackShell;
 
                 if (shell != 0)
                 {
@@ -319,7 +320,7 @@ void BattleStreamAttackEffect::update()
                     shell->deletes_itself = 1;
                     shell->end_mode = 1;
                     shell->end_limit = 800.0f;
-                    LibTransform* node = (LibTransform*)lib_find_named_entry(model, (const char*)D_3E28B8);
+                    LibTransform* node = (LibTransform*)lib_find_named_entry(model, g_dummy_box01_text);
 
                     if (!node->matrix_ready)
                     {
@@ -379,7 +380,7 @@ void BattleStreamAttackEffect::update()
 
                 if (shell == 0)
                 {
-                    battle_show_debug_text(new (290, D_3E2FB0) BattleDebugText, D_3E3010);
+                    battle_show_debug_text(new (290, g_stream_attack_object_cpp_name) BattleDebugText, g_stream_attack_shell_text);
                 }
             }
 

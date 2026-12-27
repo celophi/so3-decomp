@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -15,6 +15,9 @@
 #include "overlays/3253-00/characters/character_movement.h"
 #include "overlays/3253-00/characters/character_status.h"
 #include "overlays/3253-00/effects/effect_global.h"
+#include "overlays/lib/camera_context.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/vector.h"
 
 /**
  * @brief Return the free distance between two actors on the ground.
@@ -331,7 +334,7 @@ void revive_actor(BattleActor* self, float hp_rate, float mp_rate)
             {
                 self->part_index = -1;
                 self->set_motion(8, 0.0f, 0, 0);
-                BattleBodyPart* motion = self->part_set.parts[self->part_set.index];
+                BattleMotion* motion = self->motion_player.motions[self->motion_player.index];
                 float frame = self->downed_motion_frame;
 
                 if (motion != 0)
@@ -554,7 +557,7 @@ struct Battle2AB490Object4
  */
 static inline void set_motion_speed(BattleActor* self, float speed)
 {
-    BattleBodyPart* motion = self->part_set.parts[self->part_set.index];
+    BattleMotion* motion = self->motion_player.motions[self->motion_player.index];
 
     if (motion != 0)
     {
@@ -637,7 +640,7 @@ s32 update_disabled_actor(BattleActor* self)
         {
             float scale2 = self->action_timer;
             scale2 += (float)g_battle->frame_step * (0.062f + battle_random_scaled(0.015f));
-            float scale = 12.0f + 1.8f * func_004E70B0(scale2);
+            float scale = 12.0f + 1.8f * lib_sine_degree9(scale2);
 
             set_motion_speed(self, scale);
 
@@ -670,7 +673,7 @@ s32 update_disabled_actor(BattleActor* self)
 
         value680 += scale3;
         self->action_value2 = value680;
-        func_004E7600(&self->rotation, &vector);
+        ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&vector);
         clear_vector((LibVector4*)&vector2);
         float result3 = battle_get_angle_between((FieldVec4A*)&vector2, (FieldVec4A*)&vector, 0);
         result3 += scale3;
@@ -680,7 +683,7 @@ s32 update_disabled_actor(BattleActor* self)
         vector.z = data.unk0c;
         lib_normalize_vector3((float*)&vector);
         clear_vector((LibVector4*)&vector3);
-        func_004E9850(&vector3, &vector, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&vector3, (const LibVector4*)&vector, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&self->rotation, (const float*)&vector3);
     }
 
@@ -768,13 +771,13 @@ void align_actor_to_model(Battle2AB980Object2* self)
         clear_vector((LibVector4*)&origin);
         float turn = direction_angle(origin, old_direction);
         turn -= direction_angle(old_direction, direction);
-        func_004E7600(&self->unk90, &direction);
+        ((FieldVec4B*)&self->unk90)->lib_quaternion_inverse_z_direction(&direction);
         turn += direction_angle(origin, direction);
         lib_compute_sine_cosine_pair_degree9(turn, (LibVector4*)&turned);
         clear_vector((LibVector4*)&angles);
         direction.x = turned.z;
         direction.z = turned.w;
-        func_004E9850(&angles, &direction, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&self->unka00, (float*)&angles);
         self->unk688 = 0;
         self->unk90 = self->unka00;

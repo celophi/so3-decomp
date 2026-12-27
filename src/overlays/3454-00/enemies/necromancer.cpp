@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_movement.h"
@@ -23,7 +23,7 @@ extern u8 D_3E1B90[];
 extern u8 D_3E1BA0[];
 extern u8 D_3E1BB8[];
 extern u8 D_3E1BD0[];
-extern u8 D_3E3E50[];
+extern const char g_w2m_necro02_text[];
 
 class Battle34D010Object
 {
@@ -110,7 +110,7 @@ s32 shoot_necromancer_magic(BattleNecromancerActor* self, void* records, void* s
     FieldVec4A start;
     FieldVec4A direction;
     FieldVec4A goal;
-    Battle34D010Object* node = (Battle34D010Object*)lib_find_named_entry(self->model, (const char*)D_3E3E50);
+    Battle34D010Object* node = (Battle34D010Object*)lib_find_named_entry(self->model, g_w2m_necro02_text);
 
     if (node->unk61 == 0)
     {
@@ -166,7 +166,7 @@ void BattleNecromancerActor::update_attack()
         case 1:
             BattleActionTiming* timing = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 action_step++;
                 shoot_necromancer_magic((BattleNecromancerActor*)this, D_3E1B60, D_3E1B90, 700.0f, 20.0f);
@@ -174,7 +174,7 @@ void BattleNecromancerActor::update_attack()
 
             break;
         default:
-            if (battle_part_is_finished(&part_set))
+            if (motion_player.is_finished())
             {
                 effect.object = 0;
             }
@@ -197,7 +197,7 @@ void BattleNecromancerActor::update_attack()
         case 1:
             BattleActionTiming* timing2 = &action_data[action2]->timings[0];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing2->start_frame))
             {
                 action_step++;
                 s32 flight = shoot_necromancer_magic((BattleNecromancerActor*)this, D_3E1BA0, D_3E1BD0, 700.0f, 20.0f);
@@ -210,7 +210,7 @@ void BattleNecromancerActor::update_attack()
 
             break;
         default:
-            if (battle_part_is_finished(&part_set))
+            if (motion_player.is_finished())
             {
                 effect.object = 0;
             }

@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -123,7 +123,7 @@ void BattleDemonicHoundActor::update_skill_4()
     {
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float start_time = (float)(u32)start_frame;
 
@@ -149,7 +149,7 @@ void BattleDemonicHoundActor::update_skill_4()
         break;
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
-        float frame2 = battle_get_part_frame(&part_set);
+        float frame2 = motion_player.get_frame();
         u16 end_frame = timing2->end_frame;
         float end_time = (float)(u32)end_frame;
 
@@ -177,8 +177,8 @@ struct BattleIndexedData;
 class BattleEnemyActor;
 
 extern u8 D_3E5330[];
-extern const char D_3E7BE0[];
-extern const char D_3E7BC0[];
+extern const char g_demonic_hound_breath_text[];
+extern const char g_demonic_hound_cpp_name[];
 extern u8 D_3E5340[];
 
 struct Battle353B80Object5
@@ -216,7 +216,7 @@ void BattleDemonicHoundActor::update_skill_3()
     {
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float start_time = (float)(u32)start_frame;
 
@@ -227,7 +227,7 @@ void BattleDemonicHoundActor::update_skill_3()
 
             if (node == 0)
             {
-                func_115C20(211, D_3E7BC0, 0x18A89, 0, 0, 0, 0);
+                debug_report_error(211, g_demonic_hound_cpp_name, 0x18A89, 0, 0, 0, 0);
             }
 
             BattleIndexedData* records = &effect_records;
@@ -245,14 +245,14 @@ void BattleDemonicHoundActor::update_skill_3()
 
             if (this->breath == 0)
             {
-                battle_show_debug_text(new (230, D_3E7BC0) BattleDebugText, D_3E7BE0);
+                battle_show_debug_text(new (230, g_demonic_hound_cpp_name) BattleDebugText, g_demonic_hound_breath_text);
             }
         }
 
         break;
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
-        float frame2 = battle_get_part_frame(&part_set);
+        float frame2 = motion_player.get_frame();
         u16 end_frame = timing2->end_frame;
         float end_time = (float)(u32)end_frame;
 
@@ -292,7 +292,7 @@ void BattleDemonicHoundActor::update_skill_2()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 32.0f))
+        if (!(motion_player.get_frame() < 32.0f))
         {
             action_step++;
             resident_sound_play_at(g_sound, 0x1D6, sound_emitter, 0, 0, 0x7F, 0);
@@ -300,7 +300,7 @@ void BattleDemonicHoundActor::update_skill_2()
 
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 80.0f))
+        if (!(motion_player.get_frame() < 80.0f))
         {
             action_step++;
             resident_sound_play_at(g_sound, 0x1D6, sound_emitter, 0, 0, 0x7F, 0);
@@ -333,7 +333,7 @@ void BattleDemonicHoundActor::update_skill_1()
         break;
     case 1:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float start_time = (float)(u32)start_frame;
 

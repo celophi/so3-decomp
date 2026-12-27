@@ -3,6 +3,8 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3253-00/interface/image_lib.h"
 #include "overlays/3253-00/interface/result_widgets.h"
+#include "overlays/lib/marker.h"
+#include "overlays/lib/widget_aggregate.h"
 
 struct Battle22B6A0Object;
 struct Battle22BA60Object4;
@@ -45,10 +47,6 @@ extern u16 D_3E08CE[];
 extern Battle22BA60Object4 D_3E09A0[];
 
 void func_00414D20(void* object0, u16 value1, u16 value2);
-
-s32 func_004619F0(void* object0, s32 value1, u32 value2);
-
-s32 func_00462060(s32 value0, s32 value1, s32 value2, s32 value3, float value4, float value5, float value6, float value7);
 
 float func_004C67C0(void* object0, s32 value1, s32 value2);
 
@@ -372,16 +370,16 @@ void update_trophy_page(Battle22CC10Object12* self)
     case 0:
     {
         clear_result_page((Battle22F190Object*)self);
-        Battle22CC10Object* header = (Battle22CC10Object*)create_widget<BattleResultHeading>(690, D_3E0D10);
+        Battle22CC10Object* header = (Battle22CC10Object*)create_widget<BattleResultHeading>(690, g_battle_result_cpp_name);
 
         if (header == 0)
         {
-            func_115C20(692, D_3E0D10, 0x74BAE5, 0, 0, 0, 0);
+            debug_report_error(692, g_battle_result_cpp_name, 0x74BAE5, 0, 0, 0, 0);
         }
 
         if (!init_result_heading((Battle22BA60Object6*)header, self->unk18, 2, 0, 80.0f))
         {
-            func_115C20(695, D_3E0D10, 0x74BAE6, 0, 0, 0, 0);
+            debug_report_error(695, g_battle_result_cpp_name, 0x74BAE6, 0, 0, 0, 0);
         }
 
         lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22CC10ObjectBase20*)header);
@@ -408,16 +406,16 @@ void update_trophy_page(Battle22CC10Object12* self)
 
         if (rest > 0)
         {
-            self->unk138 = (Battle22CC10Object3*)new (716, D_3E0D10) BattleScrollArrows;
+            self->unk138 = (Battle22CC10Object3*)new (716, g_battle_result_cpp_name) BattleScrollArrows;
 
             if (self->unk138 == 0)
             {
-                func_115C20(718, D_3E0D10, 0x74BAE8, 0, 0, 0, 0);
+                debug_report_error(718, g_battle_result_cpp_name, 0x74BAE8, 0, 0, 0, 0);
             }
 
             if (!create_arrows(self->unk138, self->unk18))
             {
-                func_115C20(721, D_3E0D10, 0x74BAE9, 0, 0, 0, 0);
+                debug_report_error(721, g_battle_result_cpp_name, 0x74BAE9, 0, 0, 0, 0);
             }
 
             lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22CC10Object3Base20*)self->unk138);
@@ -437,7 +435,7 @@ void update_trophy_page(Battle22CC10Object12* self)
 
                 if (line == 0)
                 {
-                    func_115C20(736, D_3E0D10, 0x74BAE7, 0, 0, 0, 0);
+                    debug_report_error(736, g_battle_result_cpp_name, 0x74BAE7, 0, 0, 0, 0);
                 }
 
                 line->unk325 = 1;
@@ -492,7 +490,7 @@ void update_trophy_page(Battle22CC10Object12* self)
 
                 if (line == 0)
                 {
-                    func_115C20(783, D_3E0D10, 0x74BAE7, 0, 0, 0, 0);
+                    debug_report_error(783, g_battle_result_cpp_name, 0x74BAE7, 0, 0, 0, 0);
                 }
 
                 line->unk325 = 3;
@@ -519,7 +517,7 @@ void update_trophy_page(Battle22CC10Object12* self)
 
                 if (line == 0)
                 {
-                    func_115C20(802, D_3E0D10, 0x74BAE7, 0, 0, 0, 0);
+                    debug_report_error(802, g_battle_result_cpp_name, 0x74BAE7, 0, 0, 0, 0);
                 }
 
                 line->unk325 = 3;
@@ -719,8 +717,6 @@ void operator delete(void* object);
 
 #pragma inline_depth(4)
 
-extern void func_494D80(void* object);
-
 struct Battle22DAB0ObjectBase
 {
     u8 unk00[0x10];
@@ -763,7 +759,7 @@ struct Battle22DAB0Object2
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 s32 create_trophy_row(Battle22DAB0Object2* self, s32 row, s32 trophy_index)
 {
-    Battle22DAB0Object* widget = (Battle22DAB0Object*)create_widget<BattleResultLine>(626, D_3E0D10);
+    Battle22DAB0Object* widget = (Battle22DAB0Object*)create_widget<BattleResultLine>(626, g_battle_result_cpp_name);
 
     if (widget == 0)
     {
@@ -912,16 +908,16 @@ void update_level_up_page(Battle22DBE0Object7* self)
     {
     case 0:
         clear_result_page((Battle22F190Object*)self);
-        Battle22DBE0Object* title = (Battle22DBE0Object*)create_widget<BattleResultHeading>(515, D_3E0D10);
+        Battle22DBE0Object* title = (Battle22DBE0Object*)create_widget<BattleResultHeading>(515, g_battle_result_cpp_name);
 
         if (title == 0)
         {
-            func_115C20(517, D_3E0D10, 0x74BADF, 0, 0, 0, 0);
+            debug_report_error(517, g_battle_result_cpp_name, 0x74BADF, 0, 0, 0, 0);
         }
 
         if (!init_result_heading((Battle22BA60Object6*)title, self->unk18, 1, self->unk58, 80.0f))
         {
-            func_115C20(520, D_3E0D10, 0x74BAE0, 0, 0, 0, 0);
+            debug_report_error(520, g_battle_result_cpp_name, 0x74BAE0, 0, 0, 0, 0);
         }
 
         lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22DBE0ObjectBase20*)title);
@@ -939,11 +935,11 @@ void update_level_up_page(Battle22DBE0Object7* self)
         {
             if (self->unk168 < 2)
             {
-                Battle22DBE0Object3* total = (Battle22DBE0Object3*)create_widget<BattleResultNumber>(537, D_3E0D10);
+                Battle22DBE0Object3* total = (Battle22DBE0Object3*)create_widget<BattleResultNumber>(537, g_battle_result_cpp_name);
 
                 if (total == 0)
                 {
-                    func_115C20(539, D_3E0D10, 0x74BAE1, 0, 0, 0, 0);
+                    debug_report_error(539, g_battle_result_cpp_name, 0x74BAE1, 0, 0, 0, 0);
                 }
 
                 s32 column = self->unk168;
@@ -958,7 +954,7 @@ void update_level_up_page(Battle22DBE0Object7* self)
 
                 if (!init_result_number((Battle22C790Object2*)total, (float)(u32)entry->unk00, self->unk18, message, number, &self->unk14c))
                 {
-                    func_115C20(547, D_3E0D10, 0x74BAE2, 0, 0, 0, 0);
+                    debug_report_error(547, g_battle_result_cpp_name, 0x74BAE2, 0, 0, 0, 0);
                 }
 
                 lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22DBE0Object3Base20*)total);
@@ -969,11 +965,11 @@ void update_level_up_page(Battle22DBE0Object7* self)
 
             if (self->unk160 < self->unk164)
             {
-                Battle22DBE0Object5* skill_row = (Battle22DBE0Object5*)create_widget<BattleResultLine>(556, D_3E0D10);
+                Battle22DBE0Object5* skill_row = (Battle22DBE0Object5*)create_widget<BattleResultLine>(556, g_battle_result_cpp_name);
 
                 if (skill_row == 0)
                 {
-                    func_115C20(558, D_3E0D10, 0x74BAE3, 0, 0, 0, 0);
+                    debug_report_error(558, g_battle_result_cpp_name, 0x74BAE3, 0, 0, 0, 0);
                 }
 
                 s32 row = self->unk160;
@@ -983,7 +979,7 @@ void update_level_up_page(Battle22DBE0Object7* self)
                 if (!init_result_line((Battle22C360Object*)skill_row, self->unk18, message, self->unk14, skill > 0 ? skill : 0x520 - skill, &self->unk14c,
                                       300.0f - 32.0f * row))
                 {
-                    func_115C20(579, D_3E0D10, 0x74BAE4, 0, 0, 0, 0);
+                    debug_report_error(579, g_battle_result_cpp_name, 0x74BAE4, 0, 0, 0, 0);
                 }
 
                 lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22DBE0Object5Base20*)skill_row);
@@ -1184,16 +1180,16 @@ void update_win_page(Battle22E040Object16* self)
     {
     case 0:
         clear_result_page((Battle22F190Object*)((void*)self));
-        Battle22E040Object* header = (Battle22E040Object*)create_widget<BattleResultHeading>(374, D_3E0D10);
+        Battle22E040Object* header = (Battle22E040Object*)create_widget<BattleResultHeading>(374, g_battle_result_cpp_name);
 
         if (header == 0)
         {
-            func_115C20(376, D_3E0D10, 0x74BAD3, 0, 0, 0, 0);
+            debug_report_error(376, g_battle_result_cpp_name, 0x74BAD3, 0, 0, 0, 0);
         }
 
         if (!init_result_heading((Battle22BA60Object6*)header, self->unk18, 0, 0, 80.0f))
         {
-            func_115C20(379, D_3E0D10, 0x74BAD4, 0, 0, 0, 0);
+            debug_report_error(379, g_battle_result_cpp_name, 0x74BAD4, 0, 0, 0, 0);
         }
 
         lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22E040ObjectBase20*)header);
@@ -1214,11 +1210,11 @@ void update_win_page(Battle22E040Object16* self)
         {
             if (self->unk168 < 2)
             {
-                Battle22E040Object3* bar = (Battle22E040Object3*)create_widget<BattleResultNumber>(398, D_3E0D10);
+                Battle22E040Object3* bar = (Battle22E040Object3*)create_widget<BattleResultNumber>(398, g_battle_result_cpp_name);
 
                 if (bar == 0)
                 {
-                    func_115C20(400, D_3E0D10, 0x74BAD5, 0, 0, 0, 0);
+                    debug_report_error(400, g_battle_result_cpp_name, 0x74BAD5, 0, 0, 0, 0);
                 }
 
                 const Battle22E040Object4* place = &D_3E08E8[self->unk168];
@@ -1226,7 +1222,7 @@ void update_win_page(Battle22E040Object16* self)
                 if (!init_result_number((Battle22C790Object2*)((void*)bar), (float)(static_cast<u32>(place->unk00)), self->unk18, (s32)place->unk02,
                                         (self->unk168 == 0 ? self->unk28 : self->unk20), &self->unk14c))
                 {
-                    func_115C20(405, D_3E0D10, 0x74BAD6, 0, 0, 0, 0);
+                    debug_report_error(405, g_battle_result_cpp_name, 0x74BAD6, 0, 0, 0, 0);
                 }
 
                 lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22E040Object3Base20*)bar);
@@ -1237,11 +1233,11 @@ void update_win_page(Battle22E040Object16* self)
 
             if (self->unk160 < self->unk164)
             {
-                Battle22E040Object5* line = (Battle22E040Object5*)create_widget<BattleResultLine>(414, D_3E0D10);
+                Battle22E040Object5* line = (Battle22E040Object5*)create_widget<BattleResultLine>(414, g_battle_result_cpp_name);
 
                 if (line == 0)
                 {
-                    func_115C20(416, D_3E0D10, 0x74BAD7, 0, 0, 0, 0);
+                    debug_report_error(416, g_battle_result_cpp_name, 0x74BAD7, 0, 0, 0, 0);
                 }
 
                 s32 index = self->unk160;
@@ -1263,7 +1259,7 @@ void update_win_page(Battle22E040Object16* self)
                 if (!init_result_line((Battle22C360Object*)line, self->unk18, kind, self->unk14, self->unk38[index] + 0x543, &self->unk14c,
                                       300.0f - 32.0f * index))
                 {
-                    func_115C20(428, D_3E0D10, 0x74BAD8, 0, 0, 0, 0);
+                    debug_report_error(428, g_battle_result_cpp_name, 0x74BAD8, 0, 0, 0, 0);
                 }
 
                 lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22E040Object5Base20*)line);
@@ -1286,16 +1282,16 @@ void update_win_page(Battle22E040Object16* self)
         {
             if (self->unk24 > 0)
             {
-                Battle22E040Object12* amount = (Battle22E040Object12*)new (446, D_3E0D10) BattleResultBonus;
+                Battle22E040Object12* amount = (Battle22E040Object12*)new (446, g_battle_result_cpp_name) BattleResultBonus;
 
                 if (amount == 0)
                 {
-                    func_115C20(448, D_3E0D10, 0x74BAD9, 0, 0, 0, 0);
+                    debug_report_error(448, g_battle_result_cpp_name, 0x74BAD9, 0, 0, 0, 0);
                 }
 
                 if (!init_bonus_label((Battle22F9C0Object*)amount, 462.0f, 230.0f, self->unk18 + 1, self->unk24))
                 {
-                    func_115C20(451, D_3E0D10, 0x74BADA, 0, 0, 0, 0);
+                    debug_report_error(451, g_battle_result_cpp_name, 0x74BADA, 0, 0, 0, 0);
                 }
 
                 lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22E040Object12Base20*)amount);
@@ -1303,16 +1299,16 @@ void update_win_page(Battle22E040Object16* self)
 
             if (self->unk2c > 0)
             {
-                Battle22E040Object12* amount = (Battle22E040Object12*)new (456, D_3E0D10) BattleResultBonus;
+                Battle22E040Object12* amount = (Battle22E040Object12*)new (456, g_battle_result_cpp_name) BattleResultBonus;
 
                 if (amount == 0)
                 {
-                    func_115C20(458, D_3E0D10, 0x74BADB, 0, 0, 0, 0);
+                    debug_report_error(458, g_battle_result_cpp_name, 0x74BADB, 0, 0, 0, 0);
                 }
 
                 if (!init_bonus_label((Battle22F9C0Object*)amount, 462.0f, 280.0f, self->unk18 + 1, self->unk2c))
                 {
-                    func_115C20(461, D_3E0D10, 0x74BADC, 0, 0, 0, 0);
+                    debug_report_error(461, g_battle_result_cpp_name, 0x74BADC, 0, 0, 0, 0);
                 }
 
                 lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22E040Object12Base20*)amount);
@@ -1320,16 +1316,16 @@ void update_win_page(Battle22E040Object16* self)
 
             if (self->unk34 != 0)
             {
-                Battle22E040Object12* amount = (Battle22E040Object12*)new (466, D_3E0D10) BattleResultBonus;
+                Battle22E040Object12* amount = (Battle22E040Object12*)new (466, g_battle_result_cpp_name) BattleResultBonus;
 
                 if (amount == 0)
                 {
-                    func_115C20(468, D_3E0D10, 0x74BADD, 0, 0, 0, 0);
+                    debug_report_error(468, g_battle_result_cpp_name, 0x74BADD, 0, 0, 0, 0);
                 }
 
                 if (!init_bonus_label((Battle22F9C0Object*)amount, 78.0f, 280.0f, self->unk18 + 1, 0))
                 {
-                    func_115C20(471, D_3E0D10, 0x74BADE, 0, 0, 0, 0);
+                    debug_report_error(471, g_battle_result_cpp_name, 0x74BADE, 0, 0, 0, 0);
                 }
 
                 lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22E040Object12Base20*)amount);
@@ -1497,7 +1493,7 @@ void update_result_dialogs(Battle22E810Object7* self)
 
             if (new_message == 0)
             {
-                func_115C20(271, D_3E0D10, 0x74BAD0, 0, 0, 0, 0);
+                debug_report_error(271, g_battle_result_cpp_name, 0x74BAD0, 0, 0, 0, 0);
             }
 
             self->unk13c = new_message;
@@ -1510,7 +1506,7 @@ void update_result_dialogs(Battle22E810Object7* self)
 
             if (new_choice == 0)
             {
-                func_115C20(279, D_3E0D10, 0x74BAD1, 0, 0, 0, 0);
+                debug_report_error(279, g_battle_result_cpp_name, 0x74BAD1, 0, 0, 0, 0);
             }
 
             self->unk140 = new_choice;
@@ -1523,7 +1519,7 @@ void update_result_dialogs(Battle22E810Object7* self)
 
             if (new_slots == 0)
             {
-                func_115C20(287, D_3E0D10, 0x74BAD2, 0, 0, 0, 0);
+                debug_report_error(287, g_battle_result_cpp_name, 0x74BAD2, 0, 0, 0, 0);
             }
 
             self->unk144 = new_slots;
@@ -1574,7 +1570,7 @@ struct Battle22E9E0Object2
  */
 s32 create_card_slot_window(Battle22E9E0Object2* self)
 {
-    Battle22E9E0Object* window = (Battle22E9E0Object*)create_widget<BattleCardSlotWindow>(207, D_3E0D10);
+    Battle22E9E0Object* window = (Battle22E9E0Object*)create_widget<BattleCardSlotWindow>(207, g_battle_result_cpp_name);
 
     if (window == 0)
     {
@@ -1633,14 +1629,14 @@ struct Battle22EB00Object2
  */
 s32 create_yes_no_window(Battle22EB00Object3* self)
 {
-    Battle22EB00Object* window = (Battle22EB00Object*)create_widget<LibTextLinesContainer>(182, D_3E0D10);
+    Battle22EB00Object* window = (Battle22EB00Object*)create_widget<LibTextLinesContainer>(182, g_battle_result_cpp_name);
 
     if (window == 0)
     {
         return 0;
     }
 
-    if (func_00462060((s32)window, 2, 0x13, 0, 252.0f, 256.0f, 136.0f, 88.0f) == 0)
+    if (!((LibTextLinesContainer*)window)->init(252.0f, 256.0f, 136.0f, 88.0f, 2, 0x13, 0))
     {
         return 0;
     }
@@ -1649,14 +1645,14 @@ s32 create_yes_no_window(Battle22EB00Object3* self)
 
     do
     {
-        Battle22EB00Object2* text = (Battle22EB00Object2*)func_004619F0(window, self->unk14, line + 0xA55);
+        Battle22EB00Object2* text = (Battle22EB00Object2*)((LibTextLinesContainer*)window)->add_item(self->unk14, line + 0xA55);
         line++;
         text->unk94 = 0x288080;
         text->unk3c = 1;
     } while (line < 2);
 
     ((LibCallbackTransform*)&window->unk20)->set_codes_and_z(0, 9, 0.0f, self->unk18 + 0x10, 0);
-    func_00420B60(window->unk250, 0x288080);
+    ((LibMarker*)window->unk250)->set_bright_color(0x288080);
     lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22EB00ObjectBase20*)window);
     return (s32)window;
 }
@@ -1690,7 +1686,7 @@ struct Battle22ECB0Object
  */
 static inline LibMessageWindow* make_window()
 {
-    return new (136, D_3E0D10) LibMessageWindow;
+    return new (136, g_battle_result_cpp_name) LibMessageWindow;
 }
 
 #pragma push

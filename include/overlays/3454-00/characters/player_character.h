@@ -6,10 +6,13 @@
 struct Battle273B70Object4;
 class BattlePlayerActor;
 class BattlePlayerActor;
-class Battle274A90Object3;
-struct Battle275090Object4;
+class BattlePlayerActor;
+
+class BattlePlayerActor;
+
 class FieldVec4A;
-struct Battle275CA0Object;
+class BattlePlayerActor;
+
 struct Battle275CA0Object2;
 struct Battle275CA0Object3;
 class Battle276030Object;
@@ -53,14 +56,14 @@ void set_item_targets(BattlePlayerActor* self, s32 count, BattleActor* const* ta
  * @param only_reads_cost Nonzero to return the factor without a roll.
  * @return Factor for the fury cost, 1 without a discount.
  */
-float roll_attack_effects(Battle274A90Object3* self, s32 index, s32 only_reads_cost);
+float roll_attack_effects(BattlePlayerActor* self, s32 index, s32 only_reads_cost);
 
 /**
  * @brief Create the effect that surrounds a character while it rushes forward.
  * @param self Character that rushes.
  * @param offset Offset from the character, or null for the usual one.
  */
-void create_dash_effect(Battle275090Object4* self, FieldVec4A* offset);
+void create_dash_effect(BattlePlayerActor* self, FieldVec4A* offset);
 
 /**
  * @brief Return whether a character can pay the HP and MP cost of the ability in a slot.
@@ -73,7 +76,7 @@ void create_dash_effect(Battle275090Object4* self, FieldVec4A* offset);
  * @param mp_output Receives the MP cost, or null.
  * @return 1 if it can pay and would keep at least one HP and one MP.
  */
-s32 can_pay_slot_cost(Battle275CA0Object* self, s32 slot, Battle275CA0Object2* hp_output, Battle275CA0Object3* mp_output);
+s32 can_pay_slot_cost(BattlePlayerActor* self, s32 slot, Battle275CA0Object2* hp_output, Battle275CA0Object3* mp_output);
 
 /**
  * @brief Select the dash attack in a slot when its target is in reach.

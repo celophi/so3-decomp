@@ -34,7 +34,7 @@ public:
      * @param dust_size Size of the dust.
      * @param unused Unused.
      */
-    void start_iron_golem_impact(void* node_name, float dust_size, float unused);
+    void start_iron_golem_impact(const char* node_name, float dust_size, float unused);
 
     /** @brief Run a smash of the golem: when the fist or foot comes down, hit the ground and everyone near it. Skill 2 hits with both sides and an attack of its own. */
     void update_iron_golem_smash();

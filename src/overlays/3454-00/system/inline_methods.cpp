@@ -2,6 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_voice_queue.h"
+#include "overlays/lib/tracks.h"
 
 struct Battle2179E0Object;
 struct Battle219210Object;
@@ -23,12 +24,6 @@ extern u8 D_218F00[];
 extern u8 g_default_bounding_sphere[];
 extern BootTrackPool<BootPooledVectorCurveTrack>* g_vector_curve_track_pool;
 extern BootTrackPool<BootPooledVectorTrack>* g_vector_track_pool;
-
-void func_00217280(void* object);
-
-void func_00217720(void* object);
-
-void func_00218270(void* object);
 
 void func_00218990(void* object0);
 
@@ -76,12 +71,11 @@ void copy_transform_translation_vector(void* transform, const unsigned __int128*
  */
 void LibOrientedTransform::set_translation(float x, float y, float z)
 {
-    LibOrientedTransform* self = this;
-    self->transform_dirty = 1;
-    self->translation.x = x;
-    self->translation.y = y;
-    self->translation.z = z;
-    self->translation.w = 1.0f;
+    transform_dirty = 1;
+    translation.x = x;
+    translation.y = y;
+    translation.z = z;
+    translation.w = 1.0f;
 }
 
 /**
@@ -371,11 +365,6 @@ s32 func_002119E0(void* object)
 {
     return 3;
 }
-
-struct FieldVtableB5CE0
-{
-    const void* vtable;
-};
 
 /** @brief Take the setup out of its list. */
 BattleSystemSetup::~BattleSystemSetup()
@@ -866,10 +855,7 @@ void func_00214F40(void* track)
  */
 void delete_track(void* track)
 {
-    if (track != 0)
-    {
-        ((FieldUnaryCallback*)track)->callback(1);
-    }
+    delete static_cast<FieldTrackRoot*>(track);
 }
 
 /**
@@ -999,7 +985,7 @@ struct ResetVector90_0020D730
 void FieldVectorTrack::reset()
 {
     ((ResetVector90_0020D730*)this)->value = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-    func_00217280(this);
+    ((LibVectorTrackBase*)this)->LibVectorTrackBase::reset_state();
 }
 
 /**
@@ -1191,7 +1177,7 @@ void BootFloatTrack::reset_state()
 {
     ClearForwardWordOwnertext_0020D730* state = (ClearForwardWordOwnertext_0020D730*)this;
     state->unk48 = 0;
-    func_00217720(this);
+    ((LibQuaternionTrackBase*)this)->LibQuaternionTrackBase::reset_state();
 }
 
 /**
@@ -1380,7 +1366,7 @@ struct ResetVectorB0_0020D730
 void FieldHermiteVectorTrack::reset()
 {
     ((ResetVectorB0_0020D730*)this)->value = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-    ((FieldHermiteVectorTrackBase*)this)->FieldHermiteVectorTrackBase::reset();
+    FieldHermiteVectorTrackBase::reset();
 }
 
 /**
@@ -1791,7 +1777,7 @@ void BootFloatCurveTrack::reset_state()
 {
     ClearForwardWordOwnertext_0020D730* state = (ClearForwardWordOwnertext_0020D730*)this;
     state->unk4c = 0;
-    func_00218270(this);
+    ((LibFloatCurveTrackBase*)this)->LibFloatCurveTrackBase::reset_state();
 }
 
 #pragma push
@@ -2084,17 +2070,6 @@ FieldQuaternionCurveTrackBase::~FieldQuaternionCurveTrackBase()
 {
     free_keys();
 }
-
-/** 48-byte keyframe of FieldQuaternionCurveTrackBase: a key, a rotation and its control rotation. */
-struct FieldQuaternionCurveKey
-{
-    /** @brief Leave the keyframe uninitialized. */
-    FieldQuaternionCurveKey();
-
-    float key;
-    FieldVec4B value;
-    FieldVec4B control;
-};
 
 /**
  * @brief Release owned keyframe storage and clear the keyframe pointer.
@@ -2830,18 +2805,6 @@ void* func_002179E0(Battle2179E0Object* self, s16 delete_flag)
     return self;
 }
 
-/** 32-byte keyframe of FieldFloatQuaternionTrackBase: a key, two extra values and a rotation quaternion at offset 0x10. */
-struct FieldFloatQuaternionKey
-{
-    /** @brief Leave the keyframe uninitialized. */
-    FieldFloatQuaternionKey();
-
-    float key;
-    float first;
-    float second;
-    FieldVec4B value;
-};
-
 /**
  * @brief Release owned keyframe storage and clear the keyframe pointer.
  */
@@ -2992,18 +2955,17 @@ void* func_00217D00(Battle217D00Object* self, s16 delete_flag)
 /** @brief Forget the keys of the vector curve track and set its modes and search positions to their defaults. */
 void FieldHermiteVectorTrackBase::reset()
 {
-    FieldHermiteVectorTrackBase* self = this;
-    self->keys = 0;
-    self->state.before_mode = 1;
-    self->state.after_mode = 1;
-    self->state.key_capacity = 0;
-    self->state.key_count = 0;
-    self->state.search_index = -1;
-    self->state.cycle_count = 0;
-    self->state.segment_lower = -1;
-    self->state.segment_upper = -1;
-    self->state.extends_segment = 0;
-    self->state.external_keys = 0;
+    keys = 0;
+    state.before_mode = 1;
+    state.after_mode = 1;
+    state.key_capacity = 0;
+    state.key_count = 0;
+    state.search_index = -1;
+    state.cycle_count = 0;
+    state.segment_lower = -1;
+    state.segment_upper = -1;
+    state.extends_segment = 0;
+    state.external_keys = 0;
 }
 
 /**
@@ -4265,16 +4227,6 @@ FieldVectorTrackBase::FieldVectorTrackBase()
     state.pooled = false;
     reset();
 }
-
-/** 32-byte keyframe of FieldSlerpQuaternionTrackBase: a key and a value at offset 0x10. */
-struct FieldSlerpQuaternionKey
-{
-    /** @brief Leave the keyframe uninitialized. */
-    FieldSlerpQuaternionKey();
-
-    float key;
-    FieldVec4B value;
-};
 
 /**
  * @brief Wrap a key by whole spans between the first and last keys.

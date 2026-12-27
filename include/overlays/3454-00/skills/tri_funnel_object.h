@@ -6,6 +6,7 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_effect.h"
 
+class BattleTriFunnelBomb;
 class Battle2C2970Object;
 class BattleTriFunnelFish;
 struct Battle2C2A70Params;
@@ -57,7 +58,7 @@ public:
 
     u8 unk488[0x8];
     FieldVec4A base_position;
-    Battle2C2970Object* first_bomb;
+    BattleTriFunnelBomb* first_bomb;
     u8 unk4a4[0xC];
 };
 
@@ -115,7 +116,7 @@ public:
 
     FieldVec4A position;
     FieldVec4A direction;
-    void* target;
+    BattleActor* target;
     BattleModelEffect* model;
     float fall_time;
     s32 model_data;

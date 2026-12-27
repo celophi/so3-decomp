@@ -8,8 +8,8 @@
 #include "overlays/lib/animation_channels.h"
 #include "overlays/1070-00/debug_build.h"
 
-extern const char D_344730[];
-extern const char D_344768[];
+extern const char g_camppolygonmanager_cpp_name[];
+extern const char g_root_text_4[];
 
 static const u32 MODEL_REQUEST_TAG = 0x1357F;
 
@@ -55,7 +55,7 @@ void FieldStatusModelWindow::replace_camera(void* source)
     }
 
     previous_display = g_display_manager->current_display;
-    display = new (646, D_344730) LibCamera(g_display);
+    display = new (646, g_camppolygonmanager_cpp_name) LibCamera(g_display);
     ((LibCamera*)display)->copy_camera((const LibCamera*)source);
     ((LibCamera*)display)->look_at_target = &look_at_target;
     rotation = 1.57f;
@@ -429,7 +429,7 @@ s32 FieldStatusModelWindow::build_scenes()
 
     if (scene_data)
     {
-        scene = new (303, D_344730) LibScene;
+        scene = new (303, g_camppolygonmanager_cpp_name) LibScene;
 
         if (!scene)
         {
@@ -438,12 +438,12 @@ s32 FieldStatusModelWindow::build_scenes()
 
         lib_scene_use_data(scene, (u8*)RESIDENT_ALIGN_RESOURCE(scene_data));
         lib_scene_build_objects(scene, g_display, g_update_list, g_light_list, g_display_manager, static_cast<LibRenderer*>(g_renderer), 0);
-        root_transform = static_cast<LibTransformOwner*>(lib_find_transform_entry(scene, D_344768));
+        root_transform = static_cast<LibTransformOwner*>(lib_find_transform_entry(scene, g_root_text_4));
 
         if (!root_transform)
         {
-            func_115C20(309, D_344730, 0x57, 0, 0, 0, 0);
-            func_001158F0(0);
+            debug_report_error(309, g_camppolygonmanager_cpp_name, 0x57, 0, 0, 0, 0);
+            debug_show_errors(0);
         }
 
         root_transform->set_translation_vector(&model_position);
@@ -452,7 +452,7 @@ s32 FieldStatusModelWindow::build_scenes()
 
     if (linked_scene_data && scene)
     {
-        linked_scene = new (324, D_344730) LibScene;
+        linked_scene = new (324, g_camppolygonmanager_cpp_name) LibScene;
 
         if (!linked_scene)
         {
@@ -468,7 +468,7 @@ s32 FieldStatusModelWindow::build_scenes()
     {
         if (animation_data[index])
         {
-            animations[index] = new (345, D_344730) LibAnimation;
+            animations[index] = new (345, g_camppolygonmanager_cpp_name) LibAnimation;
 
             if (!animations[index])
             {
@@ -482,8 +482,8 @@ s32 FieldStatusModelWindow::build_scenes()
                 case 0:
                     if (!static_cast<u8>(lib_animation_bind_channels(animations[0], scene, 0)))
                     {
-                        func_115C20(351, D_344730, 0x57, 0, 0, 0, 0);
-                        func_001158F0(0);
+                        debug_report_error(351, g_camppolygonmanager_cpp_name, 0x57, 0, 0, 0, 0);
+                        debug_show_errors(0);
                     }
 
                     lib_animation_apply_frame(animations[0], 0.0f, 0);
@@ -492,16 +492,16 @@ s32 FieldStatusModelWindow::build_scenes()
                 case 1:
                     if (!static_cast<u8>(lib_animation_bind_channels(animations[1], scene, 0)))
                     {
-                        func_115C20(357, D_344730, 0x57, 0, 0, 0, 0);
-                        func_001158F0(0);
+                        debug_report_error(357, g_camppolygonmanager_cpp_name, 0x57, 0, 0, 0, 0);
+                        debug_show_errors(0);
                     }
 
                     break;
                 case 2:
                     if (!static_cast<u8>(lib_animation_bind_channels(animations[2], linked_scene, 0)))
                     {
-                        func_115C20(361, D_344730, 0x57, 0, 0, 0, 0);
-                        func_001158F0(0);
+                        debug_report_error(361, g_camppolygonmanager_cpp_name, 0x57, 0, 0, 0, 0);
+                        debug_show_errors(0);
                     }
 
                     lib_animation_apply_frame(animations[2], 0.0f, 0);
@@ -515,8 +515,8 @@ s32 FieldStatusModelWindow::build_scenes()
                 case 3:
                     if (!static_cast<u8>(lib_animation_bind_channels(animations[3], linked_scene, 0)))
                     {
-                        func_115C20(368, D_344730, 0x57, 0, 0, 0, 0);
-                        func_001158F0(0);
+                        debug_report_error(368, g_camppolygonmanager_cpp_name, 0x57, 0, 0, 0, 0);
+                        debug_show_errors(0);
                     }
 
                     break;
@@ -625,8 +625,8 @@ void FieldStatusModelWindow::decode_next_block()
                 case 4:
                     if (animation_count >= 4)
                     {
-                        func_115C20(252, D_344730, 0x57, 0, 0, 0, 0);
-                        func_001158F0(0);
+                        debug_report_error(252, g_camppolygonmanager_cpp_name, 0x57, 0, 0, 0, 0);
+                        debug_show_errors(0);
                     }
 
                     if (resident_find_resource_block(g_resident_resource_decoder, (ResidentResourceHeader*)requests->second_buffer_address, decode_block))
@@ -787,20 +787,20 @@ void FieldStatusModelWindow::release()
 {
     if (status != MODEL_WINDOW_IDLE)
     {
-        func_115C20(88, D_344730, 0x57, 0, 0, 0, 0);
-        func_001158F0(0);
+        debug_report_error(88, g_camppolygonmanager_cpp_name, 0x57, 0, 0, 0, 0);
+        debug_show_errors(0);
     }
 
     if (first_buffer_address)
     {
-        func_115C20(89, D_344730, 0x57, 0, 0, 0, 0);
-        func_001158F0(0);
+        debug_report_error(89, g_camppolygonmanager_cpp_name, 0x57, 0, 0, 0, 0);
+        debug_show_errors(0);
     }
 
     if (second_buffer_address)
     {
-        func_115C20(90, D_344730, 0x57, 0, 0, 0, 0);
-        func_001158F0(0);
+        debug_report_error(90, g_camppolygonmanager_cpp_name, 0x57, 0, 0, 0, 0);
+        debug_show_errors(0);
     }
 
     release_model();

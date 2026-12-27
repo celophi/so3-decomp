@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
@@ -26,7 +26,6 @@
 #include "overlays/3454-00/skills/adray_shot.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-struct Battle2F13A0Object;
 class BattleActor;
 class BattleEffect;
 class BattleGeneralAttack;
@@ -34,16 +33,19 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class Battle2FABD0Object;
-class Battle2FABD0Object4;
+class BattleAdrayShot;
+
 class Battle2FABD0Object7;
-struct Battle2FB0C0Object;
-struct Battle3ACC50Object;
+class BattleEffect;
+
+class FieldVec4A;
+
 struct Battle3B4160Object2;
 
-extern u8 D_3E38C8[];
+extern const char g_sfxshockwave00_text_2[];
 
 /**
  * @brief Run Sirocco: create the attack, move it onto the ground behind him just before it starts to hit, and let it
@@ -57,8 +59,6 @@ void BattleEnemyAdrayActor::update_skill_4()
     {
         stop_enemy_adray_placed_skill();
         action_step++;
-        BattleSequencer* sequencer = this->sequencer;
-
         release_sequencer(3);
 
         BattleIndexedData* records = &effect_records;
@@ -97,7 +97,7 @@ void BattleEnemyAdrayActor::update_skill_4()
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 191.0f))
+        if (!(motion_player.get_frame() < 191.0f))
         {
             BattleGeneralAttack* skill_effect = this->skill_effect.object;
 
@@ -118,7 +118,7 @@ void BattleEnemyAdrayActor::update_skill_4()
 
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 268.0f))
+        if (!(motion_player.get_frame() < 268.0f))
         {
             BattleGeneralAttack* skill_effect2 = this->skill_effect.object;
 
@@ -133,7 +133,7 @@ void BattleEnemyAdrayActor::update_skill_4()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             this->skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
@@ -143,8 +143,6 @@ void BattleEnemyAdrayActor::update_skill_4()
         break;
     }
 }
-
-void battle_set_part_frame(BattlePartSet* object, float value);
 
 /** @brief Run Sea Gate: put the gate on the ground where the target stands. */
 void BattleEnemyAdrayActor::update_skill_3()
@@ -158,8 +156,6 @@ void BattleEnemyAdrayActor::update_skill_3()
         stop_enemy_adray_placed_skill();
         loop_motion_section((s32)5, (s32)1, (s32)1, (s32)0);
         action_step++;
-        BattleSequencer* sequencer = this->sequencer;
-
         release_sequencer(3);
 
         BattleIndexedData* records = &effect_records;
@@ -187,11 +183,11 @@ void BattleEnemyAdrayActor::update_skill_3()
         break;
     }
     case 1:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
-            battle_set_part_frame(&part_set, (float)30.0f);
+            motion_player.set_frame((float)30.0f);
             BattleSeaGateEffect* effect2 = new (0) BattleSeaGateEffect;
             BattleSeaGateEffect* effect3 = effect2;
 
@@ -228,7 +224,7 @@ void BattleEnemyAdrayActor::update_skill_3()
                             has_failed = 0;
                             effect3->slot = slot;
                             effect3->shape_follows_node = 1;
-                            effect3->shape_node = (void*)lib_find_named_entry(effect3->model, (const char*)D_3E3870);
+                            effect3->shape_node = (void*)lib_find_named_entry(effect3->model, g_adummy00_text);
                             effect3->hit_interval = 60.0f;
                             effect3->add_window(4, 42.0f, 140.0f);
                             window = effect3->add_window(8, 50.0f, 75.0f);
@@ -260,7 +256,7 @@ void BattleEnemyAdrayActor::update_skill_3()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
@@ -288,8 +284,6 @@ void BattleEnemyAdrayActor::update_skill_2()
     {
         stop_enemy_adray_placed_skill();
         action_step++;
-        BattleSequencer* sequencer = this->sequencer;
-
         release_sequencer(3);
 
         BattleIndexedData* records = &effect_records;
@@ -318,7 +312,7 @@ void BattleEnemyAdrayActor::update_skill_2()
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 108.0f))
+        if (!(motion_player.get_frame() < 108.0f))
         {
             s32 frames = get_ability_level(0x6C);
 
@@ -372,7 +366,7 @@ void BattleEnemyAdrayActor::update_skill_2()
 
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 144.0f))
+        if (!(motion_player.get_frame() < 144.0f))
         {
             BattleEffect* titan_fist_attack = this->titan_fist_attack.object;
 
@@ -382,7 +376,7 @@ void BattleEnemyAdrayActor::update_skill_2()
 
                 if (is_loaded)
                 {
-                    void* node = (void*)lib_find_named_entry(titan_fist_attack->model, (const char*)D_3E38C8);
+                    void* node = (void*)lib_find_named_entry(titan_fist_attack->model, g_sfxshockwave00_text_2);
 
                     if (node != 0)
                     {
@@ -402,7 +396,7 @@ void BattleEnemyAdrayActor::update_skill_2()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
@@ -425,8 +419,8 @@ void BattleEnemyAdrayActor::end_enemy_adray_charge(float distance)
     velocity.x *= distance;
     velocity.z *= distance;
     knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
-    set_motion_hold(&part_set, 0);
-    resume_motion(&part_set);
+    motion_player.set_hold(0);
+    motion_player.resume();
     BattleEffect* charge_effect = this->charge_effect.object;
 
     if (charge_effect != 0)
@@ -438,8 +432,8 @@ void BattleEnemyAdrayActor::end_enemy_adray_charge(float distance)
             charge_effect->follows_owner_position = 0;
             charge_effect->follows_owner_rotation = 0;
             charge_effect->follows_owner_direction = 0;
-            set_motion_hold(&charge_effect->part_set, 0);
-            resume_motion(&charge_effect->part_set);
+            charge_effect->motion_player.set_hold(0);
+            charge_effect->motion_player.resume();
         }
 
         this->charge_effect.clear();
@@ -473,7 +467,7 @@ u8 BattleEnemyAdrayActor::hit_enemies_near_enemy_adray(FieldVec4A* point)
 
             if (actor != 0 && (side & 0xFF) == (battle_get_side(actor, this) & 0xFF) && !actor->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)actor) &&
-                battle_point_near_actor((Battle3ACC50Object*)point, actor, 120.0f) != 0)
+                battle_point_near_actor((FieldVec4A*)point, actor, 120.0f) != 0)
             {
                 position = actor->position;
                 vu0_subtract_xyz(&direction, &position, point);
@@ -515,25 +509,24 @@ u8 BattleEnemyAdrayActor::hit_enemies_near_enemy_adray(FieldVec4A* point)
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 void BattleEnemyAdrayActor::update_skill_1()
 {
-    BattleEnemyAdrayActor* self = (BattleEnemyAdrayActor*)this;
     s32 motion_entry;
     s32 model_entry;
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
     {
-        ((BattleEnemyAdrayActor*)self)->stop_enemy_adray_placed_skill();
-        set_motion_hold((BattlePartSet*)self->part_set.parts, 1);
-        self->action_step++;
-        self->release_sequencer(3);
+        ((BattleEnemyAdrayActor*)this)->stop_enemy_adray_placed_skill();
+        motion_player.set_hold(1);
+        action_step++;
+        release_sequencer(3);
 
-        BattleIndexedData* records = &self->effect_records;
-        self->sequencer = battle_start_sequencer(self, (void*)battle_get_indexed_entry(records, 0x35));
+        BattleIndexedData* records = &effect_records;
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(records, 0x35));
 
         if ((resident_next_random_word() & 0xFF) >= 0x20)
         {
-            self->action_counter2 = 0;
+            action_counter2 = 0;
             motion_entry = 0x22;
             model_entry = 0x23;
         }
@@ -541,38 +534,38 @@ void BattleEnemyAdrayActor::update_skill_1()
         {
             motion_entry = 0x24;
             model_entry = 0x25;
-            self->action_counter2 = 1;
+            action_counter2 = 1;
         }
 
         BattleEffectSettings settings;
-        settings.position = &self->position;
+        settings.position = &this->position;
         settings.model_entry = motion_entry;
         settings.animation_entry = model_entry;
-        settings.rotation = &self->rotation;
+        settings.rotation = &rotation;
         settings.data = records;
-        settings.attacker = self;
-        settings.target = self;
+        settings.attacker = this;
+        settings.target = this;
         BattleEffect* effect = create_effect_from_settings(&settings);
 
         if (effect != 0)
         {
-            self->skill_effect.pool = settings.pool;
-            self->skill_effect.slot = settings.slot;
-            self->skill_effect.serial = settings.serial;
+            skill_effect.pool = settings.pool;
+            skill_effect.slot = settings.slot;
+            skill_effect.serial = settings.serial;
         }
 
-        self->skill_effect.object = (BattleGeneralAttack*)effect;
+        skill_effect.object = (BattleGeneralAttack*)effect;
         BattleChaosTideEffect* effect2 = new (0) BattleChaosTideEffect;
         BattleChaosTideEffect* effect3 = effect2;
 
         if (effect3 != 0)
         {
-            effect3->target = (void*)self;
-            effect3->attacker = (void*)self;
+            effect3->target = (void*)this;
+            effect3->attacker = (void*)this;
             ((BattleEffectOwner*)&effect3->pool)->link_owner();
 
-            effect3->position = self->position;
-            effect3->rotation = self->rotation;
+            effect3->position = this->position;
+            effect3->rotation = rotation;
             bool has_failed = 1;
             effect3->unk458[0] = 0;
             effect3->ends_itself = 1;
@@ -594,11 +587,11 @@ void BattleEnemyAdrayActor::update_skill_1()
                     effect3->slot = slot;
                     effect3->end_mode = 3;
                     effect3->end_limit = 0.0f;
-                    set_motion_hold((BattlePartSet*)&effect3->part_set, 1);
-                    self->charge_effect.pool = 2;
+                    effect3->motion_player.set_hold(1);
+                    charge_effect.pool = 2;
                     has_failed = 0;
-                    self->charge_effect.slot = slot;
-                    self->charge_effect.serial = effects->get_serial(2, slot);
+                    charge_effect.slot = slot;
+                    charge_effect.serial = effects->get_serial(2, slot);
                 }
             }
 
@@ -611,88 +604,88 @@ void BattleEnemyAdrayActor::update_skill_1()
             }
         }
 
-        self->charge_effect.object = (BattleEffect*)effect3;
+        charge_effect.object = (BattleEffect*)effect3;
         break;
     }
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)self->part_set.parts) < 20.0f))
+        if (!(motion_player.get_frame() < 20.0f))
         {
-            self->impact_position = self->position;
-            ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&self->charge_direction);
-            self->charge_time = 0.0f;
-            self->action_step++;
+            this->impact_position = this->position;
+            ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&charge_direction);
+            charge_time = 0.0f;
+            action_step++;
         }
 
         break;
     case 2:
         FieldVec4A position;
-        position = self->position;
+        position = this->position;
         FieldVec4A impact_position;
-        impact_position = self->impact_position;
-        self->impact_position = position;
+        impact_position = this->impact_position;
+        this->impact_position = position;
         FieldVec4A velocity;
-        velocity = self->charge_direction;
+        velocity = charge_direction;
         velocity.x *= 36.0f;
         velocity.y = 0.0f;
         velocity.z *= 36.0f;
-        knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&velocity, 0, 1);
+        knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
         FieldVec4A position2;
-        vu0_move_along_xyz(&position2, &position, &self->charge_direction, 50.0f);
-        s32 has_hit = ((BattleEnemyAdrayActor*)self)->hit_enemies_near_enemy_adray(&position2) & 0xFF;
+        vu0_move_along_xyz(&position2, &position, &charge_direction, 50.0f);
+        s32 has_hit = ((BattleEnemyAdrayActor*)this)->hit_enemies_near_enemy_adray(&position2) & 0xFF;
         bool is_blocked = 0;
 
         if (has_hit == 0)
         {
-            if (vector_distance(&position, &impact_position) < 25.0f && self->charge_time != 0.0f)
+            if (vector_distance(&position, &impact_position) < 25.0f && charge_time != 0.0f)
             {
                 is_blocked = 1;
-                self->impact_position = self->position;
-                self->impact_position.x += 115.0f * self->charge_direction.x;
-                self->impact_position.y -= 112.0f;
-                self->impact_position.z += 115.0f * self->charge_direction.z;
+                this->impact_position = this->position;
+                this->impact_position.x += 115.0f * charge_direction.x;
+                this->impact_position.y -= 112.0f;
+                this->impact_position.z += 115.0f * charge_direction.z;
             }
         }
         else
         {
             FieldVec4A velocity2;
             clear_vector((LibVector4*)&velocity2);
-            knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&velocity2, 0, 1);
+            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity2, 0, 1);
         }
 
         if (has_hit != 0 || is_blocked)
         {
             BattleEffectSettings settings2;
-            settings2.data = &self->effect_records;
+            settings2.data = &effect_records;
             settings2.model_entry = 38;
             settings2.animation_entry = 39;
-            settings2.position = &self->impact_position;
-            settings2.rotation = &self->rotation;
-            settings2.attacker = self;
-            settings2.target = self;
+            settings2.position = &this->impact_position;
+            settings2.rotation = &rotation;
+            settings2.attacker = this;
+            settings2.target = this;
             create_effect_from_settings(&settings2);
-            ((BattleEnemyAdrayActor*)self)->end_enemy_adray_charge(0.0f);
-            self->action_step++;
+            ((BattleEnemyAdrayActor*)this)->end_enemy_adray_charge(0.0f);
+            action_step++;
             return;
         }
 
-        float time = self->charge_time + g_frame_ticks;
-        self->charge_time = time;
+        float time = charge_time + g_frame_ticks;
+        charge_time = time;
 
         if (!(time < 30.0f))
         {
-            ((BattleEnemyAdrayActor*)self)->end_enemy_adray_charge(16.0f);
-            self->action_step++;
+            ((BattleEnemyAdrayActor*)this)->end_enemy_adray_charge(16.0f);
+            action_step++;
             return;
         }
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)self->part_set.parts))
+        if (motion_player.is_finished())
         {
-            self->skill_effect.object = 0;
-            self->charge_effect.object = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            self->release_sequencer(3);
+            skill_effect.object = 0;
+            charge_effect.object = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
+            release_sequencer(3);
         }
 
         break;
@@ -710,31 +703,6 @@ void BattleEnemyAdrayActor::stop_enemy_adray_placed_skill()
 
     sea_gate_effect.release(0.083333336f);
 }
-
-struct Battle2FABD0Object6
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x150];
-    u8 unk1f0[881];
-    u8 unk561;
-    u8 unk562[0xE];
-    u8 unk570;
-    u8 unk571[0x617];
-    BattleActor* unkb88;
-    u8 unkb8c[0x134];
-    u8 unkcc0[8960];
-    Battle2FABD0Object* unk2fc0;
-    s16 unk2fc4;
-    s16 unk2fc6;
-    s32 unk2fc8;
-    Battle2FABD0Object4* unk2fcc;
-    s16 unk2fd0;
-    s16 unk2fd2;
-    s32 unk2fd4;
-};
 
 class Battle2FABD0Object
 {
@@ -791,8 +759,8 @@ public:
     u8 unk2a0[0x8];
     s32 unk2a8;
     u8 unk2ac[0x88];
-    Battle2FABD0Object6* unk334;
-    Battle2FABD0Object6* unk338;
+    BattleEnemyAdrayActor* unk334;
+    BattleEnemyAdrayActor* unk338;
     u8 unk33c[0x63];
     s8 unk39f;
     u8 unk3a0[0x5];
@@ -827,92 +795,6 @@ public:
     virtual void func_slot28();
 
     virtual void func_slot2C();
-};
-
-class Battle2FABD0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x1F0];
-    s32 unk290;
-    s32 unk294;
-    s32 unk298;
-    float unk29c;
-    u8 unk2a0[0x8];
-    s32 unk2a8;
-    u8 unk2ac[0x88];
-    s32 unk334;
-    Battle2FABD0Object6* unk338;
-    u8 unk33c[0x1C];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0x3A];
-    s8 unk39a;
-    u8 unk39b[0xC5];
-    FieldVec4A unk460;
-    u8 unk470[0x80];
-    s8 unk4f0;
-    u8 unk4f1[0x4];
-    s8 unk4f5;
-    s8 unk4f6;
-    u8 unk4f7[0x1];
-    s8 unk4f8;
-    u8 unk4f9[0x7];
-    s32 unk500;
-    u8 unk504[0x14];
-    s32 unk518;
-    s32 unk51c;
-    s32 unk520;
-    u8 unk524[0xC];
-    FieldVec4A unk530;
-    s32 unk540;
-    Battle2FABD0Object* unk544;
-    s32 unk548;
-    s32 unk54c;
-    s32 unk550;
 };
 
 class Battle2FABD0Object7
@@ -978,10 +860,10 @@ public:
  * @brief Run the heavy attack for the far distance: charge up, hold a homing flight and let it go at frame 77.
  * @param self Enemy that acts.
  */
-void update_enemy_adray_far_heavy_attack(Battle2FABD0Object6* self)
+void update_enemy_adray_far_heavy_attack(BattleEnemyAdrayActor* self)
 {
     Battle2FABD0Object* flight;
-    Battle2FABD0Object4* flight2;
+    BattleAdrayShot* flight2;
 
     bool has_failed;
     void* records;
@@ -993,14 +875,14 @@ void update_enemy_adray_far_heavy_attack(Battle2FABD0Object6* self)
     FieldVec4A position;
     Battle2FABD0Object* effect;
     s32 slot2;
-    Battle2FABD0Object4* effect2;
+    BattleAdrayShot* effect2;
     s32 entry_copy;
     s32 slot3;
     BattleEffectManager* effects2;
     FieldVec4A flight_speed;
     FieldVec4A node_position;
 
-    switch (self->unk570)
+    switch (self->action_step)
     {
     case 0:
         effect = (Battle2FABD0Object*)new (0) BattleAdrayCharge;
@@ -1014,11 +896,11 @@ void update_enemy_adray_far_heavy_attack(Battle2FABD0Object6* self)
             flight->unk3a5 = 0;
             has_failed = 1;
             flight->unk3a6 = 1;
-            records2 = self->unkcc0;
+            records2 = (unsigned char*)&self->effect_records;
             flight->unk3a7 = 1;
-            position = self->unk60;
+            position = self->position;
             flight->unk60 = position;
-            flight->unk90 = self->unk90;
+            flight->unk90 = self->rotation;
 
             if (flight->func_slot54(battle_get_indexed_entry((BattleIndexedData*)records2, (s32)0x1B),
                                     battle_get_indexed_entry((BattleIndexedData*)records2, (s32)0x1C), 0, 0) &
@@ -1035,9 +917,9 @@ void update_enemy_adray_far_heavy_attack(Battle2FABD0Object6* self)
                     flight->unk29c = 0;
                     flight->unk290 = 2;
                     flight->unk294 = slot2;
-                    self->unk2fc6 = 2;
-                    self->unk2fc4 = slot2;
-                    self->unk2fc8 = effects->get_serial((s32)2, slot2);
+                    self->attack_charge_effect.pool = 2;
+                    self->attack_charge_effect.slot = slot2;
+                    self->attack_charge_effect.serial = effects->get_serial((s32)2, slot2);
                 }
             }
 
@@ -1049,27 +931,27 @@ void update_enemy_adray_far_heavy_attack(Battle2FABD0Object6* self)
             }
         }
 
-        self->unk2fc0 = flight;
+        self->attack_charge_effect.object = (BattleEffect*)(flight);
 
         if (flight != 0)
         {
-            effect2 = (Battle2FABD0Object4*)new (0) BattleAdrayShot;
+            effect2 = (BattleAdrayShot*)new (0) BattleAdrayShot;
             flight2 = effect2;
 
             if (flight2 != 0)
             {
-                flight2->unk334 = (s32)self->unkb88;
-                flight2->unk338 = self;
-                ((BattleEffectOwner*)&flight2->unk290)->link_owner();
-                s32 index = self->unk561;
-                flight2->unk358 = 1;
-                flight2->unk35c = index;
-                ((BattleFlightState*)&flight2->unk460)->set_homing(0, 0, 0.0f);
+                flight2->target = (void*)((s32)self->target);
+                flight2->attacker = self;
+                ((BattleEffectOwner*)&flight2->pool)->link_owner();
+                s32 index = self->action;
+                flight2->attack_kind = 1;
+                flight2->attack_index = index;
+                ((BattleFlightState*)&flight2->speed)->set_homing(0, 0, 0.0f);
                 clear_vector((LibVector4*)&flight_speed);
-                flight2->unk460 = flight_speed;
-                flight2->unk298 = 1;
-                flight2->unk29c = 1000.0f;
-                flight2->unk4f5 = 1;
+                flight2->speed = flight_speed;
+                flight2->end_mode = 1;
+                flight2->end_limit = 1000.0f;
+                flight2->deletes_itself = 1;
                 homing = flight->unk460;
 
                 if (homing->unk61 == 0)
@@ -1077,20 +959,20 @@ void update_enemy_adray_far_heavy_attack(Battle2FABD0Object6* self)
                     homing->func_slot60();
                 }
 
-                records = self->unkcc0;
+                records = (unsigned char*)&self->effect_records;
                 node_position.x = homing->unk9c;
                 node_position.y = homing->unkac;
                 node_position.z = homing->unkbc;
                 node_position.w = 1.0f;
-                flight2->unk60 = node_position;
-                flight2->unk90 = self->unk90;
+                flight2->position = node_position;
+                flight2->rotation = self->rotation;
                 entry = battle_get_indexed_entry((BattleIndexedData*)records, (s32)30);
                 entry_copy = battle_copy_aligned(entry, battle_get_indexed_entry((BattleIndexedData*)records, (s32)0x1F) - entry);
                 has_failed2 = 1;
 
                 if (entry_copy != 0)
                 {
-                    if (flight2->func_slot54(battle_get_indexed_entry((BattleIndexedData*)records, (s32)0x1D),
+                    if (flight2->load((void*)(battle_get_indexed_entry((BattleIndexedData*)records, (s32)0x1D)),
                                              battle_get_indexed_entry((BattleIndexedData*)records, (s32)0x1F), entry_copy, 1) &
                         0xFF)
                     {
@@ -1099,54 +981,54 @@ void update_enemy_adray_far_heavy_attack(Battle2FABD0Object6* self)
 
                         if (slot3 >= 0)
                         {
-                            s32 id = self->unk2fc8;
-                            s32 slot = self->unk2fc4;
-                            s32 pool = self->unk2fc6;
-                            flight2->unk544 = flight;
-                            flight2->unk548 = pool;
-                            flight2->unk54c = slot;
-                            flight2->unk550 = id;
-                            flight2->unk4f0 = 7;
-                            flight2->unk39a = 1;
-                            flight2->unk290 = 2;
-                            flight2->unk294 = slot3;
-                            set_hit_flash((BattleEffectOwner*)&flight2->unk290, (s8)0x26, (Battle3B4160Object2*)0);
-                            flight2->unk4f8 = 0;
-                            flight2->unk4f6 = 0;
-                            self->unk2fd2 = 2;
+                            s32 id = self->attack_charge_effect.serial;
+                            s32 slot = self->attack_charge_effect.slot;
+                            s32 pool = self->attack_charge_effect.pool;
+                            flight2->charge = (BattleAdrayCharge*)(flight);
+                            flight2->charge_pool = pool;
+                            flight2->charge_slot = slot;
+                            flight2->charge_serial = id;
+                            flight2->hit_target_flags = 7;
+                            flight2->hit_mode = 1;
+                            flight2->pool = 2;
+                            flight2->slot = slot3;
+                            set_hit_flash((BattleEffectOwner*)&flight2->pool, (s8)0x26, (Battle3B4160Object2*)0);
+                            flight2->can_hit = 0;
+                            flight2->ends_at_hit = 0;
+                            self->attack_flight.pool = 2;
                             has_failed2 = 0;
-                            self->unk2fd0 = slot3;
-                            self->unk2fd4 = effects2->get_serial((s32)2, slot3);
+                            self->attack_flight.slot = slot3;
+                            self->attack_flight.serial = effects2->get_serial((s32)2, slot3);
                         }
                     }
                 }
 
                 if (has_failed2)
                 {
-                    flight2->func_slot10();
+                    flight2->destroy();
                     flight2 = 0;
                     FlushCache(0);
                 }
             }
 
-            self->unk2fcc = flight2;
+            self->attack_flight.object = flight2;
         }
 
-        self->unk570++;
+        self->action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 65.0f))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 65.0f))
         {
-            ((BattleActor*)self)->turn_to_actor(self->unkb88, (float)0.1f);
-            self->unk570++;
+            ((BattleActor*)self)->turn_to_actor(self->target, (float)0.1f);
+            self->action_step++;
         }
 
         break;
     case 2:
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 77.0f))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 77.0f))
         {
-            self->unk2fcc = 0;
-            self->unk570++;
+            self->attack_flight.object = 0;
+            self->action_step++;
         }
 
         break;
@@ -1156,91 +1038,10 @@ void update_enemy_adray_far_heavy_attack(Battle2FABD0Object6* self)
 struct Battle2FB0C0Object5 : public BattleEnemyActor
 {
     u8 unk2f90[0x30];
-    Battle2FB0C0Object* unk2fc0;
+    BattleEffect* unk2fc0;
     s16 unk2fc4;
     s16 unk2fc6;
     s32 unk2fc8;
-};
-
-struct Battle2FB0C0Object
-{
-    u8 unk00[0x3A5];
-    s8 unk3a5;
-    s8 unk3a6;
-    s8 unk3a7;
-};
-
-class Battle2FB0C0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    u8 unk90[512];
-    s32 unk290;
-    s32 unk294;
-    s32 unk298;
-    float unk29c;
-    u8 unk2a0[0x8];
-    s32 unk2a8;
-    u8 unk2ac[0x4];
-    FieldVec4A unk2b0;
-    u8 unk2c0[0x74];
-    BattleActor* unk334;
-    Battle2FB0C0Object5* unk338;
-    u8 unk33c[0x1C];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0x3A];
-    s8 unk39a;
-    u8 unk39b[0x7];
-    s8 unk3a2;
-    u8 unk3a3[0xBD];
-    FieldVec4A unk460;
-    u8 unk470[0x85];
-    s8 unk4f5;
-    u8 unk4f6[0xA];
-    s32 unk500;
 };
 
 /**
@@ -1263,13 +1064,13 @@ void update_enemy_adray_middle_light_attack(Battle2FB0C0Object5* self)
         settings.rotation = &self->rotation;
         settings.attacker = self;
         settings.target = self;
-        Battle2FB0C0Object* effect = (Battle2FB0C0Object*)create_effect_from_settings(&settings);
+        BattleEffect* effect = (BattleEffect*)create_effect_from_settings(&settings);
 
         if (effect != 0)
         {
-            effect->unk3a5 = 0;
-            effect->unk3a6 = 1;
-            effect->unk3a7 = 0;
+            effect->follows_owner_position = 0;
+            effect->follows_owner_rotation = 1;
+            effect->follows_owner_direction = 0;
             self->unk2fc6 = settings.pool;
             self->unk2fc4 = settings.slot;
             self->unk2fc8 = settings.serial;
@@ -1280,7 +1081,7 @@ void update_enemy_adray_middle_light_attack(Battle2FB0C0Object5* self)
         break;
     }
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)self + 0x1F0))) < 35.0f))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 35.0f))
         {
             self->turn_to_actor(self->target, 0.1f);
             self->action_step++;
@@ -1288,28 +1089,28 @@ void update_enemy_adray_middle_light_attack(Battle2FB0C0Object5* self)
 
         break;
     case 2:
-        if (get_motion_marker((BattlePartSet*)((void*)((s32)self + 0x1F0)), (float*)&marker))
+        if (((BattleEffectBody*)self)->motion_player.get_marker((float*)&marker))
         {
-            Battle2FB0C0Object2* flight = (Battle2FB0C0Object2*)new (0) BattleGeneralFlight;
+            BattleGeneralFlight* flight = (BattleGeneralFlight*)new (0) BattleGeneralFlight;
 
             if (flight != 0)
             {
-                flight->unk334 = self->target;
-                flight->unk338 = self;
-                ((BattleEffectOwner*)&flight->unk290)->link_owner();
+                flight->target = self->target;
+                flight->attacker = self;
+                ((BattleEffectOwner*)&flight->pool)->link_owner();
                 s32 action = self->action;
-                flight->unk358 = 1;
-                flight->unk35c = action;
-                ((BattleFlightState*)&flight->unk460)->set_homing(0, 0, 0.0f);
+                flight->attack_kind = 1;
+                flight->attack_index = action;
+                ((BattleFlightState*)&flight->speed)->set_homing(0, 0, 0.0f);
                 FieldVec4A flight_speed;
                 flight_speed.y = 0.0f;
                 flight_speed.x = 45.0f;
                 flight_speed.z = 45.0f;
                 flight_speed.w = 0.0f;
-                flight->unk460 = flight_speed;
-                flight->unk298 = 1;
-                flight->unk29c = 1000.0f;
-                flight->unk4f5 = 1;
+                flight->speed = flight_speed;
+                flight->end_mode = 1;
+                flight->end_limit = 1000.0f;
+                flight->deletes_itself = 1;
                 LibTransform* joint = (LibTransform*)self->control_joint2;
 
                 if (!joint->matrix_ready)
@@ -1326,17 +1127,17 @@ void update_enemy_adray_middle_light_attack(Battle2FB0C0Object5* self)
                 ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&direction);
                 node_position.x += 30.0f * direction.x;
                 node_position.z += 30.0f * direction.z;
-                flight->unk60 = node_position;
+                flight->position = node_position;
                 FieldVec4A position;
                 position = self->target->position;
                 position.y -= 0.5f * self->target->height;
                 turn_direction_by_yaw_pitch(&node_position, &position, (FieldVec4A*)&direction, 0.0f, 0.20943952f);
-                flight->unk2b0 = direction;
-                flight->unk3a2 = 0;
+                flight->direction = direction;
+                flight->takes_rotation_direction = 0;
                 FieldVec4A angles;
                 clear_vector((LibVector4*)&angles);
                 lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
-                lib_quaternion_from_euler((FieldVec4B*)flight->unk90, (float*)&angles);
+                lib_quaternion_from_euler((FieldVec4B*)&flight->rotation, (float*)&angles);
                 BattleIndexedData* records = &self->effect_records;
                 s32 entry = battle_get_indexed_entry((BattleIndexedData*)records, 0x19);
                 s32 entry_copy = battle_copy_aligned(entry, battle_get_indexed_entry((BattleIndexedData*)records, 0x1A) - entry);
@@ -1344,7 +1145,7 @@ void update_enemy_adray_middle_light_attack(Battle2FB0C0Object5* self)
 
                 if (entry_copy != 0)
                 {
-                    if (flight->func_slot54(battle_get_indexed_entry((BattleIndexedData*)records, 0x18),
+                    if (flight->load((void*)(battle_get_indexed_entry((BattleIndexedData*)records, 0x18)),
                                             battle_get_indexed_entry((BattleIndexedData*)records, 0x1A), entry_copy, 1) &
                         0xFF)
                     {
@@ -1352,10 +1153,10 @@ void update_enemy_adray_middle_light_attack(Battle2FB0C0Object5* self)
 
                         if (slot >= 0)
                         {
-                            flight->unk39a = 1;
-                            flight->unk290 = 2;
-                            flight->unk294 = slot;
-                            set_hit_flash((BattleEffectOwner*)&flight->unk290, 20, 0);
+                            flight->hit_mode = 1;
+                            flight->pool = 2;
+                            flight->slot = slot;
+                            set_hit_flash((BattleEffectOwner*)&flight->pool, 20, 0);
                             has_failed = 0;
                             resident_sound_play_at(g_sound, 530, self->sound_emitter, 0, 0, 0x7F, 0x1F40);
                         }
@@ -1364,7 +1165,7 @@ void update_enemy_adray_middle_light_attack(Battle2FB0C0Object5* self)
 
                 if (has_failed)
                 {
-                    flight->func_slot10();
+                    flight->destroy();
                     FlushCache(0);
                 }
             }
@@ -1386,7 +1187,7 @@ void BattleEnemyAdrayActor::update_attack()
         update_enemy_adray_middle_light_attack((Battle2FB0C0Object5*)this);
         break;
     case 8:
-        update_enemy_adray_far_heavy_attack((Battle2FABD0Object6*)this);
+        update_enemy_adray_far_heavy_attack((BattleEnemyAdrayActor*)this);
         break;
     }
 
@@ -1496,7 +1297,7 @@ void BattleEnemyAdrayActor::on_state_change(u8 new_state, u8 previous_state)
 
                 if (is_loaded)
                 {
-                    end_adray_shot((Battle2F13A0Object*)attack_flight);
+                    ((BattleAdrayShot*)attack_flight)->end_shot();
                 }
 
                 this->attack_flight.clear();

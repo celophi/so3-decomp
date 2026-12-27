@@ -180,7 +180,7 @@ void BattleScreenCapture::build_packet(const void* matrix, void* context)
     g_texture_cache->stamp = 1;
     cursor++;
     LibImageInfo request;
-    Battle3DB590Area* area = &display->area;
+    Battle3DB590Area* area = (Battle3DB590Area*)&display->display_area;
     request.data_size = 0x3000;
     request.width = 0x40;
     request.height = 0x60;
@@ -294,7 +294,7 @@ BattleScreenCapture::~BattleScreenCapture()
  * @param display Display to copy from.
  * @param delay Frames to wait before the copy.
  */
-BattleScreenCapture::BattleScreenCapture(Battle3DB590Display* display, s32 delay)
+BattleScreenCapture::BattleScreenCapture(LibDisplay* display, s32 delay)
 {
     build_pass = 1;
     type_id = 0xF000;

@@ -31,8 +31,14 @@ public:
         grid_is_borrowed = 0;
     }
 
-    /** @brief Free the grid unless it is borrowed, then destroy the transform. */
-    virtual ~LibHeightGridTransform();
+    /** @brief Free the grid unless it is borrowed. */
+    virtual ~LibHeightGridTransform()
+    {
+        if (!grid_is_borrowed)
+        {
+            delete grid;
+        }
+    }
 
     LibMatrix44Value world_to_local;
     LibHeightGrid* grid;

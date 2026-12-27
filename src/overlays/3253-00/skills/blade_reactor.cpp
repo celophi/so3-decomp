@@ -4,7 +4,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
@@ -17,27 +17,18 @@
 #include "overlays/3253-00/skills/fayt.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/vector.h"
 
 class BattleActor;
 class BattleGeneralAttack;
 struct BattleIndexedData;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class Battle278C40Object2;
 class Battle2A0720Object4;
 
 extern float D_3E1F20[];
-
-float func_004E7600(void* object0, void* object1);
-
-struct N57Owner2F0C
-{
-    u8 unk00[0x50];
-    u32 unk50;
-    u8 unk54[0x2E98];
-    u32 unk2f0c;
-};
 
 struct N57Owner2F24
 {
@@ -70,7 +61,7 @@ void BattleFaytActor::stop_sidestep_attack()
         {
             bool is_loaded = ability_effect.is_registered();
 
-            if (is_loaded && battle_get_part_frame((BattlePartSet*)effect->part_set.parts) <= 50.0f)
+            if (is_loaded && effect->motion_player.get_frame() <= 50.0f)
             {
                 effect->is_fading = 1;
                 effect->fade_rate = 0.035714287f;
@@ -154,7 +145,7 @@ void BattleFaytActor::update_sidestep_attack()
         origin = this->position;
         float height = this->height;
         origin.y -= 0.25f * height;
-        func_004E7600(&this->rotation, &forward);
+        ((FieldVec4B*)&this->rotation)->lib_quaternion_inverse_z_direction((FieldVec4A*)&forward);
         clear_vector((LibVector4*)&zero);
         float angle = battle_get_angle_between(&zero, (FieldVec4A*)&forward, 0);
         float step = 0.80285144f;
@@ -236,10 +227,10 @@ void BattleFaytActor::update_sidestep_attack()
 
             if (this->sequencer == 0)
             {
-                battle_show_debug_text(new (170, D_3E1F60) BattleDebugText, D_3E1F80);
+                battle_show_debug_text(new (170, g_reflect_strife_cpp_name) BattleDebugText, g_reflect_strife_sequencer_text);
             }
 
-            BattleGeneralAttack* attack = new (174, D_3E1F60) BattleGeneralAttack;
+            BattleGeneralAttack* attack = new (174, g_reflect_strife_cpp_name) BattleGeneralAttack;
 
             if (attack != 0)
             {
@@ -287,14 +278,14 @@ void BattleFaytActor::update_sidestep_attack()
 
             if (attack == 0)
             {
-                battle_show_debug_text(new (222, D_3E1F60) BattleDebugText, D_3E1FA0);
+                battle_show_debug_text(new (222, g_reflect_strife_cpp_name) BattleDebugText, g_reflect_strife_object_text);
             }
         }
 
         turn_to_actor((BattleActor*)(target), 0.0f);
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             ability_effect.object = 0;
@@ -322,7 +313,7 @@ void BattleFaytActor::func_002B7190()
         {
             bool is_loaded = ability_effect.is_registered();
 
-            if (is_loaded && battle_get_part_frame((BattlePartSet*)effect->part_set.parts) <= 57.0f)
+            if (is_loaded && effect->motion_player.get_frame() <= 57.0f)
             {
                 effect->is_fading = 1;
                 effect->fade_rate = 0.035714287f;
@@ -365,10 +356,10 @@ void BattleFaytActor::func_002B7280()
 
         if (this->sequencer == 0)
         {
-            battle_show_debug_text(new (64, D_3E1FC0) BattleDebugText, D_3E1FE0);
+            battle_show_debug_text(new (64, g_vertical_air_raid_cpp_name) BattleDebugText, g_vertical_air_raid_sequencer_text);
         }
 
-        BattleGeneralAttack* attack = new (68, D_3E1FC0) BattleGeneralAttack;
+        BattleGeneralAttack* attack = new (68, g_vertical_air_raid_cpp_name) BattleGeneralAttack;
 
         if (attack != 0)
         {
@@ -419,12 +410,12 @@ void BattleFaytActor::func_002B7280()
 
         if (attack == 0)
         {
-            battle_show_debug_text(new (121, D_3E1FC0) BattleDebugText, D_3E2000);
+            battle_show_debug_text(new (121, g_vertical_air_raid_cpp_name) BattleDebugText, g_vertical_air_raid_object_text);
         }
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             ability_effect.object = 0;
@@ -536,8 +527,8 @@ void BattleFaytActor::create_blade_reactor_attack(s32 strike)
     if (strike != 0)
     {
         height = position.y;
-        func_004E7600(&this->rotation, &forward);
-        Battle2B2050Object* node = (Battle2B2050Object*)lib_find_named_entry(model, D_3E2020);
+        ((FieldVec4B*)&this->rotation)->lib_quaternion_inverse_z_direction(&forward);
+        Battle2B2050Object* node = (Battle2B2050Object*)lib_find_named_entry(model, g_bip01_text_2);
 
         if (node->unk61 == 0)
         {
@@ -568,7 +559,7 @@ void BattleFaytActor::create_blade_reactor_attack(s32 strike)
     float start_frame = row->start_frame;
     float end_frame = row->end_frame;
     float hit_interval = row->hit_interval;
-    BattleGeneralAttack* attack = new (404, D_3E2030) BattleGeneralAttack;
+    BattleGeneralAttack* attack = new (404, g_blade_reactor_cpp_name) BattleGeneralAttack;
 
     if (attack != 0)
     {
@@ -598,7 +589,7 @@ void BattleFaytActor::create_blade_reactor_attack(s32 strike)
                     if (strike != 0)
                     {
                         attack->shape_follows_node = 1;
-                        attack->shape_node = (void*)lib_find_named_entry(attack->model, D_3E2048);
+                        attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy04_text);
                     }
 
                     attack->hit_interval = hit_interval;
@@ -620,28 +611,26 @@ void BattleFaytActor::create_blade_reactor_attack(s32 strike)
     case 0:
         if (attack == 0)
         {
-            battle_show_debug_text(new (453, D_3E2030) BattleDebugText, D_3E2060);
+            battle_show_debug_text(new (453, g_blade_reactor_cpp_name) BattleDebugText, g_blade_reactor_attack01_text);
         }
 
         break;
     case 1:
         if (attack == 0)
         {
-            battle_show_debug_text(new (456, D_3E2030) BattleDebugText, D_3E2080);
+            battle_show_debug_text(new (456, g_blade_reactor_cpp_name) BattleDebugText, g_blade_reactor_attack02_text);
         }
 
         break;
     default:
         if (attack == 0)
         {
-            battle_show_debug_text(new (459, D_3E2030) BattleDebugText, D_3E20A0);
+            battle_show_debug_text(new (459, g_blade_reactor_cpp_name) BattleDebugText, g_blade_reactor_attack03_text);
         }
 
         break;
     }
 }
-
-void battle_set_part_frame(BattlePartSet* object, float value);
 
 /**
  * @brief Update the ability with three strikes that are chained by a button and paid with fury.
@@ -673,7 +662,7 @@ void BattleFaytActor::update_blade_reactor()
 
         if (last_sequencer == 0)
         {
-            battle_show_debug_text(new (116, D_3E2030) BattleDebugText, D_3E20C0);
+            battle_show_debug_text(new (116, g_blade_reactor_cpp_name) BattleDebugText, g_blade_reactor_sequencer00_text);
         }
 
         if (last_sequencer != 0)
@@ -688,7 +677,7 @@ void BattleFaytActor::update_blade_reactor()
             action_counter2 = 1;
         }
 
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)part_set.parts)) < 18.0f))
+        if (!(motion_player.get_frame() < 18.0f))
         {
             action_step = 2;
             unkcc0 = 0.0f;
@@ -725,8 +714,8 @@ void BattleFaytActor::update_blade_reactor()
         {
             if (action_counter2 != 0 && pay_skill_step_fury(0x13, 0, 1) != 0)
             {
-                skip_motion_movement((BattlePartSet*)part_set.parts);
-                battle_set_part_frame((BattlePartSet*)((void*)part_set.parts), (float)97.0f);
+                motion_player.skip_movement();
+                motion_player.set_frame((float)97.0f);
                 action_step = 5;
                 action_counter2 = 0;
                 action_counter3 = 0;
@@ -737,7 +726,7 @@ void BattleFaytActor::update_blade_reactor()
 
                 if (sequencer3 == 0)
                 {
-                    battle_show_debug_text(new (173, D_3E2030) BattleDebugText, D_3E20E0);
+                    battle_show_debug_text(new (173, g_blade_reactor_cpp_name) BattleDebugText, g_blade_reactor_sequencer01_text);
                 }
 
                 if (sequencer3 != 0)
@@ -755,8 +744,8 @@ void BattleFaytActor::update_blade_reactor()
     case 3:
         if (check_chain_input(0x13, 0, -1) != 0 && pay_skill_step_fury(0x13, 0, 1) != 0)
         {
-            skip_motion_movement((BattlePartSet*)part_set.parts);
-            battle_set_part_frame((BattlePartSet*)((void*)part_set.parts), (float)97.0f);
+            motion_player.skip_movement();
+            motion_player.set_frame((float)97.0f);
             action_step = 5;
             action_counter2 = 0;
             action_counter3 = 0;
@@ -766,7 +755,7 @@ void BattleFaytActor::update_blade_reactor()
 
             if (sequencer4 == 0)
             {
-                battle_show_debug_text(new (201, D_3E2030) BattleDebugText, D_3E20E0);
+                battle_show_debug_text(new (201, g_blade_reactor_cpp_name) BattleDebugText, g_blade_reactor_sequencer01_text);
             }
 
             if (sequencer4 != 0)
@@ -774,14 +763,14 @@ void BattleFaytActor::update_blade_reactor()
                 g_battle->app->sequencers->schedule_release(sequencer4, 300);
             }
         }
-        else if (!(battle_get_part_frame((BattlePartSet*)((void*)part_set.parts)) < 59.0f))
+        else if (!(motion_player.get_frame() < 59.0f))
         {
             action_step = 4;
         }
 
         break;
     case 4:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)part_set.parts)) < 85.0f))
+        if (!(motion_player.get_frame() < 85.0f))
         {
             has_ended = 1;
         }
@@ -793,7 +782,7 @@ void BattleFaytActor::update_blade_reactor()
             action_counter2 = 1;
         }
 
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)part_set.parts)) < 114.0f))
+        if (!(motion_player.get_frame() < 114.0f))
         {
             action_step = 6;
             unkcc0 = 0.0f;
@@ -821,8 +810,8 @@ void BattleFaytActor::update_blade_reactor()
         {
             if (action_counter2 != 0 && pay_skill_step_fury(0x13, 0, 1) != 0)
             {
-                skip_motion_movement((BattlePartSet*)part_set.parts);
-                battle_set_part_frame((BattlePartSet*)((void*)part_set.parts), (float)115.0f);
+                motion_player.skip_movement();
+                motion_player.set_frame((float)115.0f);
                 action_step = 8;
                 action_counter2 = 0;
                 action_counter3 = 0;
@@ -832,7 +821,7 @@ void BattleFaytActor::update_blade_reactor()
 
                 if (sequencer5 == 0)
                 {
-                    battle_show_debug_text(new (275, D_3E2030) BattleDebugText, D_3E2100);
+                    battle_show_debug_text(new (275, g_blade_reactor_cpp_name) BattleDebugText, g_blade_reactor_sequencer02_text);
                 }
 
                 if (sequencer5 != 0)
@@ -858,7 +847,7 @@ void BattleFaytActor::update_blade_reactor()
 
             if (sequencer6 == 0)
             {
-                battle_show_debug_text(new (299, D_3E2030) BattleDebugText, D_3E2100);
+                battle_show_debug_text(new (299, g_blade_reactor_cpp_name) BattleDebugText, g_blade_reactor_sequencer02_text);
             }
 
             if (sequencer6 != 0)
@@ -866,14 +855,14 @@ void BattleFaytActor::update_blade_reactor()
                 g_battle->app->sequencers->schedule_release(sequencer6, 300);
             }
         }
-        else if (!(battle_get_part_frame((BattlePartSet*)((void*)part_set.parts)) < 151.0f))
+        else if (!(motion_player.get_frame() < 151.0f))
         {
             has_ended = 1;
         }
 
         break;
     case 8:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)part_set.parts)) < 140.0f))
+        if (!(motion_player.get_frame() < 140.0f))
         {
             action_step = 9;
             unkcc0 = 0.0f;
@@ -897,15 +886,15 @@ void BattleFaytActor::update_blade_reactor()
 
         if (!(timer3 < last_wait_time))
         {
-            skip_motion_movement((BattlePartSet*)part_set.parts);
-            battle_set_part_frame((BattlePartSet*)((void*)part_set.parts), (float)158.0f);
+            motion_player.skip_movement();
+            motion_player.set_frame((float)158.0f);
             action_step = 10;
             create_blade_reactor_attack(2);
         }
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)((void*)part_set.parts)))
+        if (motion_player.is_finished())
         {
             has_ended = 1;
         }

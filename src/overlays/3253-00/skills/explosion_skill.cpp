@@ -1,5 +1,5 @@
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
 #include "overlays/3454-00/battle_magic_manager.h"
@@ -28,8 +28,8 @@ void BattleSophiaActor::update_sophia_explosion()
         action_step++;
         BattleIndexedData* skill_data = &ability_data[find_ability_slot(ability)];
         BattleIndexedData data;
-        set_indexed_data((CachedDescriptorF2520*)&data, skill_data->block);
-        set_indexed_data((CachedDescriptorF2520*)&data, (BattleIndexedDataBlock*)battle_get_indexed_entry(&data, 0));
+        set_indexed_data(&data, skill_data->block);
+        set_indexed_data(&data, (BattleIndexedDataBlock*)battle_get_indexed_entry(&data, 0));
 
         release_sequencer(3);
 
@@ -37,13 +37,13 @@ void BattleSophiaActor::update_sophia_explosion()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (67, D_3E49A0) BattleDebugText, D_3E49C0);
+            battle_show_debug_text(new (67, g_explosion_skill_cpp_name) BattleDebugText, g_explosion_skill_sequencer_text);
         }
 
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 110.0f))
+        if (!(motion_player.get_frame() < 110.0f))
         {
             action_step++;
             BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
@@ -52,7 +52,7 @@ void BattleSophiaActor::update_sophia_explosion()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

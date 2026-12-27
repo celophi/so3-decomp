@@ -3,7 +3,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -33,7 +33,7 @@ void BattleGiantViperActor::update_skill_2()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[1];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             action_step++;
 
@@ -46,7 +46,7 @@ void BattleGiantViperActor::update_skill_2()
 
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 35.0f))
+        if (!(motion_player.get_frame() < 35.0f))
         {
             this->sound_handle = resident_sound_play_at(g_sound, 0x203, this->attack_node, 0, 0, 90, -0xBB8);
             action_step++;
@@ -54,7 +54,7 @@ void BattleGiantViperActor::update_skill_2()
 
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 72.0f))
+        if (!(motion_player.get_frame() < 72.0f))
         {
             s32 sound_handle = this->sound_handle;
 
@@ -65,7 +65,7 @@ void BattleGiantViperActor::update_skill_2()
             }
         }
 
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             attack.object = 0;
         }
@@ -126,7 +126,7 @@ void BattleGiantViperActor::update_skill_1()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[1];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             if (breath_node != 0)
             {
@@ -185,7 +185,7 @@ void BattleGiantViperActor::update_special_attack_1()
         break;
     case 1:
         BattleActionTiming* timing = &action_data[action]->timings[1];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float hit_frame = (float)(u32)start_frame;
 
@@ -199,7 +199,7 @@ void BattleGiantViperActor::update_special_attack_1()
 
         break;
     default:
-        if (!!battle_part_is_finished(&part_set))
+        if (!!motion_player.is_finished())
         {
             unk545_2 = 1;
             aligns_to_model = 1;
@@ -260,8 +260,8 @@ void BattleGiantViperActor::on_state_change(u8 new_state, u8 previous_state)
     ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
-extern u8 D_3E1DC0[];
-extern u8 D_3E3D60[];
+extern const char g_dummy03_text[];
+extern const char g_dummy05_text[];
 
 /** @brief Pick the variant from the character number and find the nodes of the attack and the breath. */
 void BattleGiantViperActor::on_model_created()
@@ -285,7 +285,7 @@ void BattleGiantViperActor::on_model_created()
         break;
     }
 
-    attack_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E1DC0);
-    breath_node = (s32)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E3D60);
+    attack_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, g_dummy03_text);
+    breath_node = (s32)lib_find_named_entry((LibEntryManager*)model, g_dummy05_text);
     find_model_joints((Battle2A1390Object4*)this);
 }

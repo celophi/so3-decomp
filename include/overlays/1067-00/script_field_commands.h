@@ -35,7 +35,7 @@ struct ResidentContext;
 class FieldSoundList;
 
 /** Partial 0x70-byte look-at helper an actor keeps at offset 0x588. */
-typedef struct FieldLookAtState
+struct FieldLookAtState
 {
     /**
      * @brief Turn the actor's head (and spine) toward the look-at target, adding any nod or shake gesture.
@@ -86,10 +86,10 @@ typedef struct FieldLookAtState
     u8 nod_falling : 1;
     u8 unk6e_3_7 : 5;
     u8 unk6f;
-} FieldLookAtState;
+};
 
 /** Delayed fade of a scalar: after delay_remaining ticks it steps the value by value_step for update_remaining ticks. */
-typedef struct FieldTimedValueState
+struct FieldTimedValueState
 {
     /**
      * @brief Update a scalar after a delay and report when its update timer expires.
@@ -103,7 +103,7 @@ typedef struct FieldTimedValueState
     float value_step;
     u8 updating : 1;
     u8 unk0C_1_7 : 7;
-} FieldTimedValueState;
+};
 
 /**
  * @brief Create the action prompt and add it to the update list, unless one already exists.

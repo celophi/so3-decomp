@@ -3,17 +3,16 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
-#include "overlays/3454-00/characters/animation_kernel.h"
 #include "overlays/3454-00/characters/base_polygon.h"
 #include "overlays/3454-00/interface/damage_draw.h"
 
 /** @brief Advance the motion and place the model of the body. */
 void BattleActorBody::update()
 {
-    ((BattleEffectBody*)this)->BattleEffectBody::update();
+    BattleEffectBody::update();
 }
 #pragma pop
 
@@ -416,7 +415,7 @@ void* destroy_actor_body(Battle2700B0Object2* self, s16 should_free)
         if (self != 0)
         {
             self->unk00 = (s32)D_15F9B0;
-            func_00142C10(self->unkd0, (void*)destroy_motion);
+            delete[] (BattleMotion*)self->unkd0;
             self->unkd0 = 0;
             FlushCache(0);
 
@@ -455,16 +454,6 @@ void* destroy_actor_body(Battle2700B0Object2* self, s16 should_free)
     }
 
     return self;
-}
-
-/**
- * @brief Set the virtual table of a member.
- * @param field Its virtual table field.
- * @param vtable Virtual table.
- */
-static inline void set_vtable(s32* field, const void* vtable)
-{
-    *field = (s32)vtable;
 }
 
 /** @brief Construct an actor body with two empty shapes that follow its model. */

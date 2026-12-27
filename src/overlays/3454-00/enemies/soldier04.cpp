@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/base_polygon.h"
 #include "overlays/3454-00/characters/battle_field.h"
@@ -59,7 +59,6 @@ float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 v
 /** @brief Move the effect, hit what it meets and fade it out at its end. */
 void BattleSoldier04Effect::update()
 {
-    BattleSoldier04Effect* self = (BattleSoldier04Effect*)this;
     void* hit_actor;
     FieldVec4A color;
     FieldVec4A new_position;
@@ -67,28 +66,28 @@ void BattleSoldier04Effect::update()
     Battle32C070Object3 hit_query;
     s32 hit_kind;
 
-    if (has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
-    ((BattleEffect*)self)->BattleEffect::update();
-    u8 phase = self->state;
-    float fade_time = self->timer;
+    BattleEffect::update();
+    u8 phase = state;
+    float fade_time = timer;
 
     switch (phase)
     {
     case 2:
-        if (((BattleEffectOwner*)&self->pool)->has_live_particles() == 0)
+        if (((BattleEffectOwner*)&pool)->has_live_particles() == 0)
         {
-            self->state = 4;
+            state = 4;
         }
 
         break;
     case 3:
         if (!(fade_time < 56.0f))
         {
-            self->state = 4;
+            state = 4;
         }
 
         float brightness = ee_max(1.0f - 0.055555556f * fade_time, 0.0f);
@@ -96,35 +95,35 @@ void BattleSoldier04Effect::update()
         color.y = brightness;
         color.z = brightness;
         color.w = brightness;
-        battle_effect_body_set_color((Battle270810Object6*)self, &color);
-        const void* point = &self->position;
-        const void* direction = (u8*)&self->direction;
+        battle_effect_body_set_color((BattleModelObject*)this, &color);
+        const void* point = &position;
+        const void* direction = (u8*)&this->direction;
         vu0_move_along_xyz_scale_first(&new_position, point, direction, 50.0f * g_frame_ticks);
         g_battle->app->stage_holder->stage->sample_ground_height(&new_position, (Battle265660Object3*)&new_position.y);
-        self->position = new_position;
+        position = new_position;
         break;
     case 0:
         if (!(fade_time < 20.0f) && 1.0f - 0.16666667f * (fade_time - 20.0f) <= 0.0f)
         {
-            self->state = 3;
+            state = 3;
         }
 
-        const void* point2 = &self->position;
-        const void* facing = (u8*)&self->direction;
+        const void* point2 = &position;
+        const void* facing = (u8*)&this->direction;
         vu0_move_along_xyz_scale_first(&ray_end, point2, facing, 50.0f * g_frame_ticks);
 
-        if (self->second_step == 0)
+        if (second_step == 0)
         {
             u8 one = 1;
             hit_query.unk0c = one;
             hit_query.unk0f = one;
             hit_query.unk11 = 4;
             hit_query.unk00 = (s32)&ray_end;
-            hit_query.unk04 = (s32)self->unk460;
+            hit_query.unk04 = (s32)unk460;
             hit_query.unk08 = (s32)&hit_actor;
             hit_query.unk0d = 0;
             hit_query.unk0e = 0;
-            hit_kind = find_effect_hit((BattleEffectOwner*)&self->pool, &hit_query);
+            hit_kind = find_effect_hit((BattleEffectOwner*)&pool, &hit_query);
         }
         else
         {
@@ -133,36 +132,36 @@ void BattleSoldier04Effect::update()
 
         if (hit_kind == 0)
         {
-            battle_apply_attack_hit(self->attacker, hit_actor, self->unk460, self->attack_kind, self->attack_index, &ray_end, 0x100, 0, 0);
-            self->state = 2;
+            battle_apply_attack_hit(attacker, hit_actor, unk460, attack_kind, attack_index, &ray_end, 0x100, 0, 0);
+            state = 2;
         }
         else if (hit_kind == 3)
         {
-            self->state = 4;
+            state = 4;
         }
-        else if (!(fade_time < self->unk2a0))
+        else if (!(fade_time < unk2a0))
         {
-            if (self->end_mode == 0)
+            if (end_mode == 0)
             {
-                self->state = 2;
+                state = 2;
             }
             else
             {
-                self->state = 3;
+                state = 3;
                 fade_time = 0.0f;
             }
         }
 
-        self->position = ray_end;
+        position = ray_end;
         break;
     case 4:
     default:
-        ((Battle32C070Object*)&self->pool)->func_slot0C();
+        ((Battle32C070Object*)&pool)->func_slot0C();
         break;
     }
 
     fade_time += g_frame_ticks;
-    self->timer = fade_time;
+    timer = fade_time;
 }
 
 /**
@@ -213,7 +212,7 @@ void BattleSoldier04Actor::update_special_attack_1()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             unk545_2 = 1;
             aligns_to_model = 1;
@@ -224,72 +223,6 @@ void BattleSoldier04Actor::update_special_attack_1()
 
     enemy_update_action();
 }
-
-class Battle32C550Object2
-{
-public:
-    virtual void func_slot08(s32 value0);
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x54];
-    LibTransform* unk58;
-    u8 unk5c[0x4];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x1F0];
-    s32 unk290;
-    s32 unk294;
-    u8 unk298[0x10];
-    s32 unk2a8;
-    u8 unk2ac[0x88];
-    s32 unk334;
-    BattleSoldier04Actor* unk338;
-    u8 unk33c[0x1C];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0xC];
-    s8 unk36c;
-    u8 unk36d[0x2D];
-    s8 unk39a;
-};
 
 class Battle32C550Object3
 {
@@ -331,7 +264,7 @@ void BattleSoldier04Actor::update_skill_2()
     case 0:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 40);
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             create_enemy_model_effect((Battle27BD10Object3*)D_3E2770, &position, &rotation, (s32)model, 0,
                                       0.0f);
@@ -340,22 +273,22 @@ void BattleSoldier04Actor::update_skill_2()
 
         break;
     case 1:
-        Battle32C550Object2* timing2 = (Battle32C550Object2*)((s32)action_data[action] + 0x30);
+        BattleSoldier04Effect* timing2 = (BattleSoldier04Effect*)((s32)action_data[action] + 0x30);
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32) * (u16*)((u8*)timing2 + 2)))
+        if (!(motion_player.get_frame() < (float)(u32) * (u16*)((u8*)timing2 + 2)))
         {
             action_step++;
-            timing2 = (Battle32C550Object2*)new (0) BattleSoldier04Effect;
+            timing2 = (BattleSoldier04Effect*)new (0) BattleSoldier04Effect;
 
             if (timing2 != 0)
             {
-                timing2->unk334 = (s32)this->target;
-                timing2->unk338 = this;
-                ((Battle32C550Object3*)&timing2->unk290)->func_slot2C();
-                timing2->unk358 = 1;
-                timing2->unk35c = 0x13;
-                timing2->unk60 = position;
-                timing2->unk90 = rotation;
+                timing2->target = (void*)((s32)this->target);
+                timing2->attacker = this;
+                ((Battle32C550Object3*)&timing2->pool)->func_slot2C();
+                timing2->attack_kind = 1;
+                timing2->attack_index = 0x13;
+                timing2->position = position;
+                timing2->rotation = rotation;
                 void* records = &effect_records;
                 s32 record_entry = battle_get_indexed_entry((BattleIndexedData*)records, D_3E2768[0]);
                 s32 record_entry2 = battle_copy_aligned(record_entry, battle_get_indexed_entry((BattleIndexedData*)records, D_3E2768[0] + 1) - record_entry);
@@ -363,7 +296,7 @@ void BattleSoldier04Actor::update_skill_2()
 
                 if (record_entry2 != 0)
                 {
-                    if (timing2->func_slot54(battle_get_indexed_entry((BattleIndexedData*)records, D_3E2760[0]),
+                    if (timing2->load((void*)(battle_get_indexed_entry((BattleIndexedData*)records, D_3E2760[0])),
                                              battle_get_indexed_entry((BattleIndexedData*)records, D_3E2764[0]), record_entry2, 1) &
                         0xFF)
                     {
@@ -371,10 +304,10 @@ void BattleSoldier04Actor::update_skill_2()
 
                         if (slot >= 0)
                         {
-                            timing2->unk290 = 2;
-                            timing2->unk294 = slot;
-                            timing2->unk39a = 1;
-                            resident_sound_play_at(g_sound, 0x207, timing2->unk58, 0, 0, 0x7F, 0);
+                            timing2->pool = 2;
+                            timing2->slot = slot;
+                            timing2->hit_mode = 1;
+                            resident_sound_play_at(g_sound, 0x207, timing2->sound_emitter, 0, 0, 0x7F, 0);
                             has_failed = 0;
                         }
                     }
@@ -382,10 +315,7 @@ void BattleSoldier04Actor::update_skill_2()
 
                 if (has_failed)
                 {
-                    if (timing2 != 0)
-                    {
-                        timing2->func_slot08(1);
-                    }
+                    delete timing2;
 
                     FlushCache(0);
                 }
@@ -416,7 +346,7 @@ void BattleSoldier04Actor::update_skill_1()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[1];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             this->attack.object =
                 (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2750, 4, (Battle27BF90Object7*)&position,
@@ -426,13 +356,13 @@ void BattleSoldier04Actor::update_skill_1()
 
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 40.0f))
+        if (!(motion_player.get_frame() < 40.0f))
         {
             BattleGeneralAttack* target = this->attack.get();
 
             if (is_other_object(target, 0) != 0)
             {
-                resident_sound_play_at(g_sound, 0x206, (LibTransform*)(lib_find_named_entry((LibEntryManager*)target->model, (char*)D_3E3CE8)), 0, 0,
+                resident_sound_play_at(g_sound, 0x206, (LibTransform*)(lib_find_named_entry((LibEntryManager*)target->model, g_emitter01_text)), 0, 0,
                                        0x7F, 0);
             }
 
@@ -441,13 +371,13 @@ void BattleSoldier04Actor::update_skill_1()
 
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 96.0f))
+        if (!(motion_player.get_frame() < 96.0f))
         {
             BattleGeneralAttack* attack = this->attack.get();
 
             if (is_other_object(attack, 0) != 0)
             {
-                resident_sound_play_at(g_sound, 490, (LibTransform*)(lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E3CE8)), 0, 0, 110,
+                resident_sound_play_at(g_sound, 490, (LibTransform*)(lib_find_named_entry((LibEntryManager*)attack->model, g_emitter01_text)), 0, 0, 110,
                                        -0xDAC);
             }
 
@@ -456,7 +386,7 @@ void BattleSoldier04Actor::update_skill_1()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             this->attack.object = 0;
         }

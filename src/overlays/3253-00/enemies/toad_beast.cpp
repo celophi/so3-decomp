@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
@@ -17,8 +17,8 @@ struct BattleIndexedData;
 
 class BattleEnemyActor;
 
-extern const char D_3E7800[];
-extern const char D_3E77E8[];
+extern const char g_toad_beast_breath_text[];
+extern const char g_toad_beast_cpp_name[];
 
 struct Battle343310Object5
 {
@@ -55,7 +55,7 @@ void BattleToadBeastActor::update_skill_2()
     {
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float hit_frame = (float)(u32)start_frame;
 
@@ -67,7 +67,7 @@ void BattleToadBeastActor::update_skill_2()
 
             if (joint == 0)
             {
-                func_115C20(149, D_3E77E8, 0x18A89, 0, 0, 0, 0);
+                debug_report_error(149, g_toad_beast_cpp_name, 0x18A89, 0, 0, 0, 0);
             }
 
             memcpy(&settings, (void*)battle_get_indexed_entry(records, 20), 0x160);
@@ -84,14 +84,14 @@ void BattleToadBeastActor::update_skill_2()
 
             if (this->breath == 0)
             {
-                battle_show_debug_text(new (168, D_3E77E8) BattleDebugText, D_3E7800);
+                battle_show_debug_text(new (168, g_toad_beast_cpp_name) BattleDebugText, g_toad_beast_breath_text);
             }
         }
 
         break;
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
-        float frame2 = battle_get_part_frame(&part_set);
+        float frame2 = motion_player.get_frame();
         u16 end_frame = timing2->end_frame;
         float last_hit_frame = (float)(u32)end_frame;
 
@@ -126,7 +126,7 @@ void BattleToadBeastActor::update_skill_1()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             action_step++;
             resident_sound_play_at(g_sound, 0x1D3, sound_emitter, 0, 0, 80, 0x1388);

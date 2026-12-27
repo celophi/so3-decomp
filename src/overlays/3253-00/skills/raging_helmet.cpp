@@ -1,4 +1,4 @@
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -80,10 +80,10 @@ void BattleRogerActor::update_raging_helmet_skill()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (59, D_3E3168) BattleDebugText, D_3E3180);
+            battle_show_debug_text(new (59, g_sieg_beam_cpp_name) BattleDebugText, g_sieg_beam_sequencer_text);
         }
 
-        BattleGeneralAttack* attack = new (62, D_3E3168) BattleGeneralAttack;
+        BattleGeneralAttack* attack = new (62, g_sieg_beam_cpp_name) BattleGeneralAttack;
 
         if (attack != 0)
         {
@@ -130,13 +130,13 @@ void BattleRogerActor::update_raging_helmet_skill()
 
         if (attack == 0)
         {
-            battle_show_debug_text(new (110, D_3E3168) BattleDebugText, D_3E31A0);
+            battle_show_debug_text(new (110, g_sieg_beam_cpp_name) BattleDebugText, g_sieg_beam_object_text);
         }
 
         ability_effect.object = attack;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             ability_effect.object = 0;

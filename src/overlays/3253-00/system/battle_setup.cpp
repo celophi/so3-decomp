@@ -4,7 +4,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_voice_queue.h"
 #include "overlays/3253-00/characters/battle_field.h"
 #include "overlays/3253-00/characters/character_element.h"
@@ -26,6 +26,8 @@
 #include "overlays/3253-00/system/inline_methods.h"
 #include "overlays/3253-00/system/packet_helpers.h"
 #include "overlays/3454-00/battle_tail_line_grid.h"
+#include "overlays/lib/battle_setup.h"
+#include "overlays/lib/field_runtime.h"
 
 class BattleActor;
 struct BattleIndexedData;
@@ -60,8 +62,8 @@ struct BattleFileStateNames
     char names[5][16];
 };
 
-extern const BattleFileStateNames D_3D8300;
-extern const char D_3DFA90[];
+extern const BattleFileStateNames g_none_text;
+extern const char g_no_bin_format[];
 extern const char D_3DFAB0[];
 extern const char D_3DFAB8[];
 
@@ -200,7 +202,7 @@ static inline void set_point(FieldVec4A& point, float x, float y, float z)
 /** @brief Show the banner for a battle that starts with an advantage or a disadvantage. */
 static inline void show_encounter_banner()
 {
-    BattleEncounterBanner* banner = new (3451, D_3DFA28) BattleEncounterBanner;
+    BattleEncounterBanner* banner = new (3451, g_init_cpp_name) BattleEncounterBanner;
 
     if (banner != 0 && init_encounter_banner((Battle2439A0Object2*)banner) != 0)
     {
@@ -399,7 +401,7 @@ void set_up_stage(BattleSetup* self)
 
     if (self->file_states[1] == 4)
     {
-        self->app->effect_textures = new (1828, D_3DFA28) BattleEffectTextures;
+        self->app->effect_textures = new (1828, g_init_cpp_name) BattleEffectTextures;
         BattleApp* app = self->app;
         Battle1E7F00Object7* stage_file = (Battle1E7F00Object7*)self->unpacked_files[1];
         BattleStage* stage = app->stage_holder->stage;
@@ -417,7 +419,7 @@ void set_up_stage(BattleSetup* self)
         dust_color.y = (float)((packed_color >> 8) & 0xFF);
         dust_color.z = (float)((packed_color >> 16) & 0xFF);
         dust_color.w = (float)((packed_color >> 24) & 0xFF);
-        BattleGroundDust* ground_dust = new (1857, D_3DFA28) BattleGroundDust;
+        BattleGroundDust* ground_dust = new (1857, g_init_cpp_name) BattleGroundDust;
 
         self->app->dust_bursts = ground_dust;
         start_ground_dust((Battle3BD070Object2*)self->app->dust_bursts, (FieldVec4A*)&dust_color);
@@ -589,13 +591,13 @@ void load_common_file(BattleSetup* self)
                 if ((common_file.type(index) & 0xFF00) == 0x6800)
                 {
                     BattleDataFile* packed_file = (BattleDataFile*)common_file.find(index);
-                    s32 allocation = (s32)operator new[](packed_file->unk08 + 0x80, 1557, D_3DFA28);
+                    s32 allocation = (s32)operator new[](packed_file->unk08 + 0x80, 1557, g_init_cpp_name);
                     FlushCache(0);
 
                     if (allocation == 0)
                     {
-                        func_115C20(1563, D_3DFA28, 0x186A5, (s32)packed_file, 0, 0, 0);
-                        func_001158F0(g_display);
+                        debug_report_error(1563, g_init_cpp_name, 0x186A5, (s32)packed_file, 0, 0, 0);
+                        debug_show_errors(g_display);
                     }
 
                     self->common_allocations[index] = allocation;
@@ -664,7 +666,7 @@ void load_common_file(BattleSetup* self)
                     archive.set((Battle1E7F00Object7*)unpacked_files[index]);
                     func_00456D60(status->image_table, archive.find(6));
                     func_00456D60(status->face_image_table, archive.find(7));
-                    status->common_models = (BattleIndexedData*)new (1640, D_3DFA28) BattleModelTable;
+                    status->common_models = (BattleIndexedData*)new (1640, g_init_cpp_name) BattleModelTable;
                     ((BattleModelTable*)status->common_models)->set((Battle1E7F00Object7*)archive.find(13));
                     BattleMagicManager* magic = self->app->magic;
 
@@ -1236,12 +1238,12 @@ void read_battle_settings(BattleSetup* self)
     {
         status->tutorial_id = files->buffer->unk66A;
         g_battle->unk2c_bits.is_tutorial = 1;
-        self->app->tutorial = (BattleTutorial*)new (1032, D_3DFA28) BattleTutorial;
+        self->app->tutorial = (BattleTutorial*)new (1032, g_init_cpp_name) BattleTutorial;
         self->tutorial_step = 1;
-        void* saved_values = operator new[](0x18, 1035, D_3DFA28);
+        void* saved_values = operator new[](0x18, 1035, g_init_cpp_name);
         memcpy(saved_values, g_battle->bonus_values->record(), 0x18);
         self->app->saved_bonus_values = saved_values;
-        func_00410B20(g_battle->bonus_values);
+        g_battle->bonus_values->reset();
         status->unk08_bits.has_bonus_gauge = 1;
     }
     else
@@ -1370,8 +1372,8 @@ void load_start_voices(BattleSetup* self)
 
                 if ((s32)resident_get_resource_size(g_resource_archive, file_id) > 0x20000)
                 {
-                    func_115C20(894, D_3DFA28, 0x186D7, resident_get_resource_size(g_resource_archive, file_id), 0, 0, 0);
-                    func_001158F0(g_display);
+                    debug_report_error(894, g_init_cpp_name, 0x186D7, resident_get_resource_size(g_resource_archive, file_id), 0, 0, 0);
+                    debug_show_errors(g_display);
                 }
 
                 s32 buffer = self->app->start_voice_buffers[index];
@@ -1392,7 +1394,7 @@ void load_start_voices(BattleSetup* self)
 
             if (requested_count > 0)
             {
-                self->voice_queue = new (913, D_3DFA28) BattleStartVoiceQueue;
+                self->voice_queue = new (913, g_init_cpp_name) BattleStartVoiceQueue;
                 g_update_list->append_node(self->voice_queue, -1);
                 self->voice_step++;
             }
@@ -1752,14 +1754,14 @@ void update_battle_setup(BattleSetup* self)
 
     if ((!self->are_files_queued || !self->are_files_ready) && g_battle->app->shows_debug_texts != 0)
     {
-        func_004D91E0(g_screen_text, 0x80808080, 16, 11);
+        g_screen_text->set_style(0x80808080, 16, 11);
 
         for (s32 index = 0; index < 30; index++)
         {
             char line[256];
-            BattleFileStateNames states = D_3D8300;
+            BattleFileStateNames states = g_none_text;
             char number[32];
-            sprintf(line, D_3DFA90, index, states.names[self->file_states[index]], self->is_read_from_disc[index]);
+            sprintf(line, g_no_bin_format, index, states.names[self->file_states[index]], self->is_read_from_disc[index]);
 
             for (s32 byte = 0; byte < 12; byte++)
             {
@@ -1768,10 +1770,10 @@ void update_battle_setup(BattleSetup* self)
             }
 
             strcat(line, D_3DFAB8);
-            func_004D9590(g_screen_text, line);
+            g_screen_text->print(line);
         }
 
-        func_004D91E0(g_screen_text, 0x80808080, 16, 16);
+        g_screen_text->set_style(0x80808080, 16, 16);
     }
 
     switch (self->step)
@@ -1887,15 +1889,15 @@ void update_battle_setup(BattleSetup* self)
             ((BattleCamera*)camera)->follow_actor_with_camera(self->app->characters->actors[g_battle->status->controlled_member]);
             camera->distance = clamp_distance(500.0f + 1.8f * self->tallest_enemy_height, 1000.0f, 2200.0f);
             probe_block(0x6000);
-            self->app->radar = (BattleRadar*)new (522, D_3DFA28) BattleRadar;
+            self->app->radar = (BattleRadar*)new (522, g_init_cpp_name) BattleRadar;
             ((LibRenderer*)g_renderer)->append_node(self->app->radar, -1);
-            self->app->distance_panel = new (525, D_3DFA28) BattleDistancePanel;
+            self->app->distance_panel = new (525, g_init_cpp_name) BattleDistancePanel;
             ((LibRenderer*)g_renderer)->append_node(self->app->distance_panel, -1);
-            self->app->cooldown_icons = new (528, D_3DFA28) BattleCooldownIcons;
+            self->app->cooldown_icons = new (528, g_init_cpp_name) BattleCooldownIcons;
             ((LibRenderer*)g_renderer)->append_node(self->app->cooldown_icons, -1);
             g_update_list->append_node(self->app->menu, -1);
-            self->app->hit_marks = new (533, D_3DFA28) BattleHitMarks;
-            BattleTailLineEmitter* tail_lines = new (535, D_3DFA28) BattleTailLineEmitter;
+            self->app->hit_marks = new (533, g_init_cpp_name) BattleHitMarks;
+            BattleTailLineEmitter* tail_lines = new (535, g_init_cpp_name) BattleTailLineEmitter;
             self->app->tail_lines = tail_lines;
 
             if (self->is_halted)
@@ -2167,7 +2169,7 @@ BattleSetup::BattleSetup(BattleApp* app)
     formation = 0;
     enemy_kind_count = 0;
     probe_block(0x6000);
-    party_observer = new (334, D_3DFA28) BattlePartyObserver;
+    party_observer = new (334, g_init_cpp_name) BattlePartyObserver;
 }
 
 /**
@@ -2180,7 +2182,7 @@ static inline bool create_packets(LibPacketBuffer** packets, s32 quadwords)
 {
     for (s32 i = 0; i < 2; i++, packets++)
     {
-        *packets = new (127, D_3E0770) LibPacketBuffer(quadwords);
+        *packets = new (127, g_base2_dobject_cpp_name) LibPacketBuffer(quadwords);
 
         if (*packets == 0)
         {
@@ -2922,9 +2924,9 @@ s32 battle_get_indexed_entry(BattleIndexedData* self, s32 index)
  * @param data Indexed data to fill.
  * @param block Loaded block.
  */
-void set_indexed_data(CachedDescriptorF2520* data, BattleIndexedDataBlock* block)
+void set_indexed_data(BattleIndexedData* data, BattleIndexedDataBlock* block)
 {
     check_pack((const Battle1E7F00Object7*)block);
-    data->descriptor = block;
-    data->unk04 = block->unk6;
+    data->block = block;
+    data->count = block->entry_count;
 }

@@ -84,7 +84,7 @@ public:
     float star_hit_delays[12];
     float star_hit_times[12];
     BattleObjectRef<BattleGeneralAttack> binding_field;
-    void* cylinder_node;
+    LibTransform* cylinder_node;
     void* wave_node;
     s32 binding_result;
     BattleScreenFade* screen_fade;

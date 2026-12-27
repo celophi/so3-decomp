@@ -1421,20 +1421,20 @@ void LibNumberWidget::draw()
 }
 
 /** One opaque 0x50-byte resource slot in the runtime's sixteen-slot table. */
-typedef struct LibNumericResourceSlot
+struct LibNumericResourceSlot
 {
     u8 bytes[0x50];
-} LibNumericResourceSlot;
+};
 
 /** Partial runtime prefix containing the resource slot table. */
-typedef struct LibNumericResourceOwner
+struct LibNumericResourceOwner
 {
     u8 pad00[0x14];
     LibNumericResourceSlot slots[16];
-} LibNumericResourceOwner;
+};
 
 /** Partial numeric widget fields used during resource initialization. */
-typedef struct LibNumericResourceState
+struct LibNumericResourceState
 {
     u8 pad00[0x39];
     u8 initialized;
@@ -1446,7 +1446,7 @@ typedef struct LibNumericResourceState
     u8 flag;
     u8 padf9[3];
     u32 value;
-} LibNumericResourceState;
+};
 
 /**
  * @brief Initialize the numeric widget rectangle, resource slot, and displayed value.

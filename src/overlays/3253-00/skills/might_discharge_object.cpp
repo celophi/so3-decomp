@@ -1,7 +1,7 @@
 #include "overlays/3253-00/skills/might_discharge_object.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/effects/base_polygon_object.h"
@@ -13,11 +13,12 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/skills/skill_rings.h"
+#include "overlays/lib/vector.h"
 
 class Battle2B2050Object;
 class LibTransform;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class Battle2DD690Object3;
 class Battle2DD690Object4;
@@ -27,8 +28,6 @@ union BattleQuaternionView;
 struct BattleVector4View;
 
 extern float D_1B60F0[2];
-
-float func_004E7600(void* object0, void* object1);
 
 struct Battle2DD200Object
 {
@@ -69,7 +68,7 @@ void fade_out_might_discharge(Battle2DD200Object* self)
 
                 if (!(self->unk368 < 14.0f))
                 {
-                    self->unk470 = (s32)lib_find_named_entry(self->unk50, (char*)D_3E3FC8);
+                    self->unk470 = (s32)lib_find_named_entry(self->unk50, g_sp_wave_filter01_text);
                 }
 
                 self->unk368 = 0.0f;
@@ -82,7 +81,7 @@ void fade_out_might_discharge(Battle2DD200Object* self)
 
             if (!(self->unk368 < 14.0f))
             {
-                self->unk470 = (s32)lib_find_named_entry(self->unk50, (char*)D_3E3FC8);
+                self->unk470 = (s32)lib_find_named_entry(self->unk50, g_sp_wave_filter01_text);
             }
         }
 
@@ -108,14 +107,14 @@ void BattleMightDischargeEffect::create_might_discharge_wave(u8 part)
 {
     if (part == 0)
     {
-        BattleShockWaveModel* ring = new (373, D_3E3FE0) BattleShockWaveModel;
+        BattleShockWaveModel* ring = new (373, g_might_discharge_object_cpp_name) BattleShockWaveModel;
 
         if (ring != 0)
         {
             set_shared_texture(ring, 0x12, 4);
             set_skill_ring_shape(ring, 0x80808080, 0x80808080, 100.0f, -50.0f, 0.0f);
             FieldVec4A direction;
-            func_004E7600(&rotation, &direction);
+            ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
             direction.y = -1.5f;
             ring->facing = direction;
             FieldVec4A position = this->position;
@@ -153,7 +152,7 @@ void BattleMightDischargeEffect::create_might_discharge_wave(u8 part)
 
         if (ring == 0)
         {
-            battle_show_debug_text(new (409, D_3E3FE0) BattleDebugText, D_3E4000);
+            battle_show_debug_text(new (409, g_might_discharge_object_cpp_name) BattleDebugText, g_might_discharge_shock_wave_ball_text);
         }
     }
     else
@@ -435,7 +434,7 @@ void BattleMightDischargeEffect::update()
 
             break;
         case 4:
-            if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+            if (((BattleEffectBody*)self)->motion_player.is_finished())
             {
                 self->unk39d = 1;
                 ((BattleModelSettings*)self->unk290)->release();
@@ -511,7 +510,7 @@ s32 BattleMightDischargeEffect::load_might_discharge_effect(void* model_data, s3
         return 0;
     }
 
-    charge_node = lib_find_named_entry(model, (const char*)D_3E3390);
+    charge_node = lib_find_named_entry(model, g_adummy01_text);
     LibTransform* transform = (LibTransform*)charge_node;
 
     if (!transform->matrix_ready)
@@ -527,7 +526,7 @@ s32 BattleMightDischargeEffect::load_might_discharge_effect(void* model_data, s3
 
     for (i = 0; i < 2; i++)
     {
-        BattleFaintLightModel* glow = new (132, D_3E3FE0) BattleFaintLightModel;
+        BattleFaintLightModel* glow = new (132, g_might_discharge_object_cpp_name) BattleFaintLightModel;
 
         if (glow != 0)
         {
@@ -562,11 +561,11 @@ s32 BattleMightDischargeEffect::load_might_discharge_effect(void* model_data, s3
 
         if (glow == 0)
         {
-            battle_show_debug_text(new (155, D_3E3FE0) BattleDebugText, D_3E4020);
+            battle_show_debug_text(new (155, g_might_discharge_object_cpp_name) BattleDebugText, g_might_discharge_faint_light_text);
         }
     }
 
-    LibLight* light = (LibLight*)new (160, D_3E3FE0) LibLight;
+    LibLight* light = (LibLight*)new (160, g_might_discharge_object_cpp_name) LibLight;
 
     if (light != 0)
     {
@@ -594,7 +593,7 @@ s32 BattleMightDischargeEffect::load_might_discharge_effect(void* model_data, s3
 
     if (light == 0)
     {
-        battle_show_debug_text(new (178, D_3E3FE0) BattleDebugText, D_3E4040);
+        battle_show_debug_text(new (178, g_might_discharge_object_cpp_name) BattleDebugText, g_might_discharge_light_text);
     }
 
     return 1;

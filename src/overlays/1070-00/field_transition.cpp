@@ -1,7 +1,5 @@
 #include "include_asm.h"
 #include "clamp.h"
-#include "overlays/1070-00/text_00202FB0.h"
-#include "overlays/1070-00/text_00213F40.h"
 #include "overlays/lib/character_record.h"
 #include "overlays/lib/character.h"
 #include "overlays/1067-00/resource_loader_list.h"
@@ -71,28 +69,38 @@
 #include "overlays/1067-00/menu_runtime.h"
 #include "overlays/1067-00/resource_channel.h"
 #include "overlays/1070-00/debug_build.h"
+#include "main/release_queue.h"
+#include "main/object.h"
+#include "overlays/lib/save_data.h"
+#include "angle.h"
+#include "overlays/1067-00/event_shapes.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern const char D_334B30[];
-extern void* D_001B6620;
+extern const char g_lay_penalty_cpp_name[];
 
-void func_121E80(void* owner, void* object);
-
-s32 func_00221620(void* object)
+/**
+ * @brief Report this prompt's default list kind.
+ * @return Always 3.
+ */
+s32 FieldActionPrompt::get_default_list_kind()
 {
     return 3;
 }
 
-/**
- * @brief Detach the receiver, then process it through the shared owner.
- * @param object Receiver to detach and process.
- */
-void func_00221630(void* object)
+/** @brief Detach the object and add it to the resident release queue. */
+void FieldReturnTransition::release()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
-s32 func_00221660(void* object)
+/**
+ * @brief Report the list this object joins by default.
+ * @return Always 4.
+ */
+s32 FieldReturnTransition::get_default_list_kind()
 {
     return 4;
 }
@@ -212,7 +220,7 @@ s32 start_timed_transition(FieldReturnTransition* object, s32 effect, const Fiel
 
     if (effect)
     {
-        object->glow_burst = new (25, D_334B30) FieldGlowBurst;
+        object->glow_burst = new (25, g_lay_penalty_cpp_name) FieldGlowBurst;
         object->glow_burst->angles = *direction;
         object->glow_burst->position = *position;
         g_update_list->append_node(object->glow_burst, -1);

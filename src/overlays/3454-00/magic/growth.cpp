@@ -17,7 +17,7 @@
  */
 void fade_out_growth(void* effect)
 {
-    fade_out_effect((Battle3B24E0Object6*)effect);
+    fade_out_effect((BattleEffect*)effect);
 
     if (((u8*)effect)[0x39D] != 0)
     {
@@ -42,7 +42,7 @@ void BattleGrowthEffect::update()
     position = ((BattleActor*)this->target)->position;
     BattleEffect::update();
 
-    if (battle_part_is_finished(&part_set) && !((BattleEffectOwner*)(&pool))->has_live_particles())
+    if (motion_player.is_finished() && !((BattleEffectOwner*)(&pool))->has_live_particles())
     {
         is_finished = 1;
     }

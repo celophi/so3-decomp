@@ -80,7 +80,7 @@ u8 BattleScreenCallbackPass::create_screen_packets(s32 size)
 
     do
     {
-        Battle1FECC0Object3* packet = (Battle1FECC0Object3*)operator new(0x1C, 127, D_3E0770);
+        Battle1FECC0Object3* packet = (Battle1FECC0Object3*)operator new(0x1C, 127, g_base2_dobject_cpp_name);
 
         if (!!packet)
         {

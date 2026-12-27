@@ -15,7 +15,7 @@ void BattleMagicScript::create_gravitation_effect()
     float ground;
     FieldVec4A position;
     BattleModelObject* target_actor = targets[0];
-    BattleGravitationEffect* effect = new (120, D_3E8BB0) BattleGravitationEffect;
+    BattleGravitationEffect* effect = new (120, g_gravitation_cpp_name) BattleGravitationEffect;
 
     if (effect != 0)
     {
@@ -57,14 +57,14 @@ void BattleMagicScript::create_gravitation_effect()
 
     if (effect == 0)
     {
-        battle_show_debug_text(new (160, D_3E8BB0) BattleDebugText, D_3E8BC0);
+        battle_show_debug_text(new (160, g_gravitation_cpp_name) BattleDebugText, g_gravitation_object_text);
     }
 
     sequencer = battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, 3));
 
     if (sequencer == 0)
     {
-        battle_show_debug_text(new (165, D_3E8BB0) BattleDebugText, D_3E8BE0);
+        battle_show_debug_text(new (165, g_gravitation_cpp_name) BattleDebugText, g_gravitation_sequencer_text);
     }
 }
 

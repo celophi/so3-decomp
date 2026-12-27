@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_emitters.h"
 #include "overlays/3454-00/characters/base_polygon.h"
 #include "overlays/3454-00/characters/character_damage.h"
@@ -222,11 +222,6 @@ public:
 
 /**/
 
-struct Battle3B9B70Object8
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Set a box and the two values after it.
  * @param range The box.
@@ -264,8 +259,7 @@ static inline void set_burst(Battle3B9B70Object4* target, s32 count, s32 first, 
 /** @brief Make a shock wave around the actor at every interval until all of them are out. */
 void BattleCounterAuraAroundEffect::update()
 {
-    BattleCounterAuraAroundEffect* self = (BattleCounterAuraAroundEffect*)this;
-    Battle3B9B70Object8 resources;
+    BattleIndexedData resources;
     FieldVec4A size;
     FieldVec4A extent;
     FieldVec4A axis;
@@ -273,29 +267,29 @@ void BattleCounterAuraAroundEffect::update()
 
     if (status->phase >= 7)
     {
-        self->release();
+        release();
         return;
     }
 
     if (status->pause_flags == 0)
     {
-        float time = self->wave_time - g_frame_ticks;
-        self->wave_time = time;
+        float time = wave_time - g_frame_ticks;
+        wave_time = time;
 
         if (time <= 0.0f)
         {
-            set_indexed_data((CachedDescriptorF2520*)&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
-            Battle3B9B70Object3* aura_settings = (Battle3B9B70Object3*)battle_get_indexed_entry((BattleIndexedData*)&resources, 0x2C);
-            self->wave_time = aura_settings->unke0.unk38;
+            set_indexed_data(&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
+            Battle3B9B70Object3* aura_settings = (Battle3B9B70Object3*)battle_get_indexed_entry(&resources, 0x2C);
+            wave_time = aura_settings->unke0.unk38;
             Battle3B9B70Object11* settings = &aura_settings->unke0;
-            resident_sound_play_at(g_sound, 0x224, ((Battle3B9B70Object10*)self->unk4c)->unk58, 0, 0, 0x7F, 0);
+            resident_sound_play_at(g_sound, 0x224, ((Battle3B9B70Object10*)unk4c)->unk58, 0, 0, 0x7F, 0);
             void* memory = new (0) BattleShockWaveModel;
 
             Battle3B9B70Object4* wave = (Battle3B9B70Object4*)memory;
 
             if (wave != 0)
             {
-                float radius = ((Battle3B9B70Object10*)self->unk4c)->unk520;
+                float radius = ((Battle3B9B70Object10*)unk4c)->unk520;
                 size = settings->unk00;
                 size.x += 300.0f;
                 size.y += 300.0f;
@@ -314,9 +308,9 @@ void BattleCounterAuraAroundEffect::update()
                 wave->unk964 = outer_color;
                 wave->unk960 = (float)((outer_color >> 0x18) & 0xFF);
                 wave->unk968 = 10.0f;
-                wave->func_slot20(&self->position);
+                wave->func_slot20(&position);
                 wave->unkab8 = 1;
-                set_burst(wave, (s32)self->unk48, self->unk40 >> 1, self->unk44 >> 1, settings->unk3c);
+                set_burst(wave, (s32)unk48, unk40 >> 1, unk44 >> 1, settings->unk3c);
                 BattleWaveMotion* first_sheet = &wave->unk970;
                 set_range(first_sheet, size, extent, rise, fall);
                 first_sheet->alpha_acceleration *= 0.5f;
@@ -349,11 +343,11 @@ void BattleCounterAuraAroundEffect::update()
                 }
             }
 
-            self->wave_count++;
+            wave_count++;
 
-            if (self->wave_count >= settings->unk34)
+            if (wave_count >= settings->unk34)
             {
-                self->release();
+                release();
             }
         }
     }
@@ -690,16 +684,6 @@ struct Battle3BA4A0Object3
     s32 unk524;
     s8 unk528;
 };
-struct Battle3BA4A0Object5
-{
-    u8 unk00[0x8];
-    float unk08;
-    float unk0c;
-};
-struct Battle3BA4A0Object4
-{
-    u8 unk00[8];
-};
 
 /**
  * @brief Set a kind and its time.
@@ -764,10 +748,10 @@ static inline float direction_component(bool scattered)
  */
 s32 func_003BA4A0(void* effect, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    Battle3BA4A0Object4 resources;
+    BattleIndexedData resources;
     FieldVec4A origin;
     FieldVec4A direction;
-    Battle3BA4A0Object5 sine_cosine;
+    LibVector4 sine_cosine;
     FieldVec4A start_direction;
     FieldVec4A angles;
     FieldVec4A burst_origin;
@@ -782,8 +766,8 @@ s32 func_003BA4A0(void* effect, void* model_data, s32 animation_data, s32 shape_
     float fade_rate;
     s32 kind;
     Battle3BA4A0Object3* self = (Battle3BA4A0Object3*)effect;
-    set_indexed_data((CachedDescriptorF2520*)&resources, (BattleIndexedDataBlock*)g_battle->status->common_file);
-    Battle3BA4A0Object2* aura_settings = (Battle3BA4A0Object2*)battle_get_indexed_entry((BattleIndexedData*)&resources, 0x2C);
+    set_indexed_data(&resources, (BattleIndexedDataBlock*)g_battle->status->common_file);
+    Battle3BA4A0Object2* aura_settings = (Battle3BA4A0Object2*)battle_get_indexed_entry(&resources, 0x2C);
     kind = self->unk518;
 
     switch (kind)
@@ -811,8 +795,8 @@ s32 func_003BA4A0(void* effect, void* model_data, s32 animation_data, s32 shape_
         }
 
         lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&sine_cosine);
-        direction.x = sine_cosine.unk08;
-        direction.z = sine_cosine.unk0c;
+        direction.x = sine_cosine.z;
+        direction.z = sine_cosine.w;
         lib_normalize_vector3((float*)&direction);
         self->unk2b0 = direction;
         break;
@@ -881,7 +865,7 @@ s32 func_003BA4A0(void* effect, void* model_data, s32 animation_data, s32 shape_
         return 0;
     }
 
-    battle_effect_body_set_color((Battle270810Object6*)self, (const FieldVec4A*)settings);
+    battle_effect_body_set_color((BattleModelObject*)self, (const FieldVec4A*)settings);
     self->unk490 = settings->unk10;
     self->unk4f7 = 1;
 

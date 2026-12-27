@@ -70,6 +70,9 @@ public:
     /** @brief Run Mirage's Triple Kick: three kicks, turning to the target between them. */
     void update_mirage_triple_kick();
 
+    /** @brief Run Mirage's Aerial Raid. Chaining the skill chooses the other ending. An actor that no player controls takes one by chance. */
+    void update_aerial_raid();
+
     BattleEffectHandle<BattleGeneralAttack> skill_effect;
     s32 hit_target;
     u8 unk2ed0[0x8];

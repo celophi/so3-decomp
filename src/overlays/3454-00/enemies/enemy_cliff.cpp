@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -34,15 +34,13 @@ struct BattleIndexedData;
 
 class BattleEnemyActor;
 class BattleEnemyCliffActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class Battle302DA0Object2;
 struct Battle303A80Object2;
 struct Battle303A80Object6;
 struct Battle304EF0Object4;
-struct Battle39B040Object2;
 struct Battle3AB000Object2;
-struct Battle3AE210Object;
 
 class Battle302DA0Object
 {
@@ -369,7 +367,7 @@ void BattleEnemyCliffActor::update_skill_5()
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 45.0f))
+        if (!(motion_player.get_frame() < 45.0f))
         {
             if (invincibility_timer < 120.0f)
             {
@@ -379,7 +377,7 @@ void BattleEnemyCliffActor::update_skill_5()
             action_step++;
         }
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 136.0f))
+        if (!(motion_player.get_frame() < 136.0f))
         {
             turn_to_actor(this->target, (float)0.083333336f);
             action_step++;
@@ -387,7 +385,7 @@ void BattleEnemyCliffActor::update_skill_5()
 
         break;
     case 3:
-        if (!(battle_get_part_frame(&part_set) < 143.0f))
+        if (!(motion_player.get_frame() < 143.0f))
         {
             Battle302FD0Object* effect2 = (Battle302FD0Object*)new (0) BattleMaxExtensionEffect;
 
@@ -467,7 +465,7 @@ void BattleEnemyCliffActor::update_skill_5()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
@@ -527,7 +525,7 @@ void BattleEnemyCliffActor::update_skill_4()
                         effect2->slot = slot;
                         effect2->shape_follows_node = 1;
                         has_failed = 0;
-                        effect2->shape_node = (void*)lib_find_named_entry(effect2->model, (const char*)D_3E3938);
+                        effect2->shape_node = (void*)lib_find_named_entry(effect2->model, g_adummy06_text_2);
                         effect2->hit_interval = 8.0f;
                         effect2->add_window(4, 18.0f, 165.0f);
                         effect2->add_window(4, 184.0f, 190.0f);
@@ -550,7 +548,7 @@ void BattleEnemyCliffActor::update_skill_4()
         skill_effect.object = (BattleEffect*)effect2;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 166.0f))
+        if (!(motion_player.get_frame() < 166.0f))
         {
             BattleSequencer* sequencer = this->sequencer;
 
@@ -564,7 +562,7 @@ void BattleEnemyCliffActor::update_skill_4()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
@@ -723,8 +721,6 @@ public:
     FieldVec4A unk9b0;
 };
 
-void battle_set_part_frame(BattlePartSet* object, float value);
-
 /**
  * @brief End Fiery Tackle: go on to the last part of the motion and show a ring wave at the place of the impact.
  * @param self Enemy that acts.
@@ -734,9 +730,9 @@ void end_enemy_cliff_tackle(BattleEnemyCliffActor* self)
     FieldVec4A direction;
     FieldVec4A start_size;
     FieldVec4A end_size;
-    set_motion_repeat((BattlePartSet*)&self->part_set, 0);
-    skip_motion_movement((BattlePartSet*)&self->part_set);
-    battle_set_part_frame((BattlePartSet*)&self->part_set, 27.0f);
+    self->motion_player.set_repeat(0);
+    self->motion_player.skip_movement();
+    self->motion_player.set_frame(27.0f);
     BattleEffect* skill_effect = self->skill_effect.object;
 
     if (skill_effect != 0)
@@ -746,8 +742,8 @@ void end_enemy_cliff_tackle(BattleEnemyCliffActor* self)
         if (is_loaded)
         {
             skill_effect->advances_motion = 1;
-            skip_motion_movement(&skill_effect->part_set);
-            battle_set_part_frame(&skill_effect->part_set, 27.0f);
+            skill_effect->motion_player.skip_movement();
+            skill_effect->motion_player.set_frame(27.0f);
         }
 
         self->skill_effect.object = 0;
@@ -761,8 +757,8 @@ void end_enemy_cliff_tackle(BattleEnemyCliffActor* self)
 
         if (wave != 0)
         {
-            set_shared_texture((Battle39B040Object2*)wave, 0x12, 4);
-            set_ring_shape((Battle3AE210Object*)wave, 0x80808080, 0x80808080, 100.0f, -50.0f, 0.0f);
+            set_shared_texture((BattleBufferedModel*)wave, 0x12, 4);
+            set_ring_shape((BattleRingModel*)wave, 0x80808080, 0x80808080, 100.0f, -50.0f, 0.0f);
             ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&direction);
             wave->unk910 = direction;
             wave->func_slot20((s32)&self->tackle_position);
@@ -850,7 +846,7 @@ u8 BattleEnemyCliffActor::hit_enemies_near_enemy_cliff(FieldVec4A* point)
 
             if (actor != 0 && (side & 0xFF) == (battle_get_side(actor, 0) & 0xFF) && !actor->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)actor) &&
-                battle_point_near_actor((Battle3ACC50Object*)point, actor, 120.0f) != 0)
+                battle_point_near_actor((FieldVec4A*)point, actor, 120.0f) != 0)
             {
                 position = actor->position;
                 vu0_subtract_xyz(&direction, &position, point);
@@ -874,8 +870,6 @@ u8 BattleEnemyCliffActor::hit_enemies_near_enemy_cliff(FieldVec4A* point)
 
     return has_hit;
 }
-
-void battle_set_part_frame(BattlePartSet* object, float value);
 
 /** @brief Run Fiery Tackle: rush at the target until he hits somebody, gets stuck or 120 ticks have passed. */
 void BattleEnemyCliffActor::update_skill_3()
@@ -953,7 +947,7 @@ void BattleEnemyCliffActor::update_skill_3()
     case 1:
         this->tackle_position = this->position;
 
-        if (!(battle_get_part_frame(&part_set) < 11.0f))
+        if (!(motion_player.get_frame() < 11.0f))
         {
             position4 = this->position;
             position4.y -= 120.0f;
@@ -969,7 +963,7 @@ void BattleEnemyCliffActor::update_skill_3()
             }
         }
 
-        if (get_motion_marker(&part_set, (float*)&marker))
+        if (motion_player.get_marker((float*)&marker))
         {
             ((FieldVec4B*)&this->rotation)->lib_quaternion_inverse_z_direction(&direction2);
             direction2.x *= 125.0f;
@@ -978,7 +972,7 @@ void BattleEnemyCliffActor::update_skill_3()
             knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&direction2, 0, 1);
             this->turn_limit = 0.08726646f;
             tackle_time = 0.0f;
-            set_motion_repeat(&part_set, (u8)1);
+            motion_player.set_repeat((u8)1);
             BattleEffect* skill_effect = this->skill_effect.object;
 
             if (skill_effect != 0)
@@ -988,7 +982,7 @@ void BattleEnemyCliffActor::update_skill_3()
                 if (is_loaded2)
                 {
                     skill_effect->advances_motion = 0;
-                    battle_set_part_frame(&skill_effect->part_set, (float)17.0f);
+                    skill_effect->motion_player.set_frame((float)17.0f);
                 }
                 else
                 {
@@ -1002,8 +996,8 @@ void BattleEnemyCliffActor::update_skill_3()
 
         if (g_battle->status->phase >= 6)
         {
-            skip_motion_movement(&part_set);
-            battle_set_part_frame(&part_set, (float)27.0f);
+            motion_player.skip_movement();
+            motion_player.set_frame((float)27.0f);
             BattleEffect* skill_effect2 = this->skill_effect.object;
 
             if (skill_effect2 != 0)
@@ -1012,7 +1006,7 @@ void BattleEnemyCliffActor::update_skill_3()
 
                 if (is_loaded3)
                 {
-                    battle_set_part_frame(&skill_effect2->part_set, (float)27.0f);
+                    skill_effect2->motion_player.set_frame((float)27.0f);
                 }
 
                 this->skill_effect.object = 0;
@@ -1080,8 +1074,8 @@ void BattleEnemyCliffActor::update_skill_3()
 
         if (!(time < 120.0f))
         {
-            set_motion_repeat(&part_set, (u8)0);
-            battle_set_part_frame(&part_set, (float)27.0f);
+            motion_player.set_repeat((u8)0);
+            motion_player.set_frame((float)27.0f);
             BattleEffect* skill_effect3 = this->skill_effect.object;
 
             if (skill_effect3 != 0)
@@ -1091,7 +1085,7 @@ void BattleEnemyCliffActor::update_skill_3()
                 if (is_loaded4)
                 {
                     skill_effect3->advances_motion = 1;
-                    battle_set_part_frame(&skill_effect3->part_set, (float)27.0f);
+                    skill_effect3->motion_player.set_frame((float)27.0f);
                 }
 
                 this->skill_effect.object = 0;
@@ -1108,11 +1102,9 @@ void BattleEnemyCliffActor::update_skill_3()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            BattleSequencer* sequencer = this->sequencer;
-
             release_sequencer(3);
         }
 
@@ -1157,7 +1149,7 @@ void BattleEnemyCliffActor::update_skill_2()
         if (attack != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)lib_find_named_entry(attack->model, (const char*)D_3E39C0);
+            attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy05_text_2);
             s32 window = attack->add_window((s32)4, (float)19.0f, (float)30.0f);
             s32 window2 = attack->add_window((s32)4, (float)44.0f, (float)52.0f);
             s32 window3 = attack->add_window((s32)4, (float)77.0f, (float)85.0f);
@@ -1175,7 +1167,7 @@ void BattleEnemyCliffActor::update_skill_2()
         break;
     }
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 33.0f))
+        if (!(motion_player.get_frame() < 33.0f))
         {
             turn_to_actor(this->target, (float)0.050000004f);
             action_step++;
@@ -1183,7 +1175,7 @@ void BattleEnemyCliffActor::update_skill_2()
 
         break;
     case 3:
-        if (!(battle_get_part_frame(&part_set) < 36.0f))
+        if (!(motion_player.get_frame() < 36.0f))
         {
             action_step++;
             BattleEffect* skill_effect = this->skill_effect.object;
@@ -1211,7 +1203,7 @@ void BattleEnemyCliffActor::update_skill_2()
 
         break;
     case 4:
-        if (!(battle_get_part_frame(&part_set) < 68.0f))
+        if (!(motion_player.get_frame() < 68.0f))
         {
             turn_to_actor(this->target, (float)0.083333336f);
             action_step++;
@@ -1220,7 +1212,7 @@ void BattleEnemyCliffActor::update_skill_2()
 
         break;
     case 5:
-        if (!(battle_get_part_frame(&part_set) < 73.0f))
+        if (!(motion_player.get_frame() < 73.0f))
         {
             action_step++;
             BattleEffect* skill_effect2 = this->skill_effect.object;
@@ -1248,12 +1240,10 @@ void BattleEnemyCliffActor::update_skill_2()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             this->skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            BattleSequencer* sequencer = this->sequencer;
-
             release_sequencer(3);
         }
 
@@ -1308,7 +1298,7 @@ void BattleEnemyCliffActor::update_skill_1()
         if (attack != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)lib_find_named_entry(attack->model, (const char*)D_3E39C0);
+            attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy05_text_2);
             attack->add_window(4, 21.0f, 28.0f);
             s32 window = attack->add_window(4, 54.0f, 70.0f);
             s32 window2 = attack->add_window(4, 94.0f, 100.0f);
@@ -1350,7 +1340,7 @@ void BattleEnemyCliffActor::update_skill_1()
     case 1:
         Battle304820Object2* row = (Battle304820Object2*)&D_3E3660[step >> 1];
 
-        if (!(battle_get_part_frame(&part_set) < row->unk00))
+        if (!(motion_player.get_frame() < row->unk00))
         {
             turn_to_actor(this->target, row->unk04);
             action_step++;
@@ -1366,7 +1356,7 @@ void BattleEnemyCliffActor::update_skill_1()
     case 2:
         Battle304820Object3* row2 = &D_3E3660[(step - 1) >> 1];
 
-        if (!(battle_get_part_frame(&part_set) < row2->unk08))
+        if (!(motion_player.get_frame() < row2->unk08))
         {
             BattleEffect* skill_effect = this->skill_effect.object;
 
@@ -1385,12 +1375,10 @@ void BattleEnemyCliffActor::update_skill_1()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             this->skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            BattleSequencer* sequencer = this->sequencer;
-
             release_sequencer(3);
         }
 
@@ -1434,7 +1422,7 @@ void BattleEnemyCliffActor::update_enemy_cliff_light_follow_up()
         action_step++;
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 15.0f))
+        if (!(motion_player.get_frame() < 15.0f))
         {
             BattleActionData* action_data2 = this->action_data[action];
             action_data2->knockback_forward = 40;
@@ -1464,7 +1452,7 @@ u8 BattleEnemyCliffActor::try_enemy_cliff_follow_up_attack()
     s32 next_action;
     bool can_follow_up = 0;
 
-    if (has_hit_target != 0 && battle_part_is_finished(&part_set))
+    if (has_hit_target != 0 && motion_player.is_finished())
     {
         u8 action = this->action;
 
@@ -1615,7 +1603,7 @@ void BattleEnemyCliffActor::update_attack()
             action_step++;
             break;
         case 1:
-            if (!(battle_get_part_frame(&part_set) < 20.0f))
+            if (!(motion_player.get_frame() < 20.0f))
             {
                 BattleActionData* action_data2 = this->action_data[this->action];
                 action_data2->knockback_forward = 40;
@@ -1687,7 +1675,7 @@ void BattleEnemyCliffActor::stop_enemy_cliff_electric_fists()
 
     if (skill_effect != 0)
     {
-        if (battle_get_part_frame(&part_set) < 77.0f)
+        if (motion_player.get_frame() < 77.0f)
         {
             bool is_loaded = this->skill_effect.is_registered();
 
@@ -1722,8 +1710,6 @@ void BattleEnemyCliffActor::stop_enemy_cliff_infinity_kick()
     }
 }
 
-void battle_set_part_frame(BattlePartSet* object, float value);
-
 /**
  * @brief Clean up the running skill when the state changes.
  * @param new_state State the enemy enters.
@@ -1750,8 +1736,6 @@ void BattleEnemyCliffActor::on_state_change(u8 new_state, u8 previous_state)
                 stop_enemy_cliff_electric_fists();
                 break;
             case 20:
-                BattleSequencer* sequencer = this->sequencer;
-
                 release_sequencer(3);
 
                 BattleEffect* skill_effect = this->skill_effect.object;
@@ -1763,7 +1747,7 @@ void BattleEnemyCliffActor::on_state_change(u8 new_state, u8 previous_state)
                     if (is_loaded)
                     {
                         skill_effect->advances_motion = 1;
-                        battle_set_part_frame(&skill_effect->part_set, 27.0f);
+                        skill_effect->motion_player.set_frame(27.0f);
                     }
 
                     this->skill_effect.object = 0;

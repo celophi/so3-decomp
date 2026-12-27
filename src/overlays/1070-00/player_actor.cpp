@@ -1,6 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00223F90.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/lib/tracks.h"
 #include "overlays/1067-00/object_lists.h"
 #include "overlays/1067-00/sprite_grid_effect.h"
@@ -100,8 +98,9 @@
 #include "overlays/lib/field_runtime.h"
 #include "overlays/1067-00/camera_motion.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
 
-extern const char D_334BF0[];
+extern const char g_hero_character_cpp_name[];
 
 /** Switches the player's shadow models between blended and plain strips; vtable D_152320 in main data. */
 class FieldPlayerShadowStripSetup : public FieldListObject
@@ -138,89 +137,15 @@ public:
     u8 unk2a[2];
 };
 
-/** Partial callback interface with methods at offsets 0x64 through 0x70. */
-class FieldCallbackDispatch64
-{
-public:
-    virtual void slot08();
-
-    virtual void slot0c();
-
-    virtual void slot10();
-
-    virtual void slot14();
-
-    virtual void slot18();
-
-    virtual void slot1c();
-
-    virtual void slot20();
-
-    virtual void slot24();
-
-    virtual void slot28();
-
-    virtual void slot2c();
-
-    virtual void slot30();
-
-    virtual void slot34(s32 value);
-
-    virtual void slot38();
-
-    virtual void slot3c();
-
-    virtual void slot40();
-
-    virtual void slot44();
-
-    virtual void slot48();
-
-    virtual void slot4c();
-
-    virtual void slot50();
-
-    virtual void slot54();
-
-    virtual void slot58();
-
-    virtual void slot5c();
-
-    virtual void slot60();
-
-    virtual void slot64();
-
-    virtual void slot68();
-
-    virtual void slot6c();
-
-    virtual void slot70();
-
-    virtual void slot74();
-
-    virtual void slot78();
-
-    virtual float slot7c();
-};
-
-struct FieldBitState204
-{
-    u8 pad00[0x204];
-    u32 value204;
-};
-
-/** Partial receiver containing the float initialized by func_00228A00. */
-struct FieldFloatState5C
-{
-    u8 unk00[0x5C];
-    float value;
-};
-
 FieldPlayerShadowStripSetup::~FieldPlayerShadowStripSetup()
 {
 }
 
-s32 func_00228770(void* object)
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 14.
+ */
+s32 FieldPlayerShadowStripSetup::get_default_list_kind()
 {
     return 14;
 }
@@ -340,13 +265,12 @@ void FieldPlayerActor::apply_blend_mode(void* arg)
 }
 
 /**
- * @brief Set the receiver's float at 0x5C to one and call its vtable slot 0x34.
- * @param object Receiver with the initialized field and callback table.
+ * @brief Make the object opaque again: set its colour's alpha to one and reapply its blend mode.
  */
-void func_00228A00(void* object)
+void FieldObject::restore_opacity()
 {
-    ((FieldFloatState5C*)object)->value = 1.0f;
-    ((FieldCallbackDispatch64*)object)->slot34(0);
+    color.w = 1.0f;
+    apply_blend_mode(0);
 }
 
 /**
@@ -919,15 +843,6 @@ void FieldPlayerActor::reset_state(s32 keep)
 }
 #pragma pop
 
-FieldVector* func_00229DF0(FieldVector* vector, float x, float y, float z, float w)
-{
-    vector->x = x;
-    vector->y = y;
-    vector->z = z;
-    vector->w = w;
-    return vector;
-}
-
 /**
  * @brief Test whether the player can push an actor (ACTOR_FLAG_PLAYER_PUSHABLE).
  * @param actor Actor to test.
@@ -1302,7 +1217,6 @@ static inline float vector_length(const FieldVec4A* vector)
     return length.x;
 }
 
-
 /** Nearest actor found so far and its distance from the player. */
 struct FieldActionTarget
 {
@@ -1310,7 +1224,6 @@ struct FieldActionTarget
     float distance;
     u8 unk08;
 };
-
 
 #pragma push
 #pragma inline_depth(6)
@@ -1670,7 +1583,7 @@ void FieldPlayerActor::load_scene_with_shadows()
         return;
     }
 
-    strip_setup = reinterpret_cast<LibListObject*>(new (653, D_334BF0) FieldPlayerShadowStripSetup());
+    strip_setup = reinterpret_cast<LibListObject*>(new (653, g_hero_character_cpp_name) FieldPlayerShadowStripSetup());
 
     if (strip_setup)
     {
@@ -1702,7 +1615,7 @@ void FieldPlayerActor::load_scene_with_shadows()
 
             if (count < 2)
             {
-                shadow_copies[count] = new (672, D_334BF0) LibShadowModelCopy();
+                shadow_copies[count] = new (672, g_hero_character_cpp_name) LibShadowModelCopy();
 
                 if (shadow_copies[count])
                 {
@@ -2669,10 +2582,10 @@ FieldPlayerActor::FieldPlayerActor()
     set_type_bits(FIELD_TYPE_PLAYER);
 }
 
-void func_0022D480(void* object)
+/** @brief End the player's event: clear ACTOR_FLAG_IN_EVENT. */
+void FieldPlayerActor::end_event()
 {
-    FieldBitState204* state = (FieldBitState204*)object;
-    state->value204 &= ~0x40;
+    actor_flags &= ~0x40u;
 }
 
 /**

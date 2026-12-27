@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -61,7 +61,7 @@ void hit_actors_near_proclaimer_effect(Battle364E70Object7* self, s32 hit_kind, 
 
     if (is_other_object(effect, 0) != 0)
     {
-        LibTransform* node = (LibTransform*)lib_find_named_entry(effect->model, (const char*)D_3E3F08);
+        LibTransform* node = (LibTransform*)lib_find_named_entry(effect->model, g_seputaa_text);
 
         if (node == 0)
         {
@@ -154,7 +154,7 @@ void BattleProclaimerActor::update_skill_4()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() <= (float)(u32)timing->start_frame))
         {
             enemy_play_voice(0x15CF);
             effect_position = this->position;
@@ -230,7 +230,7 @@ void BattleProclaimerActor::update_skill_4()
     case 2:
         if (!this->target->is_down() && !is_out_of_battle((const BattleObjectB84*)this->target))
         {
-            if (!(battle_get_part_frame(&part_set) < 124.0f))
+            if (!(motion_player.get_frame() < 124.0f))
             {
                 BattleActor* opponent = this->target;
                 bool is_close = true;
@@ -375,7 +375,7 @@ void BattleProclaimerActor::update_skill_1()
     case 1:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 40);
 
-        if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() <= (float)(u32)timing->start_frame))
         {
             for (s32 i = 0; i < 11; i++)
             {
@@ -390,7 +390,7 @@ void BattleProclaimerActor::update_skill_1()
     case 2:
         BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[action] + 40);
 
-        if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing2->end_frame))
+        if (!(motion_player.get_frame() <= (float)(u32)timing2->end_frame))
         {
             this->effect.object = 0;
             ground_effect.object = 0;
@@ -415,7 +415,7 @@ void BattleProclaimerActor::update_skill_1()
 
                 if (is_other_object(effect2, 0) != 0)
                 {
-                    Battle3656B0Object5* node = (Battle3656B0Object5*)lib_find_named_entry((LibEntryManager*)effect2->model, (char*)D_3E3F08);
+                    Battle3656B0Object5* node = (Battle3656B0Object5*)lib_find_named_entry((LibEntryManager*)effect2->model, g_seputaa_text);
 
                     if (node != 0)
                     {
@@ -498,7 +498,7 @@ void BattleProclaimerActor::update_attack()
             if (is_other_object(target, 0) != 0)
             {
                 target->shape_follows_node = 1;
-                target->shape_node = lib_find_named_entry((LibEntryManager*)target->model, (char*)D_3E3860);
+                target->shape_node = lib_find_named_entry((LibEntryManager*)target->model, g_adummy01_text_3);
             }
 
             action_step++;
@@ -506,7 +506,7 @@ void BattleProclaimerActor::update_attack()
         case 1:
             BattleActionTiming* timing = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing->start_frame))
+            if (!(motion_player.get_frame() <= (float)(u32)timing->start_frame))
             {
                 resident_sound_play_at(g_sound, 0x20D, sound_emitter, 0, 0, 0x7F, -0x7D0);
                 this->attack.object = 0;

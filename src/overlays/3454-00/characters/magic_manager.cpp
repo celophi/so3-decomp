@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/interface/camera_motion.h"
 #include "overlays/3454-00/battle_data_read_manager.h"
@@ -286,7 +286,7 @@ s32 BattleMagicManager::read_settings(s32 spell, BattleMagicSettings* settings)
         return 0;
     }
 
-    set_indexed_data((CachedDescriptorF2520*)&file, (BattleIndexedDataBlock*)g_battle->status->common_file);
+    set_indexed_data(&file, (BattleIndexedDataBlock*)g_battle->status->common_file);
     BattleMagicSettingsEntry* entry = (BattleMagicSettingsEntry*)battle_get_indexed_entry(&file, 14) + (spell - 1);
     settings->sound = entry->sound;
     settings->knockback_forward = entry->knockback_forward;

@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -28,10 +28,12 @@ struct Battle272A10Object;
 struct Battle2901D0Object2;
 struct Battle2901D0Object3;
 struct Battle290590Object2;
-struct Battle291A40Object15;
+struct BattleMotionSection;
+
 struct Battle298760Skill;
-struct Battle3A1B60Object2;
-struct Battle3A1C20Object2;
+class BattleMagicCharge;
+
+class BattleMagicCharge;
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
@@ -606,7 +608,7 @@ void BattleEnemyActor::update_actor_appearance()
             data.unk04 = 1.0f;
             data.unk08 = 1.0f;
             data.unk0c = 0;
-            battle_effect_body_set_color((Battle270810Object6*)this, (const FieldVec4A*)&data);
+            battle_effect_body_set_color((BattleModelObject*)this, (const FieldVec4A*)&data);
             set_model_render_mode(2);
         }
         else if (count == 2)
@@ -661,7 +663,7 @@ void BattleEnemyActor::update_actor_appearance()
     vector.y = 1.0f;
     vector.z = 1.0f;
     vector.w = scale;
-    battle_effect_body_set_color((Battle270810Object6*)this, &vector);
+    battle_effect_body_set_color((BattleModelObject*)this, &vector);
 
     if (state)
     {
@@ -755,7 +757,7 @@ u8 BattleActor::update_escape()
                 vector3.y = 1.0f;
                 vector3.z = 1.0f;
                 vector3.w = 1.0f;
-                battle_effect_body_set_color((Battle270810Object6*)this, (const FieldVec4A*)&vector3);
+                battle_effect_body_set_color((BattleModelObject*)this, (const FieldVec4A*)&vector3);
                 set_model_render_mode(2);
                 has_left_battle = 1;
                 action_counter4++;
@@ -767,7 +769,7 @@ u8 BattleActor::update_escape()
             vector4.x = 1.0f;
             vector4.y = 1.0f;
             vector4.z = 1.0f;
-            battle_effect_body_set_color((Battle270810Object6*)this, (const FieldVec4A*)&vector4);
+            battle_effect_body_set_color((BattleModelObject*)this, (const FieldVec4A*)&vector4);
 
             {
                 action_value3 -= 0.03f * (float)g_battle->frame_step;
@@ -835,7 +837,7 @@ struct Battle2916B0Object4
     u8 unk00[0x10];
     void* unk10;
     u8 unk14[0x1DC];
-    BattleBodyPart* unk1f0[8];
+    BattleMotion* unk1f0[8];
     u8 unk210[0x3];
     u8 unk213;
     u8 unk214[0x32E];
@@ -872,7 +874,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
  * @param index Number of the motion.
  * @return Motion, or null.
  */
-static inline BattleBodyPart* animation_at(BattleBodyPart** animations, s32 index)
+static inline BattleMotion* animation_at(BattleMotion** animations, s32 index)
 {
     return animations[index];
 }
@@ -884,8 +886,8 @@ static inline BattleBodyPart* animation_at(BattleBodyPart** animations, s32 inde
  */
 static inline float animation_time(Battle2916B0Object4* self)
 {
-    BattleBodyPart** animations = self->unk1f0;
-    BattleBodyPart* animation = animation_at(animations, self->unk213);
+    BattleMotion** animations = self->unk1f0;
+    BattleMotion* animation = animation_at(animations, self->unk213);
 
     if (animation == 0)
     {
@@ -1037,12 +1039,6 @@ void BattleActor::clear_actor_attack_hits()
     }
 }
 
-struct Battle291A40Object15
-{
-    float unk00;
-    float unk04;
-};
-
 struct Battle291A40SkillTable
 {
     u8 values[0x1E];
@@ -1059,7 +1055,7 @@ s32 func_00408200(s32 value0, s32 value1, s32 value2, void* object3, void* objec
  */
 static inline void set_animation_playing(BattleActor* self, s32 playing)
 {
-    BattleBodyPart* animation = self->part_set.parts[self->part_set.index];
+    BattleMotion* animation = self->motion_player.motions[self->motion_player.index];
 
     if (animation != 0)
     {
@@ -1073,17 +1069,17 @@ static inline void set_animation_playing(BattleActor* self, s32 playing)
  * @param index Index of the section.
  * @return Section of the running animation, or zero when it has fewer.
  */
-static inline Battle291A40Object15* get_section(BattleActor* self, s32 index)
+static inline BattleMotionSection* get_section(BattleActor* self, s32 index)
 {
-    BattleBodyPart** animations = self->part_set.parts;
-    BattleBodyPart* animation = animation_at(animations, self->part_set.index);
+    BattleMotion** animations = self->motion_player.motions;
+    BattleMotion* animation = animation_at(animations, self->motion_player.index);
 
     if (index >= animation->section_count)
     {
         return 0;
     }
 
-    return &((Battle291A40Object15*)animation->sections)[index];
+    return &((BattleMotionSection*)animation->sections)[index];
 }
 
 /**
@@ -1091,9 +1087,9 @@ static inline Battle291A40Object15* get_section(BattleActor* self, s32 index)
  * @param section Section of the animation.
  * @return Time.
  */
-static inline float turn_time(Battle291A40Object15* section)
+static inline float turn_time(BattleMotionSection* section)
 {
-    float time = g_frame_seconds * (section->unk04 - section->unk00);
+    float time = g_frame_seconds * (section->end - section->start);
 
     if (time >= 0.25f)
     {
@@ -1161,7 +1157,7 @@ static inline void face_actor(BattleActor* self, BattleActor* target, float time
  */
 static inline u8 animation_done(BattleActor* self)
 {
-    BattleBodyPart* animation = self->part_set.parts[self->part_set.index];
+    BattleMotion* animation = self->motion_player.motions[self->motion_player.index];
 
     if (animation == 0)
     {
@@ -1255,7 +1251,7 @@ s32 update_skill_cast(BattleActor* self)
 
                 if (self->target != self)
                 {
-                    Battle291A40Object15* section = get_section(self, 0);
+                    BattleMotionSection* section = get_section(self, 0);
 
                     if (section != 0)
                     {
@@ -1277,7 +1273,7 @@ s32 update_skill_cast(BattleActor* self)
 
     case 1:
     {
-        BattleBodyPart* motion = self->part_set.parts[self->part_set.index];
+        BattleMotion* motion = self->motion_player.motions[self->motion_player.index];
         float time;
 
         if (motion != 0)
@@ -1321,14 +1317,14 @@ s32 update_skill_cast(BattleActor* self)
 
             if (self->target != self)
             {
-                Battle291A40Object15* section = get_section(self, 2);
+                BattleMotionSection* section = get_section(self, 2);
 
                 face_actor(self, self->target, turn_time(section));
             }
 
             if (self->cast_effect != 0)
             {
-                release_magic_charge((Battle3A1C20Object2*)self->cast_effect);
+                release_magic_charge((BattleMagicCharge*)self->cast_effect);
             }
 
             g_battle->app->magic->start_voice(self->cast_slot, self);
@@ -1339,7 +1335,7 @@ s32 update_skill_cast(BattleActor* self)
 
     case 3:
     {
-        BattleBodyPart* motion = self->part_set.parts[self->part_set.index];
+        BattleMotion* motion = self->motion_player.motions[self->motion_player.index];
         float time;
 
         if (motion != 0)
@@ -1351,7 +1347,7 @@ s32 update_skill_cast(BattleActor* self)
         {
             if (self->cast_effect != 0)
             {
-                end_magic_charge((Battle3A1B60Object2*)self->cast_effect);
+                end_magic_charge((BattleMagicCharge*)self->cast_effect);
                 self->cast_effect = 0;
             }
 
@@ -1512,7 +1508,6 @@ s32 update_skill_cast(BattleActor* self)
  */
 s32 BattleActor::is_player_controlled()
 {
-    BattleEnemyActor* self = (BattleEnemyActor*)this;
     return 0;
 }
 
@@ -1660,7 +1655,7 @@ void knock_back_actor(BattleActor* self, Battle2928D0Object3* velocity, s32 kind
             }
 
             self->set_motion(state3, 0.0f, 0, 0);
-            BattleBodyPart* motion = self->part_set.parts[self->part_set.index];
+            BattleMotion* motion = self->motion_player.motions[self->motion_player.index];
 
             if (motion != 0)
             {
@@ -1684,7 +1679,7 @@ void knock_back_actor(BattleActor* self, Battle2928D0Object3* velocity, s32 kind
             }
 
             self->set_motion(state4, 0.0f, 0, 0);
-            BattleBodyPart* motion2 = self->part_set.parts[self->part_set.index];
+            BattleMotion* motion2 = self->motion_player.motions[self->motion_player.index];
 
             if (motion2 != 0)
             {

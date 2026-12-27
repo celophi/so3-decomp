@@ -466,12 +466,12 @@ struct TacticsAssociatedMovementRef
 };
 
 /** Partial resident menu state with the chosen formation and leader. */
-typedef struct TacticsSavedFormation
+struct TacticsSavedFormation
 {
     u8 pad_00[0x20];
     u8 formation;
     u8 leader_character_id;
-} TacticsSavedFormation;
+};
 
 /** Partial runtime control state with its pending refresh byte. */
 struct TacticsRuntimeControl
@@ -490,7 +490,7 @@ struct TacticsRuntimeCallbacks
 };
 
 /** Partial resident reference used by the tactics selection callbacks. */
-typedef struct TacticsGridSelectionRef
+struct TacticsGridSelectionRef
 {
     TacticsSavedFormation* state;
     TacticsCharacterRecord* character_records;
@@ -499,7 +499,7 @@ typedef struct TacticsGridSelectionRef
     TacticsRuntimeCallbacks* callbacks;
     u8 pad_14[0xC];
     FieldBufferSlots* resources;
-} TacticsGridSelectionRef;
+};
 
 extern TacticsGridSelectionRef* g_menu_runtime;
 

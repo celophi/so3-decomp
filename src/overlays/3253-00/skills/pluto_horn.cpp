@@ -1,5 +1,5 @@
 #include "overlays/3253-00/outside_functions.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -13,6 +13,8 @@
 #include "overlays/3253-00/skills/maria.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/camera_context.h"
+#include "overlays/lib/quaternion.h"
 
 class Battle2B2050Object;
 struct BattleIndexedData;
@@ -31,7 +33,7 @@ void BattleMariaActor::update_pluto_horn_skill()
         stop_maria_skill_effects();
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat(&part_set, 0);
+        motion_player.set_repeat(0);
         action_step++;
 
         release_sequencer(3);
@@ -40,7 +42,7 @@ void BattleMariaActor::update_pluto_horn_skill()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (74, D_3E3CF8) BattleDebugText, D_3E3D10);
+            battle_show_debug_text(new (74, g_pluto_horn_cpp_name) BattleDebugText, g_pluto_horn_sequencer_text);
         }
 
         s32 level = get_ability_level(0x2A);
@@ -74,7 +76,7 @@ void BattleMariaActor::update_pluto_horn_skill()
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 8.0f))
+        if (!(motion_player.get_frame() < 8.0f))
         {
             action_step++;
             is_aiming = 1;
@@ -92,11 +94,11 @@ void BattleMariaActor::update_pluto_horn_skill()
         is_aiming = 1;
         aim_flags = 1;
 
-        if (get_motion_marker(&part_set, (float*)&marker))
+        if (motion_player.get_marker((float*)&marker))
         {
             action_step++;
             Battle2B2050Object* gun_node = (Battle2B2050Object*)control_joint3;
-            check_node(gun_node, 133, D_3E3CF8);
+            check_node(gun_node, 133, g_pluto_horn_cpp_name);
 
             if (gun_node->unk61 == 0)
             {
@@ -119,7 +121,7 @@ void BattleMariaActor::update_pluto_horn_skill()
 
             for (s32 i = 0; i < laser_count; i++)
             {
-                BattleGeneralLaser* laser = create_laser(161, D_3E3CF8);
+                BattleGeneralLaser* laser = create_laser(161, g_pluto_horn_cpp_name);
 
                 if (laser != 0)
                 {
@@ -144,7 +146,7 @@ void BattleMariaActor::update_pluto_horn_skill()
                         lib_compute_sine_cosine_pair_degree9(yaw + 0.017453292f * (24.0f - 48.0f * battle_random_fraction()), (LibVector4*)&sine_cosine);
                         direction.x = sine_cosine.unk08;
                         direction.z = sine_cosine.unk0c;
-                        direction.y = func_004E70B0(pitch + 0.017453292f * (12.0f - 24.0f * battle_random_fraction()));
+                        direction.y = lib_sine_degree9(pitch + 0.017453292f * (12.0f - 24.0f * battle_random_fraction()));
                         lib_normalize_vector3((float*)&direction);
                     }
                     else
@@ -156,7 +158,7 @@ void BattleMariaActor::update_pluto_horn_skill()
                     laser->takes_rotation_direction = 0;
                     FieldVec4A angles;
                     clear_vector((LibVector4*)&angles);
-                    func_004E9850(&angles, &direction, 0.0f);
+                    lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
                     lib_quaternion_from_euler((FieldVec4B*)&laser->rotation, (const float*)&angles);
                     FieldVec4A laser_position;
                     vu0_move_along_xyz(&laser_position, &gun_position, &direction, 60.0f);
@@ -185,7 +187,7 @@ void BattleMariaActor::update_pluto_horn_skill()
 
                 if (laser == 0)
                 {
-                    battle_show_debug_text(new (251, D_3E3CF8) BattleDebugText, D_3E3D30);
+                    battle_show_debug_text(new (251, g_pluto_horn_cpp_name) BattleDebugText, g_pluto_horn_object_text);
                 }
             }
 
@@ -195,7 +197,7 @@ void BattleMariaActor::update_pluto_horn_skill()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

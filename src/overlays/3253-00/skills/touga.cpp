@@ -3,7 +3,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_root_particle.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -17,10 +17,10 @@
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/skills/touga_object.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/vector.h"
 
 float func_001333D0(float value0, float value1);
-
-float func_004E7600(void* object0, void* object1);
 
 /** @brief Release the shared ice particles and stop the sound. */
 BattleTougaKunai::~BattleTougaKunai()
@@ -73,10 +73,10 @@ void BattleNelActor::update_touga_skill()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (71, D_3E3660) BattleDebugText, D_3E3670);
+            battle_show_debug_text(new (71, g_touga_cpp_name) BattleDebugText, g_touga_sequencer_text);
         }
 
-        BattleEffect* effect = new (74, D_3E3660) BattleEffect;
+        BattleEffect* effect = new (74, g_touga_cpp_name) BattleEffect;
 
         if (effect != 0)
         {
@@ -120,16 +120,16 @@ void BattleNelActor::update_touga_skill()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (116, D_3E3660) BattleDebugText, D_3E3688);
+            battle_show_debug_text(new (116, g_touga_cpp_name) BattleDebugText, g_touga_object_text);
         }
 
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 36.0f))
+        if (!(motion_player.get_frame() < 36.0f))
         {
             BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
-            BattleRootParticleObject* particles = new (129, D_3E3660) BattleRootParticleObject(3);
+            BattleRootParticleObject* particles = new (129, g_touga_cpp_name) BattleRootParticleObject(3);
 
             if (particles != 0)
             {
@@ -162,14 +162,14 @@ void BattleNelActor::update_touga_skill()
 
             if (particles == 0)
             {
-                battle_show_debug_text(new (148, D_3E3660) BattleDebugText, D_3E3698);
+                battle_show_debug_text(new (148, g_touga_cpp_name) BattleDebugText, g_touga_ice_hit_text);
             }
 
             ability_effect.object = 0;
             action_step++;
             FieldVec4A hand_position;
             FieldVec4A direction;
-            func_004E7600(&this->rotation, &direction);
+            ((FieldVec4B*)&this->rotation)->lib_quaternion_inverse_z_direction(&direction);
             hand_position = this->position;
             hand_position.x += 50.0f * direction.x;
             hand_position.y -= 0.5f * height;
@@ -188,7 +188,7 @@ void BattleNelActor::update_touga_skill()
 
             for (s32 i = 0; i < 3; i++)
             {
-                BattleTougaKunai* kunai = new (182, D_3E3660) BattleTougaKunai;
+                BattleTougaKunai* kunai = new (182, g_touga_cpp_name) BattleTougaKunai;
 
                 if (kunai != 0)
                 {
@@ -210,7 +210,7 @@ void BattleNelActor::update_touga_skill()
                     turn_direction_by_yaw_pitch(&hand_position, &goal, &kunai_direction, 0.0f, 0.5235988f);
                     FieldVec4A angles;
                     clear_vector((LibVector4*)&angles);
-                    func_004E9850(&angles, &kunai_direction, 0.0f);
+                    lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&kunai_direction, 0.0f);
                     lib_quaternion_from_euler((FieldVec4B*)&kunai->rotation, (const float*)&angles);
                     kunai->direction = kunai_direction;
                     kunai->takes_rotation_direction = 0;
@@ -249,7 +249,7 @@ void BattleNelActor::update_touga_skill()
 
                 if (kunai == 0)
                 {
-                    battle_show_debug_text(new (236, D_3E3660) BattleDebugText, D_3E36A8);
+                    battle_show_debug_text(new (236, g_touga_cpp_name) BattleDebugText, g_touga_kunai_text);
                 }
 
                 angle += 0.2617994f;
@@ -263,7 +263,7 @@ void BattleNelActor::update_touga_skill()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

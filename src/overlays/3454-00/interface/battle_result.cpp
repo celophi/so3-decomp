@@ -179,13 +179,6 @@ struct Battle22CC10Object3Base
     u8 unk14[0xC];
 };
 
-struct Battle22CC10Object13
-{
-    u8 unk00[0x3F];
-    s8 unk3f;
-    u8 unk40[0x8C];
-};
-
 struct Battle22CC10Object3Base20
 {
     s32 unk20;
@@ -196,7 +189,7 @@ struct Battle22CC10Object3Base20
     u8 unkb4[0x1C];
     s32 unkd0;
     u8 unkd4[0x1C];
-    Battle22CC10Object13 unkf0[2];
+    LibImageWidget unkf0[2];
 };
 
 struct Battle22CC10Object3 : public Battle22CC10Object3Base, public Battle22CC10Object3Base20
@@ -258,7 +251,7 @@ static inline bool create_arrows(Battle22CC10Object3* arrows, s32 layer)
     lib_container_init((LibContainer*)arrows, 0.0f, 0.0f, 0, 9, 0.0f, layer);
     arrows->unk8c = 0x7FFC;
 
-    Battle22CC10Object13* arrow = arrows->unkf0;
+    LibImageWidget* arrow = arrows->unkf0;
 
     for (s32 i = 0; i < 2; i++, arrow++)
     {
@@ -267,7 +260,7 @@ static inline bool create_arrows(Battle22CC10Object3* arrows, s32 layer)
             return false;
         }
 
-        arrow->unk3f = 0;
+        arrow->visible = 0;
         lib_container_attach_widget((LibContainer*)arrows, (LibWidget*)arrow);
     }
 
@@ -300,8 +293,8 @@ static inline void show_arrows(Battle22CC10Object3* arrows, s32 position, const 
         up = down = true;
     }
 
-    arrows->unkf0[0].unk3f = up;
-    arrows->unkf0[1].unk3f = down;
+    arrows->unkf0[0].visible = up;
+    arrows->unkf0[1].visible = down;
 }
 
 /**
@@ -650,12 +643,6 @@ void update_trophy_page(Battle22CC10Object12* self)
 void operator delete(void* object);
 
 #pragma inline_depth(4)
-
-struct HalfwordSetterOwnertext_0022D9B0
-{
-    u8 unk00[0x6C];
-    u16 unk6c;
-};
 
 struct Battle22DAB0ObjectBase
 {
@@ -1058,16 +1045,6 @@ struct Battle22E040Object5 : public Battle22E040Object5Base, public Battle22E040
 {
 };
 
-struct Battle22E040Object13
-{
-    const u8* unk00;
-    u8 unk04[0x3C];
-    s32 unk40;
-    u8 unk44[0xC];
-    s32 unk50;
-    u8 unk54[0x1C];
-};
-
 struct Battle22E040Object12Base00
 {
     u8 unk00[0x10];
@@ -1085,8 +1062,8 @@ struct Battle22E040Object12Base20
     u8 unkb4[0x1C];
     s32 unkd0;
     u8 unkd4[0x1C];
-    Battle22E040Object13 unkf0;
-    Battle22E040Object13 unk160;
+    BattleAnimatedWidget unkf0;
+    BattleAnimatedWidget unk160;
     u8 unk1d0[0x20];
 };
 
@@ -1462,14 +1439,6 @@ struct Battle22EB00Object3
     s32 unk18;
 };
 
-struct Battle22EB00Object2
-{
-    u8 unk00[0x3C];
-    s8 unk3c;
-    u8 unk3d[0x57];
-    s32 unk94;
-};
-
 /**
  * @brief Open the window with the choices Yes and No.
  * @param self Result window.
@@ -1493,10 +1462,10 @@ s32 create_yes_no_window(Battle22EB00Object3* self)
 
     do
     {
-        Battle22EB00Object2* text = (Battle22EB00Object2*)((LibTextLinesContainer*)window)->add_item(self->unk14, line + 0xA5B);
+        LibTextWidget* text = (LibTextWidget*)((LibTextLinesContainer*)window)->add_item(self->unk14, line + 0xA5B);
         line++;
-        text->unk94 = 0x288080;
-        text->unk3c = 1;
+        text->tint = 0x288080;
+        text->needs_redraw = 1;
     } while (line < 2);
 
     ((LibCallbackTransform*)&window->unk20)->set_codes_and_z(0, 9, 0.0f, self->unk18 + 0x10, 0);

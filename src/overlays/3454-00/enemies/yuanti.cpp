@@ -1,6 +1,6 @@
 #include "overlays/3454-00/enemies/yuanti.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -69,7 +69,7 @@ void BattleYuantiActor::update_skill_1()
         action_step++;
         break;
     case 1:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 3.0f))
         {
@@ -90,7 +90,7 @@ void BattleYuantiActor::update_skill_1()
 
         break;
     case 2:
-        get_motion_marker(&part_set, &marker2);
+        motion_player.get_marker(&marker2);
 
         if (!(marker2 < 4.0f))
         {

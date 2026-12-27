@@ -1,10 +1,10 @@
 #include "overlays/3454-00/system/battle_setup.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 
 struct BattleIndexedDataBlock;
 
-struct CachedDescriptorF2520;
+struct BattleIndexedData;
 
 /**
  * @brief Make the index of the file with the item effects.
@@ -16,7 +16,7 @@ void BattleItemEffectPlayer::set_item_effect_data(void* file)
 
     if (index != 0)
     {
-        set_indexed_data((CachedDescriptorF2520*)index, (BattleIndexedDataBlock*)file);
+        set_indexed_data((BattleIndexedData*)index, (BattleIndexedDataBlock*)file);
     }
 
     data = (BattleIndexedData*)index;

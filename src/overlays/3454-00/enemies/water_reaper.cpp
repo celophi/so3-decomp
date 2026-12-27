@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -115,7 +115,7 @@ void BattleWaterReaperActor::update_skill_1()
         self->unk570++;
         break;
     case 1:
-        get_motion_marker((BattlePartSet*)self->unk1f0, &marker);
+        ((BattleEffectBody*)self)->motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
@@ -150,7 +150,7 @@ void BattleWaterReaperActor::update_skill_1()
 
         break;
     case 2:
-        get_motion_marker((BattlePartSet*)self->unk1f0, &marker2);
+        ((BattleEffectBody*)self)->motion_player.get_marker(&marker2);
 
         if (marker2 < 2.0f)
         {
@@ -233,7 +233,7 @@ void BattleWaterReaperActor::update_special_attack_1()
         break;
     case 2:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 end_frame = timing->end_frame;
         float last_hit_frame = (float)(u32)end_frame;
 
@@ -274,7 +274,7 @@ void BattleWaterReaperActor::update_attack()
             action_step = step + 1;
             break;
         case 1:
-            get_motion_marker(&part_set, &marker);
+            motion_player.get_marker(&marker);
 
             if (!(marker < 2.0f))
             {

@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -42,33 +42,6 @@ struct ConstantByteSetterOwnertext_002EF9F0
     u8 unk39d;
 };
 
-struct ConditionalByteUpdate2FE0text_002EF9F0
-{
-    u8 unk00[0xB88];
-    u32 comparison;
-    u8 unkB8C[0x2454];
-    u8 matchFlag;
-    u8 updateFlag;
-};
-
-struct ConditionalByteUpdate3010text_002EF9F0
-{
-    u8 unk00[0xB88];
-    u32 comparison;
-    u8 unkB8C[0x2484];
-    u8 matchFlag;
-    u8 updateFlag;
-};
-
-struct ConditionalByteUpdate3020text_002EF9F0
-{
-    u8 unk00[0xB88];
-    u32 comparison;
-    u8 unkB8C[0x2494];
-    u8 matchFlag;
-    u8 updateFlag;
-};
-
 struct Battle2EF9F0Object
 {
     u8 unk00[0x600];
@@ -94,7 +67,7 @@ void BattleEmotionTorrentElement::update()
     switch (third_step)
     {
     case 0:
-        if (!(battle_get_part_frame(&part_set) < 264.0f))
+        if (!(motion_player.get_frame() < 264.0f))
         {
             third_step++;
         }
@@ -123,14 +96,14 @@ void BattleEmotionTorrentElement::update()
             else
             {
                 followed_effect = 0;
-                battle_set_part_frame(&part_set, 333.0f);
+                motion_player.set_frame(333.0f);
                 is_fading = 1;
                 fade_rate = 0.125f;
                 third_step++;
             }
         }
 
-        if (is_motion_held(&part_set) != 0)
+        if (motion_player.is_held() != 0)
         {
             is_fading = 1;
             *(s32*)&fade_rate = 0x7F800000;
@@ -158,7 +131,7 @@ void BattleEmotionTorrentEffect::update()
     switch (third_step)
     {
     case 0:
-        if (!(battle_get_part_frame(&part_set) < 264.0f))
+        if (!(motion_player.get_frame() < 264.0f))
         {
             follows_owner_position = 0;
             follows_owner_rotation = 0;
@@ -168,7 +141,7 @@ void BattleEmotionTorrentEffect::update()
 
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 292.0f))
+        if (!(motion_player.get_frame() < 292.0f))
         {
             LibTransform* transform = new (0) LibTransform;
 
@@ -287,7 +260,7 @@ void set_emotion_torrent_element(Battle2EFD20Object4* self, s32 element)
 
     for (s32 i = 0; i < 5; i++)
     {
-        Battle2EFD20Object3* glow = (Battle2EFD20Object3*)lib_find_renderable_entry((LibEntryManager*)model, D_3E00C0[i]);
+        Battle2EFD20Object3* glow = (Battle2EFD20Object3*)lib_find_renderable_entry((LibEntryManager*)model, g_lazer_text[i]);
 
         if (glow != 0)
         {
@@ -306,8 +279,8 @@ void set_emotion_torrent_element(Battle2EFD20Object4* self, s32 element)
 void BattleEmotionTorrentEffect::on_model_created()
 {
     N57Owner600text_002EF9F0* effect = (N57Owner600text_002EF9F0*)this;
-    ((BattleEffectBody*)this)->BattleEffectBody::on_model_created();
-    effect->unk600 = (u32)lib_find_named_entry((const LibEntryManager*)effect->unk50, (const char*)D_3E1008);
+    BattleEffectBody::on_model_created();
+    effect->unk600 = (u32)lib_find_named_entry((const LibEntryManager*)effect->unk50, g_dummy_link_text);
 }
 
 /**
@@ -325,7 +298,7 @@ void BattleAdrayActor::stop_adray_emotion_torrent_effects()
 
         if (is_loaded != 0)
         {
-            battle_set_part_frame(&effect->part_set, 333.0f);
+            effect->motion_player.set_frame(333.0f);
             effect->is_fading = 1;
             effect->fade_rate = 0.125f;
             effect->third_step = 100;
@@ -341,8 +314,6 @@ void BattleAdrayActor::stop_adray_emotion_torrent_effects()
 void BattleAdrayActor::stop_adray_emotion_torrent()
 {
     ability_active = 0;
-    BattleSequencer* sequencer = this->sequencer;
-
     release_sequencer(3);
 
     if (g_battle->status->phase < 6 && action_step < 3)
@@ -375,7 +346,7 @@ void BattleAdrayActor::stop_adray_emotion_torrent()
             {
                 if (element_effect->third_step == 0)
                 {
-                    battle_set_part_frame(&element_effect->part_set, 333.0f);
+                    element_effect->motion_player.set_frame(333.0f);
                     element_effect->is_fading = 1;
                     element_effect->fade_rate = 0.125f;
                     element_effect->third_step = 100;
@@ -386,11 +357,6 @@ void BattleAdrayActor::stop_adray_emotion_torrent()
         }
     }
 }
-
-struct Battle2F00B0Object8
-{
-    s32 unk00;
-};
 
 /**
  * @brief Store which effect the elemental part follows.
@@ -530,7 +496,7 @@ void create_emotion_torrent_element(BattleAdrayActor* self)
 
                 if (slot >= 0)
                 {
-                    set_motion_hold((BattlePartSet*)&effect->part_set, 1);
+                    effect->motion_player.set_hold(1);
                     set_handle(effect, (Battle2EFD20Object4*)self->emotion_torrent_effect.object, self->emotion_torrent_effect.pool, self->emotion_torrent_effect.slot, self->emotion_torrent_effect.serial);
                     float chain_rate = from_sixteenths(self->get_chain_bonus());
                     has_failed = 0;
@@ -557,7 +523,7 @@ void create_emotion_torrent_element(BattleAdrayActor* self)
 
     self->element_effect.object = (BattleEffect*)effect;
     set_emotion_torrent_element((Battle2EFD20Object4*)self->emotion_torrent_effect.object, element);
-    ((Battle2F00B0Object8*)self->action_data[22])->unk00 = element_mask;
+    ((BattleActionData*)self->action_data[22])->unk00 = element_mask;
 }
 
 /**
@@ -573,7 +539,7 @@ void update_adray_emotion_torrent(BattleAdrayActor* self)
         ((BattleAdrayActor*)self)->reset_adray_skill_effects();
         self->ability_active = 1;
         self->set_motion(((BattlePlayerActor*)self)->find_ability_slot(self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat((BattlePartSet*)&self->part_set, 0);
+        self->motion_player.set_repeat(0);
         self->action_step++;
         self->release_sequencer(3);
 
@@ -642,7 +608,7 @@ void update_adray_emotion_torrent(BattleAdrayActor* self)
         self->emotion_torrent_effect.object = (BattleEffect*)effect;
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 240.0f))
+        if (!(self->motion_player.get_frame() < 240.0f))
         {
             ((BattleActor*)self)->turn_to_actor(self->target, 0.1f);
             self->action_step++;
@@ -650,7 +616,7 @@ void update_adray_emotion_torrent(BattleAdrayActor* self)
 
         break;
     case 2:
-        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 264.0f))
+        if (!(self->motion_player.get_frame() < 264.0f))
         {
             self->action_step++;
             return;
@@ -658,7 +624,7 @@ void update_adray_emotion_torrent(BattleAdrayActor* self)
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)&self->part_set))
+        if (self->motion_player.is_finished())
         {
             self->ability_active = 0;
             self->emotion_torrent_effect.object = 0;

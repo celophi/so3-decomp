@@ -6,7 +6,7 @@
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -25,6 +25,8 @@
 #include "overlays/3253-00/enemies/petrifying_gas.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/matrix.h"
+#include "overlays/lib/quaternion.h"
 
 class Battle316560Object4;
 
@@ -256,7 +258,7 @@ void shoot_biochimera_shot(void* receiver, void* homing_settings, float homing_t
 
         if (joint == 0)
         {
-            func_115C20(689, D_3E71B0, 0x18A89, 0, 0, 0, 0);
+            debug_report_error(689, g_bio_chimera_cpp_name, 0x18A89, 0, 0, 0, 0);
         }
 
         if (joint->unk61 == 0)
@@ -271,9 +273,9 @@ void shoot_biochimera_shot(void* receiver, void* homing_settings, float homing_t
         FieldVec4A direction(0.0f, -1.0f, 0.0f, 0.0f);
         vu0_dot_matrix_rows(joint->unk90, &direction, &direction);
         FieldVec4A facing;
-        func_004E7670(&facing, &direction, 0.0f);
+        lib_quaternion_from_direction_xz((float*)&facing, (const LibVector4*)&direction, 0.0f);
         bool has_failed = 1;
-        Battle316560Object* flight = (Battle316560Object*)new (701, D_3E71B0) BattleBioChimeraShot;
+        Battle316560Object* flight = (Battle316560Object*)new (701, g_bio_chimera_cpp_name) BattleBioChimeraShot;
 
         if (flight != 0)
         {
@@ -387,7 +389,7 @@ void start_biochimera_breath(Battle3169E0Object2* self, Battle3169E0Object3* bre
 {
     Battle3169E0Object4 breath_settings;
     Battle3169E0Object* timing = (Battle3169E0Object*)(self->unkbf8[self->unk561] + 0x20);
-    float frame = battle_get_part_frame((BattlePartSet*)self->unk1f0);
+    float frame = ((BattleEffectBody*)self)->motion_player.get_frame();
     u16 start_frame = timing->unk02;
     float start_time = (float)(u32)start_frame;
 
@@ -399,7 +401,7 @@ void start_biochimera_breath(Battle3169E0Object2* self, Battle3169E0Object3* bre
 
         if (joint == 0)
         {
-            func_115C20(646, D_3E71B0, 0x18A9A, 0, 0, 0, 0);
+            debug_report_error(646, g_bio_chimera_cpp_name, 0x18A9A, 0, 0, 0, 0);
         }
 
         records = self->unkcc0;
@@ -417,7 +419,7 @@ void start_biochimera_breath(Battle3169E0Object2* self, Battle3169E0Object3* bre
 
         if (self->unk2f94 == 0)
         {
-            battle_show_debug_text(new (666, D_3E71B0) BattleDebugText, D_3E7200);
+            battle_show_debug_text(new (666, g_bio_chimera_cpp_name) BattleDebugText, g_bio_chimera_breath_text);
         }
     }
 }
@@ -490,7 +492,7 @@ void* BattleBioChimeraActor::create_biochimera_effect(Battle316B20Object3* entri
     void* records;
     s32 animation;
     BattleEffectManager* effects;
-    effect = new (549, D_3E71B0) BattleEffect;
+    effect = new (549, g_bio_chimera_cpp_name) BattleEffect;
 
     slot = -1;
     serial = -1;
@@ -621,7 +623,7 @@ void BattleBioChimeraActor::update_skill_4()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             skill_effect.object = 0;
@@ -671,7 +673,7 @@ void BattleBioChimeraActor::update_skill_3()
     case 2:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->end_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->end_frame))
         {
             BattleBreathObject* breath2 = this->breath;
 
@@ -738,7 +740,7 @@ void BattleBioChimeraActor::update_skill_2()
     case 0:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             position = this->position;
             position.y -= 25.0f;
@@ -763,7 +765,7 @@ void BattleBioChimeraActor::update_skill_2()
                     vortices[i].object->sound_fade_time = 20;
                 }
 
-                func_004E9500(&rotation, &rotation2);
+                lib_quaternion_multiply_assign(*(FieldVec4B*)(&rotation), *(const FieldVec4B*)(&rotation2));
                 lib_normalize_quaternion((FieldVec4B*)&rotation);
             }
 
@@ -850,7 +852,7 @@ void BattleBioChimeraActor::update_skill_1()
     case 1:
         action_step = step + 1;
         action_timer = 0.0f;
-        Battle3173A0Object2* gas = (Battle3173A0Object2*)operator new(160, 297, D_3E71B0);
+        Battle3173A0Object2* gas = (Battle3173A0Object2*)operator new(160, 297, g_bio_chimera_cpp_name);
 
         if (gas != 0)
         {
@@ -887,7 +889,7 @@ void BattleBioChimeraActor::update_skill_1()
         }
 
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 end_frame = timing->end_frame;
         float end_time = (float)(u32)end_frame;
 
@@ -936,7 +938,7 @@ void BattleBioChimeraActor::update_special_attack_1()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             action_step++;
             action_timer = 0.0f;
@@ -946,7 +948,7 @@ void BattleBioChimeraActor::update_special_attack_1()
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing2->end_frame))
         {
             action_step++;
         }
@@ -998,7 +1000,7 @@ void BattleBioChimeraActor::update_attack()
         break;
     case 1:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 end_frame = timing->end_frame;
         float end_time = (float)(u32)end_frame;
 

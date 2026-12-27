@@ -104,15 +104,6 @@ void FieldDisplayScript::refresh_field_character_state()
 }
 
 /**
- * @brief Test whether the field context's state target has work pending.
- * @return Nonzero while work is pending.
- */
-static inline u8 field_work_pending()
-{
-    return g_field_context_ref->context->is_disc_notice_shown();
-}
-
-/**
  * @brief Report whether the field context has no state target work left.
  * @return True when nothing is pending.
  */

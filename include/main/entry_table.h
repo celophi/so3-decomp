@@ -6,7 +6,7 @@
 #include "sdk/main/libkernl_00121940.h"
 
 /** Sixteen keyed full-word entries in the resident system. */
-typedef struct ResidentEntryTable
+struct ResidentEntryTable
 {
     u32 entries[16];
     s32 keys[16];
@@ -14,7 +14,7 @@ typedef struct ResidentEntryTable
 #ifdef __cplusplus
     ResidentEntryTable();
 #endif
-} ResidentEntryTable;
+};
 
 #ifdef __cplusplus
 extern "C" {

@@ -1,7 +1,7 @@
 #include "overlays/3454-00/skills/flash_chariot_object.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -13,13 +13,13 @@
 void BattleFlashChariotEffect::on_model_created()
 {
     N57Owner600text_002CF600* effect = (N57Owner600text_002CF600*)this;
-    ((BattleEffectBody*)this)->BattleEffectBody::on_model_created();
-    effect->unk600 = (u32)lib_find_named_entry((const LibEntryManager*)effect->unk50, (const char*)D_3E0B60);
+    BattleEffectBody::on_model_created();
+    effect->unk600 = (u32)lib_find_named_entry((const LibEntryManager*)effect->unk50, g_adummy06_text);
 }
 
 class BattleActor;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle2DC520Object2
 {
@@ -127,50 +127,49 @@ void BattleFlashChariotEffect::update()
 {
     FieldVec4A rotation;
     FieldVec4A direction;
-    BattleFlashChariotEffect* self = (BattleFlashChariotEffect*)this;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
-        ((BattleGeneralAttack*)self)->BattleGeneralAttack::update();
+        BattleGeneralAttack::update();
 
-        if (self->is_fading != 0 || self->is_finished != 0 || g_battle->status->phase >= 6)
+        if (is_fading != 0 || is_finished != 0 || g_battle->status->phase >= 6)
         {
             return;
         }
 
-        switch (self->third_step)
+        switch (third_step)
         {
         case 0:
-            if (!(battle_get_part_frame((BattlePartSet*)self->part_set.parts) < 166.0f))
+            if (!(motion_player.get_frame() < 166.0f))
             {
                 if (g_battle->status->phase == 4)
                 {
-                    self->start_effect_sequencer((void*)self->end_sequence, 1);
+                    start_effect_sequencer((void*)end_sequence, 1);
                 }
 
-                self->third_step++;
+                third_step++;
                 return;
             }
 
             break;
         case 1:
-            if (!(battle_get_part_frame((BattlePartSet*)self->part_set.parts) < 200.0f))
+            if (!(motion_player.get_frame() < 200.0f))
             {
-                ((BattleActor*)self->attacker)->turn_to_actor((BattleActor*)self->target, 0.16666667f);
-                self->third_step++;
+                ((BattleActor*)attacker)->turn_to_actor((BattleActor*)target, 0.16666667f);
+                third_step++;
                 return;
             }
 
             break;
         case 2:
-            if (!(battle_get_part_frame((BattlePartSet*)self->part_set.parts) < 210.0f))
+            if (!(motion_player.get_frame() < 210.0f))
             {
-                rotation = ((BattleActor*)self->attacker)->rotation;
-                self->rotation = rotation;
+                rotation = ((BattleActor*)attacker)->rotation;
+                this->rotation = rotation;
                 ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
-                self->direction = direction;
-                vu0_move_against_xyz((u8*)&self->position, &((BattleActor*)self->attacker)->position, &direction, 279.579f);
-                self->third_step++;
+                this->direction = direction;
+                vu0_move_against_xyz((u8*)&position, &((BattleActor*)attacker)->position, &direction, 279.579f);
+                third_step++;
             }
 
             break;

@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_spark_grid.h"
 #include "overlays/3454-00/battle_tail_line_grid.h"
 #include "overlays/3454-00/interface/battle_interface_input.h"
@@ -160,7 +160,7 @@ s32 BattleSparkEmitter::create_model(const void* settings)
 
     if (slot >= 0)
     {
-        lib_image_model_hold(new_model, (LibGridBase*)sparks);
+        lib_image_model_hold(new_model, sparks);
         new_model->pool = 3;
         new_model->slot = slot;
         new_model->set_up_drawing();
@@ -249,7 +249,7 @@ void BattleSparkModel::emit_sparks()
     float spin_speed;
     float angle;
     BattleSparkCell* spark;
-    s32 cell_flags;
+    LibSpriteMotion* sprite_motion;
     FieldVec4A color;
     FieldVec4A position_range;
     FieldVec4A velocity;
@@ -311,7 +311,7 @@ void BattleSparkModel::emit_sparks()
     flies_to_target = this->flies_to_target != 0;
     has_tail_line = has_tail_lines != 0;
     spark = 0;
-    cell_flags = 0;
+    sprite_motion = 0;
     s32 emission_flags = this->emission_flags;
     emission_rate = this->emission_rate;
     bool uses_exact_position = 0;
@@ -415,7 +415,7 @@ void BattleSparkModel::emit_sparks()
             start = exact_position;
         }
 
-        cell_index = claim_cell((LibVector4*)&start, (LibCommonGridCell**)&spark, &cell_flags);
+        cell_index = claim_cell((LibVector4*)&start, (LibParticleCell**)&spark, &sprite_motion);
 
         if (spark != 0)
         {
@@ -442,7 +442,7 @@ void BattleSparkModel::emit_sparks()
 
             if (image_file != 0)
             {
-                clear_vector((LibVector4*)&((BattleTiledSparkCell*)spark)->frame);
+                clear_vector((LibVector4*)&((BattleTiledSparkCell*)spark)->playback);
             }
 
             vu0_load_vf1(&velocity);
@@ -542,9 +542,9 @@ void BattleSparkModel::emit_sparks_on_scratchpad()
 /** @brief Emit new sparks if the grid is ready. The scratchpad holds the stack when it is free. */
 void BattleSparkModel::update_emission()
 {
-    LibGridBase* grid = reference;
+    LibGrid* grid = reference;
 
-    if (grid != 0 && grid->func_slotc0() != 0)
+    if (grid != 0 && grid->has_cells())
     {
         if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
         {

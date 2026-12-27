@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -35,7 +35,7 @@ void BattleHarpyActor::update_skill_5()
     switch (step)
     {
     case 0:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
@@ -46,7 +46,7 @@ void BattleHarpyActor::update_skill_5()
         break;
     case 1:
         BattleActionTiming* timing = &action_data[action]->timings[1];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         float start_time = (float)(u32)timing->start_frame;
 
         if (!(frame < start_time))
@@ -56,7 +56,7 @@ void BattleHarpyActor::update_skill_5()
             if (action_value < start_time2)
             {
                 ground_position = position;
-                ground_position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)&ground_position, 0);
+                ground_position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)&ground_position, 0);
                 BattleGeneralAttack* attack = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1370, 4, (Battle27BF90Object7*)&ground_position, (Battle27BF90Object8*)&rotation, (s32)model, 0, 40.0f);
 
                 if (attack != 0)
@@ -85,7 +85,7 @@ class BattleGeneralAttack;
 struct BattleIndexedData;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle366720Object;
 class Battle3670C0Object3;
@@ -94,7 +94,7 @@ class Battle367810Object;
 extern s32 D_1B6670;
 extern u8 D_3E1350[];
 extern u8 D_3E1360[];
-extern u8 D_3E3F10[];
+extern const char g_bip01_head_text[];
 
 s32 func_003743A0(s32 value0);
 
@@ -115,7 +115,7 @@ void BattleHarpyActor::update_skill_4()
     switch (action_step)
     {
     case 0:
-        LibTransform* node = (LibTransform*)lib_find_named_entry(model, (const char*)D_3E3F10);
+        LibTransform* node = (LibTransform*)lib_find_named_entry(model, g_bip01_head_text);
 
         if (node->matrix_ready == 0)
         {
@@ -130,7 +130,7 @@ void BattleHarpyActor::update_skill_4()
         {
             effect->waits_for_particles = 1;
             ((LibTransform*)particle_effect.object->sound_emitter)->parent_transform = node;
-            particle_emitter = (LibParticleEmitter*)func_00473040(particle_effect.object->model, D_3E2F58);
+            particle_emitter = (LibParticleEmitter*)particle_effect.object->model->find_emitter(g_emitter00_text_4);
         }
 
         enemy_play_voice(0x164C);
@@ -148,9 +148,9 @@ void BattleHarpyActor::update_skill_4()
 
                 if (emitter != 0)
                 {
-                    LibGridEmitter* particles = (LibGridEmitter*)emitter->reference;
+                    LibGrid* particles = emitter->reference;
 
-                    if (particles != 0 && particles->func_slotc0() != 0)
+                    if (particles != 0 && particles->has_cells())
                     {
                         BattleActionData* action_data = this->action_data[action];
                         LibGridBitset* particle_slots = particles->get_live_cells();
@@ -181,8 +181,8 @@ void BattleHarpyActor::update_skill_4()
                                                 while (slot < slot_count)
                                                 {
                                                     if (is_slot_used(particle_slots, slot) &&
-                                                        (vu0_apply_matrix(&particles->unk60, &particles->func_slot1c(slot)->position, &particle_position),
-                                                         battle_point_near_actor((Battle3ACC50Object*)&particle_position, (BattleActor*)actor, 1.0f)))
+                                                        (vu0_apply_matrix(static_cast<LibGridEmitter<LibMovingCell>*>(particles)->transform_rows, &particles->get_cell(slot)->position, &particle_position),
+                                                         battle_point_near_actor((FieldVec4A*)&particle_position, (BattleActor*)actor, 1.0f)))
                                                     {
                                                         battle_apply_attack_hit(this, actor, &particle_position, 1, action, 0, 0x100, 0, 0);
                                                         clear_slot_used(particle_slots, slot);
@@ -211,7 +211,7 @@ void BattleHarpyActor::update_skill_4()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             BattleModelEffect* effect2 = particle_effect.get();
 
@@ -287,12 +287,12 @@ void BattleHarpyActor::update_skill_3()
     switch (action_step)
     {
     case 0:
-        get_motion_marker((BattlePartSet*)((void*)((s32)this + 0x1F0)), &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
             action_step++;
-            LibTransform* node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E3F10);
+            LibTransform* node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, g_bip01_head_text);
 
             if (node->matrix_ready == 0)
             {
@@ -310,11 +310,11 @@ void BattleHarpyActor::update_skill_3()
                 color = ((Battle366720Object*)this->effect.object)->unk40;
                 color.y = 0.5f;
                 color.z = 0.5f;
-                battle_effect_body_set_color((Battle270810Object6*)(Battle366720Object*)this->effect.object, &color);
+                battle_effect_body_set_color((BattleModelObject*)(Battle366720Object*)this->effect.object, &color);
             }
 
             resident_sound_play_at(g_sound, 0x210, sound_emitter, 0, 0, 0x7F, 0);
-            s32 breath_node = (s32)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E3F00);
+            s32 breath_node = (s32)lib_find_named_entry((LibEntryManager*)model, g_look_text);
             BattleIndexedData* records = &effect_records;
             memcpy(&settings, (void*)battle_get_indexed_entry(records, 0x21), 0x160);
             settings.unkb8 = battle_get_indexed_entry(records, 0x1F);
@@ -326,7 +326,7 @@ void BattleHarpyActor::update_skill_3()
 
         break;
     case 1:
-        get_motion_marker((BattlePartSet*)((void*)((s32)this + 0x1F0)), &marker2);
+        motion_player.get_marker(&marker2);
 
         if (!(marker2 < 2.0f))
         {
@@ -401,12 +401,12 @@ void BattleHarpyActor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        get_motion_marker((BattlePartSet*)((void*)((s32)this + 0x1F0)), &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
             action_step++;
-            LibTransform* node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E3F10);
+            LibTransform* node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, g_bip01_head_text);
 
             if (node->matrix_ready == 0)
             {
@@ -420,14 +420,14 @@ void BattleHarpyActor::update_skill_2()
             if (is_other_object(new_effect, 0) != 0)
             {
                 new_effect->sound_emitter->parent_transform = node;
-                color = effect.object->scale;
+                color = effect.object->color;
                 color.x = 0.5f;
                 color.y = 0.5f;
-                battle_effect_body_set_color((Battle270810Object6*)effect.object, &color);
+                battle_effect_body_set_color((BattleModelObject*)effect.object, &color);
             }
 
             resident_sound_play_at(g_sound, 0x210, sound_emitter, 0, 0, 0x7F, 0);
-            s32 breath_node = (s32)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E3F00);
+            s32 breath_node = (s32)lib_find_named_entry((LibEntryManager*)model, g_look_text);
             BattleIndexedData* records = &effect_records;
             memcpy(&settings, (void*)battle_get_indexed_entry(records, 0x20), 0x160);
             settings.unkb8 = battle_get_indexed_entry(records, 30);
@@ -439,7 +439,7 @@ void BattleHarpyActor::update_skill_2()
 
         break;
     case 1:
-        get_motion_marker((BattlePartSet*)((void*)((s32)this + 0x1F0)), &marker2);
+        motion_player.get_marker(&marker2);
 
         if (!(marker2 < 2.0f))
         {
@@ -493,12 +493,12 @@ void BattleHarpyActor::update_skill_1()
     switch (action_step)
     {
     case 0:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
             action_step++;
-            LibTransform* node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E3F10);
+            LibTransform* node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, g_bip01_head_text);
 
             if (node->matrix_ready == 0)
             {
@@ -520,7 +520,7 @@ void BattleHarpyActor::update_skill_1()
 
         break;
     case 1:
-        get_motion_marker(&part_set, &marker2);
+        motion_player.get_marker(&marker2);
 
         if (!(marker2 < 2.0f))
         {
@@ -608,7 +608,7 @@ void BattleHarpyActor::update_harpy_dive()
         scale_vector(dive_velocity, 0.03125f);
         action_counter2++;
     case 1:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
@@ -626,7 +626,7 @@ void BattleHarpyActor::update_harpy_dive()
         break;
     case 2:
         velocity = dive_velocity;
-        get_motion_marker(&part_set, &marker2);
+        motion_player.get_marker(&marker2);
 
         if (!(marker2 < 2.0f))
         {
@@ -637,7 +637,7 @@ void BattleHarpyActor::update_harpy_dive()
     case 3:
         scale_vector(dive_velocity, 0.7f);
 
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             action_counter2++;
             clear_vector((LibVector4*)&velocity);
@@ -645,7 +645,7 @@ void BattleHarpyActor::update_harpy_dive()
         }
         else
         {
-            ((Battle3670C0Object3*)dive_height_track)->func_slot50((s32)&curve_height, battle_get_part_frame(&part_set));
+            ((Battle3670C0Object3*)dive_height_track)->func_slot50((s32)&curve_height, motion_player.get_frame());
             velocity = dive_velocity;
             velocity.y += curve_height;
         }
@@ -653,7 +653,7 @@ void BattleHarpyActor::update_harpy_dive()
         break;
     }
 
-    float ground_gap = ((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)&position), 0) - (velocity.y + position.y);
+    float ground_gap = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)((s32)&position), 0) - (velocity.y + position.y);
 
     if (ground_gap < 0.0f)
     {
@@ -710,7 +710,7 @@ void BattleHarpyActor::update_special_attack_1()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 70.0f))
+        if (!(motion_player.get_frame() < 70.0f))
         {
             BattleGeneralAttack* attack = this->attack.get();
 
@@ -724,7 +724,7 @@ void BattleHarpyActor::update_special_attack_1()
 
         break;
     default:
-        if (!!battle_part_is_finished(&part_set))
+        if (!!motion_player.is_finished())
         {
             this->attack.object = 0;
         }
@@ -756,7 +756,7 @@ void BattleHarpyActor::update_attack()
         switch (action_step)
         {
         case 0:
-            get_motion_marker(&part_set, &marker);
+            motion_player.get_marker(&marker);
 
             if (!(marker < 1.0f))
             {

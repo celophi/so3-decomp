@@ -28,12 +28,6 @@ extern u8 D_16943C[];
 extern u8 D_169750[];
 extern u8 D_16977C[];
 
-struct Battle292CD0Object
-{
-    u8 unk00[0x230];
-    s8 unk250;
-};
-
 /**
  * @brief End poison.
  * @param quiet Nonzero to skip the checks and the sound.
@@ -73,11 +67,11 @@ void BattleActor::cure_poison(s32 quiet)
         }
     }
 
-    Battle292CD0Object* target = poison_effect;
+    BattlePoisonEffect* target = poison_effect;
 
     if (target != 0)
     {
-        target->unk250 = 1;
+        target->is_ending = 1;
         poison_effect = 0;
     }
 }
@@ -148,13 +142,13 @@ void BattleActor::poison_actor(s32 force)
 
             if ((BattlePoisonEffect*)poison_effect == 0)
             {
-                BattlePoisonEffect* target = new (6902, D_3E1B48) BattlePoisonEffect;
+                BattlePoisonEffect* target = new (6902, g_chr_element_cpp_name) BattlePoisonEffect;
 
                 if (target != 0)
                 {
                     if (start_poison_effect((Battle3BBF90Object4*)target, (Battle3BBF90Object5*)this) != 0)
                     {
-                        poison_effect = (Battle292CD0Object*)target;
+                        poison_effect = target;
                         return;
                     }
 
@@ -556,7 +550,7 @@ void BattleActor::freeze_actor(s32 force)
 
                     if ((Battle293B60Object3*)freeze_effect == 0)
                     {
-                        Battle293B60Object3* target = (Battle293B60Object3*)new (6703, D_3E1B48) Battle293B60Object3LayoutMade;
+                        Battle293B60Object3* target = (Battle293B60Object3*)new (6703, g_chr_element_cpp_name) Battle293B60Object3LayoutMade;
 
                         if (target != 0)
                         {
@@ -671,28 +665,6 @@ void* func_0029A830(Battle293F60Object* self, s16 free_memory)
     return self;
 }
 
-class Battle293FB0Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-};
-
 /**
  * @brief End confusion.
  * @param quiet Nonzero to skip the checks and the sound.
@@ -714,11 +686,11 @@ void BattleActor::cure_confusion(s32 quiet)
         }
     }
 
-    Battle293FB0Object* effect = confusion_effect;
+    BattleConfusionEffect* effect = confusion_effect;
 
     if (effect != 0 && g_battle->status->phase <= 4)
     {
-        effect->func_slot28();
+        effect->stop();
         confusion_effect = 0;
     }
 
@@ -767,13 +739,13 @@ void BattleActor::confuse_actor()
 
         if ((BattleConfusionEffect*)confusion_effect == 0 && g_battle->status->phase <= 4)
         {
-            BattleConfusionEffect* target = new (6623, D_3E1B48) BattleConfusionEffect;
+            BattleConfusionEffect* target = new (6623, g_chr_element_cpp_name) BattleConfusionEffect;
 
             if (target != 0)
             {
                 if (start_confusion_effect(target, (BattleActor*)this) != 0)
                 {
-                    confusion_effect = (Battle293FB0Object*)target;
+                    confusion_effect = target;
                     return;
                 }
 
@@ -786,12 +758,6 @@ void BattleActor::confuse_actor()
     }
 }
 
-struct Battle2944F0Object
-{
-    u8 unk00[0x22C];
-    s8 unk24c;
-};
-
 /**
  * @brief End paralysis.
  * @param quiet Nonzero to skip the checks and the sound.
@@ -799,7 +765,7 @@ struct Battle2944F0Object
 void BattleActor::cure_paralysis(s32 quiet)
 {
     LibCharacterRecord* target2;
-    Battle2944F0Object* target;
+    BattleParalysisEffect* target;
 
     if ((quiet == 0 && character_flags(record) & 5) || is_out_of_battle((const BattleObjectB84*)this))
     {
@@ -820,7 +786,7 @@ void BattleActor::cure_paralysis(s32 quiet)
 
     if (target != 0)
     {
-        target->unk24c = 1;
+        target->is_ending = 1;
         paralysis_effect = 0;
     }
 
@@ -895,13 +861,13 @@ void BattleActor::paralyze_actor(bool force)
 
         if ((BattleParalysisEffect*)paralysis_effect == 0)
         {
-            BattleParalysisEffect* target = new (6567, D_3E1B48) BattleParalysisEffect;
+            BattleParalysisEffect* target = new (6567, g_chr_element_cpp_name) BattleParalysisEffect;
 
             if (target != 0)
             {
                 if (start_paralysis_effect(target, this) != 0)
                 {
-                    paralysis_effect = (Battle2944F0Object*)target;
+                    paralysis_effect = target;
                     return;
                 }
 
@@ -1085,7 +1051,7 @@ void BattleActor::stun_actor(bool force, bool scripted)
 
         if ((Battle294AA0Object2*)stun_effect == 0)
         {
-            target = (Battle294AA0Object2*)new (6502, D_3E1B48) Battle294AA0Object2LayoutMade(this);
+            target = (Battle294AA0Object2*)new (6502, g_chr_element_cpp_name) Battle294AA0Object2LayoutMade(this);
 
             if (target != 0)
             {

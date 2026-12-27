@@ -473,6 +473,6 @@ BattleFaintLightModel::~BattleFaintLightModel()
 BattleFaintLightModel::BattleFaintLightModel()
 {
     type_id = 0x5004;
-    entry = new (35, D_3E9F40) BattleFaintLightModelEntry;
+    entry = new (35, g_faint_light_object_cpp_name) BattleFaintLightModelEntry;
     unk947 = 5;
 }

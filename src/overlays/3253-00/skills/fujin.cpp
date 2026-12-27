@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3253-00/battle_symbols.h"
@@ -17,6 +17,7 @@
 #include "overlays/3253-00/skills/nel.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
+#include "overlays/lib/scene.h"
 
 /**
  * @brief Let the whirlwind end.
@@ -40,9 +41,9 @@ void BattleFujinEffect::fade_out_fujin()
  */
 void BattleEffect::hit_actor_with_fujin(s32 origin, void* contact_point, void* actor)
 {
-    check_attacker(attacker, 243, D_3E3520);
-    check_attack_number(attack_kind, 244, D_3E3520);
-    check_attack_number(attack_index, 245, D_3E3520);
+    check_attacker(attacker, 243, g_fujin_object_cpp_name);
+    check_attack_number(attack_kind, 244, g_fujin_object_cpp_name);
+    check_attack_number(attack_index, 245, g_fujin_object_cpp_name);
     battle_apply_attack_hit(attacker, actor, contact_point, attack_kind, attack_index, 0, 0x100, 0, 0);
 }
 
@@ -50,11 +51,11 @@ void BattleEffect::hit_actor_with_fujin(s32 origin, void* contact_point, void* a
 void BattleFujinEffect::on_model_created()
 {
     void* model_scene = model;
-    wind_model = (LibColorModel*)func_4A1120((u32)model_scene, D_3E3530);
-    spin_nodes[0] = (LibTransform*)lib_find_named_entry((LibEntryManager*)model_scene, (char*)D_3E3538);
-    spin_nodes[1] = (LibTransform*)lib_find_named_entry((LibEntryManager*)model_scene, (char*)D_3E3540);
-    spin_nodes[2] = (LibTransform*)lib_find_named_entry((LibEntryManager*)model_scene, (char*)D_3E28B8);
-    second_wind_model = (LibColorModel*)func_4A1120((u32)model_scene, D_3E3550);
+    wind_model = (LibColorModel*)lib_find_renderable_entry((LibEntryManager*)model_scene, g_wind01_text);
+    spin_nodes[0] = (LibTransform*)lib_find_named_entry((LibEntryManager*)model_scene, g_dummy06_text);
+    spin_nodes[1] = (LibTransform*)lib_find_named_entry((LibEntryManager*)model_scene, g_dummy_wind_text);
+    spin_nodes[2] = (LibTransform*)lib_find_named_entry((LibEntryManager*)model_scene, g_dummy_box01_text);
+    second_wind_model = (LibColorModel*)lib_find_renderable_entry((LibEntryManager*)model_scene, g_box01_text);
 }
 
 /** Model with a scrolling texture. */
@@ -316,10 +317,10 @@ void BattleNelActor::update_fujin_skill()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (58, D_3E3558) BattleDebugText, D_3E3570);
+            battle_show_debug_text(new (58, g_fujin_cpp_name) BattleDebugText, g_fujin_sequencer_text);
         }
 
-        BattleFujinEffect* effect = new (61, D_3E3558) BattleFujinEffect;
+        BattleFujinEffect* effect = new (61, g_fujin_cpp_name) BattleFujinEffect;
 
         if (effect != 0)
         {
@@ -392,7 +393,7 @@ void BattleNelActor::update_fujin_skill()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (130, D_3E3558) BattleDebugText, D_3E3588);
+            battle_show_debug_text(new (130, g_fujin_cpp_name) BattleDebugText, g_fujin_object_text);
         }
 
         fujin_effect.object = effect;
@@ -400,7 +401,7 @@ void BattleNelActor::update_fujin_skill()
         action_counter2 = 0;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
         }

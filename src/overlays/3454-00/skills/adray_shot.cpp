@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -16,96 +16,21 @@ void BattleAdrayShot::on_model_created()
 {
     this->BattleEffectBody::on_model_created();
     void* model = this->model;
-    cylinder = (void*)lib_find_renderable_entry((LibEntryManager*)model, (const char*)D_3E1028);
-    second_cylinder = (s32)lib_find_renderable_entry((LibEntryManager*)model, (const char*)D_3E1038);
+    cylinders[0] = (LibBlendTarget*)lib_find_renderable_entry((LibEntryManager*)model, g_cylinder01_text);
+    cylinders[1] = (LibBlendTarget*)lib_find_renderable_entry((LibEntryManager*)model, g_cylinder02_text);
 }
 
-struct Battle2F13A0Object
+/** @brief Stop the shot where it is and play the last part of its motion. */
+void BattleAdrayShot::end_shot()
 {
-    u8 unk00[0x1F0];
-    u8 unk1f0[168];
-    s32 unk298;
-    s32 unk29c;
-    u8 unk2a0[0x1C0];
-    FieldVec4A unk460;
-    u8 unk470[0x88];
-    s8 unk4f8;
-};
-
-/**
- * @brief Stop the shot where it is and play the last part of its motion.
- * @param self Effect to work on.
- */
-void end_adray_shot(Battle2F13A0Object* self)
-{
-    self->unk4f8 = 0;
-
-    if (battle_get_part_frame((BattlePartSet*)self->unk1f0) <= 95.0f)
-    {
-        set_motion_repeat((BattlePartSet*)self->unk1f0, 0);
-        battle_set_part_frame((BattlePartSet*)self->unk1f0, 95.0f);
-        self->unk298 = 1;
-        self->unk29c = 0;
-        FieldVec4A velocity;
-        clear_vector((LibVector4*)&velocity);
-        self->unk460 = velocity;
-    }
+    play_ending();
 }
-
-struct Battle2F1420Object2
-{
-    u8 unk00[0x58];
-    LibTransform* unk58;
-    u8 unk5c[0x4];
-    FieldVec4A unk60;
-    u8 unk70[0x180];
-    u8 unk1f0[168];
-    s32 unk298;
-    s32 unk29c;
-    u8 unk2a0[0x4];
-    u8 unk2a4;
-    u8 unk2a5[0xB];
-    FieldVec4A unk2b0;
-    u8 unk2c0[0x74];
-    BattleActor* unk334;
-    s32 unk338;
-    u8 unk33c[0x33];
-    u8 unk36f;
-    u8 unk370[0xF0];
-    FieldVec4A unk460;
-    u8 unk470[0x30];
-    FieldVec4A unk4a0;
-    u8 unk4b0[0x44];
-    u8 unk4f4;
-    u8 unk4f5[0x3];
-    s8 unk4f8;
-    u8 unk4f9[0x17];
-    LibBlendTarget* unk510;
-    LibBlendTarget* unk514;
-    float unk518;
-    u8 unk51c[0x14];
-    float unk530;
-    float unk534;
-    float unk538;
-    u8 unk53c[0x4];
-    float unk540;
-    BattleAdrayCharge* unk544;
-    s32 unk548;
-    s32 unk54c;
-    s32 unk550;
-};
-
-struct Battle2F1420Object
-{
-    float unk00;
-};
 
 /**
  * @brief Update the shot. It stays at the charge until that is over, flies at the target and plays its last part at the end.
  */
 void BattleAdrayShot::update()
 {
-    Battle2F1420Object2* self = (Battle2F1420Object2*)this;
     s32 node_index;
     bool starts_flight;
     float marker;
@@ -114,10 +39,9 @@ void BattleAdrayShot::update()
     FieldVec4A velocity;
     FieldVec4A target_position;
     FieldVec4A direction;
-    FieldVec4A zero_velocity;
     LibBlendTarget* cylinder;
     BattleAdrayCharge* rotation_or_charge;
-    u8 pause_mask = self->unk2a4;
+    u8 pause_mask = effect_pause_mask;
     BattleStatus* status = g_battle->status;
 
     if (has_missing_bits(status->pause_flags, pause_mask) || status->phase >= 9)
@@ -127,30 +51,28 @@ void BattleAdrayShot::update()
 
     BattleGeneralFlight::update();
     s32 index = 0;
-    Battle2F1420Object* scroll_speed = ((Battle2F1420Object*)D_3DD658);
-    Battle2F1420Object2* phase_view = self;
 
     do
     {
         if (index == 2)
         {
-            cylinder = self->unk514;
+            cylinder = cylinders[1];
         }
         else
         {
-            cylinder = self->unk510;
+            cylinder = cylinders[0];
         }
 
         if (cylinder != 0)
         {
-            float phase = phase_view->unk518 + g_frame_ticks * scroll_speed->unk00;
+            float phase = scroll_phases[index] + g_frame_ticks * D_3DD658[index];
 
             if (!(phase <= 1.0f))
             {
                 phase = 0.0f;
             }
 
-            phase_view->unk518 = phase;
+            scroll_phases[index] = phase;
 
             if (index == 1)
             {
@@ -163,66 +85,62 @@ void BattleAdrayShot::update()
         }
 
         index++;
-        scroll_speed++;
-        phase_view = (Battle2F1420Object2*)((u8*)phase_view + 4);
     } while (index < 3);
 
     float turn_step = 0.10471976f * g_frame_ticks;
-    float spin_time = self->unk540 + g_frame_ticks;
+    float next_spin_time = spin_time + g_frame_ticks;
 
-    if (spin_time < 15.0f)
+    if (next_spin_time < 15.0f)
     {
-        self->unk538 += turn_step;
+        spin_angles.z += turn_step;
     }
-    else if (spin_time < 30.0f)
+    else if (next_spin_time < 30.0f)
     {
-        self->unk530 += turn_step;
+        spin_angles.x += turn_step;
     }
     else
     {
-        self->unk534 += turn_step;
+        spin_angles.y += turn_step;
 
-        if (!(spin_time < 45.0f))
+        if (!(next_spin_time < 45.0f))
         {
-            spin_time = 0.0f;
+            next_spin_time = 0.0f;
         }
     }
 
     node_index = 0;
-    self->unk540 = spin_time;
-    Battle2F1420Object2* node_view = self;
+    spin_time = next_spin_time;
 
     do
     {
-        LibBlendTarget* spun_cylinder = node_view->unk510;
+        LibBlendTarget* spun_cylinder = cylinders[node_index];
         rotation_or_charge = (BattleAdrayCharge*)&spun_cylinder->orientation;
 
         if (spun_cylinder != 0)
         {
             ((LibVector4*)&node_angles)->func_004CDA40((LibVector4*)rotation_or_charge);
-            node_angles.x += self->unk530;
-            node_angles.y += self->unk534;
-            node_angles.z += self->unk538;
+            node_angles.x += spin_angles.x;
+            node_angles.y += spin_angles.y;
+            node_angles.z += spin_angles.z;
             lib_quaternion_from_euler((FieldVec4B*)rotation_or_charge, (float*)&node_angles);
         }
 
         node_index++;
-        node_view = (Battle2F1420Object2*)((u8*)node_view + 4);
     } while (node_index < 2);
 
-    switch (self->unk36f)
+    switch (third_step)
     {
     case 0:
-        rotation_or_charge = self->unk544;
+        rotation_or_charge = charge;
         starts_flight = 0;
 
         if (rotation_or_charge != 0)
         {
-            bool is_loaded = g_battle->app->effects->is_loaded(self->unk548, self->unk54c, self->unk550);
+            bool is_loaded = g_battle->app->effects->is_loaded(charge_pool, charge_slot, charge_serial);
 
             if (is_loaded)
             {
-                LibTransform* charge_node = (LibTransform*)(Battle2C4690Object3*)rotation_or_charge->ball_node;
+                LibTransform* charge_node = rotation_or_charge->ball_node;
 
                 if (!charge_node->matrix_ready)
                 {
@@ -233,18 +151,18 @@ void BattleAdrayShot::update()
                 charge_position.y = charge_node->transform.m[1][3];
                 charge_position.z = charge_node->transform.m[2][3];
                 charge_position.w = 1.0f;
-                self->unk60 = charge_position;
+                position = charge_position;
             }
             else
             {
-                self->unk544 = 0;
+                charge = 0;
                 starts_flight = 1;
             }
         }
 
         if (!starts_flight)
         {
-            get_motion_marker((BattlePartSet*)self->unk1f0, &marker);
+            motion_player.get_marker(&marker);
 
             if (!(marker < 1.0f))
             {
@@ -254,45 +172,35 @@ void BattleAdrayShot::update()
 
         if (starts_flight)
         {
-            self->unk4a0 = self->unk60;
-            ((FieldVec4B*)(self->unk338 + 0x90))->lib_quaternion_inverse_z_direction(&self->unk2b0);
-            battle_set_part_frame((BattlePartSet*)self->unk1f0, 77.0f);
-            set_motion_repeat((BattlePartSet*)self->unk1f0, 1);
-            self->unk4f8 = 1;
+            previous_position = position;
+            ((FieldVec4B*)&((BattleActor*)attacker)->rotation)->lib_quaternion_inverse_z_direction(&this->direction);
+            motion_player.set_frame(77.0f);
+            motion_player.set_repeat(1);
+            can_hit = 1;
             velocity.x = 30.0f;
             velocity.z = 30.0f;
             velocity.y = 0.0f;
             velocity.w = 0.0f;
-            self->unk460 = velocity;
-            target_position = self->unk334->position;
-            target_position.y -= 0.5f * self->unk334->height;
-            ((FieldVec4B*)(self->unk338 + 0x90))->lib_quaternion_inverse_z_direction(&direction);
-            turn_direction_by_yaw_pitch(&self->unk60, &target_position, (FieldVec4A*)&direction, 0.0f, 0.34906584f);
-            self->unk2b0 = direction;
-            self->unk36f++;
-            resident_sound_play_at(g_sound, 0x20A, self->unk58, 0, 0, 0x7F, -0x1388);
+            speed = velocity;
+            target_position = ((BattleActor*)target)->position;
+            target_position.y -= 0.5f * ((BattleActor*)target)->height;
+            ((FieldVec4B*)&((BattleActor*)attacker)->rotation)->lib_quaternion_inverse_z_direction(&direction);
+            turn_direction_by_yaw_pitch(&position, &target_position, (FieldVec4A*)&direction, 0.0f, 0.34906584f);
+            this->direction = direction;
+            third_step++;
+            resident_sound_play_at(g_sound, 0x20A, sound_emitter, 0, 0, 0x7F, -0x1388);
         }
 
         break;
     case 1:
-        if (self->unk4f4 != 0)
+        if (is_ending != 0)
         {
-            if (battle_get_part_frame((BattlePartSet*)self->unk1f0) <= 95.0f)
+            if (motion_player.get_frame() <= 95.0f)
             {
-                self->unk4f8 = 0;
-
-                if (battle_get_part_frame((BattlePartSet*)self->unk1f0) <= 95.0f)
-                {
-                    set_motion_repeat((BattlePartSet*)self->unk1f0, 0);
-                    battle_set_part_frame((BattlePartSet*)self->unk1f0, 95.0f);
-                    self->unk298 = 1;
-                    self->unk29c = 0;
-                    clear_vector((LibVector4*)&zero_velocity);
-                    self->unk460 = zero_velocity;
-                }
+                play_ending();
             }
 
-            self->unk36f++;
+            third_step++;
         }
 
         break;
@@ -303,6 +211,6 @@ void BattleAdrayShot::update()
 void BattleAdrayCharge::on_model_created()
 {
     N57Owner460text_002EF9F0* effect = (N57Owner460text_002EF9F0*)this;
-    ((BattleEffectBody*)this)->BattleEffectBody::on_model_created();
-    effect->unk460 = (u32)lib_find_named_entry((const LibEntryManager*)effect->unk50, (const char*)D_3E1048);
+    BattleEffectBody::on_model_created();
+    effect->unk460 = (u32)lib_find_named_entry((const LibEntryManager*)effect->unk50, g_dummy_tama_text);
 }

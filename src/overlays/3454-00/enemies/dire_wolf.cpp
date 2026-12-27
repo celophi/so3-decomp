@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/base_polygon.h"
@@ -47,11 +47,11 @@ void BattleDireWolfActor::update_skill_2()
             action_step++;
         }
 
-        color.w = this->scale.w;
+        color.w = this->color.w;
         color.x = action_timer;
         color.y = action_timer;
         color.z = action_timer;
-        battle_effect_body_set_color((Battle270810Object6*)this, &color);
+        battle_effect_body_set_color((BattleModelObject*)this, &color);
         this->action_timer = action_timer;
         break;
     case 2:
@@ -92,11 +92,11 @@ void BattleDireWolfActor::update_skill_2()
             action_step++;
         }
 
-        color2.w = this->scale.w;
+        color2.w = this->color.w;
         color2.x = action_timer2;
         color2.y = action_timer2;
         color2.z = action_timer2;
-        battle_effect_body_set_color((Battle270810Object6*)this, &color2);
+        battle_effect_body_set_color((BattleModelObject*)this, &color2);
         this->action_timer = action_timer2;
         break;
     }
@@ -116,7 +116,7 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle329610Object7;
 struct Battle329BD0Object2;
@@ -169,7 +169,7 @@ void BattleDireWolfActor::update_skill_1()
     case 1:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             BattleIndexedData* records = &effect_records;
             action_step++;
@@ -192,7 +192,7 @@ void BattleDireWolfActor::update_skill_1()
     case 2:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing2->end_frame))
+        if (!(motion_player.get_frame() <= (float)(u32)timing2->end_frame))
         {
             action_step++;
             BattleBreathObject* breath = this->breath;
@@ -270,7 +270,7 @@ void BattleDireWolfActor::update_special_attack_1()
             if (attack != 0)
             {
                 attack->shape_follows_node = 1;
-                attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E3860);
+                attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, g_adummy01_text_3);
                 resident_sound_play_at(g_sound, 520, attack->sound_emitter, 0, 0, 100, 0x7D0);
             }
 
@@ -278,11 +278,11 @@ void BattleDireWolfActor::update_special_attack_1()
             action_step++;
         }
 
-        color.w = this->scale.w;
+        color.w = this->color.w;
         color.x = action_timer;
         color.y = action_timer;
         color.z = action_timer;
-        battle_effect_body_set_color((Battle270810Object6*)this, &color);
+        battle_effect_body_set_color((BattleModelObject*)this, &color);
         this->action_timer = action_timer;
         break;
     case 2:
@@ -306,11 +306,11 @@ void BattleDireWolfActor::update_special_attack_1()
             action_step++;
         }
 
-        color2.w = this->scale.w;
+        color2.w = this->color.w;
         color2.x = action_timer2;
         color2.y = action_timer2;
         color2.z = action_timer2;
-        battle_effect_body_set_color((Battle270810Object6*)this, &color2);
+        battle_effect_body_set_color((BattleModelObject*)this, &color2);
         this->action_timer = action_timer2;
         break;
     }
@@ -364,12 +364,6 @@ public:
     Battle329BD0Object2* unk2fa4;
 };
 
-struct Battle329BD0Object
-{
-    u8 unk00[0x2];
-    u16 unk02;
-};
-
 struct Battle329BD0Object5
 {
     u8 unk00[0x4];
@@ -385,12 +379,6 @@ struct Battle329BD0Object2
     s32 unk360;
     u8 unk364[0x45];
     s8 unk3a9;
-};
-
-struct Battle329BD0Object3
-{
-    u8 unk00[0x4];
-    u16 unk04;
 };
 
 /** @brief Run the attacks: a chain of bites, or an attack with an effect at the mouth. */
@@ -415,7 +403,7 @@ void BattleDireWolfActor::update_attack()
         switch (self->unk570)
         {
         case 0:
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 22.0f))
+            if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 22.0f))
             {
                 self->unk570++;
                 return;
@@ -425,7 +413,7 @@ void BattleDireWolfActor::update_attack()
         case 1:
             test_attack_hits((Battle2916B0Object4*)self);
 
-            if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+            if (((BattleEffectBody*)self)->motion_player.is_finished())
             {
                 self->func_slot20(0x29, 0.0f, 0, 0);
                 self->unk570++;
@@ -445,7 +433,7 @@ void BattleDireWolfActor::update_attack()
                 i++;
             }
 
-            if (is_finished & 0xFF || battle_part_is_finished((BattlePartSet*)self->unk1f0))
+            if (is_finished & 0xFF || ((BattleEffectBody*)self)->motion_player.is_finished())
             {
                 self->func_slot20(0x2A, 0.0f, 0, 0);
                 self->unk570 = 3;
@@ -469,7 +457,7 @@ void BattleDireWolfActor::update_attack()
                 i2++;
             }
 
-            if (is_finished2 & 0xFF || battle_part_is_finished((BattlePartSet*)self->unk1f0))
+            if (is_finished2 & 0xFF || ((BattleEffectBody*)self)->motion_player.is_finished())
             {
                 self->func_slot20(0x2A, 0.0f, 0, 0);
                 self->unk570++;
@@ -484,7 +472,7 @@ void BattleDireWolfActor::update_attack()
             self->unka0 = forward;
             break;
         case 3:
-            if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+            if (((BattleEffectBody*)self)->motion_player.is_finished())
             {
                 battle_actor_set_state((Battle2A0720Object4*)self, (u8)0);
                 self->unk570++;
@@ -499,9 +487,9 @@ void BattleDireWolfActor::update_attack()
         switch (self->unk570)
         {
         case 0:
-            Battle329BD0Object* timing = (Battle329BD0Object*)(self->unkbf8[action] + 0x20);
+            BattleActionTiming* timing = (BattleActionTiming*)(self->unkbf8[action] + 0x20);
 
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02))
+            if (!(((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 get_direction_between_nodes(self, (LibTransform*)self->unk58, self->unkb88->sound_emitter, (FieldVec4A*)&direction);
                 direction.unk04 = 0;
@@ -535,9 +523,9 @@ void BattleDireWolfActor::update_attack()
 
             break;
         case 1:
-            Battle329BD0Object3* timing2 = (Battle329BD0Object3*)(self->unkbf8[action] + 0x20);
+            BattleActionTiming* timing2 = (BattleActionTiming*)(self->unkbf8[action] + 0x20);
 
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) <= (float)(u32)timing2->unk04))
+            if (!(((BattleEffectBody*)self)->motion_player.get_frame() <= (float)(u32)timing2->end_frame))
             {
                 if (g_battle->app->effects->is_loaded(self->unk2fa0, self->unk2f98, self->unk2f9c) == 0)
                 {
@@ -591,7 +579,7 @@ void BattleDireWolfActor::on_state_change(u8 new_state, u8 previous_state)
         color.y = 1.0f;
         color.z = 1.0f;
         color.w = 1.0f;
-        battle_effect_body_set_color((Battle270810Object6*)this, &color);
+        battle_effect_body_set_color((BattleModelObject*)this, &color);
     }
 
     if (old_state == 0xD)
@@ -600,7 +588,7 @@ void BattleDireWolfActor::on_state_change(u8 new_state, u8 previous_state)
         color2.y = 1.0f;
         color2.z = 1.0f;
         color2.w = 1.0f;
-        battle_effect_body_set_color((Battle270810Object6*)this, &color2);
+        battle_effect_body_set_color((BattleModelObject*)this, &color2);
     }
 
     BattleEffect* effect = mouth_effect.get();

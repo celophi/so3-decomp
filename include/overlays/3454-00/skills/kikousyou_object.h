@@ -6,6 +6,7 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 
+class LibLight;
 class Battle2E37F0Object;
 
 /** Battle object with vtable D_1612F0 in main data. */
@@ -30,8 +31,8 @@ public:
     void fade_out_kikousyou();
 
     u8 hit_point[0x10];
-    Battle2E37F0Object* burst;
-    void* light;
+    BattleSparkEmitter* burst;
+    LibLight* light;
     float light_strength;
     u8 unk47c[0x4];
 };

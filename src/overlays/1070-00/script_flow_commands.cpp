@@ -1,7 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00284BF0.h"
-#include "overlays/1070-00/text_002649B0.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/movie_player.h"
 #include "overlays/1067-00/idle_command_list.h"
 #include "overlays/1067-00/foot_placement.h"
@@ -88,14 +85,13 @@
 #include "main/entry_table.h"
 #include "overlays/lib/movie_player.h"
 #include "overlays/1067-00/field_settings.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/lib/vector.h"
+#include "overlays/1067-00/animated_actor.h"
 
-extern const char D_335608[];
-
-extern void* D_001B661C;
-
-u32 func_120ED0(void* object);
-
-void func_00248FD0(void* object, u32 value, u32 nextValue);
+extern const char g_sce_system_cpp_name[];
 
 /** One script operand: the raw word, a signed or floating-point value, or the address of one. */
 union FieldScriptOperand
@@ -104,23 +100,6 @@ union FieldScriptOperand
     s32 value;
     float number;
     float* address;
-};
-
-/** Partial receiver with a word cursor at offset 0x540. */
-struct FieldWordCursor540
-{
-    u8 unk00[0x540];
-    u32* cursor;
-};
-
-/** Partial receiver with a unit float and a flag at offset 0x591. */
-struct FieldUnitFlag591
-{
-    u8 unk00[0x14];
-    float unk14;
-    u8 unk18[0x579];
-    u8 unk591_0 : 1;
-    u8 unk591_1_7 : 7;
 };
 
 /**
@@ -213,14 +192,13 @@ s32 FieldScript::add_recent_keys(u32 count)
 }
 
 /**
- * @brief Store the helper result in the receiver's word at offset 0x424.
- * @param object Receiver containing the output word.
- * @return One after the helper call.
+ * @brief Store the input system's elapsed seconds as the script result.
+ * @param count Number of command operand words.
+ * @return Always 1.
  */
-s32 func_0028E900(void* object)
+s32 FieldScript::store_elapsed_seconds(u32 count)
 {
-    FieldWordSource540* state = (FieldWordSource540*)object;
-    state->unk424 = func_120ED0(D_001B661C);
+    result = resident_input_get_seconds(g_input_system);
     return 1;
 }
 
@@ -273,18 +251,14 @@ s32 FieldScript::combine_variable_truth(u32 count)
 }
 
 /**
- * @brief Advance the receiver cursor and pass its adjusted words to the helper.
- * @param object Receiver containing the word cursor at offset 0x540.
- * @return One after the helper call.
+ * @brief Set script variable 0x2000 plus the next word to the following word.
+ * @param count Number of command operand words.
+ * @return Always 1.
  */
-s32 func_0028EA40(void* object)
+s32 FieldScript::set_variable(u32 count)
 {
-    FieldWordCursor540* state = (FieldWordCursor540*)object;
-    u32* cursor = state->cursor;
-    state->cursor = cursor + 1;
-    u32 first = cursor[0];
-    u32 second = state->cursor[0];
-    func_00248FD0(object, first + 0x2000, second);
+    s32 key = *current++;
+    write_script_variable(key + 0x2000, *current);
     return 1;
 }
 
@@ -484,15 +458,18 @@ s32 FieldScript::push_tagged_pair(u32 count)
     return 1;
 }
 
-s32 func_0028F630(FieldWordSource540* object)
+/**
+ * @brief Push the current script word and the next one onto the script stack.
+ * @param count Operand count supplied by the dispatcher; unused.
+ * @return Always 1.
+ */
+s32 FieldScript::push_pair(u32 count)
 {
-    object->count1c++;
-    const u32* source = object->unk540;
-    object->unk540 = source + 1;
-    object->values20[0x100 - object->count1c] = *source;
-
-    object->count1c++;
-    object->values20[0x100 - object->count1c] = *object->unk540;
+    stack_depth++;
+    const u32* operand = current++;
+    stack[256 - stack_depth].word = *operand;
+    stack_depth++;
+    stack[256 - stack_depth].word = *current;
     return 1;
 }
 
@@ -572,17 +549,27 @@ s32 FieldScript::jump(u32 count)
     return 0;
 }
 
-s32 func_0028F860(FieldWordSource540* object)
+/**
+ * @brief Continue the script at the instruction index in the next word.
+ * @param count Number of command operand words.
+ * @return Always 0.
+ */
+s32 FieldScript::jump_to_instruction(u32 count)
 {
-    object->unk18 = *object->unk540;
+    instruction_index = *current;
     return 0;
 }
 
-s32 func_0028F880(FieldWordSource540* object)
+/**
+ * @brief Continue the script at the instruction index in the next word when the script result is set.
+ * @param count Number of command operand words.
+ * @return Zero after jumping, otherwise one.
+ */
+s32 FieldScript::jump_to_instruction_if_result(u32 count)
 {
-    if (object->unk424 != 0)
+    if (result != 0)
     {
-        object->unk18 = *object->unk540;
+        instruction_index = *current;
         return 0;
     }
 
@@ -599,7 +586,7 @@ s32 FieldScript::pop_call_frame(u32 count)
 {
     if (!stack_depth)
     {
-        func_115C20(32, D_335608, 0xA02E, 0, 0, 0, 0);
+        debug_report_error(32, g_sce_system_cpp_name, 0xA02E, 0, 0, 0, 0);
         delay = 1.0f;
         return 0;
     }
@@ -614,16 +601,25 @@ s32 FieldScript::pop_call_frame(u32 count)
     return 0;
 }
 
-s32 func_0028F980(FieldUnsignedFloatSource540* object)
+/**
+ * @brief Wait the number of frames in the next word before the next command.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldScript::wait_frames(u32 count)
 {
-    object->unk14 = *object->unk540;
+    delay = (float)*current;
     return 1;
 }
 
-s32 func_0028F9C0(void* receiver)
+/**
+ * @brief Stop the script on this command; it runs again every frame without advancing.
+ * @param count Number of command operand words.
+ * @return Always 0.
+ */
+s32 FieldScript::halt(u32 count)
 {
-	FieldUnitFlag591* object = (FieldUnitFlag591*)receiver;
-    object->unk591_0 = 1;
-    object->unk14 = 1.0f;
+    halted = 1;
+    delay = 1.0f;
     return 0;
 }

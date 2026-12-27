@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_spark_settings.h"
 #include "overlays/3253-00/characters/base_polygon.h"
@@ -16,6 +16,7 @@
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/quaternion.h"
 
 class Battle3BEDD0Object2;
 class BattleActor;
@@ -24,7 +25,7 @@ struct Battle3BEDD0Object19;
 struct Battle3BF4A0Object2;
 struct BattleIndexedData;
 struct BattleIndexedDataBlock;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class Battle3BEB80Emitter
 {
@@ -44,7 +45,7 @@ public:
  */
 static inline Battle3B3DF0Task* create_burst_task()
 {
-    return (Battle3B3DF0Task*)new (398, D_3EA6E0) BattleTimedSparkEmitter;
+    return (Battle3B3DF0Task*)new (398, g_common_battle_skill_effect_cpp_name) BattleTimedSparkEmitter;
 }
 
 /**
@@ -277,10 +278,6 @@ public:
 
     virtual void func_slot0C();
 };
-struct Battle3BEDD0Object12
-{
-    u8 unk00[0x8];
-};
 
 /**
  * @brief Turn a number of frames into seconds.
@@ -314,7 +311,7 @@ void BattleCommonSkillEffect::update()
     {
     case 0:
         bool is_added;
-        Battle3BEDD0Object2* ring = (Battle3BEDD0Object2*)operator new(0x980, 248, D_3EA6E0);
+        Battle3BEDD0Object2* ring = (Battle3BEDD0Object2*)operator new(0x980, 248, g_common_battle_skill_effect_cpp_name);
 
         if (ring != 0)
         {
@@ -331,10 +328,10 @@ void BattleCommonSkillEffect::update()
             ring->unk960 = 0x1846807B;
             ring->unk978 = 7.0f;
             ring->unk924 = g_battle->app->effect_textures->model->texture;
-            Battle3BEDD0Object12 resources;
-            set_indexed_data((CachedDescriptorF2520*)&resources, (BattleIndexedDataBlock*)g_battle->status->common_file);
+            BattleIndexedData resources;
+            set_indexed_data(&resources, (BattleIndexedDataBlock*)g_battle->status->common_file);
             Battle3BEDD0Object13 image_file;
-            func_00456D60(&image_file, (void*)battle_get_indexed_entry((BattleIndexedData*)&resources, 3));
+            func_00456D60(&image_file, (void*)battle_get_indexed_entry(&resources, 3));
             Battle3BEDD0Object19* image_entry = image_file.unk04;
             ring->unk93c = image_entry->unk7b0;
             ring->unk940 = image_entry->unk7b4;
@@ -463,11 +460,6 @@ struct Battle3BF4A0Object2
     s32 unk00[2];
 };
 
-struct Battle3BF4A0Object5
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Start the object that falls from high above the actor, with a small random drift.
  * @param actor Actor whose skill it is.
@@ -475,7 +467,7 @@ struct Battle3BF4A0Object5
  */
 s32 BattleCommonSkillEffect::start_common_skill_effect(BattleActor* actor)
 {
-    Battle3BF4A0Object5 resources;
+    BattleIndexedData resources;
     FieldVec4A start_position;
     FieldVec4A drift;
     target = (void*)actor;
@@ -483,9 +475,9 @@ s32 BattleCommonSkillEffect::start_common_skill_effect(BattleActor* actor)
     start_position = actor->position;
     start_position.y -= 500.0f;
     position = start_position;
-    set_indexed_data((CachedDescriptorF2520*)&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
+    set_indexed_data(&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
 
-    if (load_model_effect((Battle3B3C00Object2*)this, (void*)battle_get_indexed_entry((BattleIndexedData*)&resources, 10), 0, 0) == 0)
+    if (load_model_effect((Battle3B3C00Object2*)this, (void*)battle_get_indexed_entry(&resources, 10), 0, 0) == 0)
     {
         return 0;
     }
@@ -502,7 +494,7 @@ s32 BattleCommonSkillEffect::start_common_skill_effect(BattleActor* actor)
         return 0;
     }
 
-    sounds = new (299, D_3EA490) s32[2];
+    sounds = new (299, g_base_polygon_object_cpp_name) s32[2];
 
     if ((Battle3BF4A0Object2*)sounds != 0)
     {
@@ -574,7 +566,7 @@ void BattleDroppedItemEffect::update()
                 if (!(new_position.y < ground_height))
                 {
                     new_position.y = ground_height;
-                    set_motion_repeat(&self->part_set, 0);
+                    self->motion_player.set_repeat(0);
                     resident_sound_play_at(g_sound, 0x223, self->sound_emitter, 0, 0, 0x7F, 0);
                     self->state++;
                 }
@@ -583,7 +575,7 @@ void BattleDroppedItemEffect::update()
             self->position = new_position;
             break;
         default:
-            if (battle_part_is_finished(&self->part_set))
+            if (self->motion_player.is_finished())
             {
                 resident_sound_play_at(g_sound, 6, self->sound_emitter, 0, 0, 0x7F, 0);
                 ((Battle3BF6D0Object2*)&self->pool)->func_slot0C();
@@ -594,11 +586,6 @@ void BattleDroppedItemEffect::update()
     }
 }
 
-struct Battle3BF890Object5
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Start the item that an enemy drops, thrown in a random direction.
  * @param self Dropped item effect.
@@ -607,7 +594,7 @@ struct Battle3BF890Object5
  */
 s32 start_dropped_item_effect(BattleDroppedItemEffect* self, BattleEnemyActor* enemy)
 {
-    Battle3BF890Object5 resources;
+    BattleIndexedData resources;
     FieldVec4A start_position;
     FieldVec4A direction;
     FieldVec4A angles;
@@ -624,22 +611,22 @@ s32 start_dropped_item_effect(BattleDroppedItemEffect* self, BattleEnemyActor* e
     self->direction = direction;
     self->takes_rotation_direction = 0;
     clear_vector((LibVector4*)&angles);
-    func_004E9850(&angles, &direction, 0.0f);
+    lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
     lib_quaternion_from_euler((FieldVec4B*)&self->rotation, (const float*)&angles);
     float enemy_radius = enemy->radius;
     float toss_speed = 0.14285715f * enemy_radius;
     toss_speed = ee_max(toss_speed, 5.0f);
     toss_speed = ee_min(toss_speed, 12.0f);
     self->toss_speed = toss_speed * (0.5f + 0.5f * resident_random_fraction());
-    set_indexed_data((CachedDescriptorF2520*)&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
+    set_indexed_data(&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
 
-    if (load_effect((Battle3B31B0Object2*)self, (void*)battle_get_indexed_entry((BattleIndexedData*)&resources, 8),
-                    battle_get_indexed_entry((BattleIndexedData*)&resources, 9), 0, 0) == 0)
+    if (load_effect((Battle3B31B0Object2*)self, (void*)battle_get_indexed_entry(&resources, 8),
+                    battle_get_indexed_entry(&resources, 9), 0, 0) == 0)
     {
         return 0;
     }
 
-    set_motion_repeat((BattlePartSet*)&self->part_set, 1);
+    self->motion_player.set_repeat(1);
     s32 slot = g_battle->app->effects->add(self, 1, 2);
 
     if (slot >= 0)
@@ -652,7 +639,7 @@ s32 start_dropped_item_effect(BattleDroppedItemEffect* self, BattleEnemyActor* e
         return 0;
     }
 
-    self->sounds = new (299, D_3EA490) s32[2];
+    self->sounds = new (299, g_base_polygon_object_cpp_name) s32[2];
 
     if (self->sounds != 0)
     {

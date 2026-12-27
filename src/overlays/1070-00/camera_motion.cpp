@@ -1,8 +1,6 @@
 #include "include_asm.h"
 #include "overlays/1067-00/input_state.h"
 #include "main/input.h"
-#include "overlays/1070-00/text_001F2BB0.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/lib/render_channels.h"
 #include "main/resident_data.h"
 #include "overlays/1067-00/camera_motion.h"
@@ -90,8 +88,9 @@
 #include "overlays/lib/quaternion_track.h"
 #include "overlays/1067-00/particle_effects.h"
 #include "overlays/1070-00/debug_build.h"
+#include "overlays/lib/counted_list.h"
 
-extern const char D_3345F0[];
+extern const char g_camera_character_cpp_name[];
 
 /**
  * @brief Build the unit quaternion for a rotation about an axis.
@@ -123,7 +122,7 @@ static inline bool create_eased_value(FieldCameraMotion* motion)
 {
     if (!motion->zoom_curve)
     {
-        motion->zoom_curve = new (763, D_3345F0) FieldEasedValue;
+        motion->zoom_curve = new (763, g_camera_character_cpp_name) FieldEasedValue;
 
         if (!motion->zoom_curve)
         {
@@ -151,29 +150,6 @@ static inline FieldVec4B field_offset_point(const FieldVec4A& offset, const Fiel
 
 #define FIELD_USE_SAVED_FLOAT_TARGET 3.402823466e38f
 
-/** Partial transition state showing the observed cached source/destination pairs. */
-struct FieldFloatTransitionCopyState
-{
-    u8 unk00[0x94];
-    float source94;
-    u8 unk98[4];
-    float destination9c;
-    u8 unka0[0x10];
-    float sourceB0;
-    u8 unkb4[4];
-    float destinationB8;
-    u8 unkbc[0xC];
-    float sourceC8;
-    u8 unkcc[4];
-    float destinationD0;
-    u8 unkd4[0x1C];
-    unsigned __int128 sourceF0;
-    unsigned __int128 destination100;
-    u8 unk110[0x20];
-    unsigned __int128 source130;
-    unsigned __int128 destination140;
-};
-
 /** @brief Reset the base motion, then the scale and the motion flags. */
 void FieldCameraMotion::reset_motion()
 {
@@ -193,7 +169,7 @@ s32 FieldCameraMotion::create_zoom_curve()
 {
     if (!zoom_curve)
     {
-        zoom_curve = new (763, D_3345F0) FieldEasedValue;
+        zoom_curve = new (763, g_camera_character_cpp_name) FieldEasedValue;
 
         if (!zoom_curve)
         {
@@ -214,22 +190,27 @@ void FieldCameraMotion::delete_zoom_curve()
     zoom_curve_ready = 0;
 }
 
-void func_001FE6D0(FieldFloatTransitions70* object, float target, float duration)
+/**
+ * @brief Ease the camera's near fog from its current value to a target.
+ * @param target Near fog fraction to reach.
+ * @param duration Time the change takes; zero or less jumps there on the next update.
+ */
+void FieldCameraMotion::set_fog_target(float target, float duration)
 {
-    object->unke0 = object->owner->unk544;
-    object->unke4 = target;
-    object->unke8 = duration;
+    near_fog = static_cast<LibCamera*>(attached_transform)->near_fog_fraction;
+    near_fog_end = target;
+    near_fog_time = duration;
 
     if (duration > 0.0f)
     {
-        object->unkec = (object->unke4 - object->unke0) / object->unke8;
+        near_fog_rate = (near_fog_end - near_fog) / near_fog_time;
     }
     else
     {
-        object->unkec = object->unke4 - object->unke0;
+        near_fog_rate = near_fog_end - near_fog;
     }
 
-    object->unk70 |= 0x200;
+    motion_flags |= CAMERA_FOG_EASING;
 }
 
 /**
@@ -326,14 +307,14 @@ void FieldCameraMotion::restore_saved_view()
     target_position = reinterpret_cast<FieldVec4A&>(point);
 }
 
-void func_001FEA80(void* receiver)
+/** @brief Save the zoom, roll, field of view, offset and yaw for restore_saved_view. */
+void FieldCameraMotion::save_view()
 {
-    FieldFloatTransitionCopyState* object = (FieldFloatTransitionCopyState*)receiver;
-    object->destinationB8 = object->sourceB0;
-    object->destination9c = object->source94;
-    object->destinationD0 = object->sourceC8;
-    object->destination100 = object->sourceF0;
-    object->destination140 = object->source130;
+    saved_zoom = zoom;
+    saved_roll = roll;
+    saved_fov = fov;
+    reinterpret_cast<FieldLocalQword&>(follow_offset) = reinterpret_cast<FieldLocalQword&>(offset);
+    reinterpret_cast<FieldLocalQword&>(saved_rotation) = reinterpret_cast<FieldLocalQword&>(rotation);
 }
 
 // TODO: the file this function came from was built with other compiler settings than the rest of this unit.
@@ -352,58 +333,77 @@ bool FieldCameraMotion::is_busy() const
 }
 #pragma pop
 
-void func_001FEB00(FieldFloatTransitions70* object, float target, float duration)
+/**
+ * @brief Ease the camera offset's distance to a target over a duration.
+ * @param target Distance to reach, or FLT_MAX for the followed camera's distance.
+ * @param duration Time the change takes.
+ */
+void FieldCameraMotion::set_distance_target(float target, float duration)
 {
-    if (target == FIELD_USE_SAVED_FLOAT_TARGET)
+    if (target == 3.402823466e+38f)
     {
-        target = object->unk108;
+        target = follow_offset.z;
     }
 
-    object->unk114 = target - object->unkf8;
+    distance_rate = target - offset.z;
+    float zero = 0.0f;
 
-    if (duration)
+    if (duration != zero)
     {
-        object->unk114 /= duration;
+        distance_rate /= duration;
     }
 
-    object->unk118 = target;
-    object->unk110 = duration;
-    object->unk70 |= 0x8;
+    distance_end = target;
+    distance_time = duration;
+    motion_flags |= CAMERA_DISTANCE_EASING;
 }
 
-void func_001FEB70(FieldFloatTransitions70* object, float target, float duration)
+/**
+ * @brief Ease the camera offset's height to a target over a duration.
+ * @param target Height to reach, or FLT_MAX for the followed height.
+ * @param duration Time the change takes.
+ */
+void FieldCameraMotion::set_height_target(float target, float duration)
 {
-    if (target == FIELD_USE_SAVED_FLOAT_TARGET)
+    if (target == 3.402823466e+38f)
     {
-        target = object->unk104;
+        target = follow_offset.y;
     }
 
-    object->unk78 = target - object->unkf4;
+    height_rate = target - offset.y;
+    float zero = 0.0f;
 
-    if (duration)
+    if (duration != zero)
     {
-        object->unk78 /= duration;
+        height_rate /= duration;
     }
 
-    object->unk7c = target;
-    object->unk74 = duration;
-    object->unk70 |= 0x4;
+    height_end = target;
+    height_time = duration;
+    motion_flags |= CAMERA_HEIGHT_EASING;
 }
 
-void func_001FEBE0(FieldFloatTransitions70* object, float target, float duration)
+/**
+ * @brief Ease the camera's zoom to a target over a duration, or set it at once.
+ * @param target Zoom to reach.
+ * @param duration Time the change takes; zero sets the zoom at once.
+ */
+void FieldCameraMotion::set_zoom_target(float target, float duration)
 {
-    if (duration)
+    float zero = 0.0f;
+
+    if (duration != zero)
     {
-        object->unkbc = duration;
-        object->unkc4 = target;
-        object->unkc0 = (target - object->unkb0) / duration;
-        object->unk70 |= 0x20;
+        zoom_time = duration;
+        zoom_end = target;
+        zoom_rate = (target - zoom) / duration;
+        motion_flags |= CAMERA_ZOOM_EASING;
     }
     else
     {
-        object->unkb0 = target;
-        object->unkb4 = target;
-        object->unk70 &= ~0x20;
+        zoom = target;
+        zoom_goal = target;
+        motion_flags &= ~static_cast<u32>(CAMERA_ZOOM_EASING);
     }
 }
 

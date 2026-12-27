@@ -3,8 +3,9 @@
 #include "overlays/3454-00/system/screen_pass.h"
 #include "overlays/3454-00/outside_functions.h"
 
-struct Battle1FE120Object3;
-struct Battle1FE6F0Object3;
+struct ResidentPacket;
+
+struct BattleStatus;
 
 extern u8 D_1B6060[4];
 extern u8 D_1B6064[4];
@@ -12,7 +13,7 @@ extern u8 D_1B6064[4];
 struct Battle1FE120Object2
 {
     u8 unk00[0x90];
-    Battle1FE120Object3* unk90[2];
+    ResidentPacket* unk90[2];
     s32 unk98;
     s32 unk9c;
     u8 unka0[0x8];
@@ -31,16 +32,6 @@ struct Battle1FE120Object2
     u8 unk104[0x4];
     float unk108[4];
     s32 unk118;
-};
-
-struct Battle1FE120Object3
-{
-    s32 unk00;
-    u8 unk04[0x4];
-    s32 unk08;
-    s32 unk0c;
-    u8 unk10[0x5];
-    s8 unk15;
 };
 
 struct Battle1FE120Object4
@@ -85,9 +76,9 @@ static inline void set_alpha(u32* out, float alpha)
 void draw_cooldown_icons(Battle1FE120Object2* self)
 {
     self->unkbc[self->unkbf] = 0;
-    Battle1FE120Object3* buffer = self->unk90[self->unkbf];
-    buffer->unk08 = buffer->unk00 + 0x40;
-    buffer->unk0c = buffer->unk08;
+    ResidentPacket* buffer = self->unk90[self->unkbf];
+    buffer->unk08 = (u8*)(((s32)buffer->unk00) + 0x40);
+    buffer->unk0c = (u8*)(((s32)buffer->unk08));
     buffer->unk15 = 1;
     resident_packet_set_alpha_2((ResidentPacket*)buffer, *(s64*)0x4ED330);
     float alpha = self->unkb8;
@@ -158,46 +149,6 @@ void draw_cooldown_icons(Battle1FE120Object2* self)
     self->unkbc[self->unkbf] = 1;
 }
 
-struct Battle1FE6F0Object2Bits2c
-{
-    u8 bit0 : 4;
-    u8 bit4 : 1;
-    u8 bit5 : 3;
-};
-
-struct Battle1FE6F0Object2
-{
-    u8 unk00[0x2C];
-    union
-    {
-    u8 unk2c;
-    Battle1FE6F0Object2Bits2c unk2c_bits;
-    };
-    u8 unk2d[0x2B];
-    float unk58;
-    u8 unk5c[0xC];
-    Battle1FE6F0Object3* unk68;
-};
-
-struct Battle1FE6F0Object3Bits7
-{
-    u8 bit0 : 3;
-    u8 bit3 : 3;
-    u8 bit6 : 2;
-};
-
-struct Battle1FE6F0Object3
-{
-    u8 unk00[0x2];
-    u8 unk02;
-    u8 unk03[0x4];
-    union
-    {
-    u8 unk07;
-    Battle1FE6F0Object3Bits7 unk07_bits;
-    };
-};
-
 /**
  * @brief Negate a value.
  * @param value Value.
@@ -211,28 +162,28 @@ static inline bool is_not(bool value)
 /** @brief Count the cooldowns down, free a command when its time is over, and slide the icons in and out. */
 void BattleCooldownIcons::update()
 {
-    if (!(((Battle1FE6F0Object2*)g_battle)->unk68->unk02 & 0x29))
+    if (!(((BattleState*)g_battle)->status->pause_flags & 0x29))
     {
-        float frame_ticks = ((Battle1FE6F0Object2*)g_battle)->unk58;
+        float frame_ticks = ((BattleState*)g_battle)->frame_ticks;
         s32 frames = (s32)frame_ticks;
 
         for (s32 j = 0; j < 3; j++)
         {
             float time_left = times_left[j];
 
-            if (D_1B6060[j] & ((Battle1FE6F0Object2*)g_battle)->unk68->unk07_bits.bit3 && time_left <= 0.0f)
+            if (D_1B6060[j] & ((BattleState*)g_battle)->status->unk07_bits.commands_on_cooldown && time_left <= 0.0f)
             {
                 time_left = 270.0f;
             }
 
             // TODO: the volatile read is only there to make the pointer load again; I haven't found the original reason.
-            if (!(time_left <= 0.0f) && !((*(Battle1FE6F0Object2* volatile*)&((Battle1FE6F0Object2*)g_battle))->unk68->unk02 & 0x33))
+            if (!(time_left <= 0.0f) && !((*(BattleState* volatile*)&((BattleState*)g_battle))->status->pause_flags & 0x33))
             {
                 time_left -= frame_ticks;
 
                 if (time_left <= 0.0f)
                 {
-                    ((Battle1FE6F0Object2*)g_battle)->unk68->unk07_bits.bit3 &= ~D_1B6060[j];
+                    ((BattleState*)g_battle)->status->unk07_bits.commands_on_cooldown &= ~D_1B6060[j];
                     time_left = 0.0f;
                 }
             }
@@ -260,7 +211,7 @@ void BattleCooldownIcons::update()
             slide_x = approach_over_time(this, 5.0f, slide_x, -298.0f);
         }
 
-        if (((Battle1FE6F0Object2*)g_battle)->unk2c_bits.bit4 != 0)
+        if (((BattleState*)g_battle)->unk2c_bits.is_target_selector_shown != 0)
         {
             slide_y = approach_over_time(this, 5.0f, slide_y, 25.0f);
         }

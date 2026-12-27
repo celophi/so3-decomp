@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -27,8 +27,8 @@ class Battle2DF130Object2;
 void BattleBurstTackleEffect::on_model_created()
 {
     this->BattleEffectBody::on_model_created();
-    wave = (void*)lib_find_renderable_entry(model, (const char*)D_3E0D98);
-    second_wave = (void*)lib_find_renderable_entry(model, (const char*)D_3E0DA0);
+    wave = (void*)lib_find_renderable_entry(model, g_obj_text);
+    second_wave = (void*)lib_find_renderable_entry(model, g_obj_text_2);
 }
 
 struct Battle2DEF80Object
@@ -47,17 +47,16 @@ struct Battle2DEF80Object2
 /** @brief Update the effect: scroll the textures of its waves and keep it in front of the owner. */
 void BattleBurstTackleEffect::update()
 {
-    BattleBurstTackleEffect* self = (BattleBurstTackleEffect*)this;
     FieldVec4A direction;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
-        Battle2DEF80Object* wave = (Battle2DEF80Object*)self->wave;
+        Battle2DEF80Object* wave = (Battle2DEF80Object*)this->wave;
         s32 index = 0;
 
         while (index < 2)
         {
-            float time = self->scroll_times[index];
+            float time = scroll_times[index];
             time += g_frame_ticks;
             float wrapped_time = time;
             float phase = wrapped_time * D_3DD678[index];
@@ -68,7 +67,7 @@ void BattleBurstTackleEffect::update()
                 wrapped_time = phase * D_3DD668[index];
             }
 
-            self->scroll_times[index] = wrapped_time;
+            scroll_times[index] = wrapped_time;
             phase = -phase;
 
             if (index != 0)
@@ -83,8 +82,8 @@ void BattleBurstTackleEffect::update()
             index++;
         }
 
-        float second_time = self->second_scroll_time + g_frame_ticks;
-        wave = (Battle2DEF80Object*)self->second_wave;
+        float second_time = second_scroll_time + g_frame_ticks;
+        wave = (Battle2DEF80Object*)second_wave;
         float second_phase = D_3DD680[0] * second_time;
 
         if (!(second_phase <= 1.0f))
@@ -93,13 +92,13 @@ void BattleBurstTackleEffect::update()
             second_time = second_phase * D_3DD670[0];
         }
 
-        self->second_scroll_time = second_time;
+        second_scroll_time = second_time;
         wave->unk7d0 = second_phase;
-        s32 owner = (s32)self->attacker;
+        s32 owner = (s32)attacker;
         Battle2DEF80Object2* owner_rotation = (Battle2DEF80Object2*)(owner + 0x90);
         ((FieldVec4B*)owner_rotation)->lib_quaternion_inverse_z_direction(&direction);
-        self->rotation = owner_rotation->unk00;
-        vu0_move_along_xyz(&self->position, (void*)(owner + 0x60), &direction, 150.0f);
+        rotation = owner_rotation->unk00;
+        vu0_move_along_xyz(&position, (void*)(owner + 0x60), &direction, 150.0f);
         BattleEffect::update();
     }
 }
@@ -406,9 +405,9 @@ void BattleCliffActor::end_cliff_burst_tackle()
     FieldVec4A direction;
     FieldVec4A start_size;
     FieldVec4A end_size;
-    set_motion_repeat(&part_set, 0);
-    skip_motion_movement(&part_set);
-    battle_set_part_frame(&part_set, 27.0f);
+    motion_player.set_repeat(0);
+    motion_player.skip_movement();
+    motion_player.set_frame(27.0f);
     BattleEffect* effect = skill_effect.object;
 
     if (effect != 0)
@@ -418,8 +417,8 @@ void BattleCliffActor::end_cliff_burst_tackle()
         if (is_loaded)
         {
             effect->advances_motion = 1;
-            skip_motion_movement(&effect->part_set);
-            battle_set_part_frame(&effect->part_set, 27.0f);
+            effect->motion_player.skip_movement();
+            effect->motion_player.set_frame(27.0f);
         }
 
         skill_effect.object = 0;
@@ -433,8 +432,8 @@ void BattleCliffActor::end_cliff_burst_tackle()
 
         if (ring != 0)
         {
-            set_shared_texture((Battle39B040Object2*)ring, 0x12, 4);
-            set_ring_shape((Battle3AE210Object*)ring, 0x80808080, 0x80808080, 100.0f, -50.0f, 0.0f);
+            set_shared_texture((BattleBufferedModel*)ring, 0x12, 4);
+            set_ring_shape((BattleRingModel*)ring, 0x80808080, 0x80808080, 100.0f, -50.0f, 0.0f);
             ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
             ring->unk910 = direction;
             ring->func_slot20((s32)&last_position);
@@ -502,7 +501,7 @@ u8 BattleCliffActor::hit_actors_with_cliff_burst_tackle(FieldVec4A* point)
 
             if (actor != 0 && (side & 0xFF) == (battle_get_side((BattleActor*)actor, this) & 0xFF) && !actor->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)actor) &&
-                battle_point_near_actor((Battle3ACC50Object*)point, (BattleActor*)actor, 120.0f) != 0)
+                battle_point_near_actor((FieldVec4A*)point, (BattleActor*)actor, 120.0f) != 0)
             {
                 position = actor->position;
                 vu0_subtract_xyz(&direction, &position, point);
@@ -617,7 +616,7 @@ void BattleCliffActor::update_cliff_burst_tackle()
     case 1:
         last_position = this->position;
 
-        if (!(battle_get_part_frame(&part_set) < 11.0f))
+        if (!(motion_player.get_frame() < 11.0f))
         {
             raised_position = this->position;
             raised_position.y -= 120.0f;
@@ -633,7 +632,7 @@ void BattleCliffActor::update_cliff_burst_tackle()
             }
         }
 
-        if (get_motion_marker(&part_set, (float*)&marker))
+        if (motion_player.get_marker((float*)&marker))
         {
             ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&first_velocity);
             first_velocity.x *= 125.0f;
@@ -642,7 +641,7 @@ void BattleCliffActor::update_cliff_burst_tackle()
             knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&first_velocity, 0, 1);
             rush_turn_angle = 0.08726646f;
             this->rush_time = 0.0f;
-            set_motion_repeat(&part_set, (u8)1);
+            motion_player.set_repeat((u8)1);
             BattleBurstTackleEffect* running_effect = (BattleBurstTackleEffect*)skill_effect.object;
 
             if (running_effect != 0)
@@ -652,7 +651,7 @@ void BattleCliffActor::update_cliff_burst_tackle()
                 if (is_loaded)
                 {
                     running_effect->advances_motion = 0;
-                    battle_set_part_frame((BattlePartSet*)&running_effect->part_set, (float)17.0f);
+                    running_effect->motion_player.set_frame((float)17.0f);
                 }
                 else
                 {
@@ -666,8 +665,8 @@ void BattleCliffActor::update_cliff_burst_tackle()
 
         if (g_battle->status->phase >= 6)
         {
-            skip_motion_movement(&part_set);
-            battle_set_part_frame(&part_set, (float)27.0f);
+            motion_player.skip_movement();
+            motion_player.set_frame((float)27.0f);
             BattleBurstTackleEffect* ended_effect = (BattleBurstTackleEffect*)skill_effect.object;
 
             if (ended_effect != 0)
@@ -676,7 +675,7 @@ void BattleCliffActor::update_cliff_burst_tackle()
 
                 if (is_still_loaded)
                 {
-                    battle_set_part_frame((BattlePartSet*)&ended_effect->part_set, (float)27.0f);
+                    ended_effect->motion_player.set_frame((float)27.0f);
                 }
 
                 skill_effect.object = 0;
@@ -743,8 +742,8 @@ void BattleCliffActor::update_cliff_burst_tackle()
 
         if (!(rush_time < 120.0f))
         {
-            set_motion_repeat(&part_set, (u8)0);
-            battle_set_part_frame(&part_set, (float)27.0f);
+            motion_player.set_repeat((u8)0);
+            motion_player.set_frame((float)27.0f);
             BattleBurstTackleEffect* late_effect = (BattleBurstTackleEffect*)skill_effect.object;
 
             if (late_effect != 0)
@@ -754,7 +753,7 @@ void BattleCliffActor::update_cliff_burst_tackle()
                 if (is_late_effect_loaded)
                 {
                     late_effect->advances_motion = 1;
-                    battle_set_part_frame((BattlePartSet*)&late_effect->part_set, (float)27.0f);
+                    late_effect->motion_player.set_frame((float)27.0f);
                 }
 
                 skill_effect.object = 0;
@@ -771,7 +770,7 @@ void BattleCliffActor::update_cliff_burst_tackle()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

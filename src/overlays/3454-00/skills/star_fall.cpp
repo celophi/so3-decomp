@@ -1,4 +1,4 @@
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -16,8 +16,8 @@ struct BattleIndexedData;
 
 class LibTransform;
 
-extern u8 D_3E0A68[];
-extern u8 D_3E0A70[];
+extern const char g_moai_text[];
+extern const char g_ufo_text[];
 
 /**
  * @brief Stop what is left of Star Fall: release its two moving sounds and fade the effect out.
@@ -100,7 +100,7 @@ void BattleRogerActor::update_star_fall_skill()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 60.0f))
+        if (!(motion_player.get_frame() < 60.0f))
         {
             action_step++;
             release_sequencer(3);
@@ -155,9 +155,9 @@ void BattleRogerActor::update_star_fall_skill()
                 star_fall_effect.pool = settings.pool;
                 star_fall_effect.slot = settings.slot;
                 star_fall_effect.serial = settings.serial;
-                first_sound_sequencer = start_transform_sequencer((LibTransform*)(void*)lib_find_renderable_entry(attack->model, (const char*)D_3E0A68),
+                first_sound_sequencer = start_transform_sequencer((LibTransform*)(void*)lib_find_renderable_entry(attack->model, g_moai_text),
                                                                (void*)battle_get_indexed_entry(ability_data, (s32)6), 0);
-                second_sound_sequencer = start_transform_sequencer((LibTransform*)(void*)lib_find_renderable_entry(attack->model, (const char*)D_3E0A70),
+                second_sound_sequencer = start_transform_sequencer((LibTransform*)(void*)lib_find_renderable_entry(attack->model, g_ufo_text),
                                                                (void*)battle_get_indexed_entry(ability_data, (s32)7), 0);
             }
 
@@ -166,7 +166,7 @@ void BattleRogerActor::update_star_fall_skill()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             release_sequencer(0);

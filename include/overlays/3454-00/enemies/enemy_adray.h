@@ -9,7 +9,8 @@ class BattleEffect;
 class BattleEnemyAdrayActor;
 class BattleGeneralAttack;
 class FieldVec4A;
-struct Battle2FABD0Object6;
+class BattleEnemyAdrayActor;
+
 struct Battle2FB0C0Object5;
 struct Battle2FB560Object;
 
@@ -68,7 +69,7 @@ public:
  * @brief Run the heavy attack for the far distance: charge up, hold a homing flight and let it go at frame 77.
  * @param self Enemy that acts.
  */
-void update_enemy_adray_far_heavy_attack(Battle2FABD0Object6* self);
+void update_enemy_adray_far_heavy_attack(BattleEnemyAdrayActor* self);
 
 /**
  * @brief Run the light attack for the middle distance: turn to the target and shoot a flight from the hand.

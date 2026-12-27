@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -21,6 +21,7 @@
 #include "overlays/3253-00/skills/cliff.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/vector.h"
 
 /**
  * @brief Hit an actor with the current uppercut.
@@ -66,9 +67,9 @@ void BattleBeenBuggerEffect::hit_actor_with_been_bugger(void* origin, const LibV
         break;
     }
 
-    check_attacker(attacker, 106, D_3E4290);
-    check_attack_number(attack_kind, 107, D_3E4290);
-    check_attack_number(attack_index, 108, D_3E4290);
+    check_attacker(attacker, 106, g_been_bugger_object_cpp_name);
+    check_attack_number(attack_kind, 107, g_been_bugger_object_cpp_name);
+    check_attack_number(attack_index, 108, g_been_bugger_object_cpp_name);
     battle_apply_attack_hit(attacker, hit_actor, &position, attack_kind, attack_index, origin, 0x100, 0, 0);
     is_finished = 1;
     has_hit = 1;
@@ -132,20 +133,7 @@ struct BattleIndexedData;
 class BattleBeenBuggerEffect;
 
 extern float D_3E1D60[];
-extern const u8 D_3E42F8[];
-
-float func_004E7600(void* object0, void* object1);
-
-/**
- * @brief Sets where a target comes from.
- * @param target The target.
- * @param kind The kind of the origin.
- * @param index The index of the origin.
- */
-static inline void set_origin(BattleBeenBuggerEffect* target, s32 kind, s32 index)
-{
-    target->set_attack(kind, index);
-}
+extern const char g_fxdummy_fire00_text[];
 
 /**
  * @brief Run Cliff's Been Bugger. Each time the player chains it, the next uppercut depends on how high the target is.
@@ -157,7 +145,7 @@ void BattleCliffActor::update_cliff_been_bugger()
     case 0:
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 1, 0);
-        set_motion_hold(&part_set, 1);
+        motion_player.set_hold(1);
         action_step++;
 
         release_sequencer(3);
@@ -166,10 +154,10 @@ void BattleCliffActor::update_cliff_been_bugger()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (79, D_3E42A8) BattleDebugText, D_3E42C0);
+            battle_show_debug_text(new (79, g_been_bugger_cpp_name) BattleDebugText, g_been_bugger_sequencer_text);
         }
 
-        BattleBeenBuggerEffect* effect = new (83, D_3E42A8) BattleBeenBuggerEffect;
+        BattleBeenBuggerEffect* effect = new (83, g_been_bugger_cpp_name) BattleBeenBuggerEffect;
 
         if (effect != 0)
         {
@@ -196,7 +184,7 @@ void BattleCliffActor::update_cliff_been_bugger()
                     effect->slot = slot;
                     has_failed = 0;
                     effect->shape_follows_node = 1;
-                    effect->shape_node = lib_find_named_entry(effect->model, (const char*)D_3E3390);
+                    effect->shape_node = lib_find_named_entry(effect->model, g_adummy01_text);
                     effect->hit_interval = 8.0f;
                     effect->add_window(4, 39.0f, 43.0f);
                     effect->add_window(4, 104.0f, 109.0f);
@@ -223,7 +211,7 @@ void BattleCliffActor::update_cliff_been_bugger()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (141, D_3E42A8) BattleDebugText, D_3E42E0);
+            battle_show_debug_text(new (141, g_been_bugger_cpp_name) BattleDebugText, g_been_bugger_effect_text);
         }
 
         store_model_direction();
@@ -231,7 +219,7 @@ void BattleCliffActor::update_cliff_been_bugger()
     case 1:
         turn_to_actor(target, 0.0f);
 
-        if (!(battle_get_part_frame(&part_set) < 33.0f))
+        if (!(motion_player.get_frame() < 33.0f))
         {
             BattleEffect* effect = skill_effect.object;
 
@@ -242,7 +230,7 @@ void BattleCliffActor::update_cliff_been_bugger()
                 if (is_loaded)
                 {
                     FieldVec4A direction;
-                    func_004E7600(&this->rotation, &direction);
+                    ((FieldVec4B*)&this->rotation)->lib_quaternion_inverse_z_direction(&direction);
                     vu0_move_against_xyz(&effect->position, &this->position, &direction, 102.284f);
                     const FieldVec4A* own_rotation = &this->rotation;
                     FieldVec4A rotation = *own_rotation;
@@ -266,9 +254,9 @@ void BattleCliffActor::update_cliff_been_bugger()
             action_counter2 = 1;
         }
 
-        if (is_motion_held(&part_set) != 0)
+        if (motion_player.is_held() != 0)
         {
-            skip_motion_movement(&part_set);
+            motion_player.skip_movement();
 
             if (g_battle->status->phase <= 5)
             {
@@ -316,7 +304,7 @@ void BattleCliffActor::update_cliff_been_bugger()
                     }
 
                     float section_frame = D_3E1D60[section];
-                    battle_set_part_frame(&part_set, section_frame);
+                    motion_player.set_frame(section_frame);
 
                     release_sequencer(20);
 
@@ -330,7 +318,7 @@ void BattleCliffActor::update_cliff_been_bugger()
 
                         if (is_loaded)
                         {
-                            battle_set_part_frame(&effect->part_set, section_frame);
+                            effect->motion_player.set_frame(section_frame);
                             effect->set_windows_enabled(0);
                             effect->enable_window(section);
 
@@ -344,7 +332,7 @@ void BattleCliffActor::update_cliff_been_bugger()
                             FieldVec4A rotation = this->rotation;
                             effect->rotation = rotation;
                             FieldVec4A direction;
-                            func_004E7600(&rotation, &direction);
+                            ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
                             effect->direction = direction;
                             effect->takes_rotation_direction = 0;
                         }
@@ -379,7 +367,7 @@ void BattleCliffActor::update_cliff_been_bugger()
                     }
                 }
 
-                resume_motion(&part_set);
+                motion_player.resume();
             }
             else
             {

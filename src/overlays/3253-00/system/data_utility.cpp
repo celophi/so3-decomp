@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3253-00/characters/ally_plan.h"
 #include "overlays/3253-00/characters/base_polygon.h"
@@ -29,8 +29,8 @@ struct Battle26FE50Object2;
 struct Battle270F90Object2;
 struct Battle29FB00Object;
 struct Battle2A2190Object2;
-extern const char D_3DFA38[];
-extern const char D_3DFA40[];
+extern const char g_pack_text[];
+extern const char g_data_utility_cpp_name[];
 
 struct Battle1E7F00Object16
 {
@@ -88,16 +88,16 @@ static inline void check_pack(const Battle1E7F00Object7* file)
 {
     const u16* version = &file->version;
 
-    if (memcmp(file, D_3DFA38, 4) != 0)
+    if (memcmp(file, g_pack_text, 4) != 0)
     {
-        func_115C20(43, D_3DFA40, 0x186BA, 0, 0, 0, 0);
-        func_001158F0(g_display);
+        debug_report_error(43, g_data_utility_cpp_name, 0x186BA, 0, 0, 0, 0);
+        debug_show_errors(g_display);
     }
 
     if (*version != 0)
     {
-        func_115C20(49, D_3DFA40, 0x186BB, 0, 0, 0, 0);
-        func_001158F0(g_display);
+        debug_report_error(49, g_data_utility_cpp_name, 0x186BB, 0, 0, 0, 0);
+        debug_show_errors(g_display);
     }
 }
 
@@ -293,8 +293,6 @@ public:
 };
 
 u8 create_battle_model(void* object0, void* object1, void* object2, void* object3, void* object4, void* object5, s32 value6, s32 value7, s32 value8);
-
-float battle_set_part_frame(void* object0, float value1);
 
 /**
  * @brief Find an entry in a table of offsets.
@@ -518,7 +516,7 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
     if (copies_motions != 0)
     {
         s32 size = (s32)find_entry(file, entry_count, 3) - motions;
-        motion_allocation = (s32)operator new[](size + 0x100, 2321, D_3DFA28);
+        motion_allocation = (s32)operator new[](size + 0x100, 2321, g_init_cpp_name);
         FlushCache(0);
         s32 source = motions;
         motions = (motion_allocation + 0x7F) & ~0x7F;
@@ -528,7 +526,7 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
     if (is_enemy == 0)
     {
         s32 size = (s32)find_entry(file, entry_count, 3) - motions;
-        s32 motion_copy = (s32)operator new[](size + 0x80, 2331, D_3DFA28);
+        s32 motion_copy = (s32)operator new[](size + 0x80, 2331, g_init_cpp_name);
         FlushCache(0);
         memcpy((void*)motion_copy, (void*)motions, size + 0x28);
         actor->unkd54 = motion_copy;
@@ -689,7 +687,7 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
         actor->func_slot20(0, 0.0f, 1, 0);
     }
 
-    battle_set_part_frame(actor->unk1f0, (float)(battle_random() % 80));
+    ((BattleEffectBody*)actor)->motion_player.set_frame((float)(battle_random() % 80));
     find_face_parts((BattlePlayerActor*)actor);
     create_actor_aura((Battle2A2190Object2*)actor);
     ((BattleEffectBody*)actor)->set_visible(0);

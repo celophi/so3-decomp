@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/character_element.h"
@@ -610,7 +610,7 @@ void add_petrifying_gas_cloud(Battle315DD0Object3* self)
             vortex->unk95c = 300.0f;
             vortex->unk960 = 0;
             vortex->unk978 = 7.0f;
-            set_shared_texture((Battle39B040Object2*)vortex, 20, -1);
+            set_shared_texture((BattleBufferedModel*)vortex, 20, -1);
             bool is_added = 0;
 
             if (vortex->func_slot108() != 0)
@@ -645,11 +645,6 @@ struct Battle316030Object2
     BattleRootParticle* unk94;
 };
 
-struct Battle316030Object3
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Create the particles the gas puts at random places in its clouds.
  * @param self The gas.
@@ -657,15 +652,15 @@ struct Battle316030Object3
  */
 s32 create_petrifying_gas_particles(Battle316030Object2* self)
 {
-    Battle316030Object3 records;
+    BattleIndexedData records;
     BattleRootParticle* particles = new (0) BattleRootParticle;
 
     if (particles != 0)
     {
-        set_indexed_data((CachedDescriptorF2520*)&records, (BattleIndexedDataBlock*)g_battle->status->common_file);
+        set_indexed_data(&records, (BattleIndexedDataBlock*)g_battle->status->common_file);
         bool has_failed = 1;
 
-        if (particles->load((void*)(battle_get_indexed_entry((BattleIndexedData*)&records, 0x3E)), 0, 0) & 0xFF)
+        if (particles->load((void*)(battle_get_indexed_entry(&records, 0x3E)), 0, 0) & 0xFF)
         {
             s32 slot = g_battle->app->effects->add(particles, 1, 2);
 

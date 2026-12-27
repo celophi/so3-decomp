@@ -6,6 +6,7 @@
 #include "overlays/3454-00/battle_actor_distance.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
+#include "overlays/lib/shape.h"
 
 class BattleActor;
 
@@ -23,10 +24,6 @@ struct Battle272690Object5;
 struct Battle272690Object9;
 struct Battle272AD0Object;
 struct Battle272EA0Object2;
-
-extern u8 D_157550[];
-
-s32 func_004D9140(void* object0);
 
 struct Battle272360Object6
 {
@@ -170,7 +167,7 @@ void test_attack_on_actor(s32 manager)
 
         if (finds_points != 0)
         {
-            contact_count = func_004713A0(contact_points);
+            contact_count = shape_hit_contact_points((LibVector4*)contact_points);
         }
         else
         {
@@ -195,7 +192,7 @@ void test_attack_on_actor_on_scratchpad(s32 manager)
     stack = ee_use_scratchpad_stack();
     test_attack_on_actor(manager);
     ee_restore_stack(stack);
-    check_scratchpad_guard(guard, mark, 719, D_3E1608, 6);
+    check_scratchpad_guard(guard, mark, 719, g_chr_manager_cpp_name, 6);
 }
 
 struct Battle2725E0Object
@@ -432,7 +429,7 @@ void collect_attack_targets(Battle272690Object8* self)
         {
             if (finds_points)
             {
-                contact_counts->unk00 = func_004713A0(contact_points);
+                contact_counts->unk00 = shape_hit_contact_points((LibVector4*)contact_points);
                 contact_points += 0x20;
                 contact_counts++;
                 self->unk130 = (s32)actor_shape;
@@ -460,7 +457,7 @@ void collect_attack_targets_on_scratchpad(void* self)
     stack = ee_use_scratchpad_stack();
     collect_attack_targets((Battle272690Object8*)self);
     ee_restore_stack(stack);
-    check_scratchpad_guard(guard, mark, 560, D_3E1608, 5);
+    check_scratchpad_guard(guard, mark, 560, g_chr_manager_cpp_name, 5);
 }
 
 struct Battle272A10Object
@@ -601,7 +598,7 @@ void search_actor_on_segment_on_scratchpad(void* self)
     stack = ee_use_scratchpad_stack();
     search_actor_on_segment((Battle272AD0Object3*)self);
     ee_restore_stack(stack);
-    check_scratchpad_guard(guard, mark, 465, D_3E1608, 4);
+    check_scratchpad_guard(guard, mark, 465, g_chr_manager_cpp_name, 4);
 }
 
 struct Battle272C90Object
@@ -809,7 +806,7 @@ void collect_touching_actors_on_scratchpad(void* self)
     stack = ee_use_scratchpad_stack();
     collect_touching_actors((Battle272EA0Object4*)self);
     ee_restore_stack(stack);
-    check_scratchpad_guard(guard, mark, 298, D_3E1608, 3);
+    check_scratchpad_guard(guard, mark, 298, g_chr_manager_cpp_name, 3);
 }
 
 struct Battle273070Object
@@ -976,8 +973,8 @@ s32 register_battle_actor(Battle273350Object2* self, BattleEnemyActor* actor, s3
     }
     else
     {
-        func_115C20(189, D_3E1608, 100001, 0, 0, 0, 0);
-        func_001158F0(g_display);
+        debug_report_error(189, g_chr_manager_cpp_name, 100001, 0, 0, 0, 0);
+        debug_show_errors(g_display);
     }
 
     if (side == 0)

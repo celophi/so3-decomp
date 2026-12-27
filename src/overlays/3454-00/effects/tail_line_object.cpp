@@ -9,7 +9,7 @@
 /** All points of a tail line. */
 struct BattleTailLinePoints
 {
-    BattleTrailPoint points[TAIL_LINE_POINT_COUNT];
+    LibTrailElement points[TAIL_LINE_POINT_COUNT];
 };
 
 /**
@@ -59,7 +59,7 @@ s32 BattleTailLineEmitter::create_model(const void* settings)
 
         if (slot >= 0)
         {
-            lib_image_model_hold(new_model, (LibGridBase*)lines);
+            lib_image_model_hold(new_model, lines);
             new_model->pool = 3;
             new_model->slot = slot;
             new_model->set_up_drawing();
@@ -112,26 +112,26 @@ void BattleTailLineGrid::fade_out_line(u32 index)
 /**
  * @brief Write the points of the next lines and advance their fade. A line that has faded out is freed here.
  * @param capacity Largest number of vertices to write.
- * @param output Receives BattleParticleVertex records.
+ * @param output Receives LibParticleVertex records.
  * @return Number of vertices written.
  */
 s32 BattleTailLineGrid::fill_batch(s32 capacity, void* output)
 {
-    BattleParticleVertex* vertices = (BattleParticleVertex*)output;
-    BattleParticleVertex* vertex;
+    LibParticleVertex* vertices = (LibParticleVertex*)output;
+    LibParticleVertex* vertex;
     s32 index;
     s32 line_count;
     s32 vertex_count;
     BattleTailLineCell* line;
-    BattleTrailPoint* point;
-    BattleGridBitset* used_lines;
+    LibTrailElement* point;
+    LibGridBitset* used_lines;
     s32 point_count;
     u8 pause_flags;
     BattleTailLineSource* source;
     index = cursor;
     point_count = columns;
     line_count = cell_count;
-    used_lines = (BattleGridBitset*)get_live_cells();
+    used_lines = get_live_cells();
     pause_flags = g_battle->status->pause_flags;
     vertex_count = 0;
     line = &cells[index];
@@ -142,8 +142,8 @@ s32 BattleTailLineGrid::fill_batch(s32 capacity, void* output)
         if (line->is_drawn != 0)
         {
             s32 first;
-            BattleTrailPoint* points;
-            points = rows;
+            LibTrailElement* points;
+            points = trails;
             source = line->source;
             first = index * point_count;
             point = points + first;
@@ -196,10 +196,10 @@ s32 BattleTailLineGrid::fill_batch(s32 capacity, void* output)
 
             for (s32 i = 0; i < point_count; i++)
             {
-                FieldVec4A* position = &point->position;
+                FieldVec4B* position = &point->position;
                 vu0_load_vf1(position);
                 FieldVec4A* color = &point->color;
-                vertex->position = *position;
+                vertex->position.set(*position);
                 vertex->color = *color;
 
                 if (is_fading != 0)
@@ -208,9 +208,9 @@ s32 BattleTailLineGrid::fill_batch(s32 capacity, void* output)
                 }
 
                 vertex->color.w *= opacity;
-                FieldVec4A* size = &point->size;
-                vertex->size = *size;
-                vertex->size.x *= width_scale;
+                LibParticleShape* shape = &point->shape;
+                vertex->shape.packed = shape->packed;
+                vertex->shape.size *= width_scale;
                 point++;
                 vertex++;
                 vu0_extend_bounds_vf1();
@@ -241,7 +241,7 @@ s32 BattleTailLineGrid::fill_batch(s32 capacity, void* output)
  *
  * @param drawn_model Model that draws the lines.
  */
-void BattleTailLineGrid::update(void* drawn_model)
+void BattleTailLineGrid::begin_pass(LibTransform* drawn_model)
 {
     BattleTailLineModel* model = (BattleTailLineModel*)drawn_model;
     s32 i = 0;
@@ -280,7 +280,7 @@ void BattleTailLineGrid::update(void* drawn_model)
             }
 
             line->is_drawn = 1;
-            BattleTrailPoint* point = &rows[i * points_per_line];
+            LibTrailElement* point = &trails[i * points_per_line];
             s32 delay = source->delay;
             FieldVec4A new_position;
 
@@ -326,14 +326,14 @@ void BattleTailLineGrid::update(void* drawn_model)
             for (j = 0; j < point_count; j++)
             {
                 FieldVec4A old_position = point->position;
-                point->position = new_position;
+                point->position.set(new_position);
                 point++;
                 new_position = old_position;
             }
 
             for (; j < points_per_line; j++)
             {
-                point->position = new_position;
+                point->position.set(new_position);
                 point++;
             }
         }
@@ -371,7 +371,7 @@ void BattleTailLineGrid::reset_points(s32 index)
     step = line->point_step;
     point_count = source->point_count;
     start_width = source->start_width;
-    BattleTrailPoint* point = (BattleTrailPoint*)((u8*)rows + index);
+    LibTrailElement* point = (LibTrailElement*)((u8*)trails + index);
     end_width = source->end_width;
     FieldVec4A* blended_color = &color;
     end_weight = 0.0f;
@@ -379,9 +379,9 @@ void BattleTailLineGrid::reset_points(s32 index)
     for (; i < point_count; i++)
     {
         vu0_set_vf3_vf4(start_weight, end_weight);
-        point->get_position() = position;
-        clear_vector((LibVector4*)&point->get_size());
-        point->get_size().x = start_width * start_weight + end_width * end_weight;
+        point->get_position().set(position);
+        clear_vector((LibVector4*)&point->get_shape());
+        point->get_shape().size = start_width * start_weight + end_width * end_weight;
         start_weight -= step;
         end_weight += step;
         vu0_mulax_xyzw_acc_vf1_vf3x_maddx_xyzw_vf3_vf2_vf4x();
@@ -391,9 +391,9 @@ void BattleTailLineGrid::reset_points(s32 index)
 
     for (; i < TAIL_LINE_POINT_COUNT; i++)
     {
-        point->position = position;
+        point->position.set(position);
         clear_vector((LibVector4*)&point->color);
-        clear_vector((LibVector4*)&point->size);
+        clear_vector((LibVector4*)&point->shape);
         point++;
     }
 }
@@ -406,7 +406,7 @@ void BattleTailLineGrid::reset_points(s32 index)
 void BattleTailLineGrid::resize(s32 new_cell_count, s32 new_columns)
 {
     cells = 0;
-    rows = 0;
+    trails = 0;
     delete[] cell_storage;
     cell_storage = new (0) BattleTailLineCell[new_cell_count + 2];
 
@@ -421,12 +421,12 @@ void BattleTailLineGrid::resize(s32 new_cell_count, s32 new_columns)
     if (g_field_allocation_heap != 0)
     {
         void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        live_cells = new (0) BattleGridBitset(new_cell_count);
+        live_cells = new (0) LibGridBitset(new_cell_count);
         resident_exchange_allocation_heap(heap);
     }
     else
     {
-        live_cells = new (0) BattleGridBitset(new_cell_count);
+        live_cells = new (0) LibGridBitset(new_cell_count);
     }
 
     if (live_cells == 0)
@@ -447,10 +447,10 @@ void BattleTailLineGrid::resize(s32 new_cell_count, s32 new_columns)
         return;
     }
 
-    delete[] row_storage;
-    row_storage = new (0) BattleTrailPoint[new_cell_count * new_columns + 2];
+    delete[] trail_storage;
+    trail_storage = new (0) LibTrailElement[new_cell_count * new_columns + 2];
 
-    if (row_storage == 0)
+    if (trail_storage == 0)
     {
         delete[] cell_storage;
         cell_storage = 0;
@@ -465,9 +465,9 @@ void BattleTailLineGrid::resize(s32 new_cell_count, s32 new_columns)
         cells = cell_storage + 1;
     }
 
-    if (row_storage != 0)
+    if (trail_storage != 0)
     {
-        rows = row_storage + 1;
+        trails = trail_storage + 1;
     }
 
     cell_count = new_cell_count;
@@ -497,12 +497,12 @@ BattleTailLineCell::~BattleTailLineCell()
 s32 BattleTailLineModel::add_line(BattleTailLineSource* source)
 {
     BattleTailLineCell* line;
-    s32 cell_flags;
+    LibSpriteMotion* sprite_motion;
     FieldVec4A position;
     line = 0;
-    cell_flags = 0;
+    sprite_motion = 0;
     position = *source->get_position();
-    s32 index = claim_cell((LibVector4*)&position, (LibCommonGridCell**)&line, &cell_flags);
+    s32 index = claim_cell((LibVector4*)&position, (LibParticleCell**)&line, &sprite_motion);
 
     if (line != 0)
     {

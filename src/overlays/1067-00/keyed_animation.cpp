@@ -821,7 +821,7 @@ void FieldMotionList::select_animation()
         {
             if (!no_blend)
             {
-                blend = new(0) FieldMotionBlend(current->animation, target, blend_time);
+                blend = new(0) FieldMotionBlend(current->animation, blend_time, target);
             }
 
             float frame = lib_animation_prepare_transition(item_animation(current), owner_key(actor), item_animation(previous), blend_time);

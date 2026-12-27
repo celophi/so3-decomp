@@ -8,11 +8,10 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/magic/lightning_blast_object.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/vector.h"
 
 class BattleActor;
 class BattleEffect;
-
-float func_004E7600(void* object0, void* object1);
 
 /**
  * @brief Shoot the lightning of Lightning Blast from the hand of the caster toward the first target.
@@ -22,7 +21,7 @@ void BattleMagicScript::create_lightning_blast()
     FieldVec4A position;
     FieldVec4A goal;
     FieldVec4A direction;
-    BattleLightningBlast* blast = new (133, D_3E88F0) BattleLightningBlast;
+    BattleLightningBlast* blast = new (133, g_lightning_bind_cpp_name) BattleLightningBlast;
 
     if (blast != 0)
     {
@@ -30,7 +29,7 @@ void BattleMagicScript::create_lightning_blast()
 
         if (hand == 0)
         {
-            func_115C20(136, D_3E88F0, 0x18A88, 0, 0, 0, 0);
+            debug_report_error(136, g_lightning_bind_cpp_name, 0x18A88, 0, 0, 0, 0);
         }
 
         if (hand->matrix_ready == 0)
@@ -45,7 +44,7 @@ void BattleMagicScript::create_lightning_blast()
         BattleActorBody* target_actor = (BattleActorBody*)targets[0];
         goal = target_actor->position;
         goal.y -= 0.5f * target_actor->height;
-        func_004E7600(((u8*)&caster->rotation), &direction);
+        ((FieldVec4B*)&caster->rotation)->lib_quaternion_inverse_z_direction(&direction);
         turn_direction_by_yaw_pitch(&position, &goal, &direction, 0.5235988f, 0.7853982f);
         direction.w = 0.0f;
         position.x += 20.0f * direction.x;
@@ -83,14 +82,14 @@ void BattleMagicScript::create_lightning_blast()
 
     if (blast == 0)
     {
-        battle_show_debug_text(new (185, D_3E88F0) BattleDebugText, D_3E8910);
+        battle_show_debug_text(new (185, g_lightning_bind_cpp_name) BattleDebugText, g_lightning_blast_object_text);
     }
 
     sequencer = battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, 1));
 
     if (sequencer == 0)
     {
-        battle_show_debug_text(new (189, D_3E88F0) BattleDebugText, D_3E8930);
+        battle_show_debug_text(new (189, g_lightning_bind_cpp_name) BattleDebugText, g_lightning_blast_sequencer_text);
     }
 }
 

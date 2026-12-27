@@ -1,6 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00234310.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/1067-00/grid_effect.h"
 #include "overlays/1067-00/character_actor.h"
 #include "overlays/lib/grid_emitter.h"
@@ -91,60 +89,7 @@
 #include "overlays/lib/panel.h"
 #include "overlays/lib/movie_player.h"
 #include "overlays/1070-00/debug_build.h"
-
-u32 func_00248B10(void* object, u32 first, u32 second);
-
-/** Partial receiver with a pointer to the two words passed by func_0023F900. */
-struct FieldSourcePair540
-{
-    u8 unk00[0x424];
-    u32 unk424;
-    u8 unk428[0x118];
-    u32* unk540;
-};
-
-/** Minimal observed prefix containing the word written here. */
-struct FieldWordWrite424
-{
-    u8 unk00[0x424];
-    u32 unk424;
-};
-
-/**
- * @brief Test the flag selected by a shape evaluation kind.
- * @param object Rectangular shape supplying the flags.
- * @param kind Actor kind (0 player, 1 character, 2 enemy); other kinds are always accepted.
- * @return Whether the selected flag allows the evaluation.
- */
-static inline bool field_shape_accepts_kind(FieldScriptRectShape* object, u8 kind)
-{
-    switch (kind)
-    {
-    case 0:
-        if (!(object->triggers & EVENT_TRIGGER_PLAYER))
-        {
-            return false;
-        }
-
-        break;
-    case 1:
-        if (!(object->triggers & EVENT_TRIGGER_CHARACTER))
-        {
-            return false;
-        }
-
-        break;
-    case 2:
-        if (!(object->triggers & EVENT_TRIGGER_ENEMY))
-        {
-            return false;
-        }
-
-        break;
-    }
-
-    return true;
-}
+#include "types.h"
 
 FieldMovieManager::~FieldMovieManager()
 {
@@ -191,11 +136,14 @@ s32 FieldScript::store_item_price(u32 count)
     return 1;
 }
 
-s32 func_0023ED60(void* object)
+/**
+ * @brief Store zero as the script result.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldScript::store_zero_result(u32 count)
 {
-    FieldWordWrite424* state = (FieldWordWrite424*)object;
-
-    state->unk424 = 0;
+    result = 0;
     return 1;
 }
 
@@ -465,21 +413,25 @@ s32 FieldScript::equip_item(u32 count)
     return 1;
 }
 
-/** Build and store the receiver's word from its source pair. */
-s32 func_0023F900(void* receiver)
+/**
+ * @brief Store the result of the two-word resident-flag check as the script result.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldScript::check_resident_flag(u32 count)
 {
-    FieldSourcePair540* object = (FieldSourcePair540*)receiver;
-    u32 first = object->unk540[0];
-    u32 second = object->unk540[1];
-    object->unk424 = func_00248B10(receiver, first, second);
+    result = game_flag_command(current[0], current[1]);
     return 1;
 }
 
-s32 func_0023F940(void* object)
+/**
+ * @brief Store one as the script result.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldScript::store_one_result(u32 count)
 {
-    FieldWordWrite424* state = (FieldWordWrite424*)object;
-
-    state->unk424 = 1;
+    result = 1;
     return 1;
 }
 

@@ -1,7 +1,5 @@
 #include "include_asm.h"
 #include "clamp.h"
-#include "overlays/1070-00/text_00202FB0.h"
-#include "overlays/1070-00/text_00213F40.h"
 #include "overlays/lib/character_record.h"
 #include "overlays/lib/character.h"
 #include "overlays/1067-00/resource_loader_list.h"
@@ -71,8 +69,11 @@
 #include "overlays/1067-00/menu_runtime.h"
 #include "overlays/1067-00/resource_channel.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern const char D_334970[];
+extern const char g_spline_controller_cpp_name[];
 
 /**
  * @brief Compute the curve's natural cubic spline coefficients into each point's z.
@@ -82,7 +83,7 @@ extern const char D_334970[];
 void FieldComponentCurve::build_spline()
 {
     s32 count = this->count;
-    float* widths = new (67, D_334970) float[count * 2];
+    float* widths = new (67, g_spline_controller_cpp_name) float[count * 2];
     float* diagonal = widths + count;
 
     points[0].z = 0.0f;

@@ -7,6 +7,9 @@
 #include "overlays/3253-00/characters/character_element.h"
 #include "overlays/3253-00/characters/character_element3.h"
 #include "overlays/3253-00/effects/effect_global.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/render_buffer.h"
+#include "overlays/lib/shape.h"
 
 class Battle397480Object;
 class BattleActor;
@@ -18,21 +21,6 @@ struct BattleObjectB84;
 
 // TODO: the listed objects made in this file only match with an inline depth of 6; I haven't worked out what the original did.
 #pragma inline_depth(6)
-
-struct WordNonzeroOwnertext_003906F0
-{
-    u8 unk00[0x14];
-    u32 unk14;
-};
-
-struct FieldArgumentStore12
-{
-    u32 unk00;
-    u32 unk04;
-    u8 unk08;
-    u8 pad09[3];
-    void* unk0c;
-};
 
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
@@ -106,7 +94,7 @@ struct Battle395230ObjectMade : Battle395230ObjectInit
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 void create_shock_wave_entry(Battle395230Object2* self)
 {
-    Battle395230Object* entry = new (270, D_3EA918) Battle395230ObjectMade(self);
+    Battle395230Object* entry = new (270, g_wave_object_h_name_2) Battle395230ObjectMade(self);
 
     self->unk920 = entry;
 }
@@ -181,7 +169,7 @@ s32 build_jagged_ring_strip(Battle3952C0Object6* self)
         size += size >> 1;
     }
 
-    if (func_0046A590(buffer, 1, size, 2, 8) == 0)
+    if (buffer->allocate_storage(1, size, 2, 8) == 0)
     {
         return 0;
     }
@@ -1387,10 +1375,10 @@ void advance_shock_wave(Battle3968D0Object* self)
                 if (actor != 0 && other_side == get_actor_side((BattleActor*)actor) && !((BattleActor*)actor)->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)actor))
                 {
-                    if (func_00471170(actor->unk294, &bounds, self->unka10, self->unka50, self->unka90.unk18) & 0xFF)
+                    if (collision_hits_box(actor->unk294, (const LibVector4*)&bounds, self->unka10, self->unka50, self->unka90.unk18) & 0xFF)
                     {
                         FieldVec4A hits[2];
-                        s32 hit_count = func_004713A0(hits);
+                        s32 hit_count = shape_hit_contact_points((LibVector4*)hits);
                         const FieldVec4A* center = &bounds.unk20;
                         FieldVec4A position = *center;
                         s32 nearest_hit = find_nearest_point(&position, hits, hit_count, (s32)0);
@@ -1680,7 +1668,7 @@ void BattleShockWaveModel::update()
 
                     if (self->unkab8 != 0)
                     {
-                        self->unkaa8 = func_004711A0(self, self->unka10, self->unka50);
+                        self->unkaa8 = shape_transform_matrices((LibTransform*)self, (LibMatrix44Value*)self->unka10, (LibMatrix44Value*)self->unka50);
                     }
                 }
             }
@@ -1948,7 +1936,7 @@ s32 set_up_shock_wave(Battle397480Object* self)
     {
         clear_vector((LibVector4*)&angles);
         facing = self->unk910;
-        func_004E9850(&angles, &facing, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&facing, 0.0f);
 
         if (self->unkab6 == 0)
         {
@@ -1956,7 +1944,7 @@ s32 set_up_shock_wave(Battle397480Object* self)
 
             if (self->unkab8 != 0)
             {
-                self->unkaa8 = func_004711A0(self, self->unka10, self->unka50);
+                self->unkaa8 = shape_transform_matrices((LibTransform*)self, (LibMatrix44Value*)self->unka10, (LibMatrix44Value*)self->unka50);
             }
         }
         else

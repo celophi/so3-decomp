@@ -32,8 +32,8 @@ static inline void check_scratchpad_guard(u64* guard, u64 mark, s32 line, const 
 {
     if (*guard != mark)
     {
-        func_115C20(line, file, ERROR_SCRATCHPAD_STACK_OVERFLOW, id, 0, 0, 0);
-        func_001158F0(g_display);
+        debug_report_error(line, file, ERROR_SCRATCHPAD_STACK_OVERFLOW, id, 0, 0, 0);
+        debug_show_errors(g_display);
     }
 }
 

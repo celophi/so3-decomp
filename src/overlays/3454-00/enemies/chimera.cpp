@@ -16,7 +16,7 @@
 #include "overlays/3454-00/characters/enemy_plan.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
 
@@ -27,7 +27,7 @@ class LibTransform;
 
 class BattleChimeraActor;
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle272A10Object;
 struct Battle341C20Object5;
@@ -37,7 +37,7 @@ extern u8 D_3E1F30[];
 extern u8 D_3E1F40[];
 extern u8 D_3E1F50[];
 extern FieldVec4A D_3E1F60[];
-extern u8 D_3E3E10[];
+extern const char g_d_kao08_text[];
 
 class Battle341C20Object
 {
@@ -357,15 +357,15 @@ void BattleChimeraActor::update_skill_6()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 6.0f))
+        if (!(motion_player.get_frame() < 6.0f))
         {
             action_step++;
-            vertical_speed = 0.1f * (((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)&position), 0) - position.y - 50.0f);
+            vertical_speed = 0.1f * (((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)((s32)&position), 0) - position.y - 50.0f);
         }
 
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 16.0f))
+        if (!(motion_player.get_frame() < 16.0f))
         {
             action_step++;
             return;
@@ -374,9 +374,9 @@ void BattleChimeraActor::update_skill_6()
         velocity.y = vertical_speed;
         break;
     default:
-        velocity.y = ((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)&position), 0) - position.y;
+        velocity.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)((s32)&position), 0) - position.y;
 
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             start_landing();
@@ -402,7 +402,7 @@ void BattleChimeraActor::update_skill_5()
         action_step++;
         return;
     case 1:
-        if (battle_get_part_frame(&part_set) < 10.0f)
+        if (motion_player.get_frame() < 10.0f)
         {
             return;
         }
@@ -411,12 +411,12 @@ void BattleChimeraActor::update_skill_5()
         vertical_speed = -0.1f * default_flight_height;
         return;
     default:
-        if (!(battle_get_part_frame(&part_set) < 20.0f))
+        if (!(motion_player.get_frame() < 20.0f))
         {
             vertical_speed = 0.0f;
         }
 
-        if (!battle_part_is_finished(&part_set))
+        if (!motion_player.is_finished())
         {
             clear_vector((LibVector4*)&velocity);
             velocity.w = 1.0f;
@@ -446,7 +446,7 @@ void BattleChimeraActor::update_skill_4()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[1];
 
-        if (!(battle_get_part_frame(&part_set) < timing->start_frame - 2))
+        if (!(motion_player.get_frame() < timing->start_frame - 2))
         {
             overrides_knockback = 1;
             overrides_knockback_power = 1;
@@ -483,7 +483,7 @@ void BattleChimeraActor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             void* next_opponent = 0;
             s32 i;
@@ -505,8 +505,8 @@ void BattleChimeraActor::update_skill_2()
                 battle_actor_set_state((Battle2A0720Object4*)this, 0xC);
                 set_action(0x15);
                 begin_skill(0);
-                BattlePartSet* current_part = (BattlePartSet*)part_set.parts;
-                current_part = (BattlePartSet*)((s32)current_part + part_set.index * 4);
+                BattleMotionPlayer* current_part = (BattleMotionPlayer*)motion_player.motions;
+                current_part = (BattleMotionPlayer*)((s32)current_part + motion_player.index * 4);
                 ((Battle342340Object3*)*(s32*)((u8*)current_part))->unk203 = 0;
                 turn_to_actor((BattleActor*)next_opponent, 0.06666667f);
             }
@@ -593,54 +593,48 @@ public:
     float unkbc;
 };
 
-struct Battle342510Object7
-{
-    u8 unk00[0x10];
-};
-
 /** @brief Run skill 1: turn a head to the target and shoot three fireballs. */
 void BattleChimeraActor::update_skill_1()
 {
-    BattleChimeraActor* self = (BattleChimeraActor*)this;
     FieldVec4A joint_position;
     FieldVec4A angle;
     FieldVec4A sine_cosine;
-    Battle342510Object7 rotation;
+    FieldVec4A rotation;
     FieldVec4A angles;
 
     if (g_battle->status->phase >= 5)
     {
-        self->action_step = 100;
+        action_step = 100;
     }
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        BattleActionTiming* timing = (BattleActionTiming*)((int)self->action_data[self->action] + 0x20);
+        BattleActionTiming* timing = (BattleActionTiming*)((int)action_data[action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < (float)(u32)timing->start_frame - 10.0f))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame - 10.0f))
         {
-            ((BattleActor*)self)->turn_to_actor(self->target, 0.16666667f);
-            self->action_step++;
+            ((BattleActor*)this)->turn_to_actor(target, 0.16666667f);
+            action_step++;
         }
 
         break;
     case 1:
-        BattleActionTiming* timing2 = (BattleActionTiming*)((int)self->action_data[self->action] + 0x20);
+        BattleActionTiming* timing2 = (BattleActionTiming*)((int)action_data[action] + 0x20);
 
-        if (battle_get_part_frame((BattlePartSet*)&self->part_set) < (float)(u32)timing2->start_frame)
+        if (motion_player.get_frame() < (float)(u32)timing2->start_frame)
         {
             break;
         }
 
-        self->action_counter2 = 3;
-        self->action_step++;
+        action_counter2 = 3;
+        action_step++;
     case 2:
-        float turn_time = self->action_timer;
+        float turn_time = action_timer;
 
         if (turn_time <= 0.0f)
         {
-            Battle342510Object4* head_node = (Battle342510Object4*)lib_find_named_entry(self->model, (const char*)D_3E3E10);
+            Battle342510Object4* head_node = (Battle342510Object4*)lib_find_named_entry(model, g_d_kao08_text);
 
             if (head_node->unk61 == 0)
             {
@@ -651,7 +645,7 @@ void BattleChimeraActor::update_skill_1()
             joint_position.y = head_node->unkac;
             joint_position.z = head_node->unkbc;
             joint_position.w = 1.0f;
-            BattleActor* opponent = self->target;
+            BattleActor* opponent = target;
             const FieldVec4A* from = &joint_position;
             float x_distance = opponent->position.x - from->x;
             float y_distance = opponent->position.y - from->y;
@@ -667,31 +661,31 @@ void BattleChimeraActor::update_skill_1()
             }
 
             float* yaw = &angle.y;
-            func_004CDA40(&angles, &self->rotation);
+            func_004CDA40(&angles, &this->rotation);
             *yaw = angles.y;
             angle.z = 0.0f;
             angle.w = 1.0f;
             angle.x += 0.17453292f * resident_random_fraction() - 0.08726646f;
             *yaw += 0.5235988f * resident_random_fraction() - 0.2617994f;
             lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&angle);
-            shoot_chimera_fireball(self, D_3E1F40, &joint_position, &rotation, 1500.0f);
+            shoot_chimera_fireball(this, D_3E1F40, &joint_position, &rotation, 1500.0f);
             turn_time = 3.0f;
-            u8 shots_left = self->action_counter2 - 1;
-            self->action_counter2 = shots_left;
+            u8 shots_left = action_counter2 - 1;
+            action_counter2 = shots_left;
 
             if (!(shots_left & 0xFF))
             {
-                self->action_step++;
+                action_step++;
             }
         }
 
         turn_time -= g_frame_ticks;
-        self->action_timer = turn_time;
+        action_timer = turn_time;
 
         break;
     }
 
-    ((BattleEnemyActor*)self)->enemy_update_action();
+    ((BattleEnemyActor*)this)->enemy_update_action();
 }
 
 struct Battle342890Object5
@@ -730,7 +724,7 @@ void BattleChimeraActor::update_special_attack_2()
     {
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[1];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float hit_frame = (float)(u32)start_frame;
 
@@ -760,7 +754,7 @@ void BattleChimeraActor::update_special_attack_2()
         break;
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[1];
-        float frame2 = battle_get_part_frame(&part_set);
+        float frame2 = motion_player.get_frame();
         u16 end_frame = timing2->end_frame;
         float last_hit_frame = (float)(u32)end_frame;
 
@@ -805,13 +799,13 @@ void BattleChimeraActor::update_attack()
             if (is_other_object(attack, 0) != 0)
             {
                 attack->shape_follows_node = 1;
-                attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E3870);
+                attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy00_text);
             }
 
             action_step++;
             break;
         case 1:
-            if (!(battle_get_part_frame(&part_set) < 40.0f))
+            if (!(motion_player.get_frame() < 40.0f))
             {
                 resident_sound_play_at(g_sound, 0x211, body_joint, 0, 0, 0x7F, 0);
                 action_step++;
@@ -819,7 +813,7 @@ void BattleChimeraActor::update_attack()
 
             break;
         default:
-            if (battle_part_is_finished(&part_set))
+            if (motion_player.is_finished())
             {
                 this->attack.object = 0;
             }

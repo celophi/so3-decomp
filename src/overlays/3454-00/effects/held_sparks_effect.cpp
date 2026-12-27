@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 
 class Battle3AAD70Object;
 class Battle3AADD0Object;
@@ -250,8 +250,6 @@ class Battle3AAE80Object;
 struct Battle3AAE80Object3;
 class Battle3AB000Object;
 
-extern u8 D_16CF00[];
-extern u8 D_16D1A0[];
 extern u8 D_16EF60[];
 extern u8 D_16EF90[];
 

@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/characters/ally_plan.h"
@@ -103,11 +103,11 @@ void BattleAlbelActor::update_albel_dash_attack()
         switch (step)
         {
         case 0:
-            if (get_motion_marker(&part_set, (float*)&marker))
+            if (motion_player.get_marker((float*)&marker))
             {
                 action_step++;
                 action_timer = 0.0f;
-                set_motion_hold(&part_set, 1);
+                motion_player.set_hold(1);
                 position = this->position;
                 float height = this->height;
                 position.y -= 0.5f * height;
@@ -136,7 +136,7 @@ void BattleAlbelActor::update_albel_dash_attack()
                 effect_velocity.x *= 32.0f;
                 effect_velocity.y *= 32.0f;
                 effect_velocity.z *= 32.0f;
-                create_dash_effect((Battle275090Object4*)this, &effect_velocity);
+                create_dash_effect((BattlePlayerActor*)this, &effect_velocity);
                 BattleEffect* dash_effect = (BattleEffect*)this->dash_effect.object;
 
                 if (dash_effect != 0)
@@ -162,9 +162,9 @@ void BattleAlbelActor::update_albel_dash_attack()
                 this->velocity.x *= 0.1f;
                 this->velocity.y *= 0.1f;
                 this->velocity.z *= 0.1f;
-                skip_motion_movement(&part_set);
-                battle_set_part_frame(&part_set, 25.0f);
-                resume_motion(&part_set);
+                motion_player.skip_movement();
+                motion_player.set_frame(25.0f);
+                motion_player.resume();
                 release_dash_effect();
                 action_step++;
                 return;
@@ -175,10 +175,10 @@ void BattleAlbelActor::update_albel_dash_attack()
         case 2:
             if (is_on_ground != 0 || is_blocked != 0 || touches_ground != 0)
             {
-                skip_motion_movement(&part_set);
-                battle_set_part_frame(&part_set, 34.0f);
-                set_motion_hold(&part_set, 0);
-                resume_motion(&part_set);
+                motion_player.skip_movement();
+                motion_player.set_frame(34.0f);
+                motion_player.set_hold(0);
+                motion_player.resume();
                 action_step++;
             }
 
@@ -213,32 +213,32 @@ u8 BattleAlbelActor::update_albel_zigzag_attack()
 
         if (choose_open_side(this, 0, 0.7853982f) == 0)
         {
-            battle_set_part_frame(&part_set, 0.0f);
+            motion_player.set_frame(0.0f);
             action_step = 1;
         }
         else
         {
-            battle_set_part_frame(&part_set, 24.0f);
+            motion_player.set_frame(24.0f);
             action_step = 2;
         }
 
         has_hit_target = 0;
-        set_motion_hold(&part_set, 1);
+        motion_player.set_hold(1);
         break;
     case 1:
-        if (is_motion_held(&part_set) != 0)
+        if (motion_player.is_held() != 0)
         {
             left_position = this->position;
             float left_distance = vector_distance(&left_position, &last_position);
             bool ends_left = 1;
-            skip_motion_movement(&part_set);
-            resume_motion(&part_set);
+            motion_player.skip_movement();
+            motion_player.resume();
 
             if (has_hit_target == 0 && !(left_distance <= 170.0f) && action_counter2 <= 7 &&
                 battle_get_angle_to((BattleEffectBody*)this, (BattleActor*)target) <= 1.5707964f)
             {
                 ends_left = 0;
-                battle_set_part_frame(&part_set, 72.0f);
+                motion_player.set_frame(72.0f);
                 action_step = 2;
                 action_counter2++;
                 vu0_subtract_xyz(&left_offset, (void*)((s32)target + 0x60), &this->position);
@@ -257,8 +257,8 @@ u8 BattleAlbelActor::update_albel_zigzag_attack()
 
             if (ends_left)
             {
-                set_motion_hold(&part_set, 0);
-                battle_set_part_frame(&part_set, 147.0f);
+                motion_player.set_hold(0);
+                motion_player.set_frame(147.0f);
                 action_step = 100;
             }
 
@@ -267,20 +267,20 @@ u8 BattleAlbelActor::update_albel_zigzag_attack()
 
         break;
     case 2:
-        if (is_motion_held(&part_set) != 0)
+        if (motion_player.is_held() != 0)
         {
             const FieldVec4A* position = &this->position;
             right_position = *position;
             float right_distance = vector_distance(&right_position, &last_position);
             bool ends_right = 1;
-            skip_motion_movement(&part_set);
-            resume_motion(&part_set);
+            motion_player.skip_movement();
+            motion_player.resume();
 
             if (has_hit_target == 0 && !(right_distance <= 200.0f) && action_counter2 <= 7 &&
                 battle_get_angle_to((BattleEffectBody*)this, (BattleActor*)target) <= 1.4835298f)
             {
                 ends_right = 0;
-                battle_set_part_frame(&part_set, 46.0f);
+                motion_player.set_frame(46.0f);
                 action_step = 1;
                 action_counter2++;
                 vu0_subtract_xyz(&right_offset, (void*)((s32)target + 0x60), &this->position);
@@ -299,7 +299,7 @@ u8 BattleAlbelActor::update_albel_zigzag_attack()
 
             if (ends_right)
             {
-                battle_set_part_frame(&part_set, 98.0f);
+                motion_player.set_frame(98.0f);
                 action_step = 3;
             }
 
@@ -308,7 +308,7 @@ u8 BattleAlbelActor::update_albel_zigzag_attack()
 
         break;
     case 3:
-        if (is_motion_held(&part_set) != 0)
+        if (motion_player.is_held() != 0)
         {
             start_next_state();
             return 1;
@@ -349,7 +349,7 @@ u8 BattleAlbelActor::update_albel_sidestep_attack()
         if (!(position.y - target_position.y < 150.0f))
         {
             action = 9;
-            func_00277C90((Battle277C90Object4*)this, (Battle277C90Object5*)target, 9);
+            func_00277C90((Battle277C90Object4*)this, (BattleActor*)target, 9);
             return 1;
         }
 
@@ -416,26 +416,21 @@ u8 BattleAlbelActor::update_albel_sidestep_attack()
     return 0;
 }
 
-struct Battle2E4C70Object4
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Run Albel's attack that creates one effect and can go on with a second step.
  * @return Whether the attack was handled here.
  */
 u8 BattleAlbelActor::update_albel_two_step_attack()
 {
-    Battle2E4C70Object4 resource;
+    BattleIndexedData resource;
 
     switch (action_step)
     {
     case 0:
     {
         BattleAttackSettings settings;
-        set_indexed_data((CachedDescriptorF2520*)&resource, (BattleIndexedDataBlock*)g_battle->app->characters->files[battle_slot]);
-        settings.data = (BattleIndexedData*)&resource;
+        set_indexed_data(&resource, (BattleIndexedDataBlock*)g_battle->app->characters->files[battle_slot]);
+        settings.data = &resource;
         settings.model_entry = 27;
         settings.animation_entry = 29;
         settings.shape_entry = 28;
@@ -451,7 +446,7 @@ u8 BattleAlbelActor::update_albel_two_step_attack()
         if (attack != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)lib_find_named_entry(attack->model, (const char*)D_3E0E58);
+            attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy03_text);
             attack->add_window(4, 24.0f, 48.0f);
             attack_effect.pool = settings.pool;
             attack_effect.slot = settings.slot;
@@ -459,7 +454,7 @@ u8 BattleAlbelActor::update_albel_two_step_attack()
         }
 
         attack_effect.object = attack;
-        set_motion_hold(&part_set, 1);
+        motion_player.set_hold(1);
         action_step++;
         break;
     }
@@ -469,16 +464,16 @@ u8 BattleAlbelActor::update_albel_two_step_attack()
             action_counter2 = 1;
         }
 
-        if (is_motion_held(&part_set) != 0)
+        if (motion_player.is_held() != 0)
         {
             attack_effect.object = 0;
 
             if (action_counter2 != 0 && pay_skill_step_fury(2, 1, 0) != 0)
             {
-                set_motion_hold(&part_set, 0);
-                resume_motion(&part_set);
-                skip_motion_movement(&part_set);
-                battle_set_part_frame(&part_set, (float)63.0f);
+                motion_player.set_hold(0);
+                motion_player.resume();
+                motion_player.skip_movement();
+                motion_player.set_frame((float)63.0f);
                 action_step++;
                 FieldVec4A velocity;
                 ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&velocity);
@@ -511,9 +506,9 @@ u8 BattleAlbelActor::update_albel_repeated_attack()
     switch (action_step)
     {
     case 0:
-        if (get_motion_marker(&part_set, (float*)((void*)&marker)))
+        if (motion_player.get_marker((float*)((void*)&marker)))
         {
-            set_motion_hold(&part_set, (u8)1);
+            motion_player.set_hold((u8)1);
             action_step++;
         }
 
@@ -525,10 +520,10 @@ u8 BattleAlbelActor::update_albel_repeated_attack()
             action_counter2 = 1;
         }
 
-        if (is_motion_held(&part_set) != 0)
+        if (motion_player.is_held() != 0)
         {
-            resume_motion(&part_set);
-            skip_motion_movement(&part_set);
+            motion_player.resume();
+            motion_player.skip_movement();
 
             if (action_counter2 != 0 && ((BattlePlayerActor*)((void*)this))->pay_skill_step_fury((s32)0, (s32)1, (s32)0) != 0)
             {
@@ -537,12 +532,12 @@ u8 BattleAlbelActor::update_albel_repeated_attack()
 
                 if (action_step == 1)
                 {
-                    battle_set_part_frame(&part_set, (float)34.0f);
+                    motion_player.set_frame((float)34.0f);
                     action_step = 2;
                 }
                 else
                 {
-                    battle_set_part_frame(&part_set, (float)9.0f);
+                    motion_player.set_frame((float)9.0f);
                     action_step = 1;
                 }
 
@@ -553,19 +548,19 @@ u8 BattleAlbelActor::update_albel_repeated_attack()
             }
             else if (action_step == 1)
             {
-                battle_set_part_frame(&part_set, (float)106.0f);
+                motion_player.set_frame((float)106.0f);
                 action_step = 4;
             }
             else
             {
-                battle_set_part_frame(&part_set, (float)61.0f);
+                motion_player.set_frame((float)61.0f);
                 action_step = 3;
             }
         }
 
         break;
     case 3:
-        if (is_motion_held(&part_set) != 0)
+        if (motion_player.is_held() != 0)
         {
             start_next_state();
             return 1;
@@ -602,7 +597,7 @@ void BattleAlbelActor::update_attack()
         switch (action_step)
         {
         case 0:
-            if (get_motion_marker(&part_set, (float*)&marker))
+            if (motion_player.get_marker((float*)&marker))
             {
                 action_step++;
                 ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&velocity);
@@ -657,8 +652,8 @@ class BattlePlayerActor;
 
 extern u8 D_161350[];
 extern float D_1B6140[2];
-extern u8 D_3E0E90[];
-extern u8 D_3E0EA0[];
+extern const char g_breathe01_text[];
+extern const char g_breathe02_text[];
 
 /**
  * @brief Clean up after a battle skill or attack that was interrupted, then do what every player character does on a state change.
@@ -707,8 +702,6 @@ void BattleAlbelActor::change_albel_state(u8 new_state, s32 old_state)
                 }
             default:
                 ability_active = 0;
-                BattleSequencer* sequencer = this->sequencer;
-
                 release_sequencer(3);
 
                 break;
@@ -731,7 +724,7 @@ void BattleAlbelActor::update()
     {
         this->BattlePlayerActor::update();
 
-        if (!(g_battle->status->pause_flags & 0x13) && ability_active != 0 && ability == 80 && !(battle_get_part_frame(&part_set) < 300.0f))
+        if (!(g_battle->status->pause_flags & 0x13) && ability_active != 0 && ability == 80 && !(motion_player.get_frame() < 300.0f))
         {
             ability_active = 0;
             has_placed_object = 0;

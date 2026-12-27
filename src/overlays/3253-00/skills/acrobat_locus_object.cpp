@@ -5,10 +5,9 @@
 #include "overlays/3253-00/characters/character_movement.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/skills/skill_checks.h"
+#include "overlays/lib/vector.h"
 
 class BattleActor;
-
-float func_004E7600(void* object0, void* object1);
 
 /**
  * @brief Hit an actor with the current kick, using the knockback, resistance and sound of that kick.
@@ -103,9 +102,9 @@ void BattleAcrobatLocusEffect::hit_actor_with_acrobat_locus(void* origin, const 
         break;
     }
 
-    check_attacker(attacker, 258, D_3E3E90);
-    check_attack_number(attack_kind, 259, D_3E3E90);
-    check_attack_number(attack_index, 260, D_3E3E90);
+    check_attacker(attacker, 258, g_acrobat_locus_object_cpp_name);
+    check_attack_number(attack_kind, 259, g_acrobat_locus_object_cpp_name);
+    check_attack_number(attack_index, 260, g_acrobat_locus_object_cpp_name);
     battle_apply_attack_hit(attacker, hit_actor, &position, attack_kind, attack_index, origin, 0x100, 0, 0);
     is_finished = 1;
     has_hit = 1;
@@ -135,7 +134,7 @@ void BattleAcrobatLocusEffect::update()
         switch (third_step)
         {
         case 0:
-            if (!(battle_get_part_frame(&part_set) < 41.0f))
+            if (!(motion_player.get_frame() < 41.0f))
             {
                 ((BattleActor*)((BattleActorBody*)attacker))->turn_to_actor((BattleActor*)target,
                                            0.11666667f);
@@ -145,11 +144,11 @@ void BattleAcrobatLocusEffect::update()
 
             break;
         case 1:
-            if (!(battle_get_part_frame(&part_set) < 48.0f))
+            if (!(motion_player.get_frame() < 48.0f))
             {
                 first_rotation = ((BattleActorBody*)attacker)->rotation;
                 rotation = first_rotation;
-                func_004E7600(&first_rotation, &first_direction);
+                ((FieldVec4B*)&first_rotation)->lib_quaternion_inverse_z_direction(&first_direction);
                 direction = first_direction;
                 vu0_move_against_xyz(&position, &((BattleActorBody*)attacker)->position, &first_direction, 187.108f);
                 third_step++;
@@ -158,7 +157,7 @@ void BattleAcrobatLocusEffect::update()
 
             break;
         case 2:
-            if (!(battle_get_part_frame(&part_set) < 70.0f))
+            if (!(motion_player.get_frame() < 70.0f))
             {
                 ((BattleActor*)((BattleActorBody*)attacker))->turn_to_actor((BattleActor*)target,
                                            0.16666667f);
@@ -168,11 +167,11 @@ void BattleAcrobatLocusEffect::update()
 
             break;
         case 3:
-            if (!(battle_get_part_frame(&part_set) < 80.0f))
+            if (!(motion_player.get_frame() < 80.0f))
             {
                 second_rotation = ((BattleActorBody*)attacker)->rotation;
                 rotation = second_rotation;
-                func_004E7600(&second_rotation, &second_direction);
+                ((FieldVec4B*)&second_rotation)->lib_quaternion_inverse_z_direction(&second_direction);
                 direction = second_direction;
                 vu0_move_against_xyz(&position, &((BattleActorBody*)attacker)->position, &second_direction, 187.771f);
                 third_step++;
@@ -181,7 +180,7 @@ void BattleAcrobatLocusEffect::update()
 
             break;
         case 4:
-            if (!(battle_get_part_frame(&part_set) < 160.0f))
+            if (!(motion_player.get_frame() < 160.0f))
             {
                 vu0_move_against_xyz(&last_position, &((BattleActorBody*)attacker)->position, &direction, 471.304f);
                 last_position.y = get_ground_height(&last_position);

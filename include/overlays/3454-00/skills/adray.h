@@ -9,9 +9,11 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
 
-struct Battle2F13A0Object;
-struct Battle2F1CE0Object6;
-struct Battle2F21C0Object6;
+class BattleAdrayShot;
+class BattleAdrayActor;
+
+class BattleAdrayActor;
+
 struct Battle2F28D0Object;
 struct Battle2F2C80Object;
 class FieldVec4A;
@@ -73,7 +75,7 @@ public:
     s32 unk2ee4;
     u8 unk2ee8[0x8];
     BattleEffectHandle<BattleEffect> charge_effect;
-    BattleEffectHandle<Battle2F13A0Object> shot;
+    BattleEffectHandle<BattleAdrayShot> shot;
     BattleEffectHandle<BattleEffect> titan_fist_effect;
     BattleEffectHandle<BattleEffect> sea_gate_effect;
     BattleEffectHandle<BattleEffect> emotion_torrent_effect;
@@ -89,13 +91,13 @@ public:
  * @brief Run Adray's charged shot: create the charge and the shot that starts from it.
  * @param self Actor to work on.
  */
-void update_adray_charged_shot_attack(Battle2F1CE0Object6* self);
+void update_adray_charged_shot_attack(BattleAdrayActor* self);
 
 /**
  * @brief Run Adray's shot: an effect while he prepares, then a shot that flies straight at the target.
  * @param self Actor to work on.
  */
-void update_adray_shot_attack(Battle2F21C0Object6* self);
+void update_adray_shot_attack(BattleAdrayActor* self);
 
 /**
  * @brief Stop the battle skill early and fade out its effects.

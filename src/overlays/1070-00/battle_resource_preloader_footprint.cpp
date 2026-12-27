@@ -1,7 +1,5 @@
 #include "include_asm.h"
 #include "clamp.h"
-#include "overlays/1070-00/text_00202FB0.h"
-#include "overlays/1070-00/text_00213F40.h"
 #include "overlays/lib/character_record.h"
 #include "overlays/lib/character.h"
 #include "overlays/1067-00/resource_loader_list.h"
@@ -70,18 +68,19 @@
 #include "overlays/1067-00/menu_manager.h"
 #include "overlays/1067-00/menu_runtime.h"
 #include "overlays/1067-00/resource_channel.h"
+#include "main/release_queue.h"
+#include "main/object.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern const char D_334B40[];
-
-extern void* D_001B6620;
-
-void func_121E80(void* owner, void* object);
+extern const char g_snow_foot_mark_manager_cpp_name[];
 
 /** @brief Detach the controller and add it to the resident release queue. */
 void FieldController::release()
 {
-    func_4D7EB0(this);
-    func_121E80(D_001B6620, this);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /** @brief Have the quad controller put a footprint under every flagged actor on the ground. */
@@ -138,7 +137,7 @@ FieldFootprintController::FieldFootprintController()
 
     if (!quads)
     {
-        func_115C20(21, D_334B40, 0xA107, 0, 0, 0, 0);
+        debug_report_error(21, g_snow_foot_mark_manager_cpp_name, 0xA107, 0, 0, 0, 0);
         return;
     }
 

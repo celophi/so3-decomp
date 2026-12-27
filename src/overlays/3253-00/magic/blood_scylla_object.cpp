@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_spark_settings.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_damage.h"
@@ -15,7 +15,7 @@
 
 class BattleActor;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class Battle3925E0Object5;
 
@@ -26,7 +26,7 @@ void BattleBloodScyllaEffect::create_blood_scylla_cure()
 {
     FieldVec4A position;
     FieldVec4A rotation;
-    BattleEffect* effect = new (370, D_3E91D0) BattleEffect;
+    BattleEffect* effect = new (370, g_blood_scylla_object_cpp_name) BattleEffect;
 
     if (effect != 0)
     {
@@ -66,7 +66,7 @@ void BattleBloodScyllaEffect::create_blood_scylla_cure()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (408, D_3E91D0) BattleDebugText, D_3E91F0);
+            battle_show_debug_text(new (408, g_blood_scylla_object_cpp_name) BattleDebugText, g_blood_scylla_cure_effect_text);
         }
     }
 }
@@ -76,7 +76,7 @@ void BattleBloodScyllaEffect::create_blood_scylla_cure()
  */
 void BattleBloodScyllaEffect::create_blood_scylla_sparks()
 {
-    BattleSparkEmitter* sparks = new (305, D_3E91D0) BattleSparkEmitter;
+    BattleSparkEmitter* sparks = new (305, g_blood_scylla_object_cpp_name) BattleSparkEmitter;
 
     if (sparks != 0)
     {
@@ -136,7 +136,7 @@ void BattleBloodScyllaEffect::create_blood_scylla_sparks()
 
     if (sparks == 0)
     {
-        battle_show_debug_text(new (354, D_3E91D0) BattleDebugText, D_3E9210);
+        battle_show_debug_text(new (354, g_blood_scylla_object_cpp_name) BattleDebugText, g_blood_scylla_object_particle_text);
     }
 }
 
@@ -372,7 +372,7 @@ void BattleBloodScyllaEffect::update()
     switch (self->unk36c)
     {
     case 0:
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 145.0f))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 145.0f))
         {
             self->unk36c = 1;
             ((BattleBloodScyllaEffect*)self)->create_blood_scylla_sparks();
@@ -443,14 +443,14 @@ void BattleBloodScyllaEffect::update()
             entry++;
         }
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 240.0f))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 240.0f))
         {
             self->unk36c = 2;
         }
 
         break;
     case 2:
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 340.0f))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 340.0f))
         {
             self->unk36c = 3;
             void* living_caster = self->unk338;
@@ -483,7 +483,7 @@ void BattleBloodScyllaEffect::update()
             are_sparks_done = 1;
         }
 
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0) && are_sparks_done)
+        if (((BattleEffectBody*)self)->motion_player.is_finished() && are_sparks_done)
         {
             static_cast<BattleEffectOwner&>(*this).release();
         }

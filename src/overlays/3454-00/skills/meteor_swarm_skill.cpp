@@ -1,5 +1,5 @@
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_movement.h"
@@ -27,8 +27,6 @@ void BattleSophiaActor::update_sophia_meteor_swarm()
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step++;
-        BattleSequencer* sequencer = this->sequencer;
-
         release_sequencer(3);
 
         BattleIndexedData* skill_data = &ability_data[find_ability_slot(ability)];
@@ -55,7 +53,7 @@ void BattleSophiaActor::update_sophia_meteor_swarm()
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 458.0f))
+        if (!(motion_player.get_frame() < 458.0f))
         {
             s32 started_slot = g_battle->app->magic->start_on_target(ability, this, target,
                                                      (void*)*(s32*)((u8*)this + 8 * find_ability_slot(ability) + 0xDA4), 0);
@@ -75,9 +73,9 @@ void BattleSophiaActor::update_sophia_meteor_swarm()
 
         break;
     case 2:
-        if (get_motion_marker(&part_set, (float*)&marker))
+        if (motion_player.get_marker((float*)&marker))
         {
-            set_motion_repeat(&part_set, 1);
+            motion_player.set_repeat(1);
             action_step++;
             return;
         }
@@ -91,21 +89,21 @@ void BattleSophiaActor::update_sophia_meteor_swarm()
             if (g_battle->app->magic->is_slot_finished(magic_slot) != 0)
             {
                 g_battle->app->magic->release_slot(magic_slot);
-                set_motion_repeat(&part_set, 0);
+                motion_player.set_repeat(0);
                 action_step++;
                 return;
             }
         }
         else
         {
-            set_motion_repeat(&part_set, 0);
+            motion_player.set_repeat(0);
             action_step++;
             return;
         }
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

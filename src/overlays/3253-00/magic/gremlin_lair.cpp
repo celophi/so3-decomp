@@ -3,14 +3,13 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3253-00/magic/gremlin_lair_object.h"
+#include "overlays/lib/vector.h"
 
 class BattleActor;
 struct BattleIndexedData;
-
-float func_004E7600(void* object0, void* object1);
 
 /**
  * @brief Open the gate of Gremlin Lair in front of the caster. The level of the spell gives the number of creatures.
@@ -20,7 +19,7 @@ void BattleMagicScript::create_gremlin_lair_gate()
     FieldVec4A position;
     FieldVec4A direction;
     s32 creature_count;
-    BattleGremlinLairGate* gate = new (109, D_3E8C00) BattleGremlinLairGate;
+    BattleGremlinLairGate* gate = new (109, g_gremlin_lair_cpp_name) BattleGremlinLairGate;
 
     if (gate != 0)
     {
@@ -59,7 +58,7 @@ void BattleMagicScript::create_gremlin_lair_gate()
 
         gate->creature_count = creature_count;
         gate->release_interval = 40.0f / creature_count;
-        func_004E7600(&caster->rotation, &direction);
+        ((FieldVec4B*)&caster->rotation)->lib_quaternion_inverse_z_direction(&direction);
         vu0_move_along_xyz_vf4(&position, &caster->position, &direction, 100.0f + caster->radius);
         BattleIndexedData* file_index = &data;
         position.y -= 200.0f;
@@ -97,7 +96,7 @@ void BattleMagicScript::create_gremlin_lair_gate()
 
     if (gate == 0)
     {
-        battle_show_debug_text(new (190, D_3E8C00) BattleDebugText, D_3E8C10);
+        battle_show_debug_text(new (190, g_gremlin_lair_cpp_name) BattleDebugText, g_gremlin_lair_gate_text);
     }
 
     if (state.is_file_borrowed == 0)
@@ -106,7 +105,7 @@ void BattleMagicScript::create_gremlin_lair_gate()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (195, D_3E8C00) BattleDebugText, D_3E8C30);
+            battle_show_debug_text(new (195, g_gremlin_lair_cpp_name) BattleDebugText, g_gremlin_lair_sequencer_text);
         }
     }
 }

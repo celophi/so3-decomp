@@ -12,20 +12,10 @@ struct Battle260420Object3;
 extern u32 D_1B6098[2];
 extern s16 D_1B60A0[4];
 
-struct Battle25F980Buffer
-{
-    s32 unk00;
-    u8 unk04[0x4];
-    s32 unk08;
-    s32 unk0c;
-    u8 unk10[0x5];
-    s8 unk15;
-};
-
 struct Battle25F980Object
 {
     u8 unk00[0x90];
-    Battle25F980Buffer* unk90[2];
+    ResidentPacket* unk90[2];
     s32 unk98;
     s32 unk9c;
     u8 unka0[0x8];
@@ -107,9 +97,9 @@ void draw_technique_name(Battle25F980Object* self)
     float y;
     float half;
     self->unkbc[self->unkbf] = 0;
-    Battle25F980Buffer* buffer = self->unk90[self->unkbf];
-    buffer->unk08 = buffer->unk00 + 0x40;
-    buffer->unk0c = buffer->unk08;
+    ResidentPacket* buffer = self->unk90[self->unkbf];
+    buffer->unk08 = (u8*)(((s32)buffer->unk00) + 0x40);
+    buffer->unk0c = (u8*)(((s32)buffer->unk08));
     buffer->unk15 = 1;
     resident_packet_set_alpha_2((ResidentPacket*)buffer, *(s64*)0x4ED330);
     u16 page = g_battle->status->image_address;

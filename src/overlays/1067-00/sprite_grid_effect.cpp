@@ -16,46 +16,21 @@
 #include "sdk/main/libm_guess_0013F3E0.h"
 #include "overlays/1067-00/field_class_154E20_inlines.h"
 #include "overlays/1067-00/player_actor.h"
+#include "overlays/lib/vector_inlines.h"
 
 FieldPrecipitationGrid::~FieldPrecipitationGrid()
 {
 }
 
 /**
- * @brief Report the cell features the emitters may fill in.
- * @return The mask 0x3.
+ * @brief Start over at the first cell and take the size of the sprites from the model.
+ * @param model FieldScaledImageModel that draws the particles.
  */
-u32 FieldPrecipitationBatch::feature_mask()
+void FieldPrecipitationGrid::begin_pass(LibTransform* model)
 {
-    return 0x3;
-}
-
-/**
- * @brief Restart the row cursor and take the sprite scale from an image model.
- * @param source Image model whose scale is copied.
- */
-void FieldPrecipitationGrid::reset_cursor(const FieldScaledImageModel* source)
-{
+    const FieldScaledImageModel* source = static_cast<const FieldScaledImageModel*>(model);
     cursor = 0;
     sprite_scale = source->sprite_scale;
-}
-
-/**
- * @brief Report how far the cells reach past their positions; image models add it to their bounds.
- * @return Always 2500.
- */
-float FieldPrecipitationBatch::bounds_padding()
-{
-    return FIELD_PARTICLE_BOUNDS_PADDING;
-}
-
-/**
- * @brief Report whether the cells changed since the last pass.
- * @return Always true.
- */
-bool FieldPrecipitationBatch::cells_changed()
-{
-    return true;
 }
 
 /**
@@ -66,7 +41,7 @@ bool FieldPrecipitationBatch::cells_changed()
 void FieldPrecipitationGrid::resize(s32 rows, s32 columns)
 {
     cells = 0;
-    sub_elements = 0;
+    trails = 0;
     void* heap = resident_exchange_allocation_heap(0);
     delete[] cell_storage;
     cell_storage = 0;
@@ -84,11 +59,11 @@ void FieldPrecipitationGrid::resize(s32 rows, s32 columns)
     if (g_field_allocation_heap != 0)
     {
         resident_exchange_allocation_heap(g_field_allocation_heap);
-        live_cells = new (0) FieldGridBitset(rows);
+        live_cells = new (0) LibGridBitset(rows);
     }
     else
     {
-        live_cells = new (0) FieldGridBitset(rows);
+        live_cells = new (0) LibGridBitset(rows);
 
         if (live_cells == 0)
         {
@@ -106,22 +81,11 @@ void FieldPrecipitationGrid::resize(s32 rows, s32 columns)
         cells = cell_storage + 1;
     }
 
-    sub_elements = 0;
-    sub_element_storage = 0;
+    trails = 0;
+    trail_storage = 0;
     cell_count = rows;
     this->columns = columns;
     live_cells->clear();
-}
-
-/** @brief Start with a zero vector and a zero scalar. */
-FieldPrecipitationCell::FieldPrecipitationCell()
-{
-    floor = 0.0f;
-    velocity = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-}
-
-FieldPrecipitationCell::~FieldPrecipitationCell()
-{
 }
 
 /**
@@ -131,9 +95,9 @@ FieldPrecipitationCell::~FieldPrecipitationCell()
  * @param output FieldParticleOutput records, one per column.
  * @return Entries used.
  */
-s32 FieldPrecipitationGrid::fill_batch(s32 capacity, void* output)
+s32 FieldPrecipitationGrid::fill_batch(s32 capacity, void* vertices)
 {
-    FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
+    FieldParticleOutput* record = static_cast<FieldParticleOutput*>(vertices);
     s32 processed = 0;
     float frame = g_frame_seconds;
     FieldVec4A step;
@@ -156,13 +120,13 @@ s32 FieldPrecipitationGrid::fill_batch(s32 capacity, void* output)
         }
 
         FieldPrecipitationCell* cell = &cells[cursor];
-        FieldVec4A* position = &cell->position;
+        FieldVec4B* position = &cell->position;
         FieldVec4A* velocity = &cell->velocity;
         vu0_load_cell_motion(position, velocity);
-        FieldVec4A* colour = &cell->color;
-        record->colour.set(*colour);
+        FieldVec4A* color = &cell->color;
+        record->color.set(*color);
         float life = cell->life;
-        record->colour.w = sprite_scale * life;
+        record->color.w = sprite_scale * life;
         vu0_scale_cell_velocity();
         record->size.y = record->size.z = cell->size;
         vu0_move_cell();
@@ -173,9 +137,7 @@ s32 FieldPrecipitationGrid::fill_batch(s32 capacity, void* output)
 
         for (s32 i = 1; i < columns; i++)
         {
-            record[i].position = record[0].position;
-            record[i].colour = record[0].colour;
-            record[i].size = record[0].size;
+            record[i] = record[0];
             FieldParticleOutput* copy = &record[i];
 
             switch (i)
@@ -212,7 +174,7 @@ s32 FieldPrecipitationGrid::fill_batch(s32 capacity, void* output)
 
             if (cell->life <= zero)
             {
-                live_cells->reset(cursor);
+                live_cells->clear_bit(cursor);
             }
         }
 
@@ -222,16 +184,6 @@ s32 FieldPrecipitationGrid::fill_batch(s32 capacity, void* output)
     }
 
     return processed;
-}
-
-/**
- * @brief Leave the callback's buffer unchanged.
- * @param count Number of entries supplied by the caller.
- * @param buffer Scratch buffer supplied by the caller.
- * @param flag Callback option flag.
- */
-void FieldPrecipitationBatch::skip_second_stream(s32 count, void* buffer, bool flag)
-{
 }
 
 /** @brief Subtract b's x, y and z from v in place. */
@@ -358,15 +310,15 @@ void FieldPrecipitationEffect::emit_step()
         }
 
         cell = 0;
-        s32 value = 0;
+        LibSpriteMotion* motion = 0;
 
-        if (image_model->claim_cell(reinterpret_cast<LibVector4*>(&position), reinterpret_cast<LibCommonGridCell**>(&cell), &value) != -1)
+        if (image_model->claim_cell(reinterpret_cast<LibVector4*>(&position), reinterpret_cast<LibParticleCell**>(&cell), &motion) != -1)
         {
-            FieldGridFrameMotion* motion = &static_cast<FieldGridFrameMotion&>(*cell);
+            LibSpriteMotion& sprite = cell->get_sprite();
             float frame_seconds = 1.0f / 60.0f;
-            FieldGridFrameState* frame = &motion->frame;
+            LibSpritePlayback* frame = &sprite.playback;
             *reinterpret_cast<FieldQword*>(frame) = 0;
-            FieldGridFrameRecord* records = image_model->image ? reinterpret_cast<FieldGridFrameRecord*>(image_model->image->pixels) : 0;
+            LibSpriteFrame* records = image_model->image ? image_model->image->frames : 0;
             frame->remaining_time = frame_seconds * records->duration_frames;
 
             const FieldVec4A* viewer = &eye->current_position;
@@ -526,7 +478,7 @@ LibImageModel* FieldPrecipitationEffect::create_model()
         }
 
         extra_models[i] = new (0) FieldScaledImageModel;
-        lib_image_model_hold(extra_models[i], reinterpret_cast<LibGridBase*>(particle_grid));
+        lib_image_model_hold(extra_models[i], reinterpret_cast<LibGrid*>(particle_grid));
         static_cast<FieldScaledImageModel*>(extra_models[i])->sprite_scale = scale;
 
         if (i == 0)
@@ -550,7 +502,7 @@ LibImageModel* FieldPrecipitationEffect::create_model()
     }
 
     FieldScaledImageModel* model = new (0) FieldScaledImageModel;
-    lib_image_model_hold(model, reinterpret_cast<LibGridBase*>(particle_grid));
+    lib_image_model_hold(model, reinterpret_cast<LibGrid*>(particle_grid));
     model->sprite_scale = 128.0f;
     model->unkac0 = 0.3f;
     static_cast<LibRenderer*>(g_renderer)->append_node(model, -1);
@@ -641,7 +593,7 @@ void FieldPrecipitationEffect::release_model_and_grid()
         }
     }
 
-    if (particle_grid != 0 && particle_grid->borrowed == 0)
+    if (particle_grid != 0 && particle_grid->user_count == 0)
     {
         delete particle_grid;
         particle_grid = 0;
@@ -682,773 +634,4 @@ void FieldPrecipitationEffect::set_hidden(s32 enabled)
             }
         }
     }
-}
-
-/**
- * @brief Advance the active cells' frame vectors and playback state into an output batch.
- * @param capacity Output budget, counted in steps of the column count.
- * @param output FieldGridOutputRecord records, each cell written at the start of its row.
- * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
- */
-void FieldAnimatedPrecipitationBatch::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
-{
-    if (frame_header == 0)
-    {
-        return;
-    }
-
-    FieldGridOutputRecord* record = static_cast<FieldGridOutputRecord*>(output);
-    s32 columns = this->columns;
-    s32 index = cursor;
-    s32 cells = cell_count;
-    u64* words = live_cells->bits;
-    u64 mask = (u64)1 << (index & 63);
-    s32 word_index = index / 64;
-    u64 active_word = words[word_index++];
-
-    if (skip_frame_playback != 0)
-    {
-        s32 consumed = 0;
-        vu0_set_grid_frame_delta(g_frame_seconds);
-
-        if (columns == 1)
-        {
-            while (consumed < capacity && index < cells)
-            {
-                u64 active = active_word & mask;
-                mask <<= 1;
-
-                if (mask == 0)
-                {
-                    mask = 1;
-                    active_word = words[word_index++];
-                }
-
-                if (active == 0)
-                {
-                    index++;
-                    continue;
-                }
-
-                FieldGridFrameMotion* state = &this->cells[index];
-                vu0_load_grid_frame_vectors(&state->value, &state->rate);
-                index++;
-                ee_prefetch(&this->cells[index]);
-                vu0_advance_grid_frame_vector();
-                consumed += columns;
-                vu0_store_grid_frame_vector(&record->frame_vector);
-                vu0_store_grid_frame_vector(&state->value);
-                record += columns;
-            }
-        }
-        else
-        {
-            while (consumed < capacity && index < cells)
-            {
-                u64 active = active_word & mask;
-                mask <<= 1;
-
-                if (mask == 0)
-                {
-                    mask = 1;
-                    active_word = words[word_index++];
-                }
-
-                if (active == 0)
-                {
-                    index++;
-                    continue;
-                }
-
-                FieldGridFrameMotion* state = &this->cells[index];
-
-                if (sub_elements != 0)
-                {
-                    FieldGridFrameVector* previous = &sub_elements[index * (columns - 1)].frame_vector;
-
-                    if (preserve_row_vector == 0)
-                    {
-                        previous->packed = state->value.packed;
-                    }
-
-                    previous->components.frame_index = 0;
-                }
-
-                vu0_load_grid_frame_vectors(&state->value, &state->rate);
-                index++;
-                ee_prefetch(&this->cells[index]);
-                vu0_advance_grid_frame_vector();
-                consumed += columns;
-                vu0_store_grid_frame_vector(&record->frame_vector);
-                vu0_store_grid_frame_vector(&state->value);
-                record += columns;
-            }
-        }
-    }
-    else
-    {
-        s32 consumed = 0;
-        s32 frame_count = frame_header->frame_count;
-        s32 loop_mode = frame_header->loop_mode;
-        float frame_seconds = 1.0f / 60.0f;
-        vu0_set_grid_frame_delta(g_frame_seconds);
-
-        if (columns == 1)
-        {
-            while (consumed < capacity && index < cells)
-            {
-                u64 active = active_word & mask;
-                mask <<= 1;
-
-                if (mask == 0)
-                {
-                    mask = 1;
-                    active_word = words[word_index++];
-                }
-
-                if (active == 0)
-                {
-                    index++;
-                    continue;
-                }
-
-                FieldGridFrameMotion* state = &this->cells[index];
-                FieldGridFrameState* frame = &state->frame;
-                frame->remaining_time -= g_frame_seconds;
-                s32 frame_index = frame->frame_index;
-                vu0_load_grid_frame_vectors(&state->value, &state->rate);
-
-                while (frame->remaining_time <= 0.0f)
-                {
-                    frame_index += frame->reverse != 0 ? -1 : 1;
-
-                    if (frame_index >= frame_count)
-                    {
-                        switch (loop_mode)
-                        {
-                        case FIELD_GRID_FRAME_WRAP:
-                            frame_index = 0;
-                            break;
-
-                        case FIELD_GRID_FRAME_PING_PONG:
-                            frame->reverse = 1;
-                            frame_index--;
-                            break;
-
-                        case FIELD_GRID_FRAME_HOLD_LAST:
-                            frame_index--;
-                            break;
-                        }
-
-                        frame->boundary_count++;
-                    }
-                    else if (frame_index < 0)
-                    {
-                        frame->reverse = 0;
-                        frame_index = 0;
-                        frame->boundary_count++;
-                    }
-
-                    frame->frame_index = frame_index;
-                    frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
-                }
-
-                index++;
-                ee_prefetch(&this->cells[index]);
-                vu0_advance_grid_frame_vector();
-                consumed += columns;
-                vu0_store_grid_frame_vector(&record->frame_vector);
-                record->frame_vector.components.frame_index = frame_index;
-                vu0_store_grid_frame_vector(&state->value);
-                record += columns;
-            }
-        }
-        else
-        {
-            while (consumed < capacity && index < cells)
-            {
-                u64 active = active_word & mask;
-                mask <<= 1;
-
-                if (mask == 0)
-                {
-                    mask = 1;
-                    active_word = words[word_index++];
-                }
-
-                if (active == 0)
-                {
-                    index++;
-                    continue;
-                }
-
-                FieldGridFrameMotion* state = &this->cells[index];
-                FieldGridFrameState* frame = &state->frame;
-                frame->remaining_time -= g_frame_seconds;
-                s32 frame_index = frame->frame_index;
-
-                if (sub_elements != 0)
-                {
-                    FieldGridFrameVector* previous = &sub_elements[index * (columns - 1)].frame_vector;
-
-                    if (preserve_row_vector == 0)
-                    {
-                        previous->packed = state->value.packed;
-                    }
-
-                    previous->components.frame_index = frame_index;
-                }
-
-                vu0_load_grid_frame_vectors(&state->value, &state->rate);
-
-                while (frame->remaining_time <= 0.0f)
-                {
-                    frame_index += frame->reverse != 0 ? -1 : 1;
-
-                    if (frame_index >= frame_count)
-                    {
-                        switch (loop_mode)
-                        {
-                        case FIELD_GRID_FRAME_WRAP:
-                            frame_index = 0;
-                            break;
-
-                        case FIELD_GRID_FRAME_PING_PONG:
-                            frame->reverse = 1;
-                            frame_index--;
-                            break;
-
-                        case FIELD_GRID_FRAME_HOLD_LAST:
-                            frame_index--;
-                            break;
-                        }
-
-                        frame->boundary_count++;
-                    }
-                    else if (frame_index < 0)
-                    {
-                        frame->reverse = 0;
-                        frame_index = 0;
-                        frame->boundary_count++;
-                    }
-
-                    frame->frame_index = frame_index;
-                    frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
-                }
-
-                index++;
-                ee_prefetch(&this->cells[index]);
-                vu0_advance_grid_frame_vector();
-                consumed += columns;
-                vu0_store_grid_frame_vector(&record->frame_vector);
-                record->frame_vector.components.frame_index = frame_index;
-                vu0_store_grid_frame_vector(&state->value);
-                record += columns;
-            }
-        }
-    }
-}
-
-/**
- * @brief Bind the frame header and records, playing the frames unless the header holds a single frame.
- * @param header Frame header to bind.
- * @param records Frame records to bind.
- */
-void FieldAnimatedPrecipitationBatch::bind_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
-{
-    frame_header = header;
-    frame_records = records;
-
-    if (frame_header->frame_count == 1)
-    {
-        skip_frame_playback = 1;
-    }
-    else
-    {
-        skip_frame_playback = 0;
-    }
-}
-
-/**
- * @brief Report the value handed back with a claimed cell.
- * @return Always zero.
- */
-s32 FieldPrecipitationBatch::cell_value()
-{
-    return 0;
-}
-
-/**
- * @brief Do nothing when an image model finishes a draw pass.
- */
-void FieldPrecipitationCellArray::finish_pass()
-{
-}
-
-/**
- * @brief Report how far the cells reach past their positions; image models add it to their bounds.
- * @return Always 100.
- */
-float FieldPrecipitationCellArray::batch_bounds_padding()
-{
-    return FIELD_PARTICLE_BATCH_BOUNDS_PADDING;
-}
-
-/**
- * @brief Ignore a particle size; the bounds padding is fixed.
- * @param value Particle size; unused.
- */
-void FieldPrecipitationCellArray::set_particle_size(float value)
-{
-}
-
-/**
- * @brief Take a frame header and records without keeping them.
- * @param header Resource header supplied by the caller.
- * @param records Resource records supplied by the caller.
- */
-void FieldPrecipitationBatch::ignore_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
-{
-}
-
-/**
- * @brief Ignore a trail colour mode; these cells draw no trails.
- * @param value Trail colour mode; unused.
- */
-void FieldPrecipitationCellArray::set_trail_color_mode(u8 value)
-{
-}
-
-/**
- * @brief Ignore a trail alpha step; these cells draw no trails.
- * @param value Alpha step; unused.
- */
-void FieldPrecipitationCellArray::set_trail_alpha_step(float value)
-{
-}
-
-/**
- * @brief Ignore a trail spacing; these cells draw no trails.
- * @param value Trail spacing; unused.
- */
-void FieldPrecipitationCellArray::set_trail_spacing(float value)
-{
-}
-
-/**
- * @brief Ignore a primary emitter; this grid emits nothing.
- * @param value Emitter; unused.
- */
-void FieldPrecipitationCellArray::set_primary_emitter(LibParticleEmitter* value)
-{
-}
-
-/**
- * @brief Report that the grid keeps no primary emitter.
- * @return Always null.
- */
-LibParticleEmitter* FieldPrecipitationCellArray::get_primary_emitter() const
-{
-    return 0;
-}
-
-/**
- * @brief Ignore a primary emission count; this grid emits nothing.
- * @param value Entry count; unused.
- */
-void FieldPrecipitationCellArray::set_primary_emission_count(u8 value)
-{
-}
-
-/**
- * @brief Ignore primary emission flags; this grid emits nothing.
- * @param value FieldEmissionInputFlags bits; unused.
- */
-void FieldPrecipitationCellArray::set_primary_emission_flags(u8 value)
-{
-}
-
-/**
- * @brief Ignore a secondary emitter; this grid emits nothing.
- * @param value Emitter; unused.
- */
-void FieldPrecipitationCellArray::set_secondary_emitter(LibParticleEmitter* value)
-{
-}
-
-/**
- * @brief Report that the grid keeps no secondary emitter.
- * @return Always null.
- */
-LibParticleEmitter* FieldPrecipitationCellArray::get_secondary_emitter() const
-{
-    return 0;
-}
-
-/**
- * @brief Ignore a secondary emission count; this grid emits nothing.
- * @param value Entry count; unused.
- */
-void FieldPrecipitationCellArray::set_secondary_emission_count(u8 value)
-{
-}
-
-/**
- * @brief Ignore a secondary emission interval; this grid emits nothing.
- * @param value Interval in seconds; unused.
- */
-void FieldPrecipitationCellArray::set_secondary_emission_interval(float value)
-{
-}
-
-/**
- * @brief Ignore a secondary emission offset scale; this grid emits nothing.
- * @param value Offset scale; unused.
- */
-void FieldPrecipitationCellArray::set_secondary_emission_scale(float value)
-{
-}
-
-/**
- * @brief Ignore secondary emission flags; this grid emits nothing.
- * @param value FieldEmissionInputFlags bits; unused.
- */
-void FieldPrecipitationCellArray::set_secondary_emission_flags(u8 value)
-{
-}
-
-/**
- * @brief Ignore a light list; this grid keeps none.
- * @param value Light list; unused.
- */
-void FieldPrecipitationCellArray::set_lights(FieldGridLightList* value)
-{
-}
-
-/**
- * @brief Report that the grid keeps no light list.
- * @return Always null.
- */
-FieldGridLightList* FieldPrecipitationCellArray::get_lights()
-{
-    return 0;
-}
-
-/**
- * @brief Ignore a collider list; this grid keeps none.
- * @param value Collider list; unused.
- */
-void FieldPrecipitationCellArray::set_colliders(FieldGridColliderList* value)
-{
-}
-
-/**
- * @brief Report that the grid keeps no collider list.
- * @return Always null.
- */
-FieldGridColliderList* FieldPrecipitationCellArray::get_colliders()
-{
-    return 0;
-}
-
-/**
- * @brief Ignore an emission value; this grid emits nothing.
- * @param value Emission value; unused.
- */
-void FieldPrecipitationCellArray::set_emission_value(float value)
-{
-}
-
-/**
- * @brief Report the emission value of a grid that emits nothing.
- * @return Always zero.
- */
-float FieldPrecipitationCellArray::get_emission_value()
-{
-    return 0.0f;
-}
-
-/**
- * @brief Ignore a request to step a secondary row out from its cell.
- * @param cell Cell; unused.
- * @param row First secondary element; unused.
- * @param index Size flag; unused.
- * @param position_step Position step; unused.
- * @param angle_pair Starting angles; unused.
- * @param axis_radii Axis radii; unused.
- * @param angle_step Angle step; unused.
- * @param radius_step Radius step; unused.
- */
-void FieldPrecipitationCellArray::position_secondary_row(void* cell, FieldGridSubElement* row, s32 index,
-                                                         const FieldVector4* position_step,
-                                                         const FieldVector4* angle_pair,
-                                                         const FieldVector4* axis_radii,
-                                                         const FieldVector4* angle_step,
-                                                         const FieldVector4* radius_step)
-{
-}
-
-/**
- * @brief Ignore a request to fill a secondary row from its cell.
- * @param cell Cell; unused.
- * @param row First secondary element; unused.
- * @param index Unused.
- * @param source Vector to copy; unused.
- */
-void FieldPrecipitationCellArray::fill_secondary_row(void* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source)
-{
-}
-
-/**
- * @brief Report the trail colour mode of a grid without trails.
- * @return Always zero.
- */
-u8 FieldPrecipitationCellArray::get_trail_color_mode()
-{
-    return 0;
-}
-
-/**
- * @brief Ignore a trail mode; these cells draw no trails.
- * @param value Trail mode; unused.
- */
-void FieldPrecipitationCellArray::set_trail_mode(u8 value)
-{
-}
-
-/**
- * @brief Report the trail mode of a grid without trails.
- * @return Always zero.
- */
-u8 FieldPrecipitationCellArray::get_trail_mode()
-{
-    return 0;
-}
-
-/**
- * @brief Ignore a trail scale; these cells draw no trails.
- * @param value Trail scale; unused.
- */
-void FieldPrecipitationCellArray::set_trail_scale(float value)
-{
-}
-
-/**
- * @brief Report the trail scale of a grid without trails.
- * @return Always zero.
- */
-float FieldPrecipitationCellArray::get_trail_scale()
-{
-    return 0.0f;
-}
-
-/**
- * @brief Do nothing when the image model clears its image.
- */
-void FieldPrecipitationBatch::on_image_cleared()
-{
-}
-
-/** @brief Start with no storage. */
-FieldPrecipitationCellArray::FieldPrecipitationCellArray()
-{
-    track_bounds = 0;
-    cells = 0;
-    cell_storage = 0;
-    live_cells = 0;
-    sub_elements = 0;
-    sub_element_storage = 0;
-}
-
-/**
- * @brief Return a cell.
- * @param index Cell index.
- * @return The cell.
- */
-FieldPrecipitationCell* FieldPrecipitationCellArray::cell(s32 index)
-{
-    return &cells[index];
-}
-
-/**
- * @brief Return a secondary element of a cell.
- * @param row Cell index.
- * @param column Secondary element index within the cell.
- * @return The element.
- */
-FieldGridSubElementData* FieldPrecipitationCellArray::sub_element_at(s32 row, s32 column)
-{
-    return &sub_elements[row * (columns - 1) + column];
-}
-
-/**
- * @brief Return the bit set of live cells.
- * @return The bit set.
- */
-FieldGridBitset* FieldPrecipitationCellArray::get_live_cells()
-{
-    return live_cells;
-}
-
-/**
- * @brief Report the cell count.
- * @return The row count.
- */
-s32 FieldPrecipitationCellArray::get_cell_count()
-{
-    return cell_count;
-}
-
-/**
- * @brief Report the column count: secondary elements per cell plus one.
- * @return The column count.
- */
-s32 FieldPrecipitationCellArray::get_columns()
-{
-    return columns;
-}
-
-/**
- * @brief Report the cell features the emitters may fill in.
- * @return The mask 0x20.
- */
-u32 FieldPrecipitationCellArray::feature_mask()
-{
-    return 0x20;
-}
-
-/**
- * @brief Report whether the cells are allocated.
- * @return True once the grid has cells.
- */
-bool FieldPrecipitationCellArray::has_storage()
-{
-    return cells != 0;
-}
-
-/**
- * @brief Copy another grid's size and reallocate this grid to match.
- * @param other Grid whose size is copied.
- */
-void FieldPrecipitationCellArray::copy_settings(const FieldPrecipitationCellArray* other)
-{
-    cell_count = other->cell_count;
-    columns = other->columns;
-    resize(cell_count, columns);
-}
-
-/**
- * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param rows Cell count.
- * @param columns Secondary elements per cell plus one.
- */
-void FieldPrecipitationCellArray::resize(s32 rows, s32 columns)
-{
-    cells = 0;
-    sub_elements = 0;
-    delete[] cell_storage;
-    cell_storage = new (0) FieldPrecipitationCell[rows + 2];
-
-    if (cell_storage == 0)
-    {
-        return;
-    }
-
-    delete live_cells;
-
-    if (g_field_allocation_heap != 0)
-    {
-        void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        live_cells = new (0) FieldGridBitset(rows);
-
-        if (live_cells == 0)
-        {
-            delete[] cell_storage;
-            cell_storage = 0;
-            resident_exchange_allocation_heap(heap);
-            return;
-        }
-
-        if (live_cells->bits == 0)
-        {
-            delete[] cell_storage;
-            cell_storage = 0;
-            delete live_cells;
-            live_cells = 0;
-            resident_exchange_allocation_heap(heap);
-            return;
-        }
-
-        resident_exchange_allocation_heap(heap);
-    }
-    else
-    {
-        live_cells = new (0) FieldGridBitset(rows);
-
-        if (live_cells == 0)
-        {
-            delete[] cell_storage;
-            cell_storage = 0;
-            return;
-        }
-
-        if (live_cells->bits == 0)
-        {
-            delete[] cell_storage;
-            cell_storage = 0;
-            delete live_cells;
-            live_cells = 0;
-            return;
-        }
-    }
-
-    if (columns > 1)
-    {
-        delete[] sub_element_storage;
-        sub_element_storage = new (0) FieldGridSubElement[rows * (columns - 1) + 2];
-
-        if (sub_element_storage == 0)
-        {
-            delete[] cell_storage;
-            cell_storage = 0;
-            delete live_cells;
-            live_cells = 0;
-            return;
-        }
-    }
-    else
-    {
-        delete[] sub_element_storage;
-        sub_element_storage = 0;
-    }
-
-    if (cell_storage != 0)
-    {
-        cells = cell_storage + 1;
-    }
-
-    if (sub_element_storage != 0)
-    {
-        sub_elements = (FieldGridSubElementData*)(sub_element_storage + 1);
-    }
-
-    cell_count = rows;
-    this->columns = columns;
-    live_cells->clear();
-}
-
-FieldPrecipitationCellArray::~FieldPrecipitationCellArray()
-{
-    delete[] cell_storage;
-    delete live_cells;
-    delete[] sub_element_storage;
-}
-
-/**
- * @brief Report how far the cells reach past their positions; image models add it to their bounds.
- * @return Always one.
- */
-float FieldPrecipitationCellArray::bounds_padding()
-{
-    return 1.0f;
 }

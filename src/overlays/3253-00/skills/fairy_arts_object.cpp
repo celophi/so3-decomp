@@ -1,7 +1,7 @@
 #include "overlays/3253-00/skills/fairy_arts_object.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3253-00/characters/battle_field.h"
@@ -10,6 +10,7 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/peppita.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
+#include "overlays/lib/scene.h"
 
 class BattleEffect;
 class LibTransform;
@@ -17,8 +18,8 @@ class LibTransform;
 struct Battle3B5870Object;
 
 extern float D_3E1ED4[];
-extern u8 D_3E2790[];
-extern u8 D_3E27A8[];
+extern const char g_fairy_arts_object_cpp_name[];
+extern const char g_fairy_art_text[];
 
 /**
  * @brief Hit an actor. The step of the attack decides how far the actor is thrown.
@@ -50,9 +51,9 @@ void BattleFairyArtsEffect::hit_actor_with_fairy_arts(void* origin, void* point,
         owner->down_chance = 0xFF;
     }
 
-    check_attacker(owner, 504, (const char*)D_3E2790);
-    check_attack_number(attack_kind, 505, (const char*)D_3E2790);
-    check_attack_number(attack_index, 506, (const char*)D_3E2790);
+    check_attacker(owner, 504, g_fairy_arts_object_cpp_name);
+    check_attack_number(attack_kind, 505, g_fairy_arts_object_cpp_name);
+    check_attack_number(attack_index, 506, g_fairy_arts_object_cpp_name);
     battle_apply_attack_hit(owner, hit_actor, point, attack_kind, attack_index, origin, 0x100, 0, 0);
     owner->overrides_knockback = 0;
     owner->overrides_knockback_resistance = 0;
@@ -62,7 +63,7 @@ void BattleFairyArtsEffect::hit_actor_with_fairy_arts(void* origin, void* point,
 /** @brief Find the fairy in the model. */
 void BattleFairyArtsEffect::on_model_created()
 {
-    fairy_node = (LibTransform*)func_004A1120(model, (const char*)D_3E27A8);
+    fairy_node = (LibTransform*)lib_find_renderable_entry(model, g_fairy_art_text);
 }
 
 /**
@@ -74,7 +75,7 @@ void BattleFairyArtsEffect::create_fairy_arts_ring()
 
     if (g_battle->status->phase <= 5)
     {
-        BattleRangeCircleModel* ring = new (432, (const char*)D_3E2790) BattleRangeCircleModel;
+        BattleRangeCircleModel* ring = new (432, g_fairy_arts_object_cpp_name) BattleRangeCircleModel;
 
         if (ring != 0)
         {
@@ -128,7 +129,7 @@ void BattleFairyArtsEffect::create_fairy_arts_ring()
 
         if (ring == 0)
         {
-            battle_show_debug_text(new (466, (const char*)D_3E2790) BattleDebugText, D_3E27C0);
+            battle_show_debug_text(new (466, g_fairy_arts_object_cpp_name) BattleDebugText, g_fairy_arts_circle_text);
         }
     }
 }
@@ -257,7 +258,7 @@ void BattleFairyArtsEffect::update()
         if (!(time < 258.0f))
         {
             state = 7;
-            LibTransform* impact_node = (LibTransform*)func_004A1120(model, D_3E27D8);
+            LibTransform* impact_node = (LibTransform*)lib_find_renderable_entry(model, g_impact00_text);
 
             if (impact_node != 0)
             {
@@ -285,7 +286,7 @@ void BattleFairyArtsEffect::update()
         if (!(time < 315.0f))
         {
             state = 8;
-            LibTransform* impact_node = (LibTransform*)func_004A1120(model, D_3E27E8);
+            LibTransform* impact_node = (LibTransform*)lib_find_renderable_entry(model, g_impact01_text);
 
             if (impact_node != 0)
             {
@@ -383,7 +384,7 @@ void BattleFairyArtsEffect::update()
 
         break;
     case 14:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             static_cast<BattleEffectOwner&>(*this).release();
         }
@@ -411,9 +412,9 @@ void BattleFairyArtsEffect::update()
 
                 state = 10;
                 second_step = 100;
-                skip_motion_movement(&part_set);
+                motion_player.skip_movement();
                 time = D_3E1ED4[(u8)kind];
-                battle_set_part_frame(&part_set, time);
+                motion_player.set_frame(time);
                 time -= g_frame_ticks;
             }
 

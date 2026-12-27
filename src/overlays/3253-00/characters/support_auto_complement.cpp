@@ -1,8 +1,11 @@
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_motion.h"
 #include "overlays/1067-00/animation_channels.h"
 #include "overlays/3253-00/characters/debug_reports.h"
 
-#define MAX_SAVED_CHANNELS 1024
+enum
+{
+    MAX_SAVED_CHANNELS = 1024
+};
 
 /**
  * @brief Take a free track from a pool.
@@ -21,7 +24,7 @@ FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, float duration, void
 {
     this->animation = animation;
     saved_entries = 0;
-    FieldSavedChannelEntry* temporary = new (12, D_3E1C00) FieldSavedChannelEntry[MAX_SAVED_CHANNELS];
+    FieldSavedChannelEntry* temporary = new (12, g_support_auto_complement_cpp_name) FieldSavedChannelEntry[MAX_SAVED_CHANNELS];
     FieldSavedChannelEntry* saved = temporary;
     s32 count = 0;
     s32 total = animation->entry_count;
@@ -56,7 +59,7 @@ FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, float duration, void
     {
         void* heap = resident_exchange_allocation_heap(0);
         u32 size = count * sizeof(FieldSavedChannelEntry);
-        saved_entries = new (43, D_3E1C00) FieldSavedChannelEntry[count];
+        saved_entries = new (43, g_support_auto_complement_cpp_name) FieldSavedChannelEntry[count];
         resident_exchange_allocation_heap(heap);
 
         if (saved_entries)
@@ -69,16 +72,16 @@ FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, float duration, void
 }
 
 /**
- * @brief Return a section of a motion.
+ * @brief Return a section of the motion.
  * @param index Section number.
- * @return Section, or 0 if there is none.
+ * @return Section, or null if there is none.
  */
-s32 BattleBodyPart::get_motion_section(s32 index)
+BattleMotionSection* BattleMotion::get_motion_section(s32 index)
 {
     if (index >= section_count || index < 0)
     {
         return 0;
     }
 
-    return sections + index * 8;
+    return &sections[index];
 }

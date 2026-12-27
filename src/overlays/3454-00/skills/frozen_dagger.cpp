@@ -6,7 +6,7 @@
 #include "overlays/3454-00/characters/player_character.h"
 #include "overlays/3454-00/skills/frozen_dagger_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 
 struct BattleIndexedData;
@@ -61,7 +61,7 @@ void BattlePeppitaActor::update_frozen_dagger_skill()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             ability_effect.object = 0;

@@ -1,7 +1,7 @@
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
@@ -13,6 +13,7 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3454-00/battle_root_particle.h"
+#include "overlays/lib/vector.h"
 
 class BattleGeneralAttack;
 struct BattleIndexedData;
@@ -25,8 +26,6 @@ class Battle27B870Object4;
 struct Battle3B4160Object;
 struct Battle3B4160Object2;
 struct Battle3C7DA0Object;
-
-float func_004E7600(void* object0, void* object1);
 
 class Battle27B1F0Object
 {
@@ -156,7 +155,7 @@ s32 BattleEnemyActor::shoot_enemy_projectile(s32 record, Battle27B1F0Object3* se
     s32 result2;
     FieldVec4A vector;
     FieldVec4A vector2;
-    Battle27B1F0Object* target2 = (Battle27B1F0Object*)operator new(624, 496, D_3E1770);
+    Battle27B1F0Object* target2 = (Battle27B1F0Object*)operator new(624, 496, g_enemy_chr_common_cpp_name);
 
     if (target2 != 0)
     {
@@ -187,7 +186,7 @@ s32 BattleEnemyActor::shoot_enemy_projectile(s32 record, Battle27B1F0Object3* se
         float valuec = settings->unk0c;
         target->unk24c = valuec;
         target->unk250 = 0.2f * valuec;
-        func_004E7600(rotation, &vector);
+        ((FieldVec4B*)rotation)->lib_quaternion_inverse_z_direction(&vector);
         target->unkf0 = vector;
         target->unk1d6 = 0;
         target->unk90 = (*rotation);
@@ -434,7 +433,7 @@ s32 battle_enemy_create_flight(Battle27B490Object5* self, Battle27B490Object6* f
                                FieldVec4A* rotation, const FieldVec4A* velocity, Battle27B490Object9* handle)
 {
     s32 data;
-    Battle27B490Object* flight = (Battle27B490Object*)new (416, D_3E1770) BattleGeneralFlight;
+    Battle27B490Object* flight = (Battle27B490Object*)new (416, g_enemy_chr_common_cpp_name) BattleGeneralFlight;
     s32 slot = -1;
     s32 serial = -1;
 
@@ -518,7 +517,7 @@ s32 battle_enemy_create_flight(Battle27B490Object5* self, Battle27B490Object6* f
 
         if (flight == 0)
         {
-            battle_show_debug_text(new (475, D_3E1770) BattleDebugText, D_3E1790);
+            battle_show_debug_text(new (475, g_enemy_chr_common_cpp_name) BattleDebugText, g_general_flight_object_ac_text);
         }
     }
 
@@ -734,7 +733,7 @@ s32 battle_enemy_create_flight_model(BattleEnemyActor* self, Battle27B870Object6
 {
     bool has_failed;
     s32 data;
-    Battle27B870Object* flight = (Battle27B870Object*)new (337, D_3E1770) BattleGeneralFlightModel;
+    Battle27B870Object* flight = (Battle27B870Object*)new (337, g_enemy_chr_common_cpp_name) BattleGeneralFlightModel;
     s32 slot = -1;
     s32 serial = -1;
 
@@ -816,7 +815,7 @@ s32 battle_enemy_create_flight_model(BattleEnemyActor* self, Battle27B870Object6
 
         if (flight == 0)
         {
-            battle_show_debug_text(new (393, D_3E1770) BattleDebugText, D_3E17B0);
+            battle_show_debug_text(new (393, g_enemy_chr_common_cpp_name) BattleDebugText, g_general_flight_object_bp_text);
         }
     }
 
@@ -869,7 +868,7 @@ void* BattleEnemyActor::create_enemy_model_effect(Battle27BD10Object3* records, 
     void* state4;
     s32 result3;
     BattleEffectManager* valueb4;
-    target = new (246, D_3E1770) BattleEffect;
+    target = new (246, g_enemy_chr_common_cpp_name) BattleEffect;
 
     result2 = -1;
     result = -1;
@@ -1015,7 +1014,7 @@ void* BattleEnemyActor::enemy_create_attack(Battle27BF90Object6* files, s32 hit_
 {
     s32 motion;
     s32 window_kind = hit_kind;
-    BattleGeneralAttack* attack = new (157, D_3E1770) BattleGeneralAttack;
+    BattleGeneralAttack* attack = new (157, g_enemy_chr_common_cpp_name) BattleGeneralAttack;
 
     s32 slot = -1;
     s32 serial = -1;
@@ -1169,7 +1168,7 @@ void* BattleEnemyActor::create_enemy_effect(s32 record, FieldVec4A* position, Fi
     s32 state;
     s32 result;
     state = record;
-    BattleModelEffect* target = new (95, D_3E1770) BattleModelEffect;
+    BattleModelEffect* target = new (95, g_enemy_chr_common_cpp_name) BattleModelEffect;
     BattleModelEffect* target2 = target;
 
     s32 result2 = -1;
@@ -1260,7 +1259,7 @@ void* create_unplaced_enemy_effect(void* enemy, s32 record)
 {
     Battle27C4C0Object* self = (Battle27C4C0Object*)enemy;
     void* state2 = self->unkcc0;
-    BattleRootParticle* target = new (64, D_3E1770) BattleRootParticle;
+    BattleRootParticle* target = new (64, g_enemy_chr_common_cpp_name) BattleRootParticle;
 
     if (target != 0)
     {
@@ -1288,7 +1287,7 @@ void* create_unplaced_enemy_effect(void* enemy, s32 record)
 
     if (target == 0)
     {
-        battle_show_debug_text(new (81, D_3E1770) BattleDebugText, D_3E17D0);
+        battle_show_debug_text(new (81, g_enemy_chr_common_cpp_name) BattleDebugText, g_common_atk_root_emitter_text);
     }
 
     return target;

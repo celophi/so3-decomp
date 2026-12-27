@@ -55,24 +55,6 @@ public:
     virtual ~BattleSparkCell();
 
     /**
-     * @brief Get the position.
-     * @return The position itself.
-     */
-    FieldVec4A& get_position()
-    {
-        return position;
-    }
-
-    /**
-     * @brief Get the color.
-     * @return The color itself.
-     */
-    FieldVec4A& get_color()
-    {
-        return color;
-    }
-
-    /**
      * @brief Get the point that the spark flies to.
      * @return The point itself.
      */
@@ -208,7 +190,7 @@ inline BattleSparkCell::~BattleSparkCell()
 }
 
 /** Spark with a frame animation, with vtable D_1703D0. */
-class BattleTiledSparkCell : public BattleSparkCell, public FieldGridFrameMotion
+class BattleTiledSparkCell : public BattleSparkCell, public LibSpriteMotion
 {
 public:
     enum
@@ -223,14 +205,6 @@ public:
     virtual ~BattleTiledSparkCell()
     {
     }
-};
-
-/** A spark or a point of its trail in the draw buffer. */
-struct BattleSparkVertex
-{
-    FieldVec4A position;
-    FieldVec4A color;
-    u8 unk20[0x10];
 };
 
 /** Particle grid of sparks. The sparks fly on their own or toward a target, and can draw a trail behind them. */
@@ -257,12 +231,12 @@ public:
      *
      * @param model Image model that draws the sparks.
      */
-    virtual void update(void* model);
+    virtual void begin_pass(LibTransform* model);
 
     /**
      * @brief Write the sparks and their trails for drawing, and end the sparks that reached the end of their life.
      * @param capacity Most points to write.
-     * @param output Receives BattleSparkVertex records.
+     * @param output Receives LibParticleVertex records.
      * @return Number of points written.
      */
     virtual s32 fill_batch(s32 capacity, void* output);
@@ -293,9 +267,9 @@ public:
     virtual void resize(s32 rows, s32 columns)
     {
 #ifdef SO3_BATTLE_3253
-        resize_with_full_rows(rows, columns, D_3EA848, 809, 817, 820, 836);
+        resize_with_full_trails(rows, columns, g_sparkobject_h_name, 809, 817, 820, 836);
 #else
-        resize_with_full_rows(rows, columns);
+        resize_with_full_trails(rows, columns);
 #endif
     }
 
@@ -324,7 +298,7 @@ public:
      * @param index Index of the spark.
      * @return The position.
      */
-    const FieldVec4A* get_spark_position(s32 index);
+    const FieldVec4B* get_spark_position(s32 index);
 
     /**
      * @brief Get how opaque a spark is.
@@ -463,7 +437,7 @@ public:
     u8 flies_to_target;
 };
 
-template <class Cell> void BattleSparkGridBase<Cell>::update(void* model)
+template <class Cell> void BattleSparkGridBase<Cell>::begin_pass(LibTransform* model)
 {
     s32 index = 0;
     cursor = index;
@@ -529,7 +503,7 @@ template <class Cell> void BattleSparkGridBase<Cell>::update(void* model)
                 if (live_cells->test(index))
                 {
                     cell->is_drawn = 1;
-                    BattleTrailPoint* points = &rows[index * columns];
+                    LibTrailElement* points = &trails[index * columns];
 
                     if (cell->has_trail != 0)
                     {
@@ -646,7 +620,7 @@ template <class Cell> void BattleSparkGridBase<Cell>::update(void* model)
 
                                 for (s32 j = columns - 1; j > 0; j--)
                                 {
-                                    points[j].get_position() = points[j - 1].get_position();
+                                    points[j].get_position().set(points[j - 1].get_position());
                                     FieldVec4A color = points->color;
                                     color.w *= fade_step * weight;
                                     FieldVec4A* target = &points[columns - j].color;
@@ -658,12 +632,12 @@ template <class Cell> void BattleSparkGridBase<Cell>::update(void* model)
                             {
                                 for (s32 j = columns - 1; j > 0; j--)
                                 {
-                                    points[j].position = points[j - 1].position;
+                                    points[j].position.set(points[j - 1].position);
                                     points[j].color = points->color;
                                 }
                             }
 
-                            points->position = position;
+                            points->position.set(position);
                         }
                     }
                     else
@@ -689,7 +663,7 @@ template <class Cell> void BattleSparkGridBase<Cell>::update(void* model)
                 if (live_cells->test(index))
                 {
                     cell->is_drawn = 1;
-                    BattleTrailPoint* points = &rows[index * columns];
+                    LibTrailElement* points = &trails[index * columns];
 
                     if (cell->has_trail != 0)
                     {
@@ -740,11 +714,11 @@ template <class Cell> void BattleSparkGridBase<Cell>::update(void* model)
                         alpha = ee_min(alpha, 255.0f);
                         color.w = alpha;
                         points->get_color() = color;
-                        points->get_position() = position;
+                        points->get_position().set(position);
                         FieldVec4A direction;
                         FieldVec4A* out = &direction;
                         const FieldVec4A* from = &position;
-                        const FieldVec4A* to = &cell->position;
+                        const FieldVec4B* to = &cell->position;
                         vu0_store_difference_vf2(from, to, out);
                         lib_normalize_vector3((float*)&direction);
                         vu0_load_scaled_vf2(trail_step, &direction);
@@ -761,7 +735,7 @@ template <class Cell> void BattleSparkGridBase<Cell>::update(void* model)
                                 color.w *= fade_step * (columns - i);
                             }
 
-                            BattleTrailPoint* target = &points[i];
+                            LibTrailElement* target = &points[i];
                             target->color = color;
                         }
                     }
@@ -810,7 +784,7 @@ template <class Cell> void BattleSparkGridBase<Cell>::update(void* model)
             if (live_cells->test(index))
             {
                 cell->is_drawn = 1;
-                BattleTrailPoint* points = &rows[index * columns];
+                LibTrailElement* points = &trails[index * columns];
 
                 if (cell->has_trail == 0)
                 {
@@ -904,7 +878,7 @@ template <class Cell> void BattleSparkGridBase<Cell>::update(void* model)
 
                         for (s32 j = columns - 1; j > 0; j--)
                         {
-                            points[j].get_position() = points[j - 1].get_position();
+                            points[j].get_position().set(points[j - 1].get_position());
                             FieldVec4A color = points->color;
                             color.w *= fade_step * weight;
                             FieldVec4A* target = &points[columns - j].color;
@@ -916,13 +890,13 @@ template <class Cell> void BattleSparkGridBase<Cell>::update(void* model)
                     {
                         for (s32 j = columns - 1; j > 0; j--)
                         {
-                            points[j].position = points[j - 1].position;
+                            points[j].position.set(points[j - 1].position);
                             points[j].color = points->color;
                         }
                     }
 
-                    cell->get_position() = position;
-                    points->get_position() = position;
+                    cell->get_position().set(position);
+                    points->get_position().set(position);
                     turn_now += turn_step;
                     turn_now = ee_min(turn_now, turn_limit);
                     speed_now += speed_step;
@@ -951,8 +925,8 @@ template <class Cell> void BattleSparkGridBase<Cell>::start_trail(s32 index)
 {
     s32 columns = this->columns;
     Cell* cell = &cells[index];
-    BattleTrailPoint* points = &rows[index * columns];
-    BattleTrailPoint* first = points;
+    LibTrailElement* points = &trails[index * columns];
+    LibTrailElement* first = points;
     cell->has_trail = 1;
     u8 spins = this->spins;
     bool turn_x;
@@ -1146,7 +1120,7 @@ template <class Cell> void BattleSparkGridBase<Cell>::start_trail(s32 index)
             points->color = color;
         }
 
-        points->position = position;
+        points->position.set(position);
         time += step;
     }
 
@@ -1159,7 +1133,7 @@ template <class Cell> void BattleSparkGridBase<Cell>::start_trail(s32 index)
             for (s32 i = columns - 1; i > 0; i--)
             {
                 points++;
-                points->position = position;
+                points->position.set(position);
                 FieldVec4A color = first->color;
                 color.w *= fade_step * i;
                 points->color = color;
@@ -1170,14 +1144,14 @@ template <class Cell> void BattleSparkGridBase<Cell>::start_trail(s32 index)
             for (s32 i = columns - 1; i > 0; i--)
             {
                 points++;
-                points->position = position;
+                points->position.set(position);
                 points->color = first->color;
             }
         }
     }
     else if (trail_kind == 1)
     {
-        FieldVec4A* start = &points->position;
+        FieldVec4B* start = &points->position;
         const FieldVec4A* direction = &cell->direction;
         vu0_begin_walk_vf1_vf2(trail_step, direction, start);
         s32 i = 1;
@@ -1273,13 +1247,13 @@ public:
     }
 };
 
-template <class Cell> const FieldVec4A* BattleSparkGridBase<Cell>::get_spark_position(s32 index)
+template <class Cell> const FieldVec4B* BattleSparkGridBase<Cell>::get_spark_position(s32 index)
 {
     Cell* cell = &cells[index];
 
     if (flies_to_target == 0 && cell->has_trail != 0)
     {
-        return &rows[index * this->columns].position;
+        return &trails[index * this->columns].position;
     }
 
     return &cell->position;
@@ -1291,7 +1265,7 @@ template <class Cell> float BattleSparkGridBase<Cell>::get_spark_opacity(s32 ind
 
     if (cell->has_trail != 0)
     {
-        BattleTrailPoint* first_point = &rows[index * this->columns];
+        LibTrailElement* first_point = &trails[index * this->columns];
         return 0.0078125f * first_point->color.w;
     }
 
@@ -1300,11 +1274,11 @@ template <class Cell> float BattleSparkGridBase<Cell>::get_spark_opacity(s32 ind
 
 template <class Cell> s32 BattleSparkGridBase<Cell>::fill_batch(s32 capacity, void* output)
 {
-    BattleSparkVertex* out = (BattleSparkVertex*)output;
+    LibParticleVertex* out = (LibParticleVertex*)output;
     s32 index = this->cursor;
     s32 length = this->columns;
     s32 count = this->cell_count;
-    BattleGridBitset* live_cells = (BattleGridBitset*)get_live_cells();
+    LibGridBitset* live_cells = get_live_cells();
     bool running = !has_missing_bits(g_battle->status->pause_flags, effect_pause_mask);
     bool single = length == 1;
     float limit = end_limit;
@@ -1317,16 +1291,16 @@ template <class Cell> s32 BattleSparkGridBase<Cell>::fill_batch(s32 capacity, vo
         if (cell->is_drawn != 0)
         {
             s32 first = index * length;
-            BattleTrailPoint* source = rows;
+            LibTrailElement* source = trails;
             source += first;
 
             for (s32 i = 0; i < length; i++)
             {
-                FieldVec4A* position = &source->position;
+                FieldVec4B* position = &source->position;
                 vu0_load_vf1(position);
                 FieldVec4A* color = &source->color;
                 source++;
-                out->position = *position;
+                out->position.set(*position);
                 out->color = *color;
                 out++;
                 vu0_extend_bounds_vf1();
@@ -1345,7 +1319,7 @@ template <class Cell> s32 BattleSparkGridBase<Cell>::fill_batch(s32 capacity, vo
 
                 break;
             case 0:
-                source = &rows[first];
+                source = &trails[first];
 
                 if (source->color.w <= limit)
                 {
@@ -1407,23 +1381,6 @@ template <class Cell> s32 BattleSparkGridBase<Cell>::fill_batch(s32 capacity, vo
     return used;
 }
 
-/** Size of a spark or of a trail point in the draw buffer, with the number of its image tile behind it. */
-struct BattleSparkSizeRecord
-{
-    u8 unk00[0x20];
-
-    union
-    {
-        FieldVec4A vector;
-
-        struct
-        {
-            float unk00[3];
-            s32 tile;
-        } tile_frame;
-    };
-};
-
 /** Grid of sparks that play a frame animation, with vtable D_16DA30 in main data. */
 class BattleAnimatedSparkGrid : public BattleSparkGridBase<BattleTiledSparkCell>
 {
@@ -1439,11 +1396,11 @@ public:
      *
      * @param capacity Number of records that fit.
      * @param output Records to fill.
-     * @param uses_point_size Nonzero to write one size for all sparks instead of each spark's own width and height.
+     * @param keep_trail_shape Nonzero to write one size for all sparks instead of each spark's own width and height.
      */
-    virtual void advance_into_batch(s32 capacity, void* output, s32 uses_point_size)
+    virtual void advance_sprites(s32 capacity, void* output, bool keep_trail_shape)
     {
-        BattleSparkSizeRecord* record = (BattleSparkSizeRecord*)output;
+        LibParticleVertex* record = (LibParticleVertex*)output;
         s32 columns;
         s32 tile = 0;
         float saved_seconds = g_frame_seconds;
@@ -1470,7 +1427,7 @@ public:
 
         float size = camera_scale;
 
-        if (uses_point_size != 0)
+        if (keep_trail_shape)
         {
             size = point_size;
             s32 used_count = 0;
@@ -1489,9 +1446,9 @@ public:
 
                     for (s32 i = 0; i < columns; i++)
                     {
-                        clear_vector((LibVector4*)&record->vector);
-                        record->vector.x = size * scale;
-                        record->tile_frame.tile = tile;
+                        clear_vector((LibVector4*)&record->shape);
+                        record->shape.size = size * scale;
+                        record->shape.sprite.frame_index = tile;
                         scale -= size_step;
                         record++;
                     }
@@ -1520,10 +1477,10 @@ public:
 
                     for (s32 i = 0; i < columns; i++)
                     {
-                        record->vector.x = cell->sprite_angle;
-                        record->vector.y = width * scale;
-                        record->vector.z = height * scale;
-                        record->tile_frame.tile = tile;
+                        record->shape.sprite.rotation = cell->sprite_angle;
+                        record->shape.sprite.width = width * scale;
+                        record->shape.sprite.height = height * scale;
+                        record->shape.sprite.frame_index = tile;
                         scale -= size_step;
                         record++;
                     }
@@ -1539,22 +1496,22 @@ public:
     /**
      * @brief Give the sparks the frames of their tile animation.
      * @param header Header of the animation.
-     * @param records Frames of the animation.
+     * @param frames Images of the animation.
      */
-    virtual void bind_grid_frame_resource(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
+    virtual void bind_sprite(LibImageEntry* header, LibSpriteFrame* frames)
     {
-        frame_header = header;
-        frame_records = records;
+        sprite_header = header;
+        sprite_frames = frames;
     }
 
     /**
      * @brief Take the tile animation away.
-     * @param skip_playback Not used.
+     * @param stop_playback Not used.
      */
-    virtual void clear_grid_frame_resource(s32 skip_playback)
+    virtual void clear_sprite(s32 stop_playback)
     {
-        frame_header = 0;
-        frame_records = 0;
+        sprite_header = 0;
+        sprite_frames = 0;
     }
 
     /**
@@ -1567,8 +1524,8 @@ public:
      */
     s32 advance_frame(s32 index);
 
-    FieldGridFrameHeader* frame_header;
-    FieldGridFrameRecord* frame_records;
+    LibImageEntry* sprite_header;
+    LibSpriteFrame* sprite_frames;
     u8 unkb8[0x8];
 };
 

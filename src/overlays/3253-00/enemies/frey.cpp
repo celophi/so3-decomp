@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -19,6 +19,8 @@
 #include "overlays/3253-00/effects/general_flight_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/matrix.h"
+#include "overlays/lib/vector.h"
 
 class BattleEffect;
 class BattleGeneralAttack;
@@ -30,9 +32,9 @@ class BattleEnemyActor;
 struct Battle30BE20Object7;
 struct Battle30C2E0Object;
 
-extern u8 D_3DE140[];
+extern const char g_emitter00_text_2[];
 extern s8 D_3DE148[];
-extern u8 D_3DE150[];
+extern const char g_emitter00_text_3[];
 extern s8 D_3DE158[];
 extern u8 D_3E6F00[];
 extern u8 D_3E6F10[];
@@ -58,10 +60,8 @@ extern u8 D_3E7040[];
 extern u8 D_3E7050[];
 extern u8 D_3E7060[];
 extern FieldVec4A D_3E70B0[];
-extern u8 D_3E70E8[];
-extern u8 D_3E70F8[];
-
-float func_004E7600(void* object0, void* object1);
+extern const char g_shadow_text_2[];
+extern const char g_shadow_text_3[];
 
 class Battle30BE20Object
 {
@@ -209,7 +209,7 @@ s32 shoot_freya_shot(Battle30BE20Object7* self, Battle30BE20Object8* ref)
     FieldVec4A direction;
     FieldVec4A facing;
     bool has_failed = 1;
-    Battle30BE20Object* flight = (Battle30BE20Object*)new (267, D_3E70C0) BattleFreyShot;
+    Battle30BE20Object* flight = (Battle30BE20Object*)new (267, g_frey_cpp_name) BattleFreyShot;
 
     Battle30BE20Object* flight2;
     s32 slot = -1;
@@ -233,7 +233,7 @@ s32 shoot_freya_shot(Battle30BE20Object7* self, Battle30BE20Object8* ref)
 
         if (body_node == 0)
         {
-            func_115C20(284, D_3E70C0, 0x18A9A, 0, 0, 0, 0);
+            debug_report_error(284, g_frey_cpp_name, 0x18A9A, 0, 0, 0, 0);
         }
 
         if (body_node->matrix_ready == 0)
@@ -250,7 +250,7 @@ s32 shoot_freya_shot(Battle30BE20Object7* self, Battle30BE20Object8* ref)
         vu0_dot_matrix_rows((void*)(self->unk58 + 0x90), &direction, &direction);
         direction.y = -node_position.y;
         lib_normalize_vector3((float*)&direction);
-        func_004E7670(&facing, &direction, 0.0f);
+        lib_quaternion_from_direction_xz((float*)&facing, (const LibVector4*)&direction, 0.0f);
         void* records = self->unkcc0;
         flight2->unk60 = node_position;
         flight2->unk90 = facing;
@@ -375,7 +375,7 @@ void BattleFreyActor::update_skill_1()
         break;
     case 1:
         BattleActionTiming* timing = &this->action_data[action]->timings[1];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame3 = timing->start_frame;
         float start_time3 = (float)(u32)start_frame3;
 
@@ -453,7 +453,7 @@ void BattleFreyActor::update_attack()
         case 1:
             BattleActionTiming* timing = &action_data[action]->timings[1];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 action_timer = 0.0f;
                 action_step++;
@@ -507,7 +507,7 @@ void BattleFreyActor::update_attack()
         case 1:
             BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->start_frame - 20.0f))
+            if (!(motion_player.get_frame() < (float)(u32)timing2->start_frame - 20.0f))
             {
                 turn_to_actor(this->target, 0.2f);
                 action_step++;
@@ -518,7 +518,7 @@ void BattleFreyActor::update_attack()
             if (this->attack.get() != 0)
             {
                 FieldVec4A* rotation = (FieldVec4A*)&this->rotation;
-                func_004E7600(rotation, &direction);
+                ((FieldVec4B*)rotation)->lib_quaternion_inverse_z_direction(&direction);
                 this->attack.object->rotation = (*rotation);
                 BattleGeneralAttack* attack2 = this->attack.object;
                 attack2->direction = direction;
@@ -527,7 +527,7 @@ void BattleFreyActor::update_attack()
 
             BattleActionTiming* timing3 = &action_data[this->action]->timings[0];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing3->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing3->start_frame))
             {
                 action_step++;
             }

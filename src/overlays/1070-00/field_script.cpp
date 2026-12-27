@@ -1,6 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00234310.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/1067-00/grid_effect.h"
 #include "overlays/1067-00/character_actor.h"
 #include "overlays/lib/grid_emitter.h"
@@ -90,9 +88,6 @@
 #include "overlays/1067-00/paired_actors.h"
 #include "overlays/lib/panel.h"
 #include "overlays/lib/movie_player.h"
-#include "overlays/1070-00/text_00244310.h"
-#include "overlays/1070-00/text_002E55F0.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/animation_entries.h"
 #include "overlays/1067-00/battle_resource_preloader.h"
 #include "overlays/1067-00/script_sound_commands.h"
@@ -113,8 +108,12 @@
 #include "overlays/1067-00/sprite_grid_effect.h"
 #include "overlays/1067-00/status_camera.h"
 #include "overlays/1067-00/retained_field.h"
+#include "types.h"
+#include "overlays/1067-00/text_transform.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
 
-extern const char D_334D80[];
+extern const char g_scenario_cpp_name[];
 
 /**
  * @brief Set one of the numbers the screen text can print.
@@ -124,42 +123,6 @@ extern const char D_334D80[];
 static inline void set_message_argument(u32 index, u32 value)
 {
     g_field_runtime->message_arguments[index] = value;
-}
-
-/**
- * @brief Test the flag selected by a shape evaluation kind.
- * @param object Rectangular shape supplying the flags.
- * @param kind Actor kind (0 player, 1 character, 2 enemy); other kinds are always accepted.
- * @return Whether the selected flag allows the evaluation.
- */
-static inline bool field_shape_accepts_kind(FieldScriptRectShape* object, u8 kind)
-{
-    switch (kind)
-    {
-    case 0:
-        if (!(object->triggers & EVENT_TRIGGER_PLAYER))
-        {
-            return false;
-        }
-
-        break;
-    case 1:
-        if (!(object->triggers & EVENT_TRIGGER_CHARACTER))
-        {
-            return false;
-        }
-
-        break;
-    case 2:
-        if (!(object->triggers & EVENT_TRIGGER_ENEMY))
-        {
-            return false;
-        }
-
-        break;
-    }
-
-    return true;
 }
 
 /**
@@ -184,72 +147,141 @@ s32 FieldScript::event_camera_command(u32 count)
     return 1;
 }
 
-void func_00244220(FieldFlagState4C0* object, u32 value)
+/**
+ * @brief The base script's event camera switch: only record the event mode.
+ * @param flags Bit 0 turns the event mode on.
+ */
+void FieldScript::set_event_camera(u32 flags)
 {
-    object->unk4c0_0 = (value & 1) != 0;
+    event_active = (flags & 1) != 0;
 }
 
-s32 func_00244240(void* object)
-{
-    return 1;
-}
-
-s32 func_00244250(void* object)
-{
-    return 1;
-}
-
-s32 func_00244260(void* object)
-{
-    return 1;
-}
-
-s32 func_00244270(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::run_subcommand(u32 count)
 {
     return 1;
 }
 
-s32 func_00244280(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::open_event_skip_window(u32 count)
 {
     return 1;
 }
 
-s32 func_00244290(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::start_transition(u32 count)
 {
     return 1;
 }
 
-s32 func_002442A0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_transition(u32 count)
 {
     return 1;
 }
 
-s32 func_002442B0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::vibrate_pad(u32 count)
 {
     return 1;
 }
 
-s32 func_002442C0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::add_save_point(u32 count)
 {
     return 1;
 }
 
-s32 func_002442D0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::add_treasure_chest(u32 count)
 {
     return 1;
 }
 
-s32 func_002442E0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::show_save_points(u32 count)
 {
     return 1;
 }
 
-s32 func_002442F0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::lock_menu(u32 count)
 {
     return 1;
 }
 
-s32 func_00244300(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_time_scale(u32 count)
+{
+    return 1;
+}
+
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_blend_alpha(u32 count)
+{
+    return 1;
+}
+
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::open_menu(u32 count)
+{
+    return 1;
+}
+
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_script_map_flag(u32 count)
 {
     return 1;
 }
@@ -276,940 +308,1838 @@ static inline void release_attachments(FieldScript* script)
     }
 }
 
-extern u32 D_001B65CC;
-
-s32 func_00244310(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::run_timed_transition(u32 count)
 {
     return 1;
 }
 
-s32 func_00244320(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_transition_packet(u32 count)
 {
     return 1;
 }
 
-s32 func_00244330(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_player_move_scales(u32 count)
 {
     return 1;
 }
 
-s32 func_00244340(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_menu_open_packet(u32 count)
 {
     return 1;
 }
 
-s32 func_00244350(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_menu_close_packet(u32 count)
 {
     return 1;
 }
 
-s32 func_00244360(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::enable_action_prompt(u32 count)
 {
     return 1;
 }
 
-s32 func_00244370(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_cylinder_script_shape(u32 count)
 {
     return 1;
 }
 
-s32 func_00244380(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_conditional_cylinder_shape(u32 count)
 {
     return 1;
 }
 
-s32 func_00244390(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::remove_owner_shapes(u32 count)
 {
     return 1;
 }
 
-s32 func_002443A0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_rect_script_shape(u32 count)
 {
     return 1;
 }
 
-s32 func_002443B0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_conditional_rect_shape(u32 count)
 {
     return 1;
 }
 
-s32 func_002443C0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_delay(u32 count)
 {
     return 1;
 }
 
-s32 func_002443D0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_remove_actor(u32 count)
 {
     return 1;
 }
 
-s32 func_002443E0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_alpha_fade(u32 count)
 {
     return 1;
 }
 
-s32 func_002443F0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_wait_alpha_fade(u32 count)
 {
     return 1;
 }
 
-s32 func_00244400(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_start_track(u32 count)
 {
     return 1;
 }
 
-s32 func_00244410(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_append_track_keys(u32 count)
 {
     return 1;
 }
 
-s32 func_00244420(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_track_repeat_mode(u32 count)
 {
     return 1;
 }
 
-s32 func_00244430(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_wait_movement(u32 count)
 {
     return 1;
 }
 
-s32 func_00244440(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_movement_mode(u32 count)
 {
     return 1;
 }
 
-s32 func_00244450(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_select_event(u32 count)
 {
     return 1;
 }
 
-s32 func_00244460(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_position(u32 count)
 {
     return 1;
 }
 
-s32 func_00244470(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_move_speed(u32 count)
 {
     return 1;
 }
 
-s32 func_00244480(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_turn(u32 count)
 {
     return 1;
 }
 
-s32 func_00244490(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_face_object(u32 count)
 {
     return 1;
 }
 
-s32 func_002444A0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_scale(u32 count)
 {
     return 1;
 }
 
-s32 func_002444B0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_enemy_behavior(u32 count)
 {
     return 1;
 }
 
-s32 func_002444C0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_actor_features(u32 count)
 {
     return 1;
 }
 
-s32 func_002444D0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_jump(u32 count)
 {
     return 1;
 }
 
-s32 func_002444E0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_wait_landing(u32 count)
 {
     return 1;
 }
 
-s32 func_002444F0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_talk_script(u32 count)
 {
     return 1;
 }
 
-s32 func_00244500(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_touch_script(u32 count)
 {
     return 1;
 }
 
-s32 func_00244510(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_look_at(u32 count)
 {
     return 1;
 }
 
-s32 func_00244520(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_select_motion_set(u32 count)
 {
     return 1;
 }
 
-s32 func_00244530(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_break_named_actor(u32 count)
 {
     return 1;
 }
 
-s32 func_00244540(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_hold_body(u32 count)
 {
     return 1;
 }
 
-s32 func_00244550(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_fade_light_intensity(u32 count)
 {
     return 1;
 }
 
-s32 func_00244560(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_follow_object(u32 count)
 {
     return 1;
 }
 
-s32 func_00244570(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_tint_flags(u32 count)
 {
     return 1;
 }
 
-s32 func_00244580(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_face_morph(u32 count)
 {
     return 1;
 }
 
-s32 func_00244590(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_eye_blend_mode(u32 count)
 {
     return 1;
 }
 
-s32 func_002445A0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_play_sound(u32 count)
 {
     return 1;
 }
 
-s32 func_002445B0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_stop_sound(u32 count)
 {
     return 1;
 }
 
-s32 func_002445C0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_change_sound(u32 count)
 {
     return 1;
 }
 
-s32 func_002445D0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_wait_then_react(u32 count)
 {
     return 1;
 }
 
-s32 func_002445E0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_idle_animation_command(u32 count)
 {
     return 1;
 }
 
-s32 func_002445F0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_left_foot(u32 count)
 {
     return 1;
 }
 
-s32 func_00244600(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_right_foot(u32 count)
 {
     return 1;
 }
 
-s32 func_00244610(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_attach_actor(u32 count)
 {
     return 1;
 }
 
-s32 func_00244620(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_move_face_coordinates(u32 count)
 {
     return 1;
 }
 
-s32 func_00244630(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_face_cell(u32 count)
 {
     return 1;
 }
 
-s32 func_00244640(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_restore_transform(u32 count)
 {
     return 1;
 }
 
-s32 func_00244650(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_break_flag(u32 count)
 {
     return 1;
 }
 
-s32 func_00244660(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_packed_bytes(u32 count)
 {
     return 1;
 }
 
-s32 func_00244670(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::load_alternative_models(u32 count)
 {
     return 1;
 }
 
-s32 func_00244680(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::snap_to_object(u32 count)
 {
     return 1;
 }
 
-s32 func_00244690(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_select_model_node(u32 count)
 {
     return 1;
 }
 
-s32 func_002446A0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_draw_layers(u32 count)
 {
     return 1;
 }
 
-s32 func_002446B0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_physics_delay(u32 count)
 {
     return 1;
 }
 
-s32 func_002446C0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_light_mask(u32 count)
 {
     return 1;
 }
 
-s32 func_002446D0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_enable_scene_entry(u32 count)
 {
     return 1;
 }
 
-s32 func_002446E0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_link_fast_forward(u32 count)
 {
     return 1;
 }
 
-s32 func_002446F0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_start_animation(u32 count)
 {
     return 1;
 }
 
-s32 func_00244700(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_start_idle_commands(u32 count)
 {
     return 1;
 }
 
-s32 func_00244710(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_wait_idle_commands(u32 count)
 {
     return 1;
 }
 
-s32 func_00244720(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_idle_delay(u32 count)
 {
     return 1;
 }
 
-s32 func_00244730(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_restart_idle_commands(u32 count)
 {
     return 1;
 }
 
-s32 func_00244740(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_actor_after_previous(u32 count)
 {
     return 1;
 }
 
-s32 func_00244750(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_enemy_actor(u32 count)
 {
     return 1;
 }
 
-s32 func_00244760(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_actor_when_timer_allows(u32 count)
 {
     return 1;
 }
 
-s32 func_00244770(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_actor_when_focused(u32 count)
 {
     return 1;
 }
 
-s32 func_00244780(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_named_actor_when_timer_allows(u32 count)
 {
     return 1;
 }
 
-s32 func_00244790(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_actor_at(u32 count)
 {
     return 1;
 }
 
-s32 func_002447A0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_step_sound_kind(u32 count)
 {
     return 1;
 }
 
-s32 func_002447B0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_step_sound(u32 count)
 {
     return 1;
 }
 
-s32 func_002447C0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_light_actor(u32 count)
 {
     return 1;
 }
 
-s32 func_002447D0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::remove_selected_object(u32 count)
 {
     return 1;
 }
 
-s32 func_002447E0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_actor(u32 count)
 {
     return 1;
 }
 
-s32 func_002447F0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::reset_actor_command_queue(u32 count)
 {
     return 1;
 }
 
-s32 func_00244800(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::restart_idle_motion(u32 count)
 {
     return 1;
 }
 
-s32 func_00244810(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_actor_commands(u32 count)
 {
     return 1;
 }
 
-s32 func_00244820(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_resource_loader(u32 count)
 {
     return 1;
 }
 
-s32 func_00244830(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_resource_loader(u32 count)
 {
     return 1;
 }
 
-s32 func_00244840(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::remove_resource_entries(u32 count)
 {
     return 1;
 }
 
-s32 func_00244850(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_actor_dangling_slots(u32 count)
 {
     return 1;
 }
 
-s32 func_00244860(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_linked_actors(u32 count)
 {
     return 1;
 }
 
-s32 func_00244870(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_turn_duration_scale(u32 count)
 {
     return 1;
 }
 
-s32 func_00244880(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_foot_height_offset(u32 count)
 {
     return 1;
 }
 
-s32 func_00244890(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_drive_nearest_door(u32 count)
 {
     return 1;
 }
 
-s32 func_002448A0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_wait_door(u32 count)
 {
     return 1;
 }
 
-s32 func_002448B0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_close_nearby_door(u32 count)
 {
     return 1;
 }
 
-s32 func_002448C0(const FieldPointerAt540* object)
+/**
+ * @brief Set the screen step: the pixels the camera adds to the screen width when it builds its stepped projection.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_screen_step(u32 count)
 {
-    D_001B65CC = *object->unk540;
+    g_screen_step = *current;
     return 1;
 }
 
-s32 func_002448E0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::schedule_player_shadow_switch(u32 count)
 {
     return 1;
 }
 
-s32 func_002448F0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_enemies_visible(u32 count)
 {
     return 1;
 }
 
-s32 func_00244900(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_enemy_models_visible(u32 count)
 {
     return 1;
 }
 
-s32 func_00244910(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::store_selected_position(u32 count)
 {
     return 1;
 }
 
-s32 func_00244920(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::switch_named_camera(u32 count)
 {
     return 1;
 }
 
-s32 func_00244930(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_camera_position(u32 count)
 {
     return 1;
 }
 
-s32 func_00244940(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_camera_track(u32 count)
 {
     return 1;
 }
 
-s32 func_00244950(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_camera_distance(u32 count)
 {
     return 1;
 }
 
-s32 func_00244960(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_camera_offset_length(u32 count)
 {
     return 1;
 }
 
-s32 func_00244970(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_camera_zoom(u32 count)
 {
     return 1;
 }
 
-s32 func_00244980(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_camera_height(u32 count)
 {
     return 1;
 }
 
-s32 func_00244990(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_camera_roll(u32 count)
 {
     return 1;
 }
 
-s32 func_002449A0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_camera_turn(u32 count)
 {
     return 1;
 }
 
-s32 func_002449B0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_start_camera_track(u32 count)
 {
     return 1;
 }
 
-s32 func_002449C0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_camera_follow_target(u32 count)
 {
     return 1;
 }
 
-s32 func_002449D0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_wait_camera_motion(u32 count)
 {
     return 1;
 }
 
-s32 func_002449E0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_camera_delay(u32 count)
 {
     return 1;
 }
 
-s32 func_002449F0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::clear_camera_commands(u32 count)
 {
     return 1;
 }
 
-s32 func_00244A00(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::save_camera_view(u32 count)
 {
     return 1;
 }
 
-s32 func_00244A10(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::restore_camera_view(u32 count)
 {
     return 1;
 }
 
-s32 func_00244A20(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_camera_commands(u32 count)
 {
     return 1;
 }
 
-s32 func_00244A30(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_camera_script_flag(u32 count)
 {
     return 1;
 }
 
-s32 func_00244A40(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_color_fade(u32 count)
 {
     return 1;
 }
 
-s32 func_00244A50(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_wait_color_fade(u32 count)
 {
     return 1;
 }
 
-s32 func_00244A60(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_aperture(u32 count)
 {
     return 1;
 }
 
-s32 func_00244A70(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_display_effect(u32 count)
 {
     return 1;
 }
 
-s32 func_00244A80(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_camera_range(u32 count)
 {
     return 1;
 }
 
-s32 func_00244A90(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_camera_lean(u32 count)
 {
     return 1;
 }
 
-s32 func_00244AA0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_camera_sway(u32 count)
 {
     return 1;
 }
 
-s32 func_00244AB0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_near_fog(u32 count)
 {
     return 1;
 }
 
-s32 func_00244AC0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_zoom_curve(u32 count)
 {
     return 1;
 }
 
-s32 func_00244AD0(void* object)
+s32 FieldScript::ignore_opcode_d0(u32 count)
 {
     return 1;
 }
 
-s32 func_00244AE0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_camera_depth_range(u32 count)
 {
     return 1;
 }
 
-s32 func_00244AF0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::change_map(u32 count)
 {
     return 1;
 }
 
-s32 func_00244B00(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::tint_map(u32 count)
 {
     return 1;
 }
 
-s32 func_00244B10(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_event_map_load(u32 count)
 {
     return 1;
 }
 
-s32 func_00244B20(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::shake_camera(u32 count)
 {
     return 1;
 }
 
-s32 func_00244B30(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::stop_camera_shake(u32 count)
 {
     return 1;
 }
 
-s32 func_00244B40(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::add_map_shape(u32 count)
 {
     return 1;
 }
 
-s32 func_00244B50(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::remove_map_shape(u32 count)
 {
     return 1;
 }
 
-s32 func_00244B60(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_map_shape_flag(u32 count)
 {
     return 1;
 }
 
-s32 func_00244B70(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::play_map_animation(u32 count)
 {
     return 1;
 }
 
-s32 func_00244B80(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_map_animation(u32 count)
 {
     return 1;
 }
 
-s32 func_00244B90(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_map_caption(u32 count)
 {
     return 1;
 }
 
-s32 func_00244BA0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::fade_light_scale(u32 count)
 {
     return 1;
 }
 
-s32 func_00244BB0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_step_sounds(u32 count)
 {
     return 1;
 }
 
-s32 func_00244BC0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::add_map_flags(u32 count)
 {
     return 1;
 }
 
-s32 func_00244BD0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_scene_entry_visibility(u32 count)
 {
     return 1;
 }
 
-s32 func_00244BE0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::open_named_door(u32 count)
 {
     return 1;
 }
 
-s32 func_00244BF0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::close_named_door(u32 count)
 {
     return 1;
 }
 
-s32 func_00244C00(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_screen_pass_command(u32 count)
 {
     return 1;
 }
 
-s32 func_00244C10(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::add_force_field(u32 count)
 {
     return 1;
 }
 
-s32 func_00244C20(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::add_occluder(u32 count)
 {
     return 1;
 }
 
-s32 func_00244C30(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::remove_occluders(u32 count)
 {
     return 1;
 }
 
-s32 func_00244C40(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::add_capsule_shape(u32 count)
 {
     return 1;
 }
 
-s32 func_00244C50(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::add_box_shape(u32 count)
 {
     return 1;
 }
 
-s32 func_00244C60(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::move_shapes_by_owner(u32 count)
 {
     return 1;
 }
 
-s32 func_00244C70(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::remove_shapes_by_owner(u32 count)
 {
     return 1;
 }
 
-s32 func_00244C80(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_physics_substeps(u32 count)
 {
     return 1;
 }
 
-s32 func_00244C90(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::start_encounter(u32 count)
 {
     return 1;
 }
 
-s32 func_00244CA0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_battle_area(u32 count)
 {
     return 1;
 }
 
-s32 func_00244CB0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::request_resource(u32 count)
 {
     return 1;
 }
 
-s32 func_00244CC0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_battle_music(u32 count)
 {
     return 1;
 }
 
-s32 func_00244CD0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_scripted_battle_music(u32 count)
 {
     return 1;
 }
 
-s32 func_00244CE0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_battle_options(u32 count)
 {
     return 1;
 }
 
-s32 func_00244CF0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::read_camera_setup(u32 count)
 {
     return 1;
 }
 
-s32 func_00244D00(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::combine_temporary_flag_truth(u32 count)
 {
     return 1;
 }
 
-s32 func_00244D10(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_temporary_flag(u32 count)
 {
     return 1;
 }
 
-s32 func_00244D20(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::clear_temporary_flags(u32 count)
 {
     return 1;
 }
 
-s32 func_00244D30(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::show_script_label(u32 count)
 {
     return 1;
 }
 
-s32 func_00244D40(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::open_shop_menu(u32 count)
 {
     return 1;
 }
 
-s32 func_00244D50(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::open_item_creation_menu(u32 count)
 {
     return 1;
 }
 
-s32 func_00244D60(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_sound_object_with_vectors(u32 count)
 {
     return 1;
 }
 
-s32 func_00244D70(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_named_sound_object(u32 count)
 {
     return 1;
 }
 
-s32 func_00244D80(void* object)
+s32 FieldScript::ignore_opcode_c2(u32 count)
 {
     return 1;
 }
 
-s32 func_00244D90(void* object)
+s32 FieldScript::ignore_opcode_c3(u32 count)
 {
     return 1;
 }
 
-s32 func_00244DA0(void* object)
+s32 FieldScript::ignore_opcode_c4(u32 count)
 {
     return 1;
 }
 
-s32 func_00244DB0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::move_music_level(u32 count)
 {
     return 1;
 }
 
-s32 func_00244DC0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_scene_loader(u32 count)
 {
     return 1;
 }
 
-s32 func_00244DD0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_loader(u32 count)
 {
     return 1;
 }
 
-s32 func_00244DE0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::release_scene_loader(u32 count)
 {
     return 1;
 }
 
-s32 func_00244DF0(void* object)
+s32 FieldScript::ignore_opcode_d7(u32 count)
 {
     return 1;
 }
 
-s32 func_00244E00(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::load_music_command(u32 count)
 {
     return 1;
 }
 
-s32 func_00244E10(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_music_load(u32 count)
 {
     return 1;
 }
 
-s32 func_00244E20(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::stop_music_command(u32 count)
 {
     return 1;
 }
 
-s32 func_00244E30(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_reverb(u32 count)
 {
     return 1;
 }
 
-s32 func_00244E40(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_music_position(u32 count)
 {
     return 1;
 }
 
-s32 func_00244E50(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::request_music_command(u32 count)
 {
     return 1;
 }
 
-s32 func_00244E60(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::start_movie(u32 count)
 {
     return 1;
 }
 
-s32 func_00244E70(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_movie(u32 count)
 {
     return 1;
 }
 
-s32 func_00244E80(void* object)
+s32 FieldScript::ignore_opcode_d8(u32 count)
 {
     return 1;
 }
 
-s32 func_00244E90(void* object)
+s32 FieldScript::ignore_opcode_d9(u32 count)
 {
     return 1;
 }
 
-s32 func_00244EA0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::start_movie_slot(u32 count)
 {
     return 1;
 }
 
-s32 func_00244EB0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_rising_message(u32 count)
 {
     return 1;
 }
 
-s32 func_00244EC0(void* object)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::open_tactics_menu(u32 count)
 {
     return 1;
 }
@@ -1611,7 +2541,7 @@ FieldScriptRecord* FieldScript::find_resource_record(s32 key)
 
     if (offset == 0)
     {
-        func_115C20(195, D_334D80, 0xA071, 0, 0, 0, 0);
+        debug_report_error(195, g_scenario_cpp_name, 0xA071, 0, 0, 0, 0);
         return 0;
     }
 
@@ -1635,7 +2565,7 @@ FieldScriptRecord* FieldScript::find_resource_record(s32 key)
         } while (record->key != -1);
     }
 
-    func_115C20(204, D_334D80, 0xA083, key, 0, 0, 0);
+    debug_report_error(204, g_scenario_cpp_name, 0xA083, key, 0, 0, 0);
     return 0;
 }
 
@@ -1738,27 +2668,36 @@ u32 read_script_variable(FieldScript* object, s32 key)
     return read_script_value(object, key);
 }
 
-FieldKeyedListElement18* func_002492E0(FieldContext38* object, u32 key)
+/**
+ * @brief Find the script's attached object with a key.
+ * @param script Script context whose object list is searched.
+ * @param key Key stored in the object.
+ * @return The object, or null when none has the key.
+ */
+FieldScriptAttachment* find_attached_object(FieldScript* script, s32 key)
 {
-    FieldResourceListNode* node = &object->unk4c4;
-    FieldResourceListNode* sentinel = node;
+    LibListSentinel* node = &script->FieldUpdateList::sentinel;
+    LibListSentinel* head = node;
 
     for (;;)
     {
         node = node->next;
 
-        if (sentinel == node)
+        if (head != node)
         {
-            break;
+            if (key == reinterpret_cast<FieldScriptAttachment*>(node)->key)
+            {
+                break;
+            }
+
+            continue;
         }
 
-        if (key == ((FieldKeyedListElement18*)node)->unk18)
-        {
-            return (FieldKeyedListElement18*)node;
-        }
+        node = 0;
+        break;
     }
 
-    return 0;
+    return reinterpret_cast<FieldScriptAttachment*>(node);
 }
 
 /**
@@ -1806,23 +2745,27 @@ void FieldScript::load_script(void* data, s32 keep_state)
     }
 }
 
-void func_00249490(FieldByteTargets548* object, u8 value)
+/**
+ * @brief Turn drawing of every message window and of the choice window on or off.
+ * @param value Nonzero to draw them.
+ */
+void FieldScript::set_windows_drawn(u8 value)
 {
-    for (s32 i = 0; i < 16; i++)
-    {
-        FieldByteTargetCD* target = object->targets[i];
+    s32 i;
 
-        if (target != 0)
+    for (i = 0; i < 16; i++)
+    {
+        FieldScriptMessageWindow* window = windows[i];
+
+        if (window != 0)
         {
-            target->unkcd = value;
+            window->draws_enabled = value;
         }
     }
 
-    FieldByteTargetCD* target = object->targets[16];
-
-    if (target != 0)
+    if (choice_window != 0)
     {
-        target->unkcd = value;
+        choice_window->draws_enabled = value;
     }
 }
 

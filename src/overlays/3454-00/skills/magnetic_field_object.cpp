@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_element.h"
 #include "overlays/3454-00/characters/character_element2.h"
@@ -14,479 +14,13 @@
 #include "overlays/3454-00/effects/ring_object.h"
 #include "overlays/3454-00/effects/sphere_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
+#include "overlays/3454-00/skills/skill_inlines.h"
 
 class BattleActor;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
-class Battle2D5D20Object2;
-class Battle2D5D20Object3;
-struct Battle3A4380Object;
 struct ObjAAAA0;
-
-class Battle2D5D20Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual void func_slotC8();
-
-    virtual void func_slotCC();
-
-    virtual void func_slotD0();
-
-    virtual void func_slotD4();
-
-    virtual void func_slotD8();
-
-    virtual void func_slotDC();
-
-    virtual void func_slotE0();
-
-    virtual void func_slotE4();
-
-    virtual void func_slotE8();
-
-    virtual void func_slotEC();
-
-    virtual void func_slotF0();
-
-    virtual void func_slotF4();
-
-    virtual void func_slotF8();
-
-    virtual void func_slotFC();
-
-    virtual void func_slot100();
-
-    virtual void func_slot104();
-
-    virtual s32 func_slot108();
-
-    u8 unk04[0x81C];
-    s32 unk820;
-    s32 unk824;
-    s32 unk828;
-    s32 unk82c;
-    u8 unk830[0x224];
-    s8 unka54;
-    u8 unka55[0x1];
-    s8 unka56;
-    s8 unka57;
-};
-
-class Battle2D5D20Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual void func_slotC8();
-
-    virtual void func_slotCC();
-
-    virtual void func_slotD0();
-
-    virtual void func_slotD4();
-
-    virtual void func_slotD8();
-
-    virtual void func_slotDC();
-
-    virtual void func_slotE0();
-
-    virtual void func_slotE4();
-
-    virtual void func_slotE8();
-
-    virtual void func_slotEC();
-
-    virtual void func_slotF0();
-
-    virtual void func_slotF4();
-
-    virtual void func_slotF8();
-
-    virtual void func_slotFC();
-
-    virtual void func_slot100();
-
-    virtual void func_slot104();
-
-    virtual s32 func_slot108();
-
-    u8 unk04[0x81C];
-    s32 unk820;
-    s32 unk824;
-    u8 unk828[0x134];
-    float unk95c;
-    s32 unk960;
-    s32 unk964;
-    u8 unk968[0xC];
-    s32 unk974;
-    float unk978;
-};
-
-class Battle2D5D20Object4
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-};
-
-class Battle2D5D20Object6
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual void func_slotC8();
-
-    virtual void func_slotCC();
-
-    virtual void func_slotD0();
-
-    virtual void func_slotD4();
-
-    virtual void func_slotD8();
-
-    virtual void func_slotDC();
-
-    virtual void func_slotE0();
-
-    virtual void func_slotE4();
-
-    virtual void func_slotE8();
-
-    virtual void func_slotEC();
-
-    virtual void func_slotF0();
-
-    virtual void func_slotF4();
-
-    virtual void func_slotF8();
-
-    virtual void func_slotFC();
-
-    virtual void func_slot100();
-
-    virtual void func_slot104();
-
-    virtual s32 func_slot108(void* value0, void* value1);
-
-    u8 unk04[0x81C];
-    s32 unk820;
-    s32 unk824;
-    s32 unk828;
-    s32 unk82c;
-    u8 unk830[0x140];
-    FieldVec4A unk970;
-    u8 unk980[0x30];
-    FieldVec4A unk9b0;
-};
-
-class Battle2D5D20Object11
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual float func_slot0C();
-};
-
-/**
- * @brief Gets the height of a target.
- * @param target The target.
- * @return The height.
- */
-static inline float get_height(const BattleActor* target)
-{
-    return target->height;
-}
 
 /**
  * @brief Update the magnetic field.
@@ -494,378 +28,346 @@ static inline float get_height(const BattleActor* target)
  * At frame 46 it spreads to 550 units and hits every opponent in reach. Until frame 263 it slows the opponents inside down and hits them again at random. Then
  * it fades out.
  *
- *
  * TODO: My guess is that the first of the three helper objects is the visible sphere of the field.
  */
 void BattleMagneticFieldEffect::update()
 {
-    BattleMagneticFieldEffect* self = (BattleMagneticFieldEffect*)this;
-    FieldVec4A center;
-    FieldVec4A ring_values;
-    FieldVec4A ring_values2;
-    FieldVec4A hit_position;
-    FieldVec4A field_center;
-    FieldVec4A later_hit_position;
-    FieldVec4A wave_values;
-    FieldVec4A wave_values2;
-
-    if (!has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
-        ((BattleEffect*)self)->BattleEffect::update();
+        BattleEffect::update();
 
-        if (self->is_finished != 0 || g_battle->status->phase >= 7)
+        if (is_finished != 0 || g_battle->status->phase >= 7)
         {
-            Battle2D5D20Object2* old_waves = self->waves;
-
-            if (old_waves != 0)
+            if (waves != 0)
             {
-                old_waves->unka56 = 1;
-                self->waves = 0;
+                waves->ends_when_idle = 1;
+                waves = 0;
             }
 
-            Battle2D5D20Object3* old_sphere = self->sphere;
-
-            if (old_sphere != 0)
+            if (sphere != 0)
             {
-                ((Battle2D5D20Object4*)&old_sphere->unk820)->func_slot0C();
-                self->sphere = 0;
+                static_cast<BattleModelSettings&>(*sphere).release();
+                sphere = 0;
             }
 
-            if (self->is_finished != 0)
+            if (is_finished != 0)
             {
-                ((BattleModelSettings*)&self->pool)->release();
+                static_cast<BattleEffectOwner&>(*this).release();
                 return;
             }
         }
 
-        switch (self->state)
+        switch (state)
         {
         case 0:
             if (g_battle->status->phase >= 6)
             {
-                self->state = 3;
+                state = 3;
             }
-            else if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 46.0f))
+            else if (!(motion_player.get_frame() < 46.0f))
             {
-                self->state = 1;
-                self->timer = 0.0f;
-                self->has_started = 1;
-                center = self->position;
-                void* sphere_memory = operator new(0x980, 0);
+                state = 1;
+                timer = 0.0f;
+                has_started = 1;
+                FieldVec4A center = position;
+                BattleLightMapModel* new_sphere = new (0) BattleLightMapModel;
 
-                if (sphere_memory != 0)
+                if (new_sphere != 0)
                 {
-                    sphere_memory = func_003A4380((Battle3A4380Object*)sphere_memory);
-                }
+                    new_sphere->set_translation_vector((const LibVector4*)&center);
+                    new_sphere->spot_blend_mode = 2;
+                    new_sphere->segment_count = 8;
+                    new_sphere->half_size = 55.0f;
+                    new_sphere->color = 0x20000000;
+                    new_sphere->height = 7.0f;
+                    set_shared_texture(new_sphere, 20, -1);
+                    bool is_added = 0;
 
-                Battle2D5D20Object3* sphere = (Battle2D5D20Object3*)sphere_memory;
-
-                if (sphere != 0)
-                {
-                    sphere->func_slot20(&center);
-                    sphere->unk974 = 2;
-                    sphere->unk964 = 8;
-                    sphere->unk95c = 55.0f;
-                    sphere->unk960 = 0x20000000;
-                    sphere->unk978 = 7.0f;
-                    set_shared_texture((Battle39B040Object2*)sphere, (s16)20, -1);
-                    bool is_sphere_added = 0;
-
-                    if (sphere->func_slot108() != 0)
+                    if (new_sphere->owner_slot08())
                     {
-                        s32 sphere_slot = g_battle->app->effects->add(sphere, (s32)0, (s32)2);
+                        s32 slot = g_battle->app->effects->add(new_sphere, 0, 2);
 
-                        if (sphere_slot >= 0)
+                        if (slot >= 0)
                         {
-                            is_sphere_added = 1;
-                            sphere->unk820 = 2;
-                            sphere->unk824 = sphere_slot;
-                            self->sphere = sphere;
+                            is_added = 1;
+                            new_sphere->pool = 2;
+                            new_sphere->slot = slot;
+                            sphere = new_sphere;
                         }
                     }
 
-                    if (!is_sphere_added)
+                    if (!is_added)
                     {
-                        sphere->func_slot10();
+                        new_sphere->destroy();
+                        new_sphere = 0;
                         FlushCache(0);
                     }
                 }
 
-                void* waves_memory = operator new(0xA60, 0);
+                BattleMultiWaveModel* new_waves = new (0) BattleMultiWaveModel;
 
-                if (waves_memory != 0)
+                if (new_waves != 0)
                 {
-                    waves_memory = func_003A1AD0((BattleEffectBody*)waves_memory);
-                }
+                    new_waves->segment_count = 24;
+                    bool is_added = 0;
 
-                Battle2D5D20Object2* waves = (Battle2D5D20Object2*)waves_memory;
-
-                if (waves != 0)
-                {
-                    waves->unka54 = 0x18;
-                    bool are_waves_added = 0;
-
-                    if (((BattleMultiWaveModel*)waves)->allocate_waves(2) != 0)
+                    if (new_waves->allocate_waves(2) != 0)
                     {
-                        set_shared_texture((Battle39B040Object2*)waves, (s16)0x2C, (s32)1);
+                        set_shared_texture(new_waves, 0x2C, 1);
                         center.y = -15.0f;
-                        waves->func_slot20(&center);
-                        waves->unk828 = 0;
-                        waves->unk82c = 0;
-                        waves->unka57 = 1;
+                        new_waves->set_translation_vector((const LibVector4*)&center);
+                        new_waves->end_mode = 0;
+                        new_waves->end_limit = 0.0f;
+                        new_waves->follows_ground = 1;
 
-                        if (waves->func_slot108() != 0)
+                        if (new_waves->owner_slot08())
                         {
-                            s32 waves_slot = g_battle->app->effects->add(waves, (s32)0, (s32)2);
+                            s32 slot = g_battle->app->effects->add(new_waves, 0, 2);
 
-                            if (waves_slot >= 0)
+                            if (slot >= 0)
                             {
-                                waves->unk820 = 2;
-                                waves->unk824 = waves_slot;
-                                self->waves = waves;
-                                self->wave_timer = 12.0f;
-                                are_waves_added = 1;
+                                new_waves->pool = 2;
+                                new_waves->slot = slot;
+                                waves = new_waves;
+                                wave_timer = 12.0f;
+                                is_added = 1;
                             }
                         }
                     }
 
-                    if (!are_waves_added)
+                    if (!is_added)
                     {
-                        waves->func_slot10();
+                        new_waves->destroy();
+                        new_waves = 0;
                         FlushCache(0);
                     }
                 }
 
-                void* rings_memory = new (0) BattleShockWaveModel;
-
-                Battle2D5D20Object6* rings = (Battle2D5D20Object6*)rings_memory;
+                BattleShockWaveModel* rings = new (0) BattleShockWaveModel;
 
                 if (rings != 0)
                 {
-                    set_shared_texture((Battle39B040Object2*)rings, (s16)0x1C, (s32)0xB);
+                    set_shared_texture(rings, 0x1C, 11);
                     center.y -= 30.0f;
-                    rings->func_slot20(&center);
-                    set_ring_shape((Battle3AE210Object*)rings, (u32)0x80606060, (u32)0x80606060, (float)120.0f, (float)20.0f, (float)0.0f);
-                    rings->unk828 = 0;
-                    rings->unk82c = 0;
-                    clear_vector((LibVector4*)&ring_values);
-                    ring_values.x = ring_values.y = 1500.0f;
-                    BattleWaveMotion* first_ring = (BattleWaveMotion*)&rings->unk970;
-                    clear_vector((LibVector4*)&ring_values2);
-                    ring_values2.x = ring_values2.y = 400.0f;
-                    rings->unk970 = ring_values;
-                    vu0_scale_xyz(&first_ring->acceleration, &ring_values2, 0.5f);
+                    rings->set_translation_vector((const LibVector4*)&center);
+                    set_ring_shape(rings, 0x80606060, 0x80606060, 120.0f, 20.0f, 0.0f);
+                    rings->end_mode = 0;
+                    rings->end_limit = 0.0f;
+                    BattleWaveMotion* outer_growth = &rings->outer;
+                    FieldVec4A ring_speed;
+                    clear_vector((LibVector4*)&ring_speed);
+                    ring_speed.x = ring_speed.y = 1500.0f;
+                    FieldVec4A ring_acceleration;
+                    clear_vector((LibVector4*)&ring_acceleration);
+                    ring_acceleration.x = ring_acceleration.y = 400.0f;
+                    outer_growth->set(ring_speed, ring_acceleration, -200.0f, -350.0f);
+                    ring_speed.x = ring_speed.y = 1200.0f;
+                    ring_acceleration.x = ring_acceleration.y = 300.0f;
+                    BattleWaveMotion* inner_growth = &rings->inner;
+                    inner_growth->set(ring_speed, ring_acceleration, -200.0f, -350.0f);
+                    bool is_added = 0;
 
-                    first_ring->alpha_speed = -200.0f;
-                    first_ring->alpha_acceleration = -350.0f;
-                    first_ring->alpha_acceleration *= 0.5f;
-                    ring_values.x = ring_values.y = 1200.0f;
-                    ring_values2.x = ring_values2.y = 300.0f;
-                    BattleWaveMotion* second_ring = (BattleWaveMotion*)&rings->unk9b0;
-                    second_ring->set(ring_values, ring_values2, -200.0f, -350.0f);
-                    bool are_rings_added = 0;
-
-                    if (rings->func_slot108(second_ring, first_ring) != 0)
+                    if (rings->owner_slot08())
                     {
-                        s32 rings_slot = g_battle->app->effects->add(rings, (s32)0, (s32)2);
+                        s32 slot = g_battle->app->effects->add(rings, 0, 2);
 
-                        if (rings_slot >= 0)
+                        if (slot >= 0)
                         {
-                            are_rings_added = 1;
-                            rings->unk820 = 2;
-                            rings->unk824 = rings_slot;
+                            is_added = 1;
+                            rings->pool = 2;
+                            rings->slot = slot;
                         }
                     }
 
-                    if (!are_rings_added)
+                    if (!is_added)
                     {
-                        rings->func_slot10();
+                        rings->destroy();
+                        rings = 0;
                         FlushCache(0);
                     }
                 }
 
-                s32 side = battle_get_side((BattleActor*)self->target, self->attacker) & 0xFF;
+                u8 side = battle_get_side((BattleActor*)target, attacker);
                 BattleCharacterManager* characters = g_battle->app->characters;
-                s32 index = 0;
 
-                while (index < 0xB)
+                for (s32 i = 0; i < 11; i++)
                 {
-                    BattleActor* actor = characters->actors[index];
+                    BattleActor* actor = characters->actors[i];
 
-                    if (actor != 0 && (side & 0xFF) == (battle_get_side(actor, self->attacker) & 0xFF) && !actor->is_down() &&
-                        !is_out_of_battle((const BattleObjectB84*)actor) && is_actor_in_range(&center, actor, 550.0f))
+                    if (actor != 0 && side == battle_get_side(actor, attacker) && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
+                        is_actor_in_range(&center, actor, 550.0f))
                     {
-                        const FieldVec4A* position = &actor->position;
-                        hit_position = *position;
+                        const FieldVec4A* actor_position = &actor->position;
+                        FieldVec4A hit_position = *actor_position;
                         hit_position.y -= 0.5f * get_height(actor);
                         float dx = center.x - hit_position.x;
                         float dz = center.z - hit_position.z;
                         float inverse = ee_rsqrt(1.0f, dx * dx + dz * dz);
-                        float actor_radius = actor->radius;
+                        float radius = actor->radius;
                         dx *= inverse;
                         dz *= inverse;
-                        hit_position.x += dx * actor_radius;
-                        hit_position.z += dz * actor_radius;
-                        battle_apply_attack_hit(self->attacker, actor, &hit_position, self->attack_kind, self->attack_index, &center, (s32)(self->power_rate * self->power), 0,
-                                                0);
+                        hit_position.x += dx * radius;
+                        hit_position.z += dz * radius;
+                        battle_apply_attack_hit(attacker, actor, &hit_position, attack_kind, attack_index, &center, (s32)(power_rate * power), 0, 0);
                     }
-
-                    index++;
                 }
             }
 
             break;
         case 1:
-            Battle2D5D20Object3* growing_sphere = self->sphere;
+        {
+            BattleLightMapModel* growing_sphere = sphere;
 
             if (growing_sphere != 0)
             {
-                float growth_time = self->timer + g_frame_ticks;
+                float growth_time = timer + g_frame_ticks;
 
                 if (!(growth_time < 4.0f))
                 {
-                    self->state = 2;
+                    state = 2;
                     growth_time = 4.0f;
                 }
 
-                self->timer = growth_time;
+                timer = growth_time;
                 float growth = 0.25f * growth_time;
-                growing_sphere->unk95c = 550.0f * growth;
+                growing_sphere->half_size = 550.0f * growth;
                 u8 alpha = (u32)(128.0f * growth);
-                growing_sphere->unk960 = alpha << 0x18;
+                growing_sphere->color = alpha << 24;
             }
             else
             {
-                self->state = 2;
+                state = 2;
             }
 
             break;
+        }
         case 2:
-            field_center = self->position;
-            s32 field_side = battle_get_side((BattleActor*)self->target, self->attacker) & 0xFF;
-            float* hit_timer = self->hit_timers;
-            BattleCharacterManager* field_characters = g_battle->app->characters;
-            s32 field_index = 0;
+        {
+            FieldVec4A field_center = position;
+            u8 side = battle_get_side((BattleActor*)target, attacker);
+            float* hit_timer = hit_timers;
+            BattleCharacterManager* characters = g_battle->app->characters;
 
-            while (field_index < 0xB)
+            for (s32 i = 0; i < 11; i++)
             {
-                BattleActor* field_actor = field_characters->actors[field_index];
+                BattleActor* actor = characters->actors[i];
 
-                if (field_actor != 0 && (field_side & 0xFF) == (battle_get_side(field_actor, self->attacker) & 0xFF) && !field_actor->is_down() &&
-                    !is_out_of_battle((const BattleObjectB84*)field_actor) && is_actor_in_range(&field_center, field_actor, 550.0f))
+                if (actor != 0 && side == battle_get_side(actor, attacker) && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
+                    is_actor_in_range(&field_center, actor, 550.0f))
                 {
-                    extend_slow_time((ObjAAAA0*)field_actor, 10.0f);
+                    extend_slow_time((ObjAAAA0*)actor, 10.0f);
 
-                    if (*hit_timer <= 0.0f && ((u8)resident_next_random_word() & 0xFF) < 0x13u)
+                    if (*hit_timer <= 0.0f && (u8)resident_next_random_word() < 0x13u)
                     {
-                        *hit_timer = self->hit_interval + 25.0f * resident_random_fraction();
-                        const FieldVec4A* field_actor_position = &field_actor->position;
-                        later_hit_position = *field_actor_position;
-                        later_hit_position.y -= 0.5f * get_height(field_actor);
-                        float field_dx = field_center.x - later_hit_position.x;
-                        float field_dz = field_center.z - later_hit_position.z;
-                        float field_inverse = ee_rsqrt(1.0f, field_dx * field_dx + field_dz * field_dz);
-                        float field_actor_radius = field_actor->radius;
-                        field_dx *= field_inverse;
-                        field_dz *= field_inverse;
-                        later_hit_position.x += field_dx * field_actor_radius;
-                        later_hit_position.z += field_dz * field_actor_radius;
-                        battle_apply_attack_hit(self->attacker, field_actor, &later_hit_position, self->attack_kind, self->attack_index, &field_center,
-                                                (s32)(self->power_rate * (32.0f + 32.0f * resident_random_fraction())), 0, 0);
+                        *hit_timer = hit_interval + 25.0f * resident_random_fraction();
+                        const FieldVec4A* actor_position = &actor->position;
+                        FieldVec4A hit_position = *actor_position;
+                        hit_position.y -= 0.5f * get_height(actor);
+                        float dx = field_center.x - hit_position.x;
+                        float dz = field_center.z - hit_position.z;
+                        float inverse = ee_rsqrt(1.0f, dx * dx + dz * dz);
+                        float radius = actor->radius;
+                        dx *= inverse;
+                        dz *= inverse;
+                        hit_position.x += dx * radius;
+                        hit_position.z += dz * radius;
+                        battle_apply_attack_hit(attacker, actor, &hit_position, attack_kind, attack_index, &field_center,
+                                                (s32)(power_rate * (32.0f + 32.0f * resident_random_fraction())), 0, 0);
                     }
                 }
 
                 hit_timer++;
-                field_index++;
             }
 
-            if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 263.0f))
+            if (!(motion_player.get_frame() < 263.0f))
             {
-                self->state = 3;
-                self->timer = 0.0f;
-                Battle2D5D20Object2* ended_waves = self->waves;
+                state = 3;
+                timer = 0.0f;
 
-                if (ended_waves != 0)
+                if (waves != 0)
                 {
-                    ended_waves->unka56 = 1;
-                    self->waves = 0;
+                    waves->ends_when_idle = 1;
+                    waves = 0;
                 }
             }
 
             break;
+        }
         case 3:
-            Battle2D5D20Object3* fading_sphere = self->sphere;
+        {
+            BattleLightMapModel* fading_sphere = sphere;
 
             if (fading_sphere != 0)
             {
-                float fade_time = self->timer + g_frame_ticks;
+                float fade_time = timer + g_frame_ticks;
 
                 if (!(fade_time < 37.0f))
                 {
-                    self->state = 4;
+                    state = 4;
                     fade_time = 37.0f;
-                    ((Battle2D5D20Object11*)&fading_sphere->unk820)->func_slot0C();
-                    self->sphere = 0;
+                    static_cast<BattleModelSettings&>(*fading_sphere).release();
+                    sphere = 0;
                 }
 
                 float fade = 0.027027028f * fade_time;
-                self->timer = fade_time;
-                fading_sphere->unk95c = 550.0f + 200.0f * fade;
+                timer = fade_time;
+                fading_sphere->half_size = 550.0f + 200.0f * fade;
                 fade = 1.0f - fade;
-                u8 fading_alpha = (u32)(128.0f * fade);
-                fading_sphere->unk960 = fading_alpha << 0x18;
+                u8 alpha = (u32)(128.0f * fade);
+                fading_sphere->color = alpha << 24;
             }
-            else if (battle_part_is_finished((BattlePartSet*)&self->part_set))
+            else if (motion_player.is_finished())
             {
-                self->state = 4;
+                state = 4;
             }
 
             break;
+        }
         default:
-            if (!((BattleEffectOwner*)(&self->pool))->has_live_particles())
+            if (!((BattleEffectOwner*)(&pool))->has_live_particles())
             {
-                ((BattleModelSettings*)&self->pool)->release();
+                static_cast<BattleEffectOwner&>(*this).release();
             }
 
             break;
         }
 
-        if (self->waves != 0)
+        if (waves != 0)
         {
-            float wave_time = self->wave_timer + g_frame_ticks;
-            self->wave_timer = wave_time;
+            wave_timer += g_frame_ticks;
 
-            if (!(wave_time < 12.0f))
+            if (!(wave_timer < 12.0f))
             {
-                self->wave_timer = wave_time - 12.0f;
-                Battle2D5D20Object2* wave_object = self->waves;
-                s32 wave_index = ((BattleMultiWaveModel*)wave_object)->find_free_wave();
+                wave_timer -= 12.0f;
+                BattleMultiWaveModel* wave_model = waves;
+                s32 wave_index = wave_model->find_free_wave();
 
                 if (wave_index >= 0)
                 {
-                    ((BattleMultiWaveModel*)wave_object)->reset_wave(wave_index);
-                    BattleWaveRing* wave_ring = ((BattleMultiWaveModel*)wave_object)->reset_wave_ring(wave_index);
-                    BattleWaveRing* layer = wave_ring;
-                    layer++;
-                    wave_ring->alpha_speed = -500.0f;
-                    wave_ring->alpha_acceleration = -300.0f;
-                    wave_ring->radius = 550.0f;
-                    wave_ring->color = 0x40606080;
-                    layer->alpha_speed = -500.0f;
-                    layer->alpha_acceleration = -300.0f;
-                    layer->radius = 250.0f;
-                    layer->color = 0x40606080;
-                    clear_vector((LibVector4*)&wave_values);
-                    clear_vector((LibVector4*)&wave_values2);
-                    wave_values.x = wave_values.y = 1000.0f;
-                    wave_values2.x = wave_values2.y = 20000.0f;
-                    wave_ring->velocity = wave_values;
-                    wave_ring->acceleration = wave_values2;
-                    layer->velocity = wave_values;
-                    wave_values2.x = wave_values2.y = 700.0f;
-                    layer->acceleration = wave_values2;
-
-                    ((BattleMultiWaveModel*)wave_object)->start_wave(wave_index);
+                    wave_model->reset_wave(wave_index);
+                    BattleWaveRing* outer_ring = wave_model->reset_wave_ring(wave_index);
+                    BattleWaveRing* inner_ring = outer_ring;
+                    inner_ring++;
+                    outer_ring->alpha_speed = -500.0f;
+                    outer_ring->alpha_acceleration = -300.0f;
+                    outer_ring->radius = 550.0f;
+                    outer_ring->color = 0x40606080;
+                    inner_ring->alpha_speed = -500.0f;
+                    inner_ring->alpha_acceleration = -300.0f;
+                    inner_ring->radius = 250.0f;
+                    inner_ring->color = 0x40606080;
+                    FieldVec4A wave_speed;
+                    clear_vector((LibVector4*)&wave_speed);
+                    FieldVec4A wave_acceleration;
+                    clear_vector((LibVector4*)&wave_acceleration);
+                    wave_speed.x = wave_speed.y = 1000.0f;
+                    wave_acceleration.x = wave_acceleration.y = 20000.0f;
+                    outer_ring->velocity = wave_speed;
+                    outer_ring->acceleration = wave_acceleration;
+                    inner_ring->velocity = wave_speed;
+                    wave_acceleration.x = wave_acceleration.y = 700.0f;
+                    inner_ring->acceleration = wave_acceleration;
+                    wave_model->start_wave(wave_index);
                 }
             }
         }

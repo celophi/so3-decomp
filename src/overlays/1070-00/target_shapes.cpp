@@ -1,7 +1,5 @@
 #include "include_asm.h"
 #include "clamp.h"
-#include "overlays/1070-00/text_00202FB0.h"
-#include "overlays/1070-00/text_00213F40.h"
 #include "overlays/lib/character_record.h"
 #include "overlays/lib/character.h"
 #include "overlays/1067-00/resource_loader_list.h"
@@ -72,20 +70,19 @@
 #include "overlays/1067-00/resource_channel.h"
 #include "overlays/1070-00/debug_build.h"
 #include "overlays/1067-00/script_party_commands.h"
+#include "main/release_queue.h"
+#include "main/object.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern const char D_334B10[];
-extern void* D_001B6620;
+extern const char g_select_block_cpp_name[];
 
-void func_121E80(void* owner, void* object);
-
-/**
- * @brief Detach the receiver, then process it with the shared owner.
- * @param object Receiver passed to both helpers.
- */
-void func_0021CDB0(void* object)
+/** @brief Detach the object and queue it on the resident object queue. */
+void FieldWireframeShape::release()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /**
@@ -101,7 +98,7 @@ s32 create_action_prompt(s32 flag)
     {
         if (!g_action_prompt)
         {
-            FieldActionPrompt* object = new (1084, D_334B10) FieldActionPrompt;
+            FieldActionPrompt* object = new (1084, g_select_block_cpp_name) FieldActionPrompt;
 
             if (object)
             {
@@ -245,13 +242,13 @@ void FieldWireframeShape::build_box(const FieldVec4B* low, const FieldVec4B* hig
 {
     vertex_count = 8;
     edge_count = 12;
-    vertices = new (948, D_334B10) FieldVec4B[vertex_count];
-    world_vertices = new (949, D_334B10) FieldVec4B[vertex_count];
-    edges = new (950, D_334B10) FieldIndexPair[edge_count];
+    vertices = new (948, g_select_block_cpp_name) FieldVec4B[vertex_count];
+    world_vertices = new (949, g_select_block_cpp_name) FieldVec4B[vertex_count];
+    edges = new (950, g_select_block_cpp_name) FieldIndexPair[edge_count];
 
     if (vertices == 0 || world_vertices == 0 || edges == 0)
     {
-        func_115C20(953, D_334B10, 0xA106, 0, 0, 0, 0);
+        debug_report_error(953, g_select_block_cpp_name, 0xA106, 0, 0, 0, 0);
         return;
     }
 
@@ -277,9 +274,8 @@ void FieldWireframeShape::build_box(const FieldVec4B* low, const FieldVec4B* hig
     edges[11] = FieldIndexPair(3, 7);
 }
 
-void* func_0021D710(void* object)
+FieldIndexPair::FieldIndexPair()
 {
-    return object;
 }
 
 /**
@@ -293,13 +289,13 @@ void FieldWireframeShape::build_round_shape(float radius)
     s32 ring_start;
     vertex_count = 14;
     edge_count = 30;
-    vertices = new (889, D_334B10) FieldVec4B[vertex_count];
-    world_vertices = new (890, D_334B10) FieldVec4B[vertex_count];
-    edges = new (891, D_334B10) FieldIndexPair[edge_count];
+    vertices = new (889, g_select_block_cpp_name) FieldVec4B[vertex_count];
+    world_vertices = new (890, g_select_block_cpp_name) FieldVec4B[vertex_count];
+    edges = new (891, g_select_block_cpp_name) FieldIndexPair[edge_count];
 
     if (vertices == 0 || world_vertices == 0 || edges == 0)
     {
-        func_115C20(894, D_334B10, 0xA105, 0, 0, 0, 0);
+        debug_report_error(894, g_select_block_cpp_name, 0xA105, 0, 0, 0, 0);
         return;
     }
 
@@ -718,11 +714,11 @@ static inline void append_record_shapes(FieldWireframeSet* set, FieldShapeDescri
 {
     for (s32 i = 0;; i++)
     {
-        FieldWireframeShape* shape = new (618, D_334B10) FieldWireframeShape;
+        FieldWireframeShape* shape = new (618, g_select_block_cpp_name) FieldWireframeShape;
 
         if (shape == 0)
         {
-            func_115C20(621, D_334B10, 0xA102, 0, 0, 0, 0);
+            debug_report_error(621, g_select_block_cpp_name, 0xA102, 0, 0, 0, 0);
             return;
         }
 
@@ -782,11 +778,11 @@ static inline void field_append_indexed_shapes(FieldWireframeSet* manager, Field
 
     for (FieldShapeRecord* record = &records[owner->record_index];; record++)
     {
-        FieldWireframeShape* shape = new (618, D_334B10) FieldWireframeShape;
+        FieldWireframeShape* shape = new (618, g_select_block_cpp_name) FieldWireframeShape;
 
         if (shape == 0)
         {
-            func_115C20(621, D_334B10, 0xA102, 0, 0, 0, 0);
+            debug_report_error(621, g_select_block_cpp_name, 0xA102, 0, 0, 0, 0);
             return;
         }
 
@@ -875,24 +871,44 @@ void FieldWireframeSet::create_nested_shapes(FieldShapeDescriptor* owner, FieldS
     }
 }
 
-FieldTraversalRecord* func_0021EC30(FieldTraversalRecord* record)
+/**
+ * @brief Step to a shape's next sibling.
+ * @param owner Current shape.
+ * @return The next shape in the array.
+ */
+FieldShapeDescriptor* shape_owner_next(FieldShapeDescriptor* owner)
 {
-    return record + 1;
+    return owner + 1;
 }
 
-s32 func_0021EC40(const FieldTraversalRecord* record)
+/**
+ * @brief Test whether a shape is the last of its sibling run.
+ * @param record Shape to test.
+ * @return 1 for the last sibling, otherwise 0.
+ */
+s32 shape_owner_is_last(const FieldShapeDescriptor* record)
 {
-    return (record->unk0a & 0x20) != 0;
+    return record->is_last();
 }
 
-FieldTraversalRecord* func_0021EC50(const FieldTraversalRecord* record)
+/**
+ * @brief Read a shape's first child.
+ * @param record Shape to read.
+ * @return The first child, or null.
+ */
+FieldShapeDescriptor* shape_owner_children(const FieldShapeDescriptor* record)
 {
     return record->children;
 }
 
-s16 func_0021EC60(const FieldTraversalRecord* record)
+/**
+ * @brief Read the index of a shape's first record.
+ * @param record Shape to read.
+ * @return The record index, or -1 when the shape has no records.
+ */
+s16 shape_owner_record_index(const FieldShapeDescriptor* record)
 {
-    return record->unk0e;
+    return record->record_index;
 }
 
 /**
@@ -952,24 +968,25 @@ void FieldActionPrompt::reset_target()
     finish_action(this);
 }
 
-/**
- * @brief Detach the receiver, then process it through the shared owner.
- * @param object Receiver to detach and process.
- */
-void func_0021EEE0(void* object)
+/** @brief Detach the object and queue it on the resident object queue. */
+void FieldWireframeSet::release()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
-void func_0021EF10(FieldValueOwner34* object, s32 value)
+/**
+ * @brief Show a count in the first item count widget, when there is one.
+ * @param count Count to show.
+ */
+void FieldActionPrompt::show_counter(s32 count)
 {
-    FieldValueState100* target = object->unk34;
+    LibNumberWidget* target = item_counts[0];
 
-    if (target != 0)
+    if (target)
     {
-        target->unk100 = value;
-        target->unk40 = 1;
+        target->numeric_value = count;
+        target->needs_redraw = 1;
     }
 }
 
@@ -1191,7 +1208,7 @@ void FieldActionPrompt::update()
         if (data)
         {
             text_slot = lib_load_resource_slot(g_field_runtime, (void*)RESIDENT_ALIGN_RESOURCE(data));
-            title_text = new (94, D_334B10) LibTextWidget;
+            title_text = new (94, g_select_block_cpp_name) LibTextWidget;
 
             if (title_text && title_text->init_resource_rectangle(16.0f, 56.0f, 352.0f, 48.0f, text_slot, 1, 0))
             {
@@ -1246,7 +1263,7 @@ void FieldActionPrompt::update()
 
                 if (!skip_effect)
                 {
-                    FieldPlayerTrailEffect* effect = new (293, D_334B10) FieldPlayerTrailEffect;
+                    FieldPlayerTrailEffect* effect = new (293, g_select_block_cpp_name) FieldPlayerTrailEffect;
                     g_field_context_ref->context->effects->append_node(effect, -1);
                 }
             }
@@ -1330,7 +1347,7 @@ void FieldActionPrompt::update()
         unk4d_0 = 1;
         g_field_context_ref->context->action_prompt_active = 0;
         finish_action(this);
-        FieldReturnTransition* transition = new (350, D_334B10) FieldReturnTransition;
+        FieldReturnTransition* transition = new (350, g_select_block_cpp_name) FieldReturnTransition;
 
         if (start_timed_transition(transition, 0, 0, 0, 50.0f))
         {
@@ -1530,11 +1547,11 @@ void FieldActionPrompt::update()
                 target_outline = 0;
             }
 
-            target_outline = new (437, D_334B10) FieldWireframeSet;
+            target_outline = new (437, g_select_block_cpp_name) FieldWireframeSet;
 
             if (target_outline == 0)
             {
-                func_115C20(440, D_334B10, 0xA101, 0, 0, 0, 0);
+                debug_report_error(440, g_select_block_cpp_name, 0xA101, 0, 0, 0, 0);
                 return;
             }
 
@@ -1682,12 +1699,12 @@ void FieldActionPrompt::create_widgets()
 
     if (!item_labels[0])
     {
-        item_labels[0] = new (128, D_334B10) LibTextWidget;
+        item_labels[0] = new (128, g_select_block_cpp_name) LibTextWidget;
     }
 
     if (!item_counts[0])
     {
-        item_counts[0] = new (129, D_334B10) LibNumberWidget;
+        item_counts[0] = new (129, g_select_block_cpp_name) LibNumberWidget;
     }
 
     if (!test_script_flag(script, FIELD_FLAG_PROMPT_COUNTER))
@@ -1741,7 +1758,7 @@ void FieldActionPrompt::create_widgets()
 
             if (!item_labels[1])
             {
-                item_labels[1] = new (158, D_334B10) LibTextWidget;
+                item_labels[1] = new (158, g_select_block_cpp_name) LibTextWidget;
             }
 
             if (item_labels[1])
@@ -1759,7 +1776,7 @@ void FieldActionPrompt::create_widgets()
 
             if (!item_counts[1])
             {
-                item_counts[1] = new (166, D_334B10) LibNumberWidget;
+                item_counts[1] = new (166, g_select_block_cpp_name) LibNumberWidget;
             }
 
             if (item_counts[1])
@@ -1835,7 +1852,7 @@ FieldActionPrompt::FieldActionPrompt()
 
     g_field_context_ref->context->item_panel->action_prompt = this;
     g_field_context_ref->context->action_prompt_active = 1;
-    container = new (60, D_334B10) LibContainer(24.0f, 368.0f, 0.0f);
+    container = new (60, g_select_block_cpp_name) LibContainer(24.0f, 368.0f, 0.0f);
 
     if (!container)
     {
@@ -1843,7 +1860,7 @@ FieldActionPrompt::FieldActionPrompt()
     }
 
     lib_queue_display_object(g_field_runtime, container);
-    background_panel = new (64, D_334B10) LibPanel;
+    background_panel = new (64, g_select_block_cpp_name) LibPanel;
 
     if (!background_panel)
     {
@@ -1860,7 +1877,7 @@ FieldActionPrompt::FieldActionPrompt()
 
     for (s32 i = 0; i < 2; i++)
     {
-        item_panels[i] = new (71, D_334B10) LibPanel;
+        item_panels[i] = new (71, g_select_block_cpp_name) LibPanel;
 
         if (item_panels[i])
         {
@@ -1878,7 +1895,7 @@ FieldActionPrompt::FieldActionPrompt()
     if (data)
     {
         text_slot = lib_load_resource_slot(g_field_runtime, (void*)RESIDENT_ALIGN_RESOURCE(data));
-        title_text = new (94, D_334B10) LibTextWidget;
+        title_text = new (94, g_select_block_cpp_name) LibTextWidget;
 
         if (title_text && lib_text_init_resource_rectangle(title_text, 16.0f, 56.0f, 352.0f, 48.0f, text_slot, 1, 0))
         {

@@ -66,8 +66,6 @@ public:
     u32 options;
 };
 
-struct LibTextWidget;
-
 /** FieldFadingRowContainer option bits. */
 enum
 {

@@ -5,7 +5,7 @@
 #include "overlays/3454-00/effects/change_clut_object.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/characters/character_element.h"
 #include "overlays/3454-00/characters/character_element3.h"
 #include "overlays/3454-00/effects/effect_global.h"
@@ -186,23 +186,12 @@ public:
     s8 unka59;
 };
 
-struct Battle39FAD0Object9
-{
-    u8 unk00[0x4];
-    s32 unk04;
-};
-
 struct Battle39FAD0Object2
 {
     s32 unk00;
     s32 unk04;
     u8 unk08[0x4];
     u8 unk0c;
-};
-
-struct Battle39FAD0Object8
-{
-    u8 unk00[0x8];
 };
 
 /**
@@ -214,8 +203,8 @@ struct Battle39FAD0Object8
  */
 BattleMultiWaveModel* battle_create_multi_wave(BattleMultiWaveSettings* settings, s8 follows_ground, BattleWaveHitSettings* hit_settings)
 {
-    Battle39FAD0Object8 file_list;
-    Battle39FAD0Object9 layout;
+    BattleIndexedData file_list;
+    LibChunkData layout;
     Battle39FAD0Object* waves = (Battle39FAD0Object*)operator new(0xA60, 0);
 
     if (waves != 0)
@@ -236,9 +225,9 @@ BattleMultiWaveModel* battle_create_multi_wave(BattleMultiWaveSettings* settings
             {
                 s16 texture_setting = settings->texture_setting;
                 waves->unk924 = g_battle->app->effect_textures->model->texture;
-                set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
-                ((LibChunkData*)&layout)->func_00456D60((LibResourceChunkHeader*)battle_get_indexed_entry((BattleIndexedData*)&file_list, 3));
-                Battle39FAD0Object2* image_region = (Battle39FAD0Object2*)(layout.unk04 + (s16)image_index * 0x10);
+                set_indexed_data(&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
+                ((LibChunkData*)&layout)->func_00456D60((LibResourceChunkHeader*)battle_get_indexed_entry(&file_list, 3));
+                Battle39FAD0Object2* image_region = (Battle39FAD0Object2*)(((s32)layout.data) + (s16)image_index * 0x10);
                 waves->unk93c = image_region->unk00;
                 waves->unk940 = image_region->unk04;
 

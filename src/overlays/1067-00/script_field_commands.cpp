@@ -1404,7 +1404,7 @@ void FieldMapChange::on_notify(void* arg)
     change_request = 0;
 }
 
-extern const char D_31A810[];
+extern const char g_camera01_text[];
 
 /** @brief Clear the retained resource selection and reset the loader. */
 inline FieldContextResourceLoader::FieldContextResourceLoader()
@@ -1443,7 +1443,7 @@ void FieldMapChange::start_map_change(s32 map_index, const FieldVec4B* position,
     }
     else
     {
-        strcpy(this->camera_name, D_31A810);
+        strcpy(this->camera_name, g_camera01_text);
     }
 
     if (after_movie)

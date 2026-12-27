@@ -341,7 +341,7 @@ s32 BattleRootParticle::load_root_particle(void* model_data, s32 shape_data, s32
     clear_vector((LibVector4*)&origin);
     origin.w = 1.0f;
     position = origin;
-    emitter = (LibParticleEmitter*)((s32)((LibScene*)model)->func_00473040((char*)D_3E4B60));
+    emitter = (LibParticleEmitter*)((s32)((LibScene*)model)->find_emitter((char*)D_3E4B60));
     return 1;
 }
 

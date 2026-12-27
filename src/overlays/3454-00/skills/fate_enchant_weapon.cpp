@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -39,23 +39,21 @@ public:
 /** @brief Update the angel of the divine weapon, and fade it out once it was told to end. */
 void BattleDivineWeaponAngel::update()
 {
-    BattleDivineWeaponAngel* self = (BattleDivineWeaponAngel*)this;
-
-    if (!has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         BattleEffect::update();
 
-        if (self->is_ending == 1 && self->is_finished == 0)
+        if (is_ending == 1 && is_finished == 0)
         {
-            self->fade_out();
+            fade_out();
 
-            if (self->is_finished != 0)
+            if (is_finished != 0)
             {
-                ((Battle2B2AF0Object*)&self->pool)->func_slot0C();
+                ((Battle2B2AF0Object*)&pool)->func_slot0C();
             }
         }
 
-        self->timer += g_frame_ticks;
+        timer += g_frame_ticks;
     }
 }
 
@@ -130,34 +128,32 @@ static inline s32 motion_for_kind(s32 kind)
  */
 void BattleEnchantWeaponEffect::update()
 {
-    BattleEnchantWeaponEffect* self = (BattleEnchantWeaponEffect*)this;
-
-    if (!has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         BattleEffect::update();
 
-        if (g_battle->status->phase >= 6 && self->state != 3)
+        if (g_battle->status->phase >= 6 && this->state != 3)
         {
-            self->state = 3;
-            self->ends_itself = 1;
-            self->waits_for_particles = 1;
+            this->state = 3;
+            ends_itself = 1;
+            waits_for_particles = 1;
         }
 
-        u8 state = self->state;
+        u8 state = this->state;
 
         switch (state)
         {
         case 0:
-            self->timer += g_frame_ticks;
+            this->timer += g_frame_ticks;
 
-            if (!(self->timer < D_3E0590[self->enchant_kind]))
+            if (!(this->timer < D_3E0590[enchant_kind]))
             {
-                self->is_active = 1;
-                self->state = 1;
+                is_active = 1;
+                this->state = 1;
 
-                self->emitter = (Battle2B2BA0Object*)(get_effect_emitter((u8*)&self->pool, motion_for_kind(self->enchant_kind)));
-                self->emission_scale = 1.0f;
-                s32 level = ((BattleActor*)self->attacker)->get_ability_level(self->attack_index);
+                emitter = (Battle2B2BA0Object*)(get_effect_emitter((u8*)&pool, motion_for_kind(enchant_kind)));
+                emission_scale = 1.0f;
+                s32 level = ((BattleActor*)attacker)->get_ability_level(attack_index);
 
                 if (level < 0)
                 {
@@ -167,66 +163,66 @@ void BattleEnchantWeaponEffect::update()
                 switch (level)
                 {
                 case 0:
-                    self->duration = 0.0f;
+                    duration = 0.0f;
                     return;
                 case 3:
                 case 2:
                 case 1:
-                    self->duration = 1800.0f;
+                    duration = 1800.0f;
                     return;
                 case 7:
                 case 6:
                 case 5:
                 case 4:
-                    self->duration = 2700.0f;
+                    duration = 2700.0f;
                     return;
                 default:
-                    self->duration = 3600.0f;
+                    duration = 3600.0f;
                     return;
                 }
             }
 
             break;
         case 1:
-            if (is_motion_held((BattlePartSet*)&self->part_set) != 0)
+            if (motion_player.is_held() != 0)
             {
-                self->timer = 0.0f;
-                self->state = 2;
+                this->timer = 0.0f;
+                this->state = 2;
                 return;
             }
 
             break;
         case 2:
-            ((BattleEnchantWeaponEffect*)self)->update_enchant_emission();
+            ((BattleEnchantWeaponEffect*)this)->update_enchant_emission();
 
-            if (self->enchant_kind == 2)
+            if (enchant_kind == 2)
             {
-                Battle2B2C30Object* light = (Battle2B2C30Object*)self->lights;
+                Battle2B2C30Object* light = (Battle2B2C30Object*)lights;
 
                 if (light != 0)
                 {
-                    float time = self->timer;
+                    float time = this->timer;
                     light->unk22c = 1.0f - 0.25f * (time - 4.0f * (s32)(0.25f * time));
                 }
 
-                if (is_motion_held((BattlePartSet*)&self->part_set) != 0)
+                if (motion_player.is_held() != 0)
                 {
-                    resume_motion((BattlePartSet*)&self->part_set);
-                    battle_set_part_frame((BattlePartSet*)&self->part_set, 180.0f);
+                    motion_player.resume();
+                    motion_player.set_frame(180.0f);
                 }
             }
 
-            float timer = self->timer + g_frame_ticks;
-            self->timer = timer;
+            float timer = this->timer + g_frame_ticks;
+            this->timer = timer;
 
-            if (!(timer < self->duration))
+            if (!(timer < duration))
             {
-                self->has_ended = 1;
-                self->state = 3;
-                set_motion_hold((BattlePartSet*)&self->part_set, 0);
-                resume_motion((BattlePartSet*)&self->part_set);
-                self->ends_itself = 1;
-                self->waits_for_particles = 1;
+                has_ended = 1;
+                this->state = 3;
+                motion_player.set_hold(0);
+                motion_player.resume();
+                ends_itself = 1;
+                waits_for_particles = 1;
             }
 
             break;
@@ -251,7 +247,7 @@ s32 BattleEnchantWeaponEffect::load_enchant_weapon_effect(void* model_data, s32 
         return 0;
     }
 
-    set_motion_hold(&part_set, 1);
+    motion_player.set_hold(1);
     return 1;
 }
 
@@ -259,16 +255,21 @@ class BattleActor;
 class BattleEffect;
 struct BattleIndexedData;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 extern u8 D_15FAF0[];
 extern float D_1B6150[2];
 extern float D_1B6158[2];
-extern const u8 D_3E06A8[];
-extern u8 D_3E06F0[];
-extern u8 D_3E0700[];
-extern u8 D_3E0710[];
+extern const char g_amp_fate_sw_text[];
+extern const char g_dummy_box00_text[];
+extern const char g_sfx_aura_text[];
+extern const char g_sfx_aura_damari_text[];
 
+/**
+ * @brief Create the angel that appears while the divine weapon is cast.
+ * @param self Fayt.
+ */
+// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 class Battle2B2F50Object2
 {
 public:
@@ -295,11 +296,6 @@ public:
     virtual void func_slot2C();
 };
 
-/**
- * @brief Create the angel that appears while the divine weapon is cast.
- * @param self Fayt.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 void BattleFaytActor::create_divine_weapon_angel()
 {
     FieldVec4A position;
@@ -451,8 +447,8 @@ void BattleFaytActor::end_enchant_weapon()
                 enchant_effect->state = 3;
                 enchant_effect->is_active = 1;
                 enchant_effect->has_ended = 1;
-                set_motion_hold(&enchant_effect->part_set, 0);
-                resume_motion(&enchant_effect->part_set);
+                enchant_effect->motion_player.set_hold(0);
+                enchant_effect->motion_player.resume();
                 enchant_effect->ends_itself = 1;
                 enchant_effect->waits_for_particles = 1;
             }
@@ -495,8 +491,6 @@ void BattleFaytActor::update_active_enchant()
 
         ability_active = 0;
         has_placed_object = 0;
-        BattleSequencer* sequencer = this->sequencer;
-
         release_sequencer(3);
 
         attack_elements &= ~enchant_elements & 0xFF;
@@ -685,7 +679,7 @@ void BattleFaytActor::update_enchant_weapon()
         action_step = step + 1;
         break;
     case 2:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             action_step++;

@@ -56,7 +56,7 @@ void LibImageCapture::on_store_complete()
 }
 
 extern const char D_00505960[];
-extern const char D_00505990[];
+extern const char g_sce_gs_exec_store_image_enough_data_does_text[];
 extern unsigned __int128 D_004ED120;
 
 /**
@@ -263,7 +263,7 @@ void LibVramStoreThread::run()
             {
                 if (timeout++ > 0x1000000)
                 {
-                    scePrintf(D_00505990);
+                    scePrintf(g_sce_gs_exec_store_image_enough_data_does_text);
                     GS_CSR = GS_CSR_RESET;
                     GS_BUSDIR = 0;
                     GIF_CTRL = GIF_CTRL_RESET;
@@ -281,7 +281,7 @@ void LibVramStoreThread::run()
             {
                 if (timeout++ > 0x1000000)
                 {
-                    scePrintf(D_00505990);
+                    scePrintf(g_sce_gs_exec_store_image_enough_data_does_text);
                     GS_CSR = GS_CSR_RESET;
                     GS_BUSDIR = 0;
                     GIF_CTRL = GIF_CTRL_RESET;
@@ -304,7 +304,7 @@ void LibVramStoreThread::run()
                 {
                     if (timeout++ > 0x1000000)
                     {
-                        scePrintf(D_00505990);
+                        scePrintf(g_sce_gs_exec_store_image_enough_data_does_text);
                         GS_CSR = GS_CSR_RESET;
                         GS_BUSDIR = 0;
                         GIF_CTRL = GIF_CTRL_RESET;

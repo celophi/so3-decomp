@@ -2,6 +2,7 @@
 #include "overlays/3253-00/system/inline_methods.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
+#include "overlays/lib/character.h"
 
 extern FieldShapeRecord* D_1B6444;
 extern FieldShapeRecord* D_1B6448;
@@ -14,57 +15,48 @@ struct BattleDebugPoolNames
     char names[5][16];
 };
 
-extern const BattleDebugPoolNames D_3D8270;
+extern const BattleDebugPoolNames g_hit_mark_text;
 extern BattleDebugMenuEntry D_3D7FF0[];
-extern const char D_3D80D0[][10];
+extern const char g_off_text[][10];
 extern s32 D_3D80E8[3];
-extern const char D_3D8100[][10];
-extern const char D_3D8120[][16];
-extern const char D_3D8170[][32];
-extern const char D_3D82C0[][10];
+extern const char g_down_text[][10];
+extern const char g_win_text[][16];
+extern const char g_float_linear_controller_text[][32];
+extern const char g_off_text_2[][10];
 extern const char D_3DF438[];
-extern const char D_3E0480[];
-extern const char D_3E0490[];
+extern const char g_player_menu_text[];
+extern const char g_enemy_menu_text[];
 extern const char D_3E04A0[];
 extern const char D_3E04A8[];
-extern const char D_3E04B0[];
-extern const char D_3E0510[];
-extern const char D_3E0528[];
-extern const char D_3E0538[];
-extern const char D_3E0548[];
-extern const char D_3E0558[];
-extern const char D_3E0568[];
-extern const char D_3E0578[];
+extern const char g_it_will_be_reflected_text[];
+extern const char g_bg_color_se_seting_text[];
+extern const char g_number_format_4[];
+extern const char g_se_stop_text[];
+extern const char g_se_no_format[];
+extern const char g_pitch_format[];
+extern const char g_volume_format[];
+extern const char g_light_glare_text[];
 extern const char D_3E0588[];
-extern const char D_3E0590[];
-extern const char D_3E0598[];
-extern const char D_3E05B0[];
-extern const char D_3E05D8[];
+extern const char g_off_text_3[];
+extern const char g_light_flare_text[];
+extern const char g_landscape_top_cm_bottom_format[];
+extern const char g_regist_font_rest_text[];
 extern const char D_3E05E8[];
-extern const char D_3E05F0[];
-extern const char D_3E0630[];
+extern const char g_effect_regist_rest_text[];
+extern const char g_mb_kb_format[];
 extern const char D_3E0640[];
-extern const char D_3E0648[];
-extern const char D_3E0650[];
-extern const char D_3E0660[];
-extern const char D_3E0680[];
-extern const char D_3E06A0[];
-extern const char D_3E06C0[];
-extern const char D_3E06F0[];
-extern const char D_3E0708[];
-extern FieldPacketDrawer* g_screen_text;
+extern const char g_err_text[];
+extern const char g_full_active_text[];
+extern const char g_enable_snapshot_text[];
+extern const char g_item_increased_text[];
+extern const char g_got_battle_collection_text[];
+extern const char g_debug_menu_cpp_name[];
+extern const char g_stop_watch_frame_text[];
+extern const char g_number_format_5[];
 
 void func_003F9230(LibShapeLines* lines);
 
-void func_004D9590(FieldPacketDrawer* text, const char* string);
-
-void func_004D91E0(FieldPacketDrawer* text, u32 color, s32 width, s32 height);
-
-void func_004D9980(FieldPacketDrawer* text, u32 x, u32 y);
-
 s32 func_00460E50(FieldRuntime* runtime, s32 value);
-
-s32 func_0042F230(void* object0, u16 value1, s32 value2, s32 value3, s16* value4, s32 value5);
 
 void award_all_trophies(BattleTrophies* trophies);
 
@@ -466,52 +458,43 @@ void BattleDebugMenu::update_character_page()
     character_line = move_cursor(character_line, 6, D_3D7FF0);
     float scale_x = g_battle->area_scale_x;
     float scale_y = g_battle->area_scale_y;
-    // TODO: My guess is every text sets the position again, only then the conversions stay at each call.
-    float x;
-    u32 text_y;
-    func_004D91E0(g_screen_text, 0x80408080, 18, 18);
-    x = 48.0f * scale_x;
-    func_004D9980(g_screen_text, (u32)x, (u32)(88.0f * scale_y / 2.0f));
+    g_screen_text->set_style(0x80408080, 18, 18);
+    g_screen_text->set_position(48.0f * scale_x, 88.0f * scale_y / 2.0f);
 
     if (line == DEBUG_LINE_PLAYER_MENU)
     {
-        func_004D9590(g_screen_text, D_3E0480);
+        g_screen_text->print(g_player_menu_text);
     }
     else
     {
-        func_004D9590(g_screen_text, D_3E0490);
+        g_screen_text->print(g_enemy_menu_text);
     }
 
-    func_004D91E0(g_screen_text, 0x80808080, 18, 14);
-    x = 48.0f * scale_x;
-    func_004D9980(g_screen_text, (u32)x, (u32)(scale_y * (character_line * 14 + 116) / 2.0f));
-    func_004D9590(g_screen_text, D_3E04A0);
+    g_screen_text->set_style(0x80808080, 18, 14);
+    g_screen_text->set_position(48.0f * scale_x, scale_y * (character_line * 14 + 116) / 2.0f);
+    g_screen_text->print(D_3E04A0);
 
     for (s32 i = 0; D_3D7FF0[i].name != 0; i++)
     {
         if (character_line == i)
         {
-            func_004D91E0(g_screen_text, 0x80808080, -1, -1);
+            g_screen_text->set_style(0x80808080, -1, -1);
         }
         else
         {
-            func_004D91E0(g_screen_text, 0x30505050, -1, -1);
+            g_screen_text->set_style(0x30505050, -1, -1);
         }
 
         s32 y = scale_y * (i * 14 + 116) / 2.0f;
-        x = 68.0f * scale_x;
-        text_y = y;
-        func_004D9980(g_screen_text, (u32)x, (u32)(u16)text_y);
-        func_004D9590(g_screen_text, D_3D7FF0[i].name);
+        g_screen_text->set_position(68.0f * scale_x, y);
+        g_screen_text->print(D_3D7FF0[i].name);
 
         if (D_3D7FF0[i].max > 0)
         {
             char value_text[64];
-            x = 376.0f * scale_x;
-            text_y = y;
-            func_004D9980(g_screen_text, (u32)x, (u32)(u16)text_y);
+            g_screen_text->set_position(376.0f * scale_x, y);
             sprintf(value_text, D_3DF438, D_3D7FF0[i].value);
-            func_004D9590(g_screen_text, value_text);
+            g_screen_text->print(value_text);
 
             switch (i)
             {
@@ -521,21 +504,18 @@ void BattleDebugMenu::update_character_page()
             case 3:
             {
                 char state_text[16];
-                x = 420.0f * scale_x;
-                text_y = y;
-                func_004D9980(g_screen_text, (u32)x, (u32)(u16)text_y);
-                sprintf(state_text, D_3E04A8, D_3D82C0[(s32)D_3D7FF0[i].value]);
-                func_004D9590(g_screen_text, state_text);
+                g_screen_text->set_position(420.0f * scale_x, y);
+                sprintf(state_text, D_3E04A8, g_off_text_2[(s32)D_3D7FF0[i].value]);
+                g_screen_text->print(state_text);
                 break;
             }
             }
         }
     }
 
-    func_004D91E0(g_screen_text, 0x80408080, 18, 16);
-    x = 48.0f * scale_x;
-    func_004D9980(g_screen_text, (u32)x, (u32)(200.0f * scale_y / 2.0f));
-    func_004D9590(g_screen_text, D_3E04B0);
+    g_screen_text->set_style(0x80408080, 18, 16);
+    g_screen_text->set_position(48.0f * scale_x, 200.0f * scale_y / 2.0f);
+    g_screen_text->print(g_it_will_be_reflected_text);
 
     if (pressed & 0x2000)
     {
@@ -807,11 +787,10 @@ void BattleDebugMenu::update_color_and_sound_page()
     resident_packet_add_rectangle(packet, 240, 128, 410, 300, 0xFFFFFE, color[0] | color[1] << 8 | color[2] << 16 | color[3] << 24);
     float scale_x = g_battle->area_scale_x;
     float scale_y = g_battle->area_scale_y;
-    func_004D91E0(g_screen_text, 0x80808080, 24, 24);
-    func_004D9980(g_screen_text, 96, (u32)(96.0f * scale_y / 2.0f));
-    func_004D9590(g_screen_text, D_3E0510);
+    g_screen_text->set_style(0x80808080, 24, 24);
+    g_screen_text->set_position(96, 96.0f * scale_y / 2.0f);
+    g_screen_text->print(g_bg_color_se_seting_text);
 
-    float x;
 
     for (s32 i = 0; i < 7; i++)
     {
@@ -819,39 +798,37 @@ void BattleDebugMenu::update_color_and_sound_page()
 
         if (i == color_line)
         {
-            x = 96.0f * scale_x;
-            func_004D9980(g_screen_text, (u32)x, (u32)(scale_y * (i * 26 + 128) / 2.0f));
-            func_004D9590(g_screen_text, D_3E04A0);
+            g_screen_text->set_position(96.0f * scale_x, scale_y * (i * 26 + 128) / 2.0f);
+            g_screen_text->print(D_3E04A0);
         }
 
-        x = 128.0f * scale_x;
-        func_004D9980(g_screen_text, (u32)x, (u32)(scale_y * (i * 26 + 128) / 2.0f));
+        g_screen_text->set_position(128.0f * scale_x, scale_y * (i * 26 + 128) / 2.0f);
 
         if (i < 3)
         {
-            sprintf(text, D_3E0528, D_1B6048[i], color[i]);
+            sprintf(text, g_number_format_4, D_1B6048[i], color[i]);
         }
         else if (i == 3)
         {
-            sprintf(text, D_3E0538);
+            sprintf(text, g_se_stop_text);
         }
         else if (i == 4)
         {
-            sprintf(text, D_3E0548, sound_number);
+            sprintf(text, g_se_no_format, sound_number);
         }
         else if (i == 5)
         {
-            sprintf(text, D_3E0558, sound_pitch);
+            sprintf(text, g_pitch_format, sound_pitch);
         }
         else if (i == 6)
         {
-            sprintf(text, D_3E0568, sound_volume);
+            sprintf(text, g_volume_format, sound_volume);
         }
 
-        func_004D9590(g_screen_text, text);
+        g_screen_text->print(text);
     }
 
-    func_004D91E0(g_screen_text, 0x80808080, 16, 16);
+    g_screen_text->set_style(0x80808080, 16, 16);
 }
 #pragma pop
 
@@ -860,12 +837,9 @@ void BattleDebugMenu::draw_information_page()
 {
     char name[128];
     char text[128];
-    // TODO: My guess is every text sets the position again, only then the conversions stay at each call.
-    float x;
-    float y;
     float scale_x = g_battle->area_scale_x;
     float scale_y = g_battle->area_scale_y;
-    func_004D91E0(g_screen_text, 0x80808080, 16, 16);
+    g_screen_text->set_style(0x80808080, 16, 16);
 
     for (s32 i = 0; i < 8; i++)
     {
@@ -899,82 +873,61 @@ void BattleDebugMenu::draw_information_page()
             break;
         }
 
-        x = 64.0f * scale_x;
-        y = scale_y * (i * 18 + 32) / 2.0f;
-        func_004D9980(g_screen_text, (u32)x, (u32)y);
-        sprintf(name, D_3E04A8, D_3D8170[i]);
-        func_004D9590(g_screen_text, name);
-        x = 380.0f * scale_x;
-        y = scale_y * (i * 18 + 32) / 2.0f;
-        func_004D9980(g_screen_text, (u32)x, (u32)y);
+        g_screen_text->set_position(64.0f * scale_x, scale_y * (i * 18 + 32) / 2.0f);
+        sprintf(name, D_3E04A8, g_float_linear_controller_text[i]);
+        g_screen_text->print(name);
+        g_screen_text->set_position(380.0f * scale_x, scale_y * (i * 18 + 32) / 2.0f);
         sprintf(name, D_3DF438, count);
-        func_004D9590(g_screen_text, name);
+        g_screen_text->print(name);
     }
 
-    x = 64.0f * scale_x;
-    y = 186.0f * scale_y / 2.0f;
-    func_004D9980(g_screen_text, (u32)x, (u32)y);
-    func_004D9590(g_screen_text, D_3E0578);
+    g_screen_text->set_position(64.0f * scale_x, 186.0f * scale_y / 2.0f);
+    g_screen_text->print(g_light_glare_text);
     BattleDebugLight* light = ((BattleDebugRenderer*)g_renderer)->glare;
-    x = 380.0f * scale_x;
-    y = 186.0f * scale_y / 2.0f;
-    func_004D9980(g_screen_text, (u32)x, (u32)y);
+    g_screen_text->set_position(380.0f * scale_x, 186.0f * scale_y / 2.0f);
 
     if (light->is_enabled)
     {
-        func_004D9590(g_screen_text, D_3E0588);
+        g_screen_text->print(D_3E0588);
     }
     else
     {
-        func_004D9590(g_screen_text, D_3E0590);
+        g_screen_text->print(g_off_text_3);
     }
 
-    x = 64.0f * scale_x;
-    y = 204.0f * scale_y / 2.0f;
-    func_004D9980(g_screen_text, (u32)x, (u32)y);
-    func_004D9590(g_screen_text, D_3E0598);
+    g_screen_text->set_position(64.0f * scale_x, 204.0f * scale_y / 2.0f);
+    g_screen_text->print(g_light_flare_text);
     light = ((BattleDebugRenderer*)g_renderer)->flare;
-    x = 380.0f * scale_x;
-    y = 204.0f * scale_y / 2.0f;
-    func_004D9980(g_screen_text, (u32)x, (u32)y);
+    g_screen_text->set_position(380.0f * scale_x, 204.0f * scale_y / 2.0f);
 
     if (light->is_enabled)
     {
-        func_004D9590(g_screen_text, D_3E0588);
+        g_screen_text->print(D_3E0588);
     }
     else
     {
-        func_004D9590(g_screen_text, D_3E0590);
+        g_screen_text->print(g_off_text_3);
     }
 
-    x = 64.0f * scale_x;
-    func_004D9980(g_screen_text, (u32)x, (u32)(240.0f * scale_y / 2.0f));
-    sprintf(text, D_3E05B0, (s32)g_battle->ground_y, (s32)g_battle->ground_max_y);
-    func_004D9590(g_screen_text, text);
-    // TODO: My guess is this was the usual assignment, only then x is converted again without a new product.
-    x = x;
-    y = 258.0f * scale_y / 2.0f;
-    func_004D9980(g_screen_text, (u32)x, (u32)y);
-    func_004D9590(g_screen_text, D_3E05D8);
-    x = 380.0f * scale_x;
-    y = 258.0f * scale_y / 2.0f;
-    func_004D9980(g_screen_text, (u32)x, (u32)y);
+    float left = 64.0f * scale_x;
+    g_screen_text->set_position(left, 240.0f * scale_y / 2.0f);
+    sprintf(text, g_landscape_top_cm_bottom_format, (s32)g_battle->ground_y, (s32)g_battle->ground_max_y);
+    g_screen_text->print(text);
+    g_screen_text->set_position(left, 258.0f * scale_y / 2.0f);
+    g_screen_text->print(g_regist_font_rest_text);
+    g_screen_text->set_position(380.0f * scale_x, 258.0f * scale_y / 2.0f);
     sprintf(text, D_3E05E8, func_00460E50(g_field_runtime, 24));
-    func_004D9590(g_screen_text, text);
+    g_screen_text->print(text);
 
     for (s32 i = 0; i < 5; i++)
     {
-        BattleDebugPoolNames names = D_3D8270;
-        x = 64.0f * scale_x;
-        y = scale_y * (i * 18 + 294) / 2.0f;
-        func_004D9980(g_screen_text, (u32)x, (u32)y);
-        func_004D9590(g_screen_text, D_3E05F0);
-        func_004D9590(g_screen_text, names.names[i]);
-        x = 380.0f * scale_x;
-        y = scale_y * (i * 18 + 294) / 2.0f;
-        func_004D9980(g_screen_text, (u32)x, (u32)y);
+        BattleDebugPoolNames names = g_hit_mark_text;
+        g_screen_text->set_position(64.0f * scale_x, scale_y * (i * 18 + 294) / 2.0f);
+        g_screen_text->print(g_effect_regist_rest_text);
+        g_screen_text->print(names.names[i]);
+        g_screen_text->set_position(380.0f * scale_x, scale_y * (i * 18 + 294) / 2.0f);
         sprintf(text, D_3E05E8, g_battle->app->effects->count_free_slots(i));
-        func_004D9590(g_screen_text, text);
+        g_screen_text->print(text);
     }
 }
 
@@ -992,39 +945,32 @@ void BattleDebugMenu::draw_main_page()
     cursor_offset += cursor_speed;
     float scale_x = g_battle->area_scale_x;
     float scale_y = g_battle->area_scale_y;
-    func_004D91E0(g_screen_text, 0x80808080, 18, 14);
-    func_004D9980(g_screen_text, (u32)((48.0f + cursor_offset) * scale_x), (u32)(scale_y * (line * 14 + 80) / 2.0f));
-    func_004D9590(g_screen_text, D_3E04A0);
+    g_screen_text->set_style(0x80808080, 18, 14);
+    g_screen_text->set_position((48.0f + cursor_offset) * scale_x, scale_y * (line * 14 + 80) / 2.0f);
+    g_screen_text->print(D_3E04A0);
 
-    // TODO: My guess is every text sets the position again, only then the conversions stay at each call.
-    float x;
-    u32 text_y;
 
     for (s32 i = 0; D_3D7D10[i].name != 0; i++)
     {
         if (line == i)
         {
-            func_004D91E0(g_screen_text, 0x80808080, -1, -1);
+            g_screen_text->set_style(0x80808080, -1, -1);
         }
         else
         {
-            func_004D91E0(g_screen_text, 0x30505050, -1, -1);
+            g_screen_text->set_style(0x30505050, -1, -1);
         }
 
         s32 y = scale_y * (i * 14 + 80) / 2.0f;
-        x = 68.0f * scale_x;
-        text_y = y;
-        func_004D9980(g_screen_text, (u32)x, (u32)(u16)text_y);
-        func_004D9590(g_screen_text, D_3D7D10[i].name);
+        g_screen_text->set_position(68.0f * scale_x, y);
+        g_screen_text->print(D_3D7D10[i].name);
 
         if (D_3D7D10[i].max > 0)
         {
             char value_text[64];
-            x = 376.0f * scale_x;
-            text_y = y;
-            func_004D9980(g_screen_text, (u32)x, (u32)(u16)text_y);
+            g_screen_text->set_position(376.0f * scale_x, y);
             sprintf(value_text, D_3DF438, D_3D7D10[i].value);
-            func_004D9590(g_screen_text, value_text);
+            g_screen_text->print(value_text);
 
             switch (i)
             {
@@ -1038,11 +984,9 @@ void BattleDebugMenu::draw_main_page()
             case 15:
             {
                 char state_text[16];
-                x = 420.0f * scale_x;
-                text_y = y;
-                func_004D9980(g_screen_text, (u32)x, (u32)(u16)text_y);
-                sprintf(state_text, D_3E04A8, D_3D80D0[(s32)D_3D7D10[i].value]);
-                func_004D9590(g_screen_text, state_text);
+                g_screen_text->set_position(420.0f * scale_x, y);
+                sprintf(state_text, D_3E04A8, g_off_text[(s32)D_3D7D10[i].value]);
+                g_screen_text->print(state_text);
                 break;
             }
             case 12:
@@ -1050,43 +994,41 @@ void BattleDebugMenu::draw_main_page()
             case 14:
             {
                 char size_text[16];
-                x = 420.0f * scale_x;
-                text_y = y;
-                func_004D9980(g_screen_text, (u32)x, (u32)(u16)text_y);
+                g_screen_text->set_position(420.0f * scale_x, y);
                 // TODO: My guess is the unit went through a wider type, without the casts it's loaded before the value.
                 s64 size = D_3D7D10[i].value * (s32)(s64)D_3D80E8[i - DEBUG_LINE_FIRST_MEMORY];
 
                 if (size >= 0x400)
                 {
-                    sprintf(size_text, D_3E0630, size / 0x400, size % 0x400);
+                    sprintf(size_text, g_mb_kb_format, size / 0x400, size % 0x400);
                 }
                 else
                 {
                     sprintf(size_text, D_3E0640, size);
                 }
 
-                func_004D9590(g_screen_text, size_text);
+                g_screen_text->print(size_text);
 
                 if (D_3D7D10[i].value > 0 && dummy_blocks[i - DEBUG_LINE_FIRST_MEMORY] == 0)
                 {
                     if (line == i)
                     {
-                        func_004D91E0(g_screen_text, 0x80404080, -1, -1);
+                        g_screen_text->set_style(0x80404080, -1, -1);
                     }
                     else
                     {
-                        func_004D91E0(g_screen_text, 0x30202050, -1, -1);
+                        g_screen_text->set_style(0x30202050, -1, -1);
                     }
 
-                    func_004D9590(g_screen_text, D_3E0648);
+                    g_screen_text->print(g_err_text);
 
                     if (line == i)
                     {
-                        func_004D91E0(g_screen_text, 0x80808080, -1, -1);
+                        g_screen_text->set_style(0x80808080, -1, -1);
                     }
                     else
                     {
-                        func_004D91E0(g_screen_text, 0x30505050, -1, -1);
+                        g_screen_text->set_style(0x30505050, -1, -1);
                     }
                 }
 
@@ -1095,21 +1037,17 @@ void BattleDebugMenu::draw_main_page()
             case DEBUG_LINE_DAMAGE_MODE:
             {
                 char mode_text[16];
-                x = 420.0f * scale_x;
-                text_y = y;
-                func_004D9980(g_screen_text, (u32)x, (u32)(u16)text_y);
-                sprintf(mode_text, D_3E04A8, D_3D8100[(s32)D_3D7D10[i].value]);
-                func_004D9590(g_screen_text, mode_text);
+                g_screen_text->set_position(420.0f * scale_x, y);
+                sprintf(mode_text, D_3E04A8, g_down_text[(s32)D_3D7D10[i].value]);
+                g_screen_text->print(mode_text);
                 break;
             }
             case DEBUG_LINE_QUICK_EXIT:
             {
                 char outcome_text[16];
-                x = 420.0f * scale_x;
-                text_y = y;
-                func_004D9980(g_screen_text, (u32)x, (u32)(u16)text_y);
-                sprintf(outcome_text, D_3E04A8, D_3D8120[(s32)D_3D7D10[i].value]);
-                func_004D9590(g_screen_text, outcome_text);
+                g_screen_text->set_position(420.0f * scale_x, y);
+                sprintf(outcome_text, D_3E04A8, g_win_text[(s32)D_3D7D10[i].value]);
+                g_screen_text->print(outcome_text);
                 break;
             }
             }
@@ -1118,31 +1056,31 @@ void BattleDebugMenu::draw_main_page()
 
     if (is_full_active(g_battle->settings))
     {
-        func_004D91E0(g_screen_text, 0x80208080, 19, 19);
-        func_004D9980(g_screen_text, (u32)(460.0f * scale_x), (u32)(40.0f * scale_y / 2.0f));
-        func_004D9590(g_screen_text, D_3E0650);
+        g_screen_text->set_style(0x80208080, 19, 19);
+        g_screen_text->set_position(460.0f * scale_x, 40.0f * scale_y / 2.0f);
+        g_screen_text->print(g_full_active_text);
     }
 
     if (g_battle->app->can_take_snapshots)
     {
-        func_004D91E0(g_screen_text, 0x80208080, 19, 19);
-        func_004D9980(g_screen_text, (u32)(460.0f * scale_x), (u32)(64.0f * scale_y / 2.0f));
-        func_004D9590(g_screen_text, D_3E0660);
+        g_screen_text->set_style(0x80208080, 19, 19);
+        g_screen_text->set_position(460.0f * scale_x, 64.0f * scale_y / 2.0f);
+        g_screen_text->print(g_enable_snapshot_text);
     }
 
     if (item_message_x <= 700)
     {
-        func_004D91E0(g_screen_text, 0x80208080, 19, 19);
-        func_004D9980(g_screen_text, (u32)(item_message_x * scale_x), (u32)(60.0f * scale_y / 2.0f));
-        func_004D9590(g_screen_text, D_3E0680);
+        g_screen_text->set_style(0x80208080, 19, 19);
+        g_screen_text->set_position(item_message_x * scale_x, 60.0f * scale_y / 2.0f);
+        g_screen_text->print(g_item_increased_text);
         item_message_x += 12;
     }
 
     if (collection_message_x <= 700)
     {
-        func_004D91E0(g_screen_text, 0x80204080, 19, 19);
-        func_004D9980(g_screen_text, (u32)(collection_message_x * scale_x), (u32)(76.0f * scale_y / 2.0f));
-        func_004D9590(g_screen_text, D_3E06A0);
+        g_screen_text->set_style(0x80204080, 19, 19);
+        g_screen_text->set_position(collection_message_x * scale_x, 76.0f * scale_y / 2.0f);
+        g_screen_text->print(g_got_battle_collection_text);
         collection_message_x += 12;
     }
 }
@@ -1287,10 +1225,10 @@ void BattleDebugMenu::update()
 
                     for (s32 i = 0; i < 750; i++, item++)
                     {
-                        s16 factors[8];
+                        u16 factors[8];
                         u16 id = item->id + 1;
-                        s32 quality = (u8)resident_random_below(100);
-                        s32 stamina = (u8)(resident_random_below(36) + 1);
+                        u8 modification_number = resident_random_below(100);
+                        u8 creator_id = resident_random_below(36) + 1;
 
                         for (s32 j = 0; j < 8; j++)
                         {
@@ -1304,7 +1242,7 @@ void BattleDebugMenu::update()
                             }
                         }
 
-                        func_0042F230(g_game_state, id, quality, stamina, factors, 1);
+                        g_game_state->create_item(id, modification_number, creator_id, factors, true);
                     }
                 }
             }
@@ -1348,7 +1286,7 @@ void BattleDebugMenu::update()
                     if (i == 0)
                     {
                         void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-                        dummy_blocks[i] = new (327, D_3E06C0) u8[D_3D7D10[i + DEBUG_LINE_FIRST_MEMORY].value << 16];
+                        dummy_blocks[i] = new (327, g_debug_menu_cpp_name) u8[D_3D7D10[i + DEBUG_LINE_FIRST_MEMORY].value << 16];
                         resident_exchange_allocation_heap(heap);
                     }
                     else if (i == 1)
@@ -1356,7 +1294,7 @@ void BattleDebugMenu::update()
                         if (g_battle->app->packet_heap != 0)
                         {
                             void* heap = resident_exchange_allocation_heap(g_battle->app->packet_heap);
-                            dummy_blocks[i] = new (332, D_3E06C0) u8[D_3D7D10[i + DEBUG_LINE_FIRST_MEMORY].value << 18];
+                            dummy_blocks[i] = new (332, g_debug_menu_cpp_name) u8[D_3D7D10[i + DEBUG_LINE_FIRST_MEMORY].value << 18];
                             resident_exchange_allocation_heap(heap);
                         }
                     }
@@ -1403,7 +1341,7 @@ void BattleDebugMenu::update()
         break;
     }
 
-    func_004D91E0(g_screen_text, 0x80808080, 16, 16);
+    g_screen_text->set_style(0x80808080, 16, 16);
     resident_packet_submit(packet, 0);
 }
 
@@ -1434,7 +1372,7 @@ BattleDebugMenu::~BattleDebugMenu()
 /** @brief Start closed, with an empty packet and no memory taken. */
 BattleDebugMenu::BattleDebugMenu()
 {
-    packet = new (112, D_3E06C0) LibPacketBuffer(0x40);
+    packet = new (112, g_debug_menu_cpp_name) LibPacketBuffer(0x40);
     FlushCache(0);
     dummy_blocks[0] = 0;
     dummy_blocks[1] = 0;
@@ -1560,30 +1498,30 @@ void BattleDebugKeys::update()
     if (times[1] > 0.0f || times[0] > 0.0f)
     {
         char text[32];
-        func_004D9980(g_screen_text, 32u, 80u);
-        func_004D91E0(g_screen_text, 0x80808080, 15, 10);
-        func_004D9590(g_screen_text, D_3E06F0);
-        func_004D91E0(g_screen_text, 0x802C7080, 34, 28);
+        g_screen_text->set_position(32u, 80u);
+        g_screen_text->set_style(0x80808080, 15, 10);
+        g_screen_text->print(g_stop_watch_frame_text);
+        g_screen_text->set_style(0x802C7080, 34, 28);
 
         if (times[1] > 0.0f)
         {
-            sprintf(text, D_3E0708, (s32)times[1]);
+            sprintf(text, g_number_format_5, (s32)times[1]);
         }
         else if (times[0] > 0.0f)
         {
-            sprintf(text, D_3E0708, (s32)times[0]);
+            sprintf(text, g_number_format_5, (s32)times[0]);
         }
 
-        func_004D9590(g_screen_text, text);
-        func_004D91E0(g_screen_text, 0x80488080, 20, 18);
+        g_screen_text->print(text);
+        g_screen_text->set_style(0x80488080, 20, 18);
 
         for (s32 i = 1; i < 7; i++)
         {
-            sprintf(text, D_3E0708, (s32)times[i + 1]);
-            func_004D9590(g_screen_text, text);
+            sprintf(text, g_number_format_5, (s32)times[i + 1]);
+            g_screen_text->print(text);
         }
 
-        func_004D91E0(g_screen_text, 0x80808080, 16, 16);
+        g_screen_text->set_style(0x80808080, 16, 16);
     }
 }
 

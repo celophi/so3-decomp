@@ -6,7 +6,8 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
 
-struct Battle30BE20Object7;
+class BattleFreyActor;
+
 struct Battle30BE20Object8;
 class BattleEffect;
 class BattleGeneralAttack;
@@ -68,6 +69,6 @@ public:
  * @param ref Receives the handle of the shot. May be null.
  * @return The shot, or 0 when it could not be created.
  */
-s32 shoot_freya_shot(Battle30BE20Object7* self, Battle30BE20Object8* ref);
+s32 shoot_freya_shot(BattleFreyActor* self, Battle30BE20Object8* ref);
 
 #endif

@@ -13,7 +13,7 @@
 #include "overlays/3454-00/effects/change_clut_object.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_emitters.h"
 #include "overlays/3454-00/battle_root_particle.h"
 #include "overlays/3454-00/effects/breath_object.h"
@@ -29,10 +29,12 @@ struct Battle3A76E0Object19;
 struct Battle3A76E0Object22;
 struct Battle3A76E0Object3;
 struct Battle3A82D0Object;
-struct Battle3A8370Object2;
+class BattleActor;
+
 struct Battle3A8370Object5;
 struct Battle3A8370Object6;
-struct Battle3A8610Object4;
+class BattleActor;
+
 struct Battle3A8610Object7;
 struct Battle3A8610Object8;
 class Battle3A89C0Actor;
@@ -44,18 +46,19 @@ class Battle3A9390Object3;
 struct Battle3A9390Object4;
 struct Battle3A94F0Object4;
 class Battle3A96A0Object;
-struct Battle3A9940Object;
+class BattleMultiWaveModel;
+
 class Battle3A9940Object2;
 class Battle3A9940Object3;
 class Battle3A9940Object5;
-struct Battle3A9BD0Object;
-struct Battle3A9BD0Object2;
+class BattleMultiWaveModel;
+
+struct BattleWave;
 
 extern u8 D_16D440[];
 extern u8 D_16ED20[];
 extern u8 D_16ED40[];
 extern u8 D_16EDA8[];
-extern u8 D_16EDC0[];
 extern Battle3A8F80Object5* D_1B618C;
 extern u8 D_3E4260[];
 extern u8 D_3E4320[];
@@ -238,83 +241,6 @@ struct Battle3A76E0Object3
     Battle3A76E0Object19* unk10;
     u8 unk14[0x44];
     LibTransform* unk58;
-};
-
-class Battle3A76E0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x220];
-    s32 unk290;
-    s32 unk294;
-    u8 unk298[0x10];
-    s32 unk2a8;
-    u8 unk2ac[0x4];
-    FieldVec4A unk2b0;
-    u8 unk2c0[0x74];
-    s32 unk334;
-    Battle3A76E0Object3* unk338;
-    u8 unk33c[0x5E];
-    s8 unk39a;
-    u8 unk39b[0x7];
-    s8 unk3a2;
-    u8 unk3a3[0xBD];
-    u8 unk460[104];
-    BattleRootParticle* unk4c8;
-    s32 unk4cc;
-    float unk4d0;
-    u8 unk4d4[0x21];
-    s8 unk4f5;
-    u8 unk4f6[0xA];
-    s32 unk500;
-    u8 unk504[0xC];
-    s32 unk510;
-    Battle3A76E0Object4* unk514;
-    s32 unk518;
-    s32 unk51c;
-    s32 unk520;
-    s32 unk524;
 };
 
 struct Battle3A76E0Object19
@@ -528,23 +454,13 @@ struct Battle3A76E0Object22
     Battle3A76E0Object23 unk1c0;
 };
 
-struct Battle3A76E0Object12
-{
-    u8 unk00[0x8];
-};
-
-struct Battle3A76E0Object14
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Set the two parameters handed on to a shot.
  * @param target Shot to change.
  * @param first First parameter.
  * @param second Second parameter.
  */
-static inline void set_shot_parameters(Battle3A76E0Object4* target, s32 first, s32 second)
+static inline void set_shot_parameters(BattleCounterAura* target, s32 first, s32 second)
 {
     target->unk51c = first;
     target->unk520 = second;
@@ -556,9 +472,9 @@ static inline void set_shot_parameters(Battle3A76E0Object4* target, s32 first, s
  */
 void shoot_counter_aura(Battle3A76E0Object11* self)
 {
-    Battle3A76E0Object12 file_list;
-    Battle3A76E0Object4* made[2];
-    Battle3A76E0Object14 file_list2;
+    BattleIndexedData file_list;
+    BattleCounterAura* made[2];
+    BattleIndexedData file_list2;
     Battle3A76E0Object15 layout;
     FieldVec4A position;
     FieldVec4A direction;
@@ -568,11 +484,11 @@ void shoot_counter_aura(Battle3A76E0Object11* self)
     s32 animation_data;
     s32 shot_count;
     bool has_failed2;
-    set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
-    model_data = battle_get_indexed_entry((BattleIndexedData*)&file_list, 0x30);
-    animation_data = battle_get_indexed_entry((BattleIndexedData*)&file_list, 0x31);
-    s32 shape_data = battle_get_indexed_entry((BattleIndexedData*)&file_list, 50);
-    s32 shape_size = battle_get_indexed_entry((BattleIndexedData*)&file_list, 0x33) - shape_data;
+    set_indexed_data(&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
+    model_data = battle_get_indexed_entry(&file_list, 0x30);
+    animation_data = battle_get_indexed_entry(&file_list, 0x31);
+    s32 shape_data = battle_get_indexed_entry(&file_list, 50);
+    s32 shape_size = battle_get_indexed_entry(&file_list, 0x33) - shape_data;
     BattleRootParticle* particles2 = new (0) BattleRootParticle(0);
 
     BattleRootParticle* particles = particles2;
@@ -581,7 +497,7 @@ void shoot_counter_aura(Battle3A76E0Object11* self)
     {
         bool has_failed = 1;
 
-        if (particles->load((void*)(battle_get_indexed_entry((BattleIndexedData*)&file_list, 0x33)), 0, 0) & 0xFF)
+        if (particles->load((void*)(battle_get_indexed_entry(&file_list, 0x33)), 0, 0) & 0xFF)
         {
             s32 particles_slot = g_battle->app->effects->add(particles, (s32)1, (s32)2);
 
@@ -612,9 +528,9 @@ void shoot_counter_aura(Battle3A76E0Object11* self)
 
     while (shot_index < shot_count)
     {
-        Battle3A76E0Object4* made_shot = (Battle3A76E0Object4*)new (0) BattleCounterAura;
+        BattleCounterAura* made_shot = (BattleCounterAura*)new (0) BattleCounterAura;
 
-        Battle3A76E0Object4* shot = made_shot;
+        BattleCounterAura* shot = made_shot;
 
         if (shot != 0)
         {
@@ -622,7 +538,7 @@ void shoot_counter_aura(Battle3A76E0Object11* self)
 
             if (target != 0)
             {
-                shot->unk334 = target;
+                shot->target = (void*)(target);
             }
             else
             {
@@ -634,15 +550,15 @@ void shoot_counter_aura(Battle3A76E0Object11* self)
                     target_number = target_count - 1;
                 }
 
-                shot->unk334 = self->unk50->unk10->unk78[self->unk70[target_number]];
+                shot->target = (void*)(self->unk50->unk10->unk78[self->unk70[target_number]]);
             }
 
-            shot->unk338 = owner;
-            ((Battle3A76E0Object5*)&shot->unk290)->func_slot2C();
-            shot->unk4f5 = 1;
-            shot->unk60 = position;
-            shot->unk2b0 = direction;
-            shot->unk3a2 = 0;
+            shot->attacker = owner;
+            ((Battle3A76E0Object5*)&shot->pool)->func_slot2C();
+            shot->deletes_itself = 1;
+            shot->position = position;
+            shot->direction = direction;
+            shot->takes_rotation_direction = 0;
             set_shot_parameters(shot, self->unk68, self->unk6c);
 
             if (self->unk5c == 2)
@@ -650,9 +566,9 @@ void shoot_counter_aura(Battle3A76E0Object11* self)
                 shot->unk524 = shot_index;
             }
 
-            shot->unk4c8 = particles;
-            shot->unk4cc = 1;
-            shot->unk4d0 = 1.0f;
+            shot->trail = particles;
+            shot->trail_kind = 1;
+            shot->trail_interval = 1.0f;
 
             if (particles != 0)
             {
@@ -668,22 +584,22 @@ void shoot_counter_aura(Battle3A76E0Object11* self)
 
             has_failed2 = 1;
 
-            if (shape_copy != 0 && shot->func_slot54(model_data, animation_data, shape_copy, 1) & 0xFF)
+            if (shape_copy != 0 && shot->load((void*)model_data, animation_data, shape_copy, 1) & 0xFF)
             {
                 s32 shot_slot = g_battle->app->effects->add(shot, (s32)1, (s32)2);
 
                 if (shot_slot >= 0)
                 {
-                    shot->unk39a = 1;
-                    shot->unk290 = 2;
-                    shot->unk294 = shot_slot;
+                    shot->hit_mode = 1;
+                    shot->pool = 2;
+                    shot->slot = shot_slot;
                     has_failed2 = 0;
                 }
             }
 
             if (has_failed2)
             {
-                shot->func_slot10();
+                shot->destroy();
                 shot = 0;
                 FlushCache(0);
             }
@@ -697,7 +613,7 @@ void shoot_counter_aura(Battle3A76E0Object11* self)
     {
         if (made[0] != 0)
         {
-            Battle3A76E0Object4* second_shot = made[1];
+            BattleCounterAura* second_shot = made[1];
             made[0]->unk514 = second_shot;
         }
 
@@ -715,8 +631,8 @@ void shoot_counter_aura(Battle3A76E0Object11* self)
     {
         s16 texture_setting = self->unk60;
         ring->unk924 = g_battle->app->effect_textures->model->texture;
-        set_indexed_data((CachedDescriptorF2520*)&file_list2, (BattleIndexedDataBlock*)g_battle->status->common_file);
-        func_00456D60(&layout, (void*)battle_get_indexed_entry((BattleIndexedData*)&file_list2, 3));
+        set_indexed_data(&file_list2, (BattleIndexedDataBlock*)g_battle->status->common_file);
+        func_00456D60(&layout, (void*)battle_get_indexed_entry(&file_list2, 3));
         Battle3A76E0Object23* look;
         Battle3A76E0Object22* row = layout.unk04;
         look = &row->unk1c0;
@@ -1021,15 +937,9 @@ void* func_003A82D0(Battle3A82D0Object2* self, s16 flags)
 struct Battle3A8370Object6
 {
     u8 unk00[0x58];
-    Battle3A8370Object2* unk58;
+    BattleActor* unk58;
     u8 unk5c[0x14];
     u8 unk70[1];
-};
-
-struct Battle3A8370Object2
-{
-    u8 unk00[0x58];
-    LibTransform* unk58;
 };
 
 struct Battle3A8370Object10
@@ -1037,7 +947,7 @@ struct Battle3A8370Object10
     u8 unk00[0x98];
     s32 unk98;
     u8 unk9c[0x68];
-    Battle3A8370Object2* unk104;
+    BattleActor* unk104;
     s32 unk108;
     s32 unk10c;
     s8 unk110;
@@ -1058,11 +968,6 @@ struct Battle3A8370Object5
     s32 unk114;
 };
 
-struct Battle3A8370Object9
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Answer a guarded attack with a short breath.
  * @param self Guard effect that keeps the request.
@@ -1071,14 +976,14 @@ struct Battle3A8370Object9
  */
 void shoot_counter_breath(Battle3A8370Object6* self, FieldVec4A* position, FieldVec4A* direction)
 {
-    Battle3A8370Object9 file_list;
+    BattleIndexedData file_list;
     Battle3A8370Object10 settings_tail;
     FieldVec4A direction_copy;
     FieldVec4A settings;
     s32 target_side;
-    set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)(g_battle->status->common_file));
-    memcpy(&settings, (void*)(battle_get_indexed_entry((BattleIndexedData*)&file_list, 0x2D)), 0x160);
-    Battle3A8370Object2* owner = self->unk58;
+    set_indexed_data(&file_list, (BattleIndexedDataBlock*)(g_battle->status->common_file));
+    memcpy(&settings, (void*)(battle_get_indexed_entry(&file_list, 0x2D)), 0x160);
+    BattleActor* owner = self->unk58;
     BattleState* battle = g_battle;
     settings = (*position);
     direction_copy = (*direction);
@@ -1132,13 +1037,13 @@ void shoot_counter_breath(Battle3A8370Object6* self, FieldVec4A* position, Field
         }
     }
 
-    resident_sound_play_at(g_sound, 0x1C8, owner->unk58, 0, 0, 0x7F, 0);
+    resident_sound_play_at(g_sound, 0x1C8, owner->sound_emitter, 0, 0, 0x7F, 0);
 }
 
 struct Battle3A8610Object8
 {
     u8 unk00[0x58];
-    Battle3A8610Object4* unk58;
+    BattleActor* unk58;
     u8 unk5c[0x14];
     u8 unk70[1];
 };
@@ -1152,20 +1057,12 @@ struct Battle3A8610Object
     s32 unk1c;
 };
 
-struct Battle3A8610Object4
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x628];
-    float unk698;
-};
-
 struct Battle3A8610Object10
 {
     u8 unk00[0x98];
     s32 unk98;
     u8 unk9c[0x68];
-    Battle3A8610Object4* unk104;
+    BattleActor* unk104;
     s32 unk108;
     s32 unk10c;
     s8 unk110;
@@ -1177,11 +1074,6 @@ struct Battle3A8610Object7
     u8 unk00[0x110];
     s32 unk110;
     s32 unk114;
-};
-
-struct Battle3A8610Object9
-{
-    u8 unk00[0x8];
 };
 
 /**
@@ -1214,15 +1106,15 @@ static inline void set_limits(Battle3A8610Object7* target, s32 first, s32 second
  */
 void start_counter_aura_around(Battle3A8610Object8* self)
 {
-    Battle3A8610Object9 file_list;
+    BattleIndexedData file_list;
     FieldVec4A center;
     Battle3A8610Object10 settings_tail;
     FieldVec4A direction_copy;
     FieldVec4A settings;
     FieldVec4A up;
     Battle3A8610Object* request = (Battle3A8610Object*)self->unk70;
-    center = self->unk58->unk60;
-    float height = self->unk58->unk698;
+    center = self->unk58->position;
+    float height = self->unk58->height;
     center.y -= 0.5f * height;
     BattleCounterAuraAroundEffect* around_effect = new (0) BattleCounterAuraAroundEffect;
 
@@ -1246,9 +1138,9 @@ void start_counter_aura_around(Battle3A8610Object8* self)
         }
     }
 
-    set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)(g_battle->status->common_file));
-    memcpy(&settings, (void*)(battle_get_indexed_entry((BattleIndexedData*)&file_list, 0x3D)), 0x160);
-    Battle3A8610Object4* owner = self->unk58;
+    set_indexed_data(&file_list, (BattleIndexedDataBlock*)(g_battle->status->common_file));
+    memcpy(&settings, (void*)(battle_get_indexed_entry(&file_list, 0x3D)), 0x160);
+    BattleActor* owner = self->unk58;
     BattleState* battle = g_battle;
     clear_vector((LibVector4*)&up);
     settings = center;
@@ -2133,11 +2025,6 @@ struct Battle3A94F0Object4
     FieldVec4A unk60;
 };
 
-struct Battle3A94F0Object3
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Create the guard sphere of the actor.
  * @param self Guard effect that keeps the sphere.
@@ -2145,7 +2032,7 @@ struct Battle3A94F0Object3
  */
 s32 create_guts_guard_model(BattleGutsGuard* self)
 {
-    Battle3A94F0Object3 file_list;
+    BattleIndexedData file_list;
     FieldVec4A position;
     Battle3A94F0Object* sphere = (Battle3A94F0Object*)operator new(0x600, 0);
 
@@ -2157,9 +2044,9 @@ s32 create_guts_guard_model(BattleGutsGuard* self)
     if (sphere != 0)
     {
         sphere->unk174 = self->unk58;
-        set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
-        s32 shape_data = battle_get_indexed_entry((BattleIndexedData*)&file_list, 5);
-        s32 shape_size = battle_get_indexed_entry((BattleIndexedData*)&file_list, 6) - shape_data;
+        set_indexed_data(&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
+        s32 shape_data = battle_get_indexed_entry(&file_list, 5);
+        s32 shape_size = battle_get_indexed_entry(&file_list, 6) - shape_data;
         s32 shape_copy = (s32) operator new[](shape_size + 0x80, 0);
 
         if (shape_copy != 0)
@@ -2167,7 +2054,7 @@ s32 create_guts_guard_model(BattleGutsGuard* self)
             memcpy((void*)((shape_copy + 0x7F) & ~0x7F), (void*)shape_data, shape_size);
         }
 
-        u8 ready = sphere->func_slot50(battle_get_indexed_entry((BattleIndexedData*)&file_list, 4), shape_copy, 1);
+        u8 ready = sphere->func_slot50(battle_get_indexed_entry(&file_list, 4), shape_copy, 1);
         self->unk90 = 106.232f * sphere->unk70;
 
         if (ready)
@@ -2213,10 +2100,9 @@ public:
 /** @brief Destroy the guard effect of an actor with its sphere, glows and sounds. */
 BattleGutsGuard::~BattleGutsGuard()
 {
-    BattleGutsGuard* self = (BattleGutsGuard*)this;
     Battle3A96A0Object* next;
 
-    Battle3A96A0Object* glow = self->unk54;
+    Battle3A96A0Object* glow = unk54;
 
     if (glow != 0)
     {
@@ -2234,12 +2120,12 @@ BattleGutsGuard::~BattleGutsGuard()
     }
 
     FlushCache(0);
-    self->unk54 = 0;
+    unk54 = 0;
 
-    if ((s32)self->unk5c != 0)
+    if ((s32)unk5c != 0)
     {
-        g_battle->app->effects->remove(0, self->unk60);
-        self->unk5c = 0;
+        g_battle->app->effects->remove(0, unk60);
+        unk5c = 0;
     }
 }
 
@@ -2320,17 +2206,11 @@ public:
     virtual void func_slot20();
 
     u8 unk04[0x4C];
-    Battle3A9940Object* unk50;
+    BattleMultiWaveModel* unk50;
     Battle3A9940Object3* unk54;
     Battle3A9940Object2* unk58;
     float unk5c;
     u8 unk60;
-};
-
-struct Battle3A9940Object
-{
-    u8 unk00[0xA56];
-    s8 unka56;
 };
 
 class Battle3A9940Object2
@@ -2504,11 +2384,11 @@ void update_guard_mark(Battle3A9940Object4* self)
         if (status->phase >= 6)
         {
             self->unk60 = 3;
-            Battle3A9940Object* ended_waves = self->unk50;
+            BattleMultiWaveModel* ended_waves = self->unk50;
 
             if (ended_waves != 0)
             {
-                ended_waves->unka56 = 1;
+                ended_waves->ends_when_idle = 1;
                 self->unk50 = 0;
             }
         }
@@ -2563,11 +2443,11 @@ void update_guard_mark(Battle3A9940Object4* self)
             {
                 add_guard_mark_wave((BattleCounterAuraMaker*)self);
                 self->unk60++;
-                Battle3A9940Object* last_waves = self->unk50;
+                BattleMultiWaveModel* last_waves = self->unk50;
 
                 if (last_waves != 0)
                 {
-                    last_waves->unka56 = 1;
+                    last_waves->ends_when_idle = 1;
                     self->unk50 = 0;
                 }
             }
@@ -2610,86 +2490,6 @@ void update_guard_mark(Battle3A9940Object4* self)
     }
 }
 
-struct Battle3A9BD0Object
-{
-    u8 unk00[0xA3C];
-    struct Battle3A9BD0Object5* unka3c;
-    Battle3A9BD0Object2* unka40;
-    u8 unka44[0xC];
-    s32 unka50;
-};
-
-struct Battle3A9BD0Object2
-{
-    FieldVec4A unk0;
-    s32 unk10;
-    u8 unk14;
-    s8 unk15;
-    u8 unk16[0xA];
-};
-
-struct Battle3A9BD0Object5
-{
-    u8 unk00[0x40];
-    float unk40;
-    u32 unk44;
-    u8 unk48[0x8];
-};
-
-/**
- * @brief Find an entry that is not in use.
- * @param object Object that owns the entries.
- * @return Its index, or -1 when all are in use.
- */
-static inline s32 find_free_entry(Battle3A9BD0Object* object)
-{
-    s32 i = 0;
-    Battle3A9BD0Object2* entries = object->unka40;
-
-    for (; i < object->unka50; i++, entries++)
-    {
-        if (entries->unk14 == 0)
-        {
-            return i;
-        }
-    }
-
-    return -1;
-}
-
-/**
- * @brief Set an entry back to its defaults.
- * @param object Object that owns the entries.
- * @param index Index of the entry.
- */
-static inline void reset_entry(Battle3A9BD0Object* object, s32 index)
-{
-    Battle3A9BD0Object2* entry = &object->unka40[index];
-
-    if (entry != 0)
-    {
-        clear_vector((LibVector4*)&entry->unk0);
-        entry->unk0.w = 1.0f;
-        entry->unk10 = 0;
-        entry->unk14 = 0;
-        entry->unk15 = 1;
-    }
-}
-
-/**
- * @brief Mark an entry as used and take the alpha of its two parts from their colors.
- * @param object Object that owns the entries.
- * @param value Index of the entry.
- */
-static inline void show_entry(Battle3A9BD0Object* object, s32 value)
-{
-    object->unka40[value].unk14 = 1;
-    s32 index = value * 2;
-    Battle3A9BD0Object5* target = &object->unka3c[index];
-    target->unk40 = (float)(target->unk44 >> 24);
-    (target + 1)->unk40 = (float)((target + 1)->unk44 >> 24);
-}
-
 /**
  * @brief Start the next wave of a guard mark.
  * @param self Guard mark that sends the wave.
@@ -2700,7 +2500,7 @@ void add_guard_mark_wave(BattleCounterAuraMaker* self)
     FieldVec4A outer_acceleration;
     FieldVec4A inner_velocity;
     FieldVec4A inner_acceleration;
-    Battle3A9BD0Object* waves = (Battle3A9BD0Object*)self->owner;
+    Battle39F2E0Object5* waves = (Battle39F2E0Object5*)self->owner;
 
     if (waves != 0)
     {

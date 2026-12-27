@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -36,12 +36,12 @@ void BattleAerialRaidEffect::start_aerial_raid_ending(u8 phase, float distance)
 
     if (phase == 10)
     {
-        set_motion_hold(&part_set, 1);
+        motion_player.set_hold(1);
         windows[0].is_enabled = 1;
     }
     else
     {
-        battle_set_part_frame(&part_set, 155.0f);
+        motion_player.set_frame(155.0f);
         windows[1].is_enabled = 1;
     }
 
@@ -60,7 +60,7 @@ void BattleAerialRaidEffect::update()
         switch (third_step)
         {
         case 10:
-            if (is_motion_held(&part_set) != 0)
+            if (motion_player.is_held() != 0)
             {
                 advances_motion = 0;
                 stop_effect_emitters(&pool);
@@ -112,12 +112,6 @@ void BattleCliffActor::stop_cliff_aerial_raid()
     }
 }
 
-struct Battle2DB2C0Object4
-{
-    u8 unk00[0x6];
-    u16 unk06;
-};
-
 /**
  * @brief Run Cliff's Aerial Raid. Chaining the skill chooses the other ending. An actor that no player controls takes one by chance.
  */
@@ -126,7 +120,7 @@ void BattleCliffActor::update_cliff_aerial_raid()
     s32 marker;
     FieldVec4A position;
     FieldVec4A rotation;
-    Battle2DB2C0Object4* hit_data;
+    BattleActionTiming* hit_data;
     u8 phase;
 
     switch (action_step)
@@ -174,7 +168,7 @@ void BattleCliffActor::update_cliff_aerial_raid()
                         effect->slot = slot;
                         effect->shape_follows_node = 1;
                         has_failed = 0;
-                        effect->shape_node = (void*)lib_find_named_entry((const LibEntryManager*)effect->model, (const char*)D_3E0CE0);
+                        effect->shape_node = (void*)lib_find_named_entry((const LibEntryManager*)effect->model, g_adummy05_text);
                         effect->hit_interval = 50.0f;
                         effect->add_window(4, 69.0f, 77.0f);
                         effect->add_window(4, 183.0f, 202.0f);
@@ -203,7 +197,7 @@ void BattleCliffActor::update_cliff_aerial_raid()
             action_counter2 = 1;
         }
 
-        if (!get_motion_marker(&part_set, (float*)((void*)&marker)))
+        if (!motion_player.get_marker((float*)((void*)&marker)))
         {
             return;
         }
@@ -216,16 +210,16 @@ void BattleCliffActor::update_cliff_aerial_raid()
         if ((is_controlled != 0 && action_counter2 == 0) || (is_controlled == 0 && (resident_next_random_word() & 0xFF) <= 0xBF))
         {
             action_step = 2;
-            set_motion_hold(&part_set, (u8)1);
-            hit_data = (Battle2DB2C0Object4*)(ability_data + 0x20);
+            motion_player.set_hold((u8)1);
+            hit_data = (BattleActionTiming*)(ability_data + 0x20);
             phase = 10;
             resident_sound_play_at(g_sound, 0x210, sound_emitter, 0, 0, 0x7F, 0);
         }
         else
         {
             action_step = 4;
-            battle_set_part_frame(&part_set, (float)155.0f);
-            hit_data = (Battle2DB2C0Object4*)(ability_data + 40);
+            motion_player.set_frame((float)155.0f);
+            hit_data = (BattleActionTiming*)(ability_data + 40);
             phase = 20;
         }
 
@@ -248,7 +242,7 @@ void BattleCliffActor::update_cliff_aerial_raid()
 
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 76.0f))
+        if (!(motion_player.get_frame() < 76.0f))
         {
             resident_sound_play_at(g_sound, 0x1B7, sound_emitter, 0, 0, 100, 0);
             action_step = 3;
@@ -257,7 +251,7 @@ void BattleCliffActor::update_cliff_aerial_raid()
 
         break;
     case 3:
-        if (is_motion_held(&part_set) != 0)
+        if (motion_player.is_held() != 0)
         {
             ability_active = 0;
             skill_effect.object = 0;
@@ -274,7 +268,7 @@ void BattleCliffActor::update_cliff_aerial_raid()
 
         break;
     case 4:
-        if (!(battle_get_part_frame(&part_set) < 175.0f))
+        if (!(motion_player.get_frame() < 175.0f))
         {
             resident_sound_play_at(g_sound, 440, sound_emitter, 0, 0, 0x7F, 0);
             action_step = 5;
@@ -283,7 +277,7 @@ void BattleCliffActor::update_cliff_aerial_raid()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             skill_effect.object = 0;

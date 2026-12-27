@@ -8,20 +8,12 @@
 class BattleActor;
 
 struct Battle25C070Object;
-struct Battle25DFE0Object11;
-struct Battle25DFE0Object4;
+class BattleActor;
+
+class BattleActor;
+
 extern u8 D_1B60A8[8];
 extern u32 D_1B60B0[2];
-
-struct Battle25C070Buffer
-{
-    s32 unk00;
-    u8 unk04[0x4];
-    s32 unk08;
-    s32 unk0c;
-    u8 unk10[0x5];
-    s8 unk15;
-};
 
 struct Battle25C070Position
 {
@@ -41,7 +33,7 @@ extern const Battle25C070ColorTable D_3DC4B0;
 struct Battle25C070Object
 {
     u8 unk00[0x90];
-    Battle25C070Buffer* unk90[6];
+    ResidentPacket* unk90[6];
     float unka8;
     float unkac;
     u8 unkb0[0x8];
@@ -238,9 +230,9 @@ void draw_target_cursor(Battle25C070Object* self)
     float icon_alpha;
     float scale_x;
     float scale_y;
-    Battle25C070Buffer* buffer = self->unk90[self->unkbf];
-    buffer->unk08 = buffer->unk00 + 0x40;
-    buffer->unk0c = buffer->unk08;
+    ResidentPacket* buffer = self->unk90[self->unkbf];
+    buffer->unk08 = (u8*)(((s32)buffer->unk00) + 0x40);
+    buffer->unk0c = (u8*)(((s32)buffer->unk08));
     buffer->unk15 = 1;
     resident_packet_set_alpha_2((ResidentPacket*)buffer, (s64)(*(s64*)0x4ED330));
     u16 page = g_battle->status->image_address;
@@ -266,8 +258,8 @@ void draw_target_cursor(Battle25C070Object* self)
         self->unk174 = 0.0f;
     }
 
-    if (!self->unke8->is_down() && self->unk188 == 0 && !(alpha <= 0.0f) && !(self->unke8->scale.w <= 0.0f) &&
-        !(self->unke8->unk20.w <= 0.0f) && !(self->unke8->color_factor.w <= 0.0f))
+    if (!self->unke8->is_down() && self->unk188 == 0 && !(alpha <= 0.0f) && !(self->unke8->color.w <= 0.0f) &&
+        !(self->unke8->view_color_factor.w <= 0.0f) && !(self->unke8->color_factor.w <= 0.0f))
     {
         Battle25C070GaugePacket* packet = (Battle25C070GaugePacket*)resident_packet_reserve((ResidentPacket*)buffer, 0xB);
 
@@ -496,48 +488,6 @@ void draw_target_cursor(Battle25C070Object* self)
 }
 #pragma pop
 
-struct WrapperPointer200
-{
-    u8 pad00[0x200];
-    void* field200;
-};
-
-struct N59Receiver78_0025DFE0
-{
-    u8 pad00[0x10];
-    void* vtable;
-    u8 pad14[0x64];
-    u32 unk78;
-};
-
-struct ConstantByteSetterOwnertext_0025DFE0
-{
-    u8 unk00[0x60];
-    u8 unk60;
-};
-
-struct WordNonzeroOwnertext_0025DFE0
-{
-    u8 unk00[0x704];
-    u32 unk704;
-};
-
-struct ByteGetterOwnertext_0025DFE0
-{
-    u8 unk00[0x794];
-    u8 unk794;
-};
-
-struct ByteFlagState210text_0025DFE0
-{
-    u8 unk00[0x210];
-    u8 unk210;
-    u8 unk211[0x38C];
-    u8 unk59d_0_2 : 3;
-    u8 unk59d_3 : 1;
-    u8 unk59d_4_7 : 4;
-};
-
 struct Battle25DFE0Object9
 {
     u8 unk00[0xBC];
@@ -547,8 +497,8 @@ struct Battle25DFE0Object9
     u8 unkc0[0x20];
     u8 unke0[2];
     u8 unke2[0x2];
-    Battle25DFE0Object11* unke4;
-    Battle25DFE0Object4* unke8;
+    BattleActor* unke4;
+    BattleActor* unke8;
     u8 unkec[0x4];
     FieldVec4A unkf0;
     FieldVec4A unk100;
@@ -564,22 +514,6 @@ struct Battle25DFE0Object9
     float unk178[2];
     float unk180[2];
     u8 unk188;
-};
-
-struct Battle25DFE0Object4
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-};
-
-struct Battle25DFE0Object11
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4EE];
-    u8 unk55e;
 };
 
 /**
@@ -640,7 +574,7 @@ void BattleTargetCursor::update()
             if (self->unke8 != 0 && self->unke4 != 0 && !((BattleActor*)self->unke8)->is_down() && !((BattleActor*)self->unke4)->is_down() &&
                 i != 0)
             {
-                u8 kind = self->unke4->unk55e;
+                u8 kind = self->unke4->state;
 
                 if (get_setting((LibSystemSettings*)((BattleState*)g_battle)->settings) == 0 || get_setting((LibSystemSettings*)((BattleState*)g_battle)->settings) == 1)
                 {
@@ -702,7 +636,7 @@ void BattleTargetCursor::update()
                     self->unke0[0]++;
                 }
             }
-            else if (get_setting((LibSystemSettings*)((BattleState*)g_battle)->settings) == 2 && self->unke4->unk55e != 0 && self->unke4->unk55e != 4)
+            else if (get_setting((LibSystemSettings*)((BattleState*)g_battle)->settings) == 2 && self->unke4->state != 0 && self->unke4->state != 4)
             {
                 self->unke0[1]++;
             }
@@ -735,8 +669,8 @@ void BattleTargetCursor::update()
 
     if (self->unke0[0] > 0 || self->unke0[1] > 0)
     {
-        const FieldVec4A* owner = &self->unke4->unk60;
-        const FieldVec4A* target_position = &self->unke8->unk60;
+        const FieldVec4A* owner = &self->unke4->position;
+        const FieldVec4A* target_position = &self->unke8->position;
         project_point(owner_screen, *owner);
         project_point(target_screen, *target_position);
 
@@ -750,17 +684,17 @@ void BattleTargetCursor::update()
         }
     }
 
-    position = self->unke8->unk60;
+    position = self->unke8->position;
     position.y -= 20.0f;
 
     if (self->unk150 != 0)
     {
-        float width = self->unke8->unk520;
+        float width = self->unke8->radius;
         position.x -= 1.25f * width;
     }
     else
     {
-        float width = self->unke8->unk520;
+        float width = self->unke8->radius;
         position.x += 1.25f * width;
     }
 

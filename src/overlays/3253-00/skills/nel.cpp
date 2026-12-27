@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_effect.h"
@@ -33,6 +33,8 @@
 #include "overlays/3253-00/skills/uraouka_sakkou.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/vector.h"
 
 class LibTransform;
 struct BattleIndexedDataBlock;
@@ -41,8 +43,6 @@ struct Battle275090Object4;
 struct Battle290590Object3;
 struct Battle2916B0Object4;
 struct ObjAE500;
-
-float func_004E7600(void* object0, void* object1);
 
 /**
  * @brief Note that the attack has hit somebody, and whether it was the target.
@@ -193,10 +193,10 @@ void BattleNelActor::update_nel_dagger_throw()
         switch (action_step)
         {
         case 0:
-            if (!(battle_get_part_frame(&part_set) < 96.0f))
+            if (!(motion_player.get_frame() < 96.0f))
             {
                 action_step++;
-                BattleGeneralAttack* attack = new (1237, D_3E3418) BattleGeneralAttack;
+                BattleGeneralAttack* attack = new (1237, g_nel_cpp_name) BattleGeneralAttack;
 
                 if (attack != 0)
                 {
@@ -208,7 +208,7 @@ void BattleNelActor::update_nel_dagger_throw()
                     ground_position.y = ground_height;
                     attack->position = ground_position;
                     attack->rotation = rotation;
-                    set_indexed_data((CachedDescriptorF2520*)&ground_record, (BattleIndexedDataBlock*)g_battle->app->characters->files[battle_slot]);
+                    set_indexed_data(&ground_record, (BattleIndexedDataBlock*)g_battle->app->characters->files[battle_slot]);
                     s32 shape = battle_get_indexed_entry(&ground_record, 0x20);
                     shape = battle_copy_aligned(shape, battle_get_indexed_entry(&ground_record, 0x21) - shape);
                     bool has_failed = 1;
@@ -241,13 +241,13 @@ void BattleNelActor::update_nel_dagger_throw()
 
                 if (attack == 0)
                 {
-                    battle_show_debug_text(new (1283, D_3E3418) BattleDebugText, D_3E3420);
+                    battle_show_debug_text(new (1283, g_nel_cpp_name) BattleDebugText, g_nel_attack06_text);
                 }
             }
 
             break;
         case 1:
-            if (!(battle_get_part_frame(&part_set) < 99.0f))
+            if (!(motion_player.get_frame() < 99.0f))
             {
                 action_step++;
                 LibTransform* hand_node = (LibTransform*)control_joint2;
@@ -273,7 +273,7 @@ void BattleNelActor::update_nel_dagger_throw()
                 target_position.y = target_node->transform.m[1][3];
                 target_position.z = target_node->transform.m[2][3];
                 target_position.w = 1.0f;
-                func_004E7600(&rotation, &aim);
+                ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&aim);
                 clear_vector((LibVector4*)&zero);
                 float angle = battle_get_angle_between(&zero, &aim, 0) - 0.2617994f;
                 float angle_step = 0.1308997f;
@@ -281,13 +281,13 @@ void BattleNelActor::update_nel_dagger_throw()
                 speed.y = -0.5f;
                 speed.z = 42.0f;
                 speed.w = 0.0f;
-                set_indexed_data((CachedDescriptorF2520*)&dagger_record, (BattleIndexedDataBlock*)g_battle->app->characters->files[battle_slot]);
+                set_indexed_data(&dagger_record, (BattleIndexedDataBlock*)g_battle->app->characters->files[battle_slot]);
                 s32 shape_source = battle_get_indexed_entry(&dagger_record, 0x23);
                 s32 shape_size = battle_get_indexed_entry(&dagger_record, 0x24) - shape_source;
 
                 for (s32 i = 0; i < 5; i++)
                 {
-                    BattleGeneralFlightModel* dagger = new (1333, D_3E3418) BattleGeneralFlightModel;
+                    BattleGeneralFlightModel* dagger = new (1333, g_nel_cpp_name) BattleGeneralFlightModel;
 
                     if (dagger != 0)
                     {
@@ -306,7 +306,7 @@ void BattleNelActor::update_nel_dagger_throw()
                         dagger_direction.y += 0.4f + 0.1f * i;
                         lib_normalize_vector3((float*)&dagger_direction);
                         clear_vector((LibVector4*)&dagger_angles);
-                        func_004E9850(&dagger_angles, &dagger_direction, 0.0f);
+                        lib_direction_angles_xz((LibVector4*)&dagger_angles, (const LibVector4*)&dagger_direction, 0.0f);
                         lib_quaternion_from_euler((FieldVec4B*)&dagger->rotation, (const float*)&dagger_angles);
                         dagger->direction = dagger_direction;
                         dagger->takes_rotation_direction = 0;
@@ -340,7 +340,7 @@ void BattleNelActor::update_nel_dagger_throw()
 
                     if (dagger == 0)
                     {
-                        battle_show_debug_text(new (1399, D_3E3418) BattleDebugText, D_3E3430);
+                        battle_show_debug_text(new (1399, g_nel_cpp_name) BattleDebugText, g_nel_aerial_text);
                     }
 
                     angle += angle_step;
@@ -404,15 +404,15 @@ void BattleNelActor::update_nel_rush_attack()
     switch (action_step)
     {
     case 0:
-        if (get_motion_marker(&part_set, (float*)&marker))
+        if (motion_player.get_marker((float*)&marker))
         {
-            set_motion_hold(&part_set, 1);
+            motion_player.set_hold(1);
             action_step++;
         }
 
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 52.0f))
+        if (!(motion_player.get_frame() < 52.0f))
         {
             turn_to_actor(target, 0.2f);
             action_step++;
@@ -421,21 +421,21 @@ void BattleNelActor::update_nel_rush_attack()
 
         break;
     case 2:
-        if (is_motion_held(&part_set) != 0)
+        if (motion_player.is_held() != 0)
         {
             if (g_battle->status->phase >= 5)
             {
-                set_motion_hold(&part_set, 0);
-                resume_motion(&part_set);
-                skip_motion_movement(&part_set);
-                battle_set_part_frame(&part_set, 82.0f);
+                motion_player.set_hold(0);
+                motion_player.resume();
+                motion_player.skip_movement();
+                motion_player.set_frame(82.0f);
                 action_step = 100;
                 return;
             }
 
-            set_motion_hold(&part_set, 0);
-            resume_motion(&part_set);
-            skip_motion_movement(&part_set);
+            motion_player.set_hold(0);
+            motion_player.resume();
+            motion_player.skip_movement();
             action_step++;
             has_hit_target = 0;
             has_hit = 0;
@@ -462,7 +462,7 @@ void BattleNelActor::update_nel_rush_attack()
 
             if (this->dash_effect.object == 0)
             {
-                battle_show_debug_text(new (960, D_3E3418) BattleDebugText, D_3E3440);
+                battle_show_debug_text(new (960, g_nel_cpp_name) BattleDebugText, g_nel_attack_high_effect_text);
             }
 
             BattleDashEffect* dash_effect = (BattleDashEffect*)this->dash_effect.object;
@@ -496,7 +496,7 @@ void BattleNelActor::update_nel_rush_attack()
         action_step++;
     case 4:
         BattleActor* target_actor = target;
-        func_004E7600(&rotation, &direction);
+        ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
         own_position = this->position;
         goal = target_actor->position;
         float radius = target_actor->radius;
@@ -530,7 +530,7 @@ void BattleNelActor::update_nel_rush_attack()
                 vu0_subtract_xyz(&movement, &own_position, &previous_position);
                 lib_normalize_vector3((float*)&movement);
                 clear_vector((LibVector4*)&movement_angles);
-                func_004E9850(&movement_angles, &movement, 0.0f);
+                lib_direction_angles_xz((LibVector4*)&movement_angles, (const LibVector4*)&movement, 0.0f);
                 moving_dash_effect->direction = movement;
                 moving_dash_effect->takes_rotation_direction = 0;
                 lib_quaternion_from_euler((FieldVec4B*)&moving_dash_effect->rotation, (const float*)&movement_angles);
@@ -553,7 +553,7 @@ void BattleNelActor::update_nel_rush_attack()
         if (is_reachable)
         {
             clear_vector((LibVector4*)&angles);
-            func_004E9850(&angles, &direction, 0.0f);
+            lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
             lib_quaternion_from_euler((FieldVec4B*)&new_rotation, (const float*)&angles);
             this->position = own_position;
             rotation = new_rotation;
@@ -566,7 +566,7 @@ void BattleNelActor::update_nel_rush_attack()
                 direction.z *= -5.0f;
                 knock_back_actor((BattleActor*)this, (FieldVec4A*)&direction, 0, 1);
                 stop_motion_section_loop((ObjAE500*)this);
-                battle_set_part_frame(&part_set, 65.0f);
+                motion_player.set_frame(65.0f);
                 release_dash_effect();
 
                 if (has_hit_target)
@@ -590,7 +590,7 @@ void BattleNelActor::update_nel_rush_attack()
             direction.z *= -5.0f;
             knock_back_actor((BattleActor*)this, (FieldVec4A*)&direction, 0, 1);
             stop_motion_section_loop((ObjAE500*)this);
-            battle_set_part_frame(&part_set, 65.0f);
+            motion_player.set_frame(65.0f);
             release_dash_effect();
             action_step = 100;
             return;
@@ -601,7 +601,7 @@ void BattleNelActor::update_nel_rush_attack()
         if (unk2f40 <= 0.0f)
         {
             stop_motion_section_loop((ObjAE500*)this);
-            battle_set_part_frame(&part_set, 82.0f);
+            motion_player.set_frame(82.0f);
             release_dash_effect();
             action_step = 100;
             return;
@@ -662,7 +662,7 @@ void BattleNelActor::update_nel_rush_attack()
             }
         }
 
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             start_next_state();
             return;
@@ -670,7 +670,7 @@ void BattleNelActor::update_nel_rush_attack()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             start_next_state();
         }
@@ -691,7 +691,7 @@ void BattleNelActor::update_nel_crowd_attack()
     switch (step)
     {
     case 0:
-        if (!(battle_get_part_frame(&part_set) < 36.0f))
+        if (!(motion_player.get_frame() < 36.0f))
         {
             action_step++;
         }
@@ -699,7 +699,7 @@ void BattleNelActor::update_nel_crowd_attack()
         break;
     case 1:
         action_step = step + 1;
-        BattleGeneralAttack* attack = new (823, D_3E3418) BattleGeneralAttack;
+        BattleGeneralAttack* attack = new (823, g_nel_cpp_name) BattleGeneralAttack;
 
         if (attack != 0)
         {
@@ -709,7 +709,7 @@ void BattleNelActor::update_nel_crowd_attack()
 
             if (hand_node == 0)
             {
-                func_115C20(833, D_3E3418, 0x18A88, 0, 0, 0, 0);
+                debug_report_error(833, g_nel_cpp_name, 0x18A88, 0, 0, 0, 0);
             }
 
             if (!hand_node->matrix_ready)
@@ -724,7 +724,7 @@ void BattleNelActor::update_nel_crowd_attack()
             ground_position.y = get_ground_height(&ground_position);
             attack->position = ground_position;
             attack->rotation = rotation;
-            set_indexed_data((CachedDescriptorF2520*)&attack_record, (BattleIndexedDataBlock*)g_battle->app->characters->files[battle_slot]);
+            set_indexed_data(&attack_record, (BattleIndexedDataBlock*)g_battle->app->characters->files[battle_slot]);
             s32 shape_source = battle_get_indexed_entry(&attack_record, 0x25);
             s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(&attack_record, 0x26) - shape_source);
             bool has_failed = 1;
@@ -757,7 +757,7 @@ void BattleNelActor::update_nel_crowd_attack()
 
         if (attack == 0)
         {
-            battle_show_debug_text(new (875, D_3E3418) BattleDebugText, D_3E3420);
+            battle_show_debug_text(new (875, g_nel_cpp_name) BattleDebugText, g_nel_attack06_text);
         }
 
         break;
@@ -785,7 +785,7 @@ void BattleNelActor::update_nel_dive_attack()
     switch (action_step)
     {
     case 0:
-        BattleEffect* effect = new (594, D_3E3418) BattleEffect;
+        BattleEffect* effect = new (594, g_nel_cpp_name) BattleEffect;
 
         if (effect != 0)
         {
@@ -796,7 +796,7 @@ void BattleNelActor::update_nel_dive_attack()
             effect->follows_owner_position = 1;
             effect->follows_owner_rotation = 1;
             effect->model->linked = model;
-            set_indexed_data((CachedDescriptorF2520*)&effect_record, (BattleIndexedDataBlock*)g_battle->app->characters->files[battle_slot]);
+            set_indexed_data(&effect_record, (BattleIndexedDataBlock*)g_battle->app->characters->files[battle_slot]);
             bool has_failed = 1;
 
             if (effect->load((void*)battle_get_indexed_entry(&effect_record, 0x1D), battle_get_indexed_entry(&effect_record, 0x1E), 0, 0) & 0xFF)
@@ -806,7 +806,7 @@ void BattleNelActor::update_nel_dive_attack()
 
                 if (slot >= 0)
                 {
-                    set_motion_hold(&effect->part_set, 1);
+                    effect->motion_player.set_hold(1);
                     effect->ends_itself = 1;
                     effect->waits_for_particles = 1;
                     effect->end_mode = 3;
@@ -832,13 +832,13 @@ void BattleNelActor::update_nel_dive_attack()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (634, D_3E3418) BattleDebugText, D_3E3480);
+            battle_show_debug_text(new (634, g_nel_cpp_name) BattleDebugText, g_nel_attack_low_derive_text);
         }
 
         action_step++;
         break;
     case 1:
-        if (get_motion_marker(&part_set, (float*)&marker))
+        if (motion_player.get_marker((float*)&marker))
         {
             turn_to_actor(target, 0.1f);
             action_step++;
@@ -847,7 +847,7 @@ void BattleNelActor::update_nel_dive_attack()
         break;
     case 2:
         rise_position = position;
-        func_004E7600(&rotation, &rise_direction);
+        ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&rise_direction);
         rise_position.x -= rise_direction.x * g_frame_ticks;
         rise_position.y -= 15.0f * g_frame_ticks;
         rise_position.z -= rise_direction.z * g_frame_ticks;
@@ -865,17 +865,17 @@ void BattleNelActor::update_nel_dive_attack()
             position = rise_position;
             place_transform(sound_emitter, &rise_position);
 
-            if (get_motion_marker(&part_set, (float*)&rise_marker))
+            if (motion_player.get_marker((float*)&rise_marker))
             {
-                set_motion_repeat(&part_set, 1);
+                motion_player.set_repeat(1);
                 action_step++;
                 return;
             }
         }
         else
         {
-            battle_set_part_frame(&part_set, 20.0f);
-            set_motion_repeat(&part_set, 1);
+            motion_player.set_frame(20.0f);
+            motion_player.set_repeat(1);
             action_step++;
             return;
         }
@@ -883,7 +883,7 @@ void BattleNelActor::update_nel_dive_attack()
         break;
     case 3:
         BattleActor* dive_target = target;
-        func_004E7600(&rotation, &dive_direction);
+        ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&dive_direction);
         dive_position = position;
         goal = dive_target->position;
         float target_radius = dive_target->radius;
@@ -920,7 +920,7 @@ void BattleNelActor::update_nel_dive_attack()
         if (can_dive)
         {
             clear_vector((LibVector4*)&angles);
-            func_004E9850(&angles, &dive_direction, 0.0f);
+            lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&dive_direction, 0.0f);
             lib_quaternion_from_euler((FieldVec4B*)&new_rotation, (const float*)&angles);
             position = dive_position;
             rotation = new_rotation;
@@ -947,8 +947,8 @@ void BattleNelActor::update_nel_dive_attack()
         if (has_ended)
         {
             stop_motion_section_loop((ObjAE500*)this);
-            set_motion_repeat(&part_set, 0);
-            battle_set_part_frame(&part_set, 29.0f);
+            motion_player.set_repeat(0);
+            motion_player.set_frame(29.0f);
             BattleEffect* effect = attack_effect.object;
 
             if (effect != 0)
@@ -957,8 +957,8 @@ void BattleNelActor::update_nel_dive_attack()
 
                 if (is_loaded)
                 {
-                    set_motion_hold(&effect->part_set, 0);
-                    resume_motion(&effect->part_set);
+                    effect->motion_player.set_hold(0);
+                    effect->motion_player.resume();
                     effect->is_fading = 1;
                     effect->fade_rate = 0.035714287f;
                 }
@@ -984,21 +984,21 @@ void BattleNelActor::update_nel_long_light_attack()
     switch (action_step)
     {
     case 0:
-        if (!get_motion_marker(&part_set, (float*)&marker))
+        if (!motion_player.get_marker((float*)&marker))
         {
             return;
         }
 
         action_step++;
-        func_004E7600(&rotation, &movement);
+        ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&movement);
         movement.y = 0.0f;
         movement.x *= 40.0f;
         movement.z *= 40.0f;
         knock_back_actor((BattleActor*)this, (FieldVec4A*)&movement, 0, 1);
-        battle_set_part_frame(&part_set, 26.0f);
+        motion_player.set_frame(26.0f);
         return;
     case 1:
-        if (battle_get_part_frame(&part_set) <= 50.0f)
+        if (motion_player.get_frame() <= 50.0f)
         {
             func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&position, 2, radius);
             return;
@@ -1076,7 +1076,7 @@ void BattleNelActor::update_nel_short_light_attack()
             action_counter2 = 1;
         }
 
-        if (!(battle_get_part_frame(&part_set) < 30.0f))
+        if (!(motion_player.get_frame() < 30.0f))
         {
             BattleActionData* second_attack_data = action_data[action];
             second_attack_data->down_chance = 0xFF;
@@ -1093,7 +1093,7 @@ void BattleNelActor::update_nel_short_light_attack()
             action_counter2 = 1;
         }
 
-        if (!(battle_get_part_frame(&part_set) < 50.0f))
+        if (!(motion_player.get_frame() < 50.0f))
         {
             action_step++;
 
@@ -1136,12 +1136,12 @@ void BattleNelActor::update_nel_short_light_attack()
                     action = 6;
                     target = nearest;
                     begin_attack();
-                    skip_motion_movement(&part_set);
-                    battle_set_part_frame(&part_set, 58.0f);
+                    motion_player.skip_movement();
+                    motion_player.set_frame(58.0f);
                     func_00278300(1, 0);
                     has_hit_target = 0;
                     has_hit = 0;
-                    set_motion_hold(&part_set, 1);
+                    motion_player.set_hold(1);
                     action_step = 2;
                     action_counter2 = 0;
                     unk2f40 = 16.0f;
@@ -1161,7 +1161,7 @@ void BattleNelActor::update_nel_short_light_attack()
                         place_transform(sound_emitter, &place);
                     }
 
-                    func_004E7600(&rotation, &direction);
+                    ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
                     place = position;
                     place.x += 50.0f * direction.x;
                     place.z += 50.0f * direction.z;
@@ -1333,8 +1333,8 @@ void BattleNelActor::change_nel_state(u8 state, s32 previous_state)
 
             if (is_attack_effect_loaded != 0)
             {
-                set_motion_hold(&attack_effect->part_set, 0);
-                resume_motion(&attack_effect->part_set);
+                attack_effect->motion_player.set_hold(0);
+                attack_effect->motion_player.resume();
                 attack_effect->is_fading = 1;
                 attack_effect->fade_rate = 0.035714287f;
             }

@@ -58,7 +58,7 @@ s32 level_up_character(s32 unused, void* record, void* equipment, Battle252100Ob
 {
     // TODO: My guess is something was done to the pointer here; without it the registers come out differently.
     learned_abilities = learned_abilities;
-    Battle252100Object* report = (Battle252100Object*)operator new(0x508, 405, D_3E1120);
+    Battle252100Object* report = (Battle252100Object*)operator new(0x508, 405, g_battle_win_calc_cpp_name);
 
     if (report != 0)
     {

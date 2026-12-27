@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_element.h"
@@ -20,7 +20,7 @@
 
 class BattleActor;
 
-extern const char D_3E7ED8[];
+extern const char g_axe_beak_cpp_name[];
 
 struct Battle35F5E0Object4
 {
@@ -107,11 +107,11 @@ void BattleAxeBeakActor::start_axe_beak_impact()
     amplitude.unk08 = 0.0f;
     amplitude.unk0c = 1.0f;
     start_battle_camera_shake_at(g_battle->app->camera, &amplitude, sound_emitter, 30.0f, 0.0f);
-    LibTransform* node = (LibTransform*)lib_find_named_entry(model, (const char*)D_3E7ED0);
+    LibTransform* node = (LibTransform*)lib_find_named_entry(model, g_look_text);
 
     if (node == 0)
     {
-        func_115C20(147, D_3E7ED8, 0x18A9A, 0, 0, 0, 0);
+        debug_report_error(147, g_axe_beak_cpp_name, 0x18A9A, 0, 0, 0, 0);
     }
 
     if (node->matrix_ready == 0)
@@ -167,7 +167,7 @@ void BattleAxeBeakActor::update_skill_1()
     {
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float start_time = (float)(u32)start_frame;
 
@@ -181,7 +181,7 @@ void BattleAxeBeakActor::update_skill_1()
         break;
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
-        float frame2 = battle_get_part_frame(&part_set);
+        float frame2 = motion_player.get_frame();
         u16 end_frame = timing2->end_frame;
         float end_time = (float)(u32)end_frame;
 

@@ -6,6 +6,7 @@
 #include "overlays/3253-00/characters/battle_field.h"
 #include "overlays/3253-00/characters/character_element3.h"
 #include "overlays/3253-00/interface/camera_motion.h"
+#include "overlays/lib/vector.h"
 
 struct Battle244BB0Object2;
 struct Battle244BB0Object4;
@@ -268,7 +269,7 @@ void BattleCamera::update_enemy_shot_far_pan()
         D_1B6460 = 0.0f;
         introduced_enemy->fades_when_blocking_view = 0;
         start_enemy_shot();
-        func_004E7600(&introduced_enemy->rotation, &direction);
+        ((FieldVec4B*)&introduced_enemy->rotation)->lib_quaternion_inverse_z_direction(&direction);
         float angle = atan2f(direction.z, direction.x);
         angle = 180.0f * angle / 3.1415927f;
         angle += 90.0f;
@@ -390,7 +391,7 @@ void BattleCamera::update_enemy_shot_descent()
     case 0:
         display_scale = 0.4f;
         start_enemy_shot();
-        func_004E7600((void*)((s32)introduced_enemy + 0x90), &direction);
+        ((FieldVec4B*)((void*)((s32)introduced_enemy + 0x90)))->lib_quaternion_inverse_z_direction(&direction);
         float angle = atan2f(direction.z, direction.x);
         angle = 180.0f * angle / 3.1415927f;
         angle += 90.0f;
@@ -524,7 +525,7 @@ void BattleCamera::update_enemy_shot_face_player()
     case 0:
     {
         start_enemy_shot();
-        func_004E7600(&((BattleActor*)introduced_enemy)->rotation, &direction);
+        ((FieldVec4B*)(&((BattleActor*)introduced_enemy)->rotation))->lib_quaternion_inverse_z_direction(&direction);
         float angle = atan2f(direction.z, direction.x);
         angle = 180.0f * angle / 3.1415927f;
         angle += 90.0f;
@@ -720,7 +721,7 @@ void BattleCamera::update_enemy_shot_pair()
             }
         }
 
-        func_004E7600(&introduced_enemy->rotation, &direction);
+        ((FieldVec4B*)&introduced_enemy->rotation)->lib_quaternion_inverse_z_direction(&direction);
         offset = partner->position;
         subtract_point(&offset, &introduced_enemy->position);
         copy2 = offset;
@@ -865,14 +866,14 @@ void BattleCamera::update_enemy_shot_rise()
 
         if (is_shot_mirrored != 0)
         {
-            func_004E7600(&((BattleActor*)introduced_enemy)->rotation, &front);
+            ((FieldVec4B*)(&((BattleActor*)introduced_enemy)->rotation))->lib_quaternion_inverse_z_direction(&front);
             float angle = 180.0f * atan2f(front.z, front.x) / 3.1415927f;
             angle += 90.0f;
             yaw = angle;
         }
         else
         {
-            func_004E7600(&((BattleActor*)introduced_enemy)->rotation, &random_front);
+            ((FieldVec4B*)(&((BattleActor*)introduced_enemy)->rotation))->lib_quaternion_inverse_z_direction(&random_front);
             float angle = 180.0f * atan2f(random_front.z, random_front.x) / 3.1415927f;
             angle += 90.0f;
             yaw = angle + 2.0f * (80.0f * (resident_random_fraction() - 0.5f));
@@ -997,7 +998,7 @@ static inline void place_on_orbit(FieldVec4B& out, const FieldVec4B& center, flo
 static inline float get_yaw(void* object)
 {
     FieldVec4A direction;
-    func_004E7600(object, &direction);
+    ((FieldVec4B*)object)->lib_quaternion_inverse_z_direction(&direction);
     float yaw = atan2f(direction.z, direction.x);
     yaw = 180.0f * yaw / 3.1415927f;
     yaw += 90.0f;
@@ -1262,7 +1263,7 @@ void BattleCamera::update_enemy_shot_turn()
     case 0:
         display_scale = 0.1f;
         start_enemy_shot();
-        func_004E7600((void*)((s32)introduced_enemy + 0x90), &direction);
+        ((FieldVec4B*)((void*)((s32)introduced_enemy + 0x90)))->lib_quaternion_inverse_z_direction(&direction);
         yaw = get_yaw(direction);
         place_on_orbit(goal_position, goal_target, 20.0f + yaw, 15.0f, 2.5f * enemy_shot_distance);
 

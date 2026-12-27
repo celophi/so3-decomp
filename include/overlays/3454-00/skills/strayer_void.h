@@ -7,6 +7,7 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 
+class LibModel;
 class BattleFaytActor;
 class BattleFaytActor;
 class BattleGeneralAttack;
@@ -17,8 +18,8 @@ class BattleStrayerVoidEffect : public BattleGeneralAttack
 public:
     BattleStrayerVoidEffect()
     {
-        aura_scroll_time = 0;
-        aura_ball_scroll_time = 0;
+        scroll_times[0] = 0;
+        scroll_times[1] = 0;
         is_ending = 0;
     }
 
@@ -28,11 +29,9 @@ public:
 
     virtual void on_model_created();
 
-    s32 aura_shape;
-    s32 aura_ball_shape;
-    s32 aura_scroll_time;
-    s32 aura_ball_scroll_time;
-    s32 spin_node;
+    LibModel* aura_shapes[2];
+    float scroll_times[2];
+    LibTransform* spin_node;
     u8 is_ending;
     u8 unk615[0xB];
 };

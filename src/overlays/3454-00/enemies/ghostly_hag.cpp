@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/base_polygon.h"
@@ -22,13 +22,13 @@ class BattleGeneralAttack;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 extern float D_3DDA00[];
 extern u8 D_3E2160[];
 extern u8 D_3E2170[];
 extern u8 D_3E2190[];
-extern u8 D_3E3DB0[];
+extern const char g_ctrl05_text_2[];
 
 struct Battle33DF60Effect
 {
@@ -160,10 +160,10 @@ void BattleGhostlyHagActor::update_skill_1()
     {
         BattleActionTiming* timing = (BattleActionTiming*)&self->unkbf8[self->unk561]->timings[0].shape_mask;
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->start_frame))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             clear_vector((LibVector4*)&color);
-            Battle33DF60Object4* bone = (Battle33DF60Object4*)lib_find_named_entry((const LibEntryManager*)self->unk50, (const char*)D_3E3DB0);
+            Battle33DF60Object4* bone = (Battle33DF60Object4*)lib_find_named_entry((const LibEntryManager*)self->unk50, g_ctrl05_text_2);
 
             if (bone->unk61 == 0)
             {
@@ -201,7 +201,7 @@ void BattleGhostlyHagActor::update_skill_1()
                 {
                     self->unk2fa4[i].unk0c->unk4f8 = 0;
                     ((BattleModelObject*)self->unk2fa4[i].unk0c)->set_model_render_mode(2);
-                    battle_effect_body_set_color((Battle270810Object6*)self->unk2fa4[i].unk0c, &color);
+                    battle_effect_body_set_color((BattleModelObject*)self->unk2fa4[i].unk0c, &color);
                     Battle33DF60Effect* effect = self->unk2fa4[i].unk0c;
                     effect->unk4e8 = 30.0f;
                     effect->unk4f9 = 1;
@@ -248,13 +248,13 @@ void BattleGhostlyHagActor::update_skill_1()
 
             if (is_other_object(self->unk2fa4[i].unk0c, 0) != 0)
             {
-                battle_effect_body_set_color((Battle270810Object6*)self->unk2fa4[i].unk0c, &color2);
+                battle_effect_body_set_color((BattleModelObject*)self->unk2fa4[i].unk0c, &color2);
             }
         }
 
-        if ((s32)battle_get_part_frame((BattlePartSet*)self->unk1f0) % 10 == 0)
+        if ((s32)((BattleEffectBody*)self)->motion_player.get_frame() % 10 == 0)
         {
-            resident_sound_play_at(g_sound, 0x1A2, (LibTransform*)((s32)lib_find_named_entry((const LibEntryManager*)self->unk50, (const char*)D_3E3DB0)), 0, 0, 70, -0x1388);
+            resident_sound_play_at(g_sound, 0x1A2, (LibTransform*)((s32)lib_find_named_entry((const LibEntryManager*)self->unk50, g_ctrl05_text_2)), 0, 0, 70, -0x1388);
         }
 
         break;
@@ -269,7 +269,7 @@ void BattleGhostlyHagActor::update_skill_1()
 
         float start = (float)(u32)timing->end_frame + 6.0f * i;
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < start))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < start))
         {
             BattleState* world = g_battle;
             BattleCharacterManager* pool = world->app->characters;
@@ -318,9 +318,9 @@ void BattleGhostlyHagActor::update_skill_1()
 
             self->unk570++;
         }
-        else if ((s32)battle_get_part_frame((BattlePartSet*)self->unk1f0) % 10 == 0)
+        else if ((s32)((BattleEffectBody*)self)->motion_player.get_frame() % 10 == 0)
         {
-            resident_sound_play_at(g_sound, 0x1A2, (LibTransform*)((s32)lib_find_named_entry((const LibEntryManager*)self->unk50, (const char*)D_3E3DB0)), 0, 0, 70, -0x1388);
+            resident_sound_play_at(g_sound, 0x1A2, (LibTransform*)((s32)lib_find_named_entry((const LibEntryManager*)self->unk50, g_ctrl05_text_2)), 0, 0, 70, -0x1388);
         }
 
         break;
@@ -349,7 +349,7 @@ void BattleGhostlyHagActor::update_attack()
             action_step++;
             break;
         default:
-            if (!!battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+            if (!!motion_player.is_finished())
             {
                 attack.object = 0;
             }

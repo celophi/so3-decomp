@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -27,7 +27,7 @@ void BattleCommonSoldierActor::update_special_attack_1()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             unk545_2 = 1;
             aligns_to_model = 1;
@@ -55,7 +55,7 @@ void BattleCommonSoldierActor::update_attack()
         {
         case 0:
             BattleActionTiming* timing = &action_data[action]->timings[0];
-            float frame = battle_get_part_frame(&part_set);
+            float frame = motion_player.get_frame();
             u16 end_frame = timing->end_frame;
             float end_time = (float)(u32)end_frame;
 

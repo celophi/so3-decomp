@@ -7,32 +7,26 @@
 #include "overlays/3454-00/characters/player_character.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/outside_functions.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/skills/roger.h"
 #include "overlays/3454-00/skills/tri_funnel_object.h"
 
 struct BattleIndexedData;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 class BattlePlayerActor;
 
 class BattleTriFunnelFish;
 class BattleTriFunnelBall;
 class BattleTriFunnelBee;
 
-struct Battle2C03B0Object
-{
-    u8 unk00[0x240];
-    s8 unk240;
-};
-
 /**
  * @brief Tell the fish, the ball and the bee to leave, and forget them.
  */
 void BattleRogerActor::end_tri_funnel()
 {
-    Battle2C03B0Object* fish = (Battle2C03B0Object*)tri_funnel_fish.object;
+    BattleTriFunnelFish* fish = (BattleTriFunnelFish*)tri_funnel_fish.object;
 
     if (fish != 0)
     {
@@ -40,7 +34,7 @@ void BattleRogerActor::end_tri_funnel()
 
         if (is_loaded)
         {
-            fish->unk240 = 1;
+            fish->is_ending = 1;
         }
     }
 
@@ -72,11 +66,6 @@ void BattleRogerActor::end_tri_funnel()
     tri_funnel_ball.clear();
     tri_funnel_bee.clear();
 }
-
-struct Battle2C04B0Object11
-{
-    u8 unk00[0x8];
-};
 
 class Battle2C04B0Object8
 {
@@ -197,7 +186,7 @@ public:
     u8 unkcdb[0x4];
     u8 unkcdf;
     u8 unkce0[0xC4];
-    Battle2C04B0Object11 unkda4[1066];
+    BattleIndexedData unkda4[1066];
     u8 unk2ef4[0x4];
     Battle2BF720Object9 unk2ef8[10];
     BattleTriFunnelFish* unk2f70;
@@ -302,7 +291,7 @@ void update_tri_funnel(void* actor)
             return;
         }
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 58.0f))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 58.0f))
         {
             self->unk570++;
             s32 level = self->func_slot6C(0x5C);
@@ -491,7 +480,7 @@ void update_tri_funnel(void* actor)
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (((BattleEffectBody*)self)->motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)self, 0);
             BattleSequencer* sequencer3 = self->unkbb8;

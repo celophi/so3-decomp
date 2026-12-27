@@ -124,7 +124,7 @@ public:
 
             if (is_loaded)
             {
-                battle_set_part_frame(&wall->part_set, 300.0f);
+                wall->motion_player.set_frame(300.0f);
             }
 
             aura_wall.clear();

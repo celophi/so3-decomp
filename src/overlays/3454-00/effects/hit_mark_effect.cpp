@@ -3,7 +3,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_root_particle.h"
 
 /**
@@ -128,7 +128,7 @@ BattleHitMarks::BattleHitMarks()
     BattleIndexedData file_list;
     FieldVec4A hp_light_color;
     FieldVec4A mp_light_color;
-    set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
+    set_indexed_data(&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
     BattleRootParticleObject* hp_particles = (BattleRootParticleObject*)new (0) BattleHitMarkParticles;
 
     if (hp_particles != 0 && hp_particles->load((void*)battle_get_indexed_entry(&file_list, 1), 0, 0) & 0xFF &&

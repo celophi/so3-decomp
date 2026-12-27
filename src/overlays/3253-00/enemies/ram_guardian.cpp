@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
@@ -23,6 +23,7 @@
 #include "overlays/3253-00/effects/general_flight_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/vector.h"
 
 class BattleActor;
 class BattleEffect;
@@ -31,7 +32,7 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle39AFD0Object;
 struct ObjAAAA0;
@@ -44,9 +45,7 @@ extern u8 D_3E6690[];
 extern u8 D_3E66A0[];
 extern FieldVec4A D_3E66B0[];
 extern u8 D_3E66C0[];
-extern u8 D_3E7450[];
-
-float func_004E7600(void* object0, void* object1);
+extern const char g_dummy12_text[];
 
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
@@ -242,7 +241,7 @@ void shoot_ram_guardian_flight(void* actor, void* file_data, void* position_data
     Battle325300Object4* position = (Battle325300Object4*)position_data;
     Battle325300Object5* direction = (Battle325300Object5*)direction_data;
     Battle325300Object6* rotation = (Battle325300Object6*)rotation_data;
-    flight = (Battle325300Object*)new (468, D_3E7440) BattleGeneralFlight;
+    flight = (Battle325300Object*)new (468, g_ram_guardian_cpp_name) BattleGeneralFlight;
 
     if (flight != 0)
     {
@@ -450,7 +449,7 @@ public:
  */
 void create_ram_guardian_sphere(void* self, s32 color, void* position, float grow_time, float fade_rate, float end_radius)
 {
-    Battle325520Object* target = (Battle325520Object*)operator new(0x970, 436, D_3E7440);
+    Battle325520Object* target = (Battle325520Object*)operator new(0x970, 436, g_ram_guardian_cpp_name);
 
     if (target != 0)
     {
@@ -563,7 +562,7 @@ void* BattleRamGuardianActor::create_ram_guardian_effect(Battle325660Object3* fi
     void* records;
     s32 shape_data;
     BattleEffectManager* effects;
-    effect = new (352, D_3E7440) BattleEffect;
+    effect = new (352, g_ram_guardian_cpp_name) BattleEffect;
 
     slot = -1;
     serial = -1;
@@ -675,7 +674,7 @@ void BattleRamGuardianActor::update_skill_2()
     case 0:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             clear_vector((LibVector4*)&angles);
             angles.z = 1.0f;
@@ -714,7 +713,7 @@ void BattleRamGuardianActor::update_skill_2()
 
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 130.0f))
+        if (!(motion_player.get_frame() < 130.0f))
         {
             action_step++;
         }
@@ -740,7 +739,7 @@ void BattleRamGuardianActor::update_skill_2()
     case 2:
         BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->end_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing2->end_frame))
         {
             action_step++;
             extend_attack_boost((ObjAAAA0*)this, 0x180, 1200.0f);
@@ -796,7 +795,7 @@ void BattleRamGuardianActor::update_skill_1()
         action_step = next_step;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 75.0f))
+        if (!(motion_player.get_frame() < 75.0f))
         {
             resident_sound_play_at(g_sound, 0x1DA, sound_emitter, 0, 0, 0x7F, 0);
             next_step = action_step + 1;
@@ -807,14 +806,14 @@ void BattleRamGuardianActor::update_skill_1()
         break;
     case 2:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float hit_frame = (float)(u32)start_frame;
 
         if (!(frame < hit_frame))
         {
             lib_matrix_to_quaternion((FieldVec4B*)&rotation, (LibMatrix44Value*)(((s32)sound_emitter + 0x90)));
-            func_004E7600(&rotation, &forward);
+            ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction((FieldVec4A*)&forward);
             position = this->position;
             position.y -= 50.0f;
             shoot_ram_guardian_flight(this, D_3E66A0, &position, &forward, &this->rotation, 700.0f);
@@ -873,7 +872,7 @@ void BattleRamGuardianActor::update_attack()
             break;
         case 1:
             BattleActionTiming* timing = &action_data[action]->timings[1];
-            float frame = battle_get_part_frame(&part_set);
+            float frame = motion_player.get_frame();
             u16 start_frame = timing->start_frame;
 
             if (!(frame < (float)(u32)start_frame))
@@ -939,11 +938,11 @@ void BattleRamGuardianActor::on_model_created()
         break;
     }
 
-    blast_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E7450);
+    blast_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, g_dummy12_text);
 
     if (blast_node == 0)
     {
-        func_115C20(104, D_3E7440, 0x18A9A, 0, 0, 0, 0);
+        debug_report_error(104, g_ram_guardian_cpp_name, 0x18A9A, 0, 0, 0, 0);
     }
 
     find_model_joints((Battle2A1390Object4*)this);

@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
@@ -15,6 +15,7 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/enemies/flight_inlines.h"
+#include "overlays/lib/vector.h"
 
 class BattleActor;
 class BattleGeneralAttack;
@@ -22,7 +23,7 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle350230Object;
 struct Battle350230Object5;
@@ -36,8 +37,6 @@ extern float D_3E54F0[];
 extern float D_3E54F4[];
 extern const float D_3E54F8;
 extern u8 D_3E5520[];
-
-float func_004E7600(void* object0, void* object1);
 
 class Battle34FBC0Object
 {
@@ -166,7 +165,7 @@ void shoot_bat_sound_wave(BattleBatActor* self, Battle34FBC0Object6* record, Fie
 {
     FieldVec4A start_scale;
     FieldVec4A scale_step;
-    Battle34FBC0Object* new_wave = (Battle34FBC0Object*)new (347, D_3E7A78) BattleSoundWave;
+    Battle34FBC0Object* new_wave = (Battle34FBC0Object*)new (347, g_bat_cpp_name) BattleSoundWave;
     Battle34FBC0Object* wave = new_wave;
 
     if (wave != 0)
@@ -225,7 +224,7 @@ void shoot_bat_sound_wave(BattleBatActor* self, Battle34FBC0Object6* record, Fie
 
         if (wave == 0)
         {
-            battle_show_debug_text(new (391, D_3E7A78) BattleDebugText, D_3E7770);
+            battle_show_debug_text(new (391, g_bat_cpp_name) BattleDebugText, g_romper_bat_shocking_pulse_text);
         }
     }
 
@@ -272,7 +271,7 @@ void BattleBatActor::update_skill_2()
         action_counter2++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             this->attack.object = 0;
         }
@@ -312,7 +311,7 @@ void BattleBatActor::update_skill_1()
         action_step++;
         break;
     case 1:
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         s32 sent_count = action_counter2;
         float sent_count_real = (float)(u32)sent_count;
         s32 start_frame = timing->start_frame;
@@ -339,7 +338,7 @@ void BattleBatActor::update_skill_1()
             start.z = node->transform.m[2][3];
             start.w = 1.0f;
             lib_matrix_to_quaternion((FieldVec4B*)&rotation, (LibMatrix44Value*)((s32)sound_emitter + 0x90));
-            func_004E7600(&rotation, &direction);
+            ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction((FieldVec4A*)&direction);
             shoot_bat_sound_wave((BattleBatActor*)this, (Battle34FBC0Object6*)D_3E54C0, (FieldVec4A*)&start, &direction, 500.0f);
         }
 
@@ -404,7 +403,7 @@ void update_bat_dive(Battle350230Object5* self, s32 sound, s32 volume, s32 is_hi
 
     if (self->unkb88 != 0)
     {
-        float frame = battle_get_part_frame((BattlePartSet*)self->unk1f0);
+        float frame = ((BattleEffectBody*)self)->motion_player.get_frame();
         Battle350230Object* action_data = self->unkbf8[self->unk561];
         Battle350230Object2* dive_timing = (Battle350230Object2*)action_data->unk30;
         float dive_start = (float)(u32)dive_timing->unk02;
@@ -453,7 +452,7 @@ void update_bat_dive(Battle350230Object5* self, s32 sound, s32 volume, s32 is_hi
             if (!(frame < rise_start))
             {
                 self->unk570 = step + 1;
-                self->unk2fa8 = (((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)self->unk60), 0) - self->unk6a4 - self->unk64) /
+                self->unk2fa8 = (((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)((s32)self->unk60), 0) - self->unk6a4 - self->unk64) /
                                 (rise_end - frame);
             }
 

@@ -9,7 +9,8 @@ class Battle3461A0Object4;
 class BattleBreathObject;
 class BattleDragonZombieActor;
 class BattleDragonZombieActor;
-struct Battle345970Object4;
+class BattleActor;
+
 struct Battle345B10Object3;
 class FieldVec4A;
 struct Battle345B10Object5;
@@ -48,6 +49,6 @@ public:
  * @param self Enemy.
  * @param attacker Actor that hit the enemy.
  */
-void splash_dragon_zombie_attacker(BattleDragonZombieActor* self, Battle345970Object4* attacker);
+void splash_dragon_zombie_attacker(BattleDragonZombieActor* self, BattleActor* attacker);
 
 #endif

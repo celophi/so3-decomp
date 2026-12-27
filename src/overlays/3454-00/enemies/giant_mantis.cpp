@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -78,18 +78,6 @@ struct Battle355400Object2
     s8 unk3a9;
 };
 
-struct Battle355400Object3
-{
-    u8 unk00[0x4];
-    u16 unk04;
-};
-
-struct Battle355400Object9
-{
-    u8 unk00[0x2];
-    u16 unk02;
-};
-
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
 /**
@@ -116,9 +104,9 @@ void BattleGiantMantisActor::update_skill_2()
         self->unk570++;
         break;
     case 1:
-        Battle355400Object3* timing = (Battle355400Object3*)(self->unkbf8[self->unk561] + 0x20);
+        BattleActionTiming* timing = (BattleActionTiming*)(self->unkbf8[self->unk561] + 0x20);
 
-        if (battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk04)
+        if (((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)timing->end_frame)
         {
             BattleCharacterManager* characters = (BattleCharacterManager*)g_battle->app->characters;
             s32 i = 0;
@@ -239,8 +227,8 @@ void BattleGiantMantisActor::update_skill_2()
 
             ring_timer -= g_frame_ticks;
             self->unk678 = ring_timer;
-            Battle355400Object9* last_timing = (Battle355400Object9*)(self->unkbf8[self->unk561] + 0x30);
-            float frame = battle_get_part_frame((BattlePartSet*)self->unk1f0);
+            BattleActionTiming* last_timing = (BattleActionTiming*)(self->unkbf8[self->unk561] + 0x30);
+            float frame = ((BattleEffectBody*)self)->motion_player.get_frame();
 
             if (!(frame < D_3E1810[self->unk571]))
             {
@@ -256,7 +244,7 @@ void BattleGiantMantisActor::update_skill_2()
                 battle_apply_attack_hit(self, self->unk2f90, &contact, 1, self->unk561, 0, 0x100, 0, 0);
                 self->unk571++;
             }
-            else if (!(frame < (float)(u32)last_timing->unk02))
+            else if (!(frame < (float)(u32)last_timing->start_frame))
             {
                 FieldVec4A throw_velocity;
                 ((FieldVec4B*)self->unk90)->lib_quaternion_inverse_z_direction(&throw_velocity);
@@ -271,7 +259,7 @@ void BattleGiantMantisActor::update_skill_2()
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (((BattleEffectBody*)self)->motion_player.is_finished())
         {
             self->unk2fb0 = 0;
         }
@@ -304,7 +292,7 @@ void BattleGiantMantisActor::update_skill_1()
         if (is_other_object(attack, 0) != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E3860);
+            attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy01_text_3);
             BattleActionData* action_data = this->action_data[action];
             s32 i = 0;
             this->attack.object->hit_interval = (float)(s32)action_data->hit_interval;
@@ -329,7 +317,7 @@ void BattleGiantMantisActor::update_skill_1()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             this->attack.object = 0;
         }
@@ -352,7 +340,7 @@ void BattleGiantMantisActor::update_special_attack_1()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             unk545_2 = 1;
             aligns_to_model = 1;

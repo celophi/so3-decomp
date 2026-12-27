@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_effect.h"
@@ -21,6 +21,9 @@
 #include "overlays/3253-00/skills/tri_funnel.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/scene.h"
+#include "overlays/lib/vector.h"
 
 /**
  * @brief Create the explosion where the axe strikes the ground.
@@ -30,7 +33,7 @@ void BattleHeatAxeEffect::create_heat_axe_explosion(const FieldVec4A* position)
 {
     if (g_battle->status->phase <= 5)
     {
-        BattleGeneralAttack* explosion = new (261, D_3E2DB0) BattleGeneralAttack;
+        BattleGeneralAttack* explosion = new (261, g_heat_axe_object_cpp_name) BattleGeneralAttack;
 
         if (explosion != 0)
         {
@@ -81,7 +84,7 @@ void BattleHeatAxeEffect::create_heat_axe_explosion(const FieldVec4A* position)
 
         if (explosion == 0)
         {
-            battle_show_debug_text(new (301, D_3E2DB0) BattleDebugText, D_3E2DD0);
+            battle_show_debug_text(new (301, g_heat_axe_object_cpp_name) BattleDebugText, g_heat_axe_explode_text);
         }
     }
 }
@@ -109,7 +112,7 @@ void BattleHeatAxeEffect::update()
 
     if (is_canceled == 0)
     {
-        if (!battle_part_is_finished(&part_set))
+        if (!motion_player.is_finished())
         {
             position = holder->position;
             rotation = holder->rotation;
@@ -230,7 +233,7 @@ s32 BattleHeatAxeEffect::load_heat_axe(void* model_data, s32 animation_data, s32
         return 0;
     }
 
-    hit_node = (LibTransform*)lib_find_named_entry(model, (char*)D_3E28A8);
+    hit_node = (LibTransform*)lib_find_named_entry(model, g_dummy_hit_pos_text);
     return 1;
 }
 
@@ -265,14 +268,14 @@ void BattleRogerActor::stop_heat_axe()
                     effect->timer = 0;
                     effect->advances_motion = 0;
                     stop_effect_emitters(&effect->pool);
-                    LibTransform* flame_shape = (LibTransform*)func_004A1120(effect->model, (const char*)D_3E2D98);
+                    LibTransform* flame_shape = (LibTransform*)lib_find_renderable_entry(effect->model, g_axefx2_text);
 
                     if (flame_shape != 0)
                     {
                         flame_shape->draw_flags = 1;
                     }
 
-                    effect->fading_shape = (LibColorModel*)func_004A1120(effect->model, (const char*)D_3E2DA0);
+                    effect->fading_shape = (LibColorModel*)lib_find_renderable_entry(effect->model, (const char*)D_3E2DA0);
                 }
             }
 
@@ -288,8 +291,6 @@ void BattleRogerActor::stop_heat_axe()
     }
 }
 
-float func_004E7600(void* object0, void* object1);
-
 /**
  * @brief Update Heat Axe: create its effect, then turn to the target and dash at it with a speed that depends on the distance.
  */
@@ -301,7 +302,7 @@ void BattleRogerActor::update_heat_axe_skill()
     FieldVec4A angles;
     FieldVec4A movement;
     FieldVec4A no_movement;
-    float frame = battle_get_part_frame(&part_set);
+    float frame = motion_player.get_frame();
 
     if (126.0f <= frame && frame <= 164.0f)
     {
@@ -312,16 +313,16 @@ void BattleRogerActor::update_heat_axe_skill()
 
         if (frame <= 162.0f)
         {
-            func_004E7600(&rotation, &direction);
+            ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
             turn_direction_toward(&start, &goal, &direction, 0.13962634f, 0);
             clear_vector((LibVector4*)&angles);
             angles.w = 1.0f;
-            func_004E9850(&angles, &direction, 0.0f);
+            lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
             lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&angles);
         }
         else
         {
-            func_004E7600(&rotation, &direction);
+            ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
         }
     }
 
@@ -364,10 +365,10 @@ void BattleRogerActor::update_heat_axe_skill()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (96, D_3E2DE8) BattleDebugText, D_3E2E00);
+            battle_show_debug_text(new (96, g_heat_axe_cpp_name) BattleDebugText, g_heat_axe_sequencer_text);
         }
 
-        BattleHeatAxeEffect* effect = new (99, D_3E2DE8) BattleHeatAxeEffect;
+        BattleHeatAxeEffect* effect = new (99, g_heat_axe_cpp_name) BattleHeatAxeEffect;
 
         if (effect != 0)
         {
@@ -411,7 +412,7 @@ void BattleRogerActor::update_heat_axe_skill()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (136, D_3E2DE8) BattleDebugText, D_3E2E20);
+            battle_show_debug_text(new (136, g_heat_axe_cpp_name) BattleDebugText, g_heat_axe_object_text);
         }
 
         ability_effect.object = (BattleGeneralAttack*)effect;
@@ -442,7 +443,7 @@ void BattleRogerActor::update_heat_axe_skill()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

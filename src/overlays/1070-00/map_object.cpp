@@ -1,5 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1070-00/debug_build.h"
 #include "overlays/1067-00/shape_channel.h"
 #include "types.h"
@@ -134,183 +133,14 @@
 #include "main/heap.h"
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/door_state.h"
+#include "overlays/1067-00/delayed_link_list.h"
+#include "overlays/lib/light_list.h"
+#include "overlays/1067-00/field_object.h"
+#include "overlays/lib/counted_list.h"
 
-s32 func_001FD640(void);
+#include "overlays/lib/debug_allocation.h"
 
-void func_46E730(void* object, void* value, s32 enabled);
-
-void func_001FCCA0(void* object);
-
-s32 func_001FCF10(void);
-
-void func_001FD9E0(void* object);
-
-void func_001FE050(void);
-
-void func_001FDE00(void* object);
-
-void* operator new(u32 size, s32 line, const char* file);
-
-void* func_001E4EB0(void* object);
-
-void func_115C20(s32 error, const char* file, s32 code, s32 arg3, s32 arg4, s32 arg5,
-                             s32 arg6);
-
-extern char D_334380[];
-
-extern char D_16AAD0[];
-
-void func_46E760(void* object, s32 value);
-
-void func_46E860(void* object, s32 value);
-
-void func_001E4A50(void* object);
-
-/** Partial callback interface with a virtual method at offset 0x5C. */
-class FieldCallbackDispatch5C
-{
-public:
-    virtual void slot08();
-
-    virtual void slot0c();
-
-    virtual void slot10();
-
-    virtual void slot14();
-
-    virtual void slot18();
-
-    virtual void slot1c();
-
-    virtual void slot20();
-
-    virtual void slot24();
-
-    virtual void slot28();
-
-    virtual void slot2c();
-
-    virtual void slot30();
-
-    virtual void slot34();
-
-    virtual void slot38();
-
-    virtual void slot3c();
-
-    virtual void slot40();
-
-    virtual void slot44();
-
-    virtual void slot48();
-
-    virtual s32 slot4c();
-
-    virtual void slot50();
-
-    virtual void slot54();
-
-    virtual void slot58();
-
-    virtual void callback();
-};
-
-/** Secondary callback interface with a vtable following three leading words. */
-class FieldSecondaryCallback08
-{
-public:
-    u32 unk00;
-    u32 unk04;
-    u32 unk08;
-
-    virtual void slot08(s32 value);
-
-    virtual void slot0c();
-
-    virtual void slot10();
-
-    virtual void slot14(void* value);
-
-    virtual void slot18();
-
-    virtual void slot1c(void* value);
-
-    u32 unk10;
-    void* unk14;
-};
-
-/** Partial receiver with a child pointer and update flag at offsets 0xA8/0xB0. */
-struct FieldConditionalProcessorA8
-{
-    u8 unk00[0xA8];
-    void* unka8;
-    u8 unkac[4];
-    u32 unkb0;
-};
-
-/** Partial receiver with a child callback at 0xA8 and a value at 0x80. */
-struct FieldProcessingReceiver2C60
-{
-    u8 unk00[0x80];
-    void* unk80;
-    u8 unk84[0x24];
-    FieldSecondaryCallback08* unka8;
-};
-
-/** Partial input containing the optional child callback at 0xA8. */
-struct FieldProcessingSourceA8
-{
-    u8 unk00[0xA8];
-    void* unka8;
-};
-
-/** Partial receiver holding its allocated child pointer at offset 0xA8. */
-struct FieldOwnedChildA8
-{
-    u8 unk00[0xA8];
-    void* unka8;
-};
-
-/** Partial initialization state with its vtable, flag, and float fields. */
-struct FieldInitializationState3030
-{
-    void* vtable;
-    u8 unk04[0x74];
-    u32 unk78;
-    u8 unk7c[0x24];
-    float unkA0;
-    float unkA4;
-    void* unka8;
-    u32 unkac;
-    u32 unkb0;
-};
-
-/** Receiver fields read while processing its optional child. */
-struct FieldProcessingReceiver2E80
-{
-    u8 unk00[0x4C];
-    u8 unk4c;
-    u8 unk4d[0x2F];
-    s32 unk7c;
-    void* unk80;
-    u8 unk84[0x1C];
-    float unkA0;
-    float unkA4;
-    FieldSecondaryCallback08* unka8;
-    u8 unkac[4];
-    s32 unkb0;
-};
-
-/** Child values copied or updated during receiver processing. */
-struct FieldProcessingChild2E80
-{
-    u8 unk00[0x14];
-    void* unk14;
-    u8 unk18[0x3C];
-    float unk54;
-    u8 unk58[0x14];
-    float unk6C;
-};
+extern char g_atr_character_cpp_name[];
 
 /** @brief Delete the optional channel and destroy the inherited field object. */
 FieldShapedObject::~FieldShapedObject()
@@ -322,156 +152,177 @@ FieldShapedObject::~FieldShapedObject()
     }
 }
 
-s32 func_001E2C20(void* object)
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 4.
+ */
+s32 FieldObject::get_default_list_kind()
 {
     return 4;
 }
 
-void func_001E2C30(void* object)
+/** @brief Default handler that performs no work. */
+void FieldListObject::reserved_slot_5()
 {
 }
 
 /**
- * @brief Copy an aligned 16-byte value to offset 0x20.
- * @param object Receiver containing the aligned destination value.
- * @param source Aligned value to copy.
+ * @brief Move the object.
+ * @param value New position.
  */
-void func_001E2C40(FieldCopy2C40* object, const unsigned __int128* source)
+void FieldObject::set_position(const FieldVec4A* value)
 {
-    object->unk20 = *source;
+    position = *value;
 }
 
-void func_001E2C50(void* object)
+/** @brief Perform the default actor handler. */
+void FieldObject::apply_motion()
 {
 }
 
-s32 func_001E2C60(void* receiver, void* source)
+/**
+ * @brief Copy another shaped object, with a shape channel of its own when the source has one.
+ * @param other Object to copy.
+ * @return One, or zero when the base copy or the channel allocation failed.
+ */
+s32 FieldShapedObject::copy_from(void* other)
 {
-    FieldProcessingReceiver2C60* object = (FieldProcessingReceiver2C60*)receiver;
-    FieldProcessingSourceA8* input = (FieldProcessingSourceA8*)source;
-
-    if (func_001FCF10() == 0)
+    if (!FieldObject::copy_from(other))
     {
         return 0;
     }
 
-    void* child = input->unka8;
+    FieldShapeChannel* channel = static_cast<FieldShapedObject*>(other)->shape_channel;
 
-    if (child != 0)
+    if (channel)
     {
-        if (((FieldCallbackDispatch5C*)object)->slot4c() == 0)
+        if (!allocate_shape_channel())
         {
             return 0;
         }
 
-        object->unka8->unk14 = object->unk80;
-        object->unka8->slot14(child);
-        object->unka8->slot1c(object->unk80);
+        shape_channel->bound_transform = transform;
+        shape_channel->copy_channel(channel);
+        shape_channel->bind_transform(transform);
     }
 
     return 1;
 }
 
-void func_001E2D20(void* object)
+/**
+ * @brief Default transform binding, which does nothing.
+ * @param transform Unused.
+ */
+void FieldShapeChannel::bind_transform(void* transform)
 {
 }
 
-void func_001E2D30(void* object)
+/**
+ * @brief Default copy handler.
+ * @param other Unused source channel.
+ */
+void FieldShapeChannel::copy_channel(FieldShapeChannel* other)
 {
 }
 
-void func_001E2D40(void* receiver)
+/** @brief Re-apply the visibility settings, then build the shape channel if there is shape data but no channel yet. */
+void FieldShapedObject::restore_visibility()
 {
-    FieldConditionalProcessorA8* object = (FieldConditionalProcessorA8*)receiver;
-    func_001FCCA0(object);
+    FieldObject::restore_visibility();
 
-    if (object->unkb0 != 0 && object->unka8 == 0)
+    if (shape_data && !shape_channel)
     {
-        ((FieldCallbackDispatch5C*)object)->slot48();
+        bind_shape_channel();
     }
 }
 
-void func_001E2D90(void* receiver)
+/** @brief Update the object, then its shape channel. */
+void FieldShapedObject::update()
 {
-    FieldConditionalProcessorA8* object = (FieldConditionalProcessorA8*)receiver;
-    func_001FDE00(object);
+    FieldObject::update();
 
-    if (object->unka8 != 0)
+    if (shape_channel)
     {
-        ((FieldSecondaryCallback08*)object->unka8)->slot10();
+        shape_channel->update_channel();
     }
 }
 
-void func_001E2DD0(void* object)
+void FieldShapeChannel::update_channel()
 {
 }
 
-s32 func_001E2DE0(void)
+/**
+ * @brief Load the 'CHAR' resource selected by its key.
+ * @param key Resource key, or -1.
+ * @return One on success, zero otherwise.
+ */
+s32 FieldShapedObject::load_resource(s32 key)
 {
-    return func_001FD640() != 0;
+    return FieldObject::load_resource(key) != 0;
 }
 
-void func_001E2E00(void* receiver, void* value, s32 enabled)
+/**
+ * @brief Set the flag of a shape record of a shaped object's channel, when the object has shape data.
+ * @param object Shaped object.
+ * @param id Record identifier.
+ * @param enabled New flag value.
+ */
+void set_shape_record_flag(FieldShapedObject* object, s32 id, u32 enabled)
 {
-    FieldConditionalProcessorA8* object = (FieldConditionalProcessorA8*)receiver;
-
-    if (object->unkb0 != 0)
+    if (object->shape_data)
     {
-        func_46E730(object->unka8, value, enabled != 0);
+        object->shape_channel->set_record_every_third_frame(id, enabled != 0);
     }
 }
 
-void func_001E2E30(void* receiver)
+/**
+ * @brief Unload the object, then drop its shape data and channel.
+ * @param value Release mode; the release ring passes zero.
+ */
+void FieldShapedObject::unload(s32 value)
 {
-    FieldConditionalProcessorA8* object = (FieldConditionalProcessorA8*)receiver;
-    func_001FD9E0(object);
-    object->unkb0 = 0;
-
-    if (object->unka8 != 0)
-    {
-        ((FieldSecondaryCallback08*)object->unka8)->slot08(1);
-    }
-
-    object->unka8 = 0;
+    FieldObject::unload(value);
+    shape_data = 0;
+    delete shape_channel;
+    shape_channel = 0;
 }
 
-void func_001E2E80(void* receiver)
+/** @brief Create the object's shape channel, bind it to the shape data and size the object by the channel's bounds. */
+void FieldShapedObject::bind_shape_channel()
 {
-    FieldProcessingReceiver2E80* object = (FieldProcessingReceiver2E80*)receiver;
-
-    if (((FieldCallbackDispatch5C*)object)->slot4c() != 0)
+    if (allocate_shape_channel())
     {
-        FieldProcessingChild2E80* child = (FieldProcessingChild2E80*)object->unka8;
-        ((FieldSecondaryCallback08*)child)->slot1c(object->unk80);
-        func_46E860(child, object->unkb0);
-        func_46E760(child, object->unk7c);
-        func_001E4A50(child);
-        child->unk14 = object->unk80;
-        object->unkA4 = 2.0f * child->unk54;
-        object->unkA0 = child->unk6C;
+        FieldBoundShapeChannel* channel = static_cast<FieldBoundShapeChannel*>(shape_channel);
+        channel->bind_transform(transform);
+        bind_shape_resource(channel, shape_data);
+        bind_shape_transforms(channel, scene);
+        fit_channel_spheres(channel);
+        channel->bound_transform = transform;
+        height = 2.0f * channel->volume.bounds.half_size.y;
+        radius = channel->volume.spheres[0].w;
     }
 }
 
-void func_001E2F20(FieldWordStateD4* object, u32 value)
+/**
+ * @brief Bind the built-in descriptor to the object's transform.
+ * @param transform Transform the spheres move with.
+ */
+void FieldBoundShapeChannel::bind_transform(void* transform)
 {
-    object->unkd4 = value;
+    body_descriptor.transform = static_cast<LibTransformOwner*>(transform);
 }
 
-s32 func_001E2F30(void* receiver)
+/**
+ * @brief Give the object a new shape channel.
+ * @return One, or zero when the allocation failed.
+ */
+s32 FieldShapedObject::allocate_shape_channel()
 {
-    FieldOwnedChildA8* object = (FieldOwnedChildA8*)receiver;
-    void* child = operator new(0x150, 0x2B, D_334380);
+    shape_channel = new (43, g_atr_character_cpp_name) FieldBoundShapeChannel;
 
-    if (child != 0)
+    if (!shape_channel)
     {
-        child = func_001E4EB0(child);
-    }
-
-    object->unka8 = child;
-
-    if (object->unka8 == 0)
-    {
-        func_115C20(0x2E, D_334380, 0xA081, 0, 0, 0, 0);
+        debug_report_error(46, g_atr_character_cpp_name, 0xA081, 0, 0, 0, 0);
         return 0;
     }
 
@@ -490,21 +341,18 @@ void FieldShapedObject::set_shape_resource(void* resource)
 
     if (*reinterpret_cast<const u8*>(chunk + 1) != 2)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x60, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x60, 0, 0);
         return;
     }
 }
 
-void* func_001E3030(void* receiver)
+/** @brief Start with no shape resource or channel, a radius of 50 and a height of 180, and mark the object type. */
+FieldShapedObject::FieldShapedObject()
 {
-    FieldInitializationState3030* object = (FieldInitializationState3030*)receiver;
-    func_001FE050();
-    object->vtable = D_16AAD0;
-    object->unkac = 0;
-    object->unkb0 = 0;
-    object->unka8 = 0;
-    object->unkA0 = 50.0f;
-    object->unkA4 = 180.0f;
-    object->unk78 |= 1;
-    return object;
+    shape_resource = 0;
+    shape_data = 0;
+    shape_channel = 0;
+    radius = 50.0f;
+    height = 180.0f;
+    type_flags |= FIELD_TYPE_SHAPED;
 }

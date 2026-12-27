@@ -27,6 +27,8 @@
 #include "overlays/1067-00/field_context.h"
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/battle_resource_preloader.h"
+#include "overlays/lib/particles.h"
+#include "overlays/lib/ground.h"
 
 extern char g_field_default_name_fayt[];
 extern char g_field_default_name_sophia[];
@@ -86,10 +88,6 @@ extern char g_field_default_camera_name[];
 
 extern LibTrackPool<FieldPooledHermiteVectorTrack>* g_vector_curve_track_pool;
 extern LibTrackPool<FieldPooledVectorTrack>* g_vector_track_pool;
-extern u32 g_link_ground;
-extern LibShadowGround* g_floor_query;
-extern u32 g_shadow_caster_ground;
-extern u32 g_particle_grid_ground;
 extern u8 g_single_payload_lists;
 extern LibTrackPool<FieldPooledFloatTrack>* g_float_track_pool;
 extern LibTrackPool<FieldPooledHermiteTrack>* g_float_curve_track_pool;
@@ -298,7 +296,7 @@ void field_run_update_loop(ResidentContext* context)
         if (g_screen_text != 0)
         {
             resident_packet_submit(g_screen_text->packet, 0);
-            lib_screen_text_begin(g_screen_text, 16, 16);
+            g_screen_text->begin(16, 16);
         }
 
         lib_begin_frame_packet();
@@ -541,7 +539,7 @@ void field_run_shutdown_stage(ResidentContext* context, s32 stage)
         }
 
         g_link_ground = 0;
-        g_floor_query = 0;
+        g_shadow_model_ground = 0;
         g_shadow_caster_ground = 0;
         g_particle_step_ground = 0;
         g_particle_grid_ground = 0;

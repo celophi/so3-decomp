@@ -14,7 +14,6 @@ class FieldVec4A;
 struct Battle3C9360Object6;
 struct Battle3C9A30Object;
 class FieldVec4A;
-class Battle3C9A70Object;
 class FieldVec4A;
 struct Battle3C9DF0Object;
 class BattleGeneralFlight;
@@ -64,30 +63,6 @@ void hit_actor_with_model_flight(Battle3C92E0Object* self, s32 origin, FieldVec4
  * @param self Flight to work on.
  */
 void finish_model_flight(Battle3C9360Object6* self);
-
-struct Battle3C9A30Object
-{
-    u8 unk00[0x50];
-    FieldVec4A unk50;
-    s32 unk60;
-    u8 unk64[0x14];
-    float unk78;
-    u8 unk7c[0x17];
-    s8 unk93;
-};
-
-/**
- * @brief Turn a flight by its homing mode and move it on for this frame, with its acceleration.
- *
- * Mode 1 turns sideways and up at two speeds, mode 2 turns at one speed that can change, mode 3 turns by a
- * random angle now and then. Other modes are left to the flight's own function.
- *
- * @param self Flight state.
- * @param position Position, updated.
- * @param goal Point it flies to.
- * @param direction Direction, updated.
- */
-void move_flight(Battle3C9A70Object* self, FieldVec4A* position, void* goal, FieldVec4A* direction);
 
 void* func_003C53C0(Battle3C9DF0Object* self);
 

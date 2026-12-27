@@ -1,5 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/shape_channel.h"
 #include "types.h"
 #include "overlays/lib/vector_inlines.h"
@@ -135,8 +134,9 @@
 #include "overlays/1067-00/door_state.h"
 #include "overlays/1070-00/debug_build.h"
 #include "overlays/1070-00/debug_lines.h"
+#include "overlays/lib/counted_list.h"
 
-extern const char D_3343C0[];
+extern const char g_character_atr_manager_cpp_name[];
 
 /**
  * @brief Store the sphere around a channel's three spheres.
@@ -199,9 +199,9 @@ FieldBoundShapeChannel::~FieldBoundShapeChannel()
 {
 }
 
-void* func_001E4540(void* object)
+FieldShapeResource* FieldBoundShapeChannel::get_shape()
 {
-    return (u8*)object + 0x90;
+    return &body_shape;
 }
 
 /** @brief Show the lines while their debug option is on, creating them first. */
@@ -231,7 +231,7 @@ void FieldBoundShapeChannel::set_shape_lines(u8 enabled)
 
     if (enabled)
     {
-        shape_lines = new (112, D_3343C0) LibShapeLines(this);
+        shape_lines = new (112, g_character_atr_manager_cpp_name) LibShapeLines(this);
 
         if (shape_lines)
         {
@@ -317,13 +317,6 @@ void FieldBoundShapeChannel::copy_channel(FieldShapeChannel* other)
     }
 }
 #pragma pop
-
-void func_001E4A00(unsigned __int128* first, unsigned __int128* second, const unsigned __int128* source)
-{
-    unsigned __int128 value = *source;
-    *second = value;
-    *first = value;
-}
 
 /**
  * @brief Copy the corners, the sphere and the half size.
@@ -454,36 +447,33 @@ FieldBoundShapeChannel::FieldBoundShapeChannel()
 }
 
 /**
- * @brief Copy an aligned 16-byte value to offset 0x20.
- * @param object Receiver containing the aligned destination value.
- * @param source Aligned value to copy.
+ * @brief Copy the position.
+ * @param value New position.
  */
-void func_001E5000(FieldCopy5000* object, const unsigned __int128* source)
+void FieldPositionTransform::copy_translation(const FieldQword* value)
 {
-    object->unk20 = *source;
+    translation.packed = *value;
 }
 
 /**
- * @brief Copy an aligned 16-byte value to offset 0x20.
- * @param object Receiver containing the aligned destination value.
- * @param source Aligned value to copy.
+ * @brief Copy the position.
+ * @param value New position.
  */
-void func_001E5010(FieldCopy5010* object, const unsigned __int128* source)
+void FieldPositionTransform::set_translation_vector(const FieldQword* value)
 {
-    object->unk20 = *source;
+    translation.packed = *value;
 }
 
 /**
- * @brief Store three floating-point values and set the following value to one.
- * @param object Receiver whose values are initialized.
- * @param first Value to store at offset 0x20.
- * @param second Value to store at offset 0x24.
- * @param third Value to store at offset 0x28.
+ * @brief Set the position with a w of one.
+ * @param x Position x.
+ * @param y Position y.
+ * @param z Position z.
  */
-void func_001E5020(FieldFloatValues20* object, float first, float second, float third)
+void FieldPositionTransform::set_translation(float x, float y, float z)
 {
-    object->unk20 = first;
-    object->unk24 = second;
-    object->unk28 = third;
-    object->unk2c = 1.0f;
+    translation.floats[0] = x;
+    translation.floats[1] = y;
+    translation.floats[2] = z;
+    translation.floats[3] = 1.0f;
 }

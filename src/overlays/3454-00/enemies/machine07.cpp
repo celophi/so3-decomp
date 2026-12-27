@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
@@ -56,36 +56,6 @@ struct Battle349F70Object4
     FieldVec4A unk00;
 };
 
-class Battle349F70Object6
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual float func_slot38(void* object0, s32 value1);
-};
-
 struct Battle349F70Object2
 {
     s32 unk00;
@@ -113,7 +83,7 @@ void create_follow_up_attack(Battle349F70Object3* self, Battle349F70Object4* pos
             {
                 attack->emitter_count = self->unk00->unk0c;
                 FieldVec4A ground_position = position->unk00;
-                ground_position.y = ((Battle349F70Object6*)g_battle->app->stage_holder->stage)->func_slot38(&ground_position, 0);
+                ground_position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)(&ground_position), 0);
                 attack->position = ground_position;
                 records = (void*)self->func_slot08((s32)attack);
                 s32 shape_data = battle_get_indexed_entry((BattleIndexedData*)records, self->unk00->unk08);
@@ -214,7 +184,7 @@ void func_0034A1A0(void* machine, void* position, float radius)
 
             if (time_left <= 0.0f)
             {
-                if (battle_point_near_actor((Battle3ACC50Object*)&center, (BattleActor*)actor, radius))
+                if (battle_point_near_actor((FieldVec4A*)&center, (BattleActor*)actor, radius))
                 {
                     actor_center = actor->position;
                     float height = actor->height;
@@ -426,11 +396,6 @@ public:
     virtual s32 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
 };
 
-struct Battle34A3D0Object11
-{
-    u8 unk00[0x10];
-};
-
 /**
  * @brief Launch one homing missile from a launcher of the machine.
  * @param self Enemy that acts.
@@ -442,7 +407,7 @@ void launch_machine07_missile(Battle34A3D0Object10* self, void* offset, s32 join
     FieldVec4A start;
     FieldVec4A rotation;
     FieldVec4A spread;
-    Battle34A3D0Object11 offset_rotation;
+    FieldVec4A offset_rotation;
     FieldVec4A own_position;
     FieldVec4A actor_position;
     FieldVec4A homing;
@@ -918,9 +883,9 @@ void BattleMachine07Actor::update_skill_1()
         if (is_other_object(attack, 0) != 0)
         {
             void* model = (void*)(s32)attack->model;
-            self->unk2fe4 = (Battle34AC70Object3*)lib_find_renderable_entry((LibEntryManager*)model, (const char*)D_3E3E40);
-            self->unk2fe8[0] = (Battle34AC70Object4*)lib_find_renderable_entry((LibEntryManager*)model, (const char*)D_3E3B38);
-            self->unk2fe8[1] = (Battle34AC70Object4*)lib_find_renderable_entry((LibEntryManager*)model, (const char*)D_3E3E48);
+            self->unk2fe4 = (Battle34AC70Object3*)lib_find_renderable_entry((LibEntryManager*)model, g_obj02_text);
+            self->unk2fe8[0] = (Battle34AC70Object4*)lib_find_renderable_entry((LibEntryManager*)model, g_obj00_text);
+            self->unk2fe8[1] = (Battle34AC70Object4*)lib_find_renderable_entry((LibEntryManager*)model, g_obj01_text);
             ((BattleActor*)self->unk2fd0)->loop_motion_section(last_section & 0xFF, 1, 1, 0);
         }
 
@@ -1004,19 +969,11 @@ void BattleMachine07Actor::update_skill_1()
     ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
-struct Battle34AFC0Timing
-{
-    u16 unk00;
-    u16 unk02;
-    u16 unk04;
-    u16 unk06;
-};
-
 struct Battle34AFC0Action
 {
     u8 unk00[0x20];
-    Battle34AFC0Timing unk20;
-    Battle34AFC0Timing unk28;
+    BattleActionTiming unk20;
+    BattleActionTiming unk28;
 };
 
 struct Battle34AFC0Effect
@@ -1109,16 +1066,6 @@ static inline Battle34AFC0Slot* get_slot(Battle34AFC0Object* self, s32 index)
 }
 
 /**
- * @brief Empty one salvo slot.
- * @param self Enemy that acts.
- * @param index Slot from 0 to 3.
- */
-static inline void clear_cue(Battle34AFC0Object* self, s32 index)
-{
-    self->unk3004[index].unk00 = 0;
-}
-
-/**
  * @brief Run a normal attack. Attack 0 hits everyone in front of the machine while three effects run, attack 6 launches four salvos of missiles.
  */
 void BattleMachine07Actor::update_attack()
@@ -1138,9 +1085,9 @@ void BattleMachine07Actor::update_attack()
         {
         case 0:
         {
-            Battle34AFC0Timing* timing = &self->unkbf8[self->unk561]->unk20;
+            BattleActionTiming* timing = &self->unkbf8[self->unk561]->unk20;
 
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02))
+            if (!(((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 self->unk570++;
                 Battle34AFC0Names names = D_3DD9E0;
@@ -1174,9 +1121,9 @@ void BattleMachine07Actor::update_attack()
         }
         case 1:
         {
-            Battle34AFC0Timing* timing = &self->unkbf8[self->unk561]->unk20;
+            BattleActionTiming* timing = &self->unkbf8[self->unk561]->unk20;
 
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk04))
+            if (!(((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)timing->end_frame))
             {
                 self->unk570++;
 
@@ -1238,9 +1185,9 @@ void BattleMachine07Actor::update_attack()
             }
         case 1:
         {
-            Battle34AFC0Timing* timing = &self->unkbf8[self->unk561]->unk20;
+            BattleActionTiming* timing = &self->unkbf8[self->unk561]->unk20;
 
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02))
+            if (!(((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 self->unk570++;
                 add_cue(self->unk3004, 0x15, 0);
@@ -1251,9 +1198,9 @@ void BattleMachine07Actor::update_attack()
         }
         case 2:
         {
-            Battle34AFC0Timing* timing = &self->unkbf8[self->unk561]->unk28;
+            BattleActionTiming* timing = &self->unkbf8[self->unk561]->unk28;
 
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02))
+            if (!(((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 self->unk570++;
                 add_cue(self->unk3004, 0x15, 1);
@@ -1332,10 +1279,10 @@ void BattleMachine07Actor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    unk3004 = 0;
-    unk3010 = 0;
-    unk301c = 0;
-    unk3028 = 0;
+    salvos[0].missiles_left = 0;
+    salvos[1].missiles_left = 0;
+    salvos[2].missiles_left = 0;
+    salvos[3].missiles_left = 0;
     reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 

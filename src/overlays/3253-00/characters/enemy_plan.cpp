@@ -12,6 +12,7 @@
 #include "overlays/3253-00/characters/character_movement.h"
 #include "overlays/3253-00/characters/character_placement.h"
 #include "overlays/3253-00/characters/enemy_behavior.h"
+#include "overlays/lib/vector.h"
 
 class BattleActor;
 
@@ -24,8 +25,6 @@ struct Battle28C440Object2;
 class Battle28C690Object10;
 class Battle28CC60Object10;
 extern float D_1B6470;
-
-float func_004E7600(void* object0, void* object1);
 
 struct Battle28AC40Object5
 {
@@ -439,26 +438,6 @@ static inline void prepare_ability(Battle28B4F0Object3* self, s32 ability, Battl
 }
 
 /**
- * @brief Return whether HP are below half of the maximum.
- * @param record Character record or actor to test.
- * @return True if they are.
- */
-static inline bool is_weak(LibCharacterRecord* record)
-{
-    return character_hp(record) < character_max_hp(record) / 2;
-}
-
-/**
- * @brief Return whether HP are below half of the maximum.
- * @param record Character record or actor to test.
- * @return True if they are.
- */
-static inline bool is_weak(Battle284220Actor* record)
-{
-    return character_hp(record->unkb84) < character_max_hp(record->unkb84) / 2;
-}
-
-/**
  * @brief Plan a spell that heals or cures a member of the side of an enemy.
  * @param self Enemy.
  * @return 1 if one was planned.
@@ -645,7 +624,7 @@ bool BattleActor::is_behind_in_reach(BattleActor* target)
     }
 
     FieldVec4A direction;
-    func_004E7600(&rotation, &direction);
+    ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
     FieldDelta offset;
     offset = make_delta(target->position, position);
 

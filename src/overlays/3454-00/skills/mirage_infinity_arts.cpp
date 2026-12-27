@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
@@ -21,7 +21,7 @@ class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 class BattlePlayerActor;
 
 extern u8 D_1617D0[];
@@ -31,9 +31,9 @@ extern Battle2B2050Object2 D_3E01F0[];
 extern Battle2B2050Object2 D_3E0220[];
 extern float D_3E023C[];
 extern Battle2B2050Object2 D_3E0250[];
-extern u8 D_3E0F08[];
-extern u8 D_3E0F98[];
-extern u8 D_3E0FF8[];
+extern const char g_adummy050_text[];
+extern const char g_adummy11_text[];
+extern const char g_adummy040_text[];
 
 /**
  * @brief Run Mirage's Infinity Arts: ten hits, turning to the target and moving the attack along between them.
@@ -73,7 +73,7 @@ void update_mirage_infinity_arts(BattleMirageActor* self)
         {
             attack->power_rate = from_sixteenths(self->get_chain_bonus());
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)lib_find_named_entry(attack->model, (const char*)D_3E0F08);
+            attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy050_text);
             attack->add_window(4, 21.0f, 28.0f);
             s32 second_window = attack->add_window(4, 54.0f, 70.0f);
             s32 third_window = attack->add_window(4, 94.0f, 100.0f);
@@ -115,7 +115,7 @@ void update_mirage_infinity_arts(BattleMirageActor* self)
     case 1:
         Battle2B7510Object* turn = (Battle2B7510Object*)&D_3E0250[step >> 1];
 
-        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < turn->unk00))
+        if (!(self->motion_player.get_frame() < turn->unk00))
         {
             ((BattleActor*)self)->turn_to_actor(self->target, turn->unk04);
             self->action_step++;
@@ -131,7 +131,7 @@ void update_mirage_infinity_arts(BattleMirageActor* self)
     case 2:
         Battle2B2050Object2* move = &D_3E0250[(step - 1) >> 1];
 
-        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < move->unk08))
+        if (!(self->motion_player.get_frame() < move->unk08))
         {
             BattleEffect* running_attack = (BattleEffect*)self->skill_effect.object;
 
@@ -150,7 +150,7 @@ void update_mirage_infinity_arts(BattleMirageActor* self)
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)&self->part_set))
+        if (self->motion_player.is_finished())
         {
             self->ability_active = 0;
             self->skill_effect.object = 0;

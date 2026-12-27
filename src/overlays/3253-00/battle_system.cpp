@@ -52,7 +52,6 @@
 #include "overlays/lib/tracks.h"
 #include "overlays/1067-00/vector_curve.h"
 #include "overlays/1067-00/curve_tracks.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/3454-00/battle_vu0.h"
 

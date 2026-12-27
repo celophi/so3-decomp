@@ -135,12 +135,12 @@ extern const ShopPanelColors D_00351FA0;
 extern const ShopPanelColors D_00351FB0;
 extern const ShopPanelColors D_00351FC0;
 
-typedef struct ShopCallbacks
+struct ShopCallbacks
 {
     u8 unk00[0x14];
     ShopState* shop;
-} ShopCallbacks;
-typedef struct ShopRuntime
+};
+struct ShopRuntime
 {
     LibSystemSettings* saved_record;
     u8 unk04[0xC];
@@ -148,7 +148,7 @@ typedef struct ShopRuntime
     u8 unk14[0x8];
     void* field_camera;
     FieldBufferSlots* resource_buffers;
-} ShopRuntime;
+};
 // Resident runtime interface, scoped to this overlay.
 extern ShopRuntime* g_menu_runtime;
 extern ResidentReleaseQueues* g_resident_release_queues;

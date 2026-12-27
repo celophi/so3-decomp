@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -119,7 +119,7 @@ void BattleDemonicHoundActor::update_skill_4()
     {
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float start_time = (float)(u32)start_frame;
 
@@ -145,7 +145,7 @@ void BattleDemonicHoundActor::update_skill_4()
         break;
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
-        float frame2 = battle_get_part_frame(&part_set);
+        float frame2 = motion_player.get_frame();
         u16 end_frame = timing2->end_frame;
         float end_time = (float)(u32)end_frame;
 
@@ -210,7 +210,7 @@ void BattleDemonicHoundActor::update_skill_3()
     {
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float start_time = (float)(u32)start_frame;
 
@@ -235,7 +235,7 @@ void BattleDemonicHoundActor::update_skill_3()
         break;
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
-        float frame2 = battle_get_part_frame(&part_set);
+        float frame2 = motion_player.get_frame();
         u16 end_frame = timing2->end_frame;
         float end_time = (float)(u32)end_frame;
 
@@ -277,13 +277,13 @@ void BattleDemonicHoundActor::update_skill_2()
         if (is_other_object(attack, 0) != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E3870);
+            attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, g_adummy00_text);
         }
 
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 32.0f))
+        if (!(motion_player.get_frame() < 32.0f))
         {
             action_step++;
             resident_sound_play_at(g_sound, 0x210, sound_emitter, 0, 0, 0x7F, 0);
@@ -291,7 +291,7 @@ void BattleDemonicHoundActor::update_skill_2()
 
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 80.0f))
+        if (!(motion_player.get_frame() < 80.0f))
         {
             action_step++;
             resident_sound_play_at(g_sound, 0x210, sound_emitter, 0, 0, 0x7F, 0);
@@ -325,14 +325,14 @@ void BattleDemonicHoundActor::update_skill_1()
         if (is_other_object(attack, 0) != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E3870);
+            attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, g_adummy00_text);
         }
 
         action_step++;
         break;
     case 1:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float start_time = (float)(u32)start_frame;
 

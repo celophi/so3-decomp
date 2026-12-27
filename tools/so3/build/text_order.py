@@ -25,6 +25,7 @@ always discarded, without inventing an address. The same list takes a
 function the original linker removed because nothing referenced it: the
 compiler still emitted it, so it has to be in the source when compiling it
 changes the functions after it, but the game has no copy anywhere.
+An unreferenced vtable from the older resident program can be listed too.
 """
 
 from dataclasses import dataclass, field
@@ -390,15 +391,16 @@ def order_text_sections(data, addresses, thunks=None, keep=None, reorder=True, e
     if dropped:
         unavailable = {index for index in dropped if function_names[index] in external}
         data = release_references(data, unavailable, (EXCEPTION_TABLES,))
-        data = discard_sections(data, dropped)
+        data = discard_sections(data, dropped | jump_tables_of(data, dropped))
         headers = [list(struct.unpack_from('<10I', data, shoff + i * size)) for i in range(count)]
         texts = [i for i in texts if i not in dropped]
     # Mapped vtables live in the retained resident data (main's data is kept as
     # a binary), not these generated sections. Nothing places the generated
     # ones, and MWLDPS2 refuses a definition in a section it doesn't place, so
-    # they become references, for main units as well as overlay units.
+    # they become references, for main units as well as overlay units. The same
+    # goes for an unreferenced vtable listed as an external copy.
     vtables = {i for i, h in enumerate(headers) if name(h) == '.vtables'}
-    data = undefine_symbols(data, vtables, addresses)
+    data = undefine_symbols(data, vtables, external | set(addresses))
     if not reorder:
         return data
 
@@ -509,6 +511,29 @@ def discard_sections(data, indices):
     return absolute_locals(out, indices)
 
 
+def jump_tables_of(data, texts):
+    """The .rodata sections whose every entry points into one of the given .text sections.
+
+    A copy of a template function brings its switches' jump tables along, each
+    in its own section. The original linker dropped them together with the copy.
+    """
+    shoff = struct.unpack_from('<I', data, 32)[0]
+    size, count, names_index = struct.unpack_from('<HHH', data, 46)
+    headers = [struct.unpack_from('<10I', data, shoff + i * size) for i in range(count)]
+    strings = data[headers[names_index][4]:]
+    symtab = next(h for h in headers if h[1] == 2)
+    tables = set()
+    for header in headers:
+        # SHT_REL: sh_info is the section the relocations are for.
+        if header[1] != 9 or not header[5] or strings[headers[header[7]][0]:].split(b'\0', 1)[0] != b'.rodata':
+            continue
+        targets = {struct.unpack_from('<I', data, position + 4)[0] >> 8
+                   for position in range(header[4], header[4] + header[5], 8)}
+        if all(struct.unpack_from('<H', data, symtab[4] + number * symtab[9] + 14)[0] in texts for number in targets):
+            tables.add(header[7])
+    return tables
+
+
 def absolute_locals(data, indices):
     """Move local symbols out of discarded sections.
 
@@ -585,9 +610,8 @@ def undefine_symbols(data, indices, mapped=None):
 
     Symbol indices and relocation records stay unchanged. Local section symbols
     remain local; they are used by metadata that is discarded with the section.
-    If mapped is supplied, only symbols with known resident addresses change,
-    and those get linker_name's spelling, since the command file gives them
-    their addresses.
+    If mapped is supplied, only the symbols it names change, and those get
+    linker_name's spelling, since the command file gives them their addresses.
     """
     if not indices:
         return data

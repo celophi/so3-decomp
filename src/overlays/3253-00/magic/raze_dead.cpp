@@ -40,7 +40,7 @@ void BattleRazeDeadEffect::update()
 
         break;
     case 1:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             stop_effect_emitters(&pool);
             state++;
@@ -70,7 +70,7 @@ void BattleMagicScript::create_raze_dead_effect()
 {
     BattleModelObject* target_actor = targets[0];
     FieldVec4A position = target_actor->position;
-    BattleRazeDeadEffect* effect = new (121, D_3E8578) BattleRazeDeadEffect;
+    BattleRazeDeadEffect* effect = new (121, g_raze_dead_cpp_name) BattleRazeDeadEffect;
 
     if (effect != 0)
     {
@@ -114,14 +114,14 @@ void BattleMagicScript::create_raze_dead_effect()
 
     if (effect == 0)
     {
-        battle_show_debug_text(new (156, D_3E8578) BattleDebugText, D_3E8590);
+        battle_show_debug_text(new (156, g_raze_dead_cpp_name) BattleDebugText, g_raze_dead_object_text);
     }
 
     sequencer = (BattleSequencer*)(s32)battle_start_sequencer(target_actor, (void*)battle_get_indexed_entry(&data, 2));
 
     if (sequencer == 0)
     {
-        battle_show_debug_text(new (160, D_3E8578) BattleDebugText, D_3E85B0);
+        battle_show_debug_text(new (160, g_raze_dead_cpp_name) BattleDebugText, g_raze_dead_sequencer_text);
     }
 }
 

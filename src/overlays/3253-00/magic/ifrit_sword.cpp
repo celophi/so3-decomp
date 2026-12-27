@@ -14,7 +14,7 @@
 void BattleMagicScript::create_ifrit_sword_attack()
 {
     BattleActor* target_actor = (BattleActor*)targets[0];
-    BattleGeneralAttack* attack = new (119, D_3E8990) BattleGeneralAttack;
+    BattleGeneralAttack* attack = new (119, g_ifrit_sword_cpp_name) BattleGeneralAttack;
 
     if (attack != 0)
     {
@@ -58,7 +58,7 @@ void BattleMagicScript::create_ifrit_sword_attack()
 
     if (attack == 0)
     {
-        battle_show_debug_text(new (166, D_3E8990) BattleDebugText, D_3E89A0);
+        battle_show_debug_text(new (166, g_ifrit_sword_cpp_name) BattleDebugText, g_ifrit_sword_object_text);
     }
 
     if (state.is_file_borrowed == 0)
@@ -67,7 +67,7 @@ void BattleMagicScript::create_ifrit_sword_attack()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (172, D_3E8990) BattleDebugText, D_3E89C0);
+            battle_show_debug_text(new (172, g_ifrit_sword_cpp_name) BattleDebugText, g_ifrit_sword_sequencer_text);
         }
     }
 }

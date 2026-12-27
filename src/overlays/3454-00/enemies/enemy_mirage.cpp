@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -29,7 +29,7 @@ struct BattleIndexedData;
 
 class BattleEnemyActor;
 class BattleEnemyMirageActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class Battle2A0720Object4;
 struct Battle2F6F40Object16;
@@ -41,7 +41,7 @@ struct BattleObjectB84;
 
 extern u8 D_3E3730[];
 extern float D_3E37EC[];
-extern u8 D_3E38B8[];
+extern const char g_adummy11_text_2[];
 
 struct Battle2F6DB0Object
 {
@@ -55,7 +55,7 @@ struct Battle2F6DB0Object
  */
 void BattleEnemyMirageActor::func_slot30(void* place)
 {
-    if (action == 0x15 && g_battle->status->phase <= 5 && battle_get_part_frame(&part_set) < 120.0f && action_counter2 == 0)
+    if (action == 0x15 && g_battle->status->phase <= 5 && motion_player.get_frame() < 120.0f && action_counter2 == 0)
     {
         BattleEffectSettings settings;
         settings.data = &effect_records;
@@ -229,8 +229,6 @@ struct Battle2F6F40Object16
     u8 unk29;
 };
 
-void battle_set_part_frame(BattlePartSet* object, float value);
-
 /**
  * @brief Run Blazing Cannon: rush at the target, strike what stands in the way several times, then shoot from both
  *        hands. The shots repeat while they hit and the fury lasts.
@@ -253,16 +251,14 @@ void BattleEnemyMirageActor::update_skill_4()
     switch (action_step)
     {
     case 0:
-        set_motion_hold(&part_set, 1);
+        motion_player.set_hold(1);
         action_step++;
-        BattleSequencer* sequencer = this->sequencer;
-
         release_sequencer(3);
 
         this->sequencer = (BattleSequencer*)(s32)battle_start_sequencer(this, (void*)battle_get_indexed_entry(&effect_records, (s32)0x33));
         break;
     case 1:
-        if (is_motion_held(&part_set))
+        if (motion_player.is_held())
         {
             BattleRootParticle* memory = new (0) BattleRootParticle;
 
@@ -298,11 +294,11 @@ void BattleEnemyMirageActor::update_skill_4()
             }
 
             this->skill_effect.object = (BattleEffect*)effect;
-            skip_motion_movement(&part_set);
-            battle_set_part_frame(&part_set, (float)52.0f);
-            set_motion_hold(&part_set, 0);
-            resume_motion(&part_set);
-            set_motion_repeat(&part_set, 1);
+            motion_player.skip_movement();
+            motion_player.set_frame((float)52.0f);
+            motion_player.set_hold(0);
+            motion_player.resume();
+            motion_player.set_repeat(1);
             this->rush_speed = 32.0f;
             this->turn_limit = 0.10471976f;
             rush_time = 0.0f;
@@ -405,8 +401,8 @@ void BattleEnemyMirageActor::update_skill_4()
         {
             clear_vector((LibVector4*)&velocity3);
             knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity3, (s32)0, (s32)1);
-            skip_motion_movement(&part_set);
-            set_motion_repeat(&part_set, 0);
+            motion_player.skip_movement();
+            motion_player.set_repeat(0);
 
             if (has_struck)
             {
@@ -431,7 +427,7 @@ void BattleEnemyMirageActor::update_skill_4()
                     this->skill_effect.object = 0;
                 }
 
-                battle_set_part_frame(&part_set, (float)54.0f);
+                motion_player.set_frame((float)54.0f);
                 release_sequencer(20);
 
                 this->sequencer = (BattleSequencer*)(s32)battle_start_sequencer(this, (void*)battle_get_indexed_entry(&effect_records, (s32)0x34));
@@ -454,7 +450,7 @@ void BattleEnemyMirageActor::update_skill_4()
                 if (attack != 0)
                 {
                     attack->shape_follows_node = 1;
-                    attack->shape_node = (void*)lib_find_named_entry(attack->model, (const char*)D_3E3870);
+                    attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy00_text);
                     s32 window = attack->add_window((s8)4, (float)16.0f, (float)21.0f);
                     s32 window2 = attack->add_window((s8)4, (float)51.0f, (float)60.0f);
                     s32 window3 = attack->add_window((s8)4, (float)94.0f, (float)102.0f);
@@ -509,7 +505,7 @@ void BattleEnemyMirageActor::update_skill_4()
 
         const Battle2F6F40Object8* blow_data = &D_3E37A0[blow];
 
-        if (!(battle_get_part_frame(&part_set) < blow_data->unk00))
+        if (!(motion_player.get_frame() < blow_data->unk00))
         {
             turn_to_actor(struck_actor.object, (float)blow_data->unk04);
             action_step++;
@@ -535,7 +531,7 @@ void BattleEnemyMirageActor::update_skill_4()
 
         const Battle2F6F40Object8* blow_data2 = &D_3E37A0[blow2];
 
-        if (!(battle_get_part_frame(&part_set) < blow_data2->unk08))
+        if (!(motion_player.get_frame() < blow_data2->unk08))
         {
             BattleEffect* cannon_attack = this->cannon_attack.object;
 
@@ -554,9 +550,9 @@ void BattleEnemyMirageActor::update_skill_4()
 
         break;
     case 9:
-        if (!(battle_get_part_frame(&part_set) < 181.0f))
+        if (!(motion_player.get_frame() < 181.0f))
         {
-            set_motion_hold(&part_set, 1);
+            motion_player.set_hold(1);
             release_sequencer(20);
 
             if (g_battle->status->phase == 4)
@@ -607,7 +603,7 @@ void BattleEnemyMirageActor::update_skill_4()
             break;
         case 1:
         case 2:
-            if (!(battle_get_part_frame(&part_set) < D_3E37EC[action_counter3]))
+            if (!(motion_player.get_frame() < D_3E37EC[action_counter3]))
             {
                 Battle2F6F40Object9* effect2 = (Battle2F6F40Object9*)new (0) BattleBlazingCannonShot;
 
@@ -683,7 +679,7 @@ void BattleEnemyMirageActor::update_skill_4()
                                 effect2->unk39a = 1;
                                 effect2->unk290 = 2;
                                 effect2->unk294 = slot2;
-                                set_motion_repeat((BattlePartSet*)effect2->unk1f0, 1);
+                                ((BattleEffectBody*)effect2)->motion_player.set_repeat(1);
                                 effect2->unk4f6 = 0;
                                 effect2->unk380 = 0x17D;
                                 has_failed2 = 0;
@@ -710,7 +706,7 @@ void BattleEnemyMirageActor::update_skill_4()
             break;
         }
 
-        if (is_motion_held(&part_set) != 0)
+        if (motion_player.is_held() != 0)
         {
             BattleEffect* cannon_attack3 = this->cannon_attack.object;
 
@@ -737,11 +733,11 @@ void BattleEnemyMirageActor::update_skill_4()
                 if (!(strength < cost_value))
                 {
                     use_fury(cost_value);
-                    battle_set_part_frame(&part_set, (float)181.0f);
+                    motion_player.set_frame((float)181.0f);
 
                     if (cannon_attack3 != 0)
                     {
-                        battle_set_part_frame((BattlePartSet*)cannon_attack3->part_set.parts, (float)127.0f);
+                        cannon_attack3->motion_player.set_frame((float)127.0f);
                     }
 
                     const Battle2F6F40Object8* entry3 = &D_3E37D0[0];
@@ -755,14 +751,14 @@ void BattleEnemyMirageActor::update_skill_4()
 
             if (has_failed3)
             {
-                battle_set_part_frame(&part_set, (float)236.0f);
+                motion_player.set_frame((float)236.0f);
 
                 if (cannon_attack3 != 0)
                 {
-                    battle_set_part_frame((BattlePartSet*)cannon_attack3->part_set.parts, (float)182.0f);
+                    cannon_attack3->motion_player.set_frame((float)182.0f);
                 }
 
-                set_motion_hold(&part_set, 0);
+                motion_player.set_hold(0);
                 BattleSequencer* sequencer4 = this->sequencer;
 
                 if (sequencer4 != 0)
@@ -780,13 +776,13 @@ void BattleEnemyMirageActor::update_skill_4()
                 action_step++;
             }
 
-            resume_motion(&part_set);
+            motion_player.resume();
             return;
         }
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             this->skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, (u8)0);
@@ -810,8 +806,6 @@ struct Battle2F8070Object4
     float unk0c;
 };
 
-void battle_set_part_frame(BattlePartSet* object, float value);
-
 /**
  * @brief Run Avenger Charge: a series of blows, each with a turn to the target first. The series ends early when a
  *        blow misses.
@@ -825,10 +819,8 @@ void BattleEnemyMirageActor::update_skill_3()
     {
     case 0:
     {
-        set_motion_hold(&part_set, 1);
+        motion_player.set_hold(1);
         action_step++;
-        BattleSequencer* sequencer = this->sequencer;
-
         release_sequencer(3);
 
         BattleIndexedData* records = &effect_records;
@@ -855,7 +847,7 @@ void BattleEnemyMirageActor::update_skill_3()
         if (attack != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)lib_find_named_entry((const LibEntryManager*)attack->model, (const char*)D_3E38B8);
+            attack->shape_node = (void*)lib_find_named_entry((const LibEntryManager*)attack->model, g_adummy11_text_2);
             s32 window = attack->add_window((s8)4, (float)20.0f, (float)26.0f);
             s32 window2 = attack->add_window((s8)4, (float)38.0f, (float)46.0f);
             s32 window3 = attack->add_window((s8)4, (float)57.0f, (float)63.0f);
@@ -906,9 +898,9 @@ void BattleEnemyMirageActor::update_skill_3()
                 skill_effect->has_hit_target = 0;
             }
         }
-        else if (step == 0xD && get_motion_marker(&part_set, (float*)&marker))
+        else if (step == 0xD && motion_player.get_marker((float*)&marker))
         {
-            resume_motion(&part_set);
+            motion_player.resume();
             BattleGeneralAttack* skill_effect2 = (BattleGeneralAttack*)this->skill_effect.object;
 
             if (skill_effect2 == 0 || skill_effect2->has_hit_target == 0 || this->target->is_down() ||
@@ -918,9 +910,9 @@ void BattleEnemyMirageActor::update_skill_3()
                 action_step = 100;
                 action_counter2 = 1;
                 action_counter3 = 0;
-                set_motion_hold(&part_set, 0);
-                skip_motion_movement(&part_set);
-                battle_set_part_frame(&part_set, (float)333.0f);
+                motion_player.set_hold(0);
+                motion_player.skip_movement();
+                motion_player.set_frame((float)333.0f);
 
                 if (skill_effect2 != 0)
                 {
@@ -946,7 +938,7 @@ void BattleEnemyMirageActor::update_skill_3()
         {
             Battle2F8070Object3* blow = (Battle2F8070Object3*)((s32)D_3E3730 + (action_step >> 1) * 0x10);
 
-            if (!(battle_get_part_frame(&part_set) < blow->unk00))
+            if (!(motion_player.get_frame() < blow->unk00))
             {
                 turn_to_actor(this->target, blow->unk04);
                 action_step++;
@@ -963,7 +955,7 @@ void BattleEnemyMirageActor::update_skill_3()
     case 0xE:
         Battle2F8070Object4* blow2 = (Battle2F8070Object4*)((s32)D_3E3730 + ((action_step - 1) >> 1) * 0x10);
 
-        if (!(battle_get_part_frame(&part_set) < blow2->unk08))
+        if (!(motion_player.get_frame() < blow2->unk08))
         {
             BattleGeneralAttack* skill_effect3 = (BattleGeneralAttack*)this->skill_effect.object;
 
@@ -985,7 +977,7 @@ void BattleEnemyMirageActor::update_skill_3()
         switch (action_counter3)
         {
         case 0:
-            if (!(battle_get_part_frame(&part_set) < 337.0f))
+            if (!(motion_player.get_frame() < 337.0f))
             {
                 FieldVec4A direction3;
                 ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction3);
@@ -998,7 +990,7 @@ void BattleEnemyMirageActor::update_skill_3()
 
             break;
         case 1:
-            if (!(battle_get_part_frame(&part_set) < 340.0f))
+            if (!(motion_player.get_frame() < 340.0f))
             {
                 action_counter3++;
                 return;
@@ -1008,7 +1000,7 @@ void BattleEnemyMirageActor::update_skill_3()
         default:
             func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&this->position, 2, radius);
 
-            if (!(battle_get_part_frame(&part_set) < 355.0f))
+            if (!(motion_player.get_frame() < 355.0f))
             {
                 action_step++;
                 return;
@@ -1023,12 +1015,12 @@ void BattleEnemyMirageActor::update_skill_3()
 
         if (action_counter2 == 0)
         {
-            if (get_motion_marker(&part_set, (float*)&marker2))
+            if (motion_player.get_marker((float*)&marker2))
             {
                 stops_early = 1;
             }
         }
-        else if (battle_part_is_finished(&part_set))
+        else if (motion_player.is_finished())
         {
             stops_early = 1;
         }
@@ -1054,8 +1046,6 @@ void BattleEnemyMirageActor::update_skill_2()
     case 0:
     {
         action_step = step + 1;
-        BattleSequencer* sequencer = this->sequencer;
-
         release_sequencer(3);
 
         BattleIndexedData* records = &effect_records;
@@ -1086,7 +1076,7 @@ void BattleEnemyMirageActor::update_skill_2()
         break;
     }
     default:
-        if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+        if (motion_player.is_finished())
         {
             skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
@@ -1107,8 +1097,6 @@ void BattleEnemyMirageActor::update_skill_1()
     case 0:
     {
         action_step = step + 1;
-        BattleSequencer* sequencer = this->sequencer;
-
         release_sequencer(3);
 
         BattleIndexedData* records = &effect_records;
@@ -1139,7 +1127,7 @@ void BattleEnemyMirageActor::update_skill_1()
         break;
     }
     default:
-        if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+        if (motion_player.is_finished())
         {
             skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
@@ -1167,7 +1155,7 @@ u8 BattleEnemyMirageActor::try_enemy_mirage_follow_up_attack()
     u32 next_action;
     bool can_follow_up = 0;
 
-    if (has_hit_target != 0 && battle_part_is_finished(&part_set))
+    if (has_hit_target != 0 && motion_player.is_finished())
     {
         position = this->position;
         position2 = target->position;
@@ -1270,7 +1258,7 @@ void BattleEnemyMirageActor::update_enemy_mirage_light_follow_up()
         action_step++;
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 15.0f))
+        if (!(motion_player.get_frame() < 15.0f))
         {
             BattleActionData* action_data2 = this->action_data[action];
             action_data2->knockback_forward = 40;
@@ -1341,7 +1329,7 @@ void BattleEnemyMirageActor::update_attack()
             action_step++;
             break;
         case 1:
-            if (!(battle_get_part_frame(&part_set) < 20.0f))
+            if (!(motion_player.get_frame() < 20.0f))
             {
                 BattleActionData* action_data2 = this->action_data[this->action];
                 action_data2->knockback_forward = 40;

@@ -127,6 +127,16 @@ public:
      */
     void decrement_counters(s32 character_key, u32 animation_key);
 
+#ifdef SO3_FIELD_1070
+    /**
+     * @brief Count the started 'CHAR', 'ATRC' and 'ANIM' loaders with matching keys.
+     * @param character_key Low-halfword key of 'CHAR' and 'ATRC' resources.
+     * @param animation_key Low-halfword key of 'ANIM' resources.
+     * @return Number of started loaders.
+     */
+    s32 count_started(s32 character_key, s32 animation_key);
+#endif
+
     /**
      * @brief Add a reference to the decoded 'CHAR', 'ATRC' and 'ANIM' resources with matching keys.
      * @param character_key Low-halfword key of 'CHAR' and 'ATRC' resources.

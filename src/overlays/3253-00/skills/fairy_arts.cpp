@@ -1,5 +1,5 @@
 #include "overlays/3253-00/outside_functions.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -237,10 +237,10 @@ void BattlePeppitaActor::update_fairy_arts_skill()
 
         if (this->sequencer == 0)
         {
-            battle_show_debug_text(new (57, D_3E2840) BattleDebugText, D_3E2850);
+            battle_show_debug_text(new (57, g_fairy_arts_cpp_name) BattleDebugText, g_fairy_arts_sequencer_text);
         }
 
-        BattleFairyArtsEffect* effect = new (61, D_3E2840) BattleFairyArtsEffect;
+        BattleFairyArtsEffect* effect = new (61, g_fairy_arts_cpp_name) BattleFairyArtsEffect;
 
         if (effect != 0)
         {
@@ -289,12 +289,12 @@ void BattlePeppitaActor::update_fairy_arts_skill()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (109, D_3E2840) BattleDebugText, D_3E2870);
+            battle_show_debug_text(new (109, g_fairy_arts_cpp_name) BattleDebugText, g_fairy_arts_object_text);
         }
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             ability_effect.object = 0;

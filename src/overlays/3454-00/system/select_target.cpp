@@ -13,14 +13,16 @@
 
 class BattleActor;
 
-struct Battle20EB20Object;
+struct ResidentPacket;
+
 struct Battle20EB20Object4;
 struct Battle20EB20Object5;
 struct Battle20EB20Object6;
 struct Battle20EFD0Object10;
 struct Battle20EFD0Object3;
 struct Battle20EFD0Object4;
-struct Battle20EFD0Object5;
+class BattleRangeDisplay;
+
 struct Battle20EFD0Object6;
 struct Battle20EFD0Object7;
 struct Battle20EFD0Object8;
@@ -30,13 +32,18 @@ struct Battle20F990Object8;
 struct Battle20F990Object9;
 struct Battle210530Object2;
 struct Battle210530Object3;
-struct Battle210530Object4;
+struct LibTextWidget;
+
 struct Battle210530Object5;
 struct Battle210530Object7;
-struct Battle39EF50Object2;
-struct Battle39EF80Object2;
-struct Battle39EFE0Object3;
-struct Battle39F140Object3;
+class BattleRangeDisplay;
+
+class BattleRangeDisplay;
+
+class BattleRangeDisplay;
+
+class BattleRangeDisplay;
+
 struct Battle39F140Object4;
 struct BattleObjectB84;
 
@@ -44,13 +51,13 @@ extern u8 D_1B6020[4];
 extern u8 D_1B6024[4];
 extern u32 D_3DC080[][2];
 
-typedef struct N66Vector4Source
+struct N66Vector4Source
 {
     float x;
     float y;
     float z;
     float w;
-} N66Vector4Source;
+};
 
 struct WrapperPointerSlots
 {
@@ -121,12 +128,12 @@ struct FourWordClearOwnertext_0020D730
     u32 words[4];
 };
 
-typedef struct FlagQuadwordOwnertext_0020D730
+struct FlagQuadwordOwnertext_0020D730
 {
     u8 unk00[0x20];
     unsigned __int128 slots[3];
     u8 ready;
-} FlagQuadwordOwnertext_0020D730;
+};
 
 struct FlagFloatQuadOwnertext_0020D730
 {
@@ -136,13 +143,13 @@ struct FlagFloatQuadOwnertext_0020D730
     u8 flag50;
 };
 
-typedef struct FlagFloatTripleOwnertext_0020D730
+struct FlagFloatTripleOwnertext_0020D730
 {
     u8 pad00[0x40];
     float values[3];
     u8 pad4C[4];
     u8 flag50;
-} FlagFloatTripleOwnertext_0020D730;
+};
 
 struct PackedModePair
 {
@@ -598,7 +605,7 @@ void draw_target_cursors(Battle20DE80Cursor* self, s32 buffer)
 struct Battle20EB20Object6
 {
     u8 unk00[0x90];
-    Battle20EB20Object* unk90[11];
+    ResidentPacket* unk90[11];
     s8 unkbc[3];
     u8 unkbf;
     u8 unkc0[0x20];
@@ -629,16 +636,6 @@ struct Battle20EB20Object6
     u8 unk1f8[0x28];
     FieldVec4A unk220;
     FieldVec4A unk230[1];
-};
-
-struct Battle20EB20Object
-{
-    s32 unk00;
-    u8 unk04[0x4];
-    s32 unk08;
-    s32 unk0c;
-    u8 unk10[0x5];
-    s8 unk15;
 };
 
 struct Battle20EB20Object7
@@ -680,9 +677,9 @@ void draw_target_selector(Battle20EB20Object6* self)
     s32 target_count;
     Battle20EB20Object7* actor;
     self->unkbc[self->unkbf] = 0;
-    Battle20EB20Object* buffer = self->unk90[self->unkbf];
-    buffer->unk08 = buffer->unk00 + 0x40;
-    buffer->unk0c = buffer->unk08;
+    ResidentPacket* buffer = self->unk90[self->unkbf];
+    buffer->unk08 = (u8*)(((s32)buffer->unk00) + 0x40);
+    buffer->unk0c = (u8*)(((s32)buffer->unk08));
     buffer->unk15 = 1;
     resident_packet_set_alpha_2((ResidentPacket*)buffer, *(s64*)0x4ED330);
     BattleStatus* status = (BattleStatus*)g_battle->status;
@@ -838,7 +835,7 @@ struct Battle20EFD0Object2
     Battle20EFD0Object3* unk15c;
     Battle20EFD0Object4* unk160;
     u8 unk164[0x4];
-    Battle20EFD0Object5* unk168;
+    BattleRangeDisplay* unk168;
     u8 unk16c[0x30];
     s32 unk19c;
     u8 unk1a0[0xC];
@@ -950,12 +947,6 @@ struct Battle20EFD0Object4
     float unk80;
 };
 
-struct Battle20EFD0Object5
-{
-    u8 unk00[0x58];
-    s32 unk58;
-};
-
 struct Battle20EFD0Object8
 {
     u8 unk00[0x80];
@@ -972,7 +963,7 @@ struct Battle20EFD0Object6
 /** Test whether a character can't be picked: a fallen enemy, or a fallen ally while the manager allows them. */
 #define IS_SKIPPED(character)                                                                                                                                  \
     ((battle_get_side((BattleActor*)character, 0) == 1 ||                                                                                                      \
-      (((Battle20EFD0Object*)g_battle)->unk2c_bits.bit7 != 0 && battle_get_side((BattleActor*)character, 0) == 0)) &&                                          \
+      (g_battle->unk2c_bits.is_versus != 0 && battle_get_side((BattleActor*)character, 0) == 0)) &&                                                             \
      ((BattleActor*)character)->is_down())
 
 /**
@@ -1264,7 +1255,7 @@ void move_target_selection(Battle20EFD0Object2* self)
 
         if (self->unk168 != 0)
         {
-            set_range_display_color((Battle39EF50Object2*)self->unk168, color);
+            set_range_display_color((BattleRangeDisplay*)self->unk168, color);
         }
 
         Battle20EFD0Object4* label = self->unk160;
@@ -1318,7 +1309,7 @@ void BattleTargetSelector::finish_target_selection()
 
         if (range_marker != 0)
         {
-            set_range_display_radius((Battle39EFE0Object3*)range_marker, 0.0f);
+            set_range_display_radius((BattleRangeDisplay*)range_marker, 0.0f);
         }
 
         unk1c0 = 56.0f;
@@ -1539,7 +1530,7 @@ void BattleTargetSelector::update()
 
                     if (self->unk168 != 0)
                     {
-                        set_range_display_radius((Battle39EFE0Object3*)self->unk168, (float)0.0f);
+                        set_range_display_radius((BattleRangeDisplay*)self->unk168, (float)0.0f);
                     }
 
                     BattleRadar* radar = (BattleRadar*)g_battle->app->radar;
@@ -1807,8 +1798,8 @@ void BattleTargetSelector::update()
 
             if (range_marker != 0)
             {
-                move_range_display((Battle39F140Object3*)range_marker, (Battle39F140Object4*)((void*)self->unk210));
-                set_range_display_radius((Battle39EFE0Object3*)range_marker, self->unk1c4);
+                move_range_display((BattleRangeDisplay*)range_marker, (Battle39F140Object4*)((void*)self->unk210));
+                set_range_display_radius((BattleRangeDisplay*)range_marker, self->unk1c4);
             }
         }
     }
@@ -1829,7 +1820,7 @@ struct Battle210530Object2
     Battle210530Object7* unk12c;
     Battle210530Object3* unk130[11];
     Battle210530Object3* unk15c;
-    Battle210530Object4* unk160;
+    LibTextWidget* unk160;
     u8 unk164[0x4];
     Battle210530Object5* unk168;
     u8 unk16c[0x30];
@@ -1886,29 +1877,10 @@ struct Battle210530Object3
     LibCharacterRecord* unkb84;
 };
 
-struct Battle210530Object4
-{
-    u8 unk00[0x18];
-    float unk18;
-    float unk1c;
-    u8 unk20[0x1C];
-    s8 unk3c;
-    s8 unk3d;
-    u8 unk3e[0x42];
-    float unk80;
-};
-
 struct Battle210530Object5
 {
     u8 unk00[0x58];
     s32 unk58;
-};
-
-struct Battle210530Object6
-{
-    u8 unk00[0x11C];
-    Battle210530Object3* unk11c;
-    s8 unk120;
 };
 
 /**
@@ -2097,7 +2069,7 @@ void list_selectable_targets(Battle210530Object2* self)
     }
 
     s32 message = name_message(self, selected);
-    Battle210530Object4* name_text = self->unk160;
+    LibTextWidget* name_text = self->unk160;
 
     if (name_text != 0)
     {
@@ -2114,10 +2086,10 @@ void list_selectable_targets(Battle210530Object2* self)
             text_scale = 0.96f;
         }
 
-        name_text->unk80 = 0.9166667f * text_scale;
-        name_text->unk3c = 1;
+        name_text->draw_scale = 0.9166667f * text_scale;
+        name_text->needs_redraw = 1;
         self->unk1b8 = *(float*)((u8*)lib_text_measure_bounds((LibTextWidget*)name_text) + 8);
-        name_text->unk3d = 1;
+        name_text->enabled = 1;
     }
 
     if (self->unk1e4 == 0)
@@ -2138,9 +2110,9 @@ void list_selectable_targets(Battle210530Object2* self)
                 radius = 75.0f;
             }
 
-            move_range_display((Battle39F140Object3*)range_marker, (Battle39F140Object4*)self->unk210);
-            set_range_display_radius((Battle39EFE0Object3*)range_marker, radius);
-            set_range_display_speed((Battle39EF80Object2*)range_marker, 0.3f);
+            move_range_display((BattleRangeDisplay*)range_marker, (Battle39F140Object4*)self->unk210);
+            set_range_display_radius((BattleRangeDisplay*)range_marker, radius);
+            set_range_display_speed((BattleRangeDisplay*)range_marker, 0.3f);
             range_marker->unk58 = 0;
             self->unk1c4 = radius;
             s32 color;
@@ -2165,15 +2137,15 @@ void list_selectable_targets(Battle210530Object2* self)
                 color = 0x80F0AC30;
             }
 
-            set_range_display_color((Battle39EF50Object2*)range_marker, color);
+            set_range_display_color((BattleRangeDisplay*)range_marker, color);
         }
 
-        Battle210530Object6* radar = (Battle210530Object6*)g_battle->app->radar;
+        BattleRadar* radar = (BattleRadar*)g_battle->app->radar;
 
         if (radar != 0)
         {
-            radar->unk11c = shown;
-            radar->unk120 = 0;
+            radar->highlighted_actor = (BattleActor*)(shown);
+            radar->highlighted_sides = 0;
         }
 
         g_battle->shown_target = (BattleActor*)shown;
@@ -2182,7 +2154,7 @@ void list_selectable_targets(Battle210530Object2* self)
     else
     {
         u8 sides = 0;
-        Battle210530Object6* side_radar = (Battle210530Object6*)g_battle->app->radar;
+        BattleRadar* side_radar = (BattleRadar*)g_battle->app->radar;
 
         if (side_radar != 0)
         {
@@ -2196,8 +2168,8 @@ void list_selectable_targets(Battle210530Object2* self)
                 sides |= 2;
             }
 
-            side_radar->unk120 = sides;
-            side_radar->unk11c = 0;
+            side_radar->highlighted_sides = sides;
+            side_radar->highlighted_actor = (BattleActor*)(0);
         }
 
         g_battle->shown_target = 0;
@@ -2206,13 +2178,13 @@ void list_selectable_targets(Battle210530Object2* self)
 
     self->unk1bc = 240.0f;
     self->unk1c0 = -56.0f;
-    Battle210530Object4* moved_text = self->unk160;
+    LibTextWidget* moved_text = self->unk160;
 
     if (moved_text != 0)
     {
-        moved_text->unk18 = 76.0f + self->unk1bc;
-        moved_text->unk1c = 70.0f;
-        moved_text->unk3c = 1;
+        moved_text->rect.x = 76.0f + self->unk1bc;
+        moved_text->rect.y = 70.0f;
+        moved_text->needs_redraw = 1;
     }
 }
 
@@ -2734,11 +2706,11 @@ BattleTargetSelector::BattleTargetSelector(s32 player) : BattleScreenCallbackPas
         position.unk04 = 0;
         position.unk08 = 0;
         position.unk0c = 0;
-        move_range_display((Battle39F140Object3*)range_marker, (Battle39F140Object4*)&position);
-        set_range_display_radius((Battle39EFE0Object3*)range_marker, 0.0f);
-        set_range_display_speed((Battle39EF80Object2*)range_marker, 0.5f);
+        move_range_display((BattleRangeDisplay*)range_marker, (Battle39F140Object4*)&position);
+        set_range_display_radius((BattleRangeDisplay*)range_marker, 0.0f);
+        set_range_display_speed((BattleRangeDisplay*)range_marker, 0.5f);
         range_marker->unk58 = 0.0f;
-        set_range_display_color((Battle39EF50Object2*)range_marker, 0x80FFFFFF);
+        set_range_display_color((BattleRangeDisplay*)range_marker, 0x80FFFFFF);
         range_marker->side_count = 0x18;
         range_marker->ring_count = 10;
         s32 effect_slot = g_battle->app->effects->add_without_leak_check(range_marker, 1, 2);

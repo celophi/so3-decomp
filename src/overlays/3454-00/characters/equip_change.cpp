@@ -3,10 +3,9 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
-#include "overlays/3454-00/characters/animation_manager.h"
 #include "overlays/3454-00/characters/base_polygon.h"
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/characters/character_status.h"
@@ -15,7 +14,8 @@
 #include "overlays/3454-00/system/battle_setup.h"
 #include "overlays/3454-00/battle_items.h"
 
-class Battle263530Object3;
+class FieldMotionBlend;
+
 struct Battle263530Object8;
 class Battle2639A0Object2;
 class Battle2639A0Object3;
@@ -83,7 +83,7 @@ struct Battle263530Object9
 {
     s32 unk00;
     s32 unk04;
-    Battle263530Object3* unk08;
+    FieldMotionBlend* unk08;
     u8 unk0c[0x201];
     u8 unk20d;
     u8 unk20e[0x12];
@@ -92,14 +92,6 @@ struct Battle263530Object9
 struct Battle263530Object8
 {
     Battle263530Object9 unk00[1];
-};
-
-class Battle263530Object3
-{
-public:
-    u8 unk00[0xC];
-
-    virtual void func_slot08(s32 value0);
 };
 
 struct Battle263530Object4
@@ -143,7 +135,6 @@ void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, 
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 void BattleWeaponChanger::update()
 {
-    BattleWeaponChanger* self = (BattleWeaponChanger*)this;
     Battle263530Object7* actor;
     Battle263530Object8* motions;
     s32 motion_count;
@@ -151,12 +142,12 @@ void BattleWeaponChanger::update()
     void* shape_data;
     void* model;
 
-    if (self->unk28 != 0)
+    if (unk28 != 0)
     {
-        actor = self->unk1c;
-        release_motion_set((BattlePartSet*)actor->unk1f0);
+        actor = unk1c;
+        ((BattleMotionPlayer*)actor->unk1f0)->release();
         ((BattleActor*)actor)->free_tint_palettes();
-        resident_decode_resource_block(g_resident_resource_decoder, self->unk20, (void*)self->unk24, 0);
+        resident_decode_resource_block(g_resident_resource_decoder, unk20, (void*)unk24, 0);
         Battle263530Object* joint = (Battle263530Object*)actor->unk214;
         s32 joint_index = 0;
 
@@ -173,12 +164,12 @@ void BattleWeaponChanger::update()
         } while (joint_index < 0x19);
 
         joint->unk00 = 0;
-        load_model_data((BattleStage*)actor, (void*)self->unk24, 1);
+        load_model_data((BattleStage*)actor, (void*)unk24, 1);
         create_battle_model((BattleStage*)actor, g_battle->app->display, g_update_list, g_light_list, g_display_manager,
                             (LibRenderer*)g_renderer, 1, 2, 0);
         ((BattleEffectBody*)actor)->set_model_fog(g_battle->app->camera->camera->fog_enabled);
-        shape_data = (void*)battle_get_indexed_entry((BattleIndexedData*)&self->unk14, 2);
-        memcpy(shape_data, (void*)actor->unkd54, battle_get_indexed_entry((BattleIndexedData*)&self->unk14, 3) - (s32)shape_data);
+        shape_data = (void*)battle_get_indexed_entry((BattleIndexedData*)&unk14, 2);
+        memcpy(shape_data, (void*)actor->unkd54, battle_get_indexed_entry((BattleIndexedData*)&unk14, 3) - (s32)shape_data);
 
         if (shape_data != 0)
         {
@@ -208,12 +199,9 @@ void BattleWeaponChanger::update()
             {
                 if (motions->unk00[i].unk20d != 0)
                 {
-                    Battle263530Object3* old_track = motions->unk00[i].unk08;
+                    FieldMotionBlend* old_track = motions->unk00[i].unk08;
 
-                    if (old_track != 0)
-                    {
-                        old_track->func_slot08(1);
-                    }
+                    delete old_track;
 
                     motions->unk00[i].unk08 = 0;
                     ((LibAnimation*)((s32)&motions->unk00[i] + 0xB0))->lib_animation_clear_targets();
@@ -221,7 +209,7 @@ void BattleWeaponChanger::update()
 
                 lib_animation_bind_targets((void*)((s32)&motions->unk00[i] + 0xB0), model);
                 motions->unk00[i].unk00 = (s32)model;
-                motions->unk00[i].unk04 = (s32)lib_find_named_entry((LibEntryManager*)model, (char*)D_3DFE60);
+                motions->unk00[i].unk04 = (s32)lib_find_named_entry((LibEntryManager*)model, g_bip01_text);
                 motions->unk00[i].unk20d = 1;
             }
 
@@ -247,7 +235,7 @@ void BattleWeaponChanger::update()
 
         actor->unkd4 = -1;
         actor->func_slot20(0, 0.0f, 1, 0);
-        advance_motion((BattlePartSet*)actor->unk1f0, 0, 0, 0.0f);
+        ((BattleEffectBody*)actor)->motion_player.advance(0, 0, 0.0f);
         find_face_parts((BattlePlayerActor*)actor);
         ((BattleEffectBody*)actor)->func_002709E0(0, 1);
         lib_scene_set_part_markers(actor->unk50);
@@ -258,7 +246,7 @@ void BattleWeaponChanger::update()
         color.w = 0.001f;
         set_model_color_factor((Battle2705C0Object6*)actor, (const FieldVec4A*)&color, 1);
         ((BattleModelObject*)actor)->set_model_render_mode(2);
-        self->unk28 = 0;
+        unk28 = 0;
     }
 }
 
@@ -665,161 +653,11 @@ void BattlePlayerActor::func_00263EC0()
 {
 }
 
-class Battle263ED0Object15
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual LibCharacterEquipment* func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual void func_slotC8();
-
-    virtual void func_slotCC();
-
-    virtual void func_slotD0();
-
-    virtual void func_slotD4();
-
-    u8 unk04[0x53E];
-    u8 overrides_knockback_power : 1;
-    u8 overrides_knockback_resistance : 1;
-    u8 unk542_2 : 1;
-    u8 suppresses_hits : 1;
-    u8 renews_disable_2 : 1;
-    u8 is_changing_equipment : 1;
-    u8 renews_disable_4 : 1;
-    u8 is_updating_conditions : 1;
-    u8 unk543[0x641];
-    LibCharacterRecord* unkb84;
-    u8 unkb88[0x164];
-    s8 unkcec;
-};
-
 struct Battle263ED0Team
 {
     u8 unk00[0x78];
-    Battle263ED0Object15* unk78[11];
+    BattlePlayerActor* unk78[11];
     void* unka4[11];
-};
-
-struct Battle263ED0Object10
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    u8 unk0c[0x2];
-    s8 unk0e;
-    s8 unk0f;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    Battle263ED0Object15* unk1c;
-    s32 unk20;
-    s32 unk24;
-    s8 unk28;
-};
-
-struct Battle263ED0Object14
-{
-    u8 unk00[0x14];
-    Battle263ED0Object15* unk14;
-    u8 unk18[0x4];
-    Battle263ED0Object10* unk1c;
-    s32 unk20;
-    u8 unk24[0x8];
-    s16 unk2c;
 };
 
 /**
@@ -865,9 +703,9 @@ static inline u16 item_definition_index(ItemCreationAllocationRecord* record)
  * @param object Actor to find.
  * @return Member number, or -1 if the actor is not in the team.
  */
-static inline s32 find_member(Battle263ED0Team* team, Battle263ED0Object15* object)
+static inline s32 find_member(Battle263ED0Team* team, BattlePlayerActor* object)
 {
-    Battle263ED0Object15** member = team->unk78;
+    BattlePlayerActor** member = team->unk78;
 
     for (s32 i = 0; i < 11; member++, i++)
     {
@@ -886,13 +724,13 @@ static inline s32 find_member(Battle263ED0Team* team, Battle263ED0Object15* obje
  * @param object Actor.
  * @param resource Resource number.
  */
-static inline void start(Battle263ED0Object10* target, Battle263ED0Object15* object, s32 resource)
+static inline void start(BattleWeaponChanger* target, BattlePlayerActor* object, s32 resource)
 {
-    target->unk1c = object;
+    target->unk1c = (Battle263530Object7*)(object);
     Battle263ED0Team* team = (Battle263ED0Team*)g_battle->app->characters;
-    set_indexed_data((CachedDescriptorF2520*)&target->unk14, (BattleIndexedDataBlock*)(team->unka4[find_member(team, object)]));
+    set_indexed_data((BattleIndexedData*)&target->unk14, (BattleIndexedDataBlock*)(team->unka4[find_member(team, object)]));
     target->unk24 = battle_get_indexed_entry((BattleIndexedData*)&target->unk14, 1);
-    target->unk20 = resource;
+    target->unk20 = (ResidentResourceHeader*)(resource);
     target->unk28 = 0;
 }
 
@@ -916,9 +754,9 @@ static inline u16 weapon_kind(u16 index)
  * @param actor Actor whose equipment changed.
  * @return 1 if a model change was started, otherwise 0.
  */
-s32 start_equipment_change(Battle263ED0Object14* self, Battle263ED0Object15* actor)
+s32 start_equipment_change(BattleEquipmentChange* self, BattlePlayerActor* actor)
 {
-    LibCharacterEquipment* equipment = actor->func_slotA0();
+    LibCharacterEquipment* equipment = actor->get_equipment();
 
     if (equipment == 0)
     {
@@ -931,9 +769,9 @@ s32 start_equipment_change(Battle263ED0Object14* self, Battle263ED0Object15* act
 
     if (item == 0)
     {
-        s32 stamina = equipment_stamina(actor->func_slotA0());
-        actor->func_slotD4();
-        set_equipment_stamina(actor->func_slotA0(), stamina);
+        s32 stamina = equipment_stamina(actor->get_equipment());
+        actor->refresh_equipment();
+        set_equipment_stamina(actor->get_equipment(), stamina);
         return 0;
     }
 
@@ -941,14 +779,14 @@ s32 start_equipment_change(Battle263ED0Object14* self, Battle263ED0Object15* act
 
     bool changed = false;
 
-    if (actor->unkcec != kind)
+    if ((s8)actor->weapon_variant != kind)
     {
         changed = true;
     }
 
-    s32 stamina = equipment_stamina(actor->func_slotA0());
-    actor->func_slotD4();
-    set_equipment_stamina(actor->func_slotA0(), stamina);
+    s32 stamina = equipment_stamina(actor->get_equipment());
+    actor->refresh_equipment();
+    set_equipment_stamina(actor->get_equipment(), stamina);
     changed = false;
 
     if (!changed)
@@ -956,7 +794,7 @@ s32 start_equipment_change(Battle263ED0Object14* self, Battle263ED0Object15* act
         return 0;
     }
 
-    s32 type = actor->unkb84->character_id;
+    s32 type = actor->record->character_id;
 
     if (type == 1 && g_battle->status->unk09_bits.locks_fayt_weapon)
     {
@@ -968,20 +806,20 @@ s32 start_equipment_change(Battle263ED0Object14* self, Battle263ED0Object15* act
         return 0;
     }
 
-    self->unk1c = (Battle263ED0Object10*)new (0) BattleWeaponChanger;
+    self->unk1c = (Battle2639A0Object5*)((BattleWeaponChanger*)new (0) BattleWeaponChanger);
 
-    if (self->unk1c == 0)
+    if (((BattleWeaponChanger*)self->unk1c) == 0)
     {
         return 0;
     }
 
-    g_update_list->append_node(self->unk1c, -1);
-    self->unk14 = actor;
-    actor->unkcec = kind;
+    g_update_list->append_node(((BattleWeaponChanger*)self->unk1c), -1);
+    self->unk14 = (Battle2639A0Object*)(actor);
+    actor->weapon_variant = kind;
     actor->is_changing_equipment = 1;
     g_battle->status->unk08_bits.is_changing_equipment = 1;
     self->unk20 = g_battle->app->menu->texture_buffer;
-    start(self->unk1c, actor, self->unk20);
+    start(((BattleWeaponChanger*)self->unk1c), actor, self->unk20);
 
     if (type == 1 && g_battle->status->unk09_bits.has_alternate_fayt_weapon)
     {
@@ -996,8 +834,8 @@ s32 start_equipment_change(Battle263ED0Object14* self, Battle263ED0Object15* act
     }
     else
     {
-        s32 index = actor->unkb84->character_id - 1;
-        s32 variant = actor->func_slotA0()->character_resource_variant;
+        s32 index = actor->record->character_id - 1;
+        s32 variant = actor->get_equipment()->character_resource_variant;
         self->unk2c = D_3DD620[index] + (kind + D_3DD638[index] * variant);
     }
 

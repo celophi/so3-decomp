@@ -4,7 +4,7 @@
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/battle_root_particle.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -73,7 +73,7 @@ public:
      * @param is_lobbed 1 for a lobbed missile.
      * @return The missile, or null if it could not be made.
      */
-    BattleCannonShieldMissile* create_cannon_missile(void* node_name, u8 is_lobbed);
+    BattleCannonShieldMissile* create_cannon_missile(const char* node_name, u8 is_lobbed);
 
     /** @brief Fade out the cannon and stop firing. */
     void fade_out_cannon_shield();
@@ -156,12 +156,5 @@ public:
     u8 unk4c;
     u8 unk4d[0x3];
 };
-
-/**
- * @brief Jump to a time of the motions of a part set.
- * @param motions Part set to change.
- * @param frame Time to jump to.
- */
-void battle_set_part_frame(BattlePartSet* motions, float frame);
 
 #endif

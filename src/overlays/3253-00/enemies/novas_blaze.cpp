@@ -1,6 +1,6 @@
 #include "overlays/3253-00/enemies/novas_blaze.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -22,12 +22,12 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class Battle33F880Object;
 struct Battle33F880Object3;
 
-extern const char D_3E7720[];
+extern const char g_novas_blaze_breath_text[];
 extern FieldVec4A D_3E5C10[];
 extern u8 D_3E5C20[];
 
@@ -152,7 +152,7 @@ s32 BattleNovasBlazeActor::create_novas_blaze_shot(Battle33EAB0Object4* handle)
 {
     FieldVec4A joint_position;
     bool has_failed = 1;
-    Battle33EAB0Object* shot = (Battle33EAB0Object*)new (364, D_3E7708) BattleNovasBlazeShot;
+    Battle33EAB0Object* shot = (Battle33EAB0Object*)new (364, g_novas_blaze_cpp_name) BattleNovasBlazeShot;
     Battle33EAB0Object* shot2 = shot;
 
     s32 slot = -1;
@@ -175,7 +175,7 @@ s32 BattleNovasBlazeActor::create_novas_blaze_shot(Battle33EAB0Object4* handle)
 
         if (body_joint == 0)
         {
-            func_115C20(378, D_3E7708, 0x18A9A, 0, 0, 0, 0);
+            debug_report_error(378, g_novas_blaze_cpp_name, 0x18A9A, 0, 0, 0, 0);
         }
 
         if (body_joint->matrix_ready == 0)
@@ -311,7 +311,7 @@ void BattleNovasBlazeActor::update_skill_1()
     case 0:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 40);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame - 30.0f))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame - 30.0f))
         {
             this->shot.object = (Battle33F000Object2*)create_novas_blaze_shot((Battle33EAB0Object4*)&this->shot.slot);
             action_step++;
@@ -322,8 +322,9 @@ void BattleNovasBlazeActor::update_skill_1()
     case 2:
     case 3:
         BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[action] + 40);
+        float current_frame = motion_player.get_frame();
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->start_frame + 12.0f * (action_step - 1)))
+        if (!(current_frame < (float)(u32)timing2->start_frame + 12.0f * (action_step - 1)))
         {
             Battle33F000Object2* target = this->shot.get();
 
@@ -359,7 +360,7 @@ void BattleNovasBlazeActor::update_skill_1()
 
             if (node == 0)
             {
-                func_115C20(305, D_3E7708, 0x18A9A, 0, 0, 0, 0);
+                debug_report_error(305, g_novas_blaze_cpp_name, 0x18A9A, 0, 0, 0, 0);
             }
 
             get_direction_between_nodes(this, (LibTransform*)node, (LibTransform*)this->target->sound_emitter, &direction);
@@ -373,7 +374,7 @@ void BattleNovasBlazeActor::update_skill_1()
 
                 if (action_step == 1)
                 {
-                    float frame = battle_get_part_frame((BattlePartSet*)part_set.parts);
+                    float frame = motion_player.get_frame();
                     float start_frame = (float)(u32)timing2->start_frame;
                     float size = 1.5f * ((30.0f - (start_frame - frame)) / 30.0f);
                     shot_scale.w = 1.0f;
@@ -457,7 +458,7 @@ void BattleNovasBlazeActor::update_special_attack_1()
     {
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         float start_frame = (float)(u32)timing->start_frame;
 
         if (!(frame < start_frame))
@@ -482,7 +483,7 @@ void BattleNovasBlazeActor::update_special_attack_1()
 
                 if (target4 == 0)
                 {
-                    battle_show_debug_text(new (224, D_3E7708) BattleDebugText, D_3E7720);
+                    battle_show_debug_text(new (224, g_novas_blaze_cpp_name) BattleDebugText, g_novas_blaze_breath_text);
                 }
             }
 
@@ -493,7 +494,7 @@ void BattleNovasBlazeActor::update_special_attack_1()
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing2->end_frame))
         {
             for (s32 i = 0; i < 2; i++)
             {
@@ -554,7 +555,7 @@ void BattleNovasBlazeActor::update_attack()
         {
         case 0:
             BattleActionTiming* timing = &action_data[action]->timings[0];
-            float frame = battle_get_part_frame(&part_set);
+            float frame = motion_player.get_frame();
             u16 start_frame = timing->start_frame;
             float hit_frame = (float)(u32)start_frame;
 
@@ -565,7 +566,7 @@ void BattleNovasBlazeActor::update_attack()
 
                 if (joint == 0)
                 {
-                    func_115C20(129, D_3E7708, 0x18A89, 0, 0, 0, 0);
+                    debug_report_error(129, g_novas_blaze_cpp_name, 0x18A89, 0, 0, 0, 0);
                 }
 
                 memcpy(&settings, (void*)battle_get_indexed_entry(records, 30), 0x160);
@@ -584,7 +585,7 @@ void BattleNovasBlazeActor::update_attack()
 
                 if (target3 == 0)
                 {
-                    battle_show_debug_text(new (149, D_3E7708) BattleDebugText, D_3E7720);
+                    battle_show_debug_text(new (149, g_novas_blaze_cpp_name) BattleDebugText, g_novas_blaze_breath_text);
                 }
 
                 action_step++;
@@ -593,7 +594,7 @@ void BattleNovasBlazeActor::update_attack()
             break;
         case 1:
             BattleActionTiming* timing2 = &action_data[action]->timings[0];
-            float frame2 = battle_get_part_frame(&part_set);
+            float frame2 = motion_player.get_frame();
             u16 end_frame = timing2->end_frame;
             float last_hit_frame = (float)(u32)end_frame;
 

@@ -6,7 +6,7 @@
 #ifdef SO3_FIELD_1070
 #include "overlays/1070-00/debug_build.h"
 
-extern const char D_335360[];
+extern const char g_dummy_character_h_name[];
 #endif
 
 /** Actor that only moves along its motion track, flying and without collisions, once a script starts it. */
@@ -32,7 +32,7 @@ public:
         type_flags |= FIELD_TYPE_TRACK;
         actor_flags |= ACTOR_FLAG_FLYING | 0x4 | ACTOR_FLAG_NO_COLLISION;
 #ifdef SO3_FIELD_1070
-        motion_track = ::new (19, D_335360) FieldActorMotionTrack;
+        motion_track = ::new (19, g_dummy_character_h_name) FieldActorMotionTrack;
 #else
         motion_track = new FieldActorMotionTrack;
 #endif

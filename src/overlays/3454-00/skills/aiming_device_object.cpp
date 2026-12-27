@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
@@ -11,9 +11,9 @@
 void BattleAimingDeviceEffect::on_model_created()
 {
     void* model_scene = model;
-    beam_model = (LibTransform*)lib_find_renderable_entry((LibEntryManager*)model_scene, (const char*)D_3E0BB0);
-    beam_start_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model_scene, (char*)D_3E0BC0);
-    beam_end_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model_scene, (char*)D_3E0BD0);
+    beam_model = (LibTransform*)lib_find_renderable_entry((LibEntryManager*)model_scene, g_infrared_text);
+    beam_start_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model_scene, g_root_point_dummy_text);
+    beam_end_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model_scene, g_tip_point_dummy_text);
 }
 
 struct Battle2D5020Object3

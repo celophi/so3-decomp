@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -19,8 +19,8 @@ struct BattleIndexedData;
 
 class BattleEnemyActor;
 
-extern const char D_3E7C10[];
-extern const char D_3E7BF8[];
+extern const char g_lizard_man_breath_text[];
+extern const char g_lizard_man_cpp_name[];
 
 struct Battle354F00Object5
 {
@@ -57,7 +57,7 @@ void BattleLizardManActor::update_skill_1()
     {
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float start_time = (float)(u32)start_frame;
 
@@ -69,7 +69,7 @@ void BattleLizardManActor::update_skill_1()
 
             if (node == 0)
             {
-                func_115C20(161, D_3E7BF8, 0x18A89, 0, 0, 0, 0);
+                debug_report_error(161, g_lizard_man_cpp_name, 0x18A89, 0, 0, 0, 0);
             }
 
             if (node != 0)
@@ -88,7 +88,7 @@ void BattleLizardManActor::update_skill_1()
 
                 if (this->breath == 0)
                 {
-                    battle_show_debug_text(new (179, D_3E7BF8) BattleDebugText, D_3E7C10);
+                    battle_show_debug_text(new (179, g_lizard_man_cpp_name) BattleDebugText, g_lizard_man_breath_text);
                 }
             }
         }
@@ -96,7 +96,7 @@ void BattleLizardManActor::update_skill_1()
         break;
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
-        float frame2 = battle_get_part_frame(&part_set);
+        float frame2 = motion_player.get_frame();
         u16 end_frame = timing2->end_frame;
         float end_time = (float)(u32)end_frame;
 

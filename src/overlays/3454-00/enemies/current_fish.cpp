@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -352,11 +352,6 @@ struct Battle339160Object4
     u8 unk33[0xD];
 };
 
-struct Battle339160Object3
-{
-    u8 unk00[0x10];
-};
-
 /**
  * @brief Shoot water, turned by an angle.
  * @param velocity Velocity before the turn.
@@ -368,7 +363,7 @@ void BattleCurrentFishActor::shoot_current_fish_flight(void* velocity, float yaw
 {
     FieldVec4A joint_position;
     FieldVec4A rotation;
-    Battle339160Object3 rotation2;
+    FieldVec4A rotation2;
     Battle339160Object4 trail_settings;
     FieldVec4A aim_angles;
 
@@ -394,8 +389,8 @@ void BattleCurrentFishActor::shoot_current_fish_flight(void* velocity, float yaw
         lib_quaternion_multiply_assign((FieldVec4B&)rotation, (const FieldVec4B&)rotation2);
         lib_normalize_quaternion((FieldVec4B*)&rotation);
         Battle339160Object2* flight = (Battle339160Object2*)battle_enemy_create_flight_model(
-            (Battle27B870Object5*)this, (Battle27B870Object6*)D_3E23F0, hit_value, (Battle27B870Object7*)&joint_position, (Battle27B870Object8*)&rotation,
-            (Battle27B870Object9*)velocity, 0);
+            (BattleEnemyActor*)this, (Battle27B870Object6*)D_3E23F0, hit_value, &joint_position, &rotation,
+            (const FieldVec4A*)velocity, 0);
 
         if (flight != 0)
         {
@@ -435,7 +430,7 @@ void BattleCurrentFishActor::update_skill_2()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             s32 i = 0;
             float shot_angle = 0.6981317f;
@@ -479,7 +474,7 @@ void BattleCurrentFishActor::update_skill_1()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame - 3.0f)
+        if (motion_player.get_frame() < (float)(u32)timing->start_frame - 3.0f)
         {
             get_direction_between_nodes(this, control_joint3, this->target->body_joint, (FieldVec4A*)&direction);
             direction.unk04 = 0;
@@ -494,7 +489,7 @@ void BattleCurrentFishActor::update_skill_1()
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing2->start_frame))
         {
             shoot_current_fish_flight(D_3E2400, 0.0f, 800.0f);
             resident_sound_play_at(g_sound, 530, control_joint3, 0, 0, 0x7F, 0x7D0);
@@ -524,7 +519,7 @@ void BattleCurrentFishActor::update_attack()
         case 0:
             BattleActionTiming* timing = action_data[action]->timings;
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 shoot_current_fish_flight(D_3E2410, 0.0f, 1000.0f);
                 resident_sound_play_at(g_sound, 530, control_joint3, 0, 0, 0x7F, 0x7D0);
@@ -545,7 +540,7 @@ void BattleCurrentFishActor::update_attack()
         case 2:
         case 3:
         case 4:
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)action_data[action & 0xFF]->timings[0].start_frame + 5.0f * step))
+            if (!(motion_player.get_frame() < (float)(u32)action_data[action & 0xFF]->timings[0].start_frame + 5.0f * step))
             {
                 if (action_step == 0)
                 {
@@ -597,9 +592,9 @@ void BattleCurrentFishActor::update_special_attack_1()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
-            LibTransform* node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E3C90);
+            LibTransform* node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, g_step_left01_text);
 
             if (!node->matrix_ready)
             {

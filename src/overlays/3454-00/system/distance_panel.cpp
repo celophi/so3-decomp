@@ -19,20 +19,10 @@ extern u8 D_1B6034[4];
 extern u8 D_1B6038[8];
 extern u32 D_1B6040[2];
 
-struct Battle207100Buffer
-{
-    s32 unk00;
-    u8 unk04[0x4];
-    s32 unk08;
-    s32 unk0c;
-    u8 unk10[0x5];
-    s8 unk15;
-};
-
 struct Battle207100Owner
 {
     u8 unk00[0x90];
-    Battle207100Buffer* unk90[2];
+    ResidentPacket* unk90[2];
     s32 unk98;
     s32 unk9c;
     u8 unka0[0x8];
@@ -77,9 +67,9 @@ extern Battle207100Gradient D_3DC0E0[];
 void draw_distance_panel(Battle207100Owner* self)
 {
     self->unkbc[self->unkbf] = 0;
-    Battle207100Buffer* buffer = self->unk90[self->unkbf];
-    buffer->unk08 = buffer->unk00 + 0x40;
-    buffer->unk0c = buffer->unk08;
+    ResidentPacket* buffer = self->unk90[self->unkbf];
+    buffer->unk08 = (u8*)(((s32)buffer->unk00) + 0x40);
+    buffer->unk0c = (u8*)(((s32)buffer->unk08));
     buffer->unk15 = 1;
     resident_packet_set_alpha_2((ResidentPacket*)buffer, (s64)(*(s64*)0x4ED330));
     u16 page = g_battle->status->image_address;
@@ -297,36 +287,6 @@ void update_distance_state(Battle2080C0Object3* self)
     self->unk129 = 0;
 }
 
-struct Battle208200Object4Bits7
-{
-    u8 bit0 : 7;
-    u8 bit7 : 1;
-};
-
-struct Battle208200Object4Bits8
-{
-    u8 bit0 : 7;
-    u8 bit7 : 1;
-};
-
-struct Battle208200Object4
-{
-    u8 unk00;
-    u8 unk01[0x1];
-    u8 unk02;
-    u8 unk03[0x4];
-    union
-    {
-    u8 unk07;
-    Battle208200Object4Bits7 unk07_bits;
-    };
-    union
-    {
-    u8 unk08;
-    Battle208200Object4Bits8 unk08_bits;
-    };
-};
-
 class Battle208200Object3
 {
 public:
@@ -527,10 +487,10 @@ void BattleDistancePanel::update()
 
         if (self->unk128 <= -1)
         {
-            Battle208200Object4* state = (Battle208200Object4*)g_battle->status;
+            BattleStatus* state = (BattleStatus*)g_battle->status;
             float width;
 
-            if (state->unk08_bits.bit7 != 0)
+            if (state->unk08_bits.is_skill_panel_open != 0)
             {
                 s32 index = ((volatile BattleState*)g_battle)->status->controlled_member;
                 LibCharacterEquipment* equipment = (LibCharacterEquipment*)self->unke4->unk78[index]->func_slotA0();
@@ -546,7 +506,7 @@ void BattleDistancePanel::update()
 
                 width = 20.5f + total;
             }
-            else if (state->unk07_bits.bit7 != 0)
+            else if (state->unk07_bits.is_menu_list_open != 0)
             {
                 width = 102.0f;
             }
@@ -577,34 +537,33 @@ void BattleDistancePanel::update()
  */
 BattleDistancePanel::BattleDistancePanel(s32 player) : BattleScreenCallbackPass(1)
 {
-    BattleDistancePanel* self = this;
     type_id = 0x4008;
-    self->step = 0;
-    self->unke1 = 0;
-    self->start_time = 0;
-    self->unke3 = 0;
-    self->distance_state = 2;
+    step = 0;
+    unke1 = 0;
+    start_time = 0;
+    unke3 = 0;
+    distance_state = 2;
 
-    create_packets(self->packets, 0x34);
-    init_shaded_quad_tag((GsGifTag*)self->shaded_quad_tag);
-    init_sprite_tag((GsGifTag*)self->sprite_tag);
-    self->x = -320.0f;
+    create_packets(packets, 0x34);
+    init_shaded_quad_tag((GsGifTag*)shaded_quad_tag);
+    init_sprite_tag((GsGifTag*)sprite_tag);
+    x = -320.0f;
 
     if (player == 1)
     {
-        self->y = -178.0f;
+        y = -178.0f;
     }
     else
     {
-        self->y = -200.0f;
+        y = -200.0f;
     }
 
-    self->slide_x = -160.0f;
-    self->slide_y = 0;
-    self->slide_speed = 32.0f;
-    self->unkf8 = 0;
-    self->is_closing = 0;
-    self->player = player;
-    self->characters = (s32)g_battle->app->characters;
-    self->kernel = (s32)g_battle->app->kernel;
+    slide_x = -160.0f;
+    slide_y = 0;
+    slide_speed = 32.0f;
+    unkf8 = 0;
+    is_closing = 0;
+    this->player = player;
+    characters = (s32)g_battle->app->characters;
+    kernel = (s32)g_battle->app->kernel;
 }

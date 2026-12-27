@@ -16,7 +16,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
@@ -28,9 +28,9 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
-struct Battle360CA0Object7;
+class LibTransform;
 
 extern u8 D_3E15B0[];
 extern u8 D_3E15C0[];
@@ -83,80 +83,6 @@ void create_blair_ripple(void* unused, FieldVec4A* position, float inner_height,
     (s32) battle_create_multi_wave(&particles, 1, 0);
 }
 
-class Battle360650Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x1F0];
-    s32 unk290;
-    s32 unk294;
-    s32 unk298;
-    float unk29c;
-    u8 unk2a0[0x8];
-    s32 unk2a8;
-    u8 unk2ac[0x4];
-    FieldVec4A unk2b0;
-    u8 unk2c0[0x74];
-    s32 unk334;
-    BattleBlairActor* unk338;
-    u8 unk33c[0x1C];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0x3A];
-    s8 unk39a;
-    u8 unk39b[0x7];
-    s8 unk3a2;
-    u8 unk3a3[0xBD];
-    FieldVec4A unk460;
-    u8 unk470[0x85];
-    s8 unk4f5;
-    u8 unk4f6[0xA];
-    s32 unk500;
-};
-
 class Battle360650Object2
 {
 public:
@@ -207,34 +133,34 @@ struct Battle360650Object3
 void* BattleBlairActor::shoot_blair_wave(Battle360650Object3* records, FieldVec4A* position, Battle360650Object5* direction,
                        FieldVec4A* handle, float range)
 {
-    Battle360650Object* new_flight = (Battle360650Object*)new (0) BattleGeneralFlight;
-    Battle360650Object* flight = new_flight;
+    BattleGeneralFlight* new_flight = (BattleGeneralFlight*)new (0) BattleGeneralFlight;
+    BattleGeneralFlight* flight = new_flight;
 
     if (flight != 0)
     {
-        flight->unk334 = (s32)target;
-        flight->unk338 = this;
-        ((Battle360650Object2*)&flight->unk290)->func_slot2C();
+        flight->target = (void*)((s32)target);
+        flight->attacker = this;
+        ((Battle360650Object2*)&flight->pool)->func_slot2C();
         s32 action = this->action;
-        flight->unk358 = 1;
-        flight->unk35c = action;
-        ((BattleFlightState*)&flight->unk460)->set_homing(0, 0, 0.0f);
+        flight->attack_kind = 1;
+        flight->attack_index = action;
+        ((BattleFlightState*)&flight->speed)->set_homing(0, 0, 0.0f);
         BattleIndexedData* records_table = &effect_records;
-        flight->unk298 = 1;
-        flight->unk29c = range;
-        flight->unk4f5 = 1;
-        flight->unk460 = D_3E15E0[0];
-        flight->unk60 = (*position);
-        flight->unk90 = (*handle);
-        flight->unk2b0 = direction->unk00;
-        flight->unk3a2 = 0;
+        flight->end_mode = 1;
+        flight->end_limit = range;
+        flight->deletes_itself = 1;
+        flight->speed = D_3E15E0[0];
+        flight->position = (*position);
+        flight->rotation = (*handle);
+        flight->direction = direction->unk00;
+        flight->takes_rotation_direction = 0;
         s32 shape_data = battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk08);
         s32 copied_shape_data = battle_copy_aligned(shape_data, battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk08 + 1) - shape_data);
         bool has_failed = 1;
 
         if (copied_shape_data != 0)
         {
-            if (flight->func_slot54(battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk00),
+            if (flight->load((void*)(battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk00)),
                                     battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk04), copied_shape_data, 1) &
                 0xFF)
             {
@@ -242,17 +168,17 @@ void* BattleBlairActor::shoot_blair_wave(Battle360650Object3* records, FieldVec4
 
                 if (slot >= 0)
                 {
-                    flight->unk39a = 1;
-                    flight->unk290 = 2;
+                    flight->hit_mode = 1;
+                    flight->pool = 2;
                     has_failed = 0;
-                    flight->unk294 = slot;
+                    flight->slot = slot;
                 }
             }
         }
 
         if (has_failed)
         {
-            flight->func_slot10();
+            flight->destroy();
             flight = 0;
             FlushCache(0);
         }
@@ -295,7 +221,7 @@ void BattleBlairActor::update_skill_2()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+        if (motion_player.is_finished())
         {
             this->attack.object = 0;
         }
@@ -354,7 +280,7 @@ void BattleBlairActor::update_skill_1()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             this->attack.object = 0;
         }
@@ -377,15 +303,6 @@ struct Battle360CA0Points
 } __attribute__((aligned(16)));
 
 extern const Battle360CA0Points D_3DD690;
-
-struct Battle360CA0Object7
-{
-    u8 unk00[0x90];
-    FieldVec4A unk90;
-    FieldVec4A unka0;
-    FieldVec4A unkb0;
-    FieldVec4A unkc0;
-};
 
 /** @brief Run the special attack: make rings at eight places around her and play the sounds of the attack. */
 void BattleBlairActor::update_special_attack_1()
@@ -421,7 +338,7 @@ void BattleBlairActor::update_special_attack_1()
     case 1:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 40);
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             s32 i = 0;
             action_step++;
@@ -431,7 +348,7 @@ void BattleBlairActor::update_special_attack_1()
             {
                 const Battle360CA0Point* point = &points.point[i];
                 place(&position, point->x, 0.0f, point->z, 1.0f);
-                const FieldVec4A* rows = &((Battle360CA0Object7*)sound_emitter)->unk90;
+                const FieldVec4A* rows = (FieldVec4A*)&((LibTransform*)sound_emitter)->transform;
                 matrix[0] = rows[0];
                 matrix[1] = rows[1];
                 matrix[2] = rows[2];
@@ -450,7 +367,7 @@ void BattleBlairActor::update_special_attack_1()
                 const Battle360CA0Point* point = &points.point[j];
                 place(&position, point->x, 0.0f, point->z, 1.0f);
                 vu0_dot_matrix_rows(rotation, &position, &position);
-                const FieldVec4A* rows = &((Battle360CA0Object7*)sound_emitter)->unk90;
+                const FieldVec4A* rows = (FieldVec4A*)&((LibTransform*)sound_emitter)->transform;
                 matrix[0] = rows[0];
                 matrix[1] = rows[1];
                 matrix[2] = rows[2];
@@ -463,7 +380,7 @@ void BattleBlairActor::update_special_attack_1()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             this->attack.object = 0;
         }
@@ -475,13 +392,13 @@ void BattleBlairActor::update_special_attack_1()
     {
         BattleActionTiming* sound_timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)sound_timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)sound_timing->start_frame))
         {
             BattleGeneralAttack* attack = this->attack.get();
 
             if (is_other_object(attack, 0) != 0)
             {
-                s32 node = (s32)lib_find_named_entry(attack->model, (const char*)D_3E3870);
+                s32 node = (s32)lib_find_named_entry(attack->model, g_adummy00_text);
                 resident_sound_play_at(g_sound, 0x1CD, (LibTransform*)node, 0, 0, 0x7F, 0);
                 resident_sound_play_at(g_sound, 0x1CE, (LibTransform*)node, 0, 0, 0x7F, 0);
                 resident_sound_play_at(g_sound, 0x206, (LibTransform*)node, 0, 0, 0x7F, 0);
@@ -523,7 +440,7 @@ void BattleBlairActor::update_attack()
         case 0:
             BattleActionData* action_data = this->action_data[action];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)action_data->timings[2].start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)action_data->timings[2].start_frame))
             {
                 action_step++;
                 this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E15B0, 8, (Battle27BF90Object7*)&position,
@@ -535,21 +452,21 @@ void BattleBlairActor::update_attack()
                 if (is_other_object(target2, 0) != 0)
                 {
                     target2->shape_follows_node = 1;
-                    target2->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)target2->model, (char*)D_3E3870);
+                    target2->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)target2->model, g_adummy00_text);
                     BattleActionTiming* window_timing = (BattleActionTiming*)&action_data->timings[1].shape_mask;
                     this->attack.object->set_window_sound(this->attack.object->add_window(4, (float)(u32)window_timing->start_frame, (float)(u32)window_timing->end_frame), action_data->unk54);
                     resident_sound_play_at(g_sound, 0x209,
-                                           (LibTransform*)lib_find_named_entry((LibEntryManager*)this->attack.object->model, (char*)D_3E3CF8), 0, 0,
+                                           (LibTransform*)lib_find_named_entry((LibEntryManager*)this->attack.object->model, g_emitter02_text), 0, 0,
                                            0x7F, 0);
                     resident_sound_play_at(g_sound, 0x207,
-                                           (LibTransform*)lib_find_named_entry((LibEntryManager*)this->attack.object->model, (char*)D_3E2F58), 0, 0,
+                                           (LibTransform*)lib_find_named_entry((LibEntryManager*)this->attack.object->model, g_emitter00_text_4), 0, 0,
                                            0x7F, -0x3E8);
                 }
             }
 
             break;
         default:
-            if (battle_part_is_finished(&part_set))
+            if (motion_player.is_finished())
             {
                 this->attack.object = 0;
             }
@@ -574,7 +491,7 @@ void BattleBlairActor::update_attack()
             if (is_other_object(attack, 0) != 0)
             {
                 attack->shape_follows_node = 1;
-                attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E3870);
+                attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy00_text);
             }
 
             action_step++;
@@ -582,7 +499,7 @@ void BattleBlairActor::update_attack()
         case 1:
             BattleActionTiming* timing = (BattleActionTiming*)&this->action_data[action2]->timings[1].shape_mask;
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 action_step++;
                 ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction((FieldVec4A*)&direction);
@@ -602,7 +519,7 @@ void BattleBlairActor::update_attack()
 
             break;
         default:
-            if (battle_part_is_finished(&part_set))
+            if (motion_player.is_finished())
             {
                 this->attack.object = 0;
             }
@@ -633,30 +550,10 @@ void BattleBlairActor::on_state_change(u8 new_state, u8 previous_state)
     ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
-struct Battle3617F0Object
-{
-    u8 unk00[0x60];
-    u8 unk60[1252];
-    u8 was_strengthened : 1;
-    u8 has_petrify_tint : 1;
-    u8 has_poison_tint : 1;
-    u8 has_freeze_tint : 1;
-    u8 slows_in_air : 1;
-    u8 is_ready : 1;
-    u8 touches_ground : 1;
-    u8 ignores_gravity : 1;
-    u8 unk545[0x2];
-    u8 unk547[6];
-    u8 unk54d[17];
-    u8 unk55e;
-};
-
 /** @brief Update Blair and make rings on the ground when a foot comes down while she walks. */
 void BattleBlairActor::update()
 {
-    Battle3617F0Object* self = (Battle3617F0Object*)this;
-
-    if (self->is_ready != 0)
+    if (is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 
@@ -666,24 +563,20 @@ void BattleBlairActor::update()
 
             if (phase < 9 && phase == 4)
             {
-                s32 foot = 0;
-
-                if (self->unk55e == 1)
+                if (state == 1)
                 {
-                    do
+                    for (s32 foot = 0; foot < 2; foot++)
                     {
-                        if (self->unk547[foot] != 0 && self->unk54d[foot] == 0)
+                        if (are_feet_down[foot] != 0 && were_feet_down[foot] == 0)
                         {
-                            create_blair_ripple(self, (FieldVec4A*)self->unk60, -150.0f, -15.0f, 150.0f, 100.0f);
+                            create_blair_ripple(this, &position, -150.0f, -15.0f, 150.0f, 100.0f);
                         }
-
-                        foot++;
-                    } while (foot < 2);
+                    }
                 }
             }
         }
 
-        update_enemy_actor((Battle27F800Object4*)self);
+        update_enemy_actor((Battle27F800Object4*)this);
     }
 }
 

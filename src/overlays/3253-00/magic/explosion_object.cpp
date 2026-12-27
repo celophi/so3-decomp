@@ -1,7 +1,7 @@
 #include "overlays/3253-00/magic/explosion_object.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_packets.h"
@@ -13,14 +13,15 @@
 #include "overlays/3253-00/interface/camera_motion.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/interface/screen_mask.h"
+#include "overlays/lib/scene.h"
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle38F8C0Object;
 struct Battle38FA60Object2;
 struct Battle3B5870Object;
 
-extern const u8 D_3E8F28[];
+extern const char g_emitter05_text[];
 
 u32 func_4A0820(u32 value, const void* data);
 
@@ -76,7 +77,7 @@ void fade_out_explosion(Battle38F8C0Object3* self)
     float opacity = 1.0f - 0.035714287f * self->unk364;
     opacity = ee_max(opacity, 0.0f);
     void* model = (void*)self->unk50;
-    LibModel* node = (LibModel*)func_004A1120(model, 0);
+    LibModel* node = (LibModel*)lib_find_renderable_entry((LibEntryManager*)model, 0);
 
     while (node != 0)
     {
@@ -100,7 +101,7 @@ void fade_out_explosion(Battle38F8C0Object3* self)
 /** @brief Find the node of the fifth emitter in the model; the fade out changes it. */
 void BattleExplosionEffect::on_model_created()
 {
-    emitter_node = func_4A0820((u32)model, D_3E8F28);
+    emitter_node = func_4A0820((u32)model, g_emitter05_text);
 }
 
 struct Battle38FA60Object
@@ -167,17 +168,17 @@ void hit_actor_with_explosion(Battle38FA60Object* self, void* hit_shape, s32 hit
 
     if (self->unk338 == 0)
     {
-        func_115C20(520, D_3E8F40, 0x18A97, 0, 0, 0, 0);
+        debug_report_error(520, g_explosion_object_cpp_name, 0x18A97, 0, 0, 0, 0);
     }
 
     if (self->unk358 == -1)
     {
-        func_115C20(521, D_3E8F40, 0x18A98, 0, 0, 0, 0);
+        debug_report_error(521, g_explosion_object_cpp_name, 0x18A98, 0, 0, 0, 0);
     }
 
     if (self->unk35c == -1)
     {
-        func_115C20(522, D_3E8F40, 0x18A98, 0, 0, 0, 0);
+        debug_report_error(522, g_explosion_object_cpp_name, 0x18A98, 0, 0, 0, 0);
     }
 
     battle_apply_attack_hit(self->unk338, target, &hit_position, self->unk358, self->unk35c, hit_shape, power, 0, 0);
@@ -287,7 +288,7 @@ void BattleExplosionEffect::update()
     case 2:
         if (self->unk4a6 == 0)
         {
-            BattleShockWaveModel* ring = new (163, D_3E8F40) BattleShockWaveModel;
+            BattleShockWaveModel* ring = new (163, g_explosion_object_cpp_name) BattleShockWaveModel;
 
             if (ring != 0)
             {
@@ -333,7 +334,7 @@ void BattleExplosionEffect::update()
 
             if (ring == 0)
             {
-                battle_show_debug_text(new (198, D_3E8F40) BattleDebugText, D_3E8F60);
+                battle_show_debug_text(new (198, g_explosion_object_cpp_name) BattleDebugText, g_explosion_contrace_wave_text);
             }
         }
 
@@ -344,7 +345,7 @@ void BattleExplosionEffect::update()
         {
             if (self->unk4a6 == 0)
             {
-                BattleShockWaveModel* ring = new (208, D_3E8F40) BattleShockWaveModel;
+                BattleShockWaveModel* ring = new (208, g_explosion_object_cpp_name) BattleShockWaveModel;
 
                 if (ring != 0)
                 {
@@ -392,10 +393,10 @@ void BattleExplosionEffect::update()
 
                 if (ring == 0)
                 {
-                    battle_show_debug_text(new (247, D_3E8F40) BattleDebugText, D_3E8F80);
+                    battle_show_debug_text(new (247, g_explosion_object_cpp_name) BattleDebugText, g_explosion_expansion_wave_text);
                 }
 
-                BattleScreenFade* flash = new (249, D_3E8F40) BattleScreenFade;
+                BattleScreenFade* flash = new (249, g_explosion_object_cpp_name) BattleScreenFade;
 
                 if (flash != 0)
                 {
@@ -437,7 +438,7 @@ void BattleExplosionEffect::update()
 
                 if (flash == 0)
                 {
-                    battle_show_debug_text(new (279, D_3E8F40) BattleDebugText, D_3E8FA0);
+                    battle_show_debug_text(new (279, g_explosion_object_cpp_name) BattleDebugText, g_explosion_flush_text_2);
                 }
 
                 self->unk48c = (BattleScreenFade*)flash;
@@ -455,7 +456,7 @@ void BattleExplosionEffect::update()
         {
             if (self->unk4a6 == 0)
             {
-                BattleMultiWaveModel* grid = new (299, D_3E8F40) BattleMultiWaveModel;
+                BattleMultiWaveModel* grid = new (299, g_explosion_object_cpp_name) BattleMultiWaveModel;
 
                 if (grid != 0)
                 {
@@ -599,7 +600,7 @@ void BattleExplosionEffect::update()
 
         break;
     case 6:
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (((BattleEffectBody*)self)->motion_player.is_finished())
         {
             BattleMultiWaveModel* grid = self->unk498;
 
@@ -633,23 +634,6 @@ void BattleExplosionEffect::update()
 
 // TODO: the listed objects made in this file only match with an inline depth of 6; I haven't worked out what the original did.
 #pragma inline_depth(6)
-
-struct FieldArgumentStore12
-{
-    u32 unk00;
-    u32 unk04;
-    u8 unk08;
-    u8 pad09[3];
-    void* unk0c;
-};
-
-struct AllocationOwner00394B70
-{
-    u8 unk00[0x30];
-    void* allocation;
-    u8 unk34[0x10];
-    void* vtable;
-};
 
 struct Battle3906F0ObjectBase
 {

@@ -14,7 +14,7 @@ void BattleMagicScript::create_blood_scylla()
 {
     FieldVec4A position;
     FieldVec4A rotation;
-    BattleBloodScyllaEffect* effect = new (115, D_3E9230) BattleBloodScyllaEffect;
+    BattleBloodScyllaEffect* effect = new (115, g_blood_scylla_cpp_name) BattleBloodScyllaEffect;
 
     if (effect != 0)
     {
@@ -54,7 +54,7 @@ void BattleMagicScript::create_blood_scylla()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (150, D_3E9230) BattleDebugText, D_3E9240);
+            battle_show_debug_text(new (150, g_blood_scylla_cpp_name) BattleDebugText, g_blood_scylla_object_text);
         }
     }
 
@@ -64,7 +64,7 @@ void BattleMagicScript::create_blood_scylla()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (156, D_3E9230) BattleDebugText, D_3E9260);
+            battle_show_debug_text(new (156, g_blood_scylla_cpp_name) BattleDebugText, g_blood_scylla_sequencer_text);
         }
     }
 }

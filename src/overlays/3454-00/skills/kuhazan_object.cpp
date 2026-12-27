@@ -1,6 +1,6 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/base_polygon.h"
 #include "overlays/3454-00/characters/battle_field.h"
@@ -28,7 +28,7 @@ struct Battle2E6550Object6;
 struct Battle2E6550Object7;
 struct Battle3B3C00Object2;
 
-extern u8 D_3E0EB0[];
+extern const char g_tube01_text[];
 
 struct Battle2E6550Object2
 {
@@ -180,7 +180,7 @@ void BattleKuhazanEffect::update()
         color.y = color_scale;
         color.z = color_scale;
         color.w = color_scale;
-        battle_effect_body_set_color((Battle270810Object6*)self, &color);
+        battle_effect_body_set_color((BattleModelObject*)self, &color);
         fading_light = self->unk138;
 
         if (fading_light != 0)
@@ -259,7 +259,7 @@ void BattleKuhazanEffect::update()
         if (hit_kind == 0)
         {
             battle_apply_attack_hit(self->unk178, hit_actor, self->unk220, self->unk198, self->unk19c, &position, (s32)(self->unk1d4 * self->unk1d0), 0, 0);
-            tube = (Battle2E6550Object3*)lib_find_renderable_entry((LibEntryManager*)self->unk50, (const char*)D_3E0EB0);
+            tube = (Battle2E6550Object3*)lib_find_renderable_entry((LibEntryManager*)self->unk50, g_tube01_text);
 
             if (tube != 0)
             {
@@ -278,7 +278,7 @@ void BattleKuhazanEffect::update()
         {
             if (self->unkd8 == 0)
             {
-                tube2 = (Battle2E6550Object4*)lib_find_renderable_entry((LibEntryManager*)self->unk50, (const char*)D_3E0EB0);
+                tube2 = (Battle2E6550Object4*)lib_find_renderable_entry((LibEntryManager*)self->unk50, g_tube01_text);
 
                 if (tube2 != 0)
                 {

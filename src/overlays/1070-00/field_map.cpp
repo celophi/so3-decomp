@@ -1,5 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00254730.h"
 #include "overlays/1067-00/corner_boxes.h"
 #include "overlays/lib/heap_probe.h"
 #include "overlays/1067-00/height_map_object.h"
@@ -75,7 +74,6 @@
 #include "overlays/lib/image_model.h"
 #include "main/main.h"
 #include "overlays/1067-00/field_class_154E20_inlines.h"
-#include "overlays/1067-00/grid_frame.h"
 #include "overlays/1067-00/field_sounds_inlines.h"
 #include "overlays/lib/grid_frame_vu0.h"
 #include "ee.h"
@@ -104,6 +102,10 @@
 #include "overlays/1067-00/follow_camera.h"
 #include "overlays/1070-00/debug_build.h"
 #include "overlays/1070-00/debug_lines.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
 /** Receiver that only records that it was notified; the map completion window cuts its text short once it is. */
 class FieldNotifiedFlag : public FieldCallback
@@ -121,7 +123,6 @@ public:
     u8 notified : 1;
     u8 unk04_1 : 7;
 };
-
 
 /** Message window the map opens when an area is fully explored; closing it tells the map the message is done. */
 class FieldMapCompletionWindow : public LibMessageWindow
@@ -157,12 +158,10 @@ public:
     u8 clear_context_flag : 1;
 };
 
-
-extern const char D_334548[];
-extern const char D_335008[];
-extern const char D_335018[];
-extern const char D_335028[];
-extern const char D_335038[];
+extern const char g_minimap_cpp_name[];
+extern const char g_complete_text[];
+extern const char g_numbers_format_4[];
+extern const char g_numbers_format_5[];
 extern const s16 D_328810[];
 extern const FieldMapCompletion D_328850[];
 
@@ -170,20 +169,6 @@ extern const FieldMapCompletion D_328850[];
 #define MAP_CELL_PIXELS 16
 
 void lib_direction_angles_xz(float* vector, const void* target, float z_angle);
-
-void func_004D91E0(LibScreenText* text, u32 color, s32 width, s32 height);
-
-void func_004D9590(LibScreenText* text, const char* string);
-
-void func_004D9980(LibScreenText* text, u16 x, u16 y);
-
-s32 func_004D99F0(LibScreenText* text, const char* string);
-
-inline LibScreenText::LibScreenText(s32 quadwords) : shared_font(0), font_image(0), packet(new (38, D_334548) LibPacketBuffer(quadwords))
-{
-    unk18 = 0;
-    depth = 0xFFFF;
-}
 
 /** @brief Destroy the window base; its members are destroyed by out-of-line calls. */
 inline LibMessageWindow::~LibMessageWindow()
@@ -326,11 +311,11 @@ void FieldMapWindow::set_caption(const char* text)
 
     if (length > 0)
     {
-        caption_text = new (1301, D_335008) char[length + 1];
+        caption_text = new (1301, g_minimap_cpp_name) char[length + 1];
 
         if (!caption_text)
         {
-            func_115C20(1304, D_335008, 0xA0DA, 0, 0, 0, 0);
+            debug_report_error(1304, g_minimap_cpp_name, 0xA0DA, 0, 0, 0, 0);
             return;
         }
 
@@ -1345,7 +1330,7 @@ void FieldMapWindow::build_map_packet(const void* matrix)
     else
     {
         g_texture_cache->stamp = 0;
-        func_115C20(470, D_335008, 0xA129, 0, 0, 0, 0);
+        debug_report_error(470, g_minimap_cpp_name, 0xA129, 0, 0, 0, 0);
         return;
     }
 
@@ -1651,17 +1636,17 @@ void FieldMapWindow::build_map_packet(const void* matrix)
 
             if (percent >= 100.0f)
             {
-                sprintf(buffer, D_335018);
+                sprintf(buffer, g_complete_text);
             }
             else
             {
-                sprintf(buffer, D_335028, whole, hundredths);
+                sprintf(buffer, g_numbers_format_4, whole, hundredths);
             }
 
-            func_004D91E0(text, text_colour, 0x14, 0x14);
-            s32 text_width = func_004D99F0(text, buffer);
-            func_004D9980(text, request_x + request_width - text_width - 0x14, request_y + request_height - 0xA);
-            func_004D9590(text, buffer);
+            text->set_style(text_colour, 0x14, 0x14);
+            s32 text_width = text->measure(buffer);
+            text->set_position(request_x + request_width - text_width - 0x14, request_y + request_height - 0xA);
+            text->print(buffer);
 
             if (script->event_active)
             {
@@ -1679,19 +1664,19 @@ void FieldMapWindow::build_map_packet(const void* matrix)
             }
         }
 
-        func_004D91E0(text, text_colour, 0x10, 0x10);
-        sprintf(buffer, D_335038, explored_cells, area_cells);
-        func_004D9980(text, request_x + 0x30, request_y - 0x10);
-        func_004D9590(text, buffer);
+        text->set_style(text_colour, 0x10, 0x10);
+        sprintf(buffer, g_numbers_format_5, explored_cells, area_cells);
+        text->set_position(request_x + 0x30, request_y - 0x10);
+        text->print(buffer);
     }
 
-    func_004D91E0(text, text_colour, 0x12, 0x12);
+    text->set_style(text_colour, 0x12, 0x12);
 
     if (caption_text)
     {
-        s32 text_width = func_004D99F0(text, caption_text);
-        func_004D9980(text, request_x + request_width - text_width - 0x70, request_y + request_height - 8);
-        func_004D9590(text, caption_text);
+        s32 text_width = text->measure(caption_text);
+        text->set_position(request_x + request_width - text_width - 0x70, request_y + request_height - 8);
+        text->print(caption_text);
     }
 
     u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 9));
@@ -1958,7 +1943,6 @@ static inline bool debug_options_locked(const FieldDebugState* state)
     return state ? options_are_locked(state) : 0;
 }
 
-
 /** @brief Update the map: its display mode, visited cells and completion message. */
 void FieldMapWindow::update()
 {
@@ -2065,7 +2049,7 @@ void FieldMapWindow::update()
 
                                 if (!set_map_flag(section, index))
                                 {
-                                    func_002BB300(g_field_context_ref->context->debug_state, 0x4A, 0, 0);
+                                    debug_record_missing_number(g_field_context_ref->context->debug_state, 0x4A, 0, 0);
                                 }
                             }
                         }
@@ -2099,7 +2083,7 @@ void FieldMapWindow::update()
 
                 if (data)
                 {
-                    FieldMapCompletionWindow* window = new (327, D_335008) FieldMapCompletionWindow;
+                    FieldMapCompletionWindow* window = new (327, g_minimap_cpp_name) FieldMapCompletionWindow;
                     resource_slot = lib_load_resource_slot(g_field_runtime, (void*)(((u32)data + 0x7F) & ~0x7F));
                     s32 slot = resource_slot;
                     window->text.pad_index = 0;
@@ -2113,7 +2097,7 @@ void FieldMapWindow::update()
                     window->setup(slot, 0x24, 0xC0001, 91.0f, 96.0f, 456.0f, 109.0f, 0);
                     static_cast<LibRenderer*>(g_renderer)->append_node(static_cast<LibCallbackTransform*>(window), -1);
                     completion_state = MAP_COMPLETION_SHOWING;
-                    FieldRisingMessageWindow* reward = new (333, D_335008) FieldRisingMessageWindow;
+                    FieldRisingMessageWindow* reward = new (333, g_minimap_cpp_name) FieldRisingMessageWindow;
                     FieldCallback* receiver = &window->receiver;
                     reward->init(receiver, field_script_text_source(), 1000000, 1, 0x7F, 0);
                     static_cast<LibRenderer*>(g_renderer)->append_node(static_cast<LibCallbackTransform*>(reward), -1);
@@ -2156,7 +2140,7 @@ void FieldMapWindow::allocate_packet(s32 quadwords)
 
     if (!packet)
     {
-        func_115C20(207, D_335008, 0xA0D9, 0, 0, 0, 0);
+        debug_report_error(207, g_minimap_cpp_name, 0xA0D9, 0, 0, 0, 0);
         return;
     }
 }
@@ -2244,16 +2228,16 @@ void FieldMapWindow::setup_image(void* buffer, u32 unused)
         counts_progress = 0;
     }
 
-    text = new (187, D_335008) LibScreenText(0x200);
+    text = new (187, g_minimap_cpp_name) LibScreenText(0x200);
 
     if (!text)
     {
-        func_115C20(190, D_335008, 0xA0D8, 0, 0, 0, 0);
+        debug_report_error(190, g_minimap_cpp_name, 0xA0D8, 0, 0, 0, 0);
         return;
     }
 
     text->depth = depth + 0x10;
-    text->unk18 = 1;
+    text->set_unk18(1);
     text->begin(0, 0);
 }
 

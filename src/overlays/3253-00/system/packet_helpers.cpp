@@ -2,8 +2,7 @@
 #include "overlays/3253-00/system/debug_memory.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
-
-void func_004F3CB0(void* object0, u32 value1, u32 value2, void* object3, u32 value4, void* object5);
+#include "overlays/lib/camera_context.h"
 
 /**
  * @brief Free a block and print where that was done.
@@ -13,11 +12,11 @@ void func_004F3CB0(void* object0, u32 value1, u32 value2, void* object3, u32 val
  */
 void free_debug_block(s32 block, const char* file, s32 line)
 {
-    printf(D_3DF5E0, block);
+    printf(g_gcc_free_addr_x_format, block);
 
     if (file)
     {
-        printf(D_3DF5F8, file, line);
+        printf(g_src_format, file, line);
     }
     else
     {
@@ -254,13 +253,13 @@ void upload_battle_texture(s32 texture, s32 allocation, s32 image_format, s32 im
 
     if (palette_address != 0)
     {
-        Battle1F2A80Object2* packet = (Battle1F2A80Object2*)operator new(0x70, 56, D_3DFB00);
+        Battle1F2A80Object2* packet = (Battle1F2A80Object2*)operator new(0x70, 56, g_custom_func_cpp_name);
         FlushCache(0);
 
         if (packet == 0)
         {
-            func_115C20(62, D_3DFB00, 0x186AE, texture, 0, 0, 0);
-            func_001158F0(g_display);
+            debug_report_error(62, g_custom_func_cpp_name, 0x186AE, texture, 0, 0, 0);
+            debug_show_errors(g_display);
         }
 
         Battle1F2A80Object3* palette = (Battle1F2A80Object3*)((s32)header + header->unk14);
@@ -271,32 +270,32 @@ void upload_battle_texture(s32 texture, s32 allocation, s32 image_format, s32 im
 
         if (image_address == 0)
         {
-            callback = new (81, D_3DFB00) BattleTextureUpload((void*)allocation);
+            callback = new (81, g_custom_func_cpp_name) BattleTextureUpload((void*)allocation);
         }
 
         FlushCache(0);
-        func_004F3CB0(g_packet_queue, 1, 1, packet, 0, callback);
+        g_packet_queue->enqueue(1, 1, packet, 0, callback);
     }
 
     Battle1F2A80Object5* image_header = (Battle1F2A80Object5*)((s32)header + header->unk0c);
 
     if (image_address != 0)
     {
-        Battle1F2A80Object6* packet = (Battle1F2A80Object6*)operator new(0x70, 89, D_3DFB00);
+        Battle1F2A80Object6* packet = (Battle1F2A80Object6*)operator new(0x70, 89, g_custom_func_cpp_name);
         FlushCache(0);
 
         if (packet == 0)
         {
-            func_115C20(95, D_3DFB00, 0x186AE, texture, 0, 0, 0);
-            func_001158F0(g_display);
+            debug_report_error(95, g_custom_func_cpp_name, 0x186AE, texture, 0, 0, 0);
+            debug_show_errors(g_display);
         }
 
         Battle1F2A80Object7* image = (Battle1F2A80Object7*)((s32)header + image_header->unk08);
         sceGsSetDefLoadImage((GsLoadImage*)packet, (s16)image_address, (s16)((image->unk20 >> 0x30) & 0x3F), image_format, 0, 0, image_header->unk00, image_header->unk02);
         packet->unk60 = (s32)image->unk80;
-        BattleTextureUpload* callback = new (113, D_3DFB00) BattleTextureUpload((void*)allocation);
+        BattleTextureUpload* callback = new (113, g_custom_func_cpp_name) BattleTextureUpload((void*)allocation);
         FlushCache(0);
-        func_004F3CB0(g_packet_queue, 1, 1, packet, 0, callback);
+        g_packet_queue->enqueue(1, 1, packet, 0, callback);
     }
 }
 

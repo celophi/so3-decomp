@@ -526,15 +526,15 @@ extern const char g_status_default_peppita_name[];
 extern const char g_status_default_adray_name[];
 extern const char g_status_default_mirage_name[];
 /** Byte templates copied into the status selection glyph maps. */
-typedef struct StatusGlyphMap90
+struct StatusGlyphMap90
 {
     u8 values[90];
-} StatusGlyphMap90;
+};
 
-typedef struct StatusGlyphMap80
+struct StatusGlyphMap80
 {
     u8 values[80];
-} StatusGlyphMap80;
+};
 
 extern StatusGlyphMap90 g_status_hiragana_bytes;
 extern StatusGlyphMap90 g_status_katakana_bytes;

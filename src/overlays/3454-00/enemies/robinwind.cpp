@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -24,12 +24,15 @@ class LibTransform;
 
 class BattleEnemyActor;
 
-struct Battle323C80Object6;
-class Battle323C80Object8;
-struct Battle323F00Object6;
-class Battle323F00Object8;
+class LibTransform;
 
-extern u8 D_3E1DD0[];
+class BattleStage;
+
+class LibTransform;
+
+class BattleStage;
+
+extern const char g_dummy07_text[];
 extern u8 D_3E2C28[];
 extern u8 D_3E2C30[];
 extern FieldVec4A D_3E2CC0[];
@@ -276,7 +279,7 @@ void shoot_robinwind_flight(BattleRobinwindActor* self, Battle323900Object7* fil
         flight->unk2b5 = 1;
         flight->unk220 = D_3E2CC0[0];
         set_hit_flash((BattleEffectOwner*)&flight->unkd0, 2, 0);
-        muzzle_node = (Battle323900Object3*)lib_find_named_entry(self->model, (const char*)D_3E1DD0);
+        muzzle_node = (Battle323900Object3*)lib_find_named_entry(self->model, g_dummy07_text);
 
         if (muzzle_node->unk61 == 0)
         {
@@ -341,42 +344,6 @@ struct Battle323C80Matrix
     FieldVec4A unk30;
 };
 
-struct Battle323C80Object6
-{
-    u8 unk00[0x90];
-    Battle323C80Matrix unk90;
-};
-
-class Battle323C80Object8
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual float func_slot38(s32 value0, s32 value1);
-};
-
 /** @brief Run skill 2: attack from the ground at the place of the enemy. */
 void BattleRobinwindActor::update_skill_2()
 {
@@ -404,13 +371,13 @@ void BattleRobinwindActor::update_skill_2()
     {
     case 0:
         action_step = step + 1;
-        emitter_rotation = ((Battle323C80Object6*)sound_emitter)->unk90;
+        emitter_rotation = (*(Battle323C80Matrix*)&((LibTransform*)sound_emitter)->transform);
         clear_vector((LibVector4*)&forward);
         forward.z = 1.0f;
         vu0_dot_matrix_rows(&emitter_rotation, &forward, &forward);
         lib_normalize_vector3((float*)&forward);
         vu0_move_along_xyz(&position, (u8*)&this->position, &forward, 400.0f);
-        position.y = ((Battle323C80Object8*)g_battle->app->stage_holder->stage)->func_slot38((s32)&position, 0);
+        position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)((s32)&position), 0);
         ground_attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2CE0, 4, (Battle27BF90Object7*)get_position(),
                                                                                 (Battle27BF90Object8*)get_rotation(), (s32)model,
                                                                                 (Battle27BF90Object9*)&ground_attack.slot, 20.0f);
@@ -434,42 +401,6 @@ struct Battle323F00Matrix
     FieldVec4A unk10;
     FieldVec4A unk20;
     FieldVec4A unk30;
-};
-
-struct Battle323F00Object6
-{
-    u8 unk00[0x90];
-    Battle323F00Matrix unk90;
-};
-
-class Battle323F00Object8
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual float func_slot38(s32 value0, s32 value1);
 };
 
 /** @brief Run skill 1: attack from the ground 400 units ahead, with a lasting sound. */
@@ -508,13 +439,13 @@ void BattleRobinwindActor::update_skill_1()
             this->sound_handle = -1;
         }
 
-        emitter_rotation = ((Battle323F00Object6*)sound_emitter)->unk90;
+        emitter_rotation = (*(Battle323F00Matrix*)&((LibTransform*)sound_emitter)->transform);
         clear_vector((LibVector4*)&forward);
         forward.z = 1.0f;
         vu0_dot_matrix_rows(&emitter_rotation, &forward, &forward);
         lib_normalize_vector3((float*)&forward);
         vu0_move_along_xyz(&position, (u8*)&this->position, &forward, 400.0f);
-        position.y = ((Battle323F00Object8*)g_battle->app->stage_holder->stage)->func_slot38((s32)&position, 0);
+        position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)((s32)&position), 0);
         forward_attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2CD0, 4, (Battle27BF90Object7*)&position,
                                                                                  (Battle27BF90Object8*)get_rotation(), (s32)model,
                                                                                  (Battle27BF90Object9*)&forward_attack.slot, 15.0f);
@@ -529,7 +460,7 @@ void BattleRobinwindActor::update_skill_1()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             is_forward_attack_running = 0;
         }
@@ -564,7 +495,7 @@ void BattleRobinwindActor::update_attack()
             action_step++;
             break;
         case 1:
-            if (!(battle_get_part_frame(&part_set) < 12.0f))
+            if (!(motion_player.get_frame() < 12.0f))
             {
                 resident_sound_play_at(g_sound, 420, (LibTransform*)left_finger_joint, 0, 0, 0x7F, 0);
                 action_step++;
@@ -573,7 +504,7 @@ void BattleRobinwindActor::update_attack()
             break;
         case 2:
             BattleActionTiming* target = &action_data[action]->timings[0];
-            float result = battle_get_part_frame(&part_set);
+            float result = motion_player.get_frame();
             u16 value2 = target->start_frame;
             float scale = (float)(u32)value2;
 
@@ -602,7 +533,7 @@ void BattleRobinwindActor::update_attack()
             action_step = next_step;
             break;
         case 1:
-            if (!(battle_get_part_frame(&part_set) < 60.0f))
+            if (!(motion_player.get_frame() < 60.0f))
             {
                 resident_sound_play_at(g_sound, 420, (LibTransform*)left_finger_joint, 0, 0, 0x7F, 0);
                 next_step = action_step + 1;
@@ -613,7 +544,7 @@ void BattleRobinwindActor::update_attack()
             break;
         case 2:
             BattleActionTiming* timing = &action_data[action2]->timings[0];
-            float frame = battle_get_part_frame(&part_set);
+            float frame = motion_player.get_frame();
             u16 start_frame = timing->start_frame;
             float hit_frame = (float)(u32)start_frame;
 

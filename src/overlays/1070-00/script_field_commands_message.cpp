@@ -1,6 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00234310.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/1067-00/grid_effect.h"
 #include "overlays/1067-00/character_actor.h"
 #include "overlays/lib/grid_emitter.h"
@@ -92,41 +90,34 @@
 #include "overlays/1067-00/paired_actors.h"
 #include "overlays/lib/panel.h"
 #include "overlays/lib/movie_player.h"
+#include "types.h"
 
-extern const char D_334D00[];
-extern FieldContextRef* D_001B64B0;
-
-void func_001E30E0(void* object, float value, s32 first, s32 second);
-
-/** Partial callback interface with a method at vtable offset 0x10. */
-class FieldCallbackDispatch10Local
+/** @brief Release the update-list helper and the held pair, then destroy the actor. */
+inline FieldNamedActor::~FieldNamedActor()
 {
-public:
-    virtual void slot08();
+    if (lighting_task != 0)
+    {
+        lib_object_detach_owner(lighting_task);
+        lighting_task->release();
+        lighting_task = 0;
+    }
 
-    virtual void slot0c();
+    if (shape_root != 0)
+    {
+        restore_shape_masks(this, shape_root, saved_shape_mask_0, saved_shape_mask_1);
+    }
+}
 
-    virtual void callback();
-};
+extern const char g_sce_fld_message_cpp_name[];
 
-/** Partial receiver with an optional child pointer at offset 0x5BC. */
-struct FieldOptionalChild5BC
+/**
+ * @brief Script command: open the item creation menu.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::open_item_creation_menu(u32 count)
 {
-    u8 unk00[0x5BC];
-    void* child;
-};
-
-/** Child object whose callback interface begins at offset 0x20. */
-struct FieldChildCallbackAt20
-{
-    u8 unk00[0x20];
-    FieldCallbackDispatch10Local callback;
-};
-
-/** Initialize the shared context's float transition state. */
-s32 func_00238390(void)
-{
-    func_001E30E0(D_001B64B0->context->unk44, 8.0f, 12, 0);
+    open_field_menu(g_field_context_ref->context->menu_camera, FIELD_MENU_ITEM_CREATION, 0, 8.0f);
     return 1;
 }
 
@@ -142,14 +133,16 @@ s32 FieldDisplayScript::open_shop_menu(u32 count)
     return 1;
 }
 
-void func_00238420(void* receiver)
+/**
+ * @brief Destroy the script's label, if it has one.
+ * @param owner Field script.
+ */
+void release_script_label(FieldDisplayScript* owner)
 {
-    FieldOptionalChild5BC* object = (FieldOptionalChild5BC*)receiver;
-
-    if (object->child != 0)
+    if (owner->label != 0)
     {
-        ((FieldChildCallbackAt20*)object->child)->callback.callback();
-        object->child = 0;
+        owner->label->destroy();
+        owner->label = 0;
     }
 }
 
@@ -165,7 +158,7 @@ s32 FieldDisplayScript::show_script_label(u32 count)
 
     if (resource_slot == 0)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x53, key, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x53, key, 0);
         return 1;
     }
 
@@ -175,7 +168,7 @@ s32 FieldDisplayScript::show_script_label(u32 count)
         label = 0;
     }
 
-    label = new (36, D_334D00) FieldScriptLabel;
+    label = new (36, g_sce_fld_message_cpp_name) FieldScriptLabel;
     static_cast<LibFadeLabel*>(label)->init(style & 0xFF, (style >> 8) & 0xFF, resource_slot, key);
     lib_queue_display_object(g_field_runtime, label);
     return 1;

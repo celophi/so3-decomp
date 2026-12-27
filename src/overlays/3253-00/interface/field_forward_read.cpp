@@ -36,11 +36,11 @@ struct Battle251450Object3
     s32 unkd8;
 };
 
-extern const char D_3E1040[];
-extern const char D_3E1050[];
+extern const char g_slz_text_2[];
+extern const char g_field_forward_read_cpp_name[];
 extern const char D_3E1070[];
-extern const char D_3E10C0[];
-extern const char D_3E10F0[];
+extern const char g_field_overlay_load_set_format[];
+extern const char g_field_overlay_load_completed_format[];
 
 s32 memcpy_guess(s32 value0, s32 value1, s32 value2);
 
@@ -56,10 +56,10 @@ void hand_over_field_files(Battle251450Object3* self)
 
     for (s32 index = 0; index < self->unkd8; index++)
     {
-        if (self->unk14[index].unk04 == 0x361 && memcmp((const void*)self->unk14[index].unk10, D_3E1040, 3) != 0)
+        if (self->unk14[index].unk04 == 0x361 && memcmp((const void*)self->unk14[index].unk10, g_slz_text_2, 3) != 0)
         {
-            func_115C20(349, D_3E1050, 100054, 1, self->unk14[index].unk04, self->unk14[index].unk0c, 0);
-            func_001158F0(g_display);
+            debug_report_error(349, g_field_forward_read_cpp_name, 100054, 1, self->unk14[index].unk04, self->unk14[index].unk0c, 0);
+            debug_show_errors(g_display);
         }
 
         if (self->unk14[index].unk00 >= 0xFF && self->unk14[index].unk14 != 0)
@@ -295,7 +295,7 @@ bool read_field_files(Battle251B40Object* self)
                 {
                     if (i == 0)
                     {
-                        printf(D_3E10C0, self->unk14[i].unk10);
+                        printf(g_field_overlay_load_set_format, self->unk14[i].unk10);
                     }
 
                     self->unk14[i].unk08 = request;
@@ -308,7 +308,7 @@ bool read_field_files(Battle251B40Object* self)
             {
                 if (memory != 0)
                 {
-                    free_debug_block(memory, D_3E1050, 213);
+                    free_debug_block(memory, g_field_forward_read_cpp_name, 213);
                     self->unk14[i].unk14 = 0;
                     self->unk14[i].unk10 = 0;
                 }
@@ -325,15 +325,15 @@ bool read_field_files(Battle251B40Object* self)
                 self->file_reader->remove_data(self->unk14[i].unk08);
                 self->unk14[i].unk00 = 0xFF;
 
-                if (i == 0 && memcmp((const void*)self->unk14[i].unk10, D_3E1040, 3) != 0)
+                if (i == 0 && memcmp((const void*)self->unk14[i].unk10, g_slz_text_2, 3) != 0)
                 {
-                    func_115C20(232, D_3E1050, 100054, 0, self->unk14[i].unk04, self->unk14[i].unk0c, 0);
-                    func_001158F0(g_display);
+                    debug_report_error(232, g_field_forward_read_cpp_name, 100054, 0, self->unk14[i].unk04, self->unk14[i].unk0c, 0);
+                    debug_show_errors(g_display);
                 }
 
                 if (i == 0)
                 {
-                    printf(D_3E10F0, self->unk14[i].unk10);
+                    printf(g_field_overlay_load_completed_format, self->unk14[i].unk10);
                 }
             }
 

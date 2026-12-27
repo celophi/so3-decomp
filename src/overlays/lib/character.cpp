@@ -29,11 +29,11 @@
 #include "main/input.h"
 
 /** One 6-byte character table entry: four values and their checksum. */
-typedef struct LibCharacterTableEntry
+struct LibCharacterTableEntry
 {
     u8 values[4];
     u16 checksum;
-} LibCharacterTableEntry;
+};
 
 extern u8* D_001B64E0;
 extern LibCharacterTableEntry* D_001B64E8;
@@ -4174,16 +4174,16 @@ s16 LibCharacterRecord::func_004076C0(s16 id)
     return character_id;
 }
 
-extern const char D_00501CF0[];
-extern const char D_00501CE8[];
-extern const char D_00501CE0[];
-extern const char D_00501CD8[];
-extern const char D_00501CD0[];
-extern const char D_00501CC8[];
-extern const char D_00501CC0[];
-extern const char D_00501CB8[];
-extern const char D_00501CB0[];
-extern const char D_00501CA8[];
+extern const char g_fayt_text[];
+extern const char g_sophia_text[];
+extern const char g_maria_text[];
+extern const char g_cliff_text[];
+extern const char g_nel_text[];
+extern const char g_albel_text[];
+extern const char g_roger_text[];
+extern const char g_peppita_text[];
+extern const char g_adray_text[];
+extern const char g_mirage_text[];
 
  /**
  * @brief Clear a character's records to zero under fresh checksum salts, then give a party member its starting
@@ -4332,34 +4332,34 @@ void lib_init_character(LibCharacterRecord* record, LibCharacterEquipment* equip
     switch (id)
     {
     case 1:
-        copy_character_name(equipment->character_name, D_00501CF0);
+        copy_character_name(equipment->character_name, g_fayt_text);
         break;
     case 2:
-        copy_character_name(equipment->character_name, D_00501CE8);
+        copy_character_name(equipment->character_name, g_sophia_text);
         break;
     case 3:
-        copy_character_name(equipment->character_name, D_00501CE0);
+        copy_character_name(equipment->character_name, g_maria_text);
         break;
     case 4:
-        copy_character_name(equipment->character_name, D_00501CD8);
+        copy_character_name(equipment->character_name, g_cliff_text);
         break;
     case 5:
-        copy_character_name(equipment->character_name, D_00501CD0);
+        copy_character_name(equipment->character_name, g_nel_text);
         break;
     case 6:
-        copy_character_name(equipment->character_name, D_00501CC8);
+        copy_character_name(equipment->character_name, g_albel_text);
         break;
     case 7:
-        copy_character_name(equipment->character_name, D_00501CC0);
+        copy_character_name(equipment->character_name, g_roger_text);
         break;
     case 8:
-        copy_character_name(equipment->character_name, D_00501CB8);
+        copy_character_name(equipment->character_name, g_peppita_text);
         break;
     case 9:
-        copy_character_name(equipment->character_name, D_00501CB0);
+        copy_character_name(equipment->character_name, g_adray_text);
         break;
     case 10:
-        copy_character_name(equipment->character_name, D_00501CA8);
+        copy_character_name(equipment->character_name, g_mirage_text);
         break;
     }
 }

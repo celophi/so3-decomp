@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
@@ -71,7 +71,7 @@ void BattleEarthDragonActor::update_skill_5()
         action_step++;
         return;
     case 1:
-        if (battle_get_part_frame(&part_set) < 25.0f)
+        if (motion_player.get_frame() < 25.0f)
         {
             return;
         }
@@ -80,7 +80,7 @@ void BattleEarthDragonActor::update_skill_5()
         vertical_speed = 0.05882353f * (((Battle35C6D0Object*)*(s32*)&(g_battle->app->stage_holder)->stage)->func_slot38(&position, 0) - position.y);
         return;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 42.0f))
+        if (!(motion_player.get_frame() < 42.0f))
         {
             action_step++;
             return;
@@ -91,7 +91,7 @@ void BattleEarthDragonActor::update_skill_5()
     case 3:
         velocity.y = ((Battle35C6D0Object*)*(s32*)&(g_battle->app->stage_holder)->stage)->func_slot38(&position, 0) - position.y;
 
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             start_landing();
@@ -117,7 +117,7 @@ void BattleEarthDragonActor::update_skill_4()
         action_step++;
         return;
     case 1:
-        if (battle_get_part_frame(&part_set) < 55.0f)
+        if (motion_player.get_frame() < 55.0f)
         {
             return;
         }
@@ -126,12 +126,12 @@ void BattleEarthDragonActor::update_skill_4()
         vertical_speed = -0.033333335f * (30.0f + default_flight_height);
         return;
     default:
-        if (!(battle_get_part_frame(&part_set) < 85.0f))
+        if (!(motion_player.get_frame() < 85.0f))
         {
             vertical_speed = 0.0f;
         }
 
-        if (!battle_part_is_finished(&part_set))
+        if (!motion_player.is_finished())
         {
             clear_vector((LibVector4*)&velocity);
             velocity.w = 1.0f;
@@ -154,7 +154,7 @@ class BattleGeneralAttack;
 struct BattleIndexedData;
 
 class BattleEarthDragonActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 extern u8 D_3E1690[];
 extern u8 D_3E16A0[];
@@ -194,7 +194,7 @@ void hit_actors_near_earth_dragon(BattleEarthDragonActor* self, FieldVec4A* posi
 
             if (time_left <= 0.0f)
             {
-                if (battle_point_near_actor((Battle3ACC50Object*)&center, (BattleActor*)actor, radius))
+                if (battle_point_near_actor((FieldVec4A*)&center, (BattleActor*)actor, radius))
                 {
                     actor_center = actor->position;
                     actor_center.y -= 0.5f * actor->get_height();
@@ -535,7 +535,7 @@ void BattleEarthDragonActor::update_skill_3()
     switch (action_step)
     {
     case 0:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 86.0f))
+        if (!(motion_player.get_frame() < 86.0f))
         {
             action_step++;
             memset(unk2fa4, 0, 0x2C);
@@ -600,7 +600,7 @@ void BattleEarthDragonActor::update_skill_3()
         center.y -= 200.0f;
         hit_actors_near_earth_dragon((BattleEarthDragonActor*)this, &center, 600.0f);
 
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 120.0f))
+        if (!(motion_player.get_frame() < 120.0f))
         {
             action_step++;
 
@@ -677,7 +677,7 @@ void BattleEarthDragonActor::update_earth_dragon_breath(s32 kind)
         break;
     case 1:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float start_time = (float)(u32)start_frame;
 
@@ -712,7 +712,7 @@ void BattleEarthDragonActor::update_earth_dragon_breath(s32 kind)
         break;
     case 2:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
-        float frame2 = battle_get_part_frame(&part_set);
+        float frame2 = motion_player.get_frame();
         u16 end_frame = timing2->end_frame;
         float end_time = (float)(u32)end_frame;
 

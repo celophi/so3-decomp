@@ -4,7 +4,7 @@
 #include "overlays/lib/game_state.h"
 #include "overlays/lib/panel.h"
 
-extern const char D_344720[];
+extern const char g_item_sel_win_cpp_name[];
 
 /**
  * @brief Read an item's modification number.
@@ -40,7 +40,7 @@ FieldItemSelectWindow::~FieldItemSelectWindow()
  */
 void* FieldItemSelectWindow::create_row(s32 index)
 {
-    FieldItemSelectRow* row = new (124, D_344720) FieldItemSelectRow;
+    FieldItemSelectRow* row = new (124, g_item_sel_win_cpp_name) FieldItemSelectRow;
 
     if (row == 0)
     {

@@ -49,11 +49,11 @@ void BattleAntidoteEffect::update()
 
     position = ((BattleActor*)this->target)->position;
 
-    if (!battle_part_is_finished(&part_set))
+    if (!motion_player.is_finished())
     {
         BattleEffect::update();
 
-        if (!!battle_part_is_finished(&part_set))
+        if (!!motion_player.is_finished())
         {
             stop_effect_emitters(((u8*)&pool));
         }
@@ -101,7 +101,7 @@ void BattleMagicScript::create_antidote_effects()
     for (s32 index = 0; index < target_count; index++)
     {
         BattleModelObject* target_actor = targets[index];
-        BattleAntidoteEffect* effect = new (128, D_3E9278) BattleAntidoteEffect;
+        BattleAntidoteEffect* effect = new (128, g_anti_dote_cpp_name) BattleAntidoteEffect;
 
         if (effect != 0)
         {
@@ -135,7 +135,7 @@ void BattleMagicScript::create_antidote_effects()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (153, D_3E9278) BattleDebugText, D_3E9290);
+            battle_show_debug_text(new (153, g_anti_dote_cpp_name) BattleDebugText, g_anti_dote_object_text);
         }
 
         battle_apply_attack_hit((void*)caster, target_actor, &target_actor->position, 0, 0x13, 0, 0x100, 0, 0);
@@ -145,7 +145,7 @@ void BattleMagicScript::create_antidote_effects()
 
     if (sequencer == 0)
     {
-        battle_show_debug_text(new (160, D_3E9278) BattleDebugText, D_3E92B0);
+        battle_show_debug_text(new (160, g_anti_dote_cpp_name) BattleDebugText, g_anti_dote_sequencer_text);
     }
 }
 

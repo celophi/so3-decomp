@@ -4,12 +4,12 @@
 #include "overlays/3253-00/effects/breath_object.h"
 #include "overlays/3253-00/characters/enemy_character.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/enemies/trap_plant.h"
 
-extern const char D_3E79B8[];
-extern const char D_3E79D0[];
+extern const char g_trap_plant_cpp_name[];
+extern const char g_trap_plant_breath_text[];
 
 struct BattleIndexedData;
 
@@ -51,7 +51,7 @@ void BattleTrapPlantActor::update_skill_1()
     {
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float start_time = (float)(u32)start_frame;
 
@@ -76,7 +76,7 @@ void BattleTrapPlantActor::update_skill_1()
 
                 if (this->breath == 0)
                 {
-                    battle_show_debug_text(new (133, D_3E79B8) BattleDebugText, D_3E79D0);
+                    battle_show_debug_text(new (133, g_trap_plant_cpp_name) BattleDebugText, g_trap_plant_breath_text);
                 }
             }
 
@@ -86,7 +86,7 @@ void BattleTrapPlantActor::update_skill_1()
         break;
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
-        float frame2 = battle_get_part_frame(&part_set);
+        float frame2 = motion_player.get_frame();
         u16 end_frame = timing2->end_frame;
         float end_time = (float)(u32)end_frame;
 

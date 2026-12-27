@@ -1,6 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00234310.h"
-#include "overlays/1070-00/text_002649B0.h"
 #include "overlays/1067-00/particle_effects.h"
 #include "overlays/1067-00/script_sound_commands.h"
 #include "overlays/lib/transform_vu0.h"
@@ -46,7 +44,6 @@
 #include "overlays/1067-00/field_frame.h"
 #include "main/object_list.h"
 #include "overlays/lib/scene.h"
-#include "overlays/1067-00/grid_frame.h"
 #include "overlays/lib/grid_frame_vu0.h"
 #include "overlays/1067-00/animated_actor.h"
 #include "overlays/lib/vector.h"
@@ -60,9 +57,13 @@
 #include "overlays/1067-00/dust_effect.h"
 #include "overlays/1067-00/character_actor.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern const char D_3351A0[];
-extern const char D_3351B8[];
+extern const char g_animation_character_cpp_name[];
+extern const char g_motion_root_name[];
 
 /**
  * @brief Combine the actor's motion set with the halfword and word key fragments.
@@ -173,18 +174,18 @@ s32 FieldAnimatedActor::load_next_animations()
     return 0;
 }
 
-void func_0026FB50(FieldKeyedFloatOwner3A0* object)
+/** @brief Reset actor state using its selected resource key. */
+void FieldAnimatedActor::play_idle_motion()
 {
-    object->unk3a4 = 0.0f;
+    speed = 0.0f;
 
-    if (object->unk3a0 != 0)
+    if (motion_list)
     {
-        u32 flags = object->unk3bb_2 ? 0x20 : 0;
-        func_00263B20(object->unk3a0, object->unk3ac | (flags << 16), 4, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
-        FieldKeyedFloatState98* state = object->unk3a0;
-        state->unk94 = -1;
-        state->unk88 = 0;
-        object->unk3a0->unkb4 |= 0x100;
+        motion_list->set_parameters(motion_set | ((uses_alternate_idle ? MOTION_ALTERNATE_IDLE : 0) << 16), 4, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
+        FieldMotionList* list = motion_list;
+        list->loop_count = -1;
+        list->callback = 0;
+        motion_list->flags |= MOTION_FLAG_100;
     }
 }
 
@@ -197,17 +198,17 @@ static inline bool attach_motion_list(FieldAnimatedActor* actor)
 {
     if (!actor->motion_list)
     {
-        actor->motion_list = new (308, D_3351A0) FieldMotionList;
+        actor->motion_list = new (308, g_animation_character_cpp_name) FieldMotionList;
     }
 
     if (!actor->motion_list)
     {
-        func_115C20(311, D_3351A0, 0xA077, 0, 0, 0, 0);
+        debug_report_error(311, g_animation_character_cpp_name, 0xA077, 0, 0, 0, 0);
         return false;
     }
 
     actor->motion_list->actor = actor;
-    actor->root_entry = reinterpret_cast<u32>(lib_find_named_entry(actor->scene, D_3351B8));
+    actor->root_entry = reinterpret_cast<u32>(lib_find_named_entry(actor->scene, g_motion_root_name));
     bind_motion_target(actor->motion_list, actor->root_entry);
     actor->motion_list->flags = actor->saved_motion_flags;
     return true;
@@ -222,11 +223,11 @@ static inline bool attach_idle_commands(FieldAnimatedActor* actor)
 {
     if (!actor->idle_commands)
     {
-        actor->idle_commands = new (329, D_3351A0) FieldIdleCommandList;
+        actor->idle_commands = new (329, g_animation_character_cpp_name) FieldIdleCommandList;
 
         if (!actor->idle_commands)
         {
-            func_115C20(332, D_3351A0, 0xA086, 0, 0, 0, 0);
+            debug_report_error(332, g_animation_character_cpp_name, 0xA086, 0, 0, 0, 0);
             return false;
         }
 
@@ -295,17 +296,6 @@ void FieldAnimatedActor::unload(s32 value)
     root_entry = 0;
 }
 #pragma pop
-
-FieldCopyValue14* func_00270000(FieldCopyValue14* destination, const FieldCopyValue14* source)
-{
-    destination->unk04 = source->unk04;
-    destination->unk08 = source->unk08;
-    destination->unk0c = source->unk0c;
-    destination->unk0e = source->unk0e;
-    destination->unk0f = source->unk0f;
-    destination->unk10 = source->unk10;
-    return destination;
-}
 
 /**
  * @brief Load the actor resource through the base, then make sure the motion and command lists exist and bind the
@@ -448,7 +438,7 @@ static inline void report_values(u32 message, const float& first, const float& s
 {
     FieldDebugState* debug = g_field_context_ref->context->debug_state;
 
-    func_002BB300(debug, message, (u32)first, (void*)(u32)second);
+    debug_record_missing_number(debug, message, (u32)first, (void*)(u32)second);
 }
 
 /**
@@ -720,7 +710,6 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
     return moved;
 }
 
-
 /** @brief Advance the actor and its lists, then start the pending animation once its resource is loaded. */
 void FieldAnimatedActor::update()
 {
@@ -772,11 +761,11 @@ FieldAnimatedActor::FieldAnimatedActor()
 
     if (!idle_commands)
     {
-        idle_commands = new (329, D_3351A0) FieldIdleCommandList;
+        idle_commands = new (329, g_animation_character_cpp_name) FieldIdleCommandList;
 
         if (!idle_commands)
         {
-            func_115C20(332, D_3351A0, 0xA086, 0, 0, 0, 0);
+            debug_report_error(332, g_animation_character_cpp_name, 0xA086, 0, 0, 0, 0);
         }
         else
         {

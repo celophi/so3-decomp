@@ -1,7 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_002E55F0.h"
-#include "overlays/1070-00/text_002649B0.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/list_window.h"
 #include "overlays/1067-00/item_panel.h"
 #include "overlays/1067-00/resource_widgets.h"
@@ -89,32 +86,35 @@
 #include "overlays/1067-00/field_sounds.h"
 #include "sdk/main/libkernl_00121940.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
+#include "overlays/1067-00/field_shapes.h"
+#include "overlays/lib/link_system.h"
+#include "overlays/lib/transform.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern const char D_3364D0[];
-extern void* D_001B6620;
-
-void func_121E80(void* owner, void* object);
-
-void func_4D7EB0(void* object);
+extern const char g_title_switcher_cpp_name[];
 
 /** @brief Destroy the object. */
 FieldProgramExit::~FieldProgramExit()
 {
 }
 
-s32 func_002ECBD0(void* object)
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 9.
+ */
+s32 FieldProgramExit::get_default_list_kind()
 {
     return 9;
 }
 
-/**
- * @brief Initialize the receiver, then pass it to the shared owner.
- * @param object Receiver to initialize and process.
- */
-void func_002ECBE0(void* object)
+/** @brief Detach the object and add it to the resident release queue. */
+void FieldProgramExit::release()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /** @brief Run the field shutdown once the load has finished and a stop was requested. */
@@ -185,13 +185,17 @@ void FieldProgramExit::update()
         lib_object_detach_owner(this);
         release();
         g_field_context_ref->context->exit_program = buffer;
-        g_update_list->append_node(new (107, D_3364D0) FieldShutdownSequence, -1);
+        g_update_list->append_node(new (107, g_title_switcher_cpp_name) FieldShutdownSequence, -1);
     }
 }
 
-void func_002ECF10(void* object)
+/**
+ * @brief Note that the field change has released the field.
+ * @param arg Unused.
+ */
+void FieldProgramExit::on_notify(void* arg)
 {
-    ((u8*)object)[0x28] = 1;
+    field_released = 1;
 }
 
 /** @brief Queue resource 2 into a new buffer, add a FieldChangeRequest reporting here and start the level fade. */
@@ -200,7 +204,7 @@ FieldProgramExit::FieldProgramExit()
     receiver.done = 0;
     u32 size = (resident_get_resource_size(g_resource_archive, 2) + 0x7FF) & ~0x7FF;
     void* previous_heap = resident_exchange_allocation_heap(0);
-    buffer = new (30, D_3364D0) u8[size];
+    buffer = new (30, g_title_switcher_cpp_name) u8[size];
     resident_exchange_allocation_heap(previous_heap);
     resident_queue_resource_request(g_resource_queue, 2, buffer, 0x80000001, 0x34BC1, &receiver, size, 0, 1);
 

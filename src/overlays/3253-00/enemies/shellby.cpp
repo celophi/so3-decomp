@@ -1,6 +1,6 @@
 #include "overlays/3253-00/enemies/shellby.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/outside_functions.h"
@@ -42,7 +42,7 @@ void BattleShellbyActor::update_skill_2()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+        if (motion_player.is_finished())
         {
             this->effect.object = 0;
         }
@@ -58,11 +58,11 @@ class BattleGeneralAttack;
 struct BattleIndexedData;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 extern u8 D_3E52C0[];
-extern const char D_3E7C40[];
-extern const char D_3E7C28[];
+extern const char g_shellby_ice_breath_text[];
+extern const char g_shellby_cpp_name[];
 
 struct Battle356000Object3
 {
@@ -74,8 +74,6 @@ struct Battle356000Object3
     s32 unk12c;
     u8 unk130[0x3C];
 };
-
-void battle_set_part_frame(BattlePartSet* object, float value);
 
 /**
  * @brief Run skill 1: breathe on the characters. The breath repeats at least twice, then stops with a chance of 75 percent each time.
@@ -98,8 +96,8 @@ void BattleShellbyActor::update_skill_1()
             self->breath = 0;
         }
 
-        set_motion_hold((BattlePartSet*)self->part_set.parts, 0);
-        resume_motion((BattlePartSet*)self->part_set.parts);
+        self->motion_player.set_hold(0);
+        self->motion_player.resume();
         self->action_step = 100;
     }
 
@@ -110,16 +108,16 @@ void BattleShellbyActor::update_skill_1()
         self->action_step++;
         break;
     case 1:
-        if (get_motion_marker((BattlePartSet*)self->part_set.parts, (float*)&marker))
+        if (self->motion_player.get_marker((float*)&marker))
         {
             self->action_step++;
-            set_motion_hold((BattlePartSet*)self->part_set.parts, 1);
+            self->motion_player.set_hold(1);
             node = (s32)self->control_joint3;
             records = &((BattleEnemyActor*)self)->effect_records;
 
             if (node == 0)
             {
-                func_115C20(148, D_3E7C28, 0x18A89, 0, 0, 0, 0);
+                debug_report_error(148, g_shellby_cpp_name, 0x18A89, 0, 0, 0, 0);
             }
 
             memcpy(&settings, (void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x17), 0x160);
@@ -136,13 +134,13 @@ void BattleShellbyActor::update_skill_1()
 
             if ((BattleBreathObject*)self->breath == 0)
             {
-                battle_show_debug_text(new (166, D_3E7C28) BattleDebugText, D_3E7C40);
+                battle_show_debug_text(new (166, g_shellby_cpp_name) BattleDebugText, g_shellby_ice_breath_text);
             }
         }
 
         break;
     case 2:
-        if (is_motion_held((BattlePartSet*)self->part_set.parts) != 0)
+        if (self->motion_player.is_held() != 0)
         {
             self->action_counter2++;
             bool repeats = 1;
@@ -159,7 +157,7 @@ void BattleShellbyActor::update_skill_1()
                         self->breath = 0;
                     }
 
-                    set_motion_hold((BattlePartSet*)self->part_set.parts, 0);
+                    self->motion_player.set_hold(0);
                     repeats = 0;
                     self->action_step++;
                 }
@@ -167,10 +165,10 @@ void BattleShellbyActor::update_skill_1()
 
             if (repeats)
             {
-                battle_set_part_frame((BattlePartSet*)self->part_set.parts, 67.0f);
+                self->motion_player.set_frame(67.0f);
             }
 
-            resume_motion((BattlePartSet*)self->part_set.parts);
+            self->motion_player.resume();
         }
 
         break;
@@ -196,7 +194,7 @@ void BattleShellbyActor::update_special_attack_1()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+        if (motion_player.is_finished())
         {
             attack.object = 0;
         }

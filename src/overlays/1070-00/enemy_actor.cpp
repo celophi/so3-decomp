@@ -1,7 +1,5 @@
 #include "include_asm.h"
 #include "clamp.h"
-#include "overlays/1070-00/text_00202FB0.h"
-#include "overlays/1070-00/text_00213F40.h"
 #include "overlays/lib/character_record.h"
 #include "overlays/lib/character.h"
 #include "overlays/1067-00/resource_loader_list.h"
@@ -71,28 +69,18 @@
 #include "overlays/1067-00/menu_runtime.h"
 #include "overlays/1067-00/resource_channel.h"
 #include "overlays/1070-00/debug_build.h"
-
-void func_0027D300(void* object, u32 value, u8 old_flags);
-
-struct FieldFlagAt69F
-{
-    u8 pad00[0x69F];
-    u8 unk69f_0 : 1;
-    u8 unk69f_1 : 1;
-    u8 unk69f_2 : 1;
-    u8 unk69f_3 : 5;
-};
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
 /**
- * @brief Set bit 2 at receiver offset 0x69F, then pass the old byte to the helper.
- * @param object Receiver whose flag byte is updated.
- * @param value Second value forwarded to the helper.
+ * @brief Mark the enemy's script record for writing back, then unload through the base.
+ * @param mode Release mode; the release ring passes zero.
  */
-void func_00219560(FieldFlagAt69F* object, u32 value)
+void FieldEnemyActor::unload(s32 mode)
 {
-    u8 old_flags = *(u8*)((u8*)object + 0x69F);
-    object->unk69f_2 = 1;
-    func_0027D300(object, value, old_flags);
+    record_write_pending = 1;
+    FieldCharacterActor::unload(mode);
 }
 
 /** @brief Release the patrol points, then destroy the enemy. */
@@ -107,6 +95,10 @@ void FieldCharacterActor::set_position(const FieldVec4A* value)
     home_position = *value;
 }
 
+/**
+ * @brief Perform no work.
+ * @param object Receiver or first argument; unused.
+ */
 void func_00219670(void* object)
 {
 }
@@ -178,26 +170,19 @@ void set_flee_points(FieldEnemyActor* actor, float sight_range, float chase_inte
     }
 }
 
-struct FieldVectorState19810
+/**
+ * @brief Make the enemy's current position its home and set its chase range and timing.
+ * @param actor Enemy to set up.
+ * @param sight_range Distance from home within which the enemy chases the player.
+ * @param chase_interval Ticks between looks at the player.
+ * @param chase_speed Chase speed.
+ */
+void set_chase_home(FieldEnemyActor* actor, float sight_range, float chase_interval, float chase_speed)
 {
-    u8 pad00[0x20];
-    unsigned __int128 value20;
-    u8 pad30[0x620];
-    unsigned __int128 value650;
-    u8 pad660[0x20];
-    float value680;
-    u8 pad684[4];
-    float value688;
-    float value68C;
-};
-
-void func_00219810(void* object, float x, float y, float z)
-{
-    FieldVectorState19810* state = (FieldVectorState19810*)object;
-    state->value650 = state->value20;
-    state->value680 = x;
-    state->value688 = y;
-    state->value68C = z;
+    actor->home.set(actor->position);
+    actor->sight_range = sight_range;
+    actor->chase_interval = chase_interval;
+    actor->chase_speed = chase_speed;
 }
 
 /**
@@ -260,7 +245,7 @@ s32 FieldEnemyActor::load_resource(s32 key)
 
         if (count)
         {
-            func_002BB300(g_field_context_ref->context->debug_state, 0x75, key, reinterpret_cast<void*>(count));
+            debug_record_missing_number(g_field_context_ref->context->debug_state, 0x75, key, reinterpret_cast<void*>(count));
         }
     }
 
@@ -285,7 +270,6 @@ struct FieldFleeCandidate
     FieldPatrolPoint* point;
     FieldVec4B offset;
 };
-
 
 /**
  * @brief Length of an offset's x, y and z through the VU0 helper.

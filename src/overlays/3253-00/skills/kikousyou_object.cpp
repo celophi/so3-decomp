@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_spark_settings.h"
 #include "overlays/3253-00/characters/base_polygon.h"
@@ -13,8 +13,9 @@
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/spark_object.h"
 #include "overlays/3253-00/skills/skill_checks.h"
+#include "overlays/lib/scene.h"
 
-extern u8 D_3E4518[];
+extern const char g_kikou_text[];
 
 /**
  * @brief End the flight of the shot the first time it is asked to fade.
@@ -81,7 +82,7 @@ struct KikousyouPalm
  */
 static inline void stop_kikousyou_shot(BattleKikousyouEffect* self)
 {
-    KikousyouPalm* palm = (KikousyouPalm*)func_004A1120(self->model, (const char*)D_3E4518);
+    KikousyouPalm* palm = (KikousyouPalm*)lib_find_renderable_entry(self->model, g_kikou_text);
 
     if (palm != 0)
     {
@@ -89,7 +90,7 @@ static inline void stop_kikousyou_shot(BattleKikousyouEffect* self)
     }
 
     stop_effect_emitters(&self->pool);
-    self->light = (KikousyouLight*)func_004A0FC0((s32)self->model, D_3E2318);
+    self->light = (KikousyouLight*)self->model->lib_find_light_entry(g_light00_text);
     KikousyouLight* light = self->light;
 
     if (light != 0)
@@ -121,7 +122,7 @@ void BattleKikousyouEffect::update()
         case 3:
         case 2:
         {
-            BattleSparkEmitter* sparks = new (153, D_3E4520) BattleSparkEmitter;
+            BattleSparkEmitter* sparks = new (153, g_kikousyou_object_cpp_name) BattleSparkEmitter;
 
             if (sparks != 0)
             {
@@ -167,7 +168,7 @@ void BattleKikousyouEffect::update()
 
             if (sparks == 0)
             {
-                battle_show_debug_text(new (185, D_3E4520) BattleDebugText, D_3E4540);
+                battle_show_debug_text(new (185, g_kikousyou_object_cpp_name) BattleDebugText, g_kikousyou_hit_particle_text);
             }
 
             if (state == 2)
@@ -197,7 +198,7 @@ void BattleKikousyouEffect::update()
                 light->strength = light_strength * fade;
             }
 
-            const FieldVec4A* color = &scale;
+            const FieldVec4A* color = &this->color;
             FieldVec4A faded_color = *color;
             float alpha = 0.75f * fade;
             alpha = ee_min(faded_color.w, alpha);
@@ -219,7 +220,7 @@ void BattleKikousyouEffect::update()
             break;
         }
         case 1:
-            if (battle_part_is_finished(&part_set))
+            if (motion_player.is_finished())
             {
                 static_cast<BattleEffectOwner&>(*this).release();
             }
@@ -248,9 +249,9 @@ void BattleKikousyouEffect::update()
 
                 if (hit_kind == 0)
                 {
-                    check_attacker(attacker, 278, D_3E4520);
-                    check_attack_number(attack_kind, 279, D_3E4520);
-                    check_attack_number(attack_index, 280, D_3E4520);
+                    check_attacker(attacker, 278, g_kikousyou_object_cpp_name);
+                    check_attack_number(attack_kind, 279, g_kikousyou_object_cpp_name);
+                    check_attack_number(attack_index, 280, g_kikousyou_object_cpp_name);
                     battle_apply_attack_hit(attacker, hit_actor, &hit_point, attack_kind, attack_index, &new_position, power, 0, 0);
                     stop_kikousyou_shot(this);
                     time = 0.0f;

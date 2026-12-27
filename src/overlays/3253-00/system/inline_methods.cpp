@@ -2,6 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_voice_queue.h"
+#include "overlays/lib/tracks.h"
 
 struct Battle2179E0Object;
 struct Battle219210Object;
@@ -25,12 +26,6 @@ extern u8 D_220C30[];
 extern u8 g_default_bounding_sphere[];
 extern BootTrackPool<BootPooledVectorCurveTrack>* g_vector_curve_track_pool;
 extern BootTrackPool<BootPooledVectorTrack>* g_vector_track_pool;
-
-void func_0021EE40(void* object);
-
-void func_0021F310(void* object);
-
-void func_0021FF30(void* object);
 
 void func_002206A0(void* object0);
 
@@ -337,11 +332,6 @@ s32 func_00218F20(void* object)
 {
     return 3;
 }
-
-struct FieldVtableB5CE0
-{
-    const void* vtable;
-};
 
 /** @brief Take the setup out of its list. */
 BattleSystemSetup::~BattleSystemSetup()
@@ -909,10 +899,7 @@ void func_0021CA10(void* track)
  */
 void delete_track(void* track)
 {
-    if (track != 0)
-    {
-        ((FieldUnaryCallback*)track)->callback(1);
-    }
+    delete static_cast<FieldTrackRoot*>(track);
 }
 
 /**
@@ -1042,7 +1029,7 @@ struct ResetVector90_0020D730
 void FieldVectorTrack::reset()
 {
     ((ResetVector90_0020D730*)this)->value = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-    func_0021EE40(this);
+    ((LibVectorTrackBase*)this)->LibVectorTrackBase::reset_state();
 }
 
 /**
@@ -1234,7 +1221,7 @@ void BootFloatTrack::reset_state()
 {
     ClearForwardWordOwnertext_0020D730* state = (ClearForwardWordOwnertext_0020D730*)this;
     state->unk48 = 0;
-    func_0021F310(this);
+    ((LibQuaternionTrackBase*)this)->LibQuaternionTrackBase::reset_state();
 }
 
 /**
@@ -1834,7 +1821,7 @@ void BootFloatCurveTrack::reset_state()
 {
     ClearForwardWordOwnertext_0020D730* state = (ClearForwardWordOwnertext_0020D730*)this;
     state->unk4c = 0;
-    func_0021FF30(this);
+    ((LibFloatCurveTrackBase*)this)->LibFloatCurveTrackBase::reset_state();
 }
 
 #pragma push
@@ -2096,7 +2083,7 @@ void* func_0021E660(Battle216B90Object* self, s16 delete_flag)
 
         if (((FieldPackedQuaternionTrackBase*)self)->state.pooled)
         {
-            func_115C20(312, D_3E08A8, 0x42, 0, 0, 0, 0);
+            debug_report_error(312, g_controller_h_name, 0x42, 0, 0, 0, 0);
         }
 
         ((FieldFloatTrackBase*)self)->free_keys();
@@ -2133,22 +2120,11 @@ FieldQuaternionCurveTrackBase::~FieldQuaternionCurveTrackBase()
 {
     if (state.pooled)
     {
-        func_115C20(312, D_3E08A8, 0x42, 0, 0, 0, 0);
+        debug_report_error(312, g_controller_h_name, 0x42, 0, 0, 0, 0);
     }
 
     free_keys();
 }
-
-/** 48-byte keyframe of FieldQuaternionCurveTrackBase: a key, a rotation and its control rotation. */
-struct FieldQuaternionCurveKey
-{
-    /** @brief Leave the keyframe uninitialized. */
-    FieldQuaternionCurveKey();
-
-    float key;
-    FieldVec4B value;
-    FieldVec4B control;
-};
 
 /**
  * @brief Release owned keyframe storage and clear the keyframe pointer.
@@ -2183,7 +2159,7 @@ void* func_0021E860(Battle216D10Object* self, s16 delete_flag)
 
         if (((FieldSlerpQuaternionTrackBase*)self)->state.pooled)
         {
-            func_115C20(312, D_3E08A8, 0x42, 0, 0, 0, 0);
+            debug_report_error(312, g_controller_h_name, 0x42, 0, 0, 0, 0);
         }
 
         free_channel_keys((LibTrackRoot*)self);
@@ -2422,7 +2398,7 @@ FieldVectorTrackBase::~FieldVectorTrackBase()
 {
     if (state.pooled)
     {
-        func_115C20(312, D_3E08A8, 0x42, 0, 0, 0, 0);
+        debug_report_error(312, g_controller_h_name, 0x42, 0, 0, 0, 0);
     }
 
     free_keys();
@@ -2683,7 +2659,7 @@ void* func_0021F260(Battle2176B0Object* self, s16 delete_flag)
 
         if (((FieldFloatTrackBase*)self)->state.pooled)
         {
-            func_115C20(312, D_3E08A8, 0x42, 0, 0, 0, 0);
+            debug_report_error(312, g_controller_h_name, 0x42, 0, 0, 0, 0);
         }
 
         ((LibFloatTrackBase*)self)->free_keys();
@@ -2733,13 +2709,13 @@ void LibQuaternionTrackBase::allocate_keys(s32 count)
 {
     state.external_keys = 0;
     delete[] key_array;
-    key_array = new (330, D_3E08A8) LibQuaternionTrackKey[count];
+    key_array = new (330, g_controller_h_name) LibQuaternionTrackKey[count];
     state.key_capacity = count;
 
     if (!key_array)
     {
         state.key_capacity = 0;
-        func_115C20(335, D_3E08A8, 0x2C, count, 0, 0, 0);
+        debug_report_error(335, g_controller_h_name, 0x2C, count, 0, 0, 0);
     }
 }
 #pragma pop
@@ -2858,7 +2834,7 @@ void* func_0021F5F0(Battle2179E0Object* self, s16 delete_flag)
 
         if (((FieldFloatQuaternionTrackBase*)self)->state.pooled)
         {
-            func_115C20(312, D_3E08A8, 0x42, 0, 0, 0, 0);
+            debug_report_error(312, g_controller_h_name, 0x42, 0, 0, 0, 0);
         }
 
         ((FieldFloatQuaternionTrackBase*)self)->free_keys();
@@ -2876,18 +2852,6 @@ void* func_0021F5F0(Battle2179E0Object* self, s16 delete_flag)
 
     return self;
 }
-
-/** 32-byte keyframe of FieldFloatQuaternionTrackBase: a key, two extra values and a rotation quaternion at offset 0x10. */
-struct FieldFloatQuaternionKey
-{
-    /** @brief Leave the keyframe uninitialized. */
-    FieldFloatQuaternionKey();
-
-    float key;
-    float first;
-    float second;
-    FieldVec4B value;
-};
 
 /**
  * @brief Release owned keyframe storage and clear the keyframe pointer.
@@ -3023,7 +2987,7 @@ void* func_0021F950(Battle217D00Object* self, s16 delete_flag)
 
         if (((FieldHermiteVectorTrackBase*)self)->state.pooled)
         {
-            func_115C20(312, D_3E08A8, 0x42, 0, 0, 0, 0);
+            debug_report_error(312, g_controller_h_name, 0x42, 0, 0, 0, 0);
         }
 
         ((LibVectorCurveTrackBase*)self)->free_keys();
@@ -3317,7 +3281,7 @@ void* func_0021FE80(Battle218200Object* self, s16 delete_flag)
 
         if (((LibFloatCurveTrackBase*)self)->state.pooled)
         {
-            func_115C20(312, D_3E08A8, 0x42, 0, 0, 0, 0);
+            debug_report_error(312, g_controller_h_name, 0x42, 0, 0, 0, 0);
         }
 
         ((LibFloatCurveTrackBase*)self)->free_keys();
@@ -3367,13 +3331,13 @@ void LibFloatCurveTrackBase::allocate_keys(s32 count)
 {
     state.external_keys = 0;
     delete[] key_array;
-    key_array = new (330, D_3E08A8) LibFloatCurveTrackKey[count];
+    key_array = new (330, g_controller_h_name) LibFloatCurveTrackKey[count];
     state.key_capacity = count;
 
     if (!key_array)
     {
         state.key_capacity = 0;
-        func_115C20(335, D_3E08A8, 0x2C, count, 0, 0, 0);
+        debug_report_error(335, g_controller_h_name, 0x2C, count, 0, 0, 0);
     }
 }
 #pragma pop
@@ -3728,13 +3692,13 @@ void FieldHermiteVectorTrackBase::allocate_keys(s32 count)
 {
     state.external_keys = 0;
     delete[] static_cast<FieldHermiteVectorKey*>(keys);
-    keys = new (330, D_3E08A8) FieldHermiteVectorKey[count];
+    keys = new (330, g_controller_h_name) FieldHermiteVectorKey[count];
     state.key_capacity = count;
 
     if (!keys)
     {
         state.key_capacity = 0;
-        func_115C20(335, D_3E08A8, 0x2C, count, 0, 0, 0);
+        debug_report_error(335, g_controller_h_name, 0x2C, count, 0, 0, 0);
     }
 }
 
@@ -4291,13 +4255,13 @@ void allocate_vector_track_keys(Battle218E50Object* self, s32 key_count)
         operator delete[]((void*)(value4 - 0x10));
     }
 
-    self->unk04 = func_00147180((s32) operator new[](key_count * 0x10 + 0x10, 330, D_3E08A8), D_220C30, 0, 0x10, key_count);
+    self->unk04 = func_00147180((s32) operator new[](key_count * 0x10 + 0x10, 330, g_controller_h_name), D_220C30, 0, 0x10, key_count);
     self->unk2a = key_count;
 
     if (self->unk04 == 0)
     {
         self->unk2a = 0;
-        func_115C20(335, D_3E08A8, 0x2C, key_count, 0, 0, 0);
+        debug_report_error(335, g_controller_h_name, 0x2C, key_count, 0, 0, 0);
     }
 }
 
@@ -4317,16 +4281,6 @@ FieldVectorTrackBase::FieldVectorTrackBase()
     state.pooled = false;
     reset();
 }
-
-/** 32-byte keyframe of FieldSlerpQuaternionTrackBase: a key and a value at offset 0x10. */
-struct FieldSlerpQuaternionKey
-{
-    /** @brief Leave the keyframe uninitialized. */
-    FieldSlerpQuaternionKey();
-
-    float key;
-    FieldVec4B value;
-};
 
 /**
  * @brief Wrap a key by whole spans between the first and last keys.
@@ -4773,13 +4727,13 @@ void FieldSlerpQuaternionTrackBase::allocate_keys(s32 count)
 {
     state.external_keys = 0;
     delete[] static_cast<FieldSlerpQuaternionKey*>(keys);
-    keys = new (330, D_3E08A8) FieldSlerpQuaternionKey[count];
+    keys = new (330, g_controller_h_name) FieldSlerpQuaternionKey[count];
     state.key_capacity = count;
 
     if (!keys)
     {
         state.key_capacity = 0;
-        func_115C20(335, D_3E08A8, 0x2C, count, 0, 0, 0);
+        debug_report_error(335, g_controller_h_name, 0x2C, count, 0, 0, 0);
     }
 }
 
@@ -6051,13 +6005,13 @@ void allocate_packed_quaternion_track_keys(Battle21ACC0Object* self, s32 key_cou
         operator delete[]((void*)(value4 - 0x10));
     }
 
-    self->unk04 = func_00147180((s32) operator new[](key_count * 8 + 0x10, 330, D_3E08A8), 0, 0, 8, key_count);
+    self->unk04 = func_00147180((s32) operator new[](key_count * 8 + 0x10, 330, g_controller_h_name), 0, 0, 8, key_count);
     self->unk1a = key_count;
 
     if (self->unk04 == 0)
     {
         self->unk1a = 0;
-        func_115C20(335, D_3E08A8, 0x2C, key_count, 0, 0, 0);
+        debug_report_error(335, g_controller_h_name, 0x2C, key_count, 0, 0, 0);
     }
 }
 
@@ -6448,13 +6402,13 @@ void FieldQuaternionCurveTrackBase::allocate_keys(s32 count)
 {
     state.external_keys = 0;
     delete[] static_cast<FieldQuaternionCurveKey*>(keys);
-    keys = new (330, D_3E08A8) FieldQuaternionCurveKey[count];
+    keys = new (330, g_controller_h_name) FieldQuaternionCurveKey[count];
     state.key_capacity = count;
 
     if (!keys)
     {
         state.key_capacity = 0;
-        func_115C20(335, D_3E08A8, 0x2C, count, 0, 0, 0);
+        debug_report_error(335, g_controller_h_name, 0x2C, count, 0, 0, 0);
     }
 }
 
@@ -6943,13 +6897,13 @@ void FieldFloatQuaternionTrackBase::allocate_keys(s32 count)
 {
     state.external_keys = 0;
     delete[] static_cast<FieldFloatQuaternionKey*>(keys);
-    keys = new (330, D_3E08A8) FieldFloatQuaternionKey[count];
+    keys = new (330, g_controller_h_name) FieldFloatQuaternionKey[count];
     state.key_capacity = count;
 
     if (!keys)
     {
         state.key_capacity = 0;
-        func_115C20(335, D_3E08A8, 0x2C, count, 0, 0, 0);
+        debug_report_error(335, g_controller_h_name, 0x2C, count, 0, 0, 0);
     }
 }
 

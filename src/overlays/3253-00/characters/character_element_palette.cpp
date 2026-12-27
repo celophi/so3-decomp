@@ -2,6 +2,7 @@
 #include "sdk/main/libc_0013C6D0.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/lib/scene.h"
 
 class BattleActor;
 
@@ -256,8 +257,6 @@ struct Battle281180Part
     BattleTintTexture* tint_textures[1];
 };
 
-s32 func_004A1120(void* object0, const char* name);
-
 #define PICTURE_MAGIC 0x534946
 
 /**
@@ -376,7 +375,7 @@ static inline void show_colored_debug_text(BattleDebugText* message, const char*
 void BattleActor::create_tint_palettes()
 {
     void* scene = this->model;
-    Battle281180Part* part = (Battle281180Part*)func_004A1120(scene, 0);
+    Battle281180Part* part = (Battle281180Part*)lib_find_renderable_entry((LibEntryManager*)scene, 0);
 
     while (part != 0)
     {
@@ -453,22 +452,22 @@ void BattleActor::create_tint_palettes()
                         printf(D_3E18A0, battle_slot);
                         s32 character_id = record->character_id;
                         char text[0x30];
-                        sprintf(text, D_3E18C0);
+                        sprintf(text, g_use_full_color_texture_text);
 
                         if (character_id == 0)
                         {
                             char name[0x20];
-                            sprintf(name, D_3E18E0, character_id);
+                            sprintf(name, g_enemy_format, character_id);
                             strcat(text, name);
                         }
                         else
                         {
                             char name[0x20];
-                            sprintf(name, D_3E18F0, character_id);
+                            sprintf(name, g_player_format, character_id);
                             strcat(text, name);
                         }
 
-                        show_colored_debug_text(new (185, D_3E1900) BattleDebugText, text, 0x800000FF);
+                        show_colored_debug_text(new (185, g_chr_element_change_clut_cpp_name) BattleDebugText, text, 0x800000FF);
                     }
                 }
                 else
@@ -497,12 +496,12 @@ void BattleActor::create_tint_palettes()
                             }
 
                             entry->palette_count = count;
-                            palette = new (208, D_3E1900) BattleTintPalette[count];
+                            palette = new (208, g_chr_element_change_clut_cpp_name) BattleTintPalette[count];
 
                             if (palette == 0)
                             {
-                                func_115C20(209, D_3E1900, 0x57, 0, 0, 0, 0);
-                                func_001158F0(0);
+                                debug_report_error(209, g_chr_element_change_clut_cpp_name, 0x57, 0, 0, 0, 0);
+                                debug_show_errors(0);
                             }
 
                             entry->palettes = palette;
@@ -526,7 +525,7 @@ void BattleActor::create_tint_palettes()
 
                     if (index >= 8)
                     {
-                        func_115C20(226, D_3E1900, 0x18A9D, 0, 0, 0, 0);
+                        debug_report_error(226, g_chr_element_change_clut_cpp_name, 0x18A9D, 0, 0, 0, 0);
                     }
 
                     if (!found)
@@ -563,12 +562,12 @@ void BattleActor::create_tint_palettes()
                                 size = end - (u8*)image;
                             }
 
-                            palette->memory = new (264, D_3E1900) u8[size + 0x80];
+                            palette->memory = new (264, g_chr_element_change_clut_cpp_name) u8[size + 0x80];
 
                             if (palette->memory == 0)
                             {
-                                func_115C20(265, D_3E1900, 0x57, 0, 0, 0, 0);
-                                func_001158F0(0);
+                                debug_report_error(265, g_chr_element_change_clut_cpp_name, 0x57, 0, 0, 0, 0);
+                                debug_show_errors(0);
                             }
 
                             BattleTextureImage* copy = (BattleTextureImage*)align_texture((u8*)palette->memory);
@@ -643,26 +642,26 @@ void BattleActor::create_tint_palettes()
 
                             s32 color_count = image->color_count;
 
-                            palette->gray_colors = new (322, D_3E1900) BattlePaletteColor[color_count];
-                            palette->old_colors = new (323, D_3E1900) BattlePaletteColor[color_count];
-                            palette->new_colors = new (324, D_3E1900) BattlePaletteColor[color_count];
+                            palette->gray_colors = new (322, g_chr_element_change_clut_cpp_name) BattlePaletteColor[color_count];
+                            palette->old_colors = new (323, g_chr_element_change_clut_cpp_name) BattlePaletteColor[color_count];
+                            palette->new_colors = new (324, g_chr_element_change_clut_cpp_name) BattlePaletteColor[color_count];
 
                             if (palette->gray_colors == 0)
                             {
-                                func_115C20(325, D_3E1900, 0x57, 0, 0, 0, 0);
-                                func_001158F0(0);
+                                debug_report_error(325, g_chr_element_change_clut_cpp_name, 0x57, 0, 0, 0, 0);
+                                debug_show_errors(0);
                             }
 
                             if (palette->old_colors == 0)
                             {
-                                func_115C20(326, D_3E1900, 0x57, 0, 0, 0, 0);
-                                func_001158F0(0);
+                                debug_report_error(326, g_chr_element_change_clut_cpp_name, 0x57, 0, 0, 0, 0);
+                                debug_show_errors(0);
                             }
 
                             if (palette->new_colors == 0)
                             {
-                                func_115C20(327, D_3E1900, 0x57, 0, 0, 0, 0);
-                                func_001158F0(0);
+                                debug_report_error(327, g_chr_element_change_clut_cpp_name, 0x57, 0, 0, 0, 0);
+                                debug_show_errors(0);
                             }
 
                             make_gray(palette, color_count);

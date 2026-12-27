@@ -1,7 +1,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_movement.h"
@@ -56,7 +56,7 @@ void BattleAlbelActor::update_albel_goumashou()
         {
             attack->power_rate = from_sixteenths(get_chain_bonus());
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)lib_find_named_entry(attack->model, (const char*)D_3E06E0);
+            attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy01_text);
             s32 first_window = attack->add_window(4, 52.0f, 58.0f);
             s32 second_window = attack->add_window(4, 69.0f, 75.0f);
             s32 third_window = attack->add_window(8, 92.0f, 101.0f);
@@ -80,7 +80,7 @@ void BattleAlbelActor::update_albel_goumashou()
     case 3:
         Battle2B7510Object* turn = (Battle2B7510Object*)&D_3E0320[action_step >> 1];
 
-        if (!(battle_get_part_frame(&part_set) < turn->unk00))
+        if (!(motion_player.get_frame() < turn->unk00))
         {
             turn_to_actor(target, turn->unk04);
             action_step++;
@@ -92,7 +92,7 @@ void BattleAlbelActor::update_albel_goumashou()
         s32 index = (action_step - 1) >> 1;
         Battle2B2050Object2* move = &D_3E0320[index];
 
-        if (!(battle_get_part_frame(&part_set) < move->unk08))
+        if (!(motion_player.get_frame() < move->unk08))
         {
             BattleEffect* running_attack = (BattleEffect*)skill_effect.object;
 
@@ -125,7 +125,7 @@ void BattleAlbelActor::update_albel_goumashou()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

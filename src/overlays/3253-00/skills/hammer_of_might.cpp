@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/battle_field.h"
@@ -16,6 +16,7 @@
 #include "overlays/3253-00/skills/cliff.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/vector.h"
 
 /**
  * @brief Stop Hammer of Might early and fade out its effect.
@@ -71,10 +72,10 @@ void BattleCliffActor::update_cliff_hammer_of_might()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (63, D_3E41C0) BattleDebugText, D_3E41D0);
+            battle_show_debug_text(new (63, g_might_hammer_cpp_name) BattleDebugText, g_might_hammer_sequencer_text);
         }
 
-        BattleEffect* effect = new (66, D_3E41C0) BattleEffect;
+        BattleEffect* effect = new (66, g_might_hammer_cpp_name) BattleEffect;
 
         if (effect != 0)
         {
@@ -120,7 +121,7 @@ void BattleCliffActor::update_cliff_hammer_of_might()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (106, D_3E41C0) BattleDebugText, D_3E41F0);
+            battle_show_debug_text(new (106, g_might_hammer_cpp_name) BattleDebugText, g_might_hammer_emitter_text);
         }
 
         break;
@@ -130,7 +131,7 @@ void BattleCliffActor::update_cliff_hammer_of_might()
         {
             action_step++;
         }
-        else if (!(battle_get_part_frame(&part_set) < 69.0f))
+        else if (!(motion_player.get_frame() < 69.0f))
         {
             action_step++;
             FieldVec4A hit_position;
@@ -161,7 +162,7 @@ void BattleCliffActor::update_cliff_hammer_of_might()
             if (!has_position)
             {
                 FieldVec4A direction;
-                func_004E7600(&this->rotation, &direction);
+                ((FieldVec4B*)&this->rotation)->lib_quaternion_inverse_z_direction(&direction);
                 hit_position = this->position;
                 hit_position.x += 530.0f * direction.x;
                 hit_position.z += 530.0f * direction.z;
@@ -171,7 +172,7 @@ void BattleCliffActor::update_cliff_hammer_of_might()
             float ground_height;
             (g_battle->app->stage_holder->stage)->sample_ground_height(&hit_position, (Battle265660Object3*)&ground_height);
             hit_position.y = ground_height;
-            BattleGeneralAttack* attack = new (153, D_3E41C0) BattleGeneralAttack;
+            BattleGeneralAttack* attack = new (153, g_might_hammer_cpp_name) BattleGeneralAttack;
 
             if (attack != 0)
             {
@@ -209,13 +210,13 @@ void BattleCliffActor::update_cliff_hammer_of_might()
 
             if (attack == 0)
             {
-                battle_show_debug_text(new (193, D_3E41C0) BattleDebugText, D_3E4210);
+                battle_show_debug_text(new (193, g_might_hammer_cpp_name) BattleDebugText, g_might_hammer_explode_text);
             }
         }
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

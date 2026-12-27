@@ -3,7 +3,7 @@
 #include "overlays/3253-00/magic/magic_common.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3253-00/battle_symbols.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3253-00/characters/base_polygon.h"
@@ -146,17 +146,17 @@ void BattleIceNeedleEffect::update()
         {
             if (attacker == 0)
             {
-                func_115C20(183, D_3E89E0, 0x18A97, 0, 0, 0, 0);
+                debug_report_error(183, g_ice_needle_object_cpp_name, 0x18A97, 0, 0, 0, 0);
             }
 
             if (attack_kind == -1)
             {
-                func_115C20(184, D_3E89E0, 0x18A98, 0, 0, 0, 0);
+                debug_report_error(184, g_ice_needle_object_cpp_name, 0x18A98, 0, 0, 0, 0);
             }
 
             if (attack_index == -1)
             {
-                func_115C20(185, D_3E89E0, 0x18A98, 0, 0, 0, 0);
+                debug_report_error(185, g_ice_needle_object_cpp_name, 0x18A98, 0, 0, 0, 0);
             }
 
             battle_apply_attack_hit((BattleActor*)attacker, hit_actor, &hit_position, attack_kind, attack_index, &next_position, 0x100, 0, 0);

@@ -6,7 +6,8 @@
 
 struct Battle269A30Owner;
 struct Battle269A30Packet;
-struct Battle269CD0Owner;
+class BattleNoiseFilter;
+
 struct Battle26A5E0Object;
 
 void write_noise_texture_uploads(Battle269A30Owner* self, Battle269A30Packet* packet);
@@ -15,7 +16,7 @@ void write_noise_texture_uploads(Battle269A30Owner* self, Battle269A30Packet* pa
  * @brief Reserve video memory for the two noise textures and set their texture registers.
  * @param self Noise filter.
  */
-void acquire_noise_textures(Battle269CD0Owner* self);
+void acquire_noise_textures(BattleNoiseFilter* self);
 
 void* construct_noise_filter(Battle26A5E0Object* self);
 

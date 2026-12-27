@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -31,7 +31,7 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle2A23E0Object2;
 class BattleFairyArtsEffect;
@@ -218,8 +218,6 @@ struct Battle2FBAD0Object6
     u8 unk29;
 };
 
-void battle_set_part_frame(BattlePartSet* object, float value);
-
 /**
  * @brief Run Dream Hammer: a chain of up to five random blows that goes on while they hit and the fury lasts, then a
  *        last blow.
@@ -281,7 +279,7 @@ void BattleEnemyPeppitaActor::update_skill_4()
                     if (slot >= 0)
                     {
                         effect->unk3aa = 1;
-                        effect->unk33c = (s32)lib_find_named_entry(effect->unk50, (const char*)D_3E3860);
+                        effect->unk33c = (s32)lib_find_named_entry(effect->unk50, g_adummy01_text_3);
                         effect->unk290 = 4;
                         effect->unk294 = slot;
                         effect->unk39a = 2;
@@ -305,12 +303,12 @@ void BattleEnemyPeppitaActor::update_skill_4()
         has_hit_target = 1;
         break;
     case 1:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
         s32 marker2 = (u32)marker;
 
         if (action_counter2 < (marker2 & 0xFF))
         {
-            skip_motion_movement(&part_set);
+            motion_player.skip_movement();
             s32 new_target = 0;
 
             if (has_hit_target != 0 || resident_random_fraction() <= 0.35f)
@@ -362,7 +360,7 @@ void BattleEnemyPeppitaActor::update_skill_4()
                 action_step++;
             }
 
-            battle_set_part_frame(&part_set, D_3E3710[next_step & 0xFF]);
+            motion_player.set_frame(D_3E3710[next_step & 0xFF]);
             Battle2FBAD0Object* skill_effect = (Battle2FBAD0Object*)this->skill_effect.object;
 
             if (skill_effect != 0)
@@ -384,12 +382,10 @@ void BattleEnemyPeppitaActor::update_skill_4()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             this->skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            BattleSequencer* sequencer = this->sequencer;
-
             release_sequencer(3);
         }
 
@@ -446,7 +442,7 @@ void BattleEnemyPeppitaActor::update_skill_3()
         break;
     }
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 105.0f))
+        if (!(motion_player.get_frame() < 105.0f))
         {
             BattleGeneralAttack* skill_effect = (BattleGeneralAttack*)this->skill_effect.object;
 
@@ -469,7 +465,7 @@ void BattleEnemyPeppitaActor::update_skill_3()
 
         break;
     case 2:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 150.0f))
+        if (!(motion_player.get_frame() < 150.0f))
         {
             this->skill_effect.object = 0;
             action_step++;
@@ -478,11 +474,9 @@ void BattleEnemyPeppitaActor::update_skill_3()
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            BattleSequencer* sequencer = this->sequencer;
-
             release_sequencer(3);
         }
 
@@ -493,18 +487,6 @@ void BattleEnemyPeppitaActor::update_skill_3()
 struct Battle2FC2D0Object5
 {
     FieldVec4A unk00;
-};
-
-struct Battle2FC2D0Object
-{
-    u8 unk00[0x58];
-    s32 unk58;
-    u8 unk5c[0x234];
-    u8 unk290[8];
-    s32 unk298;
-    float unk29c;
-    u8 unk2a0[0xA4];
-    s32* unk344;
 };
 
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
@@ -549,25 +531,25 @@ void hit_actor_with_instanto_blast(BattleEnemyPeppitaActor* self, BattleActor* t
     settings.position = &hit_position;
     settings.loops = 1;
     settings.attacker = self;
-    Battle2FC2D0Object* effect = (Battle2FC2D0Object*)create_effect_from_settings(&settings);
+    BattleEffect* effect = (BattleEffect*)create_effect_from_settings(&settings);
 
     if (effect != 0)
     {
-        effect->unk298 = 1;
-        effect->unk29c = 1.0f;
+        effect->end_mode = 1;
+        effect->end_limit = 1.0f;
 
-        if (returns_point && ((BattleEffectOwner*)effect->unk290)->allocate_sound_slots(2) != 0)
+        if (returns_point && ((BattleEffectOwner*)&effect->pool)->allocate_sound_slots(2) != 0)
         {
-            s32 sound = resident_sound_play_at(g_sound, 0x1B7, (LibTransform*)(((u32)effect->unk58)), 0, 0, 100, 0);
-            s32* sounds = effect->unk344;
+            s32 sound = resident_sound_play_at(g_sound, 0x1B7, (LibTransform*)(((u32)((s32)effect->sound_emitter))), 0, 0, 100, 0);
+            s32* sounds = effect->sounds;
 
             if (sounds != 0)
             {
                 sounds[0] = sound;
             }
 
-            s32 sound2 = resident_sound_play_at(g_sound, 0x1C6, (LibTransform*)(((u32)effect->unk58)), 0, 0, 0x7F, 0);
-            s32* sounds2 = effect->unk344;
+            s32 sound2 = resident_sound_play_at(g_sound, 0x1C6, (LibTransform*)(((u32)((s32)effect->sound_emitter))), 0, 0, 0x7F, 0);
+            s32* sounds2 = effect->sounds;
 
             if (sounds2 != 0)
             {
@@ -590,7 +572,7 @@ void BattleEnemyPeppitaActor::update_skill_2()
         this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&effect_records, 0x27));
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 40.0f))
+        if (!(motion_player.get_frame() < 40.0f))
         {
             turn_to_actor(this->target, 0.2f);
             action_step++;
@@ -604,7 +586,7 @@ void BattleEnemyPeppitaActor::update_skill_2()
             return;
         }
 
-        if (!(battle_get_part_frame(&part_set) < 55.0f))
+        if (!(motion_player.get_frame() < 55.0f))
         {
             action_step++;
             bool has_hit = 0;
@@ -627,7 +609,7 @@ void BattleEnemyPeppitaActor::update_skill_2()
 
                     if (nearest != 0 && nearest != this->target && side == (battle_get_side((BattleActor*)nearest, 0) & 0xFF) &&
                         !((BattleActor*)nearest)->is_down() && !is_out_of_battle((const BattleObjectB84*)nearest) &&
-                        battle_point_near_actor((Battle3ACC50Object*)&hit_point, (BattleActor*)nearest, 500.0f) != 0)
+                        battle_point_near_actor((FieldVec4A*)&hit_point, (BattleActor*)nearest, 500.0f) != 0)
                     {
                         hit_actor_with_instanto_blast((BattleEnemyPeppitaActor*)this, (BattleActor*)nearest, 0);
                     }
@@ -642,7 +624,7 @@ void BattleEnemyPeppitaActor::update_skill_2()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             release_sequencer(3);
@@ -714,12 +696,10 @@ void BattleEnemyPeppitaActor::update_skill_1()
         skill_effect.object = memory;
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+        if (motion_player.is_finished())
         {
             skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            BattleSequencer* sequencer = this->sequencer;
-
             release_sequencer(3);
         }
 
@@ -780,7 +760,7 @@ void BattleEnemyPeppitaActor::update_enemy_peppita_far_attack()
         action_step++;
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 61.0f))
+        if (!(motion_player.get_frame() < 61.0f))
         {
             BattleActionData* action_data2 = (BattleActionData*)this->action_data[action];
             action_data2->down_chance = 0xFF;
@@ -812,7 +792,7 @@ void update_enemy_peppita_lunge_attack(void* receiver)
     switch (self->action_step)
     {
     case 0:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)self + 0x1F0))) < 41.0f))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 41.0f))
         {
             self->turn_to_actor(self->target, 0.1f);
             self->action_step++;
@@ -820,7 +800,7 @@ void update_enemy_peppita_lunge_attack(void* receiver)
 
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)self + 0x1F0))) < 90.0f))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 90.0f))
         {
             self->lunge_time = 5.0f;
             self->action_step++;
@@ -976,8 +956,6 @@ void BattleEnemyPeppitaActor::on_state_change(u8 new_state, u8 previous_state)
 
                 this->skill_effect.object = 0;
             default:
-                BattleSequencer* sequencer = this->sequencer;
-
                 release_sequencer(3);
 
                 break;

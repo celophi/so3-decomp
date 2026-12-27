@@ -2,17 +2,16 @@
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/outside_functions.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
 #include "overlays/3253-00/skills/frozen_dagger_object.h"
 #include "overlays/3454-00/battle_root_particle.h"
+#include "overlays/lib/vector.h"
 
 struct BattleIndexedData;
 class LibTransform;
 
 class BattleActor;
-
-float func_004E7600(void* object0, void* object1);
 
 struct Battle2B8150Object8
 {
@@ -107,12 +106,12 @@ void update_frozen_dagger_group(Battle2B8150Object7* self)
 
                                     if (model != 0)
                                     {
-                                        LibGridEmitter* grid = (LibGridEmitter*)model->reference;
+                                        LibGrid* grid = model->reference;
 
                                         if (grid != 0)
                                         {
-                                            grid->emission_kind = 1;
-                                            grid->emission_value = 0;
+                                            static_cast<LibGridEmitter<LibMovingCell>*>(grid)->end_condition = LIB_PARTICLE_END_AGE;
+                                            static_cast<LibGridEmitter<LibMovingCell>*>(grid)->end_limit = 0;
                                         }
                                     }
                                 }
@@ -123,7 +122,7 @@ void update_frozen_dagger_group(Battle2B8150Object7* self)
 
                         if (dagger->has_quiet_burst == 0)
                         {
-                            LibTransform* sound_place = new (328, D_3E24F0) LibTransform;
+                            LibTransform* sound_place = new (328, g_frozen_dagger_effect_cpp_name) LibTransform;
 
                             if (sound_place != 0)
                             {
@@ -148,7 +147,7 @@ void update_frozen_dagger_group(Battle2B8150Object7* self)
 
         if (silent_index >= 0)
         {
-            LibTransform* sound_place2 = new (350, D_3E24F0) LibTransform;
+            LibTransform* sound_place2 = new (350, g_frozen_dagger_effect_cpp_name) LibTransform;
 
             if (sound_place2 != 0)
             {
@@ -223,7 +222,7 @@ s32 create_frozen_daggers(Battle2B8480Object7* self)
     FieldVec4A* rotation;
     s32 shape_data;
     s32 shape_size;
-    BattleRootParticle* mist = new (108, D_3E24F0) BattleRootParticle;
+    BattleRootParticle* mist = new (108, g_frozen_dagger_effect_cpp_name) BattleRootParticle;
 
     if (mist != 0)
     {
@@ -253,10 +252,10 @@ s32 create_frozen_daggers(Battle2B8480Object7* self)
 
     if (mist == 0)
     {
-        battle_show_debug_text(new (127, D_3E24F0) BattleDebugText, D_3E2510);
+        battle_show_debug_text(new (127, g_frozen_dagger_effect_cpp_name) BattleDebugText, g_frozen_dagger_ice_smoke_text);
     }
 
-    BattleRootParticle* trail = new (132, D_3E24F0) BattleRootParticle;
+    BattleRootParticle* trail = new (132, g_frozen_dagger_effect_cpp_name) BattleRootParticle;
 
     if (trail != 0)
     {
@@ -286,10 +285,10 @@ s32 create_frozen_daggers(Battle2B8480Object7* self)
 
     if (trail == 0)
     {
-        battle_show_debug_text(new (151, D_3E24F0) BattleDebugText, D_3E2530);
+        battle_show_debug_text(new (151, g_frozen_dagger_effect_cpp_name) BattleDebugText, g_frozen_dagger_ice_tail_text);
     }
 
-    BattleRootParticleObject* splinters = new (156, D_3E24F0) BattleRootParticleObject(4);
+    BattleRootParticleObject* splinters = new (156, g_frozen_dagger_effect_cpp_name) BattleRootParticleObject(4);
 
     if (splinters != 0)
     {
@@ -327,13 +326,13 @@ s32 create_frozen_daggers(Battle2B8480Object7* self)
 
     if (splinters == 0)
     {
-        battle_show_debug_text(new (178, D_3E24F0) BattleDebugText, D_3E2550);
+        battle_show_debug_text(new (178, g_frozen_dagger_effect_cpp_name) BattleDebugText, g_frozen_dagger_ice_hit_text);
     }
 
     position = self->unk28->position;
     position.y -= 150.0f;
     rotation = &self->unk28->rotation;
-    func_004E7600(rotation, &forward);
+    ((FieldVec4B*)rotation)->lib_quaternion_inverse_z_direction(&forward);
     float side = forward.z;
     float front = -forward.x;
     shape_data = battle_get_indexed_entry(self->unk30, 2);
@@ -343,7 +342,7 @@ s32 create_frozen_daggers(Battle2B8480Object7* self)
 
     for (s32 i = 0; i < 4; i++)
     {
-        BattleFrozenDagger* dagger = new (195, D_3E24F0) BattleFrozenDagger;
+        BattleFrozenDagger* dagger = new (195, g_frozen_dagger_effect_cpp_name) BattleFrozenDagger;
 
         if (dagger != 0)
         {
@@ -424,7 +423,7 @@ s32 create_frozen_daggers(Battle2B8480Object7* self)
 
         if (dagger == 0)
         {
-            battle_show_debug_text(new (269, D_3E24F0) BattleDebugText, D_3E2570);
+            battle_show_debug_text(new (269, g_frozen_dagger_effect_cpp_name) BattleDebugText, g_frozen_dagger_object_text);
         }
     }
 

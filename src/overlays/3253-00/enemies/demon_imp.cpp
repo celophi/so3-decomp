@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -105,7 +105,7 @@ void BattleDemonImpActor::update_skill_2()
         action_step++;
         return;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
         }
@@ -140,7 +140,7 @@ void BattleDemonImpActor::update_skill_1()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 40.0f))
+        if (!(motion_player.get_frame() < 40.0f))
         {
             drained_count = 0;
             action_step++;
@@ -154,7 +154,7 @@ void BattleDemonImpActor::update_skill_1()
         center.z = node->transform.m[2][3];
         center.w = 1.0f;
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 57.0f))
+        if (!(motion_player.get_frame() < 57.0f))
         {
             action_step++;
             return;
@@ -196,7 +196,7 @@ void BattleDemonImpActor::update_skill_1()
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
         }

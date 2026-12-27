@@ -3,7 +3,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_element.h"
@@ -17,6 +17,7 @@
 #include "overlays/3454-00/skills/stream_attack_object.h"
 #include "overlays/3454-00/skills/tri_funnel.h"
 #include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/skills/skill_inlines.h"
 
 class Battle2B5570Object;
 class BattleActor;
@@ -131,7 +132,7 @@ void BattleRogerActor::update_stream_attack_skill()
             effect->follows_owner_rotation = 1;
             effect->follows_owner_direction = 0;
             effect->unk458[0] = 0;
-            effect->laser_data = battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)7);
+            effect->laser_model_data = battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)7);
             effect->burst_data = battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)8);
             s32 shell_shape = battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)6);
             s32 shell_shape_size = battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)7) - shell_shape;
@@ -159,7 +160,7 @@ void BattleRogerActor::update_stream_attack_skill()
                     {
                         effect->power_rate = from_sixteenths(get_chain_bonus());
                         effect->shape_follows_node = 1;
-                        effect->shape_node = (void*)lib_find_named_entry(effect->model, (const char*)D_3E06E0);
+                        effect->shape_node = (void*)lib_find_named_entry(effect->model, g_adummy01_text);
                         effect->ends_itself = 1;
                         effect->waits_for_particles = 1;
                         effect->end_mode = 3;
@@ -185,7 +186,7 @@ void BattleRogerActor::update_stream_attack_skill()
         ability_effect.object = (BattleGeneralAttack*)effect;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 33.0f))
+        if (!(motion_player.get_frame() < 33.0f))
         {
             turn_to_actor(target, (float)0.083333336f);
             action_step++;
@@ -193,9 +194,9 @@ void BattleRogerActor::update_stream_attack_skill()
 
         break;
     case 2:
-        if (get_motion_marker(&part_set, (float*)&marker))
+        if (motion_player.get_marker((float*)&marker))
         {
-            set_motion_hold(&part_set, (u8)1);
+            motion_player.set_hold((u8)1);
             rush_timer = 15.0f;
             unk2fc4 = 0.05235988f;
             unk2fcc = 0.0f;
@@ -248,16 +249,16 @@ void BattleRogerActor::update_stream_attack_skill()
             attack_effect = 0;
         }
 
-        if (is_motion_held(&part_set) != 0)
+        if (motion_player.is_held() != 0)
         {
-            battle_set_part_frame(&part_set, (float)55.0f);
+            motion_player.set_frame((float)55.0f);
 
             if (attack_effect != 0)
             {
-                battle_set_part_frame(&attack_effect->part_set, (float)55.0f);
+                attack_effect->motion_player.set_frame((float)55.0f);
             }
 
-            resume_motion(&part_set);
+            motion_player.resume();
         }
 
         bool is_time_up = 0;
@@ -316,16 +317,16 @@ void BattleRogerActor::update_stream_attack_skill()
                     actor_index++;
                 }
 
-                skip_motion_movement(&part_set);
-                set_motion_hold(&part_set, (u8)0);
+                motion_player.skip_movement();
+                motion_player.set_hold((u8)0);
 
                 if (is_actor_near)
                 {
-                    battle_set_part_frame(&part_set, (float)80.0f);
+                    motion_player.set_frame((float)80.0f);
 
                     if (attack_effect != 0)
                     {
-                        battle_set_part_frame(&attack_effect->part_set, (float)80.0f);
+                        attack_effect->motion_player.set_frame((float)80.0f);
                     }
 
                     release_sequencer(20);
@@ -333,7 +334,7 @@ void BattleRogerActor::update_stream_attack_skill()
                     sequencer = battle_start_sequencer(
                         this, (void*)battle_get_indexed_entry(
                                   (BattleIndexedData*)(&this->ability_data[find_ability_slot(ability)]), (s32)0xC));
-                    resume_motion(&part_set);
+                    motion_player.resume();
                     action_step++;
                 }
                 else
@@ -357,7 +358,7 @@ void BattleRogerActor::update_stream_attack_skill()
             battle_actor_set_state((Battle2A0720Object4*)this, (u8)0);
             release_sequencer(3);
 
-            resume_motion(&part_set);
+            motion_player.resume();
             return;
         }
 
@@ -380,7 +381,7 @@ void BattleRogerActor::update_stream_attack_skill()
         action_step++;
         break;
     case 5:
-        if (!(battle_get_part_frame(&part_set) < 107.0f))
+        if (!(motion_player.get_frame() < 107.0f))
         {
             if (axe_shapes[0] != 0)
             {
@@ -428,7 +429,7 @@ void BattleRogerActor::update_stream_attack_skill()
 
         break;
     case 7:
-        if (!(battle_get_part_frame(&part_set) < 174.0f))
+        if (!(motion_player.get_frame() < 174.0f))
         {
             unk2fc8 = 0.0f;
             action_step++;
@@ -473,7 +474,7 @@ void BattleRogerActor::update_stream_attack_skill()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, (u8)0);

@@ -16,58 +16,58 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
-extern const char D_3E1FA0[];
-extern const char D_3E2000[];
-extern const char D_3E2020[];
-extern const char D_3E2048[];
-extern const char D_3E2060[];
-extern const char D_3E2080[];
-extern const char D_3E20A0[];
-extern const char D_3E2238[];
-extern const char D_3E2248[];
-extern const char D_3E2260[];
-extern const char D_3E2300[];
-extern const char D_3E2350[];
-extern const char D_3E2410[];
-extern const char D_3E2640[];
-extern const char D_3E27D8[];
-extern const char D_3E27E8[];
-extern const char D_3E2890[];
-extern const char D_3E28E0[];
-extern const char D_3E2900[];
-extern const char D_3E29B0[];
-extern const char D_3E2A20[];
-extern const char D_3E2B40[];
-extern const char D_3E2BA0[];
-extern const char D_3E2BC0[];
-extern const char D_3E2C70[];
-extern const char D_3E2D18[];
-extern const char D_3E2D30[];
-extern const char D_3E2DB0[];
-extern const char D_3E2DD0[];
-extern const char D_3E2F98[];
-extern const char D_3E2FD0[];
-extern const char D_3E3090[];
-extern const char D_3E3108[];
-extern const char D_3E3110[];
-extern const char D_3E3128[];
-extern const char D_3E3130[];
-extern const char D_3E3150[];
-extern const char D_3E31A0[];
-extern const char D_3E3200[];
-extern const char D_3E3270[];
-extern const char D_3E32D0[];
-extern const char D_3E3320[];
-extern const char D_3E3338[];
-extern const char D_3E3420[];
-extern const char D_3E3440[];
-extern const char D_3E3480[];
-extern const char D_3E3520[];
-extern const char D_3E3530[];
-extern const char D_3E3538[];
-extern const char D_3E3540[];
-extern const char D_3E3550[];
-extern const char D_3E4BC0[];
+extern const char g_reflect_strife_object_text[];
+extern const char g_vertical_air_raid_object_text[];
+extern const char g_bip01_text_2[];
+extern const char g_adummy04_text[];
+extern const char g_blade_reactor_attack01_text[];
+extern const char g_blade_reactor_attack02_text[];
+extern const char g_blade_reactor_attack03_text[];
+extern const char g_fate_cpp_name[];
+extern const char g_adummy00_text[];
+extern const char g_fate_attack_high_change_text[];
+extern const char g_ethereal_blast_effect_text[];
+extern const char g_shotgun_volt_emitter_text[];
+extern const char g_strayer_void_warp_text[];
+extern const char g_doqun_blast_hit_effect_text[];
+extern const char g_impact00_text[];
+extern const char g_impact01_text[];
+extern const char g_dream_combo_object_cpp_name[];
+extern const char g_dream_combo_light_text[];
+extern const char g_dream_combo_hit_effect_text[];
+extern const char g_papapa_splash_effect_text[];
+extern const char g_last_ditch_hit_effect_text[];
+extern const char g_tri_funnel_ball_bomb_text[];
+extern const char g_turrell_mine_object_cpp_name[];
+extern const char g_turrell_mine_explode_text[];
+extern const char g_heat_whip_object_cpp_name[];
+extern const char g_roger_cpp_name[];
+extern const char g_kikousyou_emitter_text[];
+extern const char g_heat_axe_object_cpp_name[];
+extern const char g_heat_axe_explode_text[];
+extern const char g_ex_arm_object_text[];
+extern const char g_stream_attack_explode_text[];
+extern const char g_stream_attack_jump_dust_text[];
+extern const char g_moai_text[];
+extern const char g_star_fall_sequencer01_text[];
+extern const char g_ufo_text[];
+extern const char g_star_fall_sequencer02_text[];
+extern const char g_star_fall_object_text[];
+extern const char g_sieg_beam_object_text[];
+extern const char g_kyoumensatsu_object_text[];
+extern const char g_kageharai_object_text[];
+extern const char g_fujin_seiraiha_object_text[];
+extern const char g_raikouha_emitter_text[];
+extern const char g_weapon02_text[];
+extern const char g_nel_attack06_text[];
+extern const char g_nel_attack_high_effect_text[];
+extern const char g_nel_attack_low_derive_text[];
+extern const char g_fujin_object_cpp_name[];
+extern const char g_wind01_text[];
+extern const char g_dummy06_text[];
+extern const char g_dummy_wind_text[];
+extern const char g_box01_text[];
+extern const char g_base_polygon_object_h_name[];
 
 extern const float D_3E1E10[];
 extern const float D_3E1E28[];
@@ -137,7 +137,7 @@ static inline void check_attacker(const void* attacker, s32 line, const char* fi
 {
     if (attacker == 0)
     {
-        func_115C20(line, file, 0x18A97, 0, 0, 0, 0);
+        debug_report_error(line, file, 0x18A97, 0, 0, 0, 0);
     }
 }
 
@@ -151,7 +151,7 @@ static inline void check_attack_number(s32 value, s32 line, const char* file)
 {
     if (value == -1)
     {
-        func_115C20(line, file, 0x18A98, 0, 0, 0, 0);
+        debug_report_error(line, file, 0x18A98, 0, 0, 0, 0);
     }
 }
 

@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_object.h"
@@ -136,7 +136,7 @@ void BattleAngelFeatherEffect::update()
                 timer = 0.0f;
             }
 
-            if (!battle_part_is_finished(&part_set))
+            if (!motion_player.is_finished())
             {
                 FieldVec4A position = ((BattleActor*)this->target)->position;
                 Battle3773A0Object* emitter = (Battle3773A0Object*)get_effect_emitter((u8*)&pool, 0);
@@ -224,7 +224,7 @@ s32 BattleAngelFeatherEffect::load_angel_feather(void* model_data, s32 animation
         if (((BattleMultiWaveModel*)waves)->allocate_waves(3) != 0)
         {
             texture = g_battle->app->effect_textures->get_texture();
-            set_indexed_data((CachedDescriptorF2520*)&common_files, (BattleIndexedDataBlock*)g_battle->status->common_file);
+            set_indexed_data(&common_files, (BattleIndexedDataBlock*)g_battle->status->common_file);
             (&image_table)->func_00456D60((LibResourceChunkHeader*)battle_get_indexed_entry(&common_files, 3));
             waves->set_effect_texture(texture, ((Battle393AA0Object6*)image_table.data)->unk1e0,
                                ((Battle393AA0Object6*)image_table.data)->unk1e4, 4);

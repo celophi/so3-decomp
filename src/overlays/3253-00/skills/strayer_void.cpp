@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3454-00/battle_records.h"
@@ -27,17 +27,17 @@
 #include "overlays/3253-00/skills/skill_inlines.h"
 #include "overlays/lib/transform_inlines.h"
 #include "overlays/3253-00/system/battle_setup.h"
-
-s32 func_004A1120(void* object0, const char* name);
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/scene.h"
 
 /** @brief Find the nodes of the effect that turn and scroll. */
 void BattleStrayerVoidEffect::on_model_created()
 {
     this->BattleEffectBody::on_model_created();
     void* model = this->model;
-    spin_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E2388);
-    aura_shapes[0] = (ScrollingAuraShape*)func_004A1120(model, (const char*)D_3E2398);
-    aura_shapes[1] = (ScrollingAuraShape*)func_004A1120(model, (const char*)D_3E23B0);
+    spin_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, g_dummy_box00_text);
+    aura_shapes[0] = (ScrollingAuraShape*)lib_find_renderable_entry((LibEntryManager*)model, g_sfx_aura_text);
+    aura_shapes[1] = (ScrollingAuraShape*)lib_find_renderable_entry((LibEntryManager*)model, g_sfx_aura_damari_text);
 }
 
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
@@ -112,9 +112,9 @@ void BattleStrayerVoidEffect::update()
         switch (third_step)
         {
         case 0:
-            if (get_motion_marker(&part_set, (float*)&marker))
+            if (motion_player.get_marker((float*)&marker))
             {
-                set_motion_repeat(&part_set, 1);
+                motion_player.set_repeat(1);
                 third_step++;
                 return;
             }
@@ -199,7 +199,7 @@ void BattleFaytActor::stop_strayer_void()
     }
 
     set_model_render_mode(0);
-    FieldVec4A color = scale;
+    FieldVec4A color = this->color;
     color.w = 1.0f;
     battle_effect_body_set_color((Battle270810Object6*)this, &color);
 }
@@ -209,8 +209,6 @@ struct BattleIndexedData;
 
 class Battle2B6A60Object3;
 class Battle2B6A60Object7;
-
-float func_004E7600(void* object0, void* object1);
 
 struct Battle2B6A60Object10
 {
@@ -495,28 +493,6 @@ class Battle2B6A60Object7
 };
 
 /**
- * @brief Get the reach of an attack.
- * @param actor Attacker.
- * @return Reach.
- */
-static inline float attack_range(const Battle2B6A60Object8* actor)
-{
-    return actor->unk758;
-}
-
-/**
- * @brief Store which attack an effect belongs to.
- * @param effect Effect to change.
- * @param kind Kind of the attack.
- * @param index Attack or ability number.
- */
-static inline void set_origin(Battle2B6A60Object3* effect, s32 kind, s32 index)
-{
-    effect->unk358 = kind;
-    effect->unk35c = index;
-}
-
-/**
  * @brief Update the ability that strikes a wide area and ends next to the target.
  *
  * The first part can be kept up with the button and fury. Then Fayt fades away, appears again beside his target and strikes once more.
@@ -554,10 +530,10 @@ void BattleFaytActor::update_strayer_void_skill()
 
         if (this->sequencer == 0)
         {
-            battle_show_debug_text(new (65, D_3E23C0) BattleDebugText, D_3E23D0);
+            battle_show_debug_text(new (65, g_strayer_void_cpp_name) BattleDebugText, g_strayer_void_sequencer_text);
         }
 
-        BattleStrayerVoidEffect* effect = new (68, D_3E23C0) BattleStrayerVoidEffect;
+        BattleStrayerVoidEffect* effect = new (68, g_strayer_void_cpp_name) BattleStrayerVoidEffect;
 
         if (effect != 0)
         {
@@ -608,15 +584,15 @@ void BattleFaytActor::update_strayer_void_skill()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (119, D_3E23C0) BattleDebugText, D_3E23F0);
+            battle_show_debug_text(new (119, g_strayer_void_cpp_name) BattleDebugText, g_strayer_void_effect_text);
         }
 
         break;
     case 1:
-        if (get_motion_marker(&part_set, (float*)&marker))
+        if (motion_player.get_marker((float*)&marker))
         {
             action_step++;
-            set_motion_repeat(&part_set, (u8)1);
+            motion_player.set_repeat((u8)1);
             strayer_void_timer = 0.0f;
         }
 
@@ -647,9 +623,9 @@ void BattleFaytActor::update_strayer_void_skill()
 
         if (g_battle->status->phase <= 5 && has_ended)
         {
-            set_motion_repeat(&part_set, (u8)0);
-            set_motion_hold(&part_set, (u8)1);
-            battle_set_part_frame(&part_set, (float)128.0f);
+            motion_player.set_repeat((u8)0);
+            motion_player.set_hold((u8)1);
+            motion_player.set_frame((float)128.0f);
             BattleStrayerVoidEffect* effect2 = (BattleStrayerVoidEffect*)ability_effect.object;
 
             if (effect2 != 0)
@@ -658,9 +634,9 @@ void BattleFaytActor::update_strayer_void_skill()
 
                 if (alive)
                 {
-                    set_motion_repeat(&effect2->part_set, (u8)0);
-                    set_motion_hold(&effect2->part_set, (u8)1);
-                    battle_set_part_frame(&effect2->part_set, (float)128.0f);
+                    effect2->motion_player.set_repeat((u8)0);
+                    effect2->motion_player.set_hold((u8)1);
+                    effect2->motion_player.set_frame((float)128.0f);
                 }
                 else
                 {
@@ -687,23 +663,23 @@ void BattleFaytActor::update_strayer_void_skill()
 
         break;
     case 3:
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
 
         if (!(frame < 146.0f))
         {
             set_model_render_mode(2);
-            color = scale;
+            color = this->color;
             float frames_left = 151.0f - frame;
             frames_left = ee_max(frames_left, 0.0f);
             color.w = 0.2f * frames_left;
             battle_effect_body_set_color((Battle270810Object6*)this, &color);
         }
 
-        if (is_motion_held(&part_set) != 0)
+        if (motion_player.is_held() != 0)
         {
-            battle_set_part_frame(&part_set, (float)154.0f);
-            set_motion_hold(&part_set, (u8)0);
-            resume_motion(&part_set);
+            motion_player.set_frame((float)154.0f);
+            motion_player.set_hold((u8)0);
+            motion_player.resume();
             BattleStrayerVoidEffect* effect3 = (BattleStrayerVoidEffect*)ability_effect.object;
 
             if (effect3 != 0)
@@ -712,11 +688,11 @@ void BattleFaytActor::update_strayer_void_skill()
 
                 if (alive)
                 {
-                    battle_set_part_frame(&effect3->part_set, (float)154.0f);
+                    effect3->motion_player.set_frame((float)154.0f);
                     effect3->is_ending = 1;
-                    set_motion_repeat(&effect3->part_set, (u8)0);
-                    set_motion_hold(&effect3->part_set, (u8)0);
-                    resume_motion(&effect3->part_set);
+                    effect3->motion_player.set_repeat((u8)0);
+                    effect3->motion_player.set_hold((u8)0);
+                    effect3->motion_player.resume();
                     effect3->hit_interval = 100.0f;
                     effect3->add_window(4, (float)170.0f, (float)184.0f);
                 }
@@ -742,10 +718,10 @@ void BattleFaytActor::update_strayer_void_skill()
 
             if (has_place)
             {
-                skip_motion_movement(&part_set);
+                motion_player.skip_movement();
                 vu0_difference_xyz_vf1(&direction, &place, &target->position);
                 clear_vector((LibVector4*)&angles);
-                func_004E9850(&angles, &direction, 0.0f);
+                lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
                 lib_quaternion_from_euler((FieldVec4B*)&new_rotation, (const float*)&angles);
                 this->position = place;
                 this->rotation = new_rotation;
@@ -761,7 +737,7 @@ void BattleFaytActor::update_strayer_void_skill()
                 transform->update_transform_matrix();
                 mark_transpose_current(transform);
                 BattleIndexedData* record3 = &ability_data[find_ability_slot(this->ability)];
-                BattleEffect* warp = new (262, D_3E23C0) BattleEffect;
+                BattleEffect* warp = new (262, g_strayer_void_cpp_name) BattleEffect;
 
                 if (warp != 0)
                 {
@@ -798,14 +774,14 @@ void BattleFaytActor::update_strayer_void_skill()
 
                 if (warp == 0)
                 {
-                    battle_show_debug_text(new (293, D_3E23C0) BattleDebugText, D_3E2410);
+                    battle_show_debug_text(new (293, g_strayer_void_cpp_name) BattleDebugText, g_strayer_void_warp_text);
                 }
 
                 this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(record3, 8));
 
                 if (this->sequencer == 0)
                 {
-                    battle_show_debug_text(new (298, D_3E23C0) BattleDebugText, D_3E2430);
+                    battle_show_debug_text(new (298, g_strayer_void_cpp_name) BattleDebugText, g_strayer_void_sequencer2_text);
                 }
             }
         }
@@ -823,7 +799,7 @@ void BattleFaytActor::update_strayer_void_skill()
         }
 
         float height = 0.2f * timer2;
-        color2 = scale;
+        color2 = this->color;
         color2.w = height;
         battle_effect_body_set_color((Battle270810Object6*)this, &color2);
         break;
@@ -833,7 +809,7 @@ void BattleFaytActor::update_strayer_void_skill()
             update_player_action();
         }
 
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

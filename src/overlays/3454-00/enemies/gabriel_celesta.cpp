@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -53,13 +53,13 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle2603B0Object;
 class Battle319840Object6;
 struct Battle319840Object8;
 
-extern u8 D_3DDAD0[];
+extern const char g_sound_dummy_a00_text[];
 extern s8 D_3DDADC[];
 extern s8 D_3DDADE[];
 extern u8 D_3E2FA0[];
@@ -190,7 +190,7 @@ void BattleGabrielCelestaActor::update_skill_2()
     case 1:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)this->action_data[this->action] + 0x20);
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->end_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->end_frame))
         {
             start_next_state();
             action_step = 100;
@@ -198,7 +198,7 @@ void BattleGabrielCelestaActor::update_skill_2()
         }
         else if (has_caught_actor != 0)
         {
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->end_frame - 90.0f))
+            if (!(motion_player.get_frame() < (float)(u32)timing->end_frame - 90.0f))
             {
                 action_step++;
                 action_counter2 = 1;
@@ -268,7 +268,7 @@ void BattleGabrielCelestaActor::update_skill_2()
         break;
     case 3:
         action_timer += g_frame_ticks;
-        color = this->scale;
+        color = this->color;
         float timer = action_timer;
 
         if (!(timer < 20.0f))
@@ -328,11 +328,11 @@ void BattleGabrielCelestaActor::update_skill_2()
             color.w = 1.0f - fade;
         }
 
-        battle_effect_body_set_color((Battle270810Object6*)this, &color);
+        battle_effect_body_set_color((BattleModelObject*)this, &color);
         break;
     case 4:
         action_timer += g_frame_ticks;
-        color2 = this->scale;
+        color2 = this->color;
         float timer2 = action_timer;
 
         if (!(timer2 < 20.0f))
@@ -389,10 +389,10 @@ void BattleGabrielCelestaActor::update_skill_2()
             color2.w = 1.0f - (1.0f - fade2);
         }
 
-        battle_effect_body_set_color((Battle270810Object6*)this, &color2);
+        battle_effect_body_set_color((BattleModelObject*)this, &color2);
         break;
     case 5:
-        if ((battle_part_is_finished(&part_set) & 0xFF) == 1)
+        if ((motion_player.is_finished() & 0xFF) == 1)
         {
             start_next_state();
             action_step++;
@@ -403,7 +403,7 @@ void BattleGabrielCelestaActor::update_skill_2()
 
     if (action_step != 100)
     {
-        if (action_counter2 == 0 && (battle_part_is_finished(&part_set) & 0xFF) == 1)
+        if (action_counter2 == 0 && (motion_player.is_finished() & 0xFF) == 1)
         {
             set_motion(0, 0.0f, 1, 0);
             action_counter2++;
@@ -436,97 +436,95 @@ static inline s32 create_effect(BattleGabrielCelestaActor* self, const void* nam
 /** @brief Run Dragons: hold the motion while the dragons fly and play their sounds. He cannot be hit meanwhile. */
 void BattleGabrielCelestaActor::update_skill_1()
 {
-    BattleGabrielCelestaActor* self = this;
-
     if (g_battle->status->phase >= 5)
     {
-        BattleSequencer* skill_sequencer = self->skill_sequencer;
+        BattleSequencer* skill_sequencer = this->skill_sequencer;
 
         if (skill_sequencer != 0 && skill_sequencer != 0)
         {
             g_battle->app->sequencers->schedule_release(skill_sequencer, 0);
-            self->skill_sequencer = 0;
+            this->skill_sequencer = 0;
         }
 
-        self->attack.object = 0;
-        self->action_step = 100;
+        this->attack.object = 0;
+        action_step = 100;
     }
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        self->skill_sequencer = self->start_actor_sequencer((void*)battle_get_indexed_entry(&self->effect_records, 0x2C));
-        self->action_step++;
-        self->action_counter2 = 0;
+        this->skill_sequencer = start_actor_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x2C));
+        action_step++;
+        action_counter2 = 0;
         break;
     case 1:
-        if (!(battle_get_part_frame(&self->part_set) < 155.0f))
+        if (!(motion_player.get_frame() < 155.0f))
         {
-            self->attack.object = (BattleGeneralAttack*)create_effect(self, D_3E2FD0, 4, -34.265f, -25.0f, 1155.0f, (s32)self->model, &self->attack.slot, 30.0f);
+            this->attack.object = (BattleGeneralAttack*)create_effect(this, D_3E2FD0, 4, -34.265f, -25.0f, 1155.0f, (s32)model, &this->attack.slot, 30.0f);
 
-            BattleGeneralAttack* attack = self->attack.get();
+            BattleGeneralAttack* attack = this->attack.get();
 
             if (is_other_object(attack, 0) != 0)
             {
-                BattleActionData* action_data = self->action_data[self->action];
+                BattleActionData* action_data = this->action_data[action];
                 BattleActionTiming* timing = (BattleActionTiming*)&action_data->timings[1].shape_mask;
                 attack->add_window(8, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame);
-                self->attack.object->set_window_sound(1, action_data->unk54);
-                self->loop_motion_section(0x3E7, 3, 3, 0);
-                BattleGeneralAttack* effect = self->attack.object;
-                ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry(&self->effect_records, 0x2D), 0);
+                this->attack.object->set_window_sound(1, action_data->unk54);
+                loop_motion_section(0x3E7, 3, 3, 0);
+                BattleGeneralAttack* effect = this->attack.object;
+                ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x2D), 0);
 
                 for (s32 index = 0; index < 3; index++)
                 {
                     D_3DDADE[0] = index + 0x30;
                     D_3DDADC[0] = 0x41;
-                    self->first_sound_nodes[index] = (s32)lib_find_named_entry(self->attack.object->model, (const char*)D_3DDAD0);
+                    first_sound_nodes[index] = (s32)lib_find_named_entry(this->attack.object->model, g_sound_dummy_a00_text);
                     D_3DDADC[0] = 0x42;
-                    self->second_sound_nodes[index] = (s32)lib_find_named_entry(self->attack.object->model, (const char*)D_3DDAD0);
+                    second_sound_nodes[index] = (s32)lib_find_named_entry(this->attack.object->model, g_sound_dummy_a00_text);
                 }
 
-                self->action_step++;
+                action_step++;
             }
             else
             {
-                self->action_step = 100;
+                action_step = 100;
             }
         }
 
         break;
     case 2:
-        BattleGeneralAttack* attack2 = self->attack.get();
+        BattleGeneralAttack* attack2 = this->attack.get();
 
         if (is_other_object(attack2, 0) != 0)
         {
-            if ((battle_part_is_finished((BattlePartSet*)attack2->part_set.parts) & 0xFF) == 1)
+            if ((attack2->motion_player.is_finished() & 0xFF) == 1)
             {
-                self->loop_motion_section(0, 3, 3, 0);
-                self->action_step++;
+                loop_motion_section(0, 3, 3, 0);
+                action_step++;
             }
-            else if (!(battle_get_part_frame((BattlePartSet*)self->attack.object->part_set.parts) < D_3E2FE0[self->action_counter2]))
+            else if (!(this->attack.object->motion_player.get_frame() < D_3E2FE0[action_counter2]))
             {
-                resident_sound_play_at(g_sound, 0x1EB, (LibTransform*)self->first_sound_nodes[0], 0, 0, 40, 0);
-                resident_sound_play_at(g_sound, 0x1EB, (LibTransform*)self->first_sound_nodes[1], 0, 0, 40, 0);
-                resident_sound_play_at(g_sound, 0x1EB, (LibTransform*)self->first_sound_nodes[2], 0, 0, 40, 0);
-                self->action_counter2++;
+                resident_sound_play_at(g_sound, 0x1EB, (LibTransform*)first_sound_nodes[0], 0, 0, 40, 0);
+                resident_sound_play_at(g_sound, 0x1EB, (LibTransform*)first_sound_nodes[1], 0, 0, 40, 0);
+                resident_sound_play_at(g_sound, 0x1EB, (LibTransform*)first_sound_nodes[2], 0, 0, 40, 0);
+                action_counter2++;
             }
         }
         else
         {
-            self->loop_motion_section(0, 3, 3, 0);
-            self->action_step++;
+            loop_motion_section(0, 3, 3, 0);
+            action_step++;
         }
 
         break;
     }
 
-    if (self->action_step == 2 && self->invincibility_timer < 10.0f)
+    if (action_step == 2 && invincibility_timer < 10.0f)
     {
-        self->invincibility_timer = 10.0f;
+        invincibility_timer = 10.0f;
     }
 
-    self->enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run the special attack: create the attack with its hit window and its sequence. */
@@ -565,7 +563,7 @@ void BattleGabrielCelestaActor::update_special_attack_1()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             unk545_2 = 1;
             aligns_to_model = 1;
@@ -618,7 +616,7 @@ void BattleGabrielCelestaActor::update_attack()
             if (action == 6)
             {
                 attack->shape_follows_node = 1;
-                attack->shape_node = (void*)lib_find_named_entry(attack->model, (const char*)D_3E3A50);
+                attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy04_text_2);
                 BattleActionData* action_data = this->action_data[action];
                 BattleActionTiming* range = (BattleActionTiming*)&action_data->timings[1].shape_mask;
                 this->attack.object->add_window(4, (float)(u32)range->start_frame, (float)(u32)range->end_frame);
@@ -670,7 +668,7 @@ void BattleGabrielCelestaActor::on_state_change(u8 new_state, u8 previous_state)
         color.y = 1.0f;
         color.z = 1.0f;
         color.w = 1.0f;
-        battle_effect_body_set_color((Battle270810Object6*)this, &color);
+        battle_effect_body_set_color((BattleModelObject*)this, &color);
     }
 
     BattleGeneralAttack* attack = this->attack.get();

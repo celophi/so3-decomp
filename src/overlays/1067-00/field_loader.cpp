@@ -37,6 +37,8 @@
 #include "overlays/1067-00/field_loader.h"
 #include "overlays/1067-00/follow_camera.h"
 #include "overlays/1067-00/player_actor.h"
+#include "overlays/lib/particles.h"
+#include "overlays/lib/ground.h"
 
 extern const char g_smcd_library_signature[];
 
@@ -340,17 +342,6 @@ FieldLoaderStart::FieldLoaderStart()
 #pragma pop
 
 /**
- * @brief Start without a font, with a text packet of the given size.
- * @param quadwords Packet size in quadwords.
- */
-inline FieldPacketDrawer::FieldPacketDrawer(s32 quadwords)
-    : shared_font(0), font_image(0), packet(new (0) FieldGsPacket(quadwords))
-{
-    unk18 = 0;
-    depth = 0xFFFF;
-}
-
-/**
  * @brief Create the screen text drawer if the system font resource is loaded and none exists yet.
  * @param object Unused.
  */
@@ -373,18 +364,16 @@ void create_screen_text_drawer(FieldLoader* object)
             }
         }
 
-        g_screen_text = new (0) FieldPacketDrawer(0x1000);
+        g_screen_text = new (0) LibScreenText(0x1000);
         resident_exchange_allocation_heap(heap);
 
         if (g_screen_text)
         {
-            g_screen_text->unk18 = 1;
-            FieldPacketDrawer* text = g_screen_text;
-            text->shared_font = 1;
-            text->font_image = static_cast<u8*>(font);
+            g_screen_text->set_unk18(1);
+            g_screen_text->set_font(font);
             g_screen_text->load_font();
             g_screen_text->depth = g_screen_overlay_depth;
-            lib_screen_text_begin(g_screen_text, 0x10, 0x10);
+            g_screen_text->begin(0x10, 0x10);
         }
     }
 }
@@ -904,7 +893,7 @@ bool FieldLoader::ground_height_within_step(const FieldVec4A* position, float* h
  * @param object Model whose attachment decides the search, or null.
  * @return The chosen height, or zero without a current object.
  */
-float FieldLoader::ground_height_at(const FieldVec4B* position, LibSecondPassTransform* object)
+float FieldLoader::ground_height_at(const FieldVec4B* position, LibModel* object)
 {
     FieldObject* current = current_object;
     float heights[8];
@@ -2034,15 +2023,11 @@ s32 FieldLoader::read_record_buffers(FieldSceneResourceRequest* record, s8 mode,
 }
 
 extern s16 g_map_variant_rows[][4];
-extern LibShadowGround* g_floor_query;
 extern u8 g_shadow_model_light_limit;
 extern u8 g_shadow_caster_light_limit;
-extern void* g_shadow_caster_ground;
-extern void* g_particle_grid_ground;
 extern u32 g_default_grid_collider;
 
 void setup_map_object(FieldMapObject* object, s32 mode, s32 skip_script);
-
 
 void field_controllers_clear_state_bit(void* object);
 
@@ -2341,14 +2326,14 @@ void FieldLoader::step_scene_load()
         g_display->set_clear_color(0, 0, 0, 0x7F);
         memset(values->temporary_flags, 0, sizeof(values->temporary_flags));
         g_shadow_model_light_limit = 4;
-        g_floor_query = reinterpret_cast<LibShadowGround*>(static_cast<FieldGroundQuery*>(this));
+        g_shadow_model_ground = this;
         g_shadow_caster_light_limit = 4;
-        g_shadow_caster_ground = static_cast<FieldGroundQuery*>(this);
+        g_shadow_caster_ground = this;
         g_field_context_ref->context->input->clear(0);
         g_field_context_ref->context->time_scale = 1.0f;
         g_grid_collider = reinterpret_cast<LibGridCollider*>(&g_default_grid_collider);
-        g_particle_step_ground = reinterpret_cast<LibGridGround*>(static_cast<FieldGroundQuery*>(this));
-        g_particle_grid_ground = static_cast<FieldGroundQuery*>(this);
+        g_particle_step_ground = this;
+        g_particle_grid_ground = this;
         fade_from_black = true;
         show_title = fade_from_black;
 
@@ -3159,7 +3144,6 @@ bool remove_context_loaders()
     return result;
 }
 
-extern FieldLinkGround* g_link_ground;
 
 /** @brief Stop the loader, release its buffers and worker thread, and clear the global ground hooks. */
 FieldLoader::~FieldLoader()
@@ -3170,7 +3154,7 @@ FieldLoader::~FieldLoader()
     delete thread;
     thread = 0;
     g_link_ground = 0;
-    g_floor_query = 0;
+    g_shadow_model_ground = 0;
     g_shadow_caster_ground = 0;
     g_particle_grid_ground = 0;
     g_particle_step_ground = 0;
@@ -3209,27 +3193,8 @@ FieldLoader::FieldLoader()
     g_link_ground = &ground;
 }
 
-/**
- * @brief Report ground at height zero under any raised point, with a fixed push depth.
- * @param point Point to test.
- * @param height Receives zero when the point is raised or NaN.
- * @param depth Receives 0.05 when the point is raised or NaN.
- * @return One for a raised or NaN point, otherwise zero.
- */
-s32 FieldLinkGround::test(const FieldVec4A* point, float* height, float* depth)
-{
-    if (!(point->y <= 0.0f))
-    {
-        *height = 0.0f;
-        *depth = 0.05f;
-        return 1;
-    }
-
-    return 0;
-}
-
 /** @brief Free the font image unless it is shared, then the packet. */
-FieldPacketDrawer::~FieldPacketDrawer()
+LibScreenText::~LibScreenText()
 {
     if (!shared_font)
     {

@@ -2,7 +2,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_models.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/ring_object.h"
@@ -10,11 +10,12 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/magic/fire_bolt_object.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/camera_context.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/vector.h"
 
 class BattleActor;
 class BattleEffect;
-
-float func_004E7600(void* object0, void* object1);
 
 /**
  * @brief Shoot one to four bolts by the level of the spell. They leave the hand of the caster in different directions.
@@ -27,7 +28,7 @@ void BattleMagicScript::create_fire_bolts()
 
     if (hand == 0)
     {
-        func_115C20(201, D_3E8DC8, 0x18A88, 0, 0, 0, 0);
+        debug_report_error(201, g_fire_bolt_cpp_name, 0x18A88, 0, 0, 0, 0);
     }
 
     if (hand->matrix_ready == 0)
@@ -79,7 +80,7 @@ void BattleMagicScript::create_fire_bolts()
 
     for (s32 index = 0; index < count; index++)
     {
-        BattleFireBoltEffect* bolt = new (245, D_3E8DC8) BattleFireBoltEffect;
+        BattleFireBoltEffect* bolt = new (245, g_fire_bolt_cpp_name) BattleFireBoltEffect;
 
         if (bolt != 0)
         {
@@ -97,7 +98,7 @@ void BattleMagicScript::create_fire_bolts()
                 FieldVec4A angles;
                 clear_vector((LibVector4*)&angles);
                 FieldVec4A direction;
-                func_004E7600((FieldVec4A*)&caster->sound_emitter->orientation, &direction);
+                ((FieldVec4B*)&caster->sound_emitter->orientation)->lib_quaternion_inverse_z_direction(&direction);
 
                 if (index <= 1)
                 {
@@ -119,17 +120,17 @@ void BattleMagicScript::create_fire_bolts()
                 }
                 else
                 {
-                    direction.y -= func_004E70B0(0.43633232f);
+                    direction.y -= lib_sine_degree9(0.43633232f);
                 }
 
                 lib_normalize_vector3((float*)&direction);
-                func_004E9850(&angles, &direction, 0.0f);
+                lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
                 lib_quaternion_from_euler((FieldVec4B*)&bolt->rotation, (const float*)&angles);
             }
 
             FieldVec4A position = hand_position;
             FieldVec4A facing;
-            func_004E7600(((u8*)&caster->rotation), &facing);
+            ((FieldVec4B*)&caster->rotation)->lib_quaternion_inverse_z_direction(&facing);
             position.x += 20.0f * facing.x;
             position.z += 20.0f * facing.z;
             bolt->position = position;
@@ -164,7 +165,7 @@ void BattleMagicScript::create_fire_bolts()
 
         if (bolt == 0)
         {
-            battle_show_debug_text(new (315, D_3E8DC8) BattleDebugText, D_3E8DE0);
+            battle_show_debug_text(new (315, g_fire_bolt_cpp_name) BattleDebugText, g_fire_bolt_object_text);
         }
     }
 
@@ -177,7 +178,7 @@ void BattleMagicScript::create_fire_bolts()
 
     if (sequencer == 0)
     {
-        battle_show_debug_text(new (324, D_3E8DC8) BattleDebugText, D_3E8E00);
+        battle_show_debug_text(new (324, g_fire_bolt_cpp_name) BattleDebugText, g_fire_bolt_sequencer_text);
     }
 }
 
@@ -210,18 +211,18 @@ void BattleMagicScript::update_fire_bolt_spell()
             }
             else if (!(timer < 12.0f))
             {
-                BattleShockWaveModel* wave = new (89, D_3E8DC8) BattleShockWaveModel;
+                BattleShockWaveModel* wave = new (89, g_fire_bolt_cpp_name) BattleShockWaveModel;
 
                 if (wave != 0)
                 {
                     set_shared_texture((BattleBufferedModel*)wave, 0x12, -1);
-                    func_004E7600((FieldVec4A*)&((LibTransform*)caster->sound_emitter)->orientation, &direction);
+                    ((FieldVec4B*)(&((LibTransform*)caster->sound_emitter)->orientation))->lib_quaternion_inverse_z_direction(&direction);
                     wave->facing = direction;
                     LibTransform* hand = (LibTransform*)caster->control_joint2;
 
                     if (hand == 0)
                     {
-                        func_115C20(99, D_3E8DC8, 0x18A88, 0, 0, 0, 0);
+                        debug_report_error(99, g_fire_bolt_cpp_name, 0x18A88, 0, 0, 0, 0);
                     }
 
                     if (hand->matrix_ready == 0)
@@ -271,7 +272,7 @@ void BattleMagicScript::update_fire_bolt_spell()
 
                 if (wave == 0)
                 {
-                    battle_show_debug_text(new (135, D_3E8DC8) BattleDebugText, D_3E8E50);
+                    battle_show_debug_text(new (135, g_fire_bolt_cpp_name) BattleDebugText, g_fire_bolt_start_wave_text);
                 }
 
                 step = 2;

@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/base_polygon.h"
@@ -57,7 +57,7 @@ void BattleMasqueActor::update_skill_6()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() <= (float)(u32)timing->start_frame))
         {
             action_step++;
         }
@@ -81,7 +81,7 @@ void BattleMasqueActor::update_skill_5()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() <= (float)(u32)timing->start_frame))
         {
             action_step++;
         }
@@ -157,7 +157,7 @@ void BattleMasqueActor::update_skill_4()
         turn_to(&offset, 0.1f);
         break;
     case 2:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) <= 0.0f))
+        if (!(motion_player.get_frame() <= 0.0f))
         {
             enemy_update_action();
             return;
@@ -192,7 +192,7 @@ void BattleMasqueActor::update_skill_3()
     switch (action_step)
     {
     case 0:
-        get_motion_marker((BattlePartSet*)part_set.parts, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f) && marker < 2.0f)
         {
@@ -260,7 +260,7 @@ void BattleMasqueActor::update_skill_2()
     case 0:
         Battle31F440Object2* timing = (Battle31F440Object2*)((s32)action_data[action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) <= (float)(u32)timing->unk02))
+        if (!(motion_player.get_frame() <= (float)(u32)timing->unk02))
         {
             BattleActor* opponent = this->target;
             offset.x = position.x - opponent->position.x;
@@ -390,7 +390,7 @@ void BattleMasqueActor::update_skill_1()
     case 0:
         Battle31F6D0Object* timing = (Battle31F6D0Object*)(self->unkbf8[self->unk561] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) <= (float)(u32)timing->unk02))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() <= (float)(u32)timing->unk02))
         {
             BattleActor* opponent = self->unkb88;
             offset.x = self->unk60 - opponent->position.x;

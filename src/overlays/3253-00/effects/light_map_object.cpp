@@ -4,6 +4,7 @@
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3253-00/characters/battle_field.h"
 #include "overlays/3253-00/effects/effect_global.h"
+#include "overlays/lib/render_buffer.h"
 
 struct Battle3A3620Object;
 struct Battle3A36F0Object2;
@@ -387,14 +388,14 @@ bool BattleLightMapModel::owner_slot08()
     void* state3 = (u8*)&self->draw_buffer;
     s32 state2 = value964 + 1;
     s32 state = state2 * state2;
-    self->points = (FieldVec4A*)(func_00147180((s32) operator new[](state * 0x10 + 0x10, 98, D_3E9FE0), D_1FCD80, 0, 0x10, state));
+    self->points = (FieldVec4A*)(func_00147180((s32) operator new[](state * 0x10 + 0x10, 98, g_light_map_object_cpp_name), D_1FCD80, 0, 0x10, state));
 
     if ((s32)self->points == 0)
     {
         return 0;
     }
 
-    if (!(func_0046A590(state3, 2, (!(LibImageResource*)self->texture ? 250 : 300) * (value964 * value964), 2, 8) & 0xFF))
+    if (!(((LibDrawBuffer*)state3)->allocate_storage(2, (!(LibImageResource*)self->texture ? 250 : 300) * (value964 * value964), 2, 8) & 0xFF))
     {
         return 0;
     }

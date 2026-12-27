@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -18,10 +18,10 @@ class BattleEffect;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 extern u8 D_3E5530[];
-extern const char D_3E7A68[];
+extern const char g_porcupine_cpp_name[];
 extern u8 D_3E5540[];
 extern u8 D_3E5580[];
 
@@ -136,7 +136,7 @@ void BattlePorcupineActor::shoot_porcupine_needle(s32 unused)
 
         if (node == 0)
         {
-            func_115C20(409, D_3E7A68, 0x18A89, 0, 0, 0, 0);
+            debug_report_error(409, g_porcupine_cpp_name, 0x18A89, 0, 0, 0, 0);
         }
 
         if (node->matrix_ready == 0)
@@ -242,7 +242,7 @@ void BattlePorcupineActor::update_skill_1()
         action_step++;
         break;
     case 1:
-        get_motion_marker((BattlePartSet*)part_set.parts, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 2.0f))
         {
@@ -362,7 +362,7 @@ void BattlePorcupineActor::update_attack()
                 self->unk2f9c = angles.y;
                 break;
             case 1:
-                s32 is_section_end = get_motion_marker((BattlePartSet*)self->unk1f0, &marker) & 0xFF;
+                s32 is_section_end = motion_player.get_marker(&marker) & 0xFF;
 
                 if (!(marker < 2.0f))
                 {
@@ -431,7 +431,7 @@ void BattlePorcupineActor::update_attack()
         case 0:
             Battle34F290Object* timing = (Battle34F290Object*)(self->unkc10 + 0x20);
 
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk04))
+            if (!(motion_player.get_frame() < (float)(u32)timing->unk04))
             {
                 s32 sound = self->unk2fb0;
 
@@ -443,7 +443,7 @@ void BattlePorcupineActor::update_attack()
 
                 self->unk570++;
             }
-            else if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02))
+            else if (!(motion_player.get_frame() < (float)(u32)timing->unk02))
             {
                 if (self->unk2fb0 < 0)
                 {

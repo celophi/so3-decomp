@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_element.h"
@@ -575,7 +575,7 @@ void add_petrifying_gas_cloud(Battle315DD0Object3* self)
 
     if (g_battle->status->phase <= 4)
     {
-        Battle315DD0Object* memory = (Battle315DD0Object*)operator new(0x980, 882, D_3E71B0);
+        Battle315DD0Object* memory = (Battle315DD0Object*)operator new(0x980, 882, g_bio_chimera_cpp_name);
 
         if (memory != 0)
         {
@@ -637,7 +637,7 @@ void add_petrifying_gas_cloud(Battle315DD0Object3* self)
 
         if (vortex == 0)
         {
-            battle_show_debug_text(new (938, D_3E71B0) BattleDebugText, D_3E71C0);
+            battle_show_debug_text(new (938, g_bio_chimera_cpp_name) BattleDebugText, g_bio_chimera_poison_map_text);
         }
     }
 }
@@ -648,11 +648,6 @@ struct Battle316030Object2
     BattleRootParticle* unk94;
 };
 
-struct Battle316030Object3
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Create the particles the gas puts at random places in its clouds.
  * @param self The gas.
@@ -660,15 +655,15 @@ struct Battle316030Object3
  */
 s32 create_petrifying_gas_particles(Battle316030Object2* self)
 {
-    Battle316030Object3 records;
-    BattleRootParticle* particles = new (839, D_3E71B0) BattleRootParticle;
+    BattleIndexedData records;
+    BattleRootParticle* particles = new (839, g_bio_chimera_cpp_name) BattleRootParticle;
 
     if (particles != 0)
     {
-        set_indexed_data((CachedDescriptorF2520*)&records, (BattleIndexedDataBlock*)g_battle->status->common_file);
+        set_indexed_data(&records, (BattleIndexedDataBlock*)g_battle->status->common_file);
         bool has_failed = 1;
 
-        if (particles->load((void*)battle_get_indexed_entry((BattleIndexedData*)&records, 0x3E), 0, 0) & 0xFF)
+        if (particles->load((void*)battle_get_indexed_entry(&records, 0x3E), 0, 0) & 0xFF)
         {
             s32 slot = g_battle->app->effects->add(particles, 1, 2);
 
@@ -692,7 +687,7 @@ s32 create_petrifying_gas_particles(Battle316030Object2* self)
 
     if (particles == 0)
     {
-        battle_show_debug_text(new (860, D_3E71B0) BattleDebugText, D_3E71E0);
+        battle_show_debug_text(new (860, g_bio_chimera_cpp_name) BattleDebugText, g_bio_chimera_poison_particle_text);
     }
 
     return 1;

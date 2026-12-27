@@ -22,7 +22,7 @@ public:
     virtual void update_attack();
 
     s32 variant;
-    void* grabbed_actor;
+    BattleActor* grabbed_actor;
     s32 grab_step;
     u8 unk2f9c[0x4];
 };

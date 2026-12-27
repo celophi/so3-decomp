@@ -21,20 +21,20 @@ struct ResidentResourceHeader;
 #define RESIDENT_ALIGN_RESOURCE(value) (((u32)(value) + RESIDENT_RESOURCE_ALIGNMENT - 1) & ~(RESIDENT_RESOURCE_ALIGNMENT - 1))
 
 /** Resident decoder used by the resource loading helpers; it keeps no state, so it is one byte. */
-typedef struct ResidentDecodeObject
+struct ResidentDecodeObject
 {
     u8 unk00;
-} ResidentDecodeObject;
+};
 
 /** Header of an SLZ/SLE compression block; next_offset is relative to this header. */
-typedef struct ResidentResourceHeader
+struct ResidentResourceHeader
 {
     u8 signature[3];
     u8 compression_kind;
     u32 compressed_size;
     u32 decoded_size;
     u32 next_offset;
-} ResidentResourceHeader;
+};
 
 #ifdef __cplusplus
 extern "C" {

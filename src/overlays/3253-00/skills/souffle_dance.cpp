@@ -1,5 +1,5 @@
 #include "overlays/3253-00/outside_functions.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
@@ -302,7 +302,7 @@ void BattlePeppitaActor::update_souffle_dance_skill()
 
         if (this->sequencer == 0)
         {
-            battle_show_debug_text(new (70, D_3E2490) BattleDebugText, D_3E24B0);
+            battle_show_debug_text(new (70, g_souffle_dance_cpp_name) BattleDebugText, g_souffle_dance_sequencer_text);
         }
 
         if (func_slot7C() != 0)
@@ -317,7 +317,7 @@ void BattlePeppitaActor::update_souffle_dance_skill()
             brief_invincibility_timer = 60.0f;
         }
 
-        BattleSouffleDanceEffect* effect = new (81, D_3E2490) BattleSouffleDanceEffect;
+        BattleSouffleDanceEffect* effect = new (81, g_souffle_dance_cpp_name) BattleSouffleDanceEffect;
 
         if (effect != 0)
         {
@@ -381,12 +381,12 @@ void BattlePeppitaActor::update_souffle_dance_skill()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (141, D_3E2490) BattleDebugText, D_3E24D0);
+            battle_show_debug_text(new (141, g_souffle_dance_cpp_name) BattleDebugText, g_souffle_dance_object_text);
         }
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             ability_effect.object = 0;

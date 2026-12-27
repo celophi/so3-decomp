@@ -1,6 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00234310.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/1067-00/grid_effect.h"
 #include "overlays/1067-00/character_actor.h"
 #include "overlays/lib/grid_emitter.h"
@@ -90,42 +88,7 @@
 #include "overlays/1067-00/paired_actors.h"
 #include "overlays/lib/panel.h"
 #include "overlays/lib/movie_player.h"
-
-/**
- * @brief Test the flag selected by a shape evaluation kind.
- * @param object Rectangular shape supplying the flags.
- * @param kind Actor kind (0 player, 1 character, 2 enemy); other kinds are always accepted.
- * @return Whether the selected flag allows the evaluation.
- */
-static inline bool field_shape_accepts_kind(FieldScriptRectShape* object, u8 kind)
-{
-    switch (kind)
-    {
-    case 0:
-        if (!(object->triggers & EVENT_TRIGGER_PLAYER))
-        {
-            return false;
-        }
-
-        break;
-    case 1:
-        if (!(object->triggers & EVENT_TRIGGER_CHARACTER))
-        {
-            return false;
-        }
-
-        break;
-    case 2:
-        if (!(object->triggers & EVENT_TRIGGER_ENEMY))
-        {
-            return false;
-        }
-
-        break;
-    }
-
-    return true;
-}
+#include "types.h"
 
 /**
  * @brief Add the character to the first free party slot, restoring its stored reserve record when there is one or

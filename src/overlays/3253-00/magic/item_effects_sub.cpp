@@ -18,7 +18,6 @@ class BattleActor;
 struct Battle2AEB40Object;
 struct Battle3776F0Object2;
 struct Battle3B5F70Object;
-struct Battle3C9480Object4;
 struct BattleObjectB84;
 
 extern u8 D_165850[];
@@ -33,7 +32,6 @@ extern u8 D_165B68[];
 extern u8 D_16BE80[];
 extern u8 D_165C84[];
 
-struct Battle3C9480Object4;
 
 #pragma push
 #pragma optimization_level 4

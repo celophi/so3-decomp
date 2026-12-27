@@ -4,7 +4,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -15,6 +15,8 @@
 #include "overlays/3253-00/characters/enemy_character.h"
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/vector.h"
 
 /** @brief Run skill 2: three attacks side by side, 45 degrees apart. */
 void BattleCrystalStatueActor::update_skill_2()
@@ -32,13 +34,13 @@ void BattleCrystalStatueActor::update_skill_2()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[1];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame - 31.0f))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame - 31.0f))
         {
             FieldVec4A attack_rotation;
             FieldVec4A turn;
             lib_quaternion_from_euler((FieldVec4B*)&turn, (const float*)&FieldVec4A(0.0f, -0.7853982f, 0.0f, 1.0f));
             attack_rotation = rotation;
-            func_004E9500(&attack_rotation, &turn);
+            lib_quaternion_multiply_assign(*(FieldVec4B*)(&attack_rotation), *(const FieldVec4B*)(&turn));
             lib_normalize_quaternion((FieldVec4B*)&attack_rotation);
             lib_quaternion_from_euler((FieldVec4B*)&turn, (const float*)&FieldVec4A(0.0f, 0.7853982f, 0.0f, 1.0f));
 
@@ -55,7 +57,7 @@ void BattleCrystalStatueActor::update_skill_2()
                     skill_attacks[i].object->hit_mode = 2;
                 }
 
-                func_004E9500(&attack_rotation, &turn);
+                lib_quaternion_multiply_assign(*(FieldVec4B*)(&attack_rotation), *(const FieldVec4B*)(&turn));
                 lib_normalize_quaternion((FieldVec4B*)&attack_rotation);
             }
 
@@ -70,7 +72,7 @@ void BattleCrystalStatueActor::update_skill_2()
         {
             BattleActionTiming* timing = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame(&effect->part_set) < (float)(u32)timing->start_frame))
+            if (!(effect->motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 if (is_other_object(skill_attacks[0].get(), 0) != 0)
                 {
@@ -94,7 +96,7 @@ void BattleCrystalStatueActor::update_skill_2()
         {
             BattleActionTiming* timing = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame(&effect2->part_set) < (float)(u32)timing->end_frame))
+            if (!(effect2->motion_player.get_frame() < (float)(u32)timing->end_frame))
             {
                 for (s32 i = 0; i < 2; i++)
                 {
@@ -144,7 +146,7 @@ void BattleCrystalStatueActor::update_special_attack_1()
         break;
     case 1:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 end_frame = timing->end_frame;
         float last_hit_frame = (float)(u32)end_frame;
 
@@ -183,7 +185,7 @@ void BattleCrystalStatueActor::update_attack()
         case 0:
             BattleActionTiming* timing = &action_data[action]->timings[1];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 FieldVec4A attack_position;
                 FieldVec4A attack_rotation;
@@ -219,7 +221,7 @@ void BattleCrystalStatueActor::update_attack()
         case 1:
             BattleActionTiming* timing2 = &action_data[action]->timings[1];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing2->end_frame))
             {
                 BattleGeneralAttack* old_attack = attack.get();
 
@@ -243,7 +245,7 @@ void BattleCrystalStatueActor::update_attack()
             else
             {
                 FieldVec4A forward;
-                func_004E7600(&rotation, &forward);
+                ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&forward);
                 velocity = scale_vector(forward, 14.0f);
             }
 
@@ -268,7 +270,7 @@ void BattleCrystalStatueActor::update_attack()
         case 1:
             BattleActionTiming* timing3 = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing3->end_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing3->end_frame))
             {
                 knockback_forward = 50.0f;
                 knockback_up = 30.0f;
@@ -281,7 +283,7 @@ void BattleCrystalStatueActor::update_attack()
         case 2:
             BattleActionTiming* timing4 = &action_data[action]->timings[1];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing4->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing4->start_frame))
             {
                 FieldVec4A attack_position;
                 FieldVec4A attack_rotation;
@@ -308,7 +310,7 @@ void BattleCrystalStatueActor::update_attack()
         case 3:
             BattleActionTiming* timing5 = &action_data[action]->timings[1];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing5->end_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing5->end_frame))
             {
                 BattleGeneralAttack* old_attack = attack.get();
 

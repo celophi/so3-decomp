@@ -2,35 +2,20 @@
 #define SO3_OVERLAYS_3454_00_BATTLE_STAGE_H
 
 #include "types.h"
+#include "overlays/lib/ground.h"
+#include "overlays/lib/height_grid.h"
+#include "overlays/lib/particles.h"
 #include "overlays/3454-00/battle_object.h"
 
+struct BattleMotionPlayer;
+class BattleMotion;
 class BattleShapeLines;
 class LibPacketBuffer;
-
-/** Interface that samples a height, with vtable D_15EEE0 in main data. */
-class BattleHeightSampler
-{
-public:
-    /**
-     * @brief Sample the height under a point.
-     * @param position Point to sample at.
-     * @param unused Always 0.
-     * @return Height at the point.
-     */
-    virtual float sample_height(LibVector4* position, s32 unused) = 0;
-};
-
-/** Interface with vtable D_15EED0 in main data. */
-class BattleLinkGround
-{
-public:
-    virtual s32 test(const void* value, float* zero_output, float* small_output);
-};
 
 struct Battle265660Object3;
 
 /** Battle object that owns a height grid, with vtable D_15EF90 in main data. */
-class BattleStage : public BattleModelObject, public BattleHeightSampler, public BattleLinkGround
+class BattleStage : public BattleModelObject, public LibGround, public LibLinkGround
 {
 public:
     BattleStage();
@@ -41,23 +26,23 @@ public:
 
     /**
      * @brief Sample the height grid.
-     * @param position Point to sample at.
-     * @param unused Always 0.
+     * @param point Point to sample at.
+     * @param model Not used.
      * @return Height at the point; 0 without a grid.
      */
-    virtual float sample_height(LibVector4* position, s32 unused)
+    virtual float ground_height_at(const FieldVec4B* point, LibModel* model)
     {
         float result = 0.0f;
 
         if (height_grid != 0)
         {
-            result = lib_height_grid_sample(height_grid, position);
+            result = lib_height_grid_sample(height_grid, reinterpret_cast<const LibVector4*>(point));
         }
 
         return result;
     }
 
-    virtual s32 test(const void* value, float* zero_output, float* small_output);
+    virtual s32 test(const FieldVec4A* point, float* height, float* depth);
 
     virtual void on_set_up();
 
@@ -81,40 +66,52 @@ public:
      */
     void set_field_dimmed(s8 is_dimmed);
 
-    u8 unkd8[0xA0];
+    s32 bending_parts[16];
+    s32 up_down_parts[24];
     s32 field_modifier;
-    void* motion_set;
-    BattleObject* motion;
-    void* unk184;
+    BattleMotionPlayer* motion_player;
+    BattleMotion* motion;
+    LibListObject* clear_pass;
     BattleObject* ground;
     void* file;
-    u8 unk190[0x4];
+    void* floor_sounds;
     LibHeightGridTransform* height_grid;
-    u8 unk198[0x1C];
+    LibTransform* sound_emitters;
+    s32* sound_handles;
+    s32 sound_count;
+    s32 unk1a4;
+    s32 unk1a8;
+    u32 clear_color;
+    u8 sounds_stopped;
+    u8 unk1b1[0x3];
     float min_x;
     float max_x;
     float min_z;
     float max_z;
-#ifdef SO3_BATTLE_3253
-    float unk1c4;
-    float unk1c8;
-#else
+#ifndef SO3_BATTLE_3253
     u8 unk1c4[0xC];
-    float unk1d0;
-    float unk1d4;
-    float unk1d8;
+    float tint_red;
+    float tint_green;
+    float tint_blue;
     u8 unk1dc[0x4];
-    float unk1e0;
-    float unk1e4;
-    float unk1e8;
+    float brightness;
 #endif
+    float ground_top;
+    float ground_bottom;
     s32 dim_request_count;
     u8 is_ready;
-    s8 is_dimmed;
+    u8 is_dimmed;
     u8 unk1f2[0x2];
     s32 unk1f4;
-    BattleShapeLines* unk1f8;
-    LibPacketBuffer* unk1fc;
+    BattleShapeLines* shape_lines;
+    LibPacketBuffer* packet_buffer;
+};
+
+/** Ends the particles of the battle that hit the ground, with vtable D_15F9F8 in main data. */
+class BattleGridCollider : public LibGridCollider
+{
+public:
+    virtual bool collide(const LibVector4* transform, const LibVector4* position, const void* color, const void* travel, float limit);
 };
 
 /** Entry of BattleRockEmitter. */
@@ -122,7 +119,9 @@ struct BattleRockPath
 {
     FieldVec4A start;
     FieldVec4A directions[4];
-    u8 unk50[0x10];
+    s32 unk50;
+    float unk54;
+    u8 unk58[0x8];
 };
 
 /** Extra base of BattleRockyField, with vtable D_15F0B0 in main data. */

@@ -1,6 +1,6 @@
 #include "overlays/3253-00/enemies/flying_knight.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_element2.h"
@@ -8,8 +8,6 @@
 #include "overlays/3253-00/characters/enemy_character.h"
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
-
-void battle_set_part_frame(BattlePartSet* object, float value);
 
 /** @brief Run skill 1: attack and hold the motion at one frame for a while. */
 void BattleFlyingKnightActor::update_skill_1()
@@ -35,7 +33,7 @@ void BattleFlyingKnightActor::update_skill_1()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[1];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             action_counter2 = timing->end_frame;
             this->attack.object =
@@ -48,45 +46,45 @@ void BattleFlyingKnightActor::update_skill_1()
 
         break;
     case 1:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
             action_step++;
-            set_motion_hold(&part_set, 1);
+            motion_player.set_hold(1);
         }
 
         break;
     case 2:
         if (g_battle->status->phase < 5)
         {
-            if (is_motion_held(&part_set) != 0)
+            if (motion_player.is_held() != 0)
             {
                 action_counter2--;
 
                 if (action_counter2 > 0)
                 {
-                    battle_set_part_frame(&part_set, 61.0f);
+                    motion_player.set_frame(61.0f);
                 }
                 else
                 {
-                    set_motion_hold(&part_set, 0);
+                    motion_player.set_hold(0);
                     action_step++;
                 }
 
-                resume_motion(&part_set);
+                motion_player.resume();
             }
         }
         else
         {
-            set_motion_hold(&part_set, 0);
-            resume_motion(&part_set);
+            motion_player.set_hold(0);
+            motion_player.resume();
             action_step++;
         }
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             this->attack.object = 0;
         }

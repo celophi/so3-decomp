@@ -5,6 +5,7 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
+class LibColorModel;
 class BattleAttackBotActor;
 class FieldVec4A;
 class Battle3343C0Object;
@@ -50,10 +51,9 @@ public:
     BattleObjectRef<BattleEffect> right_flame;
     BattleObjectRef<BattleEffect> left_flame;
     s32 sound_handle;
-    Battle3343C0Object* colored_node;
+    LibColorModel* colored_node;
     float color_time;
-    float hit_delays[1];
-    u8 unk2fc4[0x2C];
+    float hit_delays[12];
 };
 
 #endif

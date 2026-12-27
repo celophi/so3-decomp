@@ -34,9 +34,7 @@ public:
     s32 trail_effect_serial;
     s32 trail_effect_pool;
     s32 trail_effect;
-    void* lights;
-    s32 unk2fb4;
-    s32 unk2fb8;
+    LibLight* lights[3];
     u8 unk2fbc[0x4];
     FieldVec4A unk2fc0;
     float charge_distance;

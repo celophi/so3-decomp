@@ -35,7 +35,7 @@ void BattleDataReadManager::update()
             {
                 if (g_battle->app->shows_debug_texts != 0)
                 {
-                    func_004D9590((LibScreenText*)g_screen_text, D_3E11F0);
+                    g_screen_text->print(g_read_set_drm_text);
                 }
 
                 if (start_current_request())
@@ -77,7 +77,7 @@ void BattleDataReadManager::update()
             }
             else if (g_battle->app->shows_debug_texts != 0)
             {
-                func_004D9590((LibScreenText*)g_screen_text, D_3E1220);
+                g_screen_text->print(g_read_end_callback_wainting_text);
             }
 
             break;
@@ -97,7 +97,7 @@ void BattleDataReadManager::update()
             {
                 if (request->owns_data && request->data != 0)
                 {
-                    BATTLE_FREE(request->data, D_3E1200, 573);
+                    BATTLE_FREE(request->data, g_datareadmanager_cpp_name, 573);
                     request->data = 0;
                 }
 
@@ -112,7 +112,7 @@ void BattleDataReadManager::update()
     if (g_battle->app->shows_debug_texts != 0 && is_out_of_memory)
     {
         battle_place_debug_print(48.0f, 410.0f);
-        func_004D9590((LibScreenText*)g_screen_text, D_3E1248);
+        g_screen_text->print(g_drm_error_text);
     }
 }
 

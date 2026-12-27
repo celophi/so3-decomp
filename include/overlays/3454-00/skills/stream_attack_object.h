@@ -18,13 +18,12 @@ public:
 
     virtual void on_hit_actor();
 
-    s32 laser_data;
+    s32 laser_model_data;
     s32 shell_model_data;
     s32 shell_shape_data;
     s32 shell_shape_size;
     s32 burst_data;
-    s32 hit_actors;
-    u8 unk478[0x28];
+    BattleActor* hit_actors[11];
     s32 hit_actor_count;
     u8 has_shell_target;
     u8 unk4a5[0xB];

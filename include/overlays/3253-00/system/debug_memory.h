@@ -4,8 +4,8 @@
 #include "overlays/3253-00/battle_debug.h"
 #include "overlays/3253-00/outside_functions.h"
 
-extern const char D_3DF5E0[];
-extern const char D_3DF5F8[];
+extern const char g_gcc_free_addr_x_format[];
+extern const char g_src_format[];
 extern const char D_3DFAB8[];
 
 /**
@@ -16,8 +16,8 @@ extern const char D_3DFAB8[];
  */
 static inline void free_battle_block(s32 block, s32 line, const char* file)
 {
-    printf(D_3DF5E0, block);
-    printf(D_3DF5F8, file, line);
+    printf(g_gcc_free_addr_x_format, block);
+    printf(g_src_format, file, line);
     free((void*)block);
 }
 

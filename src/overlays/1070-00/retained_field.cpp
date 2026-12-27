@@ -1,5 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/shape_channel.h"
 #include "types.h"
 #include "overlays/lib/vector_inlines.h"
@@ -135,12 +134,7 @@
 #include "overlays/1067-00/door_state.h"
 #include "overlays/1070-00/debug_build.h"
 #include "sdk/main/libc_guess_0013C948.h"
-
-extern float D_001B66B4;
-
-extern void* D_001B6620;
-
-void func_121E80(void* owner, void* object);
+#include "overlays/lib/counted_list.h"
 
 /** @brief Queue the attachment for release. */
 void FieldScriptAttachment::release()
@@ -271,7 +265,7 @@ s32 FieldSavedState::return_object_lists()
             shapes->append_node(current, -1);
         }
 
-        shapes->func_002366D0();
+        shapes->create_outlines();
     }
 
     {
@@ -363,7 +357,7 @@ s32 FieldSavedState::take_object_lists()
 
     {
         FieldEventShapeList* shapes = g_field_context_ref->context->event_shapes;
-        shapes->func_00236760();
+        shapes->release_outlines();
         FieldListLinks* current;
         FieldListLinks* node = shapes->list_head()->next;
 
@@ -614,13 +608,4 @@ float FieldScriptContext::current_scale()
 void FieldScriptContext::release()
 {
     resident_enqueue_object(g_resident_release_queues, this);
-}
-
-void func_001E6D60(FieldWordState70* object, u32 value)
-{
-    object->unk70 = value;
-}
-
-void func_001E6D70(void* object)
-{
 }

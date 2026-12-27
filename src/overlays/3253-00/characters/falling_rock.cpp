@@ -1,7 +1,7 @@
 #include "overlays/3253-00/characters/falling_rock.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -12,6 +12,7 @@
 #include "overlays/3253-00/interface/camera_motion.h"
 #include "overlays/3253-00/magic/item_effects_sub.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/matrix.h"
 
 /**
  * @brief Play the sound of an item ball that hits a falling rock.
@@ -238,7 +239,7 @@ static inline FieldVec4A multiply_quaternions(const FieldVec4A& first, const Fie
 static inline void make_turn(FieldVec4A& turn, const FieldVec4A& axis, float ticks)
 {
     float trig[4] __attribute__((aligned(16)));
-    func_004E6BC0(trig, axis.w / 2.0f * ticks);
+    lib_compute_sine_cosine_pair(axis.w / 2.0f * ticks, (LibVector4*)trig);
     turn.x = axis.x * trig[3];
     turn.y = axis.y * trig[3];
     turn.z = axis.z * trig[3];
@@ -273,7 +274,7 @@ void launch_falling_rock(Battle2667D0Object* self, const FieldVec4A* position, c
     FieldVec4A rotation_copy;
     self->unk60 = *position;
     rotation = self->unk90;
-    func_004E6BC0(&axis, 6.2831855f * resident_random_fraction());
+    lib_compute_sine_cosine_pair(6.2831855f * resident_random_fraction(), (LibVector4*)&axis);
     float cosine = axis.w;
     float sine = axis.z;
     axis.x = cosine;
@@ -336,11 +337,11 @@ s32 set_up_falling_rock(Battle266AE0Object2* self, void* file, u32 size)
     void* model;
     s32 shape;
     self->unk4f8 = size;
-    Battle266AE0Object* archive = (Battle266AE0Object*)operator new(8, 46, D_3E1470);
+    Battle266AE0Object* archive = (Battle266AE0Object*)operator new(8, 46, g_btl_fld_eff_falling_rock_cpp_name);
 
     if (archive != 0)
     {
-        set_indexed_data((CachedDescriptorF2520*)archive, (BattleIndexedDataBlock*)file);
+        set_indexed_data((BattleIndexedData*)archive, (BattleIndexedDataBlock*)file);
     }
 
     if (archive == 0)
@@ -354,7 +355,7 @@ s32 set_up_falling_rock(Battle266AE0Object2* self, void* file, u32 size)
     shape_end = battle_get_indexed_entry((BattleIndexedData*)archive, size * 2 + 2);
     operator delete(archive);
     archive = (Battle266AE0Object*)(shape_end - shape);
-    self->unk4e8 = (s32) operator new[]((u32)archive->unk7f, 58, D_3E1470);
+    self->unk4e8 = (s32) operator new[]((u32)archive->unk7f, 58, g_btl_fld_eff_falling_rock_cpp_name);
     s32 buffer = self->unk4e8;
 
     if (buffer == 0)

@@ -10,7 +10,7 @@ void BattleRootParticleObject::queue_particle_request(const FieldVec4A* position
 {
     if (emitter != 0)
     {
-        BattleParticleRequest* request = new (427, D_3E9DC0) BattleParticleRequest;
+        BattleParticleRequest* request = new (427, g_root_particle_object_cpp_name) BattleParticleRequest;
 
         if (request != 0)
         {
@@ -102,7 +102,7 @@ void BattleRootParticleObject::update()
 
                     if (slot >= 0)
                     {
-                        LibLight* light = new (369, D_3E9DC0) LibLight;
+                        LibLight* light = new (369, g_root_particle_object_cpp_name) LibLight;
 
                         if (light != 0)
                         {
@@ -180,7 +180,7 @@ BattleRootParticleObject::BattleRootParticleObject(s32 count) : BattleRootPartic
 {
     light_capacity = count;
     requests_light = 1;
-    lights = new (284, D_3E9DC0) LibLight*[count];
+    lights = new (284, g_root_particle_object_cpp_name) LibLight*[count];
 
     if (lights != 0)
     {
@@ -195,7 +195,7 @@ void BattleRootParticle::queue_particle_request(const FieldVec4A* position, s32 
 {
     if (emitter != 0)
     {
-        BattleParticleRequest* request = new (216, D_3E9DC0) BattleParticleRequest;
+        BattleParticleRequest* request = new (216, g_root_particle_object_cpp_name) BattleParticleRequest;
 
         if (request != 0)
         {
@@ -331,7 +331,7 @@ s32 BattleRootParticle::load_root_particle(void* model_data, s32 shape_data, s32
     clear_vector((LibVector4*)&origin);
     origin.w = 1.0f;
     position = origin;
-    emitter = (LibParticleEmitter*)((s32)((LibScene*)model)->func_00473040((char*)D_3E9DD8));
+    emitter = (LibParticleEmitter*)((s32)((LibScene*)model)->find_emitter(g_root_emitter_text));
     return 1;
 }
 

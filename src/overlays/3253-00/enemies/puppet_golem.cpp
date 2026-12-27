@@ -1,6 +1,6 @@
 #include "overlays/3253-00/enemies/puppet_golem.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -85,7 +85,7 @@ void BattlePuppetGolemActor::update_skill_1()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 25.0f))
+        if (!(motion_player.get_frame() < 25.0f))
         {
             this->attack.object =
                 (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5C00, 4, (Battle27BF90Object7*)&attack_position,

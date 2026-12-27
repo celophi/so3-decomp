@@ -22,60 +22,6 @@ void fade_out_acid_rain(void* effect)
     ((u8*)effect)[0x1AC] = 2;
 }
 
-struct Battle394120Object8
-{
-    u8 unk00[0x22C];
-    float unk22c;
-};
-
-class Battle394120Object7
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C(s32 value0, s32 value1);
-};
-
 static inline float height_of(const BattleActor* target)
 {
     return target->height;
@@ -87,34 +33,32 @@ static inline float height_of(const BattleActor* target)
  */
 void BattleAcidRainEffect::update()
 {
-    BattleAcidRainEffect* self = (BattleAcidRainEffect*)this;
-
-    if (!has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
-        ((BattleModelEffect*)self)->BattleModelEffect::update();
-        u8 step = self->state;
-        float time = self->timer;
+        BattleModelEffect::update();
+        u8 step = state;
+        float time = timer;
 
         switch (step)
         {
         case 0:
-            float light_strength = self->light_strength;
+            float light_strength = this->light_strength;
             float rising_strength = 0.033333335f * (light_strength * time);
             rising_strength = ee_max(rising_strength, light_strength);
-            Battle394120Object8* target = (Battle394120Object8*)self->light;
-            target->unk22c = rising_strength;
+            LibLight* target = (LibLight*)light;
+            target->color.w = rising_strength;
 
             if (!(time < 30.0f))
             {
-                self->state = 1;
+                state = 1;
             }
 
             break;
         case 1:
-            s32 hit_count = self->hit_count;
-            s32 has_smoke = (Battle394120Object7*)self->smoke != 0;
-            s32 target_side = battle_get_side((BattleActor*)self->target, self->attacker) & 0xFF;
-            BattleCharacterManager* manager = (BattleCharacterManager*)((BattleActor*)self->target)->owner;
+            s32 hit_count = this->hit_count;
+            s32 has_smoke = (BattleRootParticle*)smoke != 0;
+            s32 target_side = battle_get_side((BattleActor*)this->target, attacker) & 0xFF;
+            BattleCharacterManager* manager = (BattleCharacterManager*)((BattleActor*)this->target)->owner;
 
             if (manager != 0)
             {
@@ -129,7 +73,7 @@ void BattleAcidRainEffect::update()
 
                     while (hit_index < hit_count)
                     {
-                        if (self->hit_actors[hit_index] == target)
+                        if (hit_actors[hit_index] == target)
                         {
                             is_first_hit = 0;
                             break;
@@ -139,10 +83,10 @@ void BattleAcidRainEffect::update()
                     }
 
                     if (target != 0 && !target->is_down() && !is_out_of_battle((const BattleObjectB84*)target) &&
-                        (target_side & 0xFF) == (battle_get_side(target, self->attacker) & 0xFF))
+                        (target_side & 0xFF) == (battle_get_side(target, attacker) & 0xFF))
                     {
                         FieldVec4A* position = &target->position;
-                        vu0_load_bounds_vf1_vf2(position, &self->position);
+                        vu0_load_bounds_vf1_vf2(position, &this->position);
                         vu0_sub_xyz_vf24_vf1_vf2_mul_xyz_vf24_vf24_vf24();
                         vu0_link_ones_vf25();
                         vu0_link_sum_start_vf24();
@@ -160,13 +104,13 @@ void BattleAcidRainEffect::update()
                                 smoke_position.x += random_x * reach;
                                 smoke_position.z += random_z * reach;
                                 smoke_position.y -= 0.75f * height_of(target);
-                                ((Battle394120Object7*)self->smoke)->func_slot5C((s32)&smoke_position, 1);
+                                ((BattleRootParticle*)smoke)->queue_particle_request((const FieldVec4A*)((s32)&smoke_position), 1);
 
                                 if (is_first_hit)
                                 {
-                                    battle_apply_attack_hit(self->attacker, target, &smoke_position, self->attack_kind, self->attack_index, 0, 0x100, 0, 0);
-                                    self->hit_actors[hit_count] = target;
-                                    self->hit_count++;
+                                    battle_apply_attack_hit(attacker, target, &smoke_position, attack_kind, attack_index, 0, 0x100, 0, 0);
+                                    hit_actors[hit_count] = target;
+                                    this->hit_count++;
                                 }
                             }
                         }
@@ -177,35 +121,35 @@ void BattleAcidRainEffect::update()
             if (!(time < 150.0f))
             {
                 time = 0.0f;
-                self->state = 2;
-                stop_effect_emitters(&self->pool);
+                state = 2;
+                stop_effect_emitters(&pool);
             }
 
             break;
         case 2:
-            float falling_strength = self->light_strength * (1.0f - 0.008333334f * time);
+            float falling_strength = this->light_strength * (1.0f - 0.008333334f * time);
             float new_strength = falling_strength;
             new_strength = ee_min(new_strength, 0.0f);
-            ((Battle394120Object8*)self->light)->unk22c = new_strength;
+            ((LibLight*)light)->color.w = new_strength;
 
             if (!(time < 120.0f))
             {
-                self->is_finished = 1;
-                self->state++;
+                is_finished = 1;
+                state++;
             }
 
             break;
         default:
-            self->is_finished = 1;
+            is_finished = 1;
             break;
         }
 
         time += g_frame_ticks;
-        self->timer = time;
+        timer = time;
     }
 }
 
-extern u8 D_3E41F0[];
+extern const char g_spot01_text[];
 
 /**
  * @brief Load the effect on the ground below its target, make the smoke for its hits and turn its light off.
@@ -259,7 +203,7 @@ u8 BattleAcidRainEffect::load(void* model_data, s32 shape_data, s32 owns_shape_d
     FieldVec4A position = ((BattleActor*)self->target)->position;
     position.y = get_ground_height(&position);
     self->position = position;
-    self->light = (LibLight*)self->model->lib_find_light_entry((const char*)D_3E41F0);
+    self->light = (LibLight*)self->model->lib_find_light_entry(g_spot01_text);
     self->light_strength = self->light->color.w;
     self->light->color.w = 0.0f;
     return 1;

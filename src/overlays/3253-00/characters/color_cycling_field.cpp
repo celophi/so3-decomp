@@ -1,4 +1,4 @@
-#include "overlays/3253-00/characters/color_cycling_field.h"
+#include "overlays/3454-00/characters/color_cycling_field.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_stage.h"
@@ -52,66 +52,18 @@ s32 BattleContactEffect::func_0026FF40(void* model, s32 motion, s32 shape, s32 e
     return 1;
 }
 
-/**
- * @brief Destroy the stage with changing colors.
- * @param self Stage, or null.
- * @param should_free Positive to free the object as well.
- * @return The object.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-/**
- * @brief Advance the stage; it has nothing of its own to do.
- * @param self Stage.
- */
-void func_0026FFF0(void* self)
+/** @brief Advance the stage; it has nothing of its own to do. */
+void BattlePlainStage::update()
 {
-    update_battle_field((Battle2651E0Object3*)self);
+    BattleStage::update();
 }
 
-struct Battle268A90Object
+/** @brief Destroy the plain stage used for stage number 0. */
+BattlePlainStage::~BattlePlainStage()
 {
-    s32 unk00;
-    u8 unk04[0xCC];
-    s32 unkd0;
-    s32 unkd4;
-};
-
-/**
- * @brief Destroy the plain stage used for stage number 0.
- * @param self Stage, or null.
- * @param should_free Positive to free the object as well.
- * @return The object.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_00270010(Battle268A90Object* self, s16 should_free)
-{
-    if (self != 0)
-    {
-        self->unk00 = (s32)D_15A7C0;
-        self->unkd0 = (s32)D_15A7E0;
-        self->unkd4 = (s32)D_15A7EC;
-        destroy_battle_field((Battle265F20Object4*)self, 0);
-
-        if (should_free > 0)
-        {
-            operator delete(self);
-        }
-    }
-
-    return self;
 }
 
-/**
- * @brief Construct the plain stage used for stage number 0.
- * @param self Stage to construct.
- * @return The stage.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_00270090(Battle266080Object2* self)
+/** @brief Construct the plain stage used for stage number 0. */
+BattlePlainStage::BattlePlainStage()
 {
-    construct_battle_height_grid(self);
-    self->unk00 = (s32)D_15A7C0;
-    self->unkd0 = (s32)D_15A7E0;
-    self->unkd4 = (s32)D_15A7EC;
-    return self;
 }

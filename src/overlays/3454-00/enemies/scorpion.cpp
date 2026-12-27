@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -19,7 +19,7 @@ class BattleEffect;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 extern u8 D_3E1828[];
 
@@ -102,7 +102,7 @@ void hit_actors_near_scorpion_tail(Battle352EF0Object5* self)
     FieldVec4A tail_position;
     FieldVec4A center;
     bool is_new;
-    Battle352EF0Object* node = (Battle352EF0Object*)lib_find_named_entry((const LibEntryManager*)self->unk50, (const char*)D_3E3860);
+    Battle352EF0Object* node = (Battle352EF0Object*)lib_find_named_entry((const LibEntryManager*)self->unk50, g_adummy01_text_3);
 
     if (node->unk61 == 0)
     {
@@ -187,7 +187,7 @@ void BattleScorpionActor::start_scorpion_tail_effect()
 
         if (effect != 0)
         {
-            LibTransform* node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E3860);
+            LibTransform* node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, g_adummy01_text_3);
 
             if (!node->matrix_ready)
             {
@@ -256,7 +256,7 @@ void BattleScorpionActor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        if (!(battle_get_part_frame(&part_set) < 103.0f))
+        if (!(motion_player.get_frame() < 103.0f))
         {
             hit_count = 0;
             start_scorpion_tail_effect();
@@ -265,7 +265,7 @@ void BattleScorpionActor::update_skill_2()
 
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 153.0f))
+        if (!(motion_player.get_frame() < 153.0f))
         {
             action_step++;
         }
@@ -288,7 +288,7 @@ void BattleScorpionActor::update_skill_1()
     switch (action_step)
     {
     case 0:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 53.0f))
+        if (!(motion_player.get_frame() < 53.0f))
         {
             resident_sound_play_at(g_sound, 0x20A, sound_emitter, 0, 0, 0x7F, 0x5DC);
             action_step++;
@@ -347,7 +347,7 @@ void BattleScorpionActor::update()
             {
                 effect_time = ticks_left - 1;
                 BattleEffect* effect2 = this->effect;
-                LibTransform* node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E3860);
+                LibTransform* node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, g_adummy01_text_3);
 
                 if (!node->matrix_ready)
                 {

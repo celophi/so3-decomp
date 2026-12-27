@@ -8,7 +8,7 @@
 #include "overlays/lib/tooltip_frame.h"
 #include "overlays/1070-00/debug_build.h"
 
-extern const char D_3359D8[];
+extern const char g_cpopupwin_cpp_name[];
 
 /** Partial LibWidget panel with vtable D_159FE0 in main data. */
 class SkillStatusPanel : public LibWidget
@@ -105,7 +105,7 @@ static inline bool skill_status_panel_init(SkillStatusPanel* panel)
 
     if (!allocated)
     {
-        func_115C20(89, D_3359D8, 0xEA99, 0, 0, 0, 0);
+        debug_report_error(89, g_cpopupwin_cpp_name, 0xEA99, 0, 0, 0, 0);
         return false;
     }
 

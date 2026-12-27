@@ -9,10 +9,4 @@
 class Battle2EE2E0Object5;
 class BattleMirageActor;
 
-/**
- * @brief Run Mirage's Aerial Raid. Chaining the skill chooses the other ending. An actor that no player controls takes one by chance.
- * @param self Actor to work on.
- */
-void update_mirage_aerial_raid(Battle2EE2E0Object5* self);
-
 #endif

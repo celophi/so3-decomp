@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_stage.h"
@@ -17,20 +17,20 @@
 #include "overlays/3253-00/skills/beyond_lure.h"
 #include "overlays/3253-00/skills/dream_combo_object.h"
 #include "overlays/3253-00/skills/fairy_arts_object.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/vector.h"
 
 class BattleActor;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 class BattlePlayerActor;
 
 struct Battle2BA870Object2;
 class Battle2BADB0Object7;
 extern u8 D_15B410[];
-extern const u8 D_3E26F8[];
-extern u8 D_3E2700[];
-extern u8 D_3E2710[];
-
-float func_004E7600(void* object0, void* object1);
+extern const char g_himo04_text[];
+extern const char g_amp_souffle_text[];
+extern const char g_shadow_text[];
 
 /** @brief Update the ability Peppita is using, unless the player cancels it into another one. */
 void BattlePeppitaActor::update_ability()
@@ -86,7 +86,7 @@ void update_peppita_long_light_attack(void* actor)
     switch (self->action_step)
     {
     case 0:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)self + 0x1F0))) < 41.0f))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 41.0f))
         {
             self->turn_to_actor(self->target, 0.1f);
             self->action_step++;
@@ -94,7 +94,7 @@ void update_peppita_long_light_attack(void* actor)
 
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)self + 0x1F0))) < 90.0f))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 90.0f))
         {
             self->step_timer = 5.0f;
             self->action_step++;
@@ -107,11 +107,11 @@ void update_peppita_long_light_attack(void* actor)
         target_position = self->target->position;
         target_position.y = 0.0f;
         position.y = 0.0f;
-        func_004E7600(&self->rotation, &forward);
+        ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&forward);
         turn_direction_toward(&position, &target_position, &forward, 0, 0.08726646f);
         clear_vector((LibVector4*)&angles);
         angles.w = 1.0f;
-        func_004E9850(&angles, &forward, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&forward, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&self->rotation, (float*)&angles);
         float speed = vector_distance(&position, &target_position);
         speed -= 50.0f + self->target->radius;
@@ -216,7 +216,7 @@ void BattlePeppitaActor::update_attack()
             action_step++;
             break;
         case 1:
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 61.0f))
+            if (!(motion_player.get_frame() < 61.0f))
             {
                 BattleActionData* attack_data2 = action_data[this->action];
                 attack_data2->down_chance = 0xFF;
@@ -382,7 +382,7 @@ void BattlePeppitaActor::on_model_created()
 {
     N57Owner2F24* self = (N57Owner2F24*)this;
     find_model_joints((Battle2A1390Object4*)this);
-    self->unk2f24 = (u32)lib_find_named_entry((const LibEntryManager*)self->unk50, (const char*)D_3E26F8);
+    self->unk2f24 = (u32)lib_find_named_entry((const LibEntryManager*)self->unk50, g_himo04_text);
 }
 
 struct Battle2BAB50Object

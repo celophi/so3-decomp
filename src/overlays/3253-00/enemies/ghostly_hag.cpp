@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/base_polygon.h"
@@ -23,14 +23,14 @@ class BattleGeneralAttack;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 extern float D_3DE020[];
-extern const char D_3E76E0[];
+extern const char g_ghostly_hag_cpp_name[];
 extern u8 D_3E5C40[];
 extern u8 D_3E5C50[];
 extern u8 D_3E5C70[];
-extern u8 D_3E76D8[];
+extern const char g_ctrl05_text[];
 
 struct Battle33DF60Effect
 {
@@ -104,14 +104,14 @@ void BattleGhostlyHagActor::update_skill_1()
     {
         BattleActionTiming* timing = (BattleActionTiming*)&self->unkbf8[self->unk561]->timings[0].shape_mask;
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->start_frame))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             clear_vector((LibVector4*)&color);
-            LibTransform* bone = (LibTransform*)lib_find_named_entry((const LibEntryManager*)self->unk50, (const char*)D_3E76D8);
+            LibTransform* bone = (LibTransform*)lib_find_named_entry((const LibEntryManager*)self->unk50, g_ctrl05_text);
 
             if (bone == 0)
             {
-                func_115C20(200, D_3E76E0, 0x18A89, 0, 0, 0, 0);
+                debug_report_error(200, g_ghostly_hag_cpp_name, 0x18A89, 0, 0, 0, 0);
             }
 
             if (bone->matrix_ready == 0)
@@ -201,9 +201,9 @@ void BattleGhostlyHagActor::update_skill_1()
             }
         }
 
-        if ((s32)battle_get_part_frame((BattlePartSet*)self->unk1f0) % 10 == 0)
+        if ((s32)((BattleEffectBody*)self)->motion_player.get_frame() % 10 == 0)
         {
-            resident_sound_play_at(g_sound, 0x168, (LibTransform*)((s32)lib_find_named_entry((const LibEntryManager*)self->unk50, (const char*)D_3E76D8)), 0, 0, 70, -0x1388);
+            resident_sound_play_at(g_sound, 0x168, (LibTransform*)((s32)lib_find_named_entry((const LibEntryManager*)self->unk50, g_ctrl05_text)), 0, 0, 70, -0x1388);
         }
 
         break;
@@ -218,7 +218,7 @@ void BattleGhostlyHagActor::update_skill_1()
 
         float start = (float)(u32)timing->end_frame + 6.0f * i;
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < start))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < start))
         {
             BattleState* world = g_battle;
             BattleCharacterManager* pool = (BattleCharacterManager*)world->app->characters;
@@ -267,9 +267,9 @@ void BattleGhostlyHagActor::update_skill_1()
 
             self->unk570++;
         }
-        else if ((s32)battle_get_part_frame((BattlePartSet*)self->unk1f0) % 10 == 0)
+        else if ((s32)((BattleEffectBody*)self)->motion_player.get_frame() % 10 == 0)
         {
-            resident_sound_play_at(g_sound, 0x168, (LibTransform*)((s32)lib_find_named_entry((const LibEntryManager*)self->unk50, (const char*)D_3E76D8)), 0, 0, 70, -0x1388);
+            resident_sound_play_at(g_sound, 0x168, (LibTransform*)((s32)lib_find_named_entry((const LibEntryManager*)self->unk50, g_ctrl05_text)), 0, 0, 70, -0x1388);
         }
 
         break;
@@ -298,7 +298,7 @@ void BattleGhostlyHagActor::update_attack()
             action_step++;
             break;
         default:
-            if (!!battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+            if (!!motion_player.is_finished())
             {
                 attack.object = 0;
             }

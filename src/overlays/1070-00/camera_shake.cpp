@@ -1,5 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/shape_channel.h"
 #include "types.h"
 #include "overlays/lib/vector_inlines.h"
@@ -133,6 +132,8 @@
 #include "main/heap.h"
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/door_state.h"
+#include "overlays/1067-00/keyed_animation.h"
+#include "overlays/lib/counted_list.h"
 
 /**
  * @brief Divide all four components of a vector by a scalar.
@@ -186,14 +187,13 @@ void FieldCameraShake::apply_offset()
 }
 
 /**
- * @brief Set the update byte to one and copy an aligned 16-byte value.
- * @param object Receiver containing the update byte and destination value.
- * @param source Aligned value to copy.
+ * @brief Copy the position and mark the transform dirty.
+ * @param value New position.
  */
-void func_001E5750(FieldCopy5750* object, const unsigned __int128* source)
+void FieldOrientedTransform::set_translation_vector(const FieldQword* value)
 {
-    object->unk50 = 1;
-    object->unk20 = *source;
+    transform_dirty = 1;
+    translation.packed = *value;
 }
 
 /**

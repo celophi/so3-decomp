@@ -12,7 +12,8 @@ class FieldVec4A;
 struct Battle26E380Object2;
 class BattleActor;
 struct Battle26E450Object6;
-struct Battle26FA20Object;
+class BattleSequencer;
+
 class BattleActor;
 
 /** Battle object with vtable D_15F530 in main data. */
@@ -62,7 +63,7 @@ public:
     u8 unk4a5[0x3];
     float shrink_time;
     s32 sequencer_data;
-    Battle26FA20Object* sequencer;
+    BattleSequencer* sequencer;
     u8 unk4b4[0xC];
 };
 

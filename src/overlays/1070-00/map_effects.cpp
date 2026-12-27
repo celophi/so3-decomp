@@ -1,7 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00284BF0.h"
-#include "overlays/1070-00/text_002649B0.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/movie_player.h"
 #include "overlays/1067-00/idle_command_list.h"
 #include "overlays/1067-00/foot_placement.h"
@@ -89,6 +86,11 @@
 #include "overlays/lib/movie_player.h"
 #include "overlays/1067-00/field_settings.h"
 #include "overlays/1067-00/actor_base.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/lib/vector.h"
+#include "overlays/1067-00/animated_actor.h"
 
 /** @brief Scroll the coordinates, then pulse the colour over a 200-tick cycle and the glow if there is one. */
 void FieldColorPulseEffect::update()

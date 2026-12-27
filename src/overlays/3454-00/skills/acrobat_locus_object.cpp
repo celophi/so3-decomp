@@ -168,7 +168,7 @@ void BattleAcrobatLocusEffect::update()
         switch (third_step)
         {
         case 0:
-            if (!(battle_get_part_frame(&part_set) < 41.0f))
+            if (!(motion_player.get_frame() < 41.0f))
             {
                 ((BattleActor*)(BattleActor*)attacker)->turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target,
                                            0.11666667f);
@@ -178,7 +178,7 @@ void BattleAcrobatLocusEffect::update()
 
             break;
         case 1:
-            if (!(battle_get_part_frame(&part_set) < 48.0f))
+            if (!(motion_player.get_frame() < 48.0f))
             {
                 first_rotation = ((BattleActor*)attacker)->rotation;
                 rotation = first_rotation;
@@ -191,7 +191,7 @@ void BattleAcrobatLocusEffect::update()
 
             break;
         case 2:
-            if (!(battle_get_part_frame(&part_set) < 70.0f))
+            if (!(motion_player.get_frame() < 70.0f))
             {
                 ((BattleActor*)(BattleActor*)attacker)->turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target,
                                            0.16666667f);
@@ -201,7 +201,7 @@ void BattleAcrobatLocusEffect::update()
 
             break;
         case 3:
-            if (!(battle_get_part_frame(&part_set) < 80.0f))
+            if (!(motion_player.get_frame() < 80.0f))
             {
                 second_rotation = ((BattleActor*)attacker)->rotation;
                 rotation = second_rotation;
@@ -214,7 +214,7 @@ void BattleAcrobatLocusEffect::update()
 
             break;
         case 4:
-            if (!(battle_get_part_frame(&part_set) < 160.0f))
+            if (!(motion_player.get_frame() < 160.0f))
             {
                 vu0_move_against_xyz(&last_position, &((BattleActor*)attacker)->position, &direction, 471.304f);
                 last_position.y = get_ground_height(&last_position);

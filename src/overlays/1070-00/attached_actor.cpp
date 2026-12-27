@@ -1,6 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00234310.h"
-#include "overlays/1070-00/text_002649B0.h"
 #include "overlays/1067-00/particle_effects.h"
 #include "overlays/1067-00/script_sound_commands.h"
 #include "overlays/lib/transform_vu0.h"
@@ -46,7 +44,6 @@
 #include "overlays/1067-00/field_frame.h"
 #include "main/object_list.h"
 #include "overlays/lib/scene.h"
-#include "overlays/1067-00/grid_frame.h"
 #include "overlays/lib/grid_frame_vu0.h"
 #include "overlays/1067-00/animated_actor.h"
 #include "overlays/lib/vector.h"
@@ -60,8 +57,12 @@
 #include "overlays/1067-00/dust_effect.h"
 #include "overlays/1067-00/character_actor.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern const char D_3351E0[];
+extern const char g_light_character_cpp_name[];
 
 /**
  * @brief Give the light back its saved look-at target and destroy the follow transform.
@@ -85,8 +86,6 @@ static inline void field_release_attached_transform(FieldLightActor* actor)
         actor->saved_look_at_target = 0;
     }
 }
-
-void func_00207050(void* object);
 
 FieldLightActor::~FieldLightActor()
 {
@@ -199,11 +198,11 @@ static inline void field_attach_transform(FieldLightActor* actor)
     {
         LibLight* light = static_cast<LibLight*>(actor->bound_node);
         LibTransform* previous_target = light->look_at_target;
-        actor->follow_transform = new (116, D_3351E0) LibTransform;
+        actor->follow_transform = new (116, g_light_character_cpp_name) LibTransform;
 
         if (!actor->follow_transform)
         {
-            func_115C20(119, D_3351E0, 0xA0CC, 0, 0, 0, 0);
+            debug_report_error(119, g_light_character_cpp_name, 0xA0CC, 0, 0, 0, 0);
             return;
         }
 
@@ -238,22 +237,33 @@ void light_look_at_object(FieldLightActor* actor, FieldObject* node, const Field
     actor->follow_offset = *offset;
 }
 
-void func_00273E80(FieldVectorAssignmentState300* object)
+/**
+ * @brief Copy the actor's colour to the light.
+ * @param arg Unused.
+ */
+void FieldLightActor::apply_blend_mode(void* arg)
 {
-    object->target->value = object->value;
+    // TODO: The game copies the colour through a FieldVec4B temporary on the stack; a plain LibVectorEntry copy
+    // drops it, and I haven't found another way to write it.
+    reinterpret_cast<FieldVec4B&>(static_cast<LibLight*>(bound_node)->color) = color;
 }
 
-void func_00273EA0(FieldFloatTransition330* object, float value, float duration)
+/**
+ * @brief Set the light's intensity at once, or fade it there over a duration.
+ * @param target Intensity to reach.
+ * @param duration Fade duration in ticks; zero sets it at once.
+ */
+void FieldLightActor::set_intensity(float target, float duration)
 {
     if (duration == 0.0f)
     {
-        object->unk330 = value;
+        intensity = target;
     }
     else
     {
-        object->unk33c = value;
-        object->unk338 = duration;
-        object->unk334 = (value - object->unk330) / duration;
+        intensity_target = target;
+        intensity_time = duration;
+        intensity_step = (target - intensity) / duration;
     }
 }
 
@@ -289,20 +299,15 @@ void FieldLightActor::update()
     }
 }
 
-/**
- * @brief Copy the receiver's float into its optional vector target and refresh it.
- * @param object Receiver with a target pointer at offset 0x300 and a float at 0x330.
- */
-void func_00273FB0(void* object)
+/** @brief Copy the intensity to the light's colour, then run the base handler. */
+void FieldLightActor::apply_motion()
 {
-    FieldVectorAssignmentState300* state = (FieldVectorAssignmentState300*)object;
-
-    if (state->target != 0)
+    if (bound_node)
     {
-        *(float*)((u8*)state->target + 0x22C) = *(float*)((u8*)object + 0x330);
+        static_cast<LibLight*>(bound_node)->color.w = intensity;
     }
 
-    func_00207050(object);
+    FieldProxyActor::apply_motion();
 }
 
 /**

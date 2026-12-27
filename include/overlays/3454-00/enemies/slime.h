@@ -22,9 +22,7 @@ public:
 
     virtual void update_skill_1();
 
-    float texture_scroll;
-    s32 unk2f94;
-    s32 unk2f98;
+    float texture_scrolls[3];
     s32 variant;
     s32 has_burst;
     u8 unk2fa4[0xC];

@@ -235,7 +235,7 @@ typedef struct ItemCreationSelectedDisplayState
 } ItemCreationSelectedDisplayState;
 
 /** Two scalar coordinates, cleared when a selection pair is constructed. */
-typedef struct ItemCreationFloatPair
+struct ItemCreationFloatPair
 {
     float unk00[2];
 
@@ -245,10 +245,10 @@ typedef struct ItemCreationFloatPair
         unk00[1] = 0.0f;
         unk00[0] = 0.0f;
     }
-} ItemCreationFloatPair;
+};
 
 /** Partial selection state with twelve float pairs and a byte permutation. */
-typedef struct ItemCreationSelection
+struct ItemCreationSelection
 {
     /** @brief Initialize the selection coordinates and enabled slots. */
     ItemCreationSelection();
@@ -271,7 +271,7 @@ typedef struct ItemCreationSelection
 
     /** @brief Initialize the float pairs and selection order. */
     virtual void func_slot10();
-} ItemCreationSelection;
+};
 
 /**
  * @brief Select or cancel an inventor slot, swapping inventor codes after the second selection.

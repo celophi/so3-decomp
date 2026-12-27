@@ -3,7 +3,7 @@
 
 #include "overlays/3454-00/battle_object.h"
 #include "sdk/main/libkernl_00121940.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 
 inline BattleObject::~BattleObject()
 {

@@ -1,5 +1,6 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
+#include "overlays/lib/scene.h"
 
 extern u8 D_1589E0[];
 extern u8 D_15D3E0[];
@@ -25,8 +26,6 @@ extern s32 D_1B6554;
 extern u8 D_1B6560;
 
 s32 func_0044CDE0(void* object0);
-
-void* func_0049EB30(void* object0, u8 value1);
 
 struct Battle23DFD0Object
 {
@@ -410,37 +409,37 @@ void* create_battle_scene_object(Battle23DFD0Object9* self, u8 kind)
     switch (kind)
     {
     case 0:
-        return new (37, D_3E0E40) Battle23DFD0ObjectMade;
+        return new (37, g_ssf_handler_btl_cpp_name) Battle23DFD0ObjectMade;
     case 0x11:
         if (self->unkb0 == 0)
         {
-            return new (40, D_3E0E40) Battle23DFD0Object2Made;
+            return new (40, g_ssf_handler_btl_cpp_name) Battle23DFD0Object2Made;
         }
 
-        return new (42, D_3E0E40) Battle23DFD0Object3Made;
+        return new (42, g_ssf_handler_btl_cpp_name) Battle23DFD0Object3Made;
     case 0x12:
         if (self->unkb0 == 0)
         {
-            return new (45, D_3E0E40) Battle23DFD0Object4Made;
+            return new (45, g_ssf_handler_btl_cpp_name) Battle23DFD0Object4Made;
         }
 
-        return new (47, D_3E0E40) Battle23DFD0Object5Made;
+        return new (47, g_ssf_handler_btl_cpp_name) Battle23DFD0Object5Made;
     case 0x24:
-        return new (49, D_3E0E40) Battle23DFD0Object6Made2;
+        return new (49, g_ssf_handler_btl_cpp_name) Battle23DFD0Object6Made2;
     case 2:
         if (self->unkb1 != 0)
         {
-            return new (52, D_3E0E40) Battle23DFD0Object7Made3;
+            return new (52, g_ssf_handler_btl_cpp_name) Battle23DFD0Object7Made3;
         }
 
         if (self->unkb2 != 0)
         {
-            return new (54, D_3E0E40) Battle23DFD0Object8Made4;
+            return new (54, g_ssf_handler_btl_cpp_name) Battle23DFD0Object8Made4;
         }
 
-        return new (56, D_3E0E40) LibModel;
+        return new (56, g_ssf_handler_btl_cpp_name) LibModel;
     default:
-        return func_0049EB30(self, kind);
+        return ((LibScene*)self)->LibScene::create_object(kind);
     }
 }
 

@@ -3,12 +3,13 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3253-00/effects/change_clut_object.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/render_buffer.h"
 
-struct Battle39ADB0Object;
 struct Battle39B340Object;
+struct Battle39ADB0Object;
 struct BattleIndexedData;
 struct BattleIndexedDataBlock;
 
@@ -278,7 +279,7 @@ u8 build_sphere_strips(Battle39A550Object11* self)
     s32 bytes_per_cell = texture != 0 ? 300 : 250;
     s32 cell_count = side_count * ring_count;
 
-    if (func_0046A590(buffer, 1, cell_count * bytes_per_cell, 2, 8) == 0)
+    if (buffer->allocate_storage(1, cell_count * bytes_per_cell, 2, 8) == 0)
     {
         return 0;
     }
@@ -312,7 +313,7 @@ u8 build_sphere_strips(Battle39A550Object11* self)
 
     lib_draw_buffer_apply_settings(buffer, &settings);
     s32 circle_count = side_count & 0xFF;
-    equator = (FieldVec4A*)func_00147180((s32)operator new[](circle_count * 0x10 + 0x10, 147, D_3E9D90), D_1FCD80, 0, 0x10, circle_count);
+    equator = (FieldVec4A*)func_00147180((s32)operator new[](circle_count * 0x10 + 0x10, 147, g_sphere_object_cpp_name), D_1FCD80, 0, 0x10, circle_count);
 
     if (equator == 0)
     {
@@ -338,7 +339,7 @@ u8 build_sphere_strips(Battle39A550Object11* self)
     }
 
     s32 strip_count = (side_count * 2) & 0xFF;
-    ring_points = (FieldVec4A*)func_00147180((s32)operator new[](strip_count * 0x10 + 0x10, 173, D_3E9D90), D_1FCD80, 0, 0x10, strip_count);
+    ring_points = (FieldVec4A*)func_00147180((s32)operator new[](strip_count * 0x10 + 0x10, 173, g_sphere_object_cpp_name), D_1FCD80, 0, 0x10, strip_count);
 
     if (ring_points == 0)
     {
@@ -574,7 +575,7 @@ bool BattleSphereModel::owner_slot08()
         return 0;
     }
 
-    Battle39ADB0Object* target2 = new (83, D_3E9D90) Battle39ADB0ObjectMade;
+    Battle39ADB0Object* target2 = new (83, g_sphere_object_cpp_name) Battle39ADB0ObjectMade;
 
     self->unk920 = target2;
     Battle39ADB0Object* target = self->unk920;
@@ -618,11 +619,6 @@ struct Battle39B040Object
     u8 unk0c;
 };
 
-struct Battle39B040Object3
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Use a part of the texture that the ring and sphere effects share.
  * @param self Effect that draws the texture.
@@ -631,11 +627,11 @@ struct Battle39B040Object3
  */
 void set_shared_texture(BattleBufferedModel* self, s16 region, s32 texture_setting)
 {
-    Battle39B040Object3 file;
+    BattleIndexedData file;
     Battle39B040Object4 regions;
     self->texture = (void*)(g_battle->app->effect_textures->model->texture);
-    set_indexed_data((CachedDescriptorF2520*)&file, (BattleIndexedDataBlock*)g_battle->status->common_file);
-    ((LibChunkData*)&regions)->func_00456D60((LibResourceChunkHeader*)battle_get_indexed_entry((BattleIndexedData*)&file, 3));
+    set_indexed_data(&file, (BattleIndexedDataBlock*)g_battle->status->common_file);
+    ((LibChunkData*)&regions)->func_00456D60((LibResourceChunkHeader*)battle_get_indexed_entry(&file, 3));
     Battle39B040Object* entry = (Battle39B040Object*)(regions.unk04 + region * 0x10);
     self->uv_start = entry->unk00;
     self->uv_end = entry->unk04;

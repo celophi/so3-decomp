@@ -16,28 +16,10 @@ struct Battle3968D0Actors;
 struct Battle3968D0Object;
 class Battle397480Object;
 
-extern u8 D_16E140[];
-extern u8 D_16E160[];
-
 // TODO: the listed objects made in this file only match with an inline depth of 6; I haven't worked out what the original did.
 #pragma inline_depth(6)
 
 class Battle397480Object;
-
-struct WordNonzeroOwnertext_003906F0
-{
-    u8 unk00[0x14];
-    u32 unk14;
-};
-
-struct FieldArgumentStore12
-{
-    u32 unk00;
-    u32 unk04;
-    u8 unk08;
-    u8 pad09[3];
-    void* unk0c;
-};
 
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 

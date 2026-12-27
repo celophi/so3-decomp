@@ -9,7 +9,7 @@ enum
 };
 
 /** Partial binding owner with sixteen animation links and their mode bytes. */
-typedef struct LibAnimationBindingOwner
+struct LibAnimationBindingOwner
 {
     /**
      * @brief Set the primary animation link or register a supplemental link in a binding owner.
@@ -22,6 +22,6 @@ typedef struct LibAnimationBindingOwner
     void* animation_slots[LIB_ANIMATION_BINDING_CAPACITY];
     u8 unk74[0x2B];
     u8 animation_modes[LIB_ANIMATION_BINDING_CAPACITY];
-} LibAnimationBindingOwner;
+};
 
 #endif

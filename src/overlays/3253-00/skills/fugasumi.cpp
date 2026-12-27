@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -56,7 +56,7 @@ void BattleFugasumiEffect::update()
 
         break;
     case 2:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             state = 3;
         }
@@ -138,10 +138,10 @@ void BattleNelActor::update_fugasumi_skill()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (57, D_3E34C8) BattleDebugText, D_3E34E0);
+            battle_show_debug_text(new (57, g_fugasumi_cpp_name) BattleDebugText, g_fugasumi_sequencer_text);
         }
 
-        BattleFugasumiEffect* effect = new (60, D_3E34C8) BattleFugasumiEffect;
+        BattleFugasumiEffect* effect = new (60, g_fugasumi_cpp_name) BattleFugasumiEffect;
 
         if (effect != 0)
         {
@@ -187,14 +187,14 @@ void BattleNelActor::update_fugasumi_skill()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (105, D_3E34C8) BattleDebugText, D_3E3500);
+            battle_show_debug_text(new (105, g_fugasumi_cpp_name) BattleDebugText, g_fugasumi_object_text);
         }
 
         ability_effect.object = effect;
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             ability_effect.object = 0;

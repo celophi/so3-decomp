@@ -69,10 +69,8 @@ public:
 
     s32 variant;
     s32 volley_count;
-    s32 right_billboard_node;
-    s32 left_billboard_node;
-    void* ring_node;
-    s32 ring_node2;
+    LibTransform* billboard_nodes[2];
+    s32 ring_nodes[2];
     BattleObjectRef<BattleEffect> skill_effect;
     float ring_phase;
     u8 unk2fbc[0x4];

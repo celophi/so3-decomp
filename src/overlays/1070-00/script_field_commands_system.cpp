@@ -1,6 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00234310.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/1067-00/grid_effect.h"
 #include "overlays/1067-00/character_actor.h"
 #include "overlays/lib/grid_emitter.h"
@@ -91,89 +89,35 @@
 #include "overlays/lib/panel.h"
 #include "overlays/lib/movie_player.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
 
-extern const char D_334D20[];
-extern FieldContextRef* D_001B64B0;
-
-void func_002CE4F0(FieldContext* context, float value);
-
-void func_002CE6C0(void* context, float value);
-
-/** Partial receiver with a float pointer at offset 0x540. */
-struct FieldFloatSource540
+/** @brief Release the update-list helper and the held pair, then destroy the actor. */
+inline FieldNamedActor::~FieldNamedActor()
 {
-    u8 unk00[0x540];
-    float* unk540;
-};
-
-/** Partial receiver with a pointer to the two words passed by func_0023F900. */
-struct FieldSourcePair540
-{
-    u8 unk00[0x424];
-    u32 unk424;
-    u8 unk428[0x118];
-    u32* unk540;
-};
-
-/** Partial shared state with the flag byte updated by func_00238FA0. */
-struct FieldSharedFlag50
-{
-    u8 unk00[0x50];
-    u8 unk50;
-};
-
-/** Shared state fields populated by the word-pair callbacks. */
-struct FieldSharedPair34
-{
-    u8 unk00[0x34];
-    u32 unk34;
-    u32 unk38;
-    u32 unk3C;
-    u32 unk40;
-};
-
-/** Partial context containing the float updated by func_00238F60. */
-struct FieldContextFloatA0
-{
-    u8 unk00[0xA0];
-    float unkA0;
-};
-
-/**
- * @brief Test the flag selected by a shape evaluation kind.
- * @param object Rectangular shape supplying the flags.
- * @param kind Actor kind (0 player, 1 character, 2 enemy); other kinds are always accepted.
- * @return Whether the selected flag allows the evaluation.
- */
-static inline bool field_shape_accepts_kind(FieldScriptRectShape* object, u8 kind)
-{
-    switch (kind)
+    if (lighting_task != 0)
     {
-    case 0:
-        if (!(object->triggers & EVENT_TRIGGER_PLAYER))
-        {
-            return false;
-        }
-
-        break;
-    case 1:
-        if (!(object->triggers & EVENT_TRIGGER_CHARACTER))
-        {
-            return false;
-        }
-
-        break;
-    case 2:
-        if (!(object->triggers & EVENT_TRIGGER_ENEMY))
-        {
-            return false;
-        }
-
-        break;
+        lib_object_detach_owner(lighting_task);
+        lighting_task->release();
+        lighting_task = 0;
     }
 
-    return true;
+    if (shape_root != 0)
+    {
+        restore_shape_masks(this, shape_root, saved_shape_mask_0, saved_shape_mask_1);
+    }
 }
+
+inline LibGrowQuadWidget::~LibGrowQuadWidget()
+{
+}
+
+// TODO: Lib keeps this destructor out of line; this unit inlines it into the field label's destructor.
+/** @brief Destroy the text, the frame and the container. */
+inline LibFadeLabel::~LibFadeLabel()
+{
+}
+
+extern const char g_sce_fld_system_cpp_name[];
 
 /**
  * @brief Script command: show or hide every save point.
@@ -218,32 +162,36 @@ s32 FieldDisplayScript::enable_action_prompt(u32 count)
 }
 
 /**
- * @brief Copy the source pair into shared state offsets 0x40 and 0x3C.
- * @param object Receiver whose cursor points to the source pair.
- * @return One after updating the shared state.
+ * @brief Script command: set the packet the script runs once the field menu has closed.
+ * @param count Argument count (unused).
+ * @return Always 1.
  */
-s32 func_00238930(const FieldSourcePair540* object)
+s32 FieldDisplayScript::set_menu_close_packet(u32 count)
 {
-    u32 first = object->unk540[0];
-    u32 second = object->unk540[1];
-    FieldSharedPair34* state = (FieldSharedPair34*)D_001B64B0->context->unk44;
-    state->unk40 = first;
-    state->unk3C = second;
+    u32 offset;
+    const u32* words = current;
+    offset = words[1];
+    u32 packet = words[0];
+    FieldMenuCamera* menu = g_field_context_ref->context->menu_camera;
+    menu->close_packet = packet;
+    menu->close_packet_offset = offset;
     return 1;
 }
 
 /**
- * @brief Copy the source pair into shared state offsets 0x38 and 0x34.
- * @param object Receiver whose cursor points to the source pair.
- * @return One after updating the shared state.
+ * @brief Script command: set the packet the script runs when the menu button opens the field menu.
+ * @param count Argument count (unused).
+ * @return Always 1.
  */
-s32 func_00238960(const FieldSourcePair540* object)
+s32 FieldDisplayScript::set_menu_open_packet(u32 count)
 {
-    u32 first = object->unk540[0];
-    u32 second = object->unk540[1];
-    FieldSharedPair34* state = (FieldSharedPair34*)D_001B64B0->context->unk44;
-    state->unk38 = first;
-    state->unk34 = second;
+    u32 offset;
+    const u32* words = current;
+    offset = words[1];
+    FieldMenuCamera* menu = g_field_context_ref->context->menu_camera;
+    u32 packet = words[0];
+    menu->open_packet = packet;
+    menu->open_packet_offset = offset;
     return 1;
 }
 
@@ -313,7 +261,7 @@ s32 FieldDisplayScript::open_event_skip_window(u32 count)
     }
     else
     {
-        event_skip_prompt = new (331, D_334D20) FieldEventSkipPrompt;
+        event_skip_prompt = new (331, g_sce_fld_system_cpp_name) FieldEventSkipPrompt;
         g_update_list->append_node(event_skip_prompt, -1);
         delay = 10.0f;
     }
@@ -352,11 +300,11 @@ s32 FieldDisplayScript::set_player_move_scales(u32 count)
  */
 s32 FieldDisplayScript::run_timed_transition(u32 count)
 {
-    FieldReturnTransition* transition = new (297, D_334D20) FieldReturnTransition;
+    FieldReturnTransition* transition = new (297, g_sce_fld_system_cpp_name) FieldReturnTransition;
 
     if (!transition)
     {
-        func_115C20(300, D_334D20, 0xA0FA, 0, 0, 0, 0);
+        debug_report_error(300, g_sce_fld_system_cpp_name, 0xA0FA, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -452,33 +400,37 @@ s32 FieldDisplayScript::open_menu(u32 count)
 }
 
 /**
- * @brief Update the shared field state using the receiver's float value.
- * @param object Receiver containing a pointer to the float at offset 0x540.
- * @return One after the update.
+ * @brief Set the display blend alpha from the current script float.
+ * @param count Argument count (unused).
+ * @return Always 1.
  */
-s32 func_00238F30(const void* object)
+s32 FieldDisplayScript::set_blend_alpha(u32 count)
 {
-    const FieldFloatSource540* state = (const FieldFloatSource540*)object;
-    func_002CE4F0(D_001B64B0->context, *state->unk540);
+    field_set_display_blend(g_field_context_ref->context, *(const float*)current);
     return 1;
 }
 
-/** Store the receiver's float in shared context and refresh the helper state. */
-s32 func_00238F60(void* receiver)
+/**
+ * @brief Set the field time scale from the current script float and reapply the time step.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::set_time_scale(u32 count)
 {
-    FieldFloatSource540* source = (FieldFloatSource540*)receiver;
-    FieldContextFloatA0* context = (FieldContextFloatA0*)D_001B64B0->context;
-    context->unkA0 = *source->unk540;
-    func_002CE6C0(D_001B64B0->context, 0.0f);
+    g_field_context_ref->context->time_scale = *(const float*)current;
+    field_update_time_step(g_field_context_ref->context, 0.0f);
     return 1;
 }
 
-/** Copy the source low bit into the shared state flag. */
-s32 func_00238FA0(void* receiver)
+/**
+ * @brief Script command: lock or unlock the field menu.
+ * @param count Argument count (unused).
+ * @return One.
+ */
+s32 FieldDisplayScript::lock_menu(u32 count)
 {
-    FieldSourcePair540* source = (FieldSourcePair540*)receiver;
-    FieldSharedFlag50* state = (FieldSharedFlag50*)D_001B64B0->context->unk44;
-    state->unk50 = (state->unk50 & ~1) | ((source->unk540[0] & 1) != 0);
+    FieldMenuCamera* menu = g_field_context_ref->context->menu_camera;
+    menu->menu_locked = (*current & 1) ? 1 : 0;
     return 1;
 }
 
@@ -503,7 +455,7 @@ s32 FieldDisplayScript::add_treasure_chest(u32 count)
 
     if (!actor)
     {
-        func_115C20(160, D_334D20, 0xA09A, 0, 0, 0, 0);
+        debug_report_error(160, g_sce_fld_system_cpp_name, 0xA09A, 0, 0, 0, 0);
         delay = 1.0f;
         return 0;
     }
@@ -534,7 +486,7 @@ s32 FieldDisplayScript::add_treasure_chest(u32 count)
     if (!actor->load_resource(resource))
     {
         delete actor;
-        func_002BB300(g_field_context_ref->context->debug_state, 0x3B, resource, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x3B, resource, 0);
         delay = 1.0f;
         return 1;
     }
@@ -544,7 +496,7 @@ s32 FieldDisplayScript::add_treasure_chest(u32 count)
 
     if (!create_singleton_effects())
     {
-        func_115C20(204, D_334D20, 0xa0f4, 0, 0, 0, 0);
+        debug_report_error(204, g_sce_fld_system_cpp_name, 0xa0f4, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -673,7 +625,7 @@ void FieldDisplayScript::select_packet(u32 offset, u32 packet)
     if ((u32)stack_depth > 0x100)
     {
         delay = 1.0f;
-        func_115C20(44, D_334D20, 0xA02F, active_packet, packet, 0, 0);
+        debug_report_error(44, g_sce_fld_system_cpp_name, 0xA02F, active_packet, packet, 0, 0);
         return;
     }
 
@@ -689,7 +641,7 @@ void FieldDisplayScript::select_packet(u32 offset, u32 packet)
 
         if (g_field_context_ref->context->object_manager->find_object_by_id(key, 2) == 0)
         {
-            func_002BB300(g_field_context_ref->context->debug_state, 0x44, key, 0);
+            debug_record_missing_number(g_field_context_ref->context->debug_state, 0x44, key, 0);
             return;
         }
     }
@@ -729,81 +681,11 @@ s32 FieldDisplayScript::pop_call_frame(u32 count)
     return result;
 }
 
-/** Partial callback interface with a two-argument method at vtable offset 0x64. */
-class FieldCallbackDispatch64WithValues
-{
-public:
-    virtual void slot08();
-
-    virtual void slot0c();
-
-    virtual void slot10();
-
-    virtual void slot14();
-
-    virtual void slot18();
-
-    virtual void slot1c();
-
-    virtual void slot20();
-
-    virtual void slot24();
-
-    virtual void slot28();
-
-    virtual void slot2c();
-
-    virtual void slot30();
-
-    virtual void slot34();
-
-    virtual void slot38();
-
-    virtual void slot3c();
-
-    virtual void slot40();
-
-    virtual void slot44();
-
-    virtual void slot48();
-
-    virtual void slot4c();
-
-    virtual void slot50();
-
-    virtual void slot54();
-
-    virtual void slot58();
-
-    virtual void slot5c();
-
-    virtual void slot60();
-
-    virtual void dispatch(u32 first, u32 second);
-};
-
-/** Partial context containing the callback receiver at offset 0x38. */
-struct FieldCallbackContext38
-{
-    u8 unk00[0x38];
-    FieldCallbackDispatch64WithValues* callback;
-};
-
-/** Values forwarded to the shared callback by func_00239840. */
-struct FieldCallbackValues08
-{
-    u8 unk00[8];
-    u32 first;
-    u32 second;
-};
-
 /**
- * @brief Dispatch two receiver values through the shared field callback.
- * @param object Receiver containing the two values at offsets 0x08 and 0x0C.
+ * @brief Run the stored packet in the field script.
+ * @param arg Unused.
  */
-void func_00239840(const FieldCallbackValues08* object)
+void FieldTransitionPacket::on_notify(void* arg)
 {
-    FieldCallbackContext38* context =
-        (FieldCallbackContext38*)D_001B64B0->context;
-    context->callback->dispatch(object->first, object->second);
+    g_field_context_ref->context->script->select_packet(offset, packet);
 }

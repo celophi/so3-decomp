@@ -20,7 +20,7 @@ struct Battle382E70Object2;
 class BattleActor;
 
 extern u8 D_3E3F60[];
-extern const u8 D_3E3FF8[];
+extern const char g_dark_light_text[];
 
 class Battle382610Object2
 {
@@ -242,10 +242,10 @@ void BattleRayBullet::create_ray_bullet_burst()
 
     if (((Battle382610Object4*)object) != 0)
     {
-        set_shared_texture((Battle39B040Object2*)(((Battle382610Object4*)object)), 0x1C, -1);
+        set_shared_texture((BattleBufferedModel*)(((Battle382610Object4*)object)), 0x1C, -1);
         FieldVec4A wave_position = position;
         ((Battle382610Object4*)object)->func_slot20(&wave_position);
-        set_ring_shape((Battle3AE210Object*)(((Battle382610Object4*)object)), 0x804060FF, 0x804060FF, 120.0f, 20.0f, 0.0f);
+        set_ring_shape((BattleRingModel*)(((Battle382610Object4*)object)), 0x804060FF, 0x804060FF, 120.0f, 20.0f, 0.0f);
         ((Battle382610Object4*)object)->unk828 = 0;
         ((Battle382610Object4*)object)->unk82c = 0;
         FieldVec4A size;
@@ -293,7 +293,7 @@ void BattleRayBullet::create_ray_bullet_burst()
 void BattleRayBullet::fade_out_ray_bullet()
 {
     skips_burst = 1;
-    fade_out_effect((Battle3B24E0Object6*)this);
+    fade_out_effect((BattleEffect*)this);
 }
 
 void turn_direction_toward(const void* self, const void* object, FieldVec4A* object2, float amount, s32 value);
@@ -370,7 +370,7 @@ void BattleRaySkyCircle::fade_out_ray_sky_circle()
 {
     state = 2;
 
-    if (battle_part_is_finished(&part_set))
+    if (motion_player.is_finished())
     {
         advances_motion = 0;
     }
@@ -400,7 +400,7 @@ void BattleRaySkyCircle::hit_actor_with_ray(void* origin, s32 emitter, Battle382
 /** @brief Find the light in the model of the effect. */
 void BattleRaySkyCircle::on_model_created()
 {
-    dark_light = (Battle382E70Object2*)model->lib_find_light_entry((const char*)D_3E3FF8);
+    dark_light = (Battle382E70Object2*)model->lib_find_light_entry(g_dark_light_text);
 }
 
 struct Battle382E70Object
@@ -436,7 +436,7 @@ void BattleRaySkyCircle::update()
         switch (state)
         {
         case 0:
-            if (battle_part_is_finished(&part_set))
+            if (motion_player.is_finished())
             {
                 advances_motion = 0;
                 this->state = 1;
@@ -499,11 +499,11 @@ void BattleRaySkyCircle::update()
 
             break;
         case 2:
-            color = this->scale;
+            color = this->color;
             float opacity = color.x * (1.0f - 0.025f * time);
             opacity = ee_max(opacity, 0.0f);
             color.w = opacity;
-            battle_effect_body_set_color((Battle270810Object6*)this, &color);
+            battle_effect_body_set_color((BattleModelObject*)this, &color);
             Battle382E70Object2* light = dark_light;
 
             if (light != 0)

@@ -494,8 +494,8 @@ BattleDamageNumbers::BattleDamageNumbers()
 {
     if (create_screen_packets(0x1200) == 0)
     {
-        func_115C20(52, D_3E1030, 100041, 0, 0, 0, 0);
-        func_001158F0(g_display);
+        debug_report_error(52, g_damage_draw_cpp_name, 100041, 0, 0, 0, 0);
+        debug_show_errors(g_display);
     }
 
     BattleDamageNumber* entry = numbers;

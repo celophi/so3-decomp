@@ -8,16 +8,18 @@
 
 class BattleActor;
 
-struct Battle206230Object4;
-struct Battle206CB0Object3;
-struct Battle206EE0Object7;
+struct ResidentPacket;
+
+struct BattleStatus;
+
+struct BattleStatus;
 
 extern const s64 D_4ED330;
 
 struct Battle206230Object11
 {
     u8 unk00[0x90];
-    Battle206230Object4* unk90[6];
+    ResidentPacket* unk90[6];
     float unka8;
     float unkac;
     u8 unkb0[0x8];
@@ -38,16 +40,6 @@ struct Battle206230Object11
     u8 unk120;
 };
 
-struct Battle206230Object4
-{
-    s32 unk00;
-    u8 unk04[0x4];
-    s32 unk08;
-    s32 unk0c;
-    u8 unk10[0x5];
-    s8 unk15;
-};
-
 /**
  * @brief Start a packet buffer again.
  * @param buffer Buffer.
@@ -55,10 +47,10 @@ struct Battle206230Object4
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
-static inline void reset_buffer(Battle206230Object4* buffer)
+static inline void reset_buffer(ResidentPacket* buffer)
 {
-    buffer->unk08 = buffer->unk00 + 0x40;
-    buffer->unk0c = buffer->unk08;
+    buffer->unk08 = (u8*)(((s32)buffer->unk00) + 0x40);
+    buffer->unk0c = (u8*)(((s32)buffer->unk08));
     buffer->unk15 = 1;
 }
 
@@ -85,7 +77,7 @@ static inline void swap_entries(BattleActor*& first, BattleActor*& second)
  * @param scale_y Vertical screen scale.
  * @param color Colour.
  */
-static inline void draw_outline(Battle206230Object4* buffer, s32 x, s32 y, s32 width, s32 height, float scale_x, float scale_y, u32 color)
+static inline void draw_outline(ResidentPacket* buffer, s32 x, s32 y, s32 width, s32 height, float scale_x, float scale_y, u32 color)
 {
     s32 left = (float)x - 2.0f * scale_x;
     s32 top = (float)y - scale_y;
@@ -129,7 +121,7 @@ void draw_radar(Battle206230Object11* self, s32 index)
     float top = 14.0f + 0.5f * self->unk10c;
     float left = 12.0f + self->unkf4;
     height = (6.0f + self->unkf8) * scale_y;
-    Battle206230Object4* buffer = self->unk90[index];
+    ResidentPacket* buffer = self->unk90[index];
     reset_buffer(buffer);
     x = scale_x * (right - left);
     y = top * scale_y;
@@ -287,160 +279,98 @@ void draw_radar(Battle206230Object11* self, s32 index)
 }
 #pragma pop
 
-struct Battle206CB0Object3Bits7
-{
-    u8 bit0 : 7;
-    u8 bit7 : 1;
-};
-
-struct Battle206CB0Object3
-{
-    u8 unk00[0x2];
-    u8 unk02;
-    u8 unk03[0x4];
-    union
-    {
-    u8 unk07;
-    Battle206CB0Object3Bits7 unk07_bits;
-    };
-};
-
-class Battle206CB0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    u8 unk04[0xB4];
-    float unkb8;
-    u8 unkbc[0x2];
-    s8 unkbe;
-    u8 unkbf;
-    u8 unkc0[0x20];
-    s32 unke0;
-    s32 unke4;
-    u8 unke8[0x8];
-    float unkf0;
-    u8 unkf4[0x18];
-    float unk10c;
-    u8 unk110[0x11];
-    u8 unk121;
-};
-
 /** @brief Fade the radar in, draw it, and fade it out and delete it when it is closed. */
 void BattleRadar::update()
 {
-    Battle206CB0Object2* self = (Battle206CB0Object2*)this;
     float step = g_battle->frame_ticks;
 
-    if (!(((Battle206CB0Object3*)g_battle->status)->unk02 & 0x29))
+    if (!(((BattleStatus*)g_battle->status)->pause_flags & 0x29))
     {
-        switch (self->unke0)
+        switch (this->step)
         {
         case 0:
         {
-            s32 time = self->unke4;
+            s32 time = start_time;
             time += (s32)step;
 
             if (time > 15)
             {
-                self->unkbe = 1;
+                is_packet_ready = 1;
                 time = 0;
-                self->unke0++;
+                this->step++;
             }
 
-            self->unke4 = time;
+            start_time = time;
             break;
         }
         case 1:
-            self->unkb8 += 0.04f * step;
+            opacity += 0.04f * step;
 
-            if (self->unkb8 > 1.0f)
+            if (opacity > 1.0f)
             {
-                self->unkb8 = 1.0f;
-                self->unke0++;
+                opacity = 1.0f;
+                this->step++;
             }
 
             break;
         case 2:
-            if (self->unk121 != 0)
+            if ((u8)is_closing != 0)
             {
-                self->unke0++;
+                this->step++;
             }
 
             break;
         case 3:
-            self->unkb8 -= 0.03f * step;
+            opacity -= 0.03f * step;
 
-            if (self->unkb8 < 0.0f)
+            if (opacity < 0.0f)
             {
-                self->unkb8 = 0.0f;
-                self->unke0++;
+                opacity = 0.0f;
+                this->step++;
             }
 
             break;
         default:
-            self->unkbe = 0;
-            lib_object_detach_owner(self);
-            self->func_slot10();
+            is_packet_ready = 0;
+            lib_object_detach_owner(this);
+            destroy();
             return;
         }
 
-        self->unk10c = approach_over_time(self, 3.0f, self->unk10c, ((Battle206CB0Object3*)g_battle->status)->unk07_bits.bit7 != 0 ? 106.0f : 0.0f);
-        self->unkf0 += 0.125f * step;
+        slide = approach_over_time(this, 3.0f, slide, ((BattleStatus*)g_battle->status)->unk07_bits.is_menu_list_open != 0 ? 106.0f : 0.0f);
+        glow_phase += 0.125f * step;
 
-        if (self->unkf0 > 50000.0f)
+        if (glow_phase > 50000.0f)
         {
-            self->unkf0 = 0.0f;
+            glow_phase = 0.0f;
         }
     }
 
-    if (self->unkb8 > 0.0f)
+    if (opacity > 0.0f)
     {
-        draw_radar((Battle206230Object11*)self, self->unkbf);
-        self->unkbe = 1;
+        draw_radar((Battle206230Object11*)this, fill_index);
+        is_packet_ready = 1;
     }
     else
     {
-        self->unkbe = 0;
+        is_packet_ready = 0;
     }
 }
-
-struct Battle206EE0Object7Bits8
-{
-    u8 bit0 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 2;
-};
-
-struct Battle206EE0Object7
-{
-    u8 unk00[0x8];
-    union
-    {
-    u8 unk08;
-    Battle206EE0Object7Bits8 unk08_bits;
-    };
-};
 
 /** @brief Create the packets, and take the size of the map from the limits of the stage. */
 BattleRadar::BattleRadar() : BattleScreenCallbackPass(1)
 {
-    BattleRadar* self = this;
     type_id = 0x4002;
-    self->step = 0;
-    self->start_time = 0;
-    self->unke8 = 0;
-    self->unkec = 0;
-    create_packets(self->packets, 0x9E);
-    self->is_closing = 0;
-    self->glow_phase = 0;
+    step = 0;
+    start_time = 0;
+    unke8 = 0;
+    unkec = 0;
+    create_packets(packets, 0x9E);
+    is_closing = 0;
+    glow_phase = 0;
     BattleStage* stage = g_battle->app->stage_holder->stage;
-    self->stage_min_x = stage->min_x;
-    self->stage_max_z = stage->max_z;
+    stage_min_x = stage->min_x;
+    stage_max_z = stage->max_z;
     float stage_width;
     float stage_depth;
     float max_x;
@@ -452,34 +382,34 @@ BattleRadar::BattleRadar() : BattleScreenCallbackPass(1)
     max_z = stage->max_z;
     min_z = stage->min_z;
     stage_depth = max_z - min_z;
-    self->unk118 = self->area_scale_y;
+    unk118 = area_scale_y;
     stage_width = max_x - min_x;
 
-    if (((Battle206EE0Object7*)g_battle->status)->unk08 & 1)
+    if (((BattleStatus*)g_battle->status)->unk08 & 1)
     {
-        self->map_width = 0.75f * (0.015f * stage_width);
-        self->map_height = 0.5f * (0.015f * stage_depth);
+        map_width = 0.75f * (0.015f * stage_width);
+        map_height = 0.5f * (0.015f * stage_depth);
     }
     else
     {
-        self->map_width = 0.015f * stage_width;
-        self->map_height = 0.5f * (0.015f * stage_depth);
+        map_width = 0.015f * stage_width;
+        map_height = 0.5f * (0.015f * stage_depth);
     }
 
-    self->stage_width = stage_width;
-    self->stage_depth = stage_depth;
-    self->slide = 0;
-    self->unk110 = 0;
+    this->stage_width = stage_width;
+    this->stage_depth = stage_depth;
+    slide = 0;
+    unk110 = 0;
 
-    if (((Battle206EE0Object7*)g_battle->status)->unk08_bits.bit5 != 0)
+    if (((BattleStatus*)g_battle->status)->unk08_bits.has_bonus_gauge != 0)
     {
-        self->right_offset = 0.0f;
+        right_offset = 0.0f;
     }
     else
     {
-        self->right_offset = 17.0f;
+        right_offset = 17.0f;
     }
 
-    self->highlighted_actor = 0;
-    self->highlighted_sides = 0;
+    highlighted_actor = 0;
+    highlighted_sides = 0;
 }

@@ -25,16 +25,15 @@ public:
 
     virtual void update_skill_2();
 
+    /**
+     * @brief Rush at the nearest opponents, one after another.
+     * @param rush_count Number of rushes.
+     */
+    void update_rush(s32 rush_count);
+
     s32 variant;
     BattleObjectRef<BattleEffect> effect;
     u8 unk2fa4[0xC];
 };
-
-/**
- * @brief Rush at the nearest opponents, one after another.
- * @param self Enemy.
- * @param rush_count Number of rushes.
- */
-void update_dorado_rush(Battle338840Object4* self, s32 rush_count);
 
 #endif

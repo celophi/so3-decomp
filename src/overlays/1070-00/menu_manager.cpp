@@ -1,7 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_002E55F0.h"
-#include "overlays/1070-00/text_002649B0.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/list_window.h"
 #include "overlays/1067-00/item_panel.h"
 #include "overlays/1067-00/resource_widgets.h"
@@ -88,9 +85,16 @@
 #include "overlays/1067-00/resource_loader_list.h"
 #include "overlays/1067-00/field_sounds.h"
 #include "sdk/main/libkernl_00121940.h"
+#include "types.h"
+#include "overlays/1067-00/field_shapes.h"
+#include "overlays/lib/link_system.h"
+#include "overlays/lib/transform.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern const char D_3363A0[];
-extern const char D_3363B0[];
+extern const char g_clist_h_name_3[];
+extern const char g_cviewmanager_cpp_name[];
 
 /** Steps of field_advance_menu_load. */
 enum FieldMenuLoadState
@@ -120,20 +124,14 @@ enum FieldMenuPhase
     MENU_PHASE_DONE = 9
 };
 
-extern void* D_001B6620;
-
-void func_121E80(void* owner, void* object);
-
-void func_4D7EB0(void* object);
-
 /** @brief Allocate the head node and start the list empty. */
 FieldWindowMarkerList::FieldWindowMarkerList()
 {
-    head = new (85, D_3363A0) FieldListNode;
+    head = new (85, g_clist_h_name_3) FieldListNode;
 
     if (head == 0)
     {
-        func_115C20(87, D_3363A0, 0xEA7B, 0, 0, 0, 0);
+        debug_report_error(87, g_clist_h_name_3, 0xEA7B, 0, 0, 0, 0);
         throw;
     }
 
@@ -178,11 +176,11 @@ void FieldCountedList::clear_markers()
 /** @brief Allocate the head node and start the list empty. */
 FieldWindowStepperList::FieldWindowStepperList()
 {
-    head = new (85, D_3363A0) FieldListNode;
+    head = new (85, g_clist_h_name_3) FieldListNode;
 
     if (head == 0)
     {
-        func_115C20(87, D_3363A0, 0xEA7B, 0, 0, 0, 0);
+        debug_report_error(87, g_clist_h_name_3, 0xEA7B, 0, 0, 0, 0);
         throw;
     }
 
@@ -251,11 +249,11 @@ s32 FieldCountedList::pop_stepper(void** value)
 /** @brief Allocate the head node and start the list empty. */
 FieldWindowGridList::FieldWindowGridList()
 {
-    head = new (85, D_3363A0) FieldListNode;
+    head = new (85, g_clist_h_name_3) FieldListNode;
 
     if (head == 0)
     {
-        func_115C20(87, D_3363A0, 0xEA7B, 0, 0, 0, 0);
+        debug_report_error(87, g_clist_h_name_3, 0xEA7B, 0, 0, 0, 0);
         throw;
     }
 
@@ -324,11 +322,11 @@ s32 FieldCountedList::pop_grid(void** value)
 /** @brief Allocate the head node and start the list empty. */
 FieldWindowUnusedList2::FieldWindowUnusedList2()
 {
-    head = new (85, D_3363A0) FieldListNode;
+    head = new (85, g_clist_h_name_3) FieldListNode;
 
     if (head == 0)
     {
-        func_115C20(87, D_3363A0, 0xEA7B, 0, 0, 0, 0);
+        debug_report_error(87, g_clist_h_name_3, 0xEA7B, 0, 0, 0, 0);
         throw;
     }
 
@@ -373,11 +371,11 @@ void FieldCountedList::clear_unused_list_2()
 /** @brief Allocate the head node and start the list empty. */
 FieldWindowImageList::FieldWindowImageList()
 {
-    head = new (85, D_3363A0) FieldListNode;
+    head = new (85, g_clist_h_name_3) FieldListNode;
 
     if (head == 0)
     {
-        func_115C20(87, D_3363A0, 0xEA7B, 0, 0, 0, 0);
+        debug_report_error(87, g_clist_h_name_3, 0xEA7B, 0, 0, 0, 0);
         throw;
     }
 
@@ -422,11 +420,11 @@ void FieldCountedList::clear_images()
 /** @brief Allocate the head node and start the list empty. */
 FieldWindowUnusedList1::FieldWindowUnusedList1()
 {
-    head = new (85, D_3363A0) FieldListNode;
+    head = new (85, g_clist_h_name_3) FieldListNode;
 
     if (head == 0)
     {
-        func_115C20(87, D_3363A0, 0xEA7B, 0, 0, 0, 0);
+        debug_report_error(87, g_clist_h_name_3, 0xEA7B, 0, 0, 0, 0);
         throw;
     }
 
@@ -471,11 +469,11 @@ void FieldCountedList::clear_unused_list_1()
 /** @brief Allocate the head node and start the list empty. */
 FieldWindowLabelList::FieldWindowLabelList()
 {
-    head = new (85, D_3363A0) FieldListNode;
+    head = new (85, g_clist_h_name_3) FieldListNode;
 
     if (head == 0)
     {
-        func_115C20(87, D_3363A0, 0xEA7B, 0, 0, 0, 0);
+        debug_report_error(87, g_clist_h_name_3, 0xEA7B, 0, 0, 0, 0);
         throw;
     }
 
@@ -520,11 +518,11 @@ void FieldCountedList::clear_labels()
 /** @brief Allocate the head node and start the list empty. */
 FieldWindowNumberList::FieldWindowNumberList()
 {
-    head = new (85, D_3363A0) FieldListNode;
+    head = new (85, g_clist_h_name_3) FieldListNode;
 
     if (head == 0)
     {
-        func_115C20(87, D_3363A0, 0xEA7B, 0, 0, 0, 0);
+        debug_report_error(87, g_clist_h_name_3, 0xEA7B, 0, 0, 0, 0);
         throw;
     }
 
@@ -569,11 +567,11 @@ void FieldCountedList::clear_numbers()
 /** @brief Allocate the head node and start the list empty. */
 FieldWindowTextList::FieldWindowTextList()
 {
-    head = new (85, D_3363A0) FieldListNode;
+    head = new (85, g_clist_h_name_3) FieldListNode;
 
     if (head == 0)
     {
-        func_115C20(87, D_3363A0, 0xEA7B, 0, 0, 0, 0);
+        debug_report_error(87, g_clist_h_name_3, 0xEA7B, 0, 0, 0, 0);
         throw;
     }
 
@@ -618,11 +616,11 @@ void FieldCountedList::clear_texts()
 /** @brief Allocate the head node and start the list empty. */
 FieldWindowScissorList::FieldWindowScissorList()
 {
-    head = new (85, D_3363A0) FieldListNode;
+    head = new (85, g_clist_h_name_3) FieldListNode;
 
     if (head == 0)
     {
-        func_115C20(87, D_3363A0, 0xEA7B, 0, 0, 0, 0);
+        debug_report_error(87, g_clist_h_name_3, 0xEA7B, 0, 0, 0, 0);
         throw;
     }
 
@@ -667,11 +665,11 @@ void FieldCountedList::clear_scissors()
 /** @brief Allocate the head node and start the list empty. */
 FieldWindowPanelList::FieldWindowPanelList()
 {
-    head = new (85, D_3363A0) FieldListNode;
+    head = new (85, g_clist_h_name_3) FieldListNode;
 
     if (head == 0)
     {
-        func_115C20(87, D_3363A0, 0xEA7B, 0, 0, 0, 0);
+        debug_report_error(87, g_clist_h_name_3, 0xEA7B, 0, 0, 0, 0);
         throw;
     }
 
@@ -713,7 +711,11 @@ void FieldCountedList::clear_panels()
     count = 0;
 }
 
-s32 func_002E7E60(void* object)
+/**
+ * @brief Report this object's list kind.
+ * @return Always 3.
+ */
+s32 FieldMenuManager::get_default_list_kind()
 {
     return 3;
 }
@@ -1072,7 +1074,7 @@ s32 field_launch_menu(FieldMenuManager* manager, u8 menu)
     {
     case FIELD_MENU_MAIN:
     {
-        FieldMainMenu* controller = new (367, D_3363B0) FieldMainMenu;
+        FieldMainMenu* controller = new (367, g_cviewmanager_cpp_name) FieldMainMenu;
         g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
         manager->controller = controller;
         result = controller->setup();
@@ -1080,7 +1082,7 @@ s32 field_launch_menu(FieldMenuManager* manager, u8 menu)
     }
     case FIELD_MENU_ITEM:
     {
-        ItemController* controller = new (375, D_3363B0) ItemController;
+        ItemController* controller = new (375, g_cviewmanager_cpp_name) ItemController;
         g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
         manager->controller = controller;
         result = controller->setup();
@@ -1088,7 +1090,7 @@ s32 field_launch_menu(FieldMenuManager* manager, u8 menu)
     }
     case FIELD_MENU_EQUIP:
     {
-        EquipController* controller = new (381, D_3363B0) EquipController;
+        EquipController* controller = new (381, g_cviewmanager_cpp_name) EquipController;
         g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
         manager->controller = controller;
         result = controller->setup();
@@ -1096,7 +1098,7 @@ s32 field_launch_menu(FieldMenuManager* manager, u8 menu)
     }
     case FIELD_MENU_SKILL:
     {
-        SkillController* controller = new (387, D_3363B0) SkillController;
+        SkillController* controller = new (387, g_cviewmanager_cpp_name) SkillController;
         g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
         manager->controller = controller;
         result = controller->setup();
@@ -1104,7 +1106,7 @@ s32 field_launch_menu(FieldMenuManager* manager, u8 menu)
     }
     case FIELD_MENU_STATUS:
     {
-        StatusResourceState* controller = new (393, D_3363B0) StatusResourceState;
+        StatusResourceState* controller = new (393, g_cviewmanager_cpp_name) StatusResourceState;
         g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
         manager->controller = controller;
         result = controller->setup();
@@ -1112,7 +1114,7 @@ s32 field_launch_menu(FieldMenuManager* manager, u8 menu)
     }
     case FIELD_MENU_CONFIG:
     {
-        ConfigController* controller = new (399, D_3363B0) ConfigController;
+        ConfigController* controller = new (399, g_cviewmanager_cpp_name) ConfigController;
         g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
         manager->controller = controller;
         result = controller->setup();
@@ -1120,7 +1122,7 @@ s32 field_launch_menu(FieldMenuManager* manager, u8 menu)
     }
     case FIELD_MENU_TACTICS:
     {
-        TacticsController* controller = new (405, D_3363B0) TacticsController;
+        TacticsController* controller = new (405, g_cviewmanager_cpp_name) TacticsController;
         g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
         manager->controller = controller;
         result = controller->setup();
@@ -1128,7 +1130,7 @@ s32 field_launch_menu(FieldMenuManager* manager, u8 menu)
     }
     case FIELD_MENU_CARD:
     {
-        CardMenuController* controller = new (411, D_3363B0) CardMenuController;
+        CardMenuController* controller = new (411, g_cviewmanager_cpp_name) CardMenuController;
         g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
         manager->controller = controller;
         controller->set_menu_argument(manager->argument);
@@ -1140,7 +1142,7 @@ s32 field_launch_menu(FieldMenuManager* manager, u8 menu)
         break;
     case FIELD_MENU_SHOP:
     {
-        ShopState* controller = new (424, D_3363B0) ShopState;
+        ShopState* controller = new (424, g_cviewmanager_cpp_name) ShopState;
         g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
         shop_set_id(controller, manager->argument);
         manager->controller = controller;
@@ -1149,20 +1151,20 @@ s32 field_launch_menu(FieldMenuManager* manager, u8 menu)
     }
     case FIELD_MENU_ITEM_CREATION:
     {
-        ItemCreationSelectedDisplayState* controller = new (431, D_3363B0) ItemCreationSelectedDisplayState;
+        ItemCreationSelectedDisplayState* controller = new (431, g_cviewmanager_cpp_name) ItemCreationSelectedDisplayState;
         g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
         manager->controller = controller;
         result = controller->setup();
         break;
     }
     default:
-        func_115C20(437, D_3363B0, 0xEA64, 0, 0, 0, 0);
+        debug_report_error(437, g_cviewmanager_cpp_name, 0xEA64, 0, 0, 0, 0);
         break;
     }
 
     if (result == 0)
     {
-        func_115C20(442, D_3363B0, 0xEA87, 0, 0, 0, 0);
+        debug_report_error(442, g_cviewmanager_cpp_name, 0xEA87, 0, 0, 0, 0);
         return false;
     }
 
@@ -1477,42 +1479,43 @@ void FieldMenuManager::update()
     }
 }
 
-s32 func_002E9550(void* object, u8 value, s32 flags)
+/**
+ * @brief Set the menu the manager loads and its argument; FIELD_MENU_NO_SAVE clears the manager's can_save.
+ * @param manager Menu manager.
+ * @param menu FieldMenuId to load.
+ * @param argument Menu argument.
+ * @return Always 1.
+ */
+s32 field_select_menu(FieldMenuManager* manager, s32 menu, u32 argument)
 {
-    u8* state = (u8*)object;
-    state[0x18] = value;
+    manager->menu = menu;
 
-    if (flags != 0)
+    if (argument != 0)
     {
-        *(u16*)(state + 0x1A) = flags;
+        manager->argument = argument;
     }
     else
     {
-        *(u16*)(state + 0x1A) = 0;
+        manager->argument = 0;
     }
 
-    u16 low_flags = (u16)flags;
-
-    if ((low_flags & 8) != 0)
+    if (((u16)argument) & FIELD_MENU_NO_SAVE)
     {
-        state[0x88] = 0;
+        manager->can_save = 0;
     }
     else
     {
-        state[0x88] = 1;
+        manager->can_save = 1;
     }
 
     return 1;
 }
 
-/**
- * @brief Initialize the receiver, then pass it to the shared owner.
- * @param object Receiver to initialize and process.
- */
-void func_002E9590(void* object)
+/** @brief Detach the manager and add it to the resident release queue. */
+void FieldMenuManager::release()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /** @brief Destroy the manager. */

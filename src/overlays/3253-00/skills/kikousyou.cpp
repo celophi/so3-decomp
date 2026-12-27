@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
@@ -20,9 +20,7 @@
 class Battle2B2050Object;
 struct BattleIndexedData;
 
-extern u8 D_3E45A8[];
-
-float func_004E7600(void* object0, void* object1);
+extern const char g_dummy08_text[];
 
 /** @brief Destroy the effect with its burst of sparks. */
 BattleKikousyouEffect::~BattleKikousyouEffect()
@@ -56,10 +54,10 @@ void BattleAlbelActor::update_albel_kikousyou()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (56, D_3E4578) BattleDebugText, D_3E4590);
+            battle_show_debug_text(new (56, g_kikousyou_cpp_name) BattleDebugText, g_kikousyou_sequencer_text);
         }
 
-        BattleEffect* effect = new (59, D_3E4578) BattleEffect;
+        BattleEffect* effect = new (59, g_kikousyou_cpp_name) BattleEffect;
 
         if (effect != 0)
         {
@@ -100,7 +98,7 @@ void BattleAlbelActor::update_albel_kikousyou()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (98, D_3E4578) BattleDebugText, D_3E2D30);
+            battle_show_debug_text(new (98, g_kikousyou_cpp_name) BattleDebugText, g_kikousyou_emitter_text);
         }
 
         skill_effect.object = (BattleGeneralAttack*)effect;
@@ -108,7 +106,7 @@ void BattleAlbelActor::update_albel_kikousyou()
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 30.0f))
+        if (!(motion_player.get_frame() < 30.0f))
         {
             turn_to_actor(target, 0.2f);
             action_step++;
@@ -116,7 +114,7 @@ void BattleAlbelActor::update_albel_kikousyou()
 
         break;
     case 2:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
@@ -124,13 +122,13 @@ void BattleAlbelActor::update_albel_kikousyou()
 
             if (g_battle->status->phase <= 5)
             {
-                BattleKikousyouEffect* shot = new (123, D_3E4578) BattleKikousyouEffect;
+                BattleKikousyouEffect* shot = new (123, g_kikousyou_cpp_name) BattleKikousyouEffect;
 
                 if (shot != 0)
                 {
                     shot->set_actors(target, this);
                     shot->set_attack(2, ability);
-                    Battle2B2050Object* node = (Battle2B2050Object*)lib_find_named_entry(model, (const char*)D_3E45A8);
+                    Battle2B2050Object* node = (Battle2B2050Object*)lib_find_named_entry(model, g_dummy08_text);
 
                     if (node->unk61 == 0)
                     {
@@ -173,7 +171,7 @@ void BattleAlbelActor::update_albel_kikousyou()
 
                 if (shot == 0)
                 {
-                    battle_show_debug_text(new (172, D_3E4578) BattleDebugText, D_3E45B0);
+                    battle_show_debug_text(new (172, g_kikousyou_cpp_name) BattleDebugText, g_kikousyou_object_text);
                 }
             }
 
@@ -183,7 +181,7 @@ void BattleAlbelActor::update_albel_kikousyou()
         break;
     default:
     {
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

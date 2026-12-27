@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_element2.h"
@@ -44,7 +44,7 @@ void BattleFirstLutherActor::update_special_attack_1()
     case 1:
         BattleActionTiming* timing = &this->action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             if (is_other_object(this->attack.get(), 0) != 0)
             {
@@ -56,7 +56,7 @@ void BattleFirstLutherActor::update_special_attack_1()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             unk545_2 = 1;
             aligns_to_model = 1;
@@ -115,7 +115,7 @@ void BattleFirstLutherActor::update_first_luther_attack(s32 unused)
             {
                 BattleGeneralAttack* attack2 = this->attack.object;
                 attack2->shape_follows_node = 1;
-                attack2->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack2->model, (char*)D_3E3870);
+                attack2->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack2->model, g_adummy00_text);
             }
         }
 
@@ -127,7 +127,7 @@ void BattleFirstLutherActor::update_first_luther_attack(s32 unused)
         {
             if (has_turned == 0)
             {
-                if (!(battle_get_part_frame(&part_set) < 140.0f))
+                if (!(motion_player.get_frame() < 140.0f))
                 {
                     turn_to_actor(target, (float)0.1f);
                     has_turned = 1;
@@ -141,7 +141,7 @@ void BattleFirstLutherActor::update_first_luther_attack(s32 unused)
                 {
                     attack3->rotation = rotation;
 
-                    if (!(battle_get_part_frame(&part_set) < 146.0f))
+                    if (!(motion_player.get_frame() < 146.0f))
                     {
                         action_step++;
                     }
@@ -161,7 +161,7 @@ void BattleFirstLutherActor::update_first_luther_attack(s32 unused)
     case 2:
         BattleActionTiming* timing = this->action_data[action]->timings;
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             if (is_other_object(this->attack.get(), 0) != 0)
             {

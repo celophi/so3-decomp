@@ -1,7 +1,7 @@
 #include "overlays/3253-00/skills/dream_combo_object.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_object.h"
@@ -17,6 +17,7 @@
 #include "overlays/lib/light_inlines.h"
 #include "overlays/lib/light_list.h"
 #include "overlays/3253-00/effects/multi_wave_object.h"
+#include "overlays/lib/quaternion.h"
 
 /**
  * @brief Let the weapon of the combo fly away the first time this is called.
@@ -34,7 +35,7 @@ void BattleEffect::fade_out_dream_combo()
 struct Battle3B5870Object;
 
 extern float D_3E1E90[][2];
-extern u8 D_3E28C8[];
+extern const char g_dummy_box02_text[];
 
 /**
  * @brief Find a place for another light.
@@ -81,9 +82,9 @@ void BattleDreamComboEffect::miss_with_dream_combo(void* position)
  */
 void BattleEffect::hit_actor_with_dream_combo(void* origin, void* point, void* hit_actor)
 {
-    check_attacker(attacker, 488, D_3E2890);
-    check_attack_number(attack_kind, 489, D_3E2890);
-    check_attack_number(attack_index, 490, D_3E2890);
+    check_attacker(attacker, 488, g_dream_combo_object_cpp_name);
+    check_attack_number(attack_kind, 489, g_dream_combo_object_cpp_name);
+    check_attack_number(attack_index, 490, g_dream_combo_object_cpp_name);
     battle_apply_attack_hit(attacker, hit_actor, point, attack_kind, attack_index, origin, 0x100, 0, 0);
     ((BattleDreamComboEffect*)this)->create_dream_combo_impact((FieldVec4A*)origin);
 }
@@ -91,7 +92,7 @@ void BattleEffect::hit_actor_with_dream_combo(void* origin, void* point, void* h
 /** @brief Find the point of the weapon that hits. */
 void BattleDreamComboEffect::on_model_created()
 {
-    hit_node = (LibTransform*)lib_find_named_entry(model, (const char*)D_3E28A8);
+    hit_node = (LibTransform*)lib_find_named_entry(model, g_dummy_hit_pos_text);
 }
 
 /**
@@ -108,7 +109,7 @@ void attach_dream_combo(Battle2BDF60Object4* object)
     FieldVec4A end;
     FieldVec4A direction;
     FieldVec4A angles;
-    LibTransform* start_node = (LibTransform*)lib_find_named_entry(self->model, (char*)D_3E28B8);
+    LibTransform* start_node = (LibTransform*)lib_find_named_entry(self->model, g_dummy_box01_text);
 
     if (start_node != 0)
     {
@@ -123,7 +124,7 @@ void attach_dream_combo(Battle2BDF60Object4* object)
         start.w = 1.0f;
         self->position = start;
         self->throw_position = start;
-        LibTransform* end_node = (LibTransform*)lib_find_named_entry(self->model, (char*)D_3E28C8);
+        LibTransform* end_node = (LibTransform*)lib_find_named_entry(self->model, g_dummy_box02_text);
 
         if (end_node != 0)
         {
@@ -146,7 +147,7 @@ void attach_dream_combo(Battle2BDF60Object4* object)
             self->throw_velocity.x *= -8.0f;
             self->throw_velocity.z *= 8.0f;
             clear_vector((LibVector4*)&angles);
-            func_004E9850(&angles, &direction, 0.0f);
+            lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
             angles.z += 1.5707964f;
             self->throw_angles = angles;
             lib_quaternion_from_euler((FieldVec4B*)&self->rotation, (float*)&angles);
@@ -219,7 +220,7 @@ void BattleDreamComboEffect::create_dream_combo_light()
 
         if (index >= 0)
         {
-            LibLight* light = new (348, D_3E2890) LibLight;
+            LibLight* light = new (348, g_dream_combo_object_cpp_name) LibLight;
 
             if (light != 0)
             {
@@ -245,7 +246,7 @@ void BattleDreamComboEffect::create_dream_combo_light()
 
             if (light == 0)
             {
-                battle_show_debug_text(new (371, D_3E2890) BattleDebugText, D_3E28E0);
+                battle_show_debug_text(new (371, g_dream_combo_object_cpp_name) BattleDebugText, g_dream_combo_light_text);
             }
         }
     }
@@ -269,7 +270,7 @@ void BattleDreamComboEffect::create_dream_combo_impact(const FieldVec4A* positio
 {
     if (g_battle->status->phase <= 5)
     {
-        BattleEffect* effect = new (263, D_3E2890) BattleEffect;
+        BattleEffect* effect = new (263, g_dream_combo_object_cpp_name) BattleEffect;
 
         if (effect != 0)
         {
@@ -307,7 +308,7 @@ void BattleDreamComboEffect::create_dream_combo_impact(const FieldVec4A* positio
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (289, D_3E2890) BattleDebugText, D_3E2900);
+            battle_show_debug_text(new (289, g_dream_combo_object_cpp_name) BattleDebugText, g_dream_combo_hit_effect_text);
         }
     }
 }
@@ -413,7 +414,7 @@ void BattleDreamComboEffect::update()
                 }
             }
 
-            if (battle_part_is_finished(&part_set))
+            if (motion_player.is_finished())
             {
                 is_finished = 1;
                 stop_effect_emitters(&pool);
@@ -439,7 +440,7 @@ void BattleDreamComboEffect::update()
             position.y -= 800.0f * seconds + -980.0f * seconds * seconds;
             position.z -= velocity.x * time;
             this->position = position;
-            FieldVec4A* scale_vector = &scale;
+            FieldVec4A* scale_vector = &this->color;
             color = *scale_vector;
             float fade = 0.033333335f * time;
             fade = ee_min(fade, 1.0f);

@@ -161,7 +161,7 @@ void announce_battle_bonus(void* self)
             }
         }
 
-        void* announcement = operator new(0x1A0, 3506, D_3DFA28);
+        void* announcement = operator new(0x1A0, 3506, g_init_cpp_name);
 
         if (announcement != 0)
         {
@@ -233,8 +233,8 @@ void read_behavior_settings(void* self, u8* data, Battle1E1630Object4* enemy)
 
     if (count > 16)
     {
-        func_115C20(3373, D_3DFA28, 0x186CF, 0, 0, 0, 0);
-        func_001158F0(g_display);
+        debug_report_error(3373, g_init_cpp_name, 0x186CF, 0, 0, 0, 0);
+        debug_show_errors(g_display);
     }
 
     bool has_second_kind = 0;
@@ -704,7 +704,7 @@ void create_enemy_records(BattleSetup* self)
 
     for (index = 0; index < 8; index++)
     {
-        record = (LibCharacterRecord*)operator new(0xC4, 2973, D_3DFA28);
+        record = (LibCharacterRecord*)operator new(0xC4, 2973, g_init_cpp_name);
         memset(record, 0, 0x4);
         record->checksum_salt = resident_next_random_word();
         s32 salt = record->checksum_salt;

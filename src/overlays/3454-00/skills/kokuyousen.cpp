@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_movement.h"
@@ -26,7 +26,7 @@ struct Battle2D2660Object2;
  */
 void hit_actor_with_kokuyousen(void* effect, s32 origin, void* contact_point, void* actor)
 {
-    hit_actor_with_effect((Battle3B41F0Object2*)((u8*)effect + 0x290), origin, (s32)contact_point, (s32)actor);
+    hit_actor_with_effect((BattleEffectOwner*)((u8*)effect + 0x290), origin, (s32)contact_point, (s32)actor);
     ((u8*)effect)[0x39D] = 0;
     ((u8*)effect)[0x4FC] = 1;
 }
@@ -34,7 +34,7 @@ void hit_actor_with_kokuyousen(void* effect, s32 origin, void* contact_point, vo
 /** @brief Find the node that stays on the ground below the blade, and set whom the blade can hit. */
 void BattleKokuyousenEffect::on_model_created()
 {
-    ground_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E0888);
+    ground_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)model, g_dummy_box01_text);
     hit_target_flags = 3;
 }
 
@@ -262,7 +262,7 @@ void BattleNelActor::update_kokuyousen_skill()
         ability_active = 1;
         has_placed_object = 1;
         set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_hold(&part_set, (u8)1);
+        motion_player.set_hold((u8)1);
         action_step++;
         release_sequencer(3);
 
@@ -290,7 +290,7 @@ void BattleNelActor::update_kokuyousen_skill()
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 41.0f))
+        if (!(motion_player.get_frame() < 41.0f))
         {
             BattleKokuyousenEffect* made = new (0) BattleKokuyousenEffect;
             BattleKokuyousenEffect* effect = made;
@@ -375,10 +375,10 @@ void BattleNelActor::update_kokuyousen_skill()
 
         break;
     default:
-        if (is_motion_held(&part_set) != 0)
+        if (motion_player.is_held() != 0)
         {
-            set_motion_hold(&part_set, (u8)0);
-            resume_motion(&part_set);
+            motion_player.set_hold((u8)0);
+            motion_player.resume();
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             release_sequencer(3);
         }

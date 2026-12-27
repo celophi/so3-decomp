@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_movement.h"
@@ -17,8 +17,8 @@ class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
 
-extern u8 D_3E0BC0[];
-extern u8 D_3E0BD0[];
+extern const char g_root_point_dummy_text[];
+extern const char g_tip_point_dummy_text[];
 
 /**
  * @brief Stop Crescent Locus: release its sounds and fade the hit effect out if it can still hit.
@@ -36,7 +36,7 @@ void BattleMariaActor::stop_crescent_locus()
         {
             bool is_loaded = ability_effect.is_registered();
 
-            if (is_loaded && battle_get_part_frame(&effect->part_set) < 50.0f)
+            if (is_loaded && effect->motion_player.get_frame() < 50.0f)
             {
                 effect->is_fading = 1;
                 effect->fade_rate = 0.035714287f;
@@ -63,7 +63,7 @@ void BattleMariaActor::update_crescent_locus_skill()
         stop_maria_skill_effects();
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat(&part_set, 0);
+        motion_player.set_repeat(0);
         action_step++;
         release_sequencer(3);
 
@@ -96,7 +96,7 @@ void BattleMariaActor::update_crescent_locus_skill()
         break;
     }
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             ability_effect.object = 0;

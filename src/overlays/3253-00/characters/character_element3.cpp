@@ -55,7 +55,7 @@ void BattleActor::start_counter_attack(BattleActor* attacker, s32 hp_damage, s32
             weak_request.position = &weak_position;
             weak_request.hp_damage = hp_damage >> 2;
             weak_request.mp_damage = mp_damage >> 2;
-            weak_effect = (Battle28F1D0Object*)operator new(0x3C0, 291, D_3E1B20);
+            weak_effect = (Battle28F1D0Object*)operator new(0x3C0, 291, g_chr_element3_cpp_name);
 
             if (weak_effect != 0)
             {
@@ -78,7 +78,7 @@ void BattleActor::start_counter_attack(BattleActor* attacker, s32 hp_damage, s32
             full_request.hp_damage = hp_damage;
             full_request.mp_damage = hp_damage;
             full_request.position = &full_position;
-            full_effect = (Battle28F1D0Object*)operator new(0x3C0, 309, D_3E1B20);
+            full_effect = (Battle28F1D0Object*)operator new(0x3C0, 309, g_chr_element3_cpp_name);
 
             if (full_effect != 0)
             {
@@ -184,7 +184,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                     case 0x179:
                         request.hp_damage = hp_damage;
                         request.mp_damage = mp_damage;
-                        BattleAddedRollingShot* effect_179 = new (132, D_3E1B20) BattleAddedRollingShot;
+                        BattleAddedRollingShot* effect_179 = new (132, g_chr_element3_cpp_name) BattleAddedRollingShot;
 
                         if (effect_179 != 0 && effect_179->start_added_rolling_shot(&request) == 0)
                         {
@@ -197,7 +197,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                     case 0x17A:
                         request.hp_damage = hp_damage;
                         request.mp_damage = mp_damage;
-                        Battle28F3A0Object2* effect_17a = (Battle28F3A0Object2*)operator new(0x300, 143, D_3E1B20);
+                        Battle28F3A0Object2* effect_17a = (Battle28F3A0Object2*)operator new(0x300, 143, g_chr_element3_cpp_name);
 
                         if (effect_17a != 0)
                         {
@@ -215,7 +215,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                     case 0x17B:
                         request.hp_damage = hp_damage;
                         request.mp_damage = mp_damage;
-                        BattleAddedDivingShot* effect_17b = new (154, D_3E1B20) BattleAddedDivingShot;
+                        BattleAddedDivingShot* effect_17b = new (154, g_chr_element3_cpp_name) BattleAddedDivingShot;
 
                         if (effect_17b != 0 && effect_17b->start_added_diving_shot(&request) == 0)
                         {
@@ -228,7 +228,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                     case 0x1A8:
                         request.hp_damage = hp_damage >> 3;
                         request.mp_damage = mp_damage >> 3;
-                        Battle28F3A0Object4* effect_1a8 = (Battle28F3A0Object4*)operator new(0x3C0, 165, D_3E1B20);
+                        Battle28F3A0Object4* effect_1a8 = (Battle28F3A0Object4*)operator new(0x3C0, 165, g_chr_element3_cpp_name);
 
                         if (effect_1a8 != 0)
                         {
@@ -246,7 +246,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                     case 0x1A9:
                         request.hp_damage = hp_damage >> 2;
                         request.mp_damage = mp_damage >> 2;
-                        Battle28F3A0Object2* effect_1a9 = (Battle28F3A0Object2*)operator new(0x300, 176, D_3E1B20);
+                        Battle28F3A0Object2* effect_1a9 = (Battle28F3A0Object2*)operator new(0x300, 176, g_chr_element3_cpp_name);
 
                         if (effect_1a9 != 0)
                         {
@@ -264,7 +264,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                     case 0x1AA:
                         request.hp_damage = hp_damage >> 3;
                         request.mp_damage = mp_damage >> 3;
-                        Battle28F3A0Object6* effect_1aa = (Battle28F3A0Object6*)operator new(0x380, 187, D_3E1B20);
+                        Battle28F3A0Object6* effect_1aa = (Battle28F3A0Object6*)operator new(0x380, 187, g_chr_element3_cpp_name);
 
                         if (effect_1aa != 0)
                         {
@@ -282,7 +282,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                     case 0x1AB:
                         request.hp_damage = hp_damage >> 2;
                         request.mp_damage = mp_damage >> 2;
-                        Battle28F3A0Object7* effect_1ab = (Battle28F3A0Object7*)operator new(0x2F0, 198, D_3E1B20);
+                        Battle28F3A0Object7* effect_1ab = (Battle28F3A0Object7*)operator new(0x2F0, 198, g_chr_element3_cpp_name);
 
                         if (effect_1ab != 0)
                         {
@@ -300,7 +300,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                     case 0x28E:
                         request.hp_damage = hp_damage >> 2;
                         request.mp_damage = mp_damage >> 2;
-                        Battle28F3A0Object4* effect_28e = (Battle28F3A0Object4*)operator new(0x3C0, 209, D_3E1B20);
+                        Battle28F3A0Object4* effect_28e = (Battle28F3A0Object4*)operator new(0x3C0, 209, g_chr_element3_cpp_name);
 
                         if (effect_28e != 0)
                         {
@@ -318,7 +318,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                     case 0x28F:
                         request.hp_damage = hp_damage >> 1;
                         request.mp_damage = mp_damage >> 1;
-                        Battle28F3A0Object2* effect_28f = (Battle28F3A0Object2*)operator new(0x300, 220, D_3E1B20);
+                        Battle28F3A0Object2* effect_28f = (Battle28F3A0Object2*)operator new(0x300, 220, g_chr_element3_cpp_name);
 
                         if (effect_28f != 0)
                         {
@@ -336,7 +336,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                     case 0x290:
                         request.hp_damage = hp_damage >> 2;
                         request.mp_damage = mp_damage >> 2;
-                        Battle28F3A0Object6* effect_290 = (Battle28F3A0Object6*)operator new(0x380, 231, D_3E1B20);
+                        Battle28F3A0Object6* effect_290 = (Battle28F3A0Object6*)operator new(0x380, 231, g_chr_element3_cpp_name);
 
                         if (effect_290 != 0)
                         {
@@ -354,7 +354,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                     case 0x291:
                         request.hp_damage = hp_damage >> 1;
                         request.mp_damage = mp_damage >> 1;
-                        Battle28F3A0Object7* effect_291 = (Battle28F3A0Object7*)operator new(0x2F0, 242, D_3E1B20);
+                        Battle28F3A0Object7* effect_291 = (Battle28F3A0Object7*)operator new(0x2F0, 242, g_chr_element3_cpp_name);
 
                         if (effect_291 != 0)
                         {

@@ -1,7 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00274A70.h"
-#include "overlays/1070-00/text_00284BF0.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/glow_effects.h"
 #include "overlays/1067-00/field_transition.h"
 #include "overlays/1067-00/target_shapes.h"
@@ -12,11 +9,11 @@
 #include "overlays/lib/image_model.h"
 #include "main/main.h"
 #include "overlays/1067-00/field_class_154E20_inlines.h"
-#include "overlays/1067-00/grid_frame.h"
 #include "overlays/1067-00/field_sounds_inlines.h"
 #include "overlays/lib/heap_probe.h"
 #include "overlays/1067-00/door_state.h"
 #include "overlays/1067-00/character_actor.h"
+#include "overlays/1067-00/character_unload_request.h"
 #include "overlays/lib/texture_scroll_channel.h"
 #include "overlays/lib/palette_blend_channel.h"
 #include "angle.h"
@@ -63,9 +60,14 @@
 #include "overlays/1067-00/field_loader_storage.h"
 #include "overlays/1067-00/retained_field.h"
 #include "overlays/1070-00/debug_build.h"
-#include "overlays/1070-00/text_002A4F10.h"
+#include "main/release_queue.h"
+#include "main/object.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/grid_effect.h"
 
-extern const char D_335250[];
+extern const char g_npccharacter_cpp_name[];
 
 /** Bits of FieldCharacterActor::update_mode, how MOVE_MODE_TRACK moves the actor. */
 enum
@@ -121,92 +123,27 @@ public:
     u8 unk20_2_7 : 6;
 };
 
-void func_001E8430(void* object);
-
-void func_121E80(void* owner, void* object);
-
-extern void* D_001B6620;
-
-/** Partial receiver containing the optional child pointer at offset 0x548. */
-struct FieldOptionalChild548
-{
-    u8 unk00[0x548];
-    void* unk548;
-};
-
 static const s32 STREAM_RELOAD_FREE_MEMORY = 0x100000;
 static const float STREAM_FADE_TICKS = 15.0f;
-
-/** Stages of a FieldCharacterUnloadRequest. */
-enum FieldStreamStage
-{
-    STREAM_STAGE_RELOAD = 0,
-    STREAM_STAGE_UNLOAD = 1,
-    STREAM_STAGE_RELEASE = 2
-};
-
-/**
- * Update-list task that streams a character in or out, with vtable D_152EB0 in main data: it reloads the actor once
- * enough memory is free, or unloads it after a short delay and then releases its resources.
- */
-class FieldCharacterUnloadRequest : public FieldListObject
-{
-public:
-    /** @brief Destroy the object. */
-    virtual ~FieldCharacterUnloadRequest();
-
-    /**
-     * @brief Report the list kind a stream request goes in.
-     * @return Always 9.
-     */
-    virtual s32 get_default_list_kind();
-
-    /** @brief Detach the request and add it to the resident release queue. */
-    virtual void release();
-
-    /**
-     * @brief Step the request through its memory check, delay and release stages; free it when done or when the actor is gone.
-     */
-    virtual void update();
-
-    /**
-     * @brief Bind the request to an actor and remember the actor's id.
-     * @param actor Actor to bind.
-     * @param kind First stage (FieldStreamStage).
-     */
-    void bind(FieldCharacterActor* actor, u8 kind)
-    {
-        owner = actor;
-        stage = kind;
-        release_delay = 0;
-        actor_id = owner->object_id;
-    }
-
-    FieldCharacterActor* owner;
-    s32 actor_id;
-    s32 release_delay;
-    u8 stage;
-    u8 unk21[3];
-};
-
 
 FieldCharacterUnloadRequest::~FieldCharacterUnloadRequest()
 {
 }
 
-s32 func_00276020(void* object)
+/**
+ * @brief Report the list kind a stream request goes in.
+ * @return Always 9.
+ */
+s32 FieldCharacterUnloadRequest::get_default_list_kind()
 {
     return 9;
 }
 
-/**
- * @brief Initialize the receiver, then pass it to the shared owner.
- * @param object Receiver to initialize and process.
- */
-void func_00276030(void* object)
+/** @brief Detach the request and add it to the resident release queue. */
+void FieldCharacterUnloadRequest::release()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /**
@@ -357,14 +294,14 @@ void FieldAlternateModelNode::build_model(void* resource, u32 key)
         model = 0;
     }
 
-    model = new (1925, D_335250) FieldScene;
+    model = new (1925, g_npccharacter_cpp_name) FieldScene;
 
     if (model == 0)
     {
         return;
     }
 
-    LibRenderer* renderer = new (1927, D_335250) LibRenderer(g_display);
+    LibRenderer* renderer = new (1927, g_npccharacter_cpp_name) LibRenderer(g_display);
 
     if (renderer == 0)
     {
@@ -380,7 +317,7 @@ void FieldAlternateModelNode::build_model(void* resource, u32 key)
 
     if (!lib_scene_build_objects(model, g_display, g_update_list, g_light_list, g_display_manager, renderer, 1))
     {
-        func_115C20(1941, D_335250, 0xa0ea, 0, 0, 0, 0);
+        debug_report_error(1941, g_npccharacter_cpp_name, 0xa0ea, 0, 0, 0, 0);
         return;
     }
 
@@ -453,11 +390,11 @@ void FieldCharacterUnloadRequest::update()
                 break;
             }
 
-            if (func_00460080() < STREAM_RELOAD_FREE_MEMORY)
+            if (lib_largest_free_block() < STREAM_RELOAD_FREE_MEMORY)
             {
                 field_reclaim_loader_buffers(g_field_context_ref->context->loader_list, 0);
 
-                if (func_00460080() < STREAM_RELOAD_FREE_MEMORY)
+                if (lib_largest_free_block() < STREAM_RELOAD_FREE_MEMORY)
                 {
                     return;
                 }
@@ -606,13 +543,18 @@ void FieldCharacterActor::apply_motion()
     }
 }
 
-void func_00276D80(FieldFloatOwner540* object, float value)
+/**
+ * @brief Set the actor's move speed, and its motion track's copy.
+ * @param object Character actor.
+ * @param value Move speed.
+ */
+void set_move_speed(FieldCharacterActor* object, float value)
 {
-    object->unk540 = value;
+    object->move_speed = value;
 
-    if (object->unk144 != 0)
+    if (object->motion_track != 0)
     {
-        object->unk144->unk90 = value;
+        static_cast<FieldActorMotionTrack*>(object->motion_track)->move_speed = value;
     }
 }
 
@@ -726,24 +668,32 @@ void FieldCharacterActor::fill_slots_from_scene(s32 create)
     }
 }
 
-void func_00276FE0(FieldCappedByte4A4* object, s8 value)
+/**
+ * @brief Set how many dangling slots the actor has (at most 4) and have the next update rebuild them.
+ * @param object Character actor.
+ * @param value Slot count.
+ */
+void set_dangling_slot_count(FieldCharacterActor* object, s8 value)
 {
     if (value > 4)
     {
         value = 4;
     }
 
-    object->unk4a4 = value;
-    object->unk4a5_0 = 1;
+    object->slot_count = value;
+    object->rebuild_slots = 1;
 }
 
-void func_00277020(void* receiver)
+/**
+ * @brief Pass a value on to the marked entries of the actor's shadow, if it has one.
+ * @param object Character actor.
+ * @param value Selects whether to clear or set the entries' target flag.
+ */
+void set_shadow_target_flags(FieldCharacterActor* object, bool value)
 {
-    FieldOptionalChild548* object = (FieldOptionalChild548*)receiver;
-
-    if (object->unk548 != 0)
+    if (object->reflection != 0)
     {
-        func_001E8430(object->unk548);
+        set_reflection_visible(object->reflection, value);
     }
 }
 
@@ -967,7 +917,7 @@ void load_alternative_model(FieldCharacterActor* actor, u32 key)
 
         if (resource == 0)
         {
-            func_002BB300(g_field_context_ref->context->debug_state, 0x5F, key, 0);
+            debug_record_missing_number(g_field_context_ref->context->debug_state, 0x5F, key, 0);
             return;
         }
 
@@ -1738,7 +1688,7 @@ void field_character_create_shadow(void* object)
 
             if (!actor->reflection)
             {
-                func_115C20(1192, D_335250, 0xA0E0, 0, 0, 0, 0);
+                debug_report_error(1192, g_npccharacter_cpp_name, 0xA0E0, 0, 0, 0, 0);
                 return;
             }
 
@@ -1777,7 +1727,6 @@ class FieldFaceState : public FieldFaceCells
             holding = 0;
         }
 };
-
 
 /**
  * @brief Find a model's render channel of a kind and flag.
@@ -1856,7 +1805,6 @@ class FieldLookAt : public FieldLookAtState
         }
 };
 
-
 extern const char g_right_step_name[];
 
 extern const char g_right_toe_name[];
@@ -1889,17 +1837,17 @@ void setup_actor_helpers(void* object)
 
     if (!actor->left_foot)
     {
-        actor->left_foot = new (966, D_335250) FieldFootPlacement(actor, g_left_foot_name, g_left_toe_name, g_left_step_name);
+        actor->left_foot = new (966, g_npccharacter_cpp_name) FieldFootPlacement(actor, g_left_foot_name, g_left_toe_name, g_left_step_name);
     }
 
     if (!actor->right_foot)
     {
-        actor->right_foot = new (967, D_335250) FieldFootPlacement(actor, g_right_foot_name, g_right_toe_name, g_right_step_name);
+        actor->right_foot = new (967, g_npccharacter_cpp_name) FieldFootPlacement(actor, g_right_foot_name, g_right_toe_name, g_right_step_name);
     }
 
     if (!actor->left_foot || !actor->right_foot)
     {
-        func_115C20(970, D_335250, 0xA0DF, 0, 0, 0, 0);
+        debug_report_error(970, g_npccharacter_cpp_name, 0xA0DF, 0, 0, 0, 0);
         return;
     }
 
@@ -1919,7 +1867,7 @@ void setup_actor_helpers(void* object)
         static_cast<FieldLookAtState*>(actor->look_at)->bind_to_actor(actor);
     }
 
-    FieldFaceBlendState* blend = static_cast<FieldFaceBlendState*>(operator new(0x80, 985, D_335250));
+    FieldFaceBlendState* blend = static_cast<FieldFaceBlendState*>(operator new(0x80, 985, g_npccharacter_cpp_name));
 
     if (blend)
     {
@@ -1970,7 +1918,7 @@ void setup_actor_helpers(void* object)
                     FieldMorphFade** fade = &actor->mouth_morphs[index - 1];
                     delete *fade;
                     *fade = 0;
-                    *fade = new (1015, D_335250) FieldLatchedMorphFade;
+                    *fade = new (1015, g_npccharacter_cpp_name) FieldLatchedMorphFade;
                     (*fade)->target = morph;
                     break;
                 }
@@ -1979,7 +1927,7 @@ void setup_actor_helpers(void* object)
                     FieldMorphFade** fade = &actor->expression_morphs[index - 5];
                     delete *fade;
                     *fade = 0;
-                    *fade = new (1023, D_335250) FieldMorphFade;
+                    *fade = new (1023, g_npccharacter_cpp_name) FieldMorphFade;
                     (*fade)->target = morph;
                     break;
                 }
@@ -2039,7 +1987,7 @@ void setup_actor_helpers(void* object)
 
     if (!actor->mouth_morphs[0] && !actor->mouth_morphs[1] && !actor->mouth_morphs[2] && !actor->mouth_morphs[3])
     {
-        actor->face = new (1060, D_335250) FieldFaceState;
+        actor->face = new (1060, g_npccharacter_cpp_name) FieldFaceState;
 
         if (!actor->face)
         {
@@ -2106,7 +2054,7 @@ void setup_actor_helpers(void* object)
 
         if (target)
         {
-            actor->map_effect = new (1112, D_335250) FieldScrollEffect;
+            actor->map_effect = new (1112, g_npccharacter_cpp_name) FieldScrollEffect;
             FieldScrollEffect* effect = static_cast<FieldScrollEffect*>(actor->map_effect);
             effect->target = static_cast<LibTextureScrollChannel*>(target);
             effect->cycle = cycle;
@@ -2141,7 +2089,7 @@ void setup_actor_helpers(void* object)
 
         if (targets[0] || targets[1] || targets[2] || targets[3])
         {
-            actor->map_effect = new (1132, D_335250) FieldScrollPairEffect;
+            actor->map_effect = new (1132, g_npccharacter_cpp_name) FieldScrollPairEffect;
             FieldScrollPairEffect* effect = static_cast<FieldScrollPairEffect*>(actor->map_effect);
 
             for (s32 i = 0; i < 4; i++)
@@ -2158,7 +2106,7 @@ void setup_actor_helpers(void* object)
         if (model)
         {
             LibRenderChannel* glow = find_model_channel(model, 0, 2);
-            actor->map_effect = new (1142, D_335250) FieldColorPulseEffect;
+            actor->map_effect = new (1142, g_npccharacter_cpp_name) FieldColorPulseEffect;
             FieldColorPulseEffect* effect = static_cast<FieldColorPulseEffect*>(actor->map_effect);
             effect->model = model;
             effect->glow = static_cast<LibPaletteBlendChannel*>(glow);
@@ -3118,18 +3066,18 @@ s32 FieldCharacterActor::reload_after_hold()
  * still loading only has its resources released.
  * @param object Character actor.
  */
-void func_0027C630(void* object)
+void field_character_request_unload(void* object)
 {
     FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(object);
 
     if (actor->is_streamed && actor->load_requested)
     {
         actor->fade_in_timer = 0;
-        FieldCharacterUnloadRequest* request = new (364, D_335250) FieldCharacterUnloadRequest;
+        FieldCharacterUnloadRequest* request = new (364, g_npccharacter_cpp_name) FieldCharacterUnloadRequest;
 
         if (!request)
         {
-            func_115C20(367, D_335250, 0xA0DE, 0, 0, 0, 0);
+            debug_report_error(367, g_npccharacter_cpp_name, 0xA0DE, 0, 0, 0, 0);
             return;
         }
 
@@ -3210,11 +3158,11 @@ void FieldCharacterActor::update()
         {
             if (!load_finished && !is_hidden)
             {
-                if (!func_002B2950(reinterpret_cast<FieldArchiveListView*>(resources), (u32)resource_key, motion_set))
+                if (!resources->count_started((u32)resource_key, motion_set))
                 {
                     if (g_field_context_ref->context->loader->map_ready)
                     {
-                        func_002BB300(g_field_context_ref->context->debug_state, 0x59, resource_key, reinterpret_cast<void*>(motion_set));
+                        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x59, resource_key, reinterpret_cast<void*>(motion_set));
                     }
 
                     return;
@@ -3224,12 +3172,12 @@ void FieldCharacterActor::update()
 
                 if (resources->load_character_resources((u32)resource_key, motion_set, is_positive(field_context_unk44())) != 0)
                 {
-                    func_002B2AB0(reinterpret_cast<FieldArchiveListView*>(resources), (u32)resource_key, motion_set);
-                    FieldCharacterUnloadRequest* request = new (253, D_335250) FieldCharacterUnloadRequest;
+                    resources->increment_counters((u32)resource_key, motion_set);
+                    FieldCharacterUnloadRequest* request = new (253, g_npccharacter_cpp_name) FieldCharacterUnloadRequest;
 
                     if (!request)
                     {
-                        func_115C20(256, D_335250, 0xA0DD, 0, 0, 0, 0);
+                        debug_report_error(256, g_npccharacter_cpp_name, 0xA0DD, 0, 0, 0, 0);
                         return;
                     }
 
@@ -3247,7 +3195,7 @@ void FieldCharacterActor::update()
         }
         else
         {
-            func_0027C630(this);
+            field_character_request_unload(this);
         }
 
         if (!fades_in)
@@ -3360,7 +3308,8 @@ void FieldCharacterActor::update()
     }
 }
 
-void func_0027D2F0(void* object)
+/** @brief Advance the effect by a frame; the base effect does nothing. */
+void FieldMapEffect::update()
 {
 }
 

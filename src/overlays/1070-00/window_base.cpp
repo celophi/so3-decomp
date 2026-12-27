@@ -1,7 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_002E55F0.h"
-#include "overlays/1070-00/text_002649B0.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/list_window.h"
 #include "overlays/1067-00/item_panel.h"
 #include "overlays/1067-00/resource_widgets.h"
@@ -89,22 +86,48 @@
 #include "overlays/1067-00/field_sounds.h"
 #include "sdk/main/libkernl_00121940.h"
 #include "overlays/1070-00/debug_build.h"
+#include "overlays/1067-00/script_message_window.h"
+#include "overlays/1067-00/script_party_commands.h"
+#include "types.h"
+#include "overlays/1067-00/field_shapes.h"
+#include "overlays/lib/link_system.h"
+#include "overlays/lib/transform.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern const char D_336390[];
+extern const char g_cbasewindow_cpp_name[];
 
-void func_002E5630(void* object)
+/**
+ * @brief Do nothing; lists that show record rows refresh them here.
+ * @param start First record index.
+ */
+void FieldMenuListNavigator::refresh_rows(s32 start)
 {
 }
 
-void func_002E5640(void* object)
+/**
+ * @brief Do nothing; lists that show record rows place them here.
+ * @param start Base vertical coordinate.
+ */
+void FieldMenuListNavigator::set_scroll_position(float start)
 {
 }
 
-void func_002E5650(void* object)
+/**
+ * @brief Do nothing; list windows with their own displays show and hide them here.
+ * @param value Nonzero to show them.
+ * @param alternate Nonzero for a full-brightness cursor, zero for a dimmed one.
+ */
+void FieldMenuListWindow::set_list_visible(u32 value, u32 alternate)
 {
 }
 
-void func_002E5660(void* object)
+/**
+ * @brief Do nothing; list windows with categories show one here.
+ * @param category Category to show.
+ */
+void FieldMenuListWindow::show_category(u8 category)
 {
 }
 
@@ -154,7 +177,7 @@ void FieldMenuListWindow::set_selection_marker(LibDrawWidget* target, u32 color)
 {
     if (!this->selection_marker)
     {
-        this->selection_marker = new (462, D_336390) FieldTextUnderline;
+        this->selection_marker = new (462, g_cbasewindow_cpp_name) FieldTextUnderline;
         this->selection_marker->init_text_underline(static_cast<LibTextWidget*>(target), color);
         lib_container_attach_widget(this->FieldMenuWindow::window_container, this->selection_marker);
 
@@ -186,7 +209,12 @@ void FieldMenuListWindow::set_selection_marker(LibDrawWidget* target, u32 color)
     }
 }
 
-s32 func_002E5890(void* object)
+/**
+ * @brief Report success without creating anything; list windows with their own displays create them here.
+ * @param associated Resource slot for the text.
+ * @return One.
+ */
+s32 FieldMenuListWindow::create_list_widgets(u32 associated)
 {
     return 1;
 }
@@ -699,11 +727,11 @@ void FieldMenuWindow::set_lists_visible(u32 flag, u32 list_mask)
  */
 static inline u8 create_window_container(FieldMenuWindow* window)
 {
-    window->window_container = new (60, D_336390) LibContainer;
+    window->window_container = new (60, g_cbasewindow_cpp_name) LibContainer;
 
     if (!window->window_container)
     {
-        func_115C20(62, D_336390, 0xEA7F, 0, 0, 0, 0);
+        debug_report_error(62, g_cbasewindow_cpp_name, 0xEA7F, 0, 0, 0, 0);
         return 0;
     }
 

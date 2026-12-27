@@ -12,6 +12,7 @@
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/battle_root_particle.h"
+#include "overlays/lib/scene.h"
 
 class Battle394120Object7;
 struct Battle394120Object8;
@@ -243,7 +244,7 @@ void BattleAcidRainEffect::update()
 struct Battle394640Object2;
 struct Battle394640Object4;
 
-extern u8 D_3E93A8[];
+extern const char g_spot01_text[];
 
 struct Battle394640Object3
 {
@@ -289,7 +290,7 @@ s32 load_acid_rain(void* effect, void* model_data, s32 shape_data, s32 owns_shap
         return 0;
     }
 
-    BattleRootParticle* smoke = new (98, D_3E9370) BattleRootParticle;
+    BattleRootParticle* smoke = new (98, g_acid_rain_object_cpp_name) BattleRootParticle;
 
     if (smoke != 0)
     {
@@ -318,13 +319,13 @@ s32 load_acid_rain(void* effect, void* model_data, s32 shape_data, s32 owns_shap
 
     if (smoke == 0)
     {
-        battle_show_debug_text(new (116, D_3E9370) BattleDebugText, D_3E9390);
+        battle_show_debug_text(new (116, g_acid_rain_object_cpp_name) BattleDebugText, g_acid_rain_hit_smoke_text);
     }
 
     FieldVec4A position = self->unk174->unk60;
     position.y = get_ground_height(&position);
     self->unk60 = position;
-    self->unk258 = (Battle394640Object2*)func_004A0FC0(self->unk50, D_3E93A8);
+    self->unk258 = (Battle394640Object2*)((LibScene*)self->unk50)->lib_find_light_entry(g_spot01_text);
     self->unk25c = self->unk258->unk22c;
     self->unk258->unk22c = 0.0f;
     return 1;

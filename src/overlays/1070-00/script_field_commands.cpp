@@ -1,7 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00244310.h"
-#include "overlays/1070-00/text_002E55F0.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/lib/movie_player.h"
 #include "overlays/1067-00/field_loader.h"
 #include "overlays/1067-00/field_script.h"
@@ -80,29 +77,48 @@
 #include "overlays/lib/item_allocation.h"
 #include "overlays/1067-00/retained_field.h"
 #include "overlays/1070-00/debug_build.h"
+#include "main/release_queue.h"
+#include "main/object.h"
+#include "types.h"
+#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/text_transform.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
 
-extern const char D_334D90[];
-extern const char D_334DC0[];
+/** @brief Release the update-list helper and the held pair, then destroy the actor. */
+inline FieldNamedActor::~FieldNamedActor()
+{
+    if (lighting_task != 0)
+    {
+        lib_object_detach_owner(lighting_task);
+        lighting_task->release();
+        lighting_task = 0;
+    }
+
+    if (shape_root != 0)
+    {
+        restore_shape_masks(this, shape_root, saved_shape_mask_0, saved_shape_mask_1);
+    }
+}
+
+inline LibGrowQuadWidget::~LibGrowQuadWidget()
+{
+}
+
+// TODO: Lib keeps this destructor out of line; this unit inlines it into the field label's destructor.
+/** @brief Destroy the text, the frame and the container. */
+inline LibFadeLabel::~LibFadeLabel()
+{
+}
+
+extern const char g_sce_fld_map_cpp_name[];
+extern const char g_camera01_text_2[];
 
 /** Bit 31 of a shape owner operand: the id belongs to box and plane shapes rather than capsules. */
 enum
 {
     SHAPE_OWNER_BOXES = 0x80000000
 };
-
-void func_4F87D0(void);
-
-void func_0025A770(void* target, u16 value);
-
-void start_map_animation(void* target, u32 key, s32 value);
-
-extern FieldContextRef* D_001B64B0;
-
-extern u8 D_001B6568;
-
-extern void* D_001B6620;
-
-void func_121E80(void* owner, void* object);
 
 /**
  * One-shot list object with vtable D_1507C0 in main data: on its first update it shows or hides the current map
@@ -135,24 +151,30 @@ FieldSceneEntryVisibility::~FieldSceneEntryVisibility()
 {
 }
 
-/**
- * @brief Initialize the receiver, then pass it to the shared owner.
- * @param object Receiver to initialize and process.
- */
-void func_00249930(void* object)
+/** @brief Detach the object and queue it for release. */
+void FieldSceneEntryVisibility::release()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
-s32 func_00249960(void* object)
+/**
+ * @brief Report the list kind used when registration requests the default.
+ * @return Nine.
+ */
+s32 FieldSceneEntryVisibility::get_default_list_kind()
 {
     return 9;
 }
 
-s32 func_00249970(const FieldPointerAt540* object)
+/**
+ * @brief Script command: have the link system split each step into one substep per frame tick, or not.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::set_physics_substeps(u32 count)
 {
-    D_001B6568 = (*object->unk540 & 1) != 0;
+    g_physics_substeps = (*current & 1) != 0;
     return 1;
 }
 
@@ -310,7 +332,7 @@ s32 FieldDisplayScript::add_box_shape(u32 count)
 
     if (extent_x < 0.0f)
     {
-        FieldDelayedPlane* shape = new (811, D_334D90) FieldDelayedPlane;
+        FieldDelayedPlane* shape = new (811, g_sce_fld_map_cpp_name) FieldDelayedPlane;
         shape->set_translation_vector(&position);
         shape->set_orientation(&orientation);
         shape->bounce = bounce;
@@ -320,7 +342,7 @@ s32 FieldDisplayScript::add_box_shape(u32 count)
     }
     else
     {
-        FieldDelayedRect* shape = new (819, D_334D90) FieldDelayedRect;
+        FieldDelayedRect* shape = new (819, g_sce_fld_map_cpp_name) FieldDelayedRect;
         shape->set_translation_vector(&position);
         shape->set_orientation(&orientation);
         shape->bounce = bounce;
@@ -370,7 +392,7 @@ s32 FieldDisplayScript::add_capsule_shape(u32 count)
         owner = *(const s32*)current;
     }
 
-    FieldDelayedCapsule* const shape = new (773, D_334D90) FieldDelayedCapsule;
+    FieldDelayedCapsule* const shape = new (773, g_sce_fld_map_cpp_name) FieldDelayedCapsule;
     LibVector4* axis = &shape->local_axis;
     copy_vector(&shape->local_point, &LibVectorEntry(0.0f, 0.0f, 0.0f, 1.0f));
     copy_vector(axis, &LibVectorEntry(0.0f, 1.0f, 0.0f, 1.0f));
@@ -388,13 +410,13 @@ s32 FieldDisplayScript::add_capsule_shape(u32 count)
 }
 
 /**
- * @brief Notify matching entries in the shared context list.
- * @param object Receiver containing the source key pointer at 0x540.
+ * @brief Script command: remove every occluder with the given id.
+ * @param count Argument count (unused).
  * @return Always one.
  */
-s32 func_0024A1F0(const FieldPointerAt540* object)
+s32 FieldDisplayScript::remove_occluders(u32 count)
 {
-    func_002EC930(D_001B64B0->context->unk68, *object->unk540);
+    g_field_context_ref->context->occluders->release_by_id(*current);
     return 1;
 }
 
@@ -837,7 +859,7 @@ s32 FieldDisplayScript::set_scene_entry_visibility(u32 count)
         distance = *(const float*)current;
     }
 
-    FieldSceneEntryVisibility* object = new (536, D_334D90) FieldSceneEntryVisibility;
+    FieldSceneEntryVisibility* object = new (536, g_sce_fld_map_cpp_name) FieldSceneEntryVisibility;
     object->mode = mode;
     object->distance = distance;
     g_update_list->append_node(object, -1);
@@ -1054,14 +1076,11 @@ void FieldMapTint::update()
     field->set_colour_modulation(reinterpret_cast<const LibVector4*>(&colour));
 }
 
-/**
- * @brief Initialize the receiver, then pass it to the shared owner.
- * @param object Receiver to initialize and process.
- */
-void func_0024B3E0(void* object)
+/** @brief Detach the object and queue it for release. */
+void FieldMapTint::release()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /**
@@ -1140,7 +1159,7 @@ s32 FieldDisplayScript::tint_map(u32 count)
 
         if (!object)
         {
-            func_115C20(371, D_334D90, 0xA068, 0, 0, 0, 0);
+            debug_report_error(371, g_sce_fld_map_cpp_name, 0xA068, 0, 0, 0, 0);
             delay = 1.0f;
             return 0;
         }
@@ -1163,7 +1182,7 @@ void FieldMapChange::update_map_change()
 
     if (wait_time > 900.0f)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x76, step, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x76, step, 0);
     }
 
     FieldActor* player = g_field_context_ref->context->player;
@@ -1287,7 +1306,7 @@ void FieldMapChange::start_map_change(s32 map_index, const FieldVec4B* position,
     }
     else
     {
-        strcpy(this->camera_name, D_334DC0);
+        strcpy(this->camera_name, g_camera01_text_2);
     }
 
     if (after_movie)
@@ -1304,7 +1323,7 @@ void FieldMapChange::start_map_change(s32 map_index, const FieldVec4B* position,
 
     if (!change)
     {
-        func_115C20(237, D_334D90, 0xA0F9, 0, 0, 0, 0);
+        debug_report_error(237, g_sce_fld_map_cpp_name, 0xA0F9, 0, 0, 0, 0);
         return;
     }
 
@@ -1442,19 +1461,16 @@ s32 FieldDisplayScript::wait_for_map_animation(u32 count)
 }
 
 /**
- * @brief Advance the receiver's word cursor and update the shared keyed flag.
- * @param object Receiver containing the cursor at offset 0x540.
- * @return One after the helper call.
+ * @brief Script command: start one of the current map's animations.
+ * @param count Argument count (unused).
+ * @return Always 1.
  */
-s32 func_0024C130(void* object)
+s32 FieldDisplayScript::play_map_animation(u32 count)
 {
-    u32** cursor = (u32**)((u8*)object + 0x540);
-    u32* current = *cursor;
-    *cursor = current + 1;
-    u32 key = current[0];
-    s32 value = (*cursor)[0];
-    void* target = *(void**)((u8*)D_001B64B0->context->unk08 + 0xDC);
-    start_map_animation(target, key, value);
+    const u32* arg = current;
+    current = arg + 1;
+    u32 key = *arg;
+    static_cast<FieldMapObject*>(g_field_context_ref->context->loader->current_object)->start_animation(key, *current);
     return 1;
 }
 
@@ -1472,14 +1488,13 @@ s32 FieldDisplayScript::set_map_shape_flag(u32 count)
 }
 
 /**
- * @brief Pass the receiver's source halfword to the shared context helper.
- * @param object Receiver with a pointer to the source halfword at offset 0x540.
- * @return One after the helper call.
+ * @brief Script command: remove a shape from the current map.
+ * @param count Argument count (unused).
+ * @return Always 1.
  */
-s32 func_0024C1D0(void* object)
+s32 FieldDisplayScript::remove_map_shape(u32 count)
 {
-    u16 value = **(u16**)((u8*)object + 0x540);
-    func_0025A770(D_001B64B0->context->unk08->unkdc, value);
+    remove_shape_by_key(static_cast<FieldMapObject*>(g_field_context_ref->context->loader->current_object), *(const u16*)current);
     return 1;
 }
 
@@ -1496,7 +1511,7 @@ s32 FieldDisplayScript::add_map_shape(u32 count)
 
     if (!object)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 5, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 5, 0, 0);
         delay = 1.0f;
         return 0;
     }
@@ -1526,7 +1541,7 @@ s32 FieldDisplayScript::add_map_shape(u32 count)
 
     if (!entry)
     {
-        func_115C20(118, D_334D90, 0xA0F8, 0, 0, 0, 0);
+        debug_report_error(118, g_sce_fld_map_cpp_name, 0xA0F8, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -1610,7 +1625,7 @@ s32 FieldDisplayScript::change_map(u32 count)
 
     if (!callback)
     {
-        func_115C20(64, D_334D90, 0xA067, 0, 0, 0, 0);
+        debug_report_error(64, g_sce_fld_map_cpp_name, 0xA067, 0, 0, 0, 0);
         delay = 1.0f;
         return 0;
     }
@@ -1701,8 +1716,6 @@ s32 FieldDisplayScript::shake_camera(u32 count)
     return 1;
 }
 
-
-
 /** @brief Destroy the effect and its Lib bases. */
 FieldFadingCylinderField::~FieldFadingCylinderField()
 {
@@ -1723,7 +1736,6 @@ void FieldFadingCylinderField::update()
         min_push = value;
     }
 }
-
 
 /** @brief Destroy the effect and its Lib bases. */
 FieldFadingRadialField::~FieldFadingRadialField()
@@ -1746,12 +1758,6 @@ void FieldFadingRadialField::update()
     }
 }
 
-s32 func_0024CBC0(void* object)
-{
-    return 4;
-}
-
-
 /** @brief Destroy the effect and its Lib bases. */
 FieldFadingDirectionalField::~FieldFadingDirectionalField()
 {
@@ -1773,10 +1779,6 @@ void FieldFadingDirectionalField::update()
     }
 }
 
-void func_0024CCC0(void* object)
-{
-}
-
 /** @brief Release the occluder: drop its renderer occluder, detach it and delete it. */
 void FieldOccluder::release()
 {
@@ -1790,9 +1792,12 @@ FieldOccluder::~FieldOccluder()
 {
 }
 
-FieldClass16F080::~FieldClass16F080()
+#pragma push
+#pragma inline_depth(1)
+FieldDelayedCapsule::~FieldDelayedCapsule()
 {
 }
+#pragma pop
 
 void FieldDelayedCapsule::update()
 {
@@ -1802,14 +1807,23 @@ void FieldDelayedCapsule::update()
     }
 }
 
-s32 func_0024CEA0(void* object)
+/**
+ * @brief Report the list kind of a capsule shape.
+ * @return Four.
+ */
+s32 capsule_shape_list_kind(void)
 {
     return 4;
 }
 
-FieldClass16F120::~FieldClass16F120()
+// TODO: The game calls the grandparent shape's inline destructor out of line here, which only an inline depth of
+// one reproduces; I don't know what the original did here.
+#pragma push
+#pragma inline_depth(1)
+FieldDelayedRect::~FieldDelayedRect()
 {
 }
+#pragma pop
 
 void FieldDelayedRect::update()
 {
@@ -1819,14 +1833,23 @@ void FieldDelayedRect::update()
     }
 }
 
-s32 func_0024CFA0(void* object)
+/**
+ * @brief Report the list kind of a box or plane shape.
+ * @return Four.
+ */
+s32 box_shape_list_kind(void)
 {
     return 4;
 }
 
-FieldClass16F1B0::~FieldClass16F1B0()
+// TODO: The game calls the grandparent shape's inline destructor out of line here, which only an inline depth of
+// one reproduces; I don't know what the original did here.
+#pragma push
+#pragma inline_depth(1)
+FieldDelayedPlane::~FieldDelayedPlane()
 {
 }
+#pragma pop
 
 void FieldDelayedPlane::update()
 {

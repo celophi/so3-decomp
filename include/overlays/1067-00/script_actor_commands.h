@@ -15,12 +15,12 @@ struct FieldVec4A;
 typedef FieldVec4A FieldVector2624;
 
 /** Header of a field script's data: the offsets of its resource data and its record table; the code follows at 0x20. */
-typedef struct FieldScriptData
+struct FieldScriptData
 {
     u32 unk00;
     u32 resource_offset;
     u32 record_offset;
-} FieldScriptData;
+};
 
 /**
  * @brief Read a transform's additional local translation; the field transforms' vtables share this copy.

@@ -1,7 +1,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
@@ -228,18 +228,6 @@ struct Battle2D9A30Object9
 };
 
 /**
- * @brief Sets where a target comes from.
- * @param target The target.
- * @param kind The kind of the origin.
- * @param index The index of the origin.
- */
-static inline void set_origin(Battle2D9A30Object2* target, s32 kind, s32 index)
-{
-    target->unk358 = kind;
-    target->unk35c = index;
-}
-
-/**
  * @brief Update Aiming Device: aim with the beam at the target until the marker of the motion, then fire one laser.
  * @param actor Maria.
  */
@@ -254,7 +242,7 @@ void BattleMariaActor::update_aiming_device_skill()
         stop_maria_skill_effects();
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat(&part_set, 0);
+        motion_player.set_repeat(0);
 
         release_sequencer(3);
 
@@ -263,10 +251,10 @@ void BattleMariaActor::update_aiming_device_skill()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (59, D_3E3CA0) BattleDebugText, D_3E3CC0);
+            battle_show_debug_text(new (59, g_aiming_device_cpp_name) BattleDebugText, g_aiming_device_sequencer_text);
         }
 
-        BattleAimingDeviceEffect* effect = new (62, D_3E3CA0) BattleAimingDeviceEffect;
+        BattleAimingDeviceEffect* effect = new (62, g_aiming_device_cpp_name) BattleAimingDeviceEffect;
 
         if (effect != 0)
         {
@@ -306,7 +294,7 @@ void BattleMariaActor::update_aiming_device_skill()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (94, D_3E3CA0) BattleDebugText, D_3E3CE0);
+            battle_show_debug_text(new (94, g_aiming_device_cpp_name) BattleDebugText, g_aiming_device_object_text);
         }
 
         ability_effect.object = effect;
@@ -315,7 +303,7 @@ void BattleMariaActor::update_aiming_device_skill()
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 8.0f))
+        if (!(motion_player.get_frame() < 8.0f))
         {
             action_step++;
             is_aiming = 1;
@@ -334,7 +322,7 @@ void BattleMariaActor::update_aiming_device_skill()
         is_aiming = 1;
         aim_flags = 0x11;
 
-        if (get_motion_marker(&part_set, (float*)&marker))
+        if (motion_player.get_marker((float*)&marker))
         {
             turn_to_actor(target, 0.0f);
             action_step++;
@@ -356,7 +344,7 @@ void BattleMariaActor::update_aiming_device_skill()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             ability_effect.object = 0;

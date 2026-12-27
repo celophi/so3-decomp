@@ -14,7 +14,7 @@ extern u16 D_3DC8C8[];
  */
 void BattleEffectManager::reattach_model_effects(BattleModelObject* model)
 {
-    const BattleGridBitset* slots = &used_slots[MODEL_EFFECT_POOL];
+    const LibGridBitset* slots = &used_slots[MODEL_EFFECT_POOL];
     s32 count = slots->count;
 
     for (s32 i = 0; i < count; i++)
@@ -137,7 +137,7 @@ s32 BattleEffectManager::add(void* effect, s32 list_kind, s32 pool)
  */
 s32 BattleEffectManager::find_free_slot(s32 pool)
 {
-    const BattleGridBitset* slots = &used_slots[pool];
+    const LibGridBitset* slots = &used_slots[pool];
     LibListObject** objects = effects[pool];
     s32 count = slots->count;
 
@@ -159,7 +159,7 @@ s32 BattleEffectManager::find_free_slot(s32 pool)
  */
 void BattleEffectManager::remove(s32 pool, u32 slot)
 {
-    BattleGridBitset* slots = &used_slots[pool];
+    LibGridBitset* slots = &used_slots[pool];
     LibListObject** entry = &effects[pool][slot];
 
     if (*entry != 0)
@@ -220,7 +220,7 @@ void BattleEffectManager::remove_all()
  */
 void BattleEffectManager::remove_pool(s32 pool)
 {
-    const BattleGridBitset* slots = &used_slots[pool];
+    const LibGridBitset* slots = &used_slots[pool];
 
     for (s32 i = 0; i < slots->count; i++)
     {
@@ -243,19 +243,10 @@ BattleEffectManager::~BattleEffectManager()
     }
 }
 
-/** @brief Free the bits. */
-BattleGridBitset::~BattleGridBitset()
-{
-    if (!borrowed)
-    {
-        delete[] bits;
-    }
-}
-
 /** @brief Start with five empty pools. */
 BattleEffectManager::BattleEffectManager()
 {
-    BattleGridBitset* slots = used_slots;
+    LibGridBitset* slots = used_slots;
 
     for (s32 i = 0; i < POOL_COUNT; i++)
     {

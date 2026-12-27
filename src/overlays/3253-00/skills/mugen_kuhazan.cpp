@@ -1,7 +1,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
@@ -24,15 +24,6 @@ struct BattleIndexedData;
 extern float D_3E1CB0[];
 extern float D_3E1CB4[];
 
-struct PointBattle2E71A0Object2
-{
-    float unk00[4];
-
-    PointBattle2E71A0Object2()
-    {
-    }
-};
-
 /**
  * @brief Run Albel's Mugen Kuhazan. He throws blades of air for as long as the player chains it.
  */
@@ -54,7 +45,7 @@ void BattleAlbelActor::update_albel_mugen_kuhazan()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (85, D_3E47F0) BattleDebugText, D_3E4810);
+            battle_show_debug_text(new (85, g_mugen_kuhazan_cpp_name) BattleDebugText, g_mugen_kuhazan_sequencer_text);
         }
 
         break;
@@ -70,10 +61,10 @@ void BattleAlbelActor::update_albel_mugen_kuhazan()
 
         if (action_counter3 == 0 && (section == 1 || section == 2))
         {
-            if (!(get_motion_channel(&part_set, 8) <= 0.0f))
+            if (!(motion_player.get_track_value(8) <= 0.0f))
             {
                 Battle2B2050Object* hand_node = (Battle2B2050Object*)control_joint2;
-                check_joint(hand_node, 108, D_3E47F0);
+                check_joint(hand_node, 108, g_mugen_kuhazan_cpp_name);
 
                 if (hand_node->unk61 == 0)
                 {
@@ -87,7 +78,7 @@ void BattleAlbelActor::update_albel_mugen_kuhazan()
                 position.w = 1.0f;
                 FieldVec4A rotation = this->rotation;
                 BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
-                BattleEffect* smoke = new (122, D_3E47F0) BattleEffect;
+                BattleEffect* smoke = new (122, g_mugen_kuhazan_cpp_name) BattleEffect;
 
                 if (smoke != 0)
                 {
@@ -122,10 +113,10 @@ void BattleAlbelActor::update_albel_mugen_kuhazan()
 
                 if (smoke == 0)
                 {
-                    battle_show_debug_text(new (148, D_3E47F0) BattleDebugText, D_3E4830);
+                    battle_show_debug_text(new (148, g_mugen_kuhazan_cpp_name) BattleDebugText, g_mugen_kuhazan_smoke_text);
                 }
 
-                BattleKuhazanEffect* wave = new (151, D_3E47F0) BattleKuhazanEffect;
+                BattleKuhazanEffect* wave = new (151, g_mugen_kuhazan_cpp_name) BattleKuhazanEffect;
 
                 if (wave != 0)
                 {
@@ -160,7 +151,7 @@ void BattleAlbelActor::update_albel_mugen_kuhazan()
 
                 if (wave == 0)
                 {
-                    battle_show_debug_text(new (183, D_3E47F0) BattleDebugText, D_3E4850);
+                    battle_show_debug_text(new (183, g_mugen_kuhazan_cpp_name) BattleDebugText, g_mugen_kuhazan_object_text);
                 }
 
                 action_counter3 = 1;
@@ -169,7 +160,7 @@ void BattleAlbelActor::update_albel_mugen_kuhazan()
         else
         {
             float marker;
-            get_motion_marker(&part_set, &marker);
+            motion_player.get_marker(&marker);
 
             if (section < (u8)marker)
             {
@@ -178,7 +169,7 @@ void BattleAlbelActor::update_albel_mugen_kuhazan()
                 case 0:
                     action_counter2 = 1;
                     action_counter3 = 0;
-                    battle_set_part_frame(&part_set, D_3E1CB4[0]);
+                    motion_player.set_frame(D_3E1CB4[0]);
                     break;
                 case 1:
                 {
@@ -199,7 +190,7 @@ void BattleAlbelActor::update_albel_mugen_kuhazan()
                         action_counter2 = next_section;
                     }
 
-                    battle_set_part_frame(&part_set, D_3E1CB0[next_section]);
+                    motion_player.set_frame(D_3E1CB0[next_section]);
                     break;
                 }
                 case 2:
@@ -219,10 +210,10 @@ void BattleAlbelActor::update_albel_mugen_kuhazan()
                         next_section = 3;
                         action_step++;
                         action_counter2 = next_section;
-                        set_motion_hold(&part_set, 1);
+                        motion_player.set_hold(1);
                     }
 
-                    battle_set_part_frame(&part_set, D_3E1CB0[next_section]);
+                    motion_player.set_frame(D_3E1CB0[next_section]);
                     break;
                 }
                 }
@@ -237,14 +228,14 @@ void BattleAlbelActor::update_albel_mugen_kuhazan()
 
         if (action_counter2 == 3)
         {
-            if (is_motion_held(&part_set) != 0)
+            if (motion_player.is_held() != 0)
             {
                 has_ended = 1;
-                set_motion_hold(&part_set, 0);
-                resume_motion(&part_set);
+                motion_player.set_hold(0);
+                motion_player.resume();
             }
         }
-        else if (battle_part_is_finished(&part_set))
+        else if (motion_player.is_finished())
         {
             has_ended = 1;
         }

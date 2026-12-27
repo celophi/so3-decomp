@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_movement.h"
@@ -31,15 +31,6 @@ BattleKuhazanEffect::BattleKuhazanEffect()
 }
 #pragma pop
 
-struct PointBattle2E6C20Object3
-{
-    float unk00[4];
-
-    PointBattle2E6C20Object3()
-    {
-    }
-};
-
 /** @brief Run Albel's Kuhazan: an effect at his hand and a blade of air that flies toward the target. */
 void BattleAlbelActor::update_albel_kuhazan()
 {
@@ -66,7 +57,7 @@ void BattleAlbelActor::update_albel_kuhazan()
 
         ability_active = 1;
         set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat(&part_set, (u8)0);
+        motion_player.set_repeat((u8)0);
         action_step++;
         release_sequencer(3);
 
@@ -74,7 +65,7 @@ void BattleAlbelActor::update_albel_kuhazan()
             this, (void*)battle_get_indexed_entry((BattleIndexedData*)(&ability_data[find_ability_slot(this->ability)]), (s32)6)));
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 40.0f))
+        if (!(motion_player.get_frame() < 40.0f))
         {
             turn_to_actor(target, (float)0.1f);
             action_step++;
@@ -82,7 +73,7 @@ void BattleAlbelActor::update_albel_kuhazan()
 
         break;
     case 2:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
@@ -162,7 +153,7 @@ void BattleAlbelActor::update_albel_kuhazan()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/characters/character_manager.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
@@ -251,11 +251,6 @@ struct Battle3AC8D0Object
     FieldVec4A unk00;
 };
 
-struct Battle3AC8D0Object2
-{
-    u8 unk00[0x10];
-};
-
 struct Battle3AC8D0Object3
 {
     u8 unk00[0x10];
@@ -271,7 +266,7 @@ struct Battle3AC8D0Object3
 s32 choose_open_side(void* actor, void* side_direction, float angle)
 {
     FieldVec4A start;
-    Battle3AC8D0Object2 facing;
+    FieldVec4A facing;
     FieldVec4A right;
     FieldVec4A left;
     FieldVec4A reference;
@@ -366,21 +361,6 @@ u8 is_actor_in_range(FieldVec4A* self, BattleActor* actor, float range)
     return 0;
 }
 
-struct Battle3ACB90Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-    u8 unk524[0x174];
-    float unk698;
-
-    float get_unk698() const
-    {
-    return unk698;
-    }
-};
-
 /**
  * @brief Report whether an actor's edge is within range on the ground and in height.
  * @param self Center of the range.
@@ -389,17 +369,17 @@ struct Battle3ACB90Object2
  * @param height_range Largest height difference.
  * @return One if the actor is in range, zero otherwise.
  */
-u8 is_actor_in_cylinder(FieldVec4A* self, Battle3ACB90Object2* actor, float range, float height_range)
+u8 is_actor_in_cylinder(FieldVec4A* self, BattleActor* actor, float range, float height_range)
 {
-    FieldVec4A offset = actor->unk60;
+    FieldVec4A offset = actor->position;
     offset.x -= self->x;
     offset.z -= self->z;
     float distance = ee_sqrt(offset.x * offset.x + offset.z * offset.z);
-    distance -= actor->unk520;
+    distance -= actor->radius;
 
     if (distance <= range)
     {
-        float height = actor->unk698;
+        float height = actor->height;
 
         if ((!(offset.y < self->y) && offset.y - height <= self->y + height_range) || (!(self->y <= offset.y) && self->y - height_range <= offset.y))
         {
@@ -410,19 +390,6 @@ u8 is_actor_in_cylinder(FieldVec4A* self, Battle3ACB90Object2* actor, float rang
     return 0;
 }
 
-struct Battle3ACC50Object
-{
-    float unk00;
-    float unk04;
-
-    float get_unk04() const
-    {
-    return unk04;
-    }
-
-    float unk08;
-};
-
 /**
  * @brief Test whether a point is within a distance of an actor. The actor counts as an upright cylinder.
  * @param point Point to test.
@@ -430,11 +397,11 @@ struct Battle3ACC50Object
  * @param distance Largest distance from the cylinder.
  * @return One when the point is near the actor.
  */
-u8 battle_point_near_actor(Battle3ACC50Object* point, BattleActor* actor, float distance)
+u8 battle_point_near_actor(FieldVec4A* point, BattleActor* actor, float distance)
 {
     FieldVec4A offset = actor->position;
-    offset.x -= point->unk00;
-    offset.z -= point->unk08;
+    offset.x -= point->x;
+    offset.z -= point->z;
     float gap = ee_sqrt(offset.x * offset.x + offset.z * offset.z);
     gap -= actor->radius;
 
@@ -442,8 +409,8 @@ u8 battle_point_near_actor(Battle3ACC50Object* point, BattleActor* actor, float 
     {
         float height = actor->height;
 
-        if ((!(offset.y < point->unk04) && offset.y - height <= point->unk04 + distance) ||
-            (!(point->unk04 <= offset.y) && point->unk04 - distance <= offset.y))
+        if ((!(offset.y < point->y) && offset.y - height <= point->y + distance) ||
+            (!(point->y <= offset.y) && point->y - distance <= offset.y))
         {
             return 1;
         }
@@ -456,7 +423,8 @@ class LibTransform;
 
 class BattleEnemyActor;
 
-struct Battle272C90Object;
+class BattleCharacterManager;
+
 struct Battle3AD110Object3;
 struct Battle3AD110Object4;
 struct Battle3AD110Object5;
@@ -714,7 +682,7 @@ void trace_battle_ray(Battle3AD110Object2* query)
         if (query->unk1c)
         {
             has_hit =
-                find_actor_on_segment((Battle272C90Object*)(g_battle->app->characters), (void*)caster, &position, &next_position, &hit_actor, 0, 1, -1) & 0xFF;
+                find_actor_on_segment((BattleCharacterManager*)(g_battle->app->characters), (void*)caster, &position, &next_position, &hit_actor, 0, 1, -1) & 0xFF;
 
             if (has_hit == 0)
             {
@@ -888,8 +856,6 @@ s32 find_nearest_point(void* self, void* points, s32 count, void* distance)
 }
 
 struct BattleIndexedData;
-
-extern u8 D_16F230[];
 
 /**
  * @brief Get the height of the ground below a position.
@@ -1135,11 +1101,6 @@ void set_points_on_ground(void* self, LibVector4* points, s32 count, u8 mode)
     }
 }
 
-struct Battle3ADD30Object2
-{
-    u8 unk00[0x10];
-};
-
 /**
  * @brief Turn a direction toward a goal.
  * @param self Position to start from.
@@ -1152,7 +1113,7 @@ void turn_direction_toward(const void* self, const void* goal, FieldVec4A* direc
 {
     FieldVec4A old_direction;
     FieldVec4A goal_direction;
-    Battle3ADD30Object2 sine_cosine;
+    LibVector4 sine_cosine;
     FieldVec4A axis;
     FieldVec4A side;
     float angle;

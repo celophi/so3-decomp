@@ -104,11 +104,11 @@ enum
 #define GS_ALPHA_NORMAL 0x44
 
 /** One GS register write in A+D form: the value, then the register address. */
-typedef struct GsRegisterValue
+struct GsRegisterValue
 {
     u64 data;
     u64 address;
-} GsRegisterValue;
+};
 
 #define GS_BITBLTBUF_DBW_SHIFT 48
 #define GS_BITBLTBUF_DBW_MASK 0x3F
@@ -151,7 +151,7 @@ typedef struct GsRegisterValue
 #define GIF_TAG_NREG(count) ((u64)(count) << 60)
 
 /** GIF tag: the tag word and the register list, four bits per register. */
-typedef struct GsGifTag
+struct GsGifTag
 {
     u64 tag;
 
@@ -179,7 +179,7 @@ typedef struct GsGifTag
             u64 register15 : 4;
         } fields;
     };
-} GsGifTag;
+};
 
 /**
  * @brief Clear a whole GIF tag, tag word and register list, with one 128-bit store.
@@ -192,7 +192,7 @@ static inline void gs_clear_gif_tag(GsGifTag* tag)
 }
 
 /** FRAME_1/FRAME_2: the frame buffer a drawing context writes to. */
-typedef struct GsFrame
+struct GsFrame
 {
     u64 base_pointer : 9;
     u64 : 7;
@@ -201,10 +201,10 @@ typedef struct GsFrame
     u64 pixel_format : 6;
     u64 : 2;
     u64 draw_mask : 32;
-} GsFrame;
+};
 
 /** BITBLTBUF: the source and destination buffers of a local memory transfer. */
-typedef struct GsBitbltbuf
+struct GsBitbltbuf
 {
     u64 source_pointer : 14;
     u64 : 2;
@@ -218,19 +218,19 @@ typedef struct GsBitbltbuf
     u64 : 2;
     u64 destination_format : 6;
     u64 : 2;
-} GsBitbltbuf;
+};
 
 /** TRXREG: the size of a local memory transfer's rectangle. */
-typedef struct GsTrxreg
+struct GsTrxreg
 {
     u64 width : 12;
     u64 : 20;
     u64 height : 12;
     u64 : 20;
-} GsTrxreg;
+};
 
 /** SCISSOR_1/SCISSOR_2: the inclusive pixel rectangle drawing is clipped to. */
-typedef struct GsScissor
+struct GsScissor
 {
     u64 x0 : 11;
     u64 : 5;
@@ -240,10 +240,10 @@ typedef struct GsScissor
     u64 : 5;
     u64 y1 : 11;
     u64 : 5;
-} GsScissor;
+};
 
 /** TEST_1/TEST_2: the alpha, destination alpha and depth tests. */
-typedef struct GsTest
+struct GsTest
 {
     u64 alpha_test : 1;
     u64 alpha_method : 3;
@@ -254,10 +254,10 @@ typedef struct GsTest
     u64 depth_test : 1;
     u64 depth_method : 2;
     u64 : 45;
-} GsTest;
+};
 
 /** ZBUF_1/ZBUF_2: the depth buffer a drawing context uses. */
-typedef struct GsZbuf
+struct GsZbuf
 {
     u64 base_pointer : 9;
     u64 : 15;
@@ -265,10 +265,10 @@ typedef struct GsZbuf
     u64 : 4;
     u64 mask : 1;
     u64 : 31;
-} GsZbuf;
+};
 
 /** One drawing context's registers in A+D form, in the order libgraph's sceGsSetDefDrawEnv fills them. */
-typedef struct GsDrawContext
+struct GsDrawContext
 {
     GsFrame frame;
     u64 frame_address;
@@ -286,7 +286,7 @@ typedef struct GsDrawContext
     u64 dither_address;
     GsTest test;
     u64 test_address;
-} GsDrawContext;
+};
 
 /*
  * The display registers below use libgraph's 32-bit fields, so a display
@@ -294,7 +294,7 @@ typedef struct GsDrawContext
  */
 
 /** PMODE: which read circuits are shown and how they're blended. */
-typedef struct GsPmode
+struct GsPmode
 {
     u32 circuit1 : 1;
     u32 circuit2 : 1;
@@ -305,20 +305,20 @@ typedef struct GsPmode
     u32 alpha : 8;
     u32 : 16;
     u32 : 32;
-} GsPmode;
+};
 
 /** SMODE2: interlace settings. */
-typedef struct GsSmode2
+struct GsSmode2
 {
     u32 interlace : 1;
     u32 field_mode : 1;
     u32 power_mode : 2;
     u32 : 28;
     u32 : 32;
-} GsSmode2;
+};
 
 /** DISPFB1/DISPFB2: the frame buffer a read circuit shows. */
-typedef struct GsDisplayFrame
+struct GsDisplayFrame
 {
     u32 base_pointer : 9;
     u32 buffer_width : 6;
@@ -327,10 +327,10 @@ typedef struct GsDisplayFrame
     u32 x : 11;
     u32 y : 11;
     u32 : 10;
-} GsDisplayFrame;
+};
 
 /** DISPLAY1/DISPLAY2: where a read circuit's picture sits on the screen, and its size. */
-typedef struct GsDisplay
+struct GsDisplay
 {
     u32 x : 12;
     u32 y : 11;
@@ -340,30 +340,30 @@ typedef struct GsDisplay
     u32 width : 12;
     u32 height : 11;
     u32 : 9;
-} GsDisplay;
+};
 
 #define GS_DISPLAY_Y_SHIFT 12
 #define GS_DISPLAY_Y_MASK (0x7FF << GS_DISPLAY_Y_SHIFT)
 
 /** BGCOLOR: the colour blended where circuit 2 isn't shown. */
-typedef struct GsBackgroundColor
+struct GsBackgroundColor
 {
     u32 red : 8;
     u32 green : 8;
     u32 blue : 8;
     u32 : 8;
     u32 : 32;
-} GsBackgroundColor;
+};
 
 /** One display setup, in the order libgraph's sceGsPutDispEnv writes it to the GS. */
-typedef struct GsDisplayEnvironment
+struct GsDisplayEnvironment
 {
     GsPmode pmode;
     GsSmode2 smode2;
     GsDisplayFrame framebuffer;
     GsDisplay display;
     GsBackgroundColor background_color;
-} GsDisplayEnvironment;
+};
 
 /** DISPFB1: the frame buffer read circuit 1 shows. */
 #define GS_DISPFB1 (*(volatile u64*)0x12000070)

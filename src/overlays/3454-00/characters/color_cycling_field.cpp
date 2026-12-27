@@ -54,77 +54,76 @@ s32 BattleContactEffect::func_002686C0(void* model, s32 motion, s32 shape, s32 e
 
 /**
  * @brief Let the color of the stage move from one enabled color to the next, with a rest in between.
- * @param self Stage with changing colors.
  */
-void update_color_cycling_field(BattleColorCyclingStage* self)
+void BattleColorCyclingStage::update()
 {
-    if (self->unk208 > 0 && self->is_ready != 0)
+    if (unk208 > 0 && is_ready != 0)
     {
         if (g_battle->status->phase <= 8 && !(g_battle->status->pause_flags & 0x3B))
         {
-            if (self->unk200 == 0)
+            if (unk200 == 0)
             {
-                s32 index = self->unk204;
-                s32 from = self->unk20c[index];
+                s32 index = unk204;
+                s32 from = unk20c[index];
                 s32 to;
 
-                if (index + 1 >= self->unk208)
+                if (index + 1 >= unk208)
                 {
-                    to = self->unk20c[0];
+                    to = unk20c[0];
                 }
                 else
                 {
-                    to = self->unk20c[index + 1];
+                    to = unk20c[index + 1];
                 }
 
                 for (s32 i = 0; i < 3; i++)
                 {
                     float start_value = D_3DD390[from][i];
-                    float component = start_value + self->unk21c * (D_3DD390[to][i] - start_value) / 80.0f;
+                    float component = start_value + unk21c * (D_3DD390[to][i] - start_value) / 80.0f;
 
                     if (i == 0)
                     {
-                        self->unk1d0 = component;
+                        tint_red = component;
                     }
                     else if (i == 1)
                     {
-                        self->unk1d4 = component;
+                        tint_green = component;
                     }
                     else
                     {
-                        self->unk1d8 = component;
+                        tint_blue = component;
                     }
                 }
 
-                self->unk21c += g_battle->frame_step;
+                unk21c += g_battle->frame_step;
 
-                if (!(self->unk21c <= 80.0f))
+                if (!(unk21c <= 80.0f))
                 {
-                    self->unk21c = 0.0f;
-                    self->unk200++;
+                    unk21c = 0.0f;
+                    unk200++;
                 }
             }
             else
             {
-                self->unk21c = g_battle->frame_step + self->unk21c;
+                unk21c = g_battle->frame_step + unk21c;
 
-                if (!(self->unk21c <= 160.0f))
+                if (!(unk21c <= 160.0f))
                 {
-                    self->unk21c = 0.0f;
-                    self->unk204++;
+                    unk21c = 0.0f;
+                    unk204++;
 
-                    if (self->unk204 >= self->unk208)
+                    if (unk204 >= unk208)
                     {
-                        self->unk204 = 0;
+                        unk204 = 0;
                     }
 
-                    self->unk200--;
+                    unk200--;
                 }
             }
         }
     }
 
-    update_battle_field((Battle2651E0Object3*)self);
+    BattleStage::update();
 }
 
 /** @brief Destroy the stage with changing colors. */
@@ -153,13 +152,10 @@ BattleColorCyclingStage::BattleColorCyclingStage()
     unk21c = 0;
 }
 
-/**
- * @brief Advance the stage; it has nothing of its own to do.
- * @param self Stage.
- */
-void func_00268A70(void* self)
+/** @brief Advance the stage; it has nothing of its own to do. */
+void BattlePlainStage::update()
 {
-    update_battle_field((Battle2651E0Object3*)self);
+    BattleStage::update();
 }
 
 /** @brief Destroy the plain stage used for stage number 0. */

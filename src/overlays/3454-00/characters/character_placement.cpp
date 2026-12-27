@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -18,9 +18,12 @@ class LibTransform;
 
 class BattleEnemyActor;
 
-struct Battle2A8B40Object10;
-class Battle2A8B40Object11;
-struct Battle2A8B40Object9;
+struct FieldShapeRecord;
+
+class LibTransform;
+
+struct FieldShapeRecord;
+
 struct Battle2A9520Object3;
 struct Battle2A9520Object4;
 struct Battle2A9F80Object;
@@ -30,7 +33,7 @@ extern u16 D_3DCA6C[];
 extern u32 D_3DCBA0[];
 extern s8 D_3DCBB0[];
 extern s8 D_3DCBB1[];
-extern u8 D_3E00B8[];
+extern const char g_divide_text[];
 
 s32 func_0042EB50(void* object0, s32 value1);
 
@@ -54,90 +57,10 @@ s32 func_00430B00(void* object0, s32 value1, s32 value2, s32 value3, s32 value4)
 
 s32 func_00430CA0(void* object0, s32 value1, s32 value2);
 
-struct Battle2A8B40Object
-{
-    u8 unk00[0xC];
-    Battle2A8B40Object9* unk0c;
-    Battle2A8B40Object10* unk10;
-    u8 unk14[0x4];
-    Battle2A8B40Object11* unk18;
-};
-
 struct Battle2A8B40Object2
 {
     u8 kind : 4;
     u8 bit4 : 4;
-};
-
-struct Battle2A8B40Object10
-{
-    u8 unk00[0xC];
-    Battle2A8B40Object2 unk0c;
-    u8 unk0d[3];
-    FieldVec4A unk10;
-};
-
-class Battle2A8B40Object11
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual s32 func_slot64();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-};
-
-struct Battle2A8B40Object9
-{
-    u8 unk00[0x4];
-    float unk04;
-    u8 unk08[0x14];
-    float unk1c;
 };
 
 struct Battle2A8B40Object8
@@ -216,19 +139,19 @@ s32 push_out_of_contact(BattleActor* self, FieldVec4A* origin, Battle2A8B40Objec
     for (s32 attempt = 0; attempt < 4; attempt++)
     {
         shape_hit_contact_points((LibVector4*)&nearest);
-        Battle2A8B40Object* contact = (Battle2A8B40Object*)&g_last_shape_test;
-        Battle2A8B40Object2* surface = &contact->unk10->unk0c;
+        LibShapeTestResult* contact = (LibShapeTestResult*)&g_last_shape_test;
+        Battle2A8B40Object2* surface = (Battle2A8B40Object2*)&contact->other_record->info;
         bool grounded = false;
 
-        if (contact->unk18->unk61 == 0)
+        if (contact->other_transform->matrix_ready == 0)
         {
-            contact->unk18->func_slot60();
+            contact->other_transform->update_transform_matrix();
         }
 
-        contact->unk18->func_slot60();
-        corner = contact->unk10->unk10;
+        contact->other_transform->update_transform_matrix();
+        corner = contact->other_record->centre;
         corner.w = 1.0f;
-        vu0_dot_matrix_rows((void*)contact->unk18->func_slot64(), &corner, &position);
+        vu0_dot_matrix_rows((void*)contact->other_transform->get_transform_matrix(), &corner, &position);
 
         if (surface->kind & 1)
         {
@@ -240,7 +163,7 @@ s32 push_out_of_contact(BattleActor* self, FieldVec4A* origin, Battle2A8B40Objec
         }
         else
         {
-            float half = 0.5f * contact->unk0c->unk04;
+            float half = 0.5f * contact->record->half_y;
             centre = position;
             centre.y += half;
 
@@ -258,7 +181,7 @@ s32 push_out_of_contact(BattleActor* self, FieldVec4A* origin, Battle2A8B40Objec
             lib_normalize_vector3((float*)&delta);
         }
 
-        float size = contact->unk0c->unk1c;
+        float size = contact->record->centre.w;
         FieldVec4A extent;
         extent.x = size;
         extent.y = size;
@@ -275,7 +198,7 @@ s32 push_out_of_contact(BattleActor* self, FieldVec4A* origin, Battle2A8B40Objec
 
             if (surface->kind & 1)
             {
-                BattleBodyPart* motion = self->part_set.parts[self->part_set.index];
+                BattleMotion* motion = self->motion_player.motions[self->motion_player.index];
 
                 if (motion == 0 ? false : motion->sets_height)
                 {

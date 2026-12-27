@@ -101,7 +101,7 @@ static inline void check_node(const void* node, s32 line, const char* file)
 {
     if (node == 0)
     {
-        func_115C20(line, file, 0x18A89, 0, 0, 0, 0);
+        debug_report_error(line, file, 0x18A89, 0, 0, 0, 0);
     }
 }
 
@@ -115,7 +115,7 @@ static inline void check_joint(const void* joint, s32 line, const char* file)
 {
     if (joint == 0)
     {
-        func_115C20(line, file, 0x18A88, 0, 0, 0, 0);
+        debug_report_error(line, file, 0x18A88, 0, 0, 0, 0);
     }
 }
 

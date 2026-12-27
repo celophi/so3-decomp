@@ -1,7 +1,7 @@
 #include "overlays/3253-00/skills/maria.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -25,13 +25,15 @@
 #include "overlays/3253-00/skills/radiation_device.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/vector.h"
 
 /** @brief Find the joints of Maria's model, and the two joints that are bent when she aims her gun. */
 void BattleMariaActor::on_model_created()
 {
     find_model_joints((Battle2A1390Object4*)this);
-    gun_joint = lib_find_named_entry((LibEntryManager*)model, (char*)D_3E3A68);
-    support_joint = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E3A78);
+    gun_joint = lib_find_named_entry((LibEntryManager*)model, g_bip01_r_hand_text);
+    support_joint = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, g_bip01_l_hand_text);
 }
 
 /**
@@ -44,7 +46,7 @@ void BattleMariaActor::check_maria_dodge_attack()
         action_counter3 = 1;
     }
 
-    if (!(battle_get_part_frame(&part_set) < 21.0f) && action_counter3 != 0)
+    if (!(motion_player.get_frame() < 21.0f) && action_counter3 != 0)
     {
         action = 4;
 
@@ -61,7 +63,7 @@ void BattleMariaActor::check_maria_dodge_attack()
             push.x *= 20.0f;
             push.z *= 20.0f;
             knock_back_actor((BattleActor*)this, (FieldVec4A*)&push, 0, 1);
-            battle_set_part_frame(&part_set, 12.0f);
+            motion_player.set_frame(12.0f);
             turn_to_actor((BattleActor*)selected_target, 0.1f);
         }
     }
@@ -86,8 +88,6 @@ struct BattleIndexedData;
 
 struct BattleIndexedDataBlock;
 
-float func_004E7600(void* object0, void* object1);
-
 /**
  * @brief Show the flash of a shot at Maria's gun.
  * @param color Color of its two emitters.
@@ -95,7 +95,7 @@ float func_004E7600(void* object0, void* object1);
 void BattleMariaActor::create_muzzle_flash(const FieldVec4A* color)
 {
     BattleIndexedData data;
-    BattleEffect* flash = new (722, D_3E3A88) BattleEffect;
+    BattleEffect* flash = new (722, g_maria_cpp_name) BattleEffect;
 
     if (flash != 0)
     {
@@ -123,9 +123,9 @@ void BattleMariaActor::create_muzzle_flash(const FieldVec4A* color)
         flash->direction = direction;
         flash->takes_rotation_direction = 0;
         clear_vector((LibVector4*)&angles);
-        func_004E9850(&angles, &direction, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&flash->rotation, (const float*)&angles);
-        set_indexed_data((CachedDescriptorF2520*)&data, (BattleIndexedDataBlock*)g_battle->app->characters->files[battle_slot]);
+        set_indexed_data(&data, (BattleIndexedDataBlock*)g_battle->app->characters->files[battle_slot]);
 
         if (flash->load((void*)battle_get_indexed_entry(&data, 0x1D), battle_get_indexed_entry(&data, 0x1E), 0, 0) & 0xFF)
         {
@@ -173,7 +173,7 @@ void BattleMariaActor::create_laser_shot(s32 step_count, s32 attack_kind, float 
                        const FieldVec4A* fixed_direction)
 {
     BattleIndexedData data;
-    BattleGeneralLaser* laser = create_laser(605, D_3E3A88);
+    BattleGeneralLaser* laser = create_laser(605, g_maria_cpp_name);
 
     if (laser != 0)
     {
@@ -188,7 +188,7 @@ void BattleMariaActor::create_laser_shot(s32 step_count, s32 attack_kind, float 
         get_laser_aim(laser)->unk4 = 0.2f * aim_range;
         laser->step_count = step_count;
         Battle2B2050Object* gun_node = (Battle2B2050Object*)control_joint3;
-        check_node(gun_node, 623, D_3E3A88);
+        check_node(gun_node, 623, g_maria_cpp_name);
 
         if (gun_node->unk61 == 0)
         {
@@ -208,18 +208,18 @@ void BattleMariaActor::create_laser_shot(s32 step_count, s32 attack_kind, float 
         }
         else
         {
-            func_004E7600((void*)((s32)sound_emitter + 0x30), &direction);
+            ((FieldVec4B*)((void*)((s32)sound_emitter + 0x30)))->lib_quaternion_inverse_z_direction(&direction);
             laser->direction = direction;
             laser->takes_rotation_direction = 0;
         }
 
         FieldVec4A angles;
         clear_vector((LibVector4*)&angles);
-        func_004E9850(&angles, &direction, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&laser->rotation, (const float*)&angles);
         vu0_move_along_xyz(&position, &position, &direction, 80.0f);
         laser->position = position;
-        set_indexed_data((CachedDescriptorF2520*)&data, (BattleIndexedDataBlock*)g_battle->app->characters->files[battle_slot & 0xFF & 0xFF]);
+        set_indexed_data(&data, (BattleIndexedDataBlock*)g_battle->app->characters->files[battle_slot & 0xFF & 0xFF]);
         bool has_failed = 1;
 
         if (laser->load((void*)battle_get_indexed_entry(&data, 0x1C), 0, 0) & 0xFF)
@@ -244,7 +244,7 @@ void BattleMariaActor::create_laser_shot(s32 step_count, s32 attack_kind, float 
 
     if (laser == 0)
     {
-        battle_show_debug_text(new (703, D_3E3A88) BattleDebugText, D_3E3AA0);
+        battle_show_debug_text(new (703, g_maria_cpp_name) BattleDebugText, g_maria_normal_laser_object_text);
     }
 
     play_emitter_sound(sound_emitter, 0x130, 0x7F, 0);
@@ -259,12 +259,9 @@ class LibTransform;
 class BattlePlayerActor;
 
 extern u8 D_15C2D0[];
-extern u8 D_15C3E0[];
 extern Battle2B7510Object D_3E1D70[];
-extern u8 D_3E3B30[];
-extern u8 D_3E3B48[];
-
-float func_004E7600(void* object0, void* object1);
+extern const char g_dummy_box_tip_point_text[];
+extern u8 g_light_format[];
 
 /** @brief Update the ability Maria is using, unless the player cancels it into another one. */
 void BattleMariaActor::update_ability()
@@ -338,8 +335,8 @@ void BattleMariaActor::stop_maria_skill_effects()
             if (is_loaded && bit->state <= 1)
             {
                 bit->state = 2;
-                battle_set_part_frame(&bit->part_set, 82.0f);
-                set_motion_repeat(&bit->part_set, 0);
+                bit->motion_player.set_frame(82.0f);
+                bit->motion_player.set_repeat(0);
             }
 
             maria->radiation_bits[i].clear();
@@ -398,7 +395,7 @@ void BattleMariaActor::aim_maria_gun()
     goal.y = target_node->unkac;
     goal.z = target_node->unkbc;
     goal.w = 1.0f;
-    func_004E7600((void*)((s32)sound_emitter + 0x30), &direction);
+    ((FieldVec4B*)((void*)((s32)sound_emitter + 0x30)))->lib_quaternion_inverse_z_direction(&direction);
     turn_direction_by_yaw_pitch(&gun_position, &goal, &direction, 0.0f, 0.55850536f);
 
     if (!(aim_flags & 0x10) && g_battle->status->pause_flags == 0)
@@ -445,7 +442,7 @@ void BattleMariaActor::update_maria_shot(s32 shot)
         switch (action_step)
         {
         case 0:
-            if (!(battle_get_part_frame(&part_set) < D_3E1D70[shot].unk00 - 6.0f))
+            if (!(motion_player.get_frame() < D_3E1D70[shot].unk00 - 6.0f))
             {
                 turn_to_actor(target, 0.1f);
 
@@ -467,7 +464,7 @@ void BattleMariaActor::update_maria_shot(s32 shot)
                 aim_flags = 0;
             }
 
-            float frame = battle_get_part_frame(&part_set);
+            float frame = motion_player.get_frame();
             const Battle2B7510Object* timing = &D_3E1D70[shot];
             float shot_frame = timing->unk04;
 
@@ -536,7 +533,7 @@ void BattleMariaActor::update_attack()
     case 0xC:
         update_dash_attack(15.0f);
 
-        if (!battle_part_is_finished(&part_set))
+        if (!motion_player.is_finished())
         {
             return;
         }

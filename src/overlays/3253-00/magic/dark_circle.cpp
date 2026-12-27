@@ -12,7 +12,7 @@
 void BattleMagicScript::create_dark_circle()
 {
     BattleModelObject* target_actor = targets[0];
-    BattleDarkCircleEffect* effect = new (118, D_3E90C8) BattleDarkCircleEffect;
+    BattleDarkCircleEffect* effect = new (118, g_dark_circle_cpp_name) BattleDarkCircleEffect;
 
     if (effect != 0)
     {
@@ -49,14 +49,14 @@ void BattleMagicScript::create_dark_circle()
 
     if (effect == 0)
     {
-        battle_show_debug_text(new (175, D_3E90C8) BattleDebugText, D_3E90E0);
+        battle_show_debug_text(new (175, g_dark_circle_cpp_name) BattleDebugText, g_dark_circle_object_text);
     }
 
     sequencer = battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, 4));
 
     if (sequencer == 0)
     {
-        battle_show_debug_text(new (180, D_3E90C8) BattleDebugText, D_3E9100);
+        battle_show_debug_text(new (180, g_dark_circle_cpp_name) BattleDebugText, g_dark_circle_sequencer_text);
     }
 }
 

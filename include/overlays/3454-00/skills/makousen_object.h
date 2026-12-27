@@ -5,6 +5,15 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
+class LibModel;
+
+/** Actor that Makousen can drain, with the ticks until it can be drained again. */
+struct MakousenVictim
+{
+    BattleActor* actor;
+    float delay;
+};
+
 class BattleMakousenEffect;
 class Battle2E5E60Object;
 class BattleAlbelActor;
@@ -18,8 +27,8 @@ public:
         state = 0;
         unk4cc = 0;
         unk4c8 = 0;
-        scroll_phase = 0;
-        second_scroll_phase = 0;
+        scroll_phases[0] = 0;
+        scroll_phases[1] = 0;
     }
 
     virtual ~BattleMakousenEffect();
@@ -43,15 +52,11 @@ public:
      */
     s32 load_makousen_effect(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
 
-    s32 breath_node;
-    s32 second_breath_node;
-    s32 scroll_phase;
-    s32 second_scroll_phase;
+    LibModel* breath_nodes[2];
+    float scroll_phases[2];
     FieldVec4A particle_position;
-    Battle2E5E60Object* emitter;
-    void* victims;
-    float unk488;
-    u8 unk48c[0x38];
+    BattleSparkEmitter* emitter;
+    MakousenVictim victims[8];
     s32 victim_count;
     s32 unk4c8;
     s32 unk4cc;

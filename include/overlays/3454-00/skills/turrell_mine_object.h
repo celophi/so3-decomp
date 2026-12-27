@@ -23,7 +23,7 @@ public:
 
     virtual void on_hit_actor();
 
-    s32 ability_record;
+    BattleIndexedData* ability_record;
     u8 unk464[0x4];
     float fall_speed;
     u8 is_on_ground;

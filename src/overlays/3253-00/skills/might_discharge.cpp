@@ -1,6 +1,6 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3253-00/battle_symbols.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -77,7 +77,7 @@ void BattleCliffActor::stop_cliff_might_discharge()
 
                 if (!(effect->timer < 14.0f))
                 {
-                    effect->wave_filter = (void*)((s32)lib_find_named_entry((LibEntryManager*)effect->model, (char*)D_3E3FC8));
+                    effect->wave_filter = (void*)((s32)lib_find_named_entry((LibEntryManager*)effect->model, g_sp_wave_filter01_text));
                 }
 
                 effect->timer = 0.0f;
@@ -117,10 +117,10 @@ void BattleCliffActor::update_cliff_might_discharge()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (56, D_3E4060) BattleDebugText, D_3E4080);
+            battle_show_debug_text(new (56, g_might_discharge_cpp_name) BattleDebugText, g_might_discharge_sequencer_text);
         }
 
-        BattleMightDischargeEffect* effect = new (59, D_3E4060) BattleMightDischargeEffect;
+        BattleMightDischargeEffect* effect = new (59, g_might_discharge_cpp_name) BattleMightDischargeEffect;
 
         if (effect != 0)
         {
@@ -160,14 +160,14 @@ void BattleCliffActor::update_cliff_might_discharge()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (104, D_3E4060) BattleDebugText, D_3E40A0);
+            battle_show_debug_text(new (104, g_might_discharge_cpp_name) BattleDebugText, g_might_discharge_object_text);
         }
 
         skill_effect.object = effect;
         break;
     }
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             skill_effect.object = 0;

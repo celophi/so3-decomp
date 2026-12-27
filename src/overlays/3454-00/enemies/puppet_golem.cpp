@@ -1,6 +1,6 @@
 #include "overlays/3454-00/enemies/puppet_golem.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -8,34 +8,6 @@
 #include "overlays/3454-00/characters/enemy_character.h"
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
-
-struct Battle33FAA0Object6
-{
-    float unk00;
-    s32 unk04;
-    float unk08;
-    float unk0c;
-    float unk10;
-    float unk14;
-    float unk18;
-    float unk1c;
-};
-
-/**
- * @brief Set the four components of a vector.
- * @param p Vector to fill.
- * @param x First component.
- * @param y Second component.
- * @param z Third component.
- * @param w Fourth component.
- */
-static inline void set4(Battle33FAA0Object6* p, float x, float y, float z, float w)
-{
-    p->unk00 = x;
-    p->unk04 = y;
-    p->unk08 = z;
-    p->unk0c = w;
-}
 
 /**
  * @brief Look for an actor near the enemy.
@@ -109,7 +81,7 @@ void BattlePuppetGolemActor::update_skill_1()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 25.0f))
+        if (!(motion_player.get_frame() < 25.0f))
         {
             this->attack.object =
                 (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2120, 4, (Battle27BF90Object7*)&attack_position,

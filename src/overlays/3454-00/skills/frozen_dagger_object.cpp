@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/characters/base_polygon.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/effects/base_polygon_object.h"
@@ -13,17 +13,13 @@
 #include "overlays/3454-00/effects/sphere_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 
+class Battle2B8B90Object3;
 class BattleActor;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
-class Battle2B8B90Object3;
 class Battle2B8E30Object12;
 class Battle2B8E30Object6;
-struct Battle39B040Object2;
-struct Battle3AE210Object;
-extern u8 D_15FD40[];
-
 class Battle2B8B90Object3
 {
 public:
@@ -51,21 +47,20 @@ BattleFrozenDaggers::~BattleFrozenDaggers()
 /** @brief Create an empty group of daggers. */
 BattleFrozenDaggers::BattleFrozenDaggers()
 {
-    BattleFrozenDaggers* self = (BattleFrozenDaggers*)this;
-    self->unk34 = 0;
-    self->unk3c = 0;
-    self->unk44 = 0;
-    self->unk4c = 0;
-    self->unk54 = 0;
-    self->unk5c = 0;
-    self->unk64 = 0;
-    self->unk6c[0] = 0;
-    self->unk6c[1] = 0;
-    self->unk6c[2] = 0;
-    self->unk6c[3] = 0;
-    self->unk90 = 0.0f;
-    self->unk94 = 0;
-    self->unk95 = 0;
+    unk34 = 0;
+    unk3c = 0;
+    unk44 = 0;
+    unk4c = 0;
+    unk54 = 0;
+    unk5c = 0;
+    unk64 = 0;
+    unk6c[0] = 0;
+    unk6c[1] = 0;
+    unk6c[2] = 0;
+    unk6c[3] = 0;
+    unk90 = 0.0f;
+    unk94 = 0;
+    unk95 = 0;
 }
 
 /**
@@ -354,31 +349,29 @@ public:
  */
 void BattleFrozenDagger::update()
 {
-    BattleFrozenDagger* self = (BattleFrozenDagger*)this;
-
-    if (has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
-    ((BattleEffect*)self)->BattleEffect::update();
+    BattleEffect::update();
     u8 state;
-    bool blink = ((s32)self->timer & 1) != 0;
-    state = self->state;
+    bool blink = ((s32)timer & 1) != 0;
+    state = this->state;
 
-    if (blink && state != 3 && state != 4 && (Battle2B8E30Object12*)self->mist_particles != 0)
+    if (blink && state != 3 && state != 4 && (Battle2B8E30Object12*)mist_particles != 0)
     {
         FieldVec4A spark;
-        vu0_begin_move_along_xyz(&self->position, &self->direction, -50.0f + 100.0f * battle_random_unit());
+        vu0_begin_move_along_xyz(&position, &this->direction, -50.0f + 100.0f * battle_random_unit());
         vu0_end_move_along_xz(&spark);
-        ((Battle2B8E30Object12*)self->mist_particles)->func_slot5C(&spark, 1);
+        ((Battle2B8E30Object12*)mist_particles)->func_slot5C(&spark, 1);
     }
 
     switch (state)
     {
     case 3:
     {
-        const FieldVec4A* source = &self->model_scale;
+        const FieldVec4A* source = &model_scale;
         FieldVec4A scale = *source;
         float size = scale.x;
         size += 0.01f;
@@ -387,120 +380,120 @@ void BattleFrozenDagger::update()
         scale.y = size;
         scale.z = size;
         scale.w = size;
-        self->model_scale = scale;
+        model_scale = scale;
 
         if (size >= 1.1f)
         {
-            FieldVec4A place = self->position;
-            self->target_position = place;
+            FieldVec4A place = position;
+            target_position = place;
             place.y = 10000.0f;
-            self->position = place;
-            self->is_finished = 1;
-            self->has_burst = 1;
-            self->has_quiet_burst = 1;
+            position = place;
+            is_finished = 1;
+            has_burst = 1;
+            has_quiet_burst = 1;
         }
 
         break;
     }
     case 4:
     {
-        const FieldVec4A* source = &self->scale;
+        const FieldVec4A* source = &this->color;
         FieldVec4A color = *source;
         float alpha = color.w - 0.1f * g_frame_ticks;
         alpha = ee_max(alpha, 0.0f);
         vu0_store_ones_xyz(&color);
         color.w = alpha;
-        battle_effect_body_set_color((Battle270810Object6*)self, &color);
+        battle_effect_body_set_color((BattleModelObject*)this, &color);
         FieldVec4A place;
 
         if (!(alpha <= 0.0f))
         {
-            vu0_move_along_xyz(&place, &self->position, &self->direction, self->speed * g_frame_ticks);
+            vu0_move_along_xyz(&place, &position, &this->direction, speed * g_frame_ticks);
         }
         else
         {
-            place = self->position;
+            place = position;
             place.y = 10000.0f;
-            self->is_finished = 1;
+            is_finished = 1;
         }
 
-        self->position = place;
+        position = place;
         break;
     }
     case 0:
-        if (self->light != 0)
+        if (light != 0)
         {
-            float level = self->light->color.w;
+            float level = light->color.w;
             level += 0.026666667f * g_frame_ticks;
             level = ee_min(level, 0.8f);
-            self->light->color.w = level;
+            light->color.w = level;
         }
 
-        if (self->is_canceled == 0)
+        if (is_canceled == 0)
         {
             float frame;
-            get_motion_marker((BattlePartSet*)&self->part_set, &frame);
+            motion_player.get_marker(&frame);
 
             if (frame >= 1.0f)
             {
-                set_motion_repeat((BattlePartSet*)&self->part_set, 1);
-                self->state = 1;
+                motion_player.set_repeat(1);
+                this->state = 1;
             }
         }
         else
         {
-            self->state = 3;
+            this->state = 3;
         }
 
         break;
     case 1:
-        if (self->is_canceled == 0)
+        if (is_canceled == 0)
         {
-            if (self->timer < self->launch_time)
+            if (timer < launch_time)
             {
-                float angle = self->float_angle;
+                float angle = float_angle;
                 float base;
                 float height = 10.0f * lib_sine_degree9(angle);
-                FieldVec4A place = self->position;
+                FieldVec4A place = position;
                 angle += 0.10471976f;
-                base = self->base_height;
+                base = base_height;
                 place.y = base + height;
-                self->position = place;
+                position = place;
 
                 if (angle >= 6.2831855f)
                 {
                     angle -= 6.2831855f;
                 }
 
-                self->float_angle = angle;
+                float_angle = angle;
 
-                if (self->timer >= self->launch_time - 10.0f)
+                if (timer >= launch_time - 10.0f)
                 {
-                    set_motion_repeat((BattlePartSet*)&self->part_set, 0);
+                    motion_player.set_repeat(0);
                 }
             }
             else
             {
-                self->launch_position = self->position;
-                self->target_position = ((BattleActor*)self->target)->position;
-                float height = ((BattleActor*)self->target)->height;
-                self->target_position.y -= 0.5f * height;
-                self->state = 2;
-                self->timer = 0.0f;
+                launch_position = position;
+                target_position = ((BattleActor*)target)->position;
+                float height = ((BattleActor*)target)->height;
+                target_position.y -= 0.5f * height;
+                this->state = 2;
+                timer = 0.0f;
                 void* memory = new (0) BattleShockWaveModel;
 
                 Battle2B8E30Object2* effect = (Battle2B8E30Object2*)memory;
 
                 if (effect != 0)
                 {
-                    set_shared_texture((Battle39B040Object2*)effect, 0x12, -1);
-                    FieldVec4A direction = self->direction;
+                    set_shared_texture((BattleBufferedModel*)effect, 0x12, -1);
+                    FieldVec4A direction = this->direction;
                     FieldVec4A place;
-                    vu0_begin_move_along_xyz(&self->position, &direction, 60.0f);
+                    vu0_begin_move_along_xyz(&position, &direction, 60.0f);
                     effect->unk910 = direction;
                     vu0_end_move_against_xz(&place);
                     effect->func_slot20(&place);
-                    set_ring_shape((Battle3AE210Object*)effect, 0x80FF8060, 0x80FF8060, 40.0f, 10.0f, 0.0f);
+                    set_ring_shape((BattleRingModel*)effect, 0x80FF8060, 0x80FF8060, 40.0f, 10.0f, 0.0f);
                     effect->unk828 = 0;
                     effect->unk82c = 0.0f;
                     FieldVec4A size;
@@ -538,62 +531,62 @@ void BattleFrozenDagger::update()
         }
         else
         {
-            self->state = 3;
+            this->state = 3;
         }
 
         break;
     case 2:
     {
-        if (self->second_step == 0)
+        if (second_step == 0)
         {
             float frame;
-            get_motion_marker((BattlePartSet*)&self->part_set, &frame);
+            motion_player.get_marker(&frame);
 
             if (frame >= 3.0f)
             {
-                set_motion_repeat((BattlePartSet*)&self->part_set, 1);
-                self->second_step = 1;
+                motion_player.set_repeat(1);
+                second_step = 1;
             }
         }
 
-        FieldVec4A place = self->position;
-        FieldVec4A direction = self->direction;
+        FieldVec4A place = position;
+        FieldVec4A direction = this->direction;
 
-        if (self->is_steering != 0)
+        if (is_steering != 0)
         {
-            turn_direction_by_yaw_pitch(&place, &self->target_position, (FieldVec4A*)&direction, 0.05235988f * g_frame_ticks, 0.08726646f * g_frame_ticks);
+            turn_direction_by_yaw_pitch(&place, &target_position, (FieldVec4A*)&direction, 0.05235988f * g_frame_ticks, 0.08726646f * g_frame_ticks);
             FieldVec4A angles;
             clear_vector((LibVector4*)&angles);
             lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
-            lib_quaternion_from_euler((FieldVec4B*)&self->rotation, (const float*)&angles);
-            self->direction = direction;
+            lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&angles);
+            this->direction = direction;
             u32 steps = (u32)g_frame_ticks;
-            self->steer_time = self->steer_time + steps;
+            steer_time = steer_time + steps;
 
-            if (self->steer_time >= 7)
+            if (steer_time >= 7)
             {
-                self->is_steering = 0;
+                is_steering = 0;
             }
         }
 
-        vu0_move_along_xyz(&place, &place, &direction, self->speed * g_frame_ticks);
+        vu0_move_along_xyz(&place, &place, &direction, speed * g_frame_ticks);
         FieldVec4A distance;
-        vu0_load_vf2(&self->launch_position);
-        self->speed += 0.8f;
+        vu0_load_vf2(&launch_position);
+        speed += 0.8f;
         vu0_store_distance_vf1_vf2(&distance);
 
         if (distance.x >= 1200.0f)
         {
-            const FieldVec4A* source = &self->scale;
+            const FieldVec4A* source = &this->color;
             FieldVec4A color = *source;
             float alpha = color.w - 0.1f * g_frame_ticks;
             vu0_store_ones_xyz(&color);
             color.w = alpha;
-            battle_effect_body_set_color((Battle270810Object6*)self, &color);
+            battle_effect_body_set_color((BattleModelObject*)this, &color);
 
             if (color.w <= 0.5f)
             {
-                self->state = 4;
+                this->state = 4;
             }
         }
 
@@ -603,54 +596,54 @@ void BattleFrozenDagger::update()
         test.unk0c = 1;
         test.unk00 = (s32)&place;
         test.unk0d = 1;
-        test.unk04 = (s32)&self->target_position;
+        test.unk04 = (s32)&target_position;
         test.unk0e = 1;
         test.unk08 = (s32)&hit;
         test.unk0f = 1;
 
-        switch (find_effect_hit((BattleEffectOwner*)&self->pool, &test))
+        switch (find_effect_hit((BattleEffectOwner*)&pool, &test))
         {
         case 0:
             g_battle->app->hit_marks->requests_light = 0;
-            battle_apply_attack_hit(self->attacker, hit, &self->target_position, self->attack_kind, self->attack_index, &place, (s32)(self->power_rate * self->power), 0, 0);
+            battle_apply_attack_hit(attacker, hit, &target_position, attack_kind, attack_index, &place, (s32)(power_rate * power), 0, 0);
             place.y = 10000.0f;
-            self->has_burst = 1;
-            self->is_finished = 1;
-            self->state = 100;
+            has_burst = 1;
+            is_finished = 1;
+            this->state = 100;
             break;
         case 1:
         case 2:
             place.y = 10000.0f;
-            self->has_burst = 1;
-            self->is_finished = 1;
-            self->state = 100;
+            has_burst = 1;
+            is_finished = 1;
+            this->state = 100;
             break;
         case 3:
-            self->is_finished = 1;
-            self->state = 100;
+            is_finished = 1;
+            this->state = 100;
             break;
         }
 
-        self->position = place;
+        position = place;
 
-        if (self->light != 0)
+        if (light != 0)
         {
-            self->light->set_translation_vector((const LibVector4*)&place);
+            light->set_translation_vector((const LibVector4*)&place);
         }
 
-        if (blink && (Battle2B8E30Object6*)self->trail_particles != 0)
+        if (blink && (Battle2B8E30Object6*)trail_particles != 0)
         {
-            ((Battle2B8E30Object6*)self->trail_particles)->func_slot5C(&place, 1);
+            ((Battle2B8E30Object6*)trail_particles)->func_slot5C(&place, 1);
         }
 
         break;
     }
     default:
-        self->is_finished = 1;
+        is_finished = 1;
         break;
     }
 
-    self->timer += g_frame_ticks;
+    timer += g_frame_ticks;
 }
 #pragma pop
 

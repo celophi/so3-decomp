@@ -1,8 +1,8 @@
+// Name the debug build gives particleobject.h in this file.
+extern const char g_particleobject_h_name_8[];
+#define LIB_PARTICLE_OBJECT_FILE g_particleobject_h_name_8
+
 #include "include_asm.h"
-#include "overlays/1070-00/text_002D55D0.h"
-#include "overlays/lib/quaternion_track.h"
-#include "overlays/lib/vector.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/paired_actors.h"
 #include "overlays/1067-00/enemy_actor.h"
 #include "overlays/1067-00/named_actor.h"
@@ -19,36 +19,9 @@
 #include "sdk/main/libc_guess_0013C948.h"
 #include "overlays/1067-00/field_runtime.h"
 #include "overlays/1067-00/script_object.h"
-#include "overlays/1067-00/curve_tracks.h"
-#include "overlays/1067-00/character_actor.h"
-#include "overlays/lib/tracks.h"
-#include "clamp.h"
-#include "overlays/1067-00/fountain_effect.h"
-#include "overlays/1067-00/particle_effects.h"
-#include "overlays/lib/camera_context.h"
-#include "overlays/1067-00/segment_clamp_vu0.h"
-#include "overlays/1067-00/field_random.h"
-#include "overlays/1067-00/hit_effects.h"
-#include "overlays/1067-00/target_shapes.h"
-#include "sdk/main/libc_guess_0013CD50.h"
-#include "sdk/main/libc_0013C6D0.h"
-#include "overlays/lib/transform.h"
-#include "overlays/lib/quaternion.h"
-#include "overlays/lib/matrix_vu0.h"
-#include "overlays/1067-00/field_sounds_inlines.h"
-#include "overlays/1067-00/grid_effect.h"
-#include "overlays/1067-00/script_message_window.h"
-#include "overlays/1067-00/script_party_commands.h"
-#include "overlays/lib/field_runtime.h"
-#include "overlays/lib/renderer.h"
-#include "overlays/1067-00/field_message_windows.h"
-#include "overlays/1067-00/list_window.h"
-#include "overlays/1067-00/vector_curve.h"
 #include "overlays/1070-00/debug_build.h"
 
-extern const char D_336348[];
-extern const char D_336330[];
-
+extern const char g_chess_manager_h_name[];
 /** Board square record: its position and heading in degrees; kind 1 starts a corner/corner/size grid triple. */
 struct FieldBoardSquareRecord
 {
@@ -61,7 +34,6 @@ struct FieldBoardSquareRecord
     u8 flag1_7 : 7;
     u8 unk12[2];
 };
-
 
 /** Board game controller: the squares and pieces are its listed nodes; vtable D_15AAF0 in main data. */
 class FieldBoardGame : public FieldController, public FieldUpdateList
@@ -204,10 +176,7 @@ public:
     u8 unk13c_2_7 : 6;
 };
 
-
-
-
-extern const char D_3362A0[];
+extern const char g_chess_manager_cpp_name[];
 
 /** Kind bits of the board's squares and pieces; a piece's kind also holds one type bit. */
 enum FieldBoardKind
@@ -219,59 +188,6 @@ enum FieldBoardKind
     BOARD_KIND_SQUARE = 0x10000,
     BOARD_KIND_PIECE = 0x20000
 };
-
-/** Partial callback interface with a method at offset 0x58. */
-class FieldCallbackDispatch58
-{
-public:
-    virtual void slot08();
-
-    virtual void slot0c();
-
-    virtual void slot10();
-
-    virtual void slot14();
-
-    virtual void slot18();
-
-    virtual void slot1c();
-
-    virtual void slot20();
-
-    virtual void slot24();
-
-    virtual void slot28();
-
-    virtual void slot2c();
-
-    virtual void slot30();
-
-    virtual void slot34();
-
-    virtual void slot38();
-
-    virtual void slot3c();
-
-    virtual void slot40();
-
-    virtual void slot44();
-
-    virtual void slot48();
-
-    virtual void slot4c();
-
-    virtual void slot50();
-
-    virtual void slot54();
-
-    virtual void callback(u32 first, u32 second);
-};
-
-extern float D_001B66B4;
-
-extern void* D_001B6620;
-
-void func_121E80(void* owner, void* object);
 
 /** @brief Destroy the object. */
 FieldPieceShatter::~FieldPieceShatter()
@@ -859,7 +775,7 @@ static inline bool capture_smoke_cell_rise(FieldCaptureSmokeParticle* cell)
     if (cell->delay < 0.0f)
     {
         cell->alpha -= 2.0f * g_frame_ticks;
-        cell->colour.w = cell->alpha;
+        cell->color.w = cell->alpha;
 
         if (cell->alpha <= 0.0f)
         {
@@ -877,9 +793,9 @@ static inline bool capture_smoke_cell_rise(FieldCaptureSmokeParticle* cell)
  * @param output FieldParticleOutput records.
  * @return Entries used.
  */
-s32 FieldCaptureSmokeGrid::fill_batch(s32 capacity, void* output)
+s32 FieldCaptureSmokeParticles::fill_batch(s32 capacity, void* vertices)
 {
-    FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
+    FieldParticleOutput* record = static_cast<FieldParticleOutput*>(vertices);
     s32 processed = 0;
 
     while (processed < capacity && cursor < cell_count)
@@ -890,16 +806,16 @@ s32 FieldCaptureSmokeGrid::fill_batch(s32 capacity, void* output)
             continue;
         }
 
-        FieldCaptureSmokeParticle* cell = reinterpret_cast<FieldCaptureSmokeParticle*>(cells + cursor * 64);
+        FieldCaptureSmokeParticle* cell = &cells[cursor];
         bool alive = capture_smoke_cell_rise(cell);
         record->position.set(cell->position);
-        record->colour.set(cell->colour);
+        record->color.set(cell->color);
         vu0_load_vf1(&record->position);
         vu0_extend_bounds_vf1();
 
         if (!alive)
         {
-            live_cells->reset(cursor);
+            live_cells->clear_bit(cursor);
         }
 
         processed += columns;
@@ -952,7 +868,7 @@ void FieldCaptureSmokeEffect::emit_step()
 {
     if (anchor != 0)
     {
-        LibCommonGridCell* cell = 0;
+        LibParticleCell* cell = 0;
         FieldVec4A origin = offset;
         lib_transform_vector(anchor->get_transform_matrix(), &origin, &origin);
 
@@ -962,14 +878,14 @@ void FieldCaptureSmokeEffect::emit_step()
             position.x += resident_random_range(-20, 20);
             position.z += resident_random_range(-20, 20);
             cell = 0;
-            s32 value = 0;
+            LibSpriteMotion* motion = 0;
 
-            if (image_model->claim_cell(reinterpret_cast<LibVector4*>(&position), &cell, &value) != -1)
+            if (image_model->claim_cell(reinterpret_cast<LibVector4*>(&position), &cell, &motion) != -1)
             {
                 float shade = resident_random_range(64, 255);
-                reinterpret_cast<FieldCaptureSmokeParticle*>(cell)->colour = FieldVec4A(shade, shade, shade, 128.0f);
+                reinterpret_cast<FieldVec4B&>(cell->color) = FieldVec4A(shade, shade, shade, 128.0f);
                 float speed = 0.01f * resident_random_range(100, 200);
-                FieldCaptureSmokeParticle* smoke = reinterpret_cast<FieldCaptureSmokeParticle*>(cell);
+                FieldCaptureSmokeParticle* smoke = static_cast<FieldCaptureSmokeParticle*>(cell);
                 smoke->speed = speed;
                 smoke->alpha = 128.0f;
             }
@@ -1137,7 +1053,7 @@ void FieldBoardPiece::capture(const FieldVec4A* orientation, const FieldVec4B* p
         return;
     }
 
-    FieldGlowBurst* effect = new (1073, D_3362A0) FieldGlowBurst;
+    FieldGlowBurst* effect = new (1073, g_chess_manager_cpp_name) FieldGlowBurst;
 
     if (effect == 0)
     {
@@ -2164,7 +2080,7 @@ void FieldBoardGame::queue_pieces(const s8* type_counts, const s8* squares, s32 
         piece_count += pending_counts[i];
     }
 
-    pending_keys = new (465, D_3362A0) s8[piece_count];
+    pending_keys = new (465, g_chess_manager_cpp_name) s8[piece_count];
     memcpy(pending_keys, squares, piece_count);
     pieces_pending = 1;
 }
@@ -2226,7 +2142,7 @@ void FieldBoardGame::build_squares(FieldBoardSquareRecord* records, s8** mask)
     square_count = light + dark;
     s32 total = square_count;
     void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->field_heap);
-    this->square_records = new (395, D_3362A0) FieldBoardSquareRecord[total];
+    this->square_records = new (395, g_chess_manager_cpp_name) FieldBoardSquareRecord[total];
     resident_exchange_allocation_heap(heap);
     FieldBoardSquareRecord* cell = this->square_records;
 
@@ -2832,46 +2748,8 @@ void FieldPieceClash::update()
 }
 
 /** @brief Destroy the object. */
-FieldCaptureSmokeGrid::~FieldCaptureSmokeGrid()
+FieldCaptureSmokeParticles::~FieldCaptureSmokeParticles()
 {
-}
-
-/**
- * @brief Report the cell features the emitters may fill in.
- * @return The mask 3.
- */
-u32 FieldCaptureSmokeParticleBatch::feature_mask()
-{
-    return 3;
-}
-
-/** @brief Start the next batch at the first row. */
-void FieldCaptureSmokeParticleBatch::reset_cursor()
-{
-    cursor = 0;
-}
-
-/** @brief Do nothing in place of writing the batch's second stream. */
-void FieldCaptureSmokeParticleBatch::skip_second_stream()
-{
-}
-
-/**
- * @brief Report how far the cells reach past their positions; image models add it to their bounds.
- * @return The padding.
- */
-float FieldCaptureSmokeParticleBatch::bounds_padding()
-{
-    return FIELD_PARTICLE_BOUNDS_PADDING;
-}
-
-/**
- * @brief Report whether the cells changed since the last pass.
- * @return Always one.
- */
-s32 FieldCaptureSmokeParticleBatch::cells_changed()
-{
-    return 1;
 }
 
 /** @brief Destroy the object. */
@@ -2882,7 +2760,7 @@ FieldCaptureSmokeEffect::~FieldCaptureSmokeEffect()
 /** @brief Create the grid for this object. */
 void FieldCaptureSmokeEffect::create_grid()
 {
-    FieldCaptureSmokeGrid* grid = new (669, D_336348) FieldCaptureSmokeGrid;
+    FieldCaptureSmokeParticles* grid = new (669, g_chess_manager_h_name) FieldCaptureSmokeParticles;
 
     if (grid)
     {
@@ -2901,7 +2779,11 @@ FieldBoardSquare::~FieldBoardSquare()
 {
 }
 
-s32 func_002E3220(void* object)
+/**
+ * @brief Report this controller's default list kind.
+ * @return Always 4.
+ */
+s32 FieldBoardGame::get_default_list_kind()
 {
     return 4;
 }
@@ -2916,524 +2798,4 @@ FieldBoardGame::~FieldBoardGame()
     delete hud;
     hud = 0;
     release_nodes();
-}
-
-/**
- * The motion state FieldAnimatedCaptureSmokeParticleBatch's frame pass reads from each 0x40-byte cell.
- *
- * TODO: The game reads the motion state at the start of each FieldCaptureSmokeParticle cell, over its vtable pointer; I don't
- * know what the cells really hold here.
- */
-struct FieldFrameMotionCell
-{
-    FieldGridFrameMotion motion;
-    u8 unk30[0x10];
-};
-
-/**
- * @brief Advance the active cells' frame vectors and playback state into an output batch.
- * @param capacity Output budget, counted in steps of the column count.
- * @param output FieldGridOutputRecord records, each cell written at the start of its row.
- * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
- */
-void FieldAnimatedCaptureSmokeParticleBatch::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
-{
-    if (frame_header == 0)
-    {
-        return;
-    }
-
-    FieldGridOutputRecord* record = static_cast<FieldGridOutputRecord*>(output);
-    s32 columns = this->columns;
-    s32 index = cursor;
-    s32 cells = cell_count;
-    u64* words = live_cells->bits;
-    u64 mask = (u64)1 << (index & 63);
-    s32 word_index = index / 64;
-    u64 active_word = words[word_index++];
-
-    if (skip_frame_playback != 0)
-    {
-        s32 consumed = 0;
-        vu0_set_grid_frame_delta(g_frame_seconds);
-
-        if (columns == 1)
-        {
-            while (consumed < capacity && index < cells)
-            {
-                u64 active = active_word & mask;
-                mask <<= 1;
-
-                if (mask == 0)
-                {
-                    mask = 1;
-                    active_word = words[word_index++];
-                }
-
-                if (active == 0)
-                {
-                    index++;
-                    continue;
-                }
-
-                FieldGridFrameMotion* state = &reinterpret_cast<FieldFrameMotionCell*>(this->cells)[index].motion;
-                vu0_load_grid_frame_vectors(&state->value, &state->rate);
-                index++;
-                ee_prefetch(&reinterpret_cast<FieldFrameMotionCell*>(this->cells)[index]);
-                vu0_advance_grid_frame_vector();
-                consumed += columns;
-                vu0_store_grid_frame_vector(&record->frame_vector);
-                vu0_store_grid_frame_vector(&state->value);
-                record += columns;
-            }
-        }
-        else
-        {
-            while (consumed < capacity && index < cells)
-            {
-                u64 active = active_word & mask;
-                mask <<= 1;
-
-                if (mask == 0)
-                {
-                    mask = 1;
-                    active_word = words[word_index++];
-                }
-
-                if (active == 0)
-                {
-                    index++;
-                    continue;
-                }
-
-                FieldGridFrameMotion* state = &reinterpret_cast<FieldFrameMotionCell*>(this->cells)[index].motion;
-
-                if (sub_elements != 0)
-                {
-                    FieldGridFrameVector* previous = &reinterpret_cast<FieldGridSubElementData*>(sub_elements)[index * (columns - 1)].frame_vector;
-
-                    if (preserve_row_vector == 0)
-                    {
-                        previous->packed = state->value.packed;
-                    }
-
-                    previous->components.frame_index = 0;
-                }
-
-                vu0_load_grid_frame_vectors(&state->value, &state->rate);
-                index++;
-                ee_prefetch(&reinterpret_cast<FieldFrameMotionCell*>(this->cells)[index]);
-                vu0_advance_grid_frame_vector();
-                consumed += columns;
-                vu0_store_grid_frame_vector(&record->frame_vector);
-                vu0_store_grid_frame_vector(&state->value);
-                record += columns;
-            }
-        }
-    }
-    else
-    {
-        s32 consumed = 0;
-        s32 frame_count = frame_header->frame_count;
-        s32 loop_mode = frame_header->loop_mode;
-        float frame_seconds = 1.0f / 60.0f;
-        vu0_set_grid_frame_delta(g_frame_seconds);
-
-        if (columns == 1)
-        {
-            while (consumed < capacity && index < cells)
-            {
-                u64 active = active_word & mask;
-                mask <<= 1;
-
-                if (mask == 0)
-                {
-                    mask = 1;
-                    active_word = words[word_index++];
-                }
-
-                if (active == 0)
-                {
-                    index++;
-                    continue;
-                }
-
-                FieldGridFrameMotion* state = &reinterpret_cast<FieldFrameMotionCell*>(this->cells)[index].motion;
-                FieldGridFrameState* frame = &state->frame;
-                frame->remaining_time -= g_frame_seconds;
-                s32 frame_index = frame->frame_index;
-                vu0_load_grid_frame_vectors(&state->value, &state->rate);
-
-                while (frame->remaining_time <= 0.0f)
-                {
-                    frame_index += frame->reverse != 0 ? -1 : 1;
-
-                    if (frame_index >= frame_count)
-                    {
-                        switch (loop_mode)
-                        {
-                        case FIELD_GRID_FRAME_WRAP:
-                            frame_index = 0;
-                            break;
-
-                        case FIELD_GRID_FRAME_PING_PONG:
-                            frame->reverse = 1;
-                            frame_index--;
-                            break;
-
-                        case FIELD_GRID_FRAME_HOLD_LAST:
-                            frame_index--;
-                            break;
-                        }
-
-                        frame->boundary_count++;
-                    }
-                    else if (frame_index < 0)
-                    {
-                        frame->reverse = 0;
-                        frame_index = 0;
-                        frame->boundary_count++;
-                    }
-
-                    frame->frame_index = frame_index;
-                    frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
-                }
-
-                index++;
-                ee_prefetch(&reinterpret_cast<FieldFrameMotionCell*>(this->cells)[index]);
-                vu0_advance_grid_frame_vector();
-                consumed += columns;
-                vu0_store_grid_frame_vector(&record->frame_vector);
-                record->frame_vector.components.frame_index = frame_index;
-                vu0_store_grid_frame_vector(&state->value);
-                record += columns;
-            }
-        }
-        else
-        {
-            while (consumed < capacity && index < cells)
-            {
-                u64 active = active_word & mask;
-                mask <<= 1;
-
-                if (mask == 0)
-                {
-                    mask = 1;
-                    active_word = words[word_index++];
-                }
-
-                if (active == 0)
-                {
-                    index++;
-                    continue;
-                }
-
-                FieldGridFrameMotion* state = &reinterpret_cast<FieldFrameMotionCell*>(this->cells)[index].motion;
-                FieldGridFrameState* frame = &state->frame;
-                frame->remaining_time -= g_frame_seconds;
-                s32 frame_index = frame->frame_index;
-
-                if (sub_elements != 0)
-                {
-                    FieldGridFrameVector* previous = &reinterpret_cast<FieldGridSubElementData*>(sub_elements)[index * (columns - 1)].frame_vector;
-
-                    if (preserve_row_vector == 0)
-                    {
-                        previous->packed = state->value.packed;
-                    }
-
-                    previous->components.frame_index = frame_index;
-                }
-
-                vu0_load_grid_frame_vectors(&state->value, &state->rate);
-
-                while (frame->remaining_time <= 0.0f)
-                {
-                    frame_index += frame->reverse != 0 ? -1 : 1;
-
-                    if (frame_index >= frame_count)
-                    {
-                        switch (loop_mode)
-                        {
-                        case FIELD_GRID_FRAME_WRAP:
-                            frame_index = 0;
-                            break;
-
-                        case FIELD_GRID_FRAME_PING_PONG:
-                            frame->reverse = 1;
-                            frame_index--;
-                            break;
-
-                        case FIELD_GRID_FRAME_HOLD_LAST:
-                            frame_index--;
-                            break;
-                        }
-
-                        frame->boundary_count++;
-                    }
-                    else if (frame_index < 0)
-                    {
-                        frame->reverse = 0;
-                        frame_index = 0;
-                        frame->boundary_count++;
-                    }
-
-                    frame->frame_index = frame_index;
-                    frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
-                }
-
-                index++;
-                ee_prefetch(&reinterpret_cast<FieldFrameMotionCell*>(this->cells)[index]);
-                vu0_advance_grid_frame_vector();
-                consumed += columns;
-                vu0_store_grid_frame_vector(&record->frame_vector);
-                record->frame_vector.components.frame_index = frame_index;
-                vu0_store_grid_frame_vector(&state->value);
-                record += columns;
-            }
-        }
-    }
-}
-
-void func_002E3950(FieldPointerValueState2C* object, const u8* source, u32 value)
-{
-    object->unk2c = source;
-    object->unk30 = value;
-
-    if (*object->unk2c == 1)
-    {
-        object->unk34 = 1;
-    }
-    else
-    {
-        object->unk34 = 0;
-    }
-}
-
-s32 func_002E3990(void* object)
-{
-    return 0;
-}
-
-void func_002E39A0(void* object)
-{
-}
-
-float func_002E39B0(void* object)
-{
-    return 100.0f;
-}
-
-void func_002E39C0(void* object)
-{
-}
-
-void func_002E39D0(void* object)
-{
-}
-
-void func_002E39E0(void* object)
-{
-}
-
-void func_002E39F0(void* object)
-{
-}
-
-void func_002E3A00(void* object)
-{
-}
-
-void func_002E3A10(void* object)
-{
-}
-
-s32 func_002E3A20(void* object)
-{
-    return 0;
-}
-
-void func_002E3A30(void* object)
-{
-}
-
-void func_002E3A40(void* object)
-{
-}
-
-void func_002E3A50(void* object)
-{
-}
-
-s32 func_002E3A60(void* object)
-{
-    return 0;
-}
-
-void func_002E3A70(void* object)
-{
-}
-
-void func_002E3A80(void* object)
-{
-}
-
-void func_002E3A90(void* object)
-{
-}
-
-void func_002E3AA0(void* object)
-{
-}
-
-void func_002E3AB0(void* object)
-{
-}
-
-s32 func_002E3AC0(void* object)
-{
-    return 0;
-}
-
-void func_002E3AD0(void* object)
-{
-}
-
-s32 func_002E3AE0(void* object)
-{
-    return 0;
-}
-
-void func_002E3AF0(void* object)
-{
-}
-
-float func_002E3B00(void* object)
-{
-    return 0.0f;
-}
-
-void func_002E3B10(void* object)
-{
-}
-
-void func_002E3B20(void* object)
-{
-}
-
-s32 func_002E3B30(void* object)
-{
-    return 0;
-}
-
-void func_002E3B40(void* object)
-{
-}
-
-s32 func_002E3B50(void* object)
-{
-    return 0;
-}
-
-void func_002E3B60(void* object)
-{
-}
-
-float func_002E3B70(void* object)
-{
-    return 0.0f;
-}
-
-void func_002E3B80(void* object)
-{
-}
-
-/** @brief Clear the links, owner and buffers. */
-FieldCaptureSmokeParticleArray::FieldCaptureSmokeParticleArray()
-{
-    track_bounds = 0;
-    cells = 0;
-    cell_storage = 0;
-    live_cells = 0;
-    sub_elements = 0;
-    sub_element_storage = 0;
-}
-
-FieldEntry40* func_002E3BF0(const FieldEntryArray40At14* object, s32 index)
-{
-    return &object->entries[index];
-}
-
-u8* func_002E3C00(const FieldIndexedStorageAt20* object, s32 row, s32 column)
-{
-    s32 index = row * (object->count - 1) + column;
-    return object->data + (index << 6);
-}
-
-u32 func_002E3C20(const FieldWordsAt0C10and1C* object)
-{
-    return object->unk1c;
-}
-
-u32 func_002E3C30(const FieldWordsAt0C10and1C* object)
-{
-    return object->unk0c;
-}
-
-u32 func_002E3C40(const FieldWordsAt0C10and1C* object)
-{
-    return object->unk10;
-}
-
-s32 func_002E3C50(void* object)
-{
-    return 1;
-}
-
-s32 func_002E3C60(const FieldWordAt14* object)
-{
-    return object->unk14 != 0;
-}
-
-void func_002E3C70(void* object, const void* source)
-{
-    u32* destinationWords = (u32*)object;
-    const u32* sourceWords = (const u32*)source;
-    destinationWords[3] = sourceWords[3];
-    destinationWords[4] = sourceWords[4];
-    ((FieldCallbackDispatch58*)object)->callback(destinationWords[3], destinationWords[4]);
-}
-
-/**
- * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param rows Cell count.
- * @param columns Secondary elements per cell plus one.
- */
-void FieldCaptureSmokeParticleArray::resize(s32 rows, s32 columns)
-{
-    resize_particle_grid<FieldCaptureSmokeParticle>(this, rows, columns, D_336330);
-}
-
-/** @brief Start with a 60-frame delay. */
-FieldCaptureSmokeParticle::FieldCaptureSmokeParticle()
-{
-    delay = 60.0f;
-}
-
-/** @brief Destroy the object. */
-FieldCaptureSmokeParticle::~FieldCaptureSmokeParticle()
-{
-}
-
-/** @brief Free the buffers, then destroy the object. */
-FieldCaptureSmokeParticleArray::~FieldCaptureSmokeParticleArray()
-{
-    delete[] cell_storage;
-    delete live_cells;
-    delete[] sub_element_storage;
-}
-
-float func_002E43B0(void* object)
-{
-    return 1.0f;
 }

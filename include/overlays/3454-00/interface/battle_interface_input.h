@@ -3,7 +3,8 @@
 
 #include "types.h"
 
-struct Battle220840Object;
+struct BattleState;
+
 struct BattleState;
 class BattleApp;
 struct BattleState;
@@ -15,7 +16,7 @@ class FieldVec4A;
  * @param sound_id Voice.
  * @return Sound handle, or -1.
  */
-s32 play_announcer_voice(Battle220840Object* self, s32 sound_id);
+s32 play_announcer_voice(BattleState* self, s32 sound_id);
 
 /**
  * @brief Check whether a position is outside of the picture or far from the camera.

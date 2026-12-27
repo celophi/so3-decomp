@@ -1,5 +1,5 @@
 #include "overlays/3454-00/outside_functions.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -117,7 +117,7 @@ void BattleMariaActor::update_pluto_horn_skill()
         stop_maria_skill_effects();
         ability_active = 1;
         set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat(&part_set, (u8)0);
+        motion_player.set_repeat((u8)0);
         action_step++;
         release_sequencer(3);
 
@@ -153,7 +153,7 @@ void BattleMariaActor::update_pluto_horn_skill()
 
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 8.0f))
+        if (!(motion_player.get_frame() < 8.0f))
         {
             action_step++;
             is_aiming = 1;
@@ -171,7 +171,7 @@ void BattleMariaActor::update_pluto_horn_skill()
         is_aiming = 1;
         aim_flags = 0x11;
 
-        if (get_motion_marker(&part_set, (float*)&marker))
+        if (motion_player.get_marker((float*)&marker))
         {
             action_step++;
             LibTransform* gun_node = (LibTransform*)control_joint3;
@@ -281,7 +281,7 @@ void BattleMariaActor::update_pluto_horn_skill()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

@@ -347,9 +347,9 @@ void FieldSavePoint::unload(s32 value)
     metal00_model = 0;
 }
 
-extern const char D_31B0D8[];
-extern const char D_31B0E0[];
-extern const char D_31B0E8[];
+extern const char g_metal00_text[];
+extern const char g_metal01_text[];
+extern const char g_dummy_pitching_text[];
 
 /**
  * @brief Test the actor's flags.
@@ -421,12 +421,12 @@ void FieldSavePoint::update()
 
     if (!metal00_model && scene)
     {
-        metal00_model = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), D_31B0D8));
+        metal00_model = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), g_metal00_text));
     }
 
     if (!metal01_model && scene)
     {
-        metal01_model = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), D_31B0E0));
+        metal01_model = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), g_metal01_text));
     }
 
     if (near)
@@ -471,7 +471,7 @@ void FieldSavePoint::update()
     {
         if (scene)
         {
-            pitching_model = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), D_31B0E8));
+            pitching_model = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), g_dummy_pitching_text));
         }
     }
     else

@@ -1,6 +1,6 @@
 #include "overlays/3253-00/skills/gravity_bullet_object.h"
 #include "overlays/3253-00/outside_functions.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3253-00/battle_symbols.h"
@@ -16,6 +16,7 @@
 #include "overlays/3253-00/skills/gravity_bullet.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/skills/skill_rings.h"
+#include "overlays/lib/quaternion.h"
 
 /**
  * @brief Go to the end of the bullet's motion and stop the effect on the ground.
@@ -24,7 +25,7 @@ void BattleGravityBulletEffect::fade_out_gravity_bullet()
 {
     if (fade_timer == 0.0f)
     {
-        battle_set_part_frame(&part_set, 168.0f);
+        motion_player.set_frame(168.0f);
         second_step = 2;
         BattleEffect* ground_effect = this->ground_effect;
 
@@ -48,7 +49,7 @@ struct Battle3B5870Object;
  */
 void create_gravity_bullet_rings(BattleEffect* bullet)
 {
-    BattleShockWaveModel* rings = new (254, D_3E3BE0) BattleShockWaveModel;
+    BattleShockWaveModel* rings = new (254, g_gravity_villet_object_cpp_name) BattleShockWaveModel;
 
     if (rings != 0)
     {
@@ -96,7 +97,7 @@ void create_gravity_bullet_rings(BattleEffect* bullet)
 
     if (rings == 0)
     {
-        battle_show_debug_text(new (307, D_3E3BE0) BattleDebugText, D_3E3C00);
+        battle_show_debug_text(new (307, g_gravity_villet_object_cpp_name) BattleDebugText, g_gravity_villet_start_wave_text);
     }
 }
 
@@ -113,7 +114,7 @@ void BattleGravityBulletEffect::update_gravity_bullet()
     BattleEffect::update();
     ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
 
-    u8 is_finished = battle_part_is_finished(&part_set);
+    u8 is_finished = motion_player.is_finished();
 
     if (!is_finished)
     {
@@ -203,7 +204,7 @@ s32 BattleGravityBulletEffect::load_gravity_bullet(void* model_data, s32 animati
         return 0;
     }
 
-    BattleEffect* smoke = new (87, D_3E3BE0) BattleEffect;
+    BattleEffect* smoke = new (87, g_gravity_villet_object_cpp_name) BattleEffect;
 
     if (smoke != 0)
     {
@@ -212,7 +213,7 @@ s32 BattleGravityBulletEffect::load_gravity_bullet(void* model_data, s32 animati
         smoke->position = ground_position;
         FieldVec4A angles;
         clear_vector((LibVector4*)&angles);
-        func_004E9850(&angles, &direction, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&smoke->rotation, (const float*)&angles);
         bool has_failed = 1;
 
@@ -241,7 +242,7 @@ s32 BattleGravityBulletEffect::load_gravity_bullet(void* model_data, s32 animati
 
     if (smoke == 0)
     {
-        battle_show_debug_text(new (126, D_3E3BE0) BattleDebugText, D_3E3C20);
+        battle_show_debug_text(new (126, g_gravity_villet_object_cpp_name) BattleDebugText, g_gravity_villet_smoke_text);
     }
 
     hit_interval = 6.0f;

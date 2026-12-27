@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_script.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3454-00/battle_effect_manager.h"
@@ -19,7 +19,7 @@ void BattleMagicScript::create_ray_bullet()
 {
     FieldVec4A position;
     FieldVec4A goal;
-    BattleRayBullet* bullet = new (251, D_3E86A0) BattleRayBullet;
+    BattleRayBullet* bullet = new (251, g_ray_cpp_name) BattleRayBullet;
 
     if (bullet != 0)
     {
@@ -33,7 +33,7 @@ void BattleMagicScript::create_ray_bullet()
 
         if (joint == 0)
         {
-            func_115C20(262, D_3E86A0, 0x18A88, 0, 0, 0, 0);
+            debug_report_error(262, g_ray_cpp_name, 0x18A88, 0, 0, 0, 0);
         }
 
         if (joint->matrix_ready == 0)
@@ -76,7 +76,7 @@ void BattleMagicScript::create_ray_bullet()
 
     if (bullet == 0)
     {
-        battle_show_debug_text(new (302, D_3E86A0) BattleDebugText, D_3E86A8);
+        battle_show_debug_text(new (302, g_ray_cpp_name) BattleDebugText, g_ray_bullet_text);
     }
 }
 
@@ -132,7 +132,7 @@ void BattleMagicScript::update_ray_spell()
             {
                 step = 2;
                 bool was_added = false;
-                BattleRaySkyCircle* sky_circle = new (112, D_3E86A0) BattleRaySkyCircle;
+                BattleRaySkyCircle* sky_circle = new (112, g_ray_cpp_name) BattleRaySkyCircle;
 
                 if (sky_circle != 0)
                 {
@@ -173,12 +173,12 @@ void BattleMagicScript::update_ray_spell()
 
                 if (sky_circle == 0)
                 {
-                    battle_show_debug_text(new (150, D_3E86A0) BattleDebugText, D_3E86C0);
+                    battle_show_debug_text(new (150, g_ray_cpp_name) BattleDebugText, g_ray_sky_circle_text);
                 }
 
                 if (was_added)
                 {
-                    BattleEffect* ground_circle = new (158, D_3E86A0) BattleEffect;
+                    BattleEffect* ground_circle = new (158, g_ray_cpp_name) BattleEffect;
 
                     if (ground_circle != 0)
                     {
@@ -220,7 +220,7 @@ void BattleMagicScript::update_ray_spell()
 
                     if (ground_circle == 0)
                     {
-                        battle_show_debug_text(new (194, D_3E86A0) BattleDebugText, D_3E86D0);
+                        battle_show_debug_text(new (194, g_ray_cpp_name) BattleDebugText, g_ray_ground_circle_text);
                     }
                 }
             }

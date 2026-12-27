@@ -18,20 +18,20 @@ LibPooledVectorTrack* vector_track_pool_allocate(LibTrackPool<LibPooledVectorTra
 
 LibPooledFloatCurveTrack* float_curve_track_pool_allocate(LibTrackPool<LibPooledFloatCurveTrack>* pool);
 
-extern const char D_3E4BC0[];
-extern const char D_3E7200[];
-extern const char D_3E7310[];
-extern const char D_3E7320[];
-extern const char D_3E7408[];
-extern const char D_3E7420[];
-extern const char D_3E7500[];
-extern const char D_3E7518[];
-extern const char D_3E7530[];
-extern const char D_3E7560[];
-extern const char D_3E7578[];
-extern const char D_3E7618[];
-extern const char D_3E7638[];
-extern const char D_3E7650[];
-extern const char D_3E76B0[];
+extern const char g_base_polygon_object_h_name[];
+extern const char g_bio_chimera_breath_text[];
+extern const char g_crocell_cpp_name[];
+extern const char g_crocell_fire_breath_text[];
+extern const char g_soldier06_cpp_name[];
+extern const char g_soldier06_breath_text[];
+extern const char g_giant_viper_cpp_name[];
+extern const char g_dire_wolf_cpp_name[];
+extern const char g_direwolf_breath_text[];
+extern const char g_pyro_hydra_breath_text[];
+extern const char g_moth_giant_cpp_name[];
+extern const char g_machine05_cpp_name[];
+extern const char g_machine01_cpp_name[];
+extern const char g_machine01_special_attack1_text[];
+extern const char g_azazel_cpp_name[];
 
 #endif

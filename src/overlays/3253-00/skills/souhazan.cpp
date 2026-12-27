@@ -1,6 +1,6 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -12,6 +12,7 @@
 #include "overlays/3253-00/skills/albel.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/vector.h"
 
 /**
  * @brief Run Albel's Souhazan: two slashes, turning to the target before the second.
@@ -38,10 +39,10 @@ void BattleAlbelActor::update_albel_souhazan()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (77, D_3E4908) BattleDebugText, D_3E4920);
+            battle_show_debug_text(new (77, g_souhazan_cpp_name) BattleDebugText, g_souhazan_sequencer_text);
         }
 
-        BattleGeneralAttack* attack = new (81, D_3E4908) BattleGeneralAttack;
+        BattleGeneralAttack* attack = new (81, g_souhazan_cpp_name) BattleGeneralAttack;
 
         if (attack != 0)
         {
@@ -91,13 +92,13 @@ void BattleAlbelActor::update_albel_souhazan()
 
         if (attack == 0)
         {
-            battle_show_debug_text(new (138, D_3E4908) BattleDebugText, D_3E4940);
+            battle_show_debug_text(new (138, g_souhazan_cpp_name) BattleDebugText, g_souhazan_effect_text);
         }
 
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 49.0f))
+        if (!(motion_player.get_frame() < 49.0f))
         {
             turn_to_actor(target, 0.050000004f);
             action_step++;
@@ -105,7 +106,7 @@ void BattleAlbelActor::update_albel_souhazan()
 
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 52.0f))
+        if (!(motion_player.get_frame() < 52.0f))
         {
             action_step++;
             BattleGeneralAttack* attack = skill_effect.object;
@@ -118,7 +119,7 @@ void BattleAlbelActor::update_albel_souhazan()
                 {
                     FieldVec4A position;
                     FieldVec4A direction;
-                    func_004E7600(&this->rotation, &direction);
+                    ((FieldVec4B*)&this->rotation)->lib_quaternion_inverse_z_direction(&direction);
                     vu0_move_against_xyz(&position, &this->position, &direction, 267.563f);
                     attack->position = position;
                     const FieldVec4A* rotation = &this->rotation;
@@ -132,7 +133,7 @@ void BattleAlbelActor::update_albel_souhazan()
         break;
     default:
     {
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

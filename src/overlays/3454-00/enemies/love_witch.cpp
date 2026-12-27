@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -93,19 +93,18 @@ struct Battle346700Object4
 /** @brief Turn the star, keep its node free of the parent's rotation and let the attack fall. */
 void BattleLoveWitchAttack::update()
 {
-    BattleLoveWitchAttack* self = (BattleLoveWitchAttack*)this;
     FieldVec4A facing_matrix[4];
     Battle346700Object4 rotation;
     FieldVec4A direction;
     void* parent_matrix;
 
-    if (has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
-    ((BattleGeneralFlight*)self)->BattleGeneralFlight::update();
-    LibTransform* facing_node = self->facing_node;
+    BattleGeneralFlight::update();
+    LibTransform* facing_node = this->facing_node;
 
     if (facing_node != 0)
     {
@@ -114,7 +113,7 @@ void BattleLoveWitchAttack::update()
             facing_node->update_transform_matrix();
         }
 
-        LibTransform* facing_node2 = self->facing_node;
+        LibTransform* facing_node2 = this->facing_node;
         LibTransform* parent = (LibTransform*)facing_node2->parent_transform;
 
         if (parent == 0)
@@ -140,22 +139,22 @@ void BattleLoveWitchAttack::update()
         vu0_wait_microprogram();
         vu0_store_vf1_vf4(facing_matrix);
         lib_matrix_to_quaternion((FieldVec4B*)&rotation, (LibMatrix44Value*)facing_matrix);
-        (self->facing_node)->copy_orientation((const LibVector4*)((s32)&rotation));
-        (self->facing_node)->update_transform_matrix();
+        (this->facing_node)->copy_orientation((const LibVector4*)((s32)&rotation));
+        (this->facing_node)->update_transform_matrix();
     }
 
-    if (self->star_node != 0)
+    if (star_node != 0)
     {
-        direction = (self->star_node)->unk30;
-        vu0_quaternion_multiply_assign_first_in_vf1((FieldVec4B*)&direction, (FieldVec4B*)&self->spin_rotation);
+        direction = (star_node)->unk30;
+        vu0_quaternion_multiply_assign_first_in_vf1((FieldVec4B*)&direction, (FieldVec4B*)&spin_rotation);
         lib_normalize_quaternion((FieldVec4B*)&direction);
-        (self->star_node)->func_slot34((s32)&direction);
+        (star_node)->func_slot34((s32)&direction);
     }
 
-    FieldVec4A position = self->position;
-    position.y += self->vertical_speed;
-    self->position = position;
-    self->vertical_speed += self->vertical_acceleration * g_frame_ticks;
+    FieldVec4A position = this->position;
+    position.y += vertical_speed;
+    this->position = position;
+    vertical_speed += vertical_acceleration * g_frame_ticks;
 }
 
 /** @brief Run skill 2: attack. */
@@ -189,7 +188,7 @@ void BattleLoveWitchActor::update_skill_2()
         break;
     case 1:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float hit_frame = (float)(u32)start_frame;
 
@@ -213,7 +212,7 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class Battle346AD0Object3;
 class Battle347410Object3;
@@ -224,8 +223,8 @@ extern s32 D_3E1E18[];
 extern s32 D_3E1E20[];
 extern s32 D_3E1E24[];
 extern s32 D_3E1E28[];
-extern u8 D_3E3E28[];
-extern u8 D_3E3E30[];
+extern const char g_star00_text[];
+extern const char g_star_text_2[];
 
 struct Battle346AD0Ref
 {
@@ -253,12 +252,6 @@ struct Battle346AD0Object5
     u8 unkcc0[8932];
     Battle346AD0Ref unk2fa4[4];
     s32 unk2fe4;
-};
-
-struct Battle346AD0Object2
-{
-    u8 unk00[0x2];
-    u16 unk02;
 };
 
 class Battle346AD0Object3
@@ -372,12 +365,6 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle346AD0Object6
-{
-    u8 unk00[0x4];
-    u16 unk04;
-};
-
 /** @brief Run skill 1: let four stars circle the enemy, then send them at the opponents. */
 void BattleLoveWitchActor::update_skill_1()
 {
@@ -396,9 +383,9 @@ void BattleLoveWitchActor::update_skill_1()
     {
     case 0:
     {
-        Battle346AD0Object2* timing = (Battle346AD0Object2*)(self->unkbf8[self->unk561] + 0x20);
+        BattleActionTiming* timing = (BattleActionTiming*)(self->unkbf8[self->unk561] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) <= (float)(u32)timing->unk02))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() <= (float)(u32)timing->start_frame))
         {
             void* names = self->unkcc0;
 
@@ -463,14 +450,14 @@ void BattleLoveWitchActor::update_skill_1()
                             if (slot2 >= 0)
                             {
                                 serial = pool->get_serial(2, slot2);
-                                effect->unk510 = (s32)lib_find_named_entry((const LibEntryManager*)effect->unk50, (const char*)D_3E3B40);
+                                effect->unk510 = (s32)lib_find_named_entry((const LibEntryManager*)effect->unk50, g_dummy_box00_text_2);
                                 FieldVec4A angles;
                                 angles.x = 0.0f;
                                 angles.y = 0.05235988f;
                                 angles.z = 0.0f;
                                 angles.w = 1.0f;
                                 lib_quaternion_from_euler((FieldVec4B*)&effect->unk520, (const float*)&angles);
-                                effect->unk514 = (s32)lib_find_named_entry((const LibEntryManager*)effect->unk50, (const char*)D_3E3E28);
+                                effect->unk514 = (s32)lib_find_named_entry((const LibEntryManager*)effect->unk50, g_star00_text);
                                 ((BattleActor*)effect)->loop_motion_section(0xFFFF, 1, 1, 0);
                                 effect->unk39a = 1;
                                 effect->unk290 = 2;
@@ -509,9 +496,9 @@ void BattleLoveWitchActor::update_skill_1()
     }
     case 1:
     {
-        Battle346AD0Object6* timing2 = (Battle346AD0Object6*)(self->unkbf8[self->unk561] + 0x20);
+        BattleActionTiming* timing2 = (BattleActionTiming*)(self->unkbf8[self->unk561] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) <= (float)(u32)timing2->unk04))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() <= (float)(u32)timing2->end_frame))
         {
             for (s32 i = 0; i < 4; i++)
             {
@@ -740,8 +727,6 @@ struct Battle347410Object9
 /** @brief Run the attacks: drop a star. */
 void BattleLoveWitchActor::update_attack()
 {
-    BattleLoveWitchActor* self = (BattleLoveWitchActor*)this;
-
     FieldVec4A joint_position;
     FieldVec4A forward;
     FieldVec4A angles2;
@@ -751,19 +736,19 @@ void BattleLoveWitchActor::update_attack()
 
     if (g_battle->status->phase >= 5)
     {
-        self->action_step = 100;
+        action_step = 100;
     }
 
-    u8 action = self->action;
+    u8 action = this->action;
 
     if (action == 0)
     {
-        switch (self->action_step)
+        switch (action_step)
         {
         case 0:
-            BattleActionTiming* target5 = &self->action_data[action]->timings[0];
+            BattleActionTiming* target5 = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) <= (float)(u32)target5->start_frame))
+            if (!(motion_player.get_frame() <= (float)(u32)target5->start_frame))
             {
                 Battle347410Object3* rotation2 = (Battle347410Object3*)new (0) BattleLoveWitchAttack;
                 s32 slot2 = -1;
@@ -771,17 +756,17 @@ void BattleLoveWitchActor::update_attack()
 
                 if (rotation2 != 0)
                 {
-                    rotation2->unk334 = self->target;
-                    rotation2->unk338 = self;
+                    rotation2->unk334 = target;
+                    rotation2->unk338 = this;
                     ((Battle347410Object4*)&rotation2->unk290)->func_slot2C();
-                    s32 slot = self->action;
+                    s32 slot = this->action;
                     rotation2->unk358 = 1;
                     rotation2->unk35c = slot;
                     ((BattleFlightState*)&rotation2->unk460)->set_homing(0, 0, 0.0f);
                     rotation2->unk4f5 = 1;
                     rotation2->unk298 = 0;
                     rotation2->unk29c = 0;
-                    LibTransform* joint = self->control_joint3;
+                    LibTransform* joint = control_joint3;
 
                     if (joint->matrix_ready == 0)
                     {
@@ -797,7 +782,7 @@ void BattleLoveWitchActor::update_attack()
                     forward.y = -1.0f;
                     vu0_dot_matrix_rows(&joint->transform, &forward, &forward);
                     lib_normalize_vector3((float*)&forward);
-                    void* records = (u8*)&self->effect_records;
+                    void* records = (u8*)&effect_records;
                     rotation2->unk2b0 = forward;
                     rotation2->unk3a2 = 0;
                     clear_vector((LibVector4*)&angles2);
@@ -817,14 +802,14 @@ void BattleLoveWitchActor::update_attack()
                             if (slot2 >= 0)
                             {
                                 serial = effects->get_serial(2, slot2);
-                                rotation2->unk510 = (s32)lib_find_named_entry((const LibEntryManager*)rotation2->unk50, (const char*)D_3E3B40);
+                                rotation2->unk510 = (s32)lib_find_named_entry((const LibEntryManager*)rotation2->unk50, g_dummy_box00_text_2);
                                 angles.x = 0.05235988f;
                                 angles.y = 0.0f;
                                 angles.z = 0.0f;
                                 angles.w = 1.0f;
                                 const FieldVec4A* rotation = &angles;
                                 lib_quaternion_from_euler((FieldVec4B*)&rotation2->unk520, (const float*)rotation);
-                                rotation2->unk514 = (s32)lib_find_named_entry((const LibEntryManager*)rotation2->unk50, (const char*)D_3E3E30);
+                                rotation2->unk514 = (s32)lib_find_named_entry((const LibEntryManager*)rotation2->unk50, g_star_text_2);
                                 ((BattleActor*)rotation2)->loop_motion_section(0xFFFF, 1, 1, 0);
                                 rotation2->unk39a = 1;
                                 rotation2->unk290 = 2;
@@ -848,21 +833,21 @@ void BattleLoveWitchActor::update_attack()
                     }
                 }
 
-                self->stars[0].slot = slot2;
-                self->stars[0].serial = serial;
-                self->stars[0].pool = 2;
-                self->stars[0].object = (BattleGeneralAttack*)rotation2;
-                self->stars[0].object = (BattleGeneralAttack*)rotation2;
-                self->action_step++;
+                stars[0].slot = slot2;
+                stars[0].serial = serial;
+                stars[0].pool = 2;
+                stars[0].object = (BattleGeneralAttack*)rotation2;
+                stars[0].object = (BattleGeneralAttack*)rotation2;
+                action_step++;
             }
 
             break;
         case 1:
-            BattleActionTiming* timing2 = &self->action_data[action]->timings[0];
+            BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) <= (float)(u32)timing2->end_frame))
+            if (!(motion_player.get_frame() <= (float)(u32)timing2->end_frame))
             {
-                Battle347410Object3* star = (Battle347410Object3*)self->stars[0].get();
+                Battle347410Object3* star = (Battle347410Object3*)stars[0].get();
 
                 if (is_other_object(star, 0) != 0)
                 {
@@ -872,16 +857,16 @@ void BattleLoveWitchActor::update_attack()
                     spin_velocity.z = 17.0f;
                     spin_velocity.w = 0.0f;
                     const FieldVec4A* spin = &spin_velocity;
-                    ((Battle347410Object3*)self->stars[0].object)->unk460 = *spin;
-                    Battle347410Object3* star2 = (Battle347410Object3*)self->stars[0].object;
+                    ((Battle347410Object3*)stars[0].object)->unk460 = *spin;
+                    Battle347410Object3* star2 = (Battle347410Object3*)stars[0].object;
                     star2->unk530 = -2.0f;
                     star2->unk534 = 0x3ECCCCCD;
-                    Battle347410Object3* started = (Battle347410Object3*)self->stars[0].object;
+                    Battle347410Object3* started = (Battle347410Object3*)stars[0].object;
                     started->unk4f8 = 1;
-                    self->stars[0].object = 0;
+                    stars[0].object = 0;
                 }
 
-                self->action_step++;
+                action_step++;
             }
 
             break;
@@ -889,24 +874,24 @@ void BattleLoveWitchActor::update_attack()
     }
     else
     {
-        switch (self->action_step)
+        switch (action_step)
         {
         case 0:
-            BattleActionTiming* timing = &self->action_data[action]->timings[0];
+            BattleActionTiming* timing = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) <= (float)(u32)timing->start_frame - 10.0f))
+            if (!(motion_player.get_frame() <= (float)(u32)timing->start_frame - 10.0f))
             {
-                get_direction_between_nodes(self, self->sound_emitter, self->target->sound_emitter, (FieldVec4A*)&direction);
+                get_direction_between_nodes(this, sound_emitter, target->sound_emitter, (FieldVec4A*)&direction);
                 direction.unk04 = 0;
-                ((BattleActor*)self)->turn_to(&direction, 0.16666667f);
-                self->action_step++;
+                ((BattleActor*)this)->turn_to(&direction, 0.16666667f);
+                action_step++;
             }
 
             break;
         }
     }
 
-    ((BattleEnemyActor*)self)->enemy_update_action();
+    ((BattleEnemyActor*)this)->enemy_update_action();
 }
 
 /**

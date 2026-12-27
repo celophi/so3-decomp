@@ -3,7 +3,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -132,7 +132,7 @@ struct BattleIndexedData;
 class BattleBeenBuggerEffect;
 
 extern float D_3E03B0[];
-extern const u8 D_3E0DA8[];
+extern const char g_fxdummy_fire00_text[];
 
 /**
  * @brief Sets where a target comes from.
@@ -166,7 +166,7 @@ void BattleCliffActor::update_cliff_been_bugger()
     case 0:
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 1, 0);
-        set_motion_hold(&part_set, (u8)1);
+        motion_player.set_hold((u8)1);
         action_step++;
         release_sequencer(3);
 
@@ -206,7 +206,7 @@ void BattleCliffActor::update_cliff_been_bugger()
                         effect->slot = slot;
                         effect->shape_follows_node = 1;
                         has_failed = 0;
-                        effect->shape_node = (void*)lib_find_named_entry(effect->model, (const char*)D_3E06E0);
+                        effect->shape_node = (void*)lib_find_named_entry(effect->model, g_adummy01_text);
                         effect->hit_interval = 8.0f;
                         effect->add_window((s8)4, (float)39.0f, (float)43.0f);
                         effect->add_window((s8)4, (float)104.0f, (float)109.0f);
@@ -236,7 +236,7 @@ void BattleCliffActor::update_cliff_been_bugger()
     case 1:
         turn_to_actor(target, (float)0.0f);
 
-        if (!(battle_get_part_frame(&part_set) < 33.0f))
+        if (!(motion_player.get_frame() < 33.0f))
         {
             BattleBeenBuggerEffect* running_effect = (BattleBeenBuggerEffect*)skill_effect.object;
 
@@ -270,9 +270,9 @@ void BattleCliffActor::update_cliff_been_bugger()
             action_counter2 = 1;
         }
 
-        if (is_motion_held(&part_set) != 0)
+        if (motion_player.is_held() != 0)
         {
-            skip_motion_movement(&part_set);
+            motion_player.skip_movement();
 
             if (g_battle->status->phase <= 5)
             {
@@ -319,7 +319,7 @@ void BattleCliffActor::update_cliff_been_bugger()
                     }
 
                     float section_frame = D_3E03B0[section];
-                    battle_set_part_frame(&part_set, section_frame);
+                    motion_player.set_frame(section_frame);
                     release_sequencer(20);
 
                     sequencer = battle_start_sequencer(
@@ -333,7 +333,7 @@ void BattleCliffActor::update_cliff_been_bugger()
 
                         if (is_still_loaded)
                         {
-                            battle_set_part_frame(&chained_effect->part_set, section_frame);
+                            chained_effect->motion_player.set_frame(section_frame);
                             chained_effect->set_windows_enabled((s8)0);
                             chained_effect->windows[section].is_enabled = 1;
 
@@ -380,7 +380,7 @@ void BattleCliffActor::update_cliff_been_bugger()
                     }
                 }
 
-                resume_motion(&part_set);
+                motion_player.resume();
                 return;
             }
 

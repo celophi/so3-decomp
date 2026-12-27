@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_effect.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/characters/base_polygon.h"
 #include "overlays/3454-00/characters/battle_field.h"
 #include "overlays/3454-00/characters/character_element.h"
@@ -25,7 +25,7 @@ class BattleActor;
 class BattleEffect;
 class LibTransform;
 
-struct Battle3ACB90Object2;
+class BattleActor;
 
 /**
  * @brief Play a sound at an object.
@@ -108,7 +108,7 @@ void BattleTurrellMine::update()
             void* other = (void*)party->actors[i];
 
             if (other != 0 && (side & 0xFF) == battle_get_side((BattleActor*)other, attacker) && !((BattleActor*)other)->is_down() &&
-                !is_out_of_battle((const BattleObjectB84*)other) && is_actor_in_cylinder(&place, (Battle3ACB90Object2*)other, 50.0f, 30.0f))
+                !is_out_of_battle((const BattleObjectB84*)other) && is_actor_in_cylinder(&place, (BattleActor*)other, 50.0f, 30.0f))
             {
                 is_finished = 1;
             }
@@ -193,6 +193,6 @@ void BattleTurrellMine::update()
     color.y = level;
     color.z = level;
     color.w = 1.0f;
-    battle_effect_body_set_color((Battle270810Object6*)this, &color);
+    battle_effect_body_set_color((BattleModelObject*)this, &color);
 }
 #pragma pop

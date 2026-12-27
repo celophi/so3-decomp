@@ -1,4 +1,4 @@
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -223,9 +223,9 @@ BattleMariaActor::~BattleMariaActor()
  */
 void BattleEffect::hit_actor_with_gravity_bullet(void* origin, void* point, void* hit_actor)
 {
-    check_attacker(attacker, 53, D_3E4BA0);
-    check_attack_number(attack_kind, 54, D_3E4B80);
-    check_attack_number(attack_index, 55, D_3E4B60);
+    check_attacker(attacker, 53, g_gravity_villet_object_h_name_2);
+    check_attack_number(attack_kind, 54, g_gravity_villet_object_h_name);
+    check_attack_number(attack_index, 55, g_gravity_villet_object_h_name_3);
     battle_apply_attack_hit(attacker, hit_actor, point, attack_kind, attack_index, origin, 0x100, 0, 0);
 }
 

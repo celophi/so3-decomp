@@ -7,7 +7,8 @@
 #include "overlays/3454-00/battle_player_actor.h"
 
 class BattlePeppitaActor;
-class Battle2BADB0Object7;
+class BattlePeppitaActor;
+
 struct Battle2BCB50Object;
 class BattleActor;
 class BattlePeppitaActor;
@@ -63,6 +64,6 @@ void reset_beyond_lure(BattlePeppitaActor* self);
  *
  * TODO: My guess is that the value lowered by 800 is the size used to test whether the shape is visible.
  */
-void stop_beyond_lure(Battle2BADB0Object7* self);
+void stop_beyond_lure(BattlePeppitaActor* self);
 
 #endif

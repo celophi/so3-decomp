@@ -3,8 +3,6 @@
 #include "overlays/lib/tracks.h"
 #include "clamp.h"
 #include "overlays/lib/vector_inlines.h"
-#include "overlays/lib/particle_history.h"
-#include "overlays/lib/row_fill.h"
 #include "overlays/lib/particle_grid.h"
 #include "overlays/lib/grid_frame_vu0.h"
 #include "vu0.h"
@@ -13,7 +11,6 @@
 #include "overlays/lib/model.h"
 #include "main/resident_data.h"
 #include "overlays/lib/vector.h"
-#include "overlays/lib/grid_emission.h"
 #include "overlays/lib/particle_step_vu0.h"
 
 extern LibTrackPool<LibPooledQuaternionCurveTrack>* g_quaternion_curve_track_pool;

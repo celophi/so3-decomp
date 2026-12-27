@@ -20,7 +20,7 @@ struct LibUpdateList;
 struct ResidentResourceHeader;
 
 /** 16-byte entry of the array owned by FieldHermiteTrackBase: a sort value followed by three floats. */
-typedef struct FieldHermiteKey
+struct FieldHermiteKey
 {
     /**
      * @brief Copy the key and three values.
@@ -40,10 +40,10 @@ typedef struct FieldHermiteKey
     float value;
     float in_tangent;
     float out_tangent;
-} FieldHermiteKey;
+};
 
 /** Partial record of four copied floats, a start/end pair and their cached nonzero span. */
-typedef struct FieldHermiteCoefficients
+struct FieldHermiteCoefficients
 {
     float start_value;
     float end_value;
@@ -52,7 +52,7 @@ typedef struct FieldHermiteCoefficients
     float start_key;
     float end_key;
     float key_span;
-} FieldHermiteCoefficients;
+};
 
 /** Resident scale used when caching the change in an evaluated keyframe value. */
 extern float g_inverse_frame_ticks;
@@ -91,14 +91,6 @@ u8 field_reclaim_loader_buffers(FieldResourceLoaderList* owner, FieldListObject*
  */
 void field_character_release_shadow(void* object);
 
-#ifdef SO3_FIELD_1070
-/**
- * @brief Create a shadow for the character when two of its state bits are set.
- * @param object Character actor.
- */
-void func_0027C630(void* object);
-#endif
-
 /**
  * @brief Give the character a shadow when it has a scene, the map is outside 699 to 801 and its shape channel has
  * shadow shapes.
@@ -113,6 +105,14 @@ void field_character_create_shadow(void* object);
  * @param flag Nonzero to delay the unload by a random 0 or 1 frames.
  */
 void field_character_request_unload(FieldCharacterActor* actor, s32 flag);
+
+#ifdef SO3_FIELD_1070
+/**
+ * @brief Queue a request to unload a streamed actor whose load was requested, without a delay.
+ * @param object Character actor.
+ */
+void field_character_request_unload(void* object);
+#endif
 
 /** Resident Lib list that many Field objects insert themselves into. */
 extern LibUpdateList* g_update_list;
@@ -465,11 +465,6 @@ public:
 
     /** @brief Release the shadow of every listed character. */
     void release_character_shadows();
-
-#ifdef SO3_FIELD_1070
-    /** @brief Call func_0027C630 on every listed character. */
-    void func_00222090();
-#endif
 
     /**
      * @brief Find the first listed shaped object whose shape overlaps the target's shape (collisions_touch).

@@ -5,7 +5,8 @@
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
+#include "overlays/lib/render_buffer.h"
 
 struct Battle270810Object6;
 
@@ -91,11 +92,11 @@ BattleEffectTextures::BattleEffectTextures()
     BattleIndexedData file_list;
     model_slot = -1;
     bool is_loaded = false;
-    BattlePolygonObject* textures = new (36, D_3EA2E0) BattlePolygonObject;
+    BattlePolygonObject* textures = new (36, g_common_object_cpp_name) BattlePolygonObject;
 
     if (textures != 0)
     {
-        set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
+        set_indexed_data(&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
 
         if (textures->load((void*)battle_get_indexed_entry(&file_list, 0), 0, 0) & 0xFF)
         {
@@ -109,17 +110,17 @@ BattleEffectTextures::BattleEffectTextures()
             }
             else
             {
-                func_115C20(51, D_3EA2E0, 0x18A8F, 0, 0, 0, 0);
+                debug_report_error(51, g_common_object_cpp_name, 0x18A8F, 0, 0, 0, 0);
             }
         }
     }
 
     if (!is_loaded)
     {
-        func_115C20(58, D_3EA2E0, 0x18A8E, 0, 0, 0, 0);
+        debug_report_error(58, g_common_object_cpp_name, 0x18A8E, 0, 0, 0, 0);
     }
 
-    BattleDebugTextLayer* debug_texts = new (64, D_3EA2E0) BattleDebugTextLayer;
+    BattleDebugTextLayer* debug_texts = new (64, g_common_object_cpp_name) BattleDebugTextLayer;
 
     if (debug_texts != 0)
     {
@@ -132,12 +133,12 @@ BattleEffectTextures::BattleEffectTextures()
         }
         else
         {
-            func_115C20(73, D_3EA2E0, 0x18A95, 0, 0, 0, 0);
+            debug_report_error(73, g_common_object_cpp_name, 0x18A95, 0, 0, 0, 0);
         }
     }
     else
     {
-        func_115C20(79, D_3EA2E0, 0x18A94, 0, 0, 0, 0);
+        debug_report_error(79, g_common_object_cpp_name, 0x18A94, 0, 0, 0, 0);
     }
 }
 
@@ -184,7 +185,7 @@ s32 build_disc_fan(Battle3AF510Object6* self)
         size += (segment_count - 0x10) << 8;
     }
 
-    if (func_0046A590(buffer, 1, size, 2, 8) == 0)
+    if (buffer->allocate_storage(1, size, 2, 8) == 0)
     {
         return 0;
     }
@@ -449,7 +450,7 @@ s32 BattleReplacedTextureModel::replace_texture(void* image, s32 index)
         return (s32)images[(s16)index];
     }
 
-    func_115C20(76, D_3EA300, 0x18A90, 0, 0, 0, 0);
+    debug_report_error(76, g_change_clut_object_cpp_name, 0x18A90, 0, 0, 0, 0);
     return 0;
 }
 
@@ -474,7 +475,7 @@ s32 BattleReplacedTextureModel::place_texture(void* image, s16 index, void** pal
     }
     else
     {
-        func_115C20(44, D_3EA300, 0x18A90, 0, 0, 0, 0);
+        debug_report_error(44, g_change_clut_object_cpp_name, 0x18A90, 0, 0, 0, 0);
     }
 
     return 0;

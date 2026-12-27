@@ -1,7 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00202FB0.h"
-#include "overlays/1070-00/text_001F2BB0.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/lib/render_channels.h"
 #include "main/resident_data.h"
 #include "overlays/1067-00/camera_motion.h"
@@ -88,23 +85,16 @@
 #include "overlays/lib/tracks.h"
 #include "overlays/lib/quaternion_track.h"
 #include "overlays/1067-00/particle_effects.h"
+#include "main/release_queue.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern void* D_001B6620;
-
-extern const char D_334550[];
-extern const char D_334580[];
-extern const char D_3345A0[];
-extern const char D_3345B8[];
-extern const char D_3345D0[];
-extern const char D_3345E8[];
-
-void func_004D91E0(void* text, u32 color, s32 shadow_color, s32 depth);
-
-void func_004D9590(void* text, const char* string);
-
-void func_004D9980(void* text, u16 x, u16 y);
-
-void func_121E80(void* owner, void* object);
+extern const char g_numbers_format[];
+extern const char g_p_format[];
+extern const char g_numbers_format_2[];
+extern const char g_numbers_format_3[];
+extern const char g_polygon_character_cpp_name[];
+extern const char g_root_text[];
 
 /** @brief Destroy the printer: free the font image unless it is shared, and the packet. */
 LibScreenText::~LibScreenText()
@@ -129,8 +119,8 @@ LibPacketBuffer::~LibPacketBuffer()
 /** @brief Detach the label and queue it for release. */
 void FieldObjectLabel::release()
 {
-    func_4D7EB0(this);
-    func_121E80(D_001B6620, this);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /**
@@ -239,7 +229,7 @@ void FieldObjectLabel::update()
             ResidentContextRef* ref = g_field_context_ref;
             float degrees = scaled / 6.2831855f;
             u32 map_index = ref->context->loader->map_index;
-            sprintf(buffer, D_334550, (s32)x, (s32)position->y, (s32)position->z, (s32)degrees, map_index,
+            sprintf(buffer, g_numbers_format, (s32)x, (s32)position->y, (s32)position->z, (s32)degrees, map_index,
                     rotation->x, rotation->y, rotation->z, rotation->w);
 
             FieldListLinks* list = g_field_context_ref->context->event_shapes->list_head();
@@ -324,11 +314,11 @@ void FieldObjectLabel::update()
 
             if (near_shape)
             {
-                func_004D91E0(g_screen_text, 0x804040FF, -1, -1);
+                g_screen_text->set_style(0x804040FF, -1, -1);
             }
             else if (far_shape)
             {
-                func_004D91E0(g_screen_text, 0x800080FF, -1, -1);
+                g_screen_text->set_style(0x800080FF, -1, -1);
             }
         }
         else
@@ -338,20 +328,20 @@ void FieldObjectLabel::update()
                 FieldEnemyActor* enemy = static_cast<FieldEnemyActor*>(object);
                 s32 kind = enemy->battle_kind;
                 s32 group = enemy->battle_group;
-                sprintf(buffer, D_334580, enemy->object_id - 10000, (s32)position->x, (s32)position->y, (s32)position->z,
+                sprintf(buffer, g_p_format, enemy->object_id - 10000, (s32)position->x, (s32)position->y, (s32)position->z,
                         group, kind);
             }
             else if (object->type_flags & FIELD_TYPE_TREASURE_CHEST)
             {
-                sprintf(buffer, D_3345A0, (s32)position->x, (s32)position->y, (s32)position->z,
+                sprintf(buffer, g_numbers_format_2, (s32)position->x, (s32)position->y, (s32)position->z,
                         static_cast<FieldTreasureChest*>(object)->reward);
             }
             else
             {
-                sprintf(buffer, D_3345B8, (s32)position->x, (s32)position->y, (s32)position->z);
+                sprintf(buffer, g_numbers_format_3, (s32)position->x, (s32)position->y, (s32)position->z);
             }
 
-            func_004D91E0(g_screen_text, 0x80FFFFFF, -1, -1);
+            g_screen_text->set_style(0x80FFFFFF, -1, -1);
         }
 
         FieldVec4A screen = reinterpret_cast<const FieldVec4A&>(model->unk70);
@@ -364,8 +354,8 @@ void FieldObjectLabel::update()
             return;
         }
 
-        func_004D9980(g_screen_text, (s32)screen.x, (s32)screen.y);
-        func_004D9590(g_screen_text, buffer);
+        g_screen_text->set_position((s32)screen.x, (s32)screen.y);
+        g_screen_text->print(buffer);
     }
 }
 
@@ -517,8 +507,8 @@ void FieldReloadRequest::update()
 /** @brief Detach the request and queue it for release. */
 void FieldReloadRequest::release()
 {
-    func_4D7EB0(this);
-    func_121E80(D_001B6620, this);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /**
@@ -579,7 +569,7 @@ void FieldObject::release()
         unk90 = 0;
     }
 
-    func_00209230(reinterpret_cast<FieldContext58*>(g_field_context_ref->context->sounds), object_id);
+    g_field_context_ref->context->sounds->stop_sounds_with_key(object_id);
     append_to_ring(g_field_context_ref->context->release_rings, this);
 }
 
@@ -758,11 +748,11 @@ static inline bool field_object_ensure_scene(FieldObject* object)
 {
     if (!object->scene)
     {
-        object->scene = new (199, D_3345D0) FieldScene;
+        object->scene = new (199, g_polygon_character_cpp_name) FieldScene;
 
         if (!object->scene)
         {
-            func_115C20(202, D_3345D0, 0xA05A, 0, 0, 0, 0);
+            debug_report_error(202, g_polygon_character_cpp_name, 0xA05A, 0, 0, 0, 0);
             return false;
         }
     }
@@ -787,11 +777,11 @@ s32 FieldObject::copy_from(void* other)
     }
 
     resource_key = source->resource_key;
-    LibRenderer* renderer = new (377, D_3345D0) LibRenderer(g_display);
+    LibRenderer* renderer = new (377, g_polygon_character_cpp_name) LibRenderer(g_display);
 
     if (!renderer)
     {
-        func_115C20(380, D_3345D0, 0xA0E8, 0, 0, 0, 0);
+        debug_report_error(380, g_polygon_character_cpp_name, 0xA0E8, 0, 0, 0, 0);
         return 0;
     }
 
@@ -857,7 +847,7 @@ s32 FieldObject::copy_from(void* other)
 s32 FieldObject::bind_scene_transform()
 {
     lib_scene_set_fog(scene, g_field_context_ref->context->camera->active_camera->fog_enabled, 0);
-    transform = static_cast<LibTransform*>(lib_find_transform_entry(scene, D_3345E8));
+    transform = static_cast<LibTransform*>(lib_find_transform_entry(scene, g_root_text));
 
     if (transform)
     {
@@ -872,7 +862,7 @@ s32 FieldObject::bind_scene_transform()
 
         if (!unk90)
         {
-            unk90 = new (356, D_3345D0) FieldObjectLabel;
+            unk90 = new (356, g_polygon_character_cpp_name) FieldObjectLabel;
             g_update_list->append_node(unk90, -1);
             unk90->object = this;
             unk90->model = static_cast<LibColorModel*>(lib_find_renderable_entry(scene, 0));
@@ -880,7 +870,7 @@ s32 FieldObject::bind_scene_transform()
     }
     else
     {
-        func_115C20(363, D_3345D0, 0xA033, 0, 0, 0, 0);
+        debug_report_error(363, g_polygon_character_cpp_name, 0xA033, 0, 0, 0, 0);
         return 0;
     }
 
@@ -905,7 +895,7 @@ s32 FieldObject::build_scene_objects(bool separate, s32 flag)
     if (separate)
     {
         void* heap = resident_exchange_allocation_heap(0);
-        LibRenderer* renderer = new (267, D_3345D0) LibRenderer(g_display);
+        LibRenderer* renderer = new (267, g_polygon_character_cpp_name) LibRenderer(g_display);
         resident_exchange_allocation_heap(heap);
 
         if (!renderer)
@@ -930,7 +920,7 @@ s32 FieldObject::build_scene_objects(bool separate, s32 flag)
         {
             g_active_renderer = 0;
             resident_exchange_allocation_heap(heap);
-            func_115C20(281, D_3345D0, 0xA031, resource_key, 0, 0, 0);
+            debug_report_error(281, g_polygon_character_cpp_name, 0xA031, resource_key, 0, 0, 0);
             return 0;
         }
 
@@ -959,7 +949,7 @@ s32 FieldObject::build_scene_objects(bool separate, s32 flag)
     else if (!lib_scene_build_objects(scene, g_display, g_update_list, g_light_list,
                                       g_display_manager, static_cast<LibRenderer*>(g_renderer), flag != 0))
     {
-        func_115C20(303, D_3345D0, 0xA031, 0, 0, 0, 0);
+        debug_report_error(303, g_polygon_character_cpp_name, 0xA031, 0, 0, 0, 0);
         ResidentHeap* heap = static_cast<ResidentHeap*>(resident_exchange_allocation_heap(0));
         heap->report_used_blocks();
         resident_exchange_allocation_heap(heap);
@@ -1106,11 +1096,11 @@ u32 create_object_scene(void* object)
 
     if (!owner->scene)
     {
-        owner->scene = new (199, D_3345D0) FieldScene;
+        owner->scene = new (199, g_polygon_character_cpp_name) FieldScene;
 
         if (!owner->scene)
         {
-            func_115C20(202, D_3345D0, 0xA05A, 0, 0, 0, 0);
+            debug_report_error(202, g_polygon_character_cpp_name, 0xA05A, 0, 0, 0, 0);
             return 0;
         }
     }
@@ -1276,11 +1266,11 @@ void FieldObject::update()
         !g_field_context_ref->context->state_flags.exit_pending)
     {
         unload_pending = 1;
-        FieldReloadRequest* request = new (67, D_3345D0) FieldReloadRequest;
+        FieldReloadRequest* request = new (67, g_polygon_character_cpp_name) FieldReloadRequest;
 
         if (!request)
         {
-            func_115C20(70, D_3345D0, 0xA0E7, 0, 0, 0, 0);
+            debug_report_error(70, g_polygon_character_cpp_name, 0xA0E7, 0, 0, 0, 0);
             return;
         }
 

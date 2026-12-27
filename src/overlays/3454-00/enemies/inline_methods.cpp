@@ -2,7 +2,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
@@ -146,7 +146,7 @@ class BattleFireCorpseActor;
 class BattleIronGolemActor;
 class BattleKillerWaspActor;
 class BattleLesserDemonActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 class BattleStagBeetleActor;
 class BattleTutorialEnemyActor;
 
@@ -155,7 +155,8 @@ struct Battle27DDF0Object3;
 class Battle370780Object;
 class Battle371190Object;
 class Battle373E40Object;
-struct Battle3B24E0Object6;
+class BattleEffect;
+
 struct Battle3C92E0Object;
 struct Battle3C92E0Object2;
 
@@ -182,7 +183,7 @@ struct Battle36F8B0Object
  */
 void BattleSouffleDanceEffect::fade_out_succubus_effect()
 {
-    fade_out_effect((Battle3B24E0Object6*)this);
+    fade_out_effect((BattleEffect*)this);
 
     if (has_filters != 0)
     {
@@ -314,7 +315,7 @@ void BattleNovasBlazeShot::hit_actor_with_novas_blaze_shot(s32 origin, void* poi
 {
     if (unk514 == 0)
     {
-        hit_actor_with_effect((Battle3B41F0Object2*)&pool, origin, (s32)point, (s32)hit_actor);
+        hit_actor_with_effect((BattleEffectOwner*)&pool, origin, (s32)point, (s32)hit_actor);
         has_ended = 1;
         is_finished = 0;
         unk514++;
@@ -389,34 +390,24 @@ void BattleGeneralLaser::release_laser()
     }
 }
 
-struct Battle36FCC0Object2
-{
-    u8 unk00[0x174];
-    s32 unk174;
-    u8 unk178[0x108];
-    Battle36FCC0Object2* unk280;
-    u8 unk284[0x2DD];
-    u8 unk561;
-};
-
 /**
  * @brief Hit the ground: make an explosion there.
  * @param self Laser that landed.
  * @param origin Unused.
  * @param position Place of the hit.
  */
-void hit_ground_with_executioner03_laser(Battle36FCC0Object2* self, s32 origin, void* position)
+void hit_ground_with_executioner03_laser(BattleEnemyActor* self, s32 origin, void* position)
 {
     s32 opponent = self->unk174;
-    self = self->unk280;
+    self = ((BattleEnemyActor*)self->unk280);
 
     if (g_battle->status->phase < 5)
     {
-        u8 old_action = self->unk561;
-        self->unk561 = 6;
+        u8 old_action = self->action;
+        self->action = 6;
         BattleGeneralAttack* attack = (BattleGeneralAttack*)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E3050, 4,
                                                                                        (Battle27BF90Object7*)position, 0, 0, 0, 0.0f);
-        self->unk561 = old_action;
+        self->action = old_action;
 
         if (attack != 0)
         {
@@ -627,7 +618,7 @@ void BattleFreyShot::hit_actor_with_frey_shot(s32 origin, void* point, void* hit
 {
     if (unk2d4 == 0)
     {
-        hit_actor_with_effect((Battle3B41F0Object2*)&pool, origin, (s32)point, (s32)hit_actor);
+        hit_actor_with_effect((BattleEffectOwner*)&pool, origin, (s32)point, (s32)hit_actor);
         has_ended = 1;
         is_finished = 0;
         unk2d4++;
@@ -889,7 +880,7 @@ void BattleLuciferAfterShot::hit_actor_with_lucifer_after_shot(s32 origin, s32 p
 
     if (timer_owner->unk00 <= 0.0f)
     {
-        hit_actor_with_effect((Battle3B41F0Object2*)&pool, origin, (s32)((void*)point), (s32)hit_actor);
+        hit_actor_with_effect((BattleEffectOwner*)&pool, origin, (s32)((void*)point), (s32)hit_actor);
         has_ended = 1;
         is_finished = 0;
         Battle370690Object2* timer = (Battle370690Object2*)(timer_offset + shooter + 0x2FE4);
@@ -1047,7 +1038,7 @@ void hit_actor_with_iseria_queen_laser(void* self, s32 origin, void* point, void
 
     if (*(u32*)(bytes + 0x284) == 0)
     {
-        hit_actor_with_effect((Battle3B41F0Object2*)(bytes + 0xD0), origin, (s32)point, (s32)hit_actor);
+        hit_actor_with_effect((BattleEffectOwner*)(bytes + 0xD0), origin, (s32)point, (s32)hit_actor);
         bytes[0x1DD] = 0;
         (*(u32*)(bytes + 0x284))++;
     }
@@ -1380,13 +1371,13 @@ BattleDoradoActor::~BattleDoradoActor()
 /** @brief Run skill 1 with two repeats of the steps it shares with skill 2. */
 void BattleDoradoActor::update_skill_1()
 {
-    update_dorado_rush((Battle338840Object4*)this, 2);
+    update_rush(2);
 }
 
 /** @brief Run skill 2 with five repeats of the steps it shares with skill 1. */
 void BattleDoradoActor::update_skill_2()
 {
-    update_dorado_rush((Battle338840Object4*)this, 5);
+    update_rush(5);
 }
 
 /** @brief Destroy the object. */
@@ -1632,7 +1623,7 @@ public:
  */
 void hit_actor_with_love_witch_attack(Battle372460Object* self, s32 origin, s32 point, void* hit_actor)
 {
-    hit_actor_with_effect((Battle3B41F0Object2*)self->unk290, origin, (s32)((void*)point), (s32)hit_actor);
+    hit_actor_with_effect((BattleEffectOwner*)self->unk290, origin, (s32)((void*)point), (s32)hit_actor);
     self->func_slot80(origin, point);
 }
 
@@ -1646,33 +1637,24 @@ BattleHugeSpiderStickyWave::~BattleHugeSpiderStickyWave()
 {
 }
 
-struct Battle3725F0Object
-{
-    u8 unk00[0x1F0];
-    u8 unk1f0[624];
-    FieldVec4A unk460;
-    u8 unk470[0xA4];
-    u8 unk514;
-};
-
 /**
  * @brief Let the net land: go on with its motion and stop its flight. This happens only once.
  * @param self Net that landed.
  */
-void hit_ground_with_huge_spider_net(Battle3725F0Object* self)
+void hit_ground_with_huge_spider_net(BattleHugeSpiderNet* self)
 {
     FieldVec4A velocity;
 
-    if (self->unk514 == 0)
+    if (self->has_landed == 0)
     {
-        set_motion_hold((BattlePartSet*)self->unk1f0, 0);
-        resume_motion((BattlePartSet*)self->unk1f0);
+        self->motion_player.set_hold(0);
+        self->motion_player.resume();
         velocity.x = 0.0f;
         velocity.w = 1.0f;
         velocity.y = 0.0f;
         velocity.z = 0.0f;
-        self->unk460 = velocity;
-        self->unk514 = 1;
+        self->speed = velocity;
+        self->has_landed = 1;
     }
 }
 
@@ -1809,23 +1791,6 @@ struct Battle372AB0Object
     FieldVec4A unk2f0;
 };
 
-struct Battle372AB0Object2
-{
-    u8 unk00[0x10];
-};
-
-/**
- * @brief Move a vector on by a step.
- * @param vector Vector to move.
- * @param step Step to add.
- */
-static inline void advance_xyz(FieldVec4A& vector, const FieldVec4A& step)
-{
-    vector.x += step.x;
-    vector.y += step.y;
-    vector.z += step.z;
-}
-
 /**
  * @brief Add a vector to another one.
  * @param vector Vector to change.
@@ -1856,7 +1821,7 @@ static inline FieldVec4A advance_vector(FieldVec4A& vector, const FieldVec4A& st
 void BattleFireCorpseMissile::update()
 {
     Battle372AB0Object* self = (Battle372AB0Object*)this;
-    Battle372AB0Object2 rotation;
+    FieldVec4A rotation;
     lib_quaternion_from_euler((FieldVec4B*)&rotation, (float*)&self->unk2e0);
     lib_quaternion_multiply_assign((FieldVec4B&)rotation, (const FieldVec4B&)self->unk2d0);
     advance_vector(self->unk2e0, self->unk2f0);
@@ -2514,7 +2479,7 @@ void hit_actor_with_follow_up_flight(Battle374220Object* self, s32 origin, void*
         create_follow_up_attack((Battle349F70Object3*)self, (Battle349F70Object4*)point);
     }
 
-    hit_actor_with_flight((Battle3C8990Object*)self->unk20, origin, (Battle3C8990Object2*)point, hit_actor);
+    hit_actor_with_flight((BattleGeneralFlight*)self->unk20, origin, (Battle3C8990Object2*)point, hit_actor);
 }
 
 struct Battle374290Object2

@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
@@ -18,6 +18,7 @@
 #include "overlays/3253-00/skills/skill_inlines.h"
 #include "overlays/3454-00/battle_random.h"
 #include "overlays/3454-00/battle_root_particle.h"
+#include "overlays/lib/quaternion.h"
 
 /**
  * @brief Turn a missile toward a waypoint that is chosen again at a fixed interval. Far from the target the waypoint lies up to 300 units ahead with a random
@@ -93,12 +94,12 @@ void BattleCannonShieldEffect::fade_out_cannon_shield()
 }
 
 struct Battle3C8A10Object6;
-extern u8 D_3E2EC0[];
-extern u8 D_3E2EC8[];
-extern u8 D_3E2ED0[];
-extern u8 D_3E2ED8[];
-extern u8 D_3E2EE0[];
-extern u8 D_3E2EE8[];
+extern const char g_ctrl03_text[];
+extern const char g_ctrl05_text_2[];
+extern const char g_ctrl04_text[];
+extern const char g_ctrl06_text[];
+extern const char g_ctrl07_text[];
+extern const char g_dummy_shield_text[];
 
 /**
  * @brief Fire one missile from a node of the cannon. A lobbed missile goes up and comes down at a random place near the cannon, the others look for the target.
@@ -106,7 +107,7 @@ extern u8 D_3E2EE8[];
  * @param is_lobbed 1 for a lobbed missile.
  * @return The missile, or null if it could not be made.
  */
-BattleCannonShieldMissile* BattleCannonShieldEffect::create_cannon_missile(void* node_name, u8 is_lobbed)
+BattleCannonShieldMissile* BattleCannonShieldEffect::create_cannon_missile(const char* node_name, u8 is_lobbed)
 {
     FieldVec4A position;
     FieldVec4A direction;
@@ -122,7 +123,7 @@ BattleCannonShieldMissile* BattleCannonShieldEffect::create_cannon_missile(void*
         return 0;
     }
 
-    BattleCannonShieldMissile* missile = new (484, D_3E2E40) BattleCannonShieldMissile;
+    BattleCannonShieldMissile* missile = new (484, g_canon_shield_object_cpp_name) BattleCannonShieldMissile;
 
     if (missile != 0)
     {
@@ -165,7 +166,7 @@ BattleCannonShieldMissile* BattleCannonShieldEffect::create_cannon_missile(void*
         missile->direction = direction;
         missile->takes_rotation_direction = 0;
         clear_vector((LibVector4*)&angles);
-        func_004E9850(&angles, &direction, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&missile->rotation, (const float*)&angles);
 
         if (is_lobbed == 0)
@@ -224,7 +225,7 @@ BattleCannonShieldMissile* BattleCannonShieldEffect::create_cannon_missile(void*
 
     if (missile == 0)
     {
-        battle_show_debug_text(new (581, D_3E2E40) BattleDebugText, D_3E2E60);
+        battle_show_debug_text(new (581, g_canon_shield_object_cpp_name) BattleDebugText, g_canon_shield_missile_text);
     }
 
     return missile;
@@ -288,10 +289,10 @@ void BattleCannonShieldEffect::update()
         state = 1;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 71.0f))
+        if (!(motion_player.get_frame() < 71.0f))
         {
             state = 1;
-            BattleBurstEffect* bursts = new (160, D_3E2E40) BattleBurstEffect;
+            BattleBurstEffect* bursts = new (160, g_canon_shield_object_cpp_name) BattleBurstEffect;
 
             if (bursts != 0)
             {
@@ -325,10 +326,10 @@ void BattleCannonShieldEffect::update()
 
             if (bursts == 0)
             {
-                battle_show_debug_text(new (184, D_3E2E40) BattleDebugText, D_3E2E80);
+                battle_show_debug_text(new (184, g_canon_shield_object_cpp_name) BattleDebugText, g_canon_shield_explode_text);
             }
 
-            BattleRootParticle* trail = new (189, D_3E2E40) BattleRootParticle;
+            BattleRootParticle* trail = new (189, g_canon_shield_object_cpp_name) BattleRootParticle;
 
             if (trail != 0)
             {
@@ -358,18 +359,18 @@ void BattleCannonShieldEffect::update()
 
             if (trail == 0)
             {
-                battle_show_debug_text(new (207, D_3E2E40) BattleDebugText, D_3E2EA0);
+                battle_show_debug_text(new (207, g_canon_shield_object_cpp_name) BattleDebugText, g_canon_shield_root_emitter_text);
             }
 
-            missiles[0] = create_cannon_missile((void*)D_3E2B38, 0);
+            missiles[0] = create_cannon_missile(g_ctrl02_text, 0);
 
             if (third_step > 0)
             {
-                missiles[1] = create_cannon_missile(D_3E2EC0, 1);
+                missiles[1] = create_cannon_missile(g_ctrl03_text, 1);
 
                 if (third_step >= 2)
                 {
-                    missiles[2] = create_cannon_missile(D_3E2EC8, 0);
+                    missiles[2] = create_cannon_missile(g_ctrl05_text_2, 0);
                 }
             }
 
@@ -378,17 +379,17 @@ void BattleCannonShieldEffect::update()
 
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 94.0f))
+        if (!(motion_player.get_frame() < 94.0f))
         {
-            missiles[3] = create_cannon_missile(D_3E2EC0, 0);
+            missiles[3] = create_cannon_missile(g_ctrl03_text, 0);
 
             if (third_step > 0)
             {
-                missiles[4] = create_cannon_missile(D_3E2ED0, 1);
+                missiles[4] = create_cannon_missile(g_ctrl04_text, 1);
 
                 if (third_step >= 2)
                 {
-                    missiles[5] = create_cannon_missile(D_3E2ED8, 0);
+                    missiles[5] = create_cannon_missile(g_ctrl06_text, 0);
                 }
             }
 
@@ -397,17 +398,17 @@ void BattleCannonShieldEffect::update()
 
         break;
     case 3:
-        if (!(battle_get_part_frame(&part_set) < 112.0f))
+        if (!(motion_player.get_frame() < 112.0f))
         {
-            missiles[6] = create_cannon_missile(D_3E2ED0, 0);
+            missiles[6] = create_cannon_missile(g_ctrl04_text, 0);
 
             if (third_step > 0)
             {
-                missiles[7] = create_cannon_missile(D_3E2EC8, 1);
+                missiles[7] = create_cannon_missile(g_ctrl05_text_2, 1);
 
                 if (third_step >= 2)
                 {
-                    missiles[8] = create_cannon_missile(D_3E2EE0, 0);
+                    missiles[8] = create_cannon_missile(g_ctrl07_text, 0);
                 }
             }
 
@@ -422,9 +423,9 @@ void BattleCannonShieldEffect::update()
 
         break;
     default:
-        if (second_step == 0 && battle_part_is_finished(&part_set))
+        if (second_step == 0 && motion_player.is_finished())
         {
-            LibTransform* shield_node = (LibTransform*)lib_find_named_entry(model, (const char*)D_3E2EE8);
+            LibTransform* shield_node = (LibTransform*)lib_find_named_entry(model, g_dummy_shield_text);
             shield_node->parent_transform = (LibTransform*)sound_emitter;
             advances_motion = 0;
             stop_effect_emitters(&pool);
@@ -460,7 +461,7 @@ void BattleCannonShieldEffect::update()
                     {
                         if (burst_effect != 0 && state <= 4)
                         {
-                            BattleParticleBurst* burst = new (294, D_3E2E40) BattleParticleBurst;
+                            BattleParticleBurst* burst = new (294, g_canon_shield_object_cpp_name) BattleParticleBurst;
 
                             if (burst != 0)
                             {
@@ -488,7 +489,7 @@ void BattleCannonShieldEffect::update()
                     }
                     else
                     {
-                        BattleGeneralAttack* explosion = new (349, D_3E2E40) BattleGeneralAttack;
+                        BattleGeneralAttack* explosion = new (349, g_canon_shield_object_cpp_name) BattleGeneralAttack;
 
                         if (explosion != 0)
                         {
@@ -533,7 +534,7 @@ void BattleCannonShieldEffect::update()
 
                         if (explosion == 0)
                         {
-                            battle_show_debug_text(new (388, D_3E2E40) BattleDebugText, D_3E2E80);
+                            battle_show_debug_text(new (388, g_canon_shield_object_cpp_name) BattleDebugText, g_canon_shield_explode_text);
                         }
 
                         static_cast<BattleEffectOwner&>(*missile).release();
@@ -565,7 +566,7 @@ void BattleCannonShieldEffect::update()
                 {
                     if (burst_effect != 0)
                     {
-                        BattleParticleBurst* last_burst = new (411, D_3E2E40) BattleParticleBurst;
+                        BattleParticleBurst* last_burst = new (411, g_canon_shield_object_cpp_name) BattleParticleBurst;
 
                         if (last_burst != 0)
                         {
@@ -629,7 +630,7 @@ void BattleRogerActor::stop_cannon_shield()
 
             if (is_loaded != 0)
             {
-                battle_set_part_frame(&effect->part_set, 120.0f);
+                effect->motion_player.set_frame(120.0f);
                 effect->state = 4;
                 BattleRootParticle* trail = effect->trail_particles;
 

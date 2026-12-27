@@ -10,7 +10,7 @@
  * Partial GS packet buffer: base, allocated storage, write cursor, capacity in 64-bit words, a
  * borrowed-storage flag at offset 0x14 and a flag byte at offset 0x15.
  */
-typedef struct ResidentPacket
+struct ResidentPacket
 {
     u8* unk00;
     u8* unk04;
@@ -19,7 +19,7 @@ typedef struct ResidentPacket
     s32 unk10;
     u8 unk14;
     u8 unk15;
-} ResidentPacket;
+};
 
 #define RESIDENT_PACKET_HEADER_SIZE 0x40
 
@@ -44,40 +44,40 @@ public:
 #endif
 
 /** One GS register write in A+D (address plus data) form. */
-typedef struct ResidentGsRegisterWrite
+struct ResidentGsRegisterWrite
 {
     GsGifTag tag;
     u64 data;
     u64 address;
-} ResidentGsRegisterWrite;
+};
 
 /** Packed GIF tag, PRIM, colour and two XYZ2 vertices drawing one line. */
-typedef struct ResidentLinePacket
+struct ResidentLinePacket
 {
     GsGifTag tag;
     u64 prim;
     u32 rgba;
     u32 q;
     u64 vertices[2];
-} ResidentLinePacket;
+};
 
 /** Packed GIF tag, PRIM, colour and four XYZ2 vertices drawing one filled rectangle as a triangle strip. */
-typedef struct ResidentRectanglePacket
+struct ResidentRectanglePacket
 {
     GsGifTag tag;
     u64 prim;
     u32 rgba;
     u32 q;
     u64 vertices[4];
-} ResidentRectanglePacket;
+};
 
 /** Display context holding the signed viewport size; the packet builders centre vertices on the GS drawing area. */
-typedef struct ResidentDisplayContext
+struct ResidentDisplayContext
 {
     u8 unk00[0x3C6C];
     s16 viewport_width;
     s16 viewport_height;
-} ResidentDisplayContext;
+};
 
 #ifdef __cplusplus
 extern "C" {

@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/ally_plan.h"
@@ -30,13 +30,13 @@ class BattleActor;
 class BattleEffect;
 
 struct BattleIndexedDataBlock;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 class BattlePlayerActor;
 
 extern u8 D_160350[];
-extern u8 D_3E0988[];
-extern u8 D_3E0998[];
-extern u8 D_3E09A8[];
+extern const char g_amp_axe01_text[];
+extern const char g_amp_axe02_text[];
+extern const char g_axefx2_text[];
 extern u8 D_3E09B0[];
 
 /** @brief Update the ability Roger is using, unless the player cancels it into another one. */
@@ -122,7 +122,7 @@ void BattleRogerActor::update_roger_long_heavy_attack()
     switch (action_step)
     {
     case 0:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 110.0f))
+        if (!(motion_player.get_frame() < 110.0f))
         {
             turn_to_actor(target, 0.2f);
             action_step++;
@@ -130,7 +130,7 @@ void BattleRogerActor::update_roger_long_heavy_attack()
 
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 122.0f))
+        if (!(motion_player.get_frame() < 122.0f))
         {
             rush_timer = 8.0f;
             action_step++;
@@ -193,7 +193,7 @@ s32 BattleRogerActor::update_roger_light_chain()
         if (step == 0)
         {
             action_step = step + 1;
-            set_indexed_data((CachedDescriptorF2520*)((void*)&records),
+            set_indexed_data((BattleIndexedData*)((void*)&records),
                              (BattleIndexedDataBlock*)((void*)((BattleState*)g_battle)->app->characters->files[battle_slot]));
             BattleEffectSettings settings;
             settings.data = (BattleIndexedData*)&records;
@@ -216,7 +216,7 @@ s32 BattleRogerActor::update_roger_light_chain()
         }
     }
 
-    if (action_counter2 == 0 && action_counter3 == 0 && !(battle_get_part_frame(&part_set) < 20.0f))
+    if (action_counter2 == 0 && action_counter3 == 0 && !(motion_player.get_frame() < 20.0f))
     {
         if (func_003AC860() != 0)
         {
@@ -257,13 +257,13 @@ s32 BattleRogerActor::update_roger_light_chain()
 
     if (action == 0)
     {
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             attack_effect.object = 0;
             can_go_on = 1;
         }
     }
-    else if (!(battle_get_part_frame(&part_set) < 80.0f) && !((BattleActor*)target)->is_down() &&
+    else if (!(motion_player.get_frame() < 80.0f) && !((BattleActor*)target)->is_down() &&
              !is_out_of_battle((const BattleObjectB84*)target))
     {
         can_go_on = 1;
@@ -292,7 +292,7 @@ s32 BattleRogerActor::update_roger_light_chain()
             action_counter4 = 0;
             action = next_action;
 
-            if (func_00277C90((Battle277C90Object4*)this, (Battle277C90Object5*)target, next_action & 0xFF) != 0)
+            if (func_00277C90((Battle277C90Object4*)this, (BattleActor*)target, next_action & 0xFF) != 0)
             {
                 ((BattleActor*)((void*)this))->turn_to_actor((BattleActor*)((void*)target), (float)0.1f);
 
@@ -384,8 +384,6 @@ void BattleRogerActor::change_roger_state(u8 new_state, s32 previous_state)
                 break;
             case 90:
                 ability_active = 0;
-                BattleSequencer* sequencer = this->sequencer;
-
                 release_sequencer(3);
 
                 BattleEffect* effect = ability_effect.object;
@@ -483,8 +481,8 @@ void BattleRogerActor::update()
 void BattleRogerActor::on_model_created()
 {
     find_model_joints((Battle2A1390Object4*)this);
-    axe_shapes[0] = (void*)lib_find_renderable_entry(model, (const char*)D_3E0988);
-    axe_shapes[1] = (void*)lib_find_renderable_entry(model, (const char*)D_3E0998);
+    axe_shapes[0] = (void*)lib_find_renderable_entry(model, g_amp_axe01_text);
+    axe_shapes[1] = (void*)lib_find_renderable_entry(model, g_amp_axe02_text);
 }
 
 struct Battle2C5B80Object2

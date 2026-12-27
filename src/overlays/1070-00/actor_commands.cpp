@@ -1,7 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00284BF0.h"
-#include "overlays/1070-00/text_002649B0.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/movie_player.h"
 #include "overlays/1067-00/idle_command_list.h"
 #include "overlays/1067-00/foot_placement.h"
@@ -89,66 +86,11 @@
 #include "overlays/lib/movie_player.h"
 #include "overlays/1067-00/field_settings.h"
 #include "overlays/1070-00/debug_build.h"
-
-extern FieldContextRef* D_001B64B0;
-
-void func_002776B0(void* object);
-
-void func_002783E0(void* object, float first, float second, float third);
-
-void func_002772B0(void* object, u32 value);
-
-void func_0020CE90(void* object, u32 value);
-
-void func_001FCB70(void* object, float value);
-
-void func_001FCB00(void* object, u32 value);
-
-void func_00273B00(void* object, u32 value);
-
-void func_00276D80(void* object, float value);
-
-void func_0020A000(FieldContext58* context, u32 first, u32 second);
-
-void func_00223580(void* owner, void* object);
-
-void func_0025A0C0(void* target, u32 nested_value, u32 receiver_value);
-
-void func_0025A230(void* target, u32 nested_value, u32 receiver_value);
-
-/** Child value forwarded by func_00291560. */
-struct FieldNestedChild91560
-{
-    u8 unk00[0x70];
-    u32 unk70;
-};
-
-/** Nested receiver value read by func_00291560. */
-struct FieldNestedValue91560
-{
-    u8 unk00[0x7C];
-    FieldNestedChild91560* unk7c;
-};
-
-/** Partial receiver with a nested pointer and word at offset 0x1C. */
-struct FieldReceiver91560
-{
-    u8 unk00[0x10];
-    FieldNestedValue91560* unk10;
-    u8 unk14[8];
-    u32 unk1c;
-};
-
-/** Partial source with a linked target and three float values. */
-struct FieldThreeFloatValueSource
-{
-    u8 unk00[0x10];
-    FieldTargetLink* unk10;
-    u8 unk14[8];
-    float unk1c;
-    float unk20;
-    float unk24;
-};
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/lib/vector.h"
+#include "overlays/1067-00/animated_actor.h"
 
 FieldEnableSceneEntryCommand::~FieldEnableSceneEntryCommand()
 {
@@ -185,15 +127,25 @@ s32 FieldEnableSceneEntryCommand::execute()
     return 0;
 }
 
-s32 func_0028FF70(const FieldValueSource* object)
+/**
+ * @brief Pass the command's stored word to its owning actor.
+ * @return Always one.
+ */
+s32 FieldSetLightMaskCommand::execute()
 {
-    func_001FCB00(object->unk10->unk7c, object->unk1c);
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
+    list->actor->set_light_mask(mask);
     return 1;
 }
 
-s32 func_0028FFA0(const FieldTwoFloatValueSource* object)
+/**
+ * @brief Set the delay on the owning actor.
+ * @return Always one.
+ */
+s32 FieldSetPhysicsDelayCommand::execute()
 {
-    func_001FCB70(object->unk10->unk7c, object->unk1c);
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
+    set_physics_delay(list->actor, delay);
     return 1;
 }
 
@@ -207,9 +159,13 @@ s32 FieldSetDrawLayersCommand::execute()
     return 1;
 }
 
-s32 func_00290010(const FieldValueSource* object)
+/**
+ * @brief Make the actor's model node with the key current.
+ * @return Always one.
+ */
+s32 FieldSelectModelNodeCommand::execute()
 {
-    func_002772B0(object->unk10->unk7c, object->unk1c);
+    select_model_node(static_cast<FieldCharacterActor*>(static_cast<FieldActorCommandList*>(owner)->actor), key);
     return 1;
 }
 
@@ -276,15 +232,23 @@ s32 FieldPackedBytesCommand::execute()
     return 1;
 }
 
-s32 func_002902B0(const FieldValueSource* object)
+/**
+ * @brief Pass the word to the named actor's set_break_flag.
+ * @return Always one.
+ */
+s32 FieldSetBreakFlagCommand::execute()
 {
-    func_0020CE90(object->unk10->unk7c, object->unk1c);
+    set_break_flag(static_cast<FieldActorCommandList*>(owner)->actor, break_flag);
     return 1;
 }
 
-s32 func_002902E0(const FieldByteValueSource10* object)
+/**
+ * @brief Restore the selected transform parts.
+ * @return Always one.
+ */
+s32 FieldRestoreTransformCommand::execute()
 {
-    func_00273B00(object->unk10->unk7c, object->unk1c);
+    (static_cast<FieldActorCommandList*>(owner)->actor)->restore_saved_transform(mask);
     return 1;
 }
 
@@ -351,21 +315,33 @@ s32 FieldAttachActorCommand::execute()
     return 1;
 }
 
-s32 func_00290450(const FieldValueSource* object)
+/**
+ * @brief Set the actor's right foot placement to the queued word.
+ * @return Always one.
+ */
+s32 FieldSetRightFootCommand::execute()
 {
-    object->unk10->unk7c->unk580 = object->unk1c;
+    static_cast<FieldCharacterActor*>(static_cast<FieldActorCommandList*>(owner)->actor)->right_foot = reinterpret_cast<FieldFootPlacement*>(foot);
     return 1;
 }
 
-s32 func_00290470(const FieldValueSource* object)
+/**
+ * @brief Set the actor's left foot placement to the queued word.
+ * @return Always one.
+ */
+s32 FieldSetLeftFootCommand::execute()
 {
-    object->unk10->unk7c->unk57c = object->unk1c;
+    static_cast<FieldCharacterActor*>(static_cast<FieldActorCommandList*>(owner)->actor)->left_foot = reinterpret_cast<FieldFootPlacement*>(foot);
     return 1;
 }
 
-s32 func_00290490(const FieldValueSource* object)
+/**
+ * @brief Queue the actor's idle animation.
+ * @return Always one.
+ */
+s32 FieldQueueIdleAnimationCommand::execute()
 {
-    func_002776B0(object->unk10->unk7c);
+    queue_idle_animation(static_cast<FieldAnimatedActor*>(static_cast<FieldActorCommandList*>(owner)->actor));
     return 1;
 }
 
@@ -389,35 +365,22 @@ s32 FieldWaitThenReactCommand::execute()
 }
 
 /**
- * @brief Pass four receiver words and the shared context to the helper.
- * @param object Receiver containing the words at offsets 0x1C through 0x28.
- * @return One after the helper call.
+ * @brief Update the sound entry with the command's id from its three words.
+ * @return Always one.
  */
-s32 func_00290520(const void* object)
+s32 FieldChangeSoundCommand::execute()
 {
-    const u32* words = (const u32*)object;
-    func_00209FA0(D_001B64B0->context->unk58, words[7], words[8], 0x40,
-                  words[9], words[10]);
+    change_sound_by_id(g_field_context_ref->context->sounds, id, volume, 0x40, command5, argument);
     return 1;
 }
 
-/** Partial receiver with two observed words at offsets 0x1C and 0x20. */
-struct FieldWordState1C20
-{
-    u8 pad00[0x1C];
-    u32 unk1c;
-    u32 unk20;
-};
-
 /**
- * @brief Forward the receiver's two words and shared context to func_0020A000.
- * @param object Receiver containing the words at offsets 0x1C and 0x20.
- * @return One after the helper call.
+ * @brief Update the sound entry with the command's id from its first word.
+ * @return Always one.
  */
-s32 func_00290560(void* object)
+s32 FieldStopSoundCommand::execute()
 {
-    FieldWordState1C20* state = (FieldWordState1C20*)object;
-    func_0020A000(D_001B64B0->context->unk58, state->unk1c, state->unk20);
+    stop_sound_by_id(g_field_context_ref->context->sounds, id, mode);
     return 1;
 }
 
@@ -520,7 +483,7 @@ s32 FieldSetFaceMorphCommand::execute()
     {
         if (actor->is_active())
         {
-            func_002BB300(g_field_context_ref->context->debug_state, 0x48, 0, 0);
+            debug_record_missing_number(g_field_context_ref->context->debug_state, 0x48, 0, 0);
             return 1;
         }
 
@@ -554,9 +517,13 @@ s32 FieldFollowObjectCommand::execute()
     return 1;
 }
 
-s32 func_00290C60(const FieldTwoFloatValueSource* object)
+/**
+ * @brief Set the attached light's intensity at once or over the duration.
+ * @return Always one.
+ */
+s32 FieldFadeLightIntensityCommand::execute()
 {
-    func_00273EA0((FieldFloatTransition330*)object->unk10->unk7c, object->unk1c, object->unk20);
+    static_cast<FieldLightActor*>(static_cast<FieldActorCommandList*>(owner)->actor)->set_intensity(target_intensity, duration);
     return 1;
 }
 
@@ -599,17 +566,21 @@ s32 FieldBreakNamedActorCommand::execute()
     return 1;
 }
 
-s32 func_00290D70(const FieldValueSource* object)
+/**
+ * @brief Select the actor's motion set, or its shared one for -1.
+ * @return Always one.
+ */
+s32 FieldSelectMotionSetCommand::execute()
 {
-    FieldTargetValues* target = object->unk10->unk7c;
-    u32 value = object->unk1c;
+    FieldAnimatedActor* actor = static_cast<FieldAnimatedActor*>(static_cast<FieldActorCommandList*>(owner)->actor);
+    s32 value = motion_set;
 
-    if (value == 0xFFFFFFFF)
+    if (value == -1)
     {
-        value = target->unk3b0;
+        value = actor->shared_motion_set;
     }
 
-    target->unk3ac = value;
+    actor->motion_set = value;
     return 1;
 }
 
@@ -876,23 +847,17 @@ s32 FieldSetActorFeaturesCommand::execute()
     return 1;
 }
 
-static inline s32 field_has_flag_n56(FieldFlagTarget204* target, u32 mask)
+/**
+ * @brief Wait for the actor's colour fade to finish, retrying every frame.
+ * @return Zero while waiting, otherwise one.
+ */
+s32 FieldWaitColorFadeCommand::execute()
 {
-    if (target->flags & mask)
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
+
+    if (list->actor->has_actor_flags(ACTOR_FLAG_COLOR_FADING))
     {
-        return 1;
-    }
-
-    return 0;
-}
-
-s32 func_00291370(FieldFlagCallback10* object)
-{
-    FieldFlagHandle78* handle = object->handle;
-
-    if (field_has_flag_n56(handle->target, 0x400))
-    {
-        handle->value = 1.0f;
+        list->delay = 1.0f;
         return 0;
     }
 
@@ -937,32 +902,40 @@ s32 FieldColorFadeCommand::execute()
     return 0;
 }
 
-s32 func_002914F0(FieldFlagCallback10* object)
+/**
+ * @brief Wait for the actor to land, retrying every frame.
+ * @return Zero while waiting, otherwise one.
+ */
+s32 FieldWaitLandingCommand::execute()
 {
-    FieldFlagHandle78* handle = object->handle;
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
 
-    if (field_has_flag_n56(handle->target, 0x100))
+    if (list->actor->has_actor_flags(ACTOR_FLAG_AIRBORNE))
     {
-        handle->value = 1.0f;
+        list->delay = 1.0f;
         return 0;
     }
 
     return 1;
 }
 
-s32 func_00291530(const void* receiver)
+/**
+ * @brief Launch the actor with the heading, fall speed and forward speed unless it is already airborne.
+ * @return Always one.
+ */
+s32 FieldJumpCommand::execute()
 {
-    const FieldThreeFloatValueSource* object = (const FieldThreeFloatValueSource*)receiver;
-    func_002783E0(object->unk10->unk7c, object->unk1c, object->unk20, object->unk24);
+    launch_actor(static_cast<FieldActorCommandList*>(owner)->actor, heading, fall_speed, forward_speed);
     return 1;
 }
 
-/** Forward the context target and two receiver values to its helper. */
-s32 func_00291560(void* receiver)
+/**
+ * @brief Apply the loader's context entry for the actor's object id with the word.
+ * @return Always one.
+ */
+s32 FieldCloseNearbyDoorCommand::execute()
 {
-    FieldReceiver91560* object = (FieldReceiver91560*)receiver;
-    func_0025A0C0(D_001B64B0->context->unk08->unkdc,
-                  object->unk10->unk7c->unk70, object->unk1c);
+    close_door_near_actor(g_field_context_ref->context->loader->current_object, static_cast<FieldActorCommandList*>(owner)->actor->object_id, close_sound);
     return 1;
 }
 
@@ -982,12 +955,13 @@ s32 FieldWaitDoorCommand::execute()
     return 1;
 }
 
-/** Forward the context target and two receiver values to its helper. */
-s32 func_00291610(void* receiver)
+/**
+ * @brief Start the nearest unkeyed element of the actor's context entry with the word.
+ * @return Always one.
+ */
+s32 FieldDriveNearestDoorCommand::execute()
 {
-    FieldReceiver91560* object = (FieldReceiver91560*)receiver;
-    func_0025A230(D_001B64B0->context->unk08->unkdc,
-                  object->unk10->unk7c->unk70, object->unk1c);
+    drive_nearest_door(g_field_context_ref->context->loader->current_object, static_cast<FieldActorCommandList*>(owner)->actor->object_id, drive_value);
     return 1;
 }
 
@@ -1082,9 +1056,13 @@ s32 FieldSetTouchScriptCommand::execute()
     return 1;
 }
 
-s32 func_00291890(const FieldValueSource* object)
+/**
+ * @brief Set the actor's talk script offset.
+ * @return Always one.
+ */
+s32 FieldSetTalkScriptCommand::execute()
 {
-    object->unk10->unk7c->unk1fc = object->unk1c;
+    static_cast<FieldActorCommandList*>(owner)->actor->talk_script = script_offset;
     return 1;
 }
 
@@ -1175,13 +1153,13 @@ s32 FieldSetTrackRepeatModeCommand::execute()
 }
 
 /** One key of FieldAppendTrackKeysCommand's records: the key, then the three vectors the track node holds. */
-typedef struct FieldTrackKeyRecord
+struct FieldTrackKeyRecord
 {
     float key;
     float first[3];
     float second[3];
     float third[3];
-} FieldTrackKeyRecord;
+};
 
 /**
  * @brief Append each retained record to the actor's keyed vector list.
@@ -1258,7 +1236,7 @@ s32 FieldSetEnemyBehaviorCommand::execute()
     {
         if (!(actor->type_flags & FIELD_TYPE_ENEMY))
         {
-            func_002BB300(g_field_context_ref->context->debug_state, 0x6A, code, 0);
+            debug_record_missing_number(g_field_context_ref->context->debug_state, 0x6A, code, 0);
             return 1;
         }
 
@@ -1365,9 +1343,13 @@ s32 FieldTurnCommand::execute()
     return 1;
 }
 
-s32 func_00292070(const FieldTwoFloatValueSource* object)
+/**
+ * @brief Pass the float to set_move_speed for the actor.
+ * @return Always one.
+ */
+s32 FieldSetMoveSpeedCommand::execute()
 {
-    func_00276D80(object->unk10->unk7c, object->unk1c);
+    set_move_speed(static_cast<FieldCharacterActor*>(static_cast<FieldActorCommandList*>(owner)->actor), speed);
     return 1;
 }
 
@@ -1563,13 +1545,18 @@ s32 FieldWaitMovementCommand::execute()
     return 1;
 }
 
-s32 func_00292480(FieldFlagCallback10* object)
+/**
+ * @brief Wait for the actor's alpha fade to finish, retrying every frame.
+ * @return Zero while the fade runs, otherwise one.
+ */
+s32 FieldWaitAlphaFadeCommand::execute()
 {
-    FieldFlagHandle78* handle = object->handle;
+    FieldActorCommandList* owner = static_cast<FieldActorCommandList*>(this->owner);
+    s32 enabled = (owner->actor->actor_flags & ACTOR_FLAG_ALPHA_FADING) ? 1 : 0;
 
-    if (field_has_flag_n56(handle->target, 0x1))
+    if (enabled)
     {
-        handle->value = 1.0f;
+        owner->delay = 1.0f;
         return 0;
     }
 
@@ -1633,35 +1620,23 @@ FieldAlphaFadeCommand::FieldAlphaFadeCommand(float value, u32 word, float durati
     target_alpha = value;
 }
 
-/** Partial receiver with an object pointer at offset 0x7C. */
-struct FieldPointerAt7C
-{
-    u8 pad00[0x7C];
-    void* value7c;
-};
-
-/** Partial receiver with a pointer to FieldPointerAt7C at offset 0x10. */
-struct FieldPointerAt10
-{
-    u8 pad00[0x10];
-    FieldPointerAt7C* object;
-};
-
 /**
- * @brief Pass the nested pointer and shared context to func_00223580.
- * @param object Receiver containing the nested object pointer.
- * @return One after the helper call.
+ * @brief Detach the command list's actor and invoke its removal handler.
+ * @return Always one.
  */
-s32 func_00292660(void* object)
+s32 FieldRemoveActorCommand::execute()
 {
-    FieldPointerAt10* state = (FieldPointerAt10*)object;
-    func_00223580(D_001B64B0->context->unk04, state->object->value7c);
+    field_detach_and_release(g_field_context_ref->context->object_manager, static_cast<FieldActorCommandList*>(owner)->actor);
     return 1;
 }
 
-s32 func_00292690(const FieldFloatSource10* object)
+/**
+ * @brief Delay the owning command list by the command's frame count.
+ * @return Always one.
+ */
+s32 FieldSetTimerCommand::execute()
 {
-    object->unk10->unk78 = object->unk1c;
+    static_cast<FieldActorCommandList*>(owner)->delay = delay;
     return 1;
 }
 

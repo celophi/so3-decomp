@@ -26,7 +26,7 @@
 
 extern FieldMenuRuntime* g_menu_runtime;
 
-extern const char D_336090[];
+extern const char g_camptask_cpp_name[];
 
 /**
  * @brief Look up the resident entries the menus read.
@@ -585,11 +585,11 @@ u8 FieldMenuOwner::create_menu_display()
         return false;
     }
 
-    menu_display = new (943, D_336090) FieldMenuDisplay;
+    menu_display = new (943, g_camptask_cpp_name) FieldMenuDisplay;
 
     if (!menu_display)
     {
-        func_115C20(945, D_336090, 0xEA75, 0, 0, 0, 0);
+        debug_report_error(945, g_camptask_cpp_name, 0xEA75, 0, 0, 0, 0);
         return false;
     }
 
@@ -982,8 +982,8 @@ void FieldMenuOwner::set_pixel_aspect(LibListObject* target)
     {
         if (!target)
         {
-            func_115C20(596, D_336090, 0x57, 0, 0, 0, 0);
-            func_001158F0(0);
+            debug_report_error(596, g_camptask_cpp_name, 0x57, 0, 0, 0, 0);
+            debug_show_errors(0);
         }
 
         return;
@@ -1016,12 +1016,12 @@ void FieldMenuOwner::create_display()
 
     if (!context)
     {
-        func_115C20(555, D_336090, 0xea75, 0, 0, 0, 0);
+        debug_report_error(555, g_camptask_cpp_name, 0xea75, 0, 0, 0, 0);
         return;
     }
 
-    this->display = new (557, D_336090) FieldMenuDisplayCamera(context);
-    look_at = new (559, D_336090) LibTransform;
+    this->display = new (557, g_camptask_cpp_name) FieldMenuDisplayCamera(context);
+    look_at = new (559, g_camptask_cpp_name) LibTransform;
     this->display->look_at_target = look_at;
     FieldVec4B position(400.0f, -400.0f, 500.0f, 1.0f);
     this->display->set_translation_vector(reinterpret_cast<LibVector4*>(&position));
@@ -1057,7 +1057,7 @@ void FieldMenuOwner::create_display()
         g_menu_runtime->camera = this->display;
     }
 
-    this->display_switch = new (588, D_336090) FieldDelayedDisplaySwitch(this->display);
+    this->display_switch = new (588, g_camptask_cpp_name) FieldDelayedDisplaySwitch(this->display);
     g_update_list->append_node(this->display_switch, -1);
 }
 #pragma pop
@@ -1112,7 +1112,7 @@ void FieldMenuOwner::fit_display()
 {
     if (!g_display)
     {
-        func_115C20(539, D_336090, 0xEA75, 0, 0, 0, 0);
+        debug_report_error(539, g_camptask_cpp_name, 0xEA75, 0, 0, 0, 0);
         return;
     }
 
@@ -1191,11 +1191,11 @@ inline LibLight::LibLight() : color(1.0f)
 void FieldMenuOwner::create_light()
 {
     previous_lights = g_light_list;
-    lights = new (477, D_336090) LibLightList;
+    lights = new (477, g_camptask_cpp_name) LibLightList;
     g_light_list = lights;
     static_cast<LibRenderer*>(g_renderer)->light_list = g_light_list;
     g_light_list->manager = g_display_manager;
-    this->light = new (483, D_336090) LibLight;
+    this->light = new (483, g_camptask_cpp_name) LibLight;
     LibLight* light = this->light;
     light->color.x = 1.0f;
     light->color.y = 1.0f;
@@ -1247,15 +1247,15 @@ void FieldMenuOwner::start_display_owner(u16 mode)
 {
     if (display_owner)
     {
-        func_115C20(449, D_336090, 0xEA75, 0, 0, 0, 0);
+        debug_report_error(449, g_camptask_cpp_name, 0xEA75, 0, 0, 0, 0);
         return;
     }
 
-    display_owner = new (451, D_336090) FieldDisplayModeRequest;
+    display_owner = new (451, g_camptask_cpp_name) FieldDisplayModeRequest;
 
     if (!display_owner)
     {
-        func_115C20(453, D_336090, 0xEA75, 0, 0, 0, 0);
+        debug_report_error(453, g_camptask_cpp_name, 0xEA75, 0, 0, 0, 0);
         return;
     }
 
@@ -1458,7 +1458,7 @@ u8 FieldMenuOwner::create_systems()
  */
 u8 FieldMenuOwner::create_buffer_slots()
 {
-    buffers = new (344, D_336090) FieldBufferSlots;
+    buffers = new (344, g_camptask_cpp_name) FieldBufferSlots;
 
     if (!buffers)
     {
@@ -1480,11 +1480,11 @@ u8 FieldMenuOwner::create_runtime()
         return false;
     }
 
-    g_menu_runtime = new (330, D_336090) FieldMenuRuntime(menu_manager);
+    g_menu_runtime = new (330, g_camptask_cpp_name) FieldMenuRuntime(menu_manager);
 
     if (!g_menu_runtime)
     {
-        func_115C20(332, D_336090, 0xEA75, 0, 0, 0, 0);
+        debug_report_error(332, g_camptask_cpp_name, 0xEA75, 0, 0, 0, 0);
         return false;
     }
 
@@ -1505,11 +1505,11 @@ u8 FieldMenuOwner::create_menu_manager()
         return false;
     }
 
-    menu_manager = new (315, D_336090) FieldMenuManager;
+    menu_manager = new (315, g_camptask_cpp_name) FieldMenuManager;
 
     if (!menu_manager)
     {
-        func_115C20(317, D_336090, 0xEA61, 0, 0, 0, 0);
+        debug_report_error(317, g_camptask_cpp_name, 0xEA61, 0, 0, 0, 0);
         return false;
     }
 
@@ -1527,11 +1527,11 @@ u8 FieldMenuOwner::create_menu_manager()
  */
 u8 FieldMenuOwner::create_request_handler()
 {
-    request_handler = new (304, D_336090) FieldResourceRequestHandler;
+    request_handler = new (304, g_camptask_cpp_name) FieldResourceRequestHandler;
 
     if (!request_handler)
     {
-        func_115C20(306, D_336090, 0xEA61, 0, 0, 0, 0);
+        debug_report_error(306, g_camptask_cpp_name, 0xEA61, 0, 0, 0, 0);
         return false;
     }
 

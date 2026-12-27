@@ -7,15 +7,14 @@
 #include "overlays/3253-00/characters/player_character.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/outside_functions.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/skills/roger.h"
 #include "overlays/3253-00/skills/tri_funnel_object.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
+#include "overlays/lib/vector.h"
 
 struct BattleIndexedData;
-
-float func_004E7600(void* object0, void* object1);
 
 /**
  * @brief Tell the fish, the ball and the bee to leave, and forget them.
@@ -108,7 +107,7 @@ void update_tri_funnel(void* actor)
 
         if (self->sequencer == 0)
         {
-            battle_show_debug_text(new (66, D_3E2A58) BattleDebugText, D_3E2A70);
+            battle_show_debug_text(new (66, g_tri_funnel_cpp_name) BattleDebugText, g_tri_funnel_sequencer_text);
         }
 
         break;
@@ -119,7 +118,7 @@ void update_tri_funnel(void* actor)
             return;
         }
 
-        if (!(battle_get_part_frame(&self->part_set) < 58.0f))
+        if (!(self->motion_player.get_frame() < 58.0f))
         {
             self->action_step++;
             s32 level = self->get_ability_level(0x5C);
@@ -157,7 +156,7 @@ void update_tri_funnel(void* actor)
 
             if (hand_node == 0)
             {
-                func_115C20(114, D_3E2A58, 0x18A88, 0, 0, 0, 0);
+                debug_report_error(114, g_tri_funnel_cpp_name, 0x18A88, 0, 0, 0, 0);
             }
 
             if (!hand_node->matrix_ready)
@@ -170,13 +169,13 @@ void update_tri_funnel(void* actor)
             position.z = hand_node->transform.m[2][3];
             position.w = 1.0f;
             rotation = self->rotation;
-            func_004E7600(&rotation, &forward);
+            ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&forward);
             size.x = 1.5f;
             size.y = 1.5f;
             size.z = 1.5f;
             size.w = 1.0f;
             BattleEffectManager* effects = get_effect_manager();
-            BattleTriFunnelFish* fish = new (130, D_3E2A58) BattleTriFunnelFish;
+            BattleTriFunnelFish* fish = new (130, g_tri_funnel_cpp_name) BattleTriFunnelFish;
 
             if (fish != 0)
             {
@@ -219,10 +218,10 @@ void update_tri_funnel(void* actor)
 
             if (fish == 0)
             {
-                battle_show_debug_text(new (162, D_3E2A58) BattleDebugText, D_3E2A90);
+                battle_show_debug_text(new (162, g_tri_funnel_cpp_name) BattleDebugText, g_tri_funnel_fish_text);
             }
 
-            BattleTriFunnelBall* ball = new (167, D_3E2A58) BattleTriFunnelBall;
+            BattleTriFunnelBall* ball = new (167, g_tri_funnel_cpp_name) BattleTriFunnelBall;
 
             if (ball != 0)
             {
@@ -266,10 +265,10 @@ void update_tri_funnel(void* actor)
 
             if (ball == 0)
             {
-                battle_show_debug_text(new (199, D_3E2A58) BattleDebugText, D_3E2AB0);
+                battle_show_debug_text(new (199, g_tri_funnel_cpp_name) BattleDebugText, g_tri_funnel_ball_text);
             }
 
-            BattleTriFunnelBee* bee = new (204, D_3E2A58) BattleTriFunnelBee;
+            BattleTriFunnelBee* bee = new (204, g_tri_funnel_cpp_name) BattleTriFunnelBee;
 
             if (bee != 0)
             {
@@ -312,7 +311,7 @@ void update_tri_funnel(void* actor)
 
             if (bee == 0)
             {
-                battle_show_debug_text(new (236, D_3E2A58) BattleDebugText, D_3E2AD0);
+                battle_show_debug_text(new (236, g_tri_funnel_cpp_name) BattleDebugText, g_tri_funnel_bee_text);
             }
 
             self->tri_funnel_duration = 30.0f + duration;
@@ -320,7 +319,7 @@ void update_tri_funnel(void* actor)
 
         break;
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (self->motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)self, 0);
             self->release_sequencer(3);

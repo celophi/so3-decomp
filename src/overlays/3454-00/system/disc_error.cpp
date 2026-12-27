@@ -9,7 +9,6 @@ struct Battle1F30E0Object4;
 struct Battle1F30E0Object5;
 struct Battle1FEE00Object3;
 
-extern u8 D_15BEE0[];
 extern u8 D_15C470[];
 extern u8 D_15C4EC[];
 extern u8 D_15E880[];

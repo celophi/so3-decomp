@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_movement.h"
@@ -18,33 +18,16 @@
 class BattleGeneralAttack;
 struct BattleIndexedData;
 
-extern u8 D_3E0E28[];
-extern u8 D_3E0E58[];
-
-struct Battle2E37F0ObjectBase
-{
-    u8 unk00[0xC];
-};
-
-class Battle2E37F0Object : public Battle2E37F0ObjectBase
-{
-public:
-    virtual void func_slot08(s32 value0);
-};
+extern const char g_dummy08_text[];
+extern const char g_adummy03_text[];
 
 /** @brief Destroy the effect with its burst of sparks. */
 BattleKikousyouEffect::~BattleKikousyouEffect()
 {
-    Battle2E37F0Object* burst = this->burst;
-
     if (burst != 0)
     {
-        if (burst != 0)
-        {
-            burst->func_slot08(1);
-        }
-
-        this->burst = 0;
+        delete burst;
+        burst = 0;
     }
 }
 
@@ -99,7 +82,7 @@ void BattleAlbelActor::update_albel_kikousyou()
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 30.0f))
+        if (!(motion_player.get_frame() < 30.0f))
         {
             turn_to_actor(target, 0.2f);
             action_step++;
@@ -107,7 +90,7 @@ void BattleAlbelActor::update_albel_kikousyou()
 
         break;
     case 2:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
@@ -122,7 +105,7 @@ void BattleAlbelActor::update_albel_kikousyou()
                     palm->set_actors(target, this);
                     s32 ability = this->ability;
                     palm->set_attack(2, ability);
-                    node = (LibTransform*)lib_find_named_entry(model, (const char*)D_3E0E28);
+                    node = (LibTransform*)lib_find_named_entry(model, g_dummy08_text);
 
                     if (node->matrix_ready == 0)
                     {
@@ -176,7 +159,7 @@ void BattleAlbelActor::update_albel_kikousyou()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

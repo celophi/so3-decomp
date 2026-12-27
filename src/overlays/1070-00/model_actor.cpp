@@ -1,7 +1,5 @@
 #include "include_asm.h"
 #include "vu0.h"
-#include "overlays/1070-00/text_00202FB0.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/1067-00/character_resources.h"
 #include "overlays/1067-00/field_sounds.h"
 #include "overlays/1067-00/named_actor.h"
@@ -98,8 +96,11 @@
 #include "sdk/main/libc_guess_00137290.h"
 #include "overlays/1070-00/debug_build.h"
 #include "overlays/1067-00/path_motion.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern const char D_3347D0[];
+extern const char g_map_object_character_cpp_name[];
 
 /**
  * @brief Give the node back the parent of the actor's transform while the current object has a scene, then destroy the
@@ -132,21 +133,18 @@ static inline void field_release_bound(FieldProxyActor* object)
     }
 }
 
-void func_002074B0(void* receiver, void* child);
-
-/** Partial receiver with an optional child pointer at offset 0x300. */
-struct FieldOptionalChild300
-{
-    u8 unk00[0x88];
-    s32 unk88;
-    u8 unk8c[0x274];
-    void* unk300;
-};
-
+/**
+ * @brief Perform no work.
+ * @param object Receiver or first argument; unused.
+ */
 void func_00206BD0(void* object)
 {
 }
 
+/**
+ * @brief Perform no work.
+ * @param object Receiver or first argument; unused.
+ */
 void func_00206BE0(void* object)
 {
 }
@@ -294,16 +292,16 @@ void FieldProxyActor::set_visible(u8 enable, s32 update)
 }
 
 /**
- * @brief Preserve the prior state, select state three, and update the adjacent flags.
- * @param object Receiver whose state and flags are updated.
- * @param value Value whose low byte is stored at offset 0x323.
+ * @brief Start following the motion track, keeping the old state to return to.
+ * @param setting Track options; bit 1 also turns the actor along the track.
+ * @param value Unused.
  */
-void func_00207020(FieldStateBytes321* object, u32 value)
+void FieldProxyActor::set_motion_state(u8 setting, float value)
 {
-    object->unk322 = object->unk321;
-    object->unk321 = 3;
-    object->unk324_0 = 0;
-    object->unk323 = value;
+    previous_state = state;
+    state = 3;
+    track_finished = 0;
+    track_options = setting;
 }
 
 /** @brief Apply the motion step, then move the bound transform to the actor's position, rotation and scale. */
@@ -386,7 +384,7 @@ void FieldProxyActor::bind_transform(LibTransform* target)
 
     if (bound_node)
     {
-        transform = new (177, D_3347D0) LibTransform;
+        transform = new (177, g_map_object_character_cpp_name) LibTransform;
         transform->copy_offset_transform_state(bound_node);
         bound_node->parent_transform = transform;
         g_update_list->append_node(transform, -1);
@@ -400,11 +398,11 @@ void FieldProxyActor::bind_transform(LibTransform* target)
         set_vector(&scale, 1.0f, 1.0f, 1.0f, 1.0f);
         copy_vector(&transform->scale, &scale);
 
-        motion_track = ::new (187, D_3347D0) FieldActorMotionTrack;
+        motion_track = ::new (187, g_map_object_character_cpp_name) FieldActorMotionTrack;
 
         if (!motion_track)
         {
-            func_115C20(190, D_3347D0, 0xA0A8, 0, 0, 0, 0);
+            debug_report_error(190, g_map_object_character_cpp_name, 0xA0A8, 0, 0, 0, 0);
             return;
         }
     }

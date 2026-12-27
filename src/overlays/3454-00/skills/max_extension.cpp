@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -27,7 +27,7 @@
  */
 void hit_actor_with_max_extension(void* self, s32 origin, void* point, void* hit_actor)
 {
-    hit_actor_with_effect((Battle3B41F0Object2*)((u8*)self + 0x290), origin, (s32)point, (s32)hit_actor);
+    hit_actor_with_effect((BattleEffectOwner*)((u8*)self + 0x290), origin, (s32)point, (s32)hit_actor);
     ((u8*)self)[0x39D] = 0;
     ((u8*)self)[0x4FC] = 1;
 }
@@ -36,8 +36,8 @@ void hit_actor_with_max_extension(void* self, s32 origin, void* point, void* hit
 void BattleMaxExtensionEffect::on_model_created()
 {
     N57Owner510text_002DF7D0* effect = (N57Owner510text_002DF7D0*)this;
-    ((BattleEffectBody*)this)->BattleEffectBody::on_model_created();
-    effect->unk510 = (u32)lib_find_named_entry((const LibEntryManager*)effect->unk50, (const char*)D_3E0DA8);
+    BattleEffectBody::on_model_created();
+    effect->unk510 = (u32)lib_find_named_entry((const LibEntryManager*)effect->unk50, g_fxdummy_fire00_text);
 }
 
 /**
@@ -73,9 +73,9 @@ void BattleMaxExtensionEffect::update()
         switch (third_step)
         {
         case 0:
-            if (get_motion_marker(&part_set, (float*)&marker))
+            if (motion_player.get_marker((float*)&marker))
             {
-                set_motion_repeat(&part_set, 1);
+                motion_player.set_repeat(1);
                 third_step++;
             }
 
@@ -83,14 +83,14 @@ void BattleMaxExtensionEffect::update()
         case 1:
             if (!(distance < 2000.0f))
             {
-                set_motion_repeat(&part_set, 0);
+                motion_player.set_repeat(0);
                 can_hit = 0;
                 third_step++;
             }
 
             break;
         default:
-            if (battle_part_is_finished(&part_set) && !((BattleEffectOwner*)(&pool))->has_live_particles())
+            if (motion_player.is_finished() && !((BattleEffectOwner*)(&pool))->has_live_particles())
             {
                 static_cast<BattleEffectOwner&>(*this).release();
             }
@@ -182,7 +182,7 @@ void BattleCliffActor::update_cliff_max_extension()
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 136.0f))
+        if (!(motion_player.get_frame() < 136.0f))
         {
             turn_to_actor(target, (float)0.083333336f);
             action_step++;
@@ -190,7 +190,7 @@ void BattleCliffActor::update_cliff_max_extension()
 
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 143.0f))
+        if (!(motion_player.get_frame() < 143.0f))
         {
             BattleMaxExtensionEffect* shot = (BattleMaxExtensionEffect*)new (0) BattleMaxExtensionEffect;
 
@@ -269,7 +269,7 @@ void BattleCliffActor::update_cliff_max_extension()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             skill_effect.object = 0;

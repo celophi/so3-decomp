@@ -4,7 +4,7 @@
 #include "types.h"
 
 struct Battle1E7F00Object12;
-struct Battle1E7F00Object7;
+struct BattleIndexedDataBlock;
 
 /**
  * @brief Set an actor up from its file: settings, model, motions, action records and place. A party member also
@@ -18,6 +18,6 @@ struct Battle1E7F00Object7;
  * @param member_index Party member whose sounds are registered; -1 for an enemy.
  * @param copies_motions Whether the motions get a block of their own.
  */
-void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 handle, s16 is_enemy, s32 index, s32 resource_id, s32 member_index, s32 copies_motions);
+void set_up_actor(Battle1E7F00Object12* self, BattleIndexedDataBlock* file, s32 handle, s16 is_enemy, s32 index, s32 resource_id, s32 member_index, s32 copies_motions);
 
 #endif

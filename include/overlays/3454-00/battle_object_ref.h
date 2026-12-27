@@ -25,13 +25,19 @@ public:
     {
         if (!(g_battle->app->effects->is_loaded(pool, slot, serial) & 0xFF))
         {
-            slot = -1;
-            serial = -1;
-            pool = -1;
-            object = 0;
+            clear();
         }
 
         return object;
+    }
+
+    /** @brief Forget the object. */
+    void clear()
+    {
+        slot = -1;
+        serial = -1;
+        pool = -1;
+        object = 0;
     }
 
     s32 slot;

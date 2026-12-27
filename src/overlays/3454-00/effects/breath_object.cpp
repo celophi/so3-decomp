@@ -12,6 +12,7 @@
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3454-00/battle_breath_grid.h"
 #include "overlays/3454-00/battle_model_inlines.h"
+#include "overlays/3454-00/skills/skill_inlines.h"
 
 /**
  * @brief Create a breath that leaves a node of the caster and add it to the effect manager.
@@ -437,7 +438,7 @@ s32 BattleBreathObject::create_model(const void* settings)
 
     s32 slot = -1;
 
-    if (particles->has_cells() != 0)
+    if (particles->has_cells())
     {
         new_model->set_translation_vector((const LibVector4*)&breath->position);
         new_model->emission_flags = breath->emission_flags;
@@ -462,7 +463,7 @@ s32 BattleBreathObject::create_model(const void* settings)
 
     if (slot >= 0)
     {
-        lib_image_model_hold(new_model, (LibGridBase*)particles);
+        lib_image_model_hold(new_model, particles);
         new_model->pool = 3;
         new_model->slot = slot;
         new_model->set_up_drawing();
@@ -644,12 +645,12 @@ void BattleBreathGrid::collect_targets(u8 side)
 /**
  * @brief Fill in angle, size and image of every live breath particle of a batch.
  * @param capacity Largest number of particles to fill.
- * @param output BattleParticleVertex records to fill.
- * @param preserve_row_vector Not used.
+ * @param output LibParticleVertex records to fill.
+ * @param keep_trail_shape Not used.
  */
-void BattleBreathGrid::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
+void BattleBreathGrid::advance_sprites(s32 capacity, void* output, bool keep_trail_shape)
 {
-    BattleParticleVertex* vertex = (BattleParticleVertex*)output;
+    LibParticleVertex* vertex = (LibParticleVertex*)output;
     s32 index = cursor;
     s32 end_index = cell_count;
     s32 vertex_count = 0;
@@ -660,7 +661,7 @@ void BattleBreathGrid::advance_into_batch(s32 capacity, void* output, s32 preser
         if (cell->is_drawn != 0)
         {
             vertex_count++;
-            vertex->size = cell->sprite;
+            vertex->shape.packed = cell->drawn_shape.packed;
             vertex++;
         }
 
@@ -672,12 +673,12 @@ void BattleBreathGrid::advance_into_batch(s32 capacity, void* output, s32 preser
 /**
  * @brief Write position and color of every live breath particle.
  * @param capacity Largest number of vertices to write.
- * @param output Receives BattleParticleVertex records.
+ * @param output Receives LibParticleVertex records.
  * @return Number of vertices written.
  */
 s32 BattleBreathGrid::fill_batch(s32 capacity, void* output)
 {
-    BattleParticleVertex* vertex = (BattleParticleVertex*)output;
+    LibParticleVertex* vertex = (LibParticleVertex*)output;
     s32 index = cursor;
     s32 end_index = cell_count;
     get_live_cells();
@@ -688,10 +689,10 @@ s32 BattleBreathGrid::fill_batch(s32 capacity, void* output)
     {
         if (cell->is_drawn != 0)
         {
-            const FieldVec4A* position = &cell->position;
+            const FieldVec4B* position = &cell->position;
             vu0_load_vf1(position);
             vertex_count++;
-            vertex->position = *position;
+            vertex->position.set(*position);
             const FieldVec4A* color = &cell->color;
             vertex->color = *color;
             vertex++;
@@ -744,16 +745,6 @@ static inline void load_axes(const BattleBreathGrid* self, const FieldVec4A* axi
 }
 
 /**
- * @brief Get a target's height.
- * @param target The target.
- * @return Its height.
- */
-static inline float get_height(const BattleActor* target)
-{
-    return target->height;
-}
-
-/**
  * @brief Get a target's radius.
  * @param target The target.
  * @return Its radius.
@@ -778,7 +769,7 @@ static inline float reciprocal(s32 value)
  * can hit are tested against the marked targets.
  * @param model Breath model that owns the grid.
  */
-void BattleBreathGrid::update(void* model)
+void BattleBreathGrid::begin_pass(LibTransform* model)
 {
     cursor = 0;
 
@@ -1092,7 +1083,7 @@ void BattleBreathGrid::update(void* model)
                 }
             }
 
-            particle->position = position;
+            particle->position.set(position);
 
             switch (particle->size_phase)
             {
@@ -1107,7 +1098,7 @@ void BattleBreathGrid::update(void* model)
 
                 float scale = start.size * (1.0f - ratio) + middle.size * ratio;
                 scale *= particle->size_scale;
-                particle->parts.width = particle->parts.height = scale;
+                particle->drawn_shape.sprite.width = particle->drawn_shape.sprite.height = scale;
                 break;
             case 1:
                 float ratio2 = end.rate * (age - middle.rate);
@@ -1120,23 +1111,23 @@ void BattleBreathGrid::update(void* model)
 
                 float scale2 = middle.size * (1.0f - ratio2) + end.size * ratio2;
                 scale2 *= particle->size_scale;
-                particle->parts.width = particle->parts.height = scale2;
+                particle->drawn_shape.sprite.width = particle->drawn_shape.sprite.height = scale2;
                 break;
             }
 
-            particle->parts.angle += particle->spin_speed * g_frame_ticks;
+            particle->drawn_shape.sprite.rotation += particle->spin_speed * g_frame_ticks;
 
             switch (particle->image_phase)
             {
             case 0:
                 particle->image_phase = 1;
-                particle->parts.image = pick_frame(&particle_images.first);
+                particle->drawn_shape.sprite.frame_index = pick_frame(&particle_images.first);
                 break;
             case 1:
                 if (!(age < particle_images.second_time))
                 {
                     particle->image_phase = 2;
-                    particle->parts.image = pick_frame(&particle_images.second);
+                    particle->drawn_shape.sprite.frame_index = pick_frame(&particle_images.second);
                 }
 
                 break;
@@ -1144,7 +1135,7 @@ void BattleBreathGrid::update(void* model)
                 if (!(age < particle_images.third_time))
                 {
                     particle->image_phase = 3;
-                    particle->parts.image = pick_frame(&particle_images.third);
+                    particle->drawn_shape.sprite.frame_index = pick_frame(&particle_images.third);
                 }
 
                 break;
@@ -1253,7 +1244,7 @@ void BattleBreathGrid::calculate_fade_start(const FieldVec4A* speed, const Field
  */
 void BattleBreathGrid::resize(s32 new_cell_count, s32 new_columns)
 {
-    resize_without_rows(new_cell_count, new_columns);
+    resize_without_trails(new_cell_count, new_columns);
 }
 
 BattleBreathCell::BattleBreathCell()
@@ -1286,7 +1277,7 @@ BattleBreathGrid::~BattleBreathGrid()
 void BattleBreathModel::emit_particles()
 {
     BattleBreathCell* particle = 0;
-    s32 cell_index = 0;
+    LibSpriteMotion* sprite_motion = 0;
     float emitted = emission_rate;
 
     if (emission_flags & 2 && is_off_screen(g_battle, (const FieldVec4A*)&translation) == 1)
@@ -1363,11 +1354,11 @@ void BattleBreathModel::emit_particles()
         FieldVec4A position;
         float step = start_distance * battle_random_fraction();
         vu0_move_vf29_along_xyz(&position, &particle_direction, step);
-        claim_cell((const LibVector4*)&position, (LibCommonGridCell**)&particle, &cell_index);
+        claim_cell((const LibVector4*)&position, (LibParticleCell**)&particle, &sprite_motion);
 
         if (particle != 0)
         {
-            clear_vector((LibVector4*)&particle->frame);
+            clear_vector((LibVector4*)&particle->playback);
             particle->direction = particle_direction;
             particle->reset();
             particle->set_color_phase(color_phase);
@@ -1437,9 +1428,9 @@ void BattleBreathModel::emit_particles_on_scratchpad()
 /** @brief Emit the particles if the grid is ready. The scratchpad holds the stack when it is free. */
 void BattleBreathModel::update_emission()
 {
-    LibGridBase* grid = reference;
+    LibGrid* grid = reference;
 
-    if (grid != 0 && grid->func_slotc0() != 0)
+    if (grid != 0 && grid->has_cells())
     {
         if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
         {

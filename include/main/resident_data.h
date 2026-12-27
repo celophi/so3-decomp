@@ -20,7 +20,7 @@ struct FieldMapChange;
 struct LibGameState;
 
 /** Record at field context offset 0xB0; script command func_0021E0B0 fills it from its operands. */
-typedef struct ResidentScriptedBattle
+struct ResidentScriptedBattle
 {
     s16 music;
     s16 resource_index;
@@ -31,10 +31,10 @@ typedef struct ResidentScriptedBattle
     float player_y;
     float player_z;
     u8 unk1c[4];
-} ResidentScriptedBattle;
+};
 
 /** Flag byte at field context offset 0xDD (a separate member: functions testing two of its bits keep its address). */
-typedef struct ResidentContextStateFlags
+struct ResidentContextStateFlags
 {
     // The older Field build (1070-00) has no credits flag and keeps exit_requested here.
 #ifndef SO3_FIELD_1070
@@ -50,20 +50,20 @@ typedef struct ResidentContextStateFlags
 #ifdef SO3_FIELD_1070
     u8 exit_requested : 1;
 #endif
-} ResidentContextStateFlags;
+};
 
 /** Partial polymorphic object attached to the field context. */
-typedef struct ResidentContextAttachment
+struct ResidentContextAttachment
 {
     void* vtable;
     u8 unk04[0x11];
     u8 unk15;
     u8 unk16[0x1E];
     u8 unk34;
-} ResidentContextAttachment;
+};
 
 /** Partial object at field context offset 0x58. */
-typedef struct ResidentContextSounds
+struct ResidentContextSounds
 {
     u8 unk00[0x1B4];
     s32 music_track;
@@ -90,10 +90,10 @@ typedef struct ResidentContextSounds
     u8 music_playing : 1;
     u8 reverb_changed : 1;
     u8 unk1ea_5_7 : 3;
-} ResidentContextSounds;
+};
 
 /** Partial field context reached through g_field_context_ref. */
-typedef struct ResidentContext
+struct ResidentContext
 {
     /**
      * @brief Test whether the disc notice is showing either of its notices.
@@ -187,14 +187,14 @@ typedef struct ResidentContext
     struct FieldDebugState* debug_state;
     s32 vblank_count;
 #endif
-} ResidentContext;
+};
 
 /** Partial holder of the current field context and the system settings. */
-typedef struct ResidentContextRef
+struct ResidentContextRef
 {
     ResidentContext* context;
     LibSystemSettings* settings_record;
-} ResidentContextRef;
+};
 
 #ifdef __cplusplus
 extern "C" {

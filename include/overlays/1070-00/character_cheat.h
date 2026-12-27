@@ -2,55 +2,41 @@
 #define SO3_OVERLAYS_1070_00_CHARACTER_CHEAT_H
 
 #include "types.h"
+#include "overlays/1067-00/item_use.h"
 #include "overlays/lib/character.h"
 #include "overlays/lib/character_record.h"
 
-/**
- * @brief Checksum a byte array.
- * @param object Unused receiver.
- * @param data Bytes to checksum.
- * @param count Number of bytes.
- * @return Checksum.
- */
-u32 func_00213F40(void* object, const u8* data, s32 count);
+s32 lib_character_limit_intelligence(const LibCharacterRecord* record, s32 intelligence);
 
 s32 lib_equipment_set_stamina(LibCharacterEquipment* equipment, s32 stamina);
 
-s32 func_002140E0(const LibCharacterEquipment* equipment);
+s32 lib_equipment_get_stamina(const LibCharacterEquipment* equipment);
 
 s32 lib_equipment_set_luck(LibCharacterEquipment* equipment, s32 luck);
 
-s32 func_00214200(const LibCharacterEquipment* equipment);
+s32 lib_equipment_get_luck(const LibCharacterEquipment* equipment);
 
 s32 lib_character_set_critical_rate(LibCharacterRecord* record, s32 rate);
 
-s32 func_00214320(const LibCharacterRecord* record);
+s32 lib_character_get_critical_rate(const LibCharacterRecord* record);
 
 s32 lib_character_set_intelligence(LibCharacterRecord* record, s32 intelligence);
 
 s32 lib_character_get_intelligence(const LibCharacterRecord* record);
 
-s32 func_002144E0(const LibCharacterRecord* record, s32 agility);
-
 s32 lib_character_set_hit(LibCharacterRecord* record, s32 hit);
 
-s32 func_00214650(const LibCharacterRecord* record);
-
-s32 func_00214690(const LibCharacterRecord* record, s32 agility);
+s32 lib_character_limit_hit(const LibCharacterRecord* record, s32 agility);
 
 s32 lib_character_set_defense(LibCharacterRecord* record, s32 defense);
-
-s32 func_00214AA0(const LibCharacterRecord* record);
 
 s32 lib_character_limit_defense(const LibCharacterRecord* record, s32 defense);
 
 s32 lib_character_set_attack(LibCharacterRecord* record, s32 attack);
 
-s32 func_00214C70(const LibCharacterRecord* record);
-
 s32 lib_character_limit_attack(const LibCharacterRecord* record, s32 attack);
 
-float func_00214DA0(const LibCharacterRecord* record);
+float lib_character_get_fury(const LibCharacterRecord* record);
 
 s32 lib_character_set_mp(LibCharacterRecord* record, s32 mp);
 
@@ -284,7 +270,7 @@ static inline void cheat_max_fury(LibCharacterRecord* record, float fury)
     fury = record->func_00406AB0(fury);
     record->scaled_max_fury = 16.0f * fury;
 
-    if (!(func_00214DA0(record) <= fury))
+    if (!(lib_character_get_fury(record) <= fury))
     {
         record->lib_character_set_fury(fury);
     }
@@ -303,7 +289,7 @@ static inline void cheat_effective_attack(LibCharacterRecord* record, s32 value)
         record->encoded_effective_attack = value ^ LIB_CHARACTER_XOR_WORD;
         record->attack_checksum = attack_checksum(record);
 
-        if (value < func_00214C70(record))
+        if (value < decode_attack(record))
         {
             lib_character_set_attack(record, value);
         }
@@ -359,7 +345,7 @@ static inline void cheat_effective_defense(LibCharacterRecord* record, s32 value
         record->encoded_effective_defense = value ^ LIB_CHARACTER_XOR_WORD;
         record->defense_checksum = defense_checksum(record);
 
-        if (value < func_00214AA0(record))
+        if (value < decode_defense(record))
         {
             lib_character_set_defense(record, value);
         }
@@ -467,11 +453,11 @@ static inline void cheat_effective_hit(LibCharacterRecord* record, s32 value)
 {
     if (record->hit_checksum == (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
-        value = func_00214690(record, value);
+        value = lib_character_limit_hit(record, value);
         record->encoded_effective_hit = value ^ LIB_CHARACTER_XOR_WORD;
         record->hit_checksum = hit_checksum(record);
 
-        if (value < func_00214650(record))
+        if (value < decode_hit(record))
         {
             lib_character_set_hit(record, value);
         }
@@ -487,7 +473,7 @@ static inline void cheat_base_hit(LibCharacterRecord* record, s32 value)
 {
     if (record->hit_checksum == (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
-        value = func_00214690(record, value);
+        value = lib_character_limit_hit(record, value);
         record->encoded_base_hit = value ^ LIB_CHARACTER_XOR_WORD;
         record->hit_checksum = hit_checksum(record);
     }
@@ -502,7 +488,7 @@ static inline void cheat_hit(LibCharacterRecord* record, s32 value)
 {
     if (record->hit_checksum == (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
-        value = func_00214690(record, value);
+        value = lib_character_limit_hit(record, value);
 
         if (value > static_cast<s32>(record->encoded_effective_hit ^ LIB_CHARACTER_XOR_WORD))
         {
@@ -523,7 +509,7 @@ static inline void cheat_effective_intelligence(LibCharacterRecord* record, s32 
 {
     if (record->hit_checksum == (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
-        value = func_002144E0(record, value);
+        value = lib_character_limit_intelligence(record, value);
         record->encoded_effective_intelligence = value ^ LIB_CHARACTER_XOR_WORD;
         record->hit_checksum = hit_checksum(record);
 
@@ -543,7 +529,7 @@ static inline void cheat_base_intelligence(LibCharacterRecord* record, s32 value
 {
     if (record->hit_checksum == (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
-        value = func_002144E0(record, value);
+        value = lib_character_limit_intelligence(record, value);
         record->encoded_base_intelligence = value ^ LIB_CHARACTER_XOR_WORD;
         record->hit_checksum = hit_checksum(record);
     }
@@ -558,7 +544,7 @@ static inline void cheat_intelligence(LibCharacterRecord* record, s32 value)
 {
     if (record->hit_checksum == (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
-        value = func_002144E0(record, value);
+        value = lib_character_limit_intelligence(record, value);
 
         if (value > static_cast<s32>(record->encoded_effective_intelligence ^ LIB_CHARACTER_XOR_WORD))
         {
@@ -584,7 +570,7 @@ static inline void cheat_effective_critical_rate(LibCharacterRecord* record, s32
         record->encoded_effective_critical_rate = value ^ 0x7E93;
         record->critical_rate_checksum = critical_rate_checksum(record);
 
-        if (value < func_00214320(record))
+        if (value < lib_character_get_critical_rate(record))
         {
             lib_character_set_critical_rate(record, value);
         }
@@ -642,7 +628,7 @@ static inline void cheat_effective_luck(LibCharacterEquipment* record, s32 value
         record->encoded_effective_luck = value ^ 0x7E93;
         record->luck_checksum = luck_checksum(record);
 
-        if (value < func_00214200(record))
+        if (value < lib_equipment_get_luck(record))
         {
             lib_equipment_set_luck(record, value);
         }
@@ -697,7 +683,7 @@ static inline void cheat_effective_stamina(LibCharacterEquipment* record, s32 va
         value = record->lib_equipment_limit_stamina(value);
         record->encoded_effective_stamina = value ^ 0x7E93;
 
-        if (func_002140E0(record) > (record->encoded_effective_stamina ^ 0x7E93))
+        if (lib_equipment_get_stamina(record) > (record->encoded_effective_stamina ^ 0x7E93))
         {
             lib_equipment_set_stamina(record, record->encoded_effective_stamina ^ 0x7E93);
         }
@@ -825,7 +811,7 @@ static inline s32 character_experience(const LibCharacterRecord* record)
  */
 static inline void cheat_tactical_state(LibCharacterEquipment* equipment, s32 index, s32 state)
 {
-    if (equipment->tactical_skill_states_checksum == func_00213F40(equipment, equipment->encoded_tactical_skill_states, 7))
+    if (equipment->tactical_skill_states_checksum == checksum_bytes(equipment, equipment->encoded_tactical_skill_states, 7))
     {
         if (index >= 7)
         {
@@ -833,7 +819,7 @@ static inline void cheat_tactical_state(LibCharacterEquipment* equipment, s32 in
         }
 
         equipment->encoded_tactical_skill_states[index] = state ^ 0x77;
-        equipment->tactical_skill_states_checksum = func_00213F40(equipment, equipment->encoded_tactical_skill_states, 7);
+        equipment->tactical_skill_states_checksum = checksum_bytes(equipment, equipment->encoded_tactical_skill_states, 7);
     }
 }
 

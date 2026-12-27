@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 
 class Battle3AAD70Object;
 class Battle3AADD0Object3;
@@ -403,7 +403,7 @@ void* func_003A5DC0(Battle3AB000Object2* self)
     self->unk1c = 0;
     self->unk20 = 0;
     self->unk00 = (s32)D_168D20;
-    Battle3AB000Object* target2 = (Battle3AB000Object*)operator new(0x10, 449, D_3EA2A0);
+    Battle3AB000Object* target2 = (Battle3AB000Object*)operator new(0x10, 449, g_elastic_line_object_cpp_name);
 
     if (target2 != 0)
     {
@@ -424,7 +424,7 @@ void* func_003A5DC0(Battle3AB000Object2* self)
 
     if (self->unk28 == 0)
     {
-        battle_show_debug_text(new (453, D_3EA2A0) BattleDebugText, D_3EA2C0);
+        battle_show_debug_text(new (453, g_elastic_line_object_cpp_name) BattleDebugText, g_elastic_line_effect_object_text);
     }
 
     return self;

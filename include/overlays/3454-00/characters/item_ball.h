@@ -39,7 +39,7 @@ public:
     float pad4e0;
     s32 unk4e4;
     u8* shape_buffer;
-    u8 unk4ec[0x4];
+    void* unk4ec;
     float unk4f0;
     float bounce_sound_delay;
     s32 unk4f8;

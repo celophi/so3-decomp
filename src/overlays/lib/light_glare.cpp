@@ -28,12 +28,12 @@
 #include "overlays/lib/counted_list_inlines.h"
 
 /** Partial receiver with two pointer fields at offsets 0x14 and 0x18. */
-typedef struct LibReceiverPointerPair14
+struct LibReceiverPointerPair14
 {
     u8 unk00[0x14];
     void* unk14;
     void* unk18;
-} LibReceiverPointerPair14;
+};
 
 /**
  * @brief Report the list kind used when registration requests the default.

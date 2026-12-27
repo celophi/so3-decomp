@@ -5,13 +5,16 @@
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3253-00/characters/character_manager.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/camera_context.h"
+#include "overlays/lib/shape.h"
+#include "overlays/lib/vector.h"
 
 class BattleEnemyActor;
 class LibTransform;
@@ -114,8 +117,6 @@ u8 battle_point_near_actor(Battle3ACC50Object* point, BattleActor* actor, float 
     return 0;
 }
 
-float func_004E7600(void* object0, void* object1);
-
 /**
  * @brief Start a sequence at a transform.
  * @param self Transform the sequence follows, or null.
@@ -136,7 +137,7 @@ BattleSequencer* start_transform_sequencer(LibTransform* self, void* data, s32 o
         return 0;
     }
 
-    BattleSequencer* sequencer = new (981, D_3E9FA0) BattleSequencer;
+    BattleSequencer* sequencer = new (981, g_effect_global_cpp_name) BattleSequencer;
 
     if (sequencer != 0)
     {
@@ -185,7 +186,7 @@ BattleSequencer* BattleEnemyActor::start_actor_sequencer(void* data)
         return 0;
     }
 
-    BattleSequencer* sequencer = new (941, D_3E9FA0) BattleSequencer;
+    BattleSequencer* sequencer = new (941, g_effect_global_cpp_name) BattleSequencer;
 
     if (sequencer != 0)
     {
@@ -226,7 +227,7 @@ BattleSequencer* battle_start_sequencer(void* actor, void* data)
         return 0;
     }
 
-    BattleSequencer* sequencer = new (910, D_3E9FA0) BattleSequencer;
+    BattleSequencer* sequencer = new (910, g_effect_global_cpp_name) BattleSequencer;
 
     if (sequencer != 0)
     {
@@ -252,7 +253,7 @@ BattleSequencer* battle_start_sequencer(void* actor, void* data)
  */
 s32 battle_copy_aligned(s32 data, s32 size)
 {
-    s32 copy = (s32) operator new[](size + 0x80, 826, D_3E9FA0);
+    s32 copy = (s32) operator new[](size + 0x80, 826, g_effect_global_cpp_name);
 
     if (copy != 0)
     {
@@ -351,7 +352,7 @@ void trace_battle_ray(Battle3AD110Object2* query)
 
         if (has_hit != 0)
         {
-            if (func_004713A0(hits) > 1)
+            if (shape_hit_contact_points((LibVector4*)hits) > 1)
             {
                 s32 nearest_hit = find_nearest_point(query->unk00, hits, 2, &distance);
                 query->unk08->unk00 = hits[nearest_hit];
@@ -389,7 +390,7 @@ void trace_battle_ray_on_scratchpad(void* query)
     stack = ee_use_scratchpad_stack();
     trace_battle_ray((Battle3AD110Object2*)query);
     ee_restore_stack(stack);
-    check_scratchpad_guard(guard, mark, 679, D_3E9FA0, 1000);
+    check_scratchpad_guard(guard, mark, 679, g_effect_global_cpp_name, 1000);
 }
 
 struct Battle3AD3C0Object
@@ -453,7 +454,7 @@ float battle_get_angle_to(BattleEffectBody* self, BattleActor* other)
 {
     FieldVec4A facing;
     FieldVec4A direction;
-    func_004E7600(&self->rotation, &facing);
+    ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&facing);
     vu0_horizontal_difference_xyz(&direction, &other->position, &self->position);
     lib_normalize_vector3((float*)&direction);
     return func_004CD010(facing.x * direction.x + facing.y * direction.y + facing.z * direction.z);
@@ -876,7 +877,7 @@ float turn_pitch_toward(const void* start, const void* goal, const void* directi
         pitch = ee_max(pitch, goal_pitch);
     }
 
-    return func_004E70B0(pitch);
+    return lib_sine_degree9(pitch);
 }
 
 /**

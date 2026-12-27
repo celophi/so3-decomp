@@ -5,7 +5,7 @@
 #include "overlays/3454-00/system/battle_setup.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 
 struct Battle3AF290Object3
 {
@@ -48,7 +48,7 @@ s32 BattlePolygonObject::load_effect_textures(Battle3AF290Object* model_data, s3
     color.unk04 = 1.0f;
     color.unk08 = 1.0f;
     color.unk0c = 0;
-    battle_effect_body_set_color((Battle270810Object6*)this, (const FieldVec4A*)&color);
+    battle_effect_body_set_color((BattleModelObject*)this, (const FieldVec4A*)&color);
     set_model_render_mode(2);
     texture = (s32)model_data->unk780;
     unk224 = (s32)model_data->unk1dc80;
@@ -85,7 +85,7 @@ BattleEffectTextures::BattleEffectTextures()
 
     if (textures != 0)
     {
-        set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
+        set_indexed_data(&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
 
         if (textures->load((void*)battle_get_indexed_entry(&file_list, 0), 0, 0) & 0xFF)
         {

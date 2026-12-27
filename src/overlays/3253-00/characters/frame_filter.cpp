@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_item_effects.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 
@@ -396,7 +396,7 @@ s32 set_up_frame_filter(Battle26DE60Object4* self, Battle26DE60Object* display)
 
     self->unk94 = 2;
     self->unk98 = handle;
-    Battle26DE60Object3* packet = (Battle26DE60Object3*)operator new(0x1C, 95, D_3E1530);
+    Battle26DE60Object3* packet = (Battle26DE60Object3*)operator new(0x1C, 95, g_k_framefilter_cpp_name);
 
     if (packet != 0)
     {
@@ -423,7 +423,7 @@ extern u8 D_15AAB8[];
 extern u8 D_15AAE0[];
 extern u8 D_15AB58[];
 extern u8 D_15AB68[];
-extern u8 D_3E1568[];
+extern const char g_eye_text[];
 
 // TODO: the effect destructors in this file only match with an inline depth of 7; I haven't worked out what the original did.
 #pragma inline_depth(7)

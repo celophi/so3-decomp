@@ -700,7 +700,7 @@ void* construct_menu_control(Battle221920Object2* self)
     self->unk15 = 0;
     self->unk16 = 0;
     self->unk17 = 0;
-    Battle221920Object* windows = new (74, D_3E0B80) Battle221920ObjectMade;
+    Battle221920Object* windows = new (74, g_camp_cpp_name) Battle221920ObjectMade;
 
     self->unk20 = windows;
     self->unk1c = 0;

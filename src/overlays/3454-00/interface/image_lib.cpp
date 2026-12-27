@@ -541,7 +541,7 @@ static inline bool create_number(BattleNumber22BA60* label, s32 value, float x, 
 static inline float number_width(const BattleNumber22BA60* label)
 {
     char text[11];
-    sprintf(text, D_3DFAB0, label->base.unk6c);
+    sprintf(text, g_number_format_3, label->base.unk6c);
 
     float width = 0.0f;
     const char* digit = &text[9];

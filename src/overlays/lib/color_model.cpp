@@ -3,8 +3,6 @@
 #include "overlays/lib/tracks.h"
 #include "clamp.h"
 #include "overlays/lib/vector_inlines.h"
-#include "overlays/lib/particle_history.h"
-#include "overlays/lib/row_fill.h"
 #include "overlays/lib/color_model.h"
 #include "overlays/lib/renderer.h"
 #include "overlays/lib/disc_effects.h"
@@ -18,7 +16,6 @@
 #include "overlays/lib/model.h"
 #include "main/resident_data.h"
 #include "overlays/lib/vector.h"
-#include "overlays/lib/grid_emission.h"
 #include "overlays/lib/particle_step_vu0.h"
 
 #define LIB_BLEND_MODE_FADE 2

@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -38,7 +38,7 @@ void BattleLennethActor::update_skill_1()
         if (is_other_object(attack, 0) != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E3AE8);
+            attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy02_text);
             BattleActionData* action_data = this->action_data[action];
             BattleActionTiming* timing = &action_data->timings[1];
             s32 start_frame = timing->start_frame;
@@ -55,7 +55,7 @@ void BattleLennethActor::update_skill_1()
         break;
     case 1:
         BattleActionTiming* timing2 = &this->action_data[action]->timings[1];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         s32 start_frame2 = timing2->start_frame;
         float start_time2 = (float)(u32)start_frame2;
 
@@ -97,7 +97,7 @@ void BattleLennethActor::update_special_attack_1()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             unk545_2 = 1;
             aligns_to_model = 1;

@@ -1,7 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00274A70.h"
-#include "overlays/1070-00/text_00284BF0.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/glow_effects.h"
 #include "overlays/1067-00/field_transition.h"
 #include "overlays/1067-00/target_shapes.h"
@@ -12,7 +9,6 @@
 #include "overlays/lib/image_model.h"
 #include "main/main.h"
 #include "overlays/1067-00/field_class_154E20_inlines.h"
-#include "overlays/1067-00/grid_frame.h"
 #include "overlays/1067-00/field_sounds_inlines.h"
 #include "overlays/lib/heap_probe.h"
 #include "overlays/1067-00/door_state.h"
@@ -62,7 +58,6 @@
 #include "overlays/1067-00/script_field_commands_inlines.h"
 #include "overlays/1067-00/field_loader_storage.h"
 #include "overlays/1067-00/retained_field.h"
-#include "overlays/1070-00/text_002649B0.h"
 #include "overlays/1067-00/movie_player.h"
 #include "overlays/1067-00/script_list_window.h"
 #include "overlays/1067-00/retained_resource_loader.h"
@@ -107,37 +102,25 @@
 #include "overlays/lib/movie_player.h"
 #include "overlays/1067-00/field_settings.h"
 #include "overlays/1070-00/debug_build.h"
-#include "overlays/1070-00/text_00202FB0.h"
+#include "main/release_queue.h"
+#include "main/object.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/lib/vector.h"
 
-extern const char D_335350[];
-
-void func_121E80(void* owner, void* object);
-
-extern FieldContextRef* D_001B64B0;
-
-extern void* D_001B6620;
-
-extern u32 D_001B65CC;
-
-struct FieldPointerAt540Local
-{
-    u8 unk00[0x540];
-    const u32* unk540;
-};
+extern const char g_sce_char_cpp_name[];
 
 /** @brief Destroy the queue object. */
 FieldWaitActorCommandsTask::~FieldWaitActorCommandsTask()
 {
 }
 
-/**
- * @brief Initialize the receiver, then pass it to the shared owner.
- * @param object Receiver to initialize and process.
- */
-void func_0027DB50(void* object)
+/** @brief Unlink and add this object to the resident queue. */
+void FieldWaitActorCommandsTask::release()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /**
@@ -151,7 +134,7 @@ s32 FieldDisplayScript::set_foot_height_offset(u32 count)
 
     if (!actor || !(actor->type_flags & FIELD_TYPE_CHARACTER))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
         return 1;
     }
 
@@ -202,13 +185,13 @@ s32 FieldDisplayScript::queue_link_fast_forward(u32 count)
 
     if (!owner || !(owner->type_flags & FIELD_TYPE_CHARACTER))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
         return 1;
     }
 
     float ticks = *(const float*)current++;
     u32 flags = *current;
-    FieldLinkFastForwardRequest* object = ::new (2349, D_335350) FieldLinkFastForwardRequest;
+    FieldLinkFastForwardRequest* object = ::new (2349, g_sce_char_cpp_name) FieldLinkFastForwardRequest;
 
     if (object == 0)
     {
@@ -264,7 +247,7 @@ s32 FieldDisplayScript::queue_enable_scene_entry(u32 count)
 
     if (!owner || !(owner->type_flags & FIELD_TYPE_CHARACTER))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
         return 1;
     }
 
@@ -291,7 +274,7 @@ s32 FieldDisplayScript::set_turn_duration_scale(u32 count)
 
     if (!actor || !(actor->type_flags & FIELD_TYPE_ACTOR))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
         return 1;
     }
 
@@ -327,7 +310,7 @@ s32 FieldDisplayScript::queue_set_light_mask(u32 count)
 
     if (!owner || !(owner->type_flags & FIELD_TYPE_ACTOR))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
         return 1;
     }
 
@@ -354,7 +337,7 @@ s32 FieldDisplayScript::queue_set_physics_delay(u32 count)
 
     if (!owner || !(owner->type_flags & FIELD_TYPE_ACTOR))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
         return 1;
     }
 
@@ -384,7 +367,7 @@ s32 FieldDisplayScript::set_linked_actors(u32 count)
 
     if (!object || !(object->type_flags & FIELD_TYPE_NAMED_ACTOR))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
         return 1;
     }
 
@@ -421,7 +404,7 @@ s32 FieldDisplayScript::queue_set_draw_layers(u32 count)
 
     if (!owner || !(owner->type_flags & FIELD_TYPE_ACTOR))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
         return 1;
     }
 
@@ -573,16 +556,16 @@ s32 FieldDisplayScript::create_resource_loader(u32 count)
 
         if (task->get_load_kind() == 0 && key == static_cast<FieldRangeLoader*>(task)->key)
         {
-            func_002BB300(g_field_context_ref->context->debug_state, 0x6E, key, 0);
+            debug_record_missing_number(g_field_context_ref->context->debug_state, 0x6E, key, 0);
             return 1;
         }
     }
 
     FieldLoaderManager* finished = g_field_context_ref->context->loader_manager;
 
-    if (finished && func_002058F0(reinterpret_cast<FieldContext34*>(finished), key, 0))
+    if (finished && find_loader_by_key(finished, key, 0))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x6E, key, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x6E, key, 0);
         return 1;
     }
 
@@ -591,7 +574,7 @@ s32 FieldDisplayScript::create_resource_loader(u32 count)
 
     if (!loader)
     {
-        func_115C20(2114, D_335350, 0xA06D, 0, 0, 0, 0);
+        debug_report_error(2114, g_sce_char_cpp_name, 0xA06D, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -602,15 +585,24 @@ s32 FieldDisplayScript::create_resource_loader(u32 count)
     return 1;
 }
 
-s32 func_0027EA30(void* receiver)
+/**
+ * @brief Set the screen step as the base command does, and keep it in the field context for a saved field.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::set_screen_step(u32 count)
 {
-    FieldPointerAt540Local* object = (FieldPointerAt540Local*)receiver;
-    D_001B65CC = *object->unk540;
-    D_001B64B0->context->unkd4 = *object->unk540;
+    g_screen_step = *current;
+    g_field_context_ref->context->screen_step = *current;
     return 1;
 }
 
-s32 func_0027EA60(void* object)
+/**
+ * @brief Skip this command, as the base script does.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::ignore_opcode_d0(u32 count)
 {
     return 1;
 }
@@ -626,7 +618,7 @@ s32 FieldDisplayScript::set_actor_dangling_slots(u32 count)
 
     if (!actor || !(actor->type_flags & FIELD_TYPE_CHARACTER))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
         return 1;
     }
 
@@ -645,7 +637,7 @@ s32 FieldDisplayScript::queue_select_model_node(u32 count)
 
     if (!owner || !(owner->type_flags & FIELD_TYPE_CHARACTER))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
         return 1;
     }
 
@@ -672,7 +664,7 @@ s32 FieldDisplayScript::snap_to_object(u32 count)
 
     if (!actor)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
         return 1;
     }
 
@@ -683,7 +675,7 @@ s32 FieldDisplayScript::snap_to_object(u32 count)
 
     if (!other)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x56, key, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x56, key, 0);
         return 1;
     }
 
@@ -713,7 +705,7 @@ s32 FieldDisplayScript::load_alternative_models(u32 count)
 
     if (!actor || !(actor->type_flags & FIELD_TYPE_CHARACTER))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
         return 1;
     }
 
@@ -744,7 +736,7 @@ s32 FieldDisplayScript::queue_packed_bytes(u32 count)
 
     if (!owner || !(owner->type_flags & FIELD_TYPE_CHARACTER))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
         return 1;
     }
 
@@ -779,7 +771,7 @@ s32 FieldDisplayScript::queue_set_break_flag(u32 count)
 
     if (!owner || !(owner->type_flags & FIELD_TYPE_NAMED_ACTOR))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x15, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x15, 0, 0);
         return 1;
     }
 
@@ -1182,7 +1174,7 @@ s32 FieldDisplayScript::queue_restore_transform(u32 count)
 
     if (!owner || !(owner->type_flags & FIELD_TYPE_LIGHT_ACTOR))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
         return 1;
     }
 
@@ -1209,7 +1201,7 @@ s32 FieldDisplayScript::queue_set_face_cell(u32 count)
 
     if (!owner || !(owner->type_flags & FIELD_TYPE_CHARACTER))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
         return 1;
     }
 
@@ -1236,7 +1228,7 @@ s32 FieldDisplayScript::queue_move_face_coordinates(u32 count)
 
     if (!owner || !(owner->type_flags & FIELD_TYPE_CHARACTER))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
         return 1;
     }
 
@@ -1269,7 +1261,7 @@ s32 FieldDisplayScript::queue_attach_actor(u32 count)
 
     if (!owner || !(owner->type_flags & FIELD_TYPE_ACTOR))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x56, current[-1] >> 8, 0);
         return 1;
     }
 
@@ -1303,7 +1295,7 @@ s32 FieldDisplayScript::queue_set_right_foot(u32 count)
 
     if (!owner || !(owner->type_flags & FIELD_TYPE_NAMED_ACTOR))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x55, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x55, 0, 0);
         return 1;
     }
 
@@ -1330,7 +1322,7 @@ s32 FieldDisplayScript::queue_set_left_foot(u32 count)
 
     if (!owner || !(owner->type_flags & FIELD_TYPE_NAMED_ACTOR))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x55, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x55, 0, 0);
         return 1;
     }
 
@@ -1357,7 +1349,7 @@ s32 FieldDisplayScript::restart_idle_motion(u32 count)
 
     if (!actor || !(actor->type_flags & FIELD_TYPE_ANIMATED))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x54, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x54, 0, 0);
         return 1;
     }
 
@@ -1383,7 +1375,7 @@ s32 FieldDisplayScript::queue_idle_animation_command(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x51, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x51, 0, 0);
         return 1;
     }
 
@@ -1410,7 +1402,7 @@ s32 FieldDisplayScript::queue_wait_then_react(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x50, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x50, 0, 0);
         return 1;
     }
 
@@ -1437,7 +1429,7 @@ s32 FieldDisplayScript::queue_change_sound(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x4F, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x4F, 0, 0);
         return 1;
     }
 
@@ -1468,7 +1460,7 @@ s32 FieldDisplayScript::queue_stop_sound(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x4E, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x4E, 0, 0);
         return 1;
     }
 
@@ -1497,7 +1489,7 @@ s32 FieldDisplayScript::queue_play_sound(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x4C, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x4C, 0, 0);
         return 1;
     }
 
@@ -1536,7 +1528,7 @@ s32 FieldDisplayScript::queue_set_eye_blend_mode(u32 count)
 
     if (!owner || !(owner->type_flags & FIELD_TYPE_CHARACTER))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x49, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x49, 0, 0);
         return 1;
     }
 
@@ -1547,7 +1539,7 @@ s32 FieldDisplayScript::queue_set_eye_blend_mode(u32 count)
 
     if (!command)
     {
-        func_115C20(1536, D_335350, 0xA120, 0, 0, 0, 0);
+        debug_report_error(1536, g_sce_char_cpp_name, 0xA120, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -1612,7 +1604,7 @@ s32 FieldDisplayScript::set_step_sound_kind(u32 count)
 
     if (!actor || !(actor->type_flags & FIELD_TYPE_CHARACTER))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x39, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x39, 0, 0);
         return 1;
     }
 
@@ -1631,7 +1623,7 @@ s32 FieldDisplayScript::queue_set_face_morph(u32 count)
 
     if (!owner || !(owner->type_flags & FIELD_TYPE_CHARACTER))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x39, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x39, 0, 0);
         return 1;
     }
 
@@ -1642,7 +1634,7 @@ s32 FieldDisplayScript::queue_set_face_morph(u32 count)
 
     if (!command)
     {
-        func_115C20(1474, D_335350, 0xA11F, 0, 0, 0, 0);
+        debug_report_error(1474, g_sce_char_cpp_name, 0xA11F, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -1691,7 +1683,7 @@ s32 FieldDisplayScript::queue_follow_object(u32 count)
 
     if (!owner || (owner && !(owner->type_flags & FIELD_TYPE_LIGHT_ACTOR)))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x45, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x45, 0, 0);
         return 1;
     }
 
@@ -1704,7 +1696,7 @@ s32 FieldDisplayScript::queue_follow_object(u32 count)
 
     if (!command)
     {
-        func_115C20(1424, D_335350, 0xA0A9, 0, 0, 0, 0);
+        debug_report_error(1424, g_sce_char_cpp_name, 0xA0A9, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -1724,7 +1716,7 @@ s32 FieldDisplayScript::queue_fade_light_intensity(u32 count)
 
     if (!owner || (owner && !(owner->type_flags & FIELD_TYPE_LIGHT_ACTOR)))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x43, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x43, 0, 0);
         return 1;
     }
 
@@ -1744,7 +1736,7 @@ s32 FieldDisplayScript::queue_fade_light_intensity(u32 count)
 
     if (!command)
     {
-        func_115C20(1397, D_335350, 0xA0A7, 0, 0, 0, 0);
+        debug_report_error(1397, g_sce_char_cpp_name, 0xA0A7, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -1764,7 +1756,7 @@ s32 FieldDisplayScript::store_selected_position(u32 count)
 
     if (!object)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x42, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x42, 0, 0);
         return 1;
     }
 
@@ -1802,7 +1794,7 @@ s32 FieldDisplayScript::queue_hold_body(u32 count)
 
     if (!owner || !(owner->type_flags & FIELD_TYPE_NAMED_ACTOR))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x40, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x40, 0, 0);
         return 1;
     }
 
@@ -1823,7 +1815,7 @@ s32 FieldDisplayScript::queue_hold_body(u32 count)
 
     if (!command)
     {
-        func_115C20(1353, D_335350, 0xA0A3, 0, 0, 0, 0);
+        debug_report_error(1353, g_sce_char_cpp_name, 0xA0A3, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -1843,7 +1835,7 @@ s32 FieldDisplayScript::queue_break_named_actor(u32 count)
 
     if (!owner || !(owner->type_flags & FIELD_TYPE_NAMED_ACTOR))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x3F, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x3F, 0, 0);
         return 1;
     }
 
@@ -1851,7 +1843,7 @@ s32 FieldDisplayScript::queue_break_named_actor(u32 count)
 
     if (!command)
     {
-        func_115C20(1321, D_335350, 0xA0A2, 0, 0, 0, 0);
+        debug_report_error(1321, g_sce_char_cpp_name, 0xA0A2, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -1871,7 +1863,7 @@ s32 FieldDisplayScript::queue_select_motion_set(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x3E, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x3E, 0, 0);
         return 1;
     }
 
@@ -1879,7 +1871,7 @@ s32 FieldDisplayScript::queue_select_motion_set(u32 count)
 
     if (!command)
     {
-        func_115C20(1299, D_335350, 0xA09E, 0, 0, 0, 0);
+        debug_report_error(1299, g_sce_char_cpp_name, 0xA09E, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -1899,7 +1891,7 @@ s32 FieldDisplayScript::queue_look_at(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x38, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x38, 0, 0);
         return 1;
     }
 
@@ -1932,7 +1924,7 @@ s32 FieldDisplayScript::queue_look_at(u32 count)
 
     if (!command)
     {
-        func_115C20(1277, D_335350, 0xA098, 0, 0, 0, 0);
+        debug_report_error(1277, g_sce_char_cpp_name, 0xA098, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -1952,7 +1944,7 @@ s32 FieldDisplayScript::queue_wait_color_fade(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x33, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x33, 0, 0);
         return 1;
     }
 
@@ -1960,7 +1952,7 @@ s32 FieldDisplayScript::queue_wait_color_fade(u32 count)
 
     if (!command)
     {
-        func_115C20(1241, D_335350, 0xA096, 0, 0, 0, 0);
+        debug_report_error(1241, g_sce_char_cpp_name, 0xA096, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -1995,7 +1987,7 @@ s32 FieldDisplayScript::queue_color_fade(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x32, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x32, 0, 0);
         return 1;
     }
 
@@ -2017,7 +2009,7 @@ s32 FieldDisplayScript::queue_color_fade(u32 count)
 
     if (!command)
     {
-        func_115C20(1219, D_335350, 0xA095, 0, 0, 0, 0);
+        debug_report_error(1219, g_sce_char_cpp_name, 0xA095, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -2026,11 +2018,6 @@ s32 FieldDisplayScript::queue_color_fade(u32 count)
     return 1;
 }
 #pragma pop
-
-void func_00281CE0(FieldWordState18* object, u32 value)
-{
-    object->unk18 = value;
-}
 
 /**
  * @brief Queue closing the first door the selected actor drives near it, with an optional close sound.
@@ -2043,7 +2030,7 @@ s32 FieldDisplayScript::queue_close_nearby_door(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x31, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x31, 0, 0);
         return 1;
     }
 
@@ -2058,7 +2045,7 @@ s32 FieldDisplayScript::queue_close_nearby_door(u32 count)
 
     if (!command)
     {
-        func_115C20(1182, D_335350, 0xA094, 0, 0, 0, 0);
+        debug_report_error(1182, g_sce_char_cpp_name, 0xA094, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -2078,7 +2065,7 @@ s32 FieldDisplayScript::queue_wait_door(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x30, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x30, 0, 0);
         return 1;
     }
 
@@ -2086,7 +2073,7 @@ s32 FieldDisplayScript::queue_wait_door(u32 count)
 
     if (!command)
     {
-        func_115C20(1158, D_335350, 0xA093, 0, 0, 0, 0);
+        debug_report_error(1158, g_sce_char_cpp_name, 0xA093, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -2106,7 +2093,7 @@ s32 FieldDisplayScript::queue_drive_nearest_door(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x2F, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x2F, 0, 0);
         return 1;
     }
 
@@ -2121,7 +2108,7 @@ s32 FieldDisplayScript::queue_drive_nearest_door(u32 count)
 
     if (!command)
     {
-        func_115C20(1136, D_335350, 0xA092, 0, 0, 0, 0);
+        debug_report_error(1136, g_sce_char_cpp_name, 0xA092, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -2141,7 +2128,7 @@ s32 FieldDisplayScript::queue_set_touch_script(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x2E, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x2E, 0, 0);
         return 1;
     }
 
@@ -2149,7 +2136,7 @@ s32 FieldDisplayScript::queue_set_touch_script(u32 count)
 
     if (!command)
     {
-        func_115C20(1112, D_335350, 0xA091, 0, 0, 0, 0);
+        debug_report_error(1112, g_sce_char_cpp_name, 0xA091, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -2169,7 +2156,7 @@ s32 FieldDisplayScript::queue_set_talk_script(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x2D, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x2D, 0, 0);
         return 1;
     }
 
@@ -2177,7 +2164,7 @@ s32 FieldDisplayScript::queue_set_talk_script(u32 count)
 
     if (!command)
     {
-        func_115C20(1090, D_335350, 0xA090, 0, 0, 0, 0);
+        debug_report_error(1090, g_sce_char_cpp_name, 0xA090, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -2197,7 +2184,7 @@ s32 FieldDisplayScript::queue_wait_landing(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x2C, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x2C, 0, 0);
         return 1;
     }
 
@@ -2205,7 +2192,7 @@ s32 FieldDisplayScript::queue_wait_landing(u32 count)
 
     if (!command)
     {
-        func_115C20(1068, D_335350, 0xA08F, 0, 0, 0, 0);
+        debug_report_error(1068, g_sce_char_cpp_name, 0xA08F, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -2225,7 +2212,7 @@ s32 FieldDisplayScript::queue_jump(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x2B, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x2B, 0, 0);
         return 1;
     }
 
@@ -2236,7 +2223,7 @@ s32 FieldDisplayScript::queue_jump(u32 count)
 
     if (!command)
     {
-        func_115C20(1046, D_335350, 0xA08E, 0, 0, 0, 0);
+        debug_report_error(1046, g_sce_char_cpp_name, 0xA08E, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -2256,7 +2243,7 @@ s32 FieldDisplayScript::queue_restart_idle_commands(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x28, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x28, 0, 0);
         return 1;
     }
 
@@ -2264,7 +2251,7 @@ s32 FieldDisplayScript::queue_restart_idle_commands(u32 count)
 
     if (!command)
     {
-        func_115C20(1021, D_335350, 0xA08D, 0, 0, 0, 0);
+        debug_report_error(1021, g_sce_char_cpp_name, 0xA08D, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -2284,7 +2271,7 @@ s32 FieldDisplayScript::queue_idle_delay(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x27, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x27, 0, 0);
         return 1;
     }
 
@@ -2292,7 +2279,7 @@ s32 FieldDisplayScript::queue_idle_delay(u32 count)
 
     if (!command)
     {
-        func_115C20(999, D_335350, 0xA08C, 0, 0, 0, 0);
+        debug_report_error(999, g_sce_char_cpp_name, 0xA08C, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -2312,7 +2299,7 @@ s32 FieldDisplayScript::queue_wait_idle_commands(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x26, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x26, 0, 0);
         return 1;
     }
 
@@ -2320,7 +2307,7 @@ s32 FieldDisplayScript::queue_wait_idle_commands(u32 count)
 
     if (!command)
     {
-        func_115C20(977, D_335350, 0xA08B, 0, 0, 0, 0);
+        debug_report_error(977, g_sce_char_cpp_name, 0xA08B, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -2340,7 +2327,7 @@ s32 FieldDisplayScript::queue_start_idle_commands(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x25, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x25, 0, 0);
         return 1;
     }
 
@@ -2355,7 +2342,7 @@ s32 FieldDisplayScript::queue_start_idle_commands(u32 count)
 
     if (!command)
     {
-        func_115C20(955, D_335350, 0xA08A, 0, 0, 0, 0);
+        debug_report_error(955, g_sce_char_cpp_name, 0xA08A, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -2376,7 +2363,7 @@ s32 FieldDisplayScript::queue_start_animation(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x24, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x24, 0, 0);
         return 1;
     }
 
@@ -2406,13 +2393,12 @@ s32 FieldDisplayScript::queue_start_animation(u32 count)
 
         if (!animation)
         {
-            func_115C20(928, D_335350, 0xA089, 0, 0, 0, 0);
+            debug_report_error(928, g_sce_char_cpp_name, 0xA089, 0, 0, 0, 0);
             delay = 1.0f;
             return 1;
         }
 
         FieldHandToUpdateListCommand* command = new FieldHandToUpdateListCommand(animation);
-
 
         if (!command)
         {
@@ -2436,7 +2422,7 @@ s32 FieldDisplayScript::queue_set_actor_features(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x23, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x23, 0, 0);
         return 1;
     }
 
@@ -2453,7 +2439,7 @@ s32 FieldDisplayScript::queue_set_actor_features(u32 count)
 
     if (!command)
     {
-        func_115C20(890, D_335350, 0xA088, 0, 0, 0, 0);
+        debug_report_error(890, g_sce_char_cpp_name, 0xA088, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -2473,7 +2459,7 @@ s32 FieldDisplayScript::queue_enemy_behavior(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x22, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x22, 0, 0);
         return 1;
     }
 
@@ -2501,7 +2487,7 @@ s32 FieldDisplayScript::queue_enemy_behavior(u32 count)
 
     if (!command)
     {
-        func_115C20(864, D_335350, 0xA059, 0, 0, 0, 0);
+        debug_report_error(864, g_sce_char_cpp_name, 0xA059, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -2521,7 +2507,7 @@ s32 FieldDisplayScript::queue_scale(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x21, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x21, 0, 0);
         return 1;
     }
 
@@ -2531,7 +2517,7 @@ s32 FieldDisplayScript::queue_scale(u32 count)
 
     if (!command)
     {
-        func_115C20(829, D_335350, 0xA062, 0, 0, 0, 0);
+        debug_report_error(829, g_sce_char_cpp_name, 0xA062, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -2551,7 +2537,7 @@ s32 FieldDisplayScript::queue_face_object(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x20, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x20, 0, 0);
         return 1;
     }
 
@@ -2570,7 +2556,7 @@ s32 FieldDisplayScript::queue_face_object(u32 count)
 
     if (!command)
     {
-        func_115C20(805, D_335350, 0xA061, 0, 0, 0, 0);
+        debug_report_error(805, g_sce_char_cpp_name, 0xA061, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -2591,7 +2577,7 @@ s32 FieldDisplayScript::queue_turn(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x1F, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x1F, 0, 0);
         return 1;
     }
 
@@ -2620,7 +2606,7 @@ s32 FieldDisplayScript::queue_turn(u32 count)
 
     if (!command)
     {
-        func_115C20(775, D_335350, 0xA060, 0, 0, 0, 0);
+        debug_report_error(775, g_sce_char_cpp_name, 0xA060, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -2650,7 +2636,7 @@ s32 FieldDisplayScript::queue_set_move_speed(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x1E, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x1E, 0, 0);
         return 1;
     }
 
@@ -2658,7 +2644,7 @@ s32 FieldDisplayScript::queue_set_move_speed(u32 count)
 
     if (!command)
     {
-        func_115C20(739, D_335350, 0xA05F, 0, 0, 0, 0);
+        debug_report_error(739, g_sce_char_cpp_name, 0xA05F, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -2678,7 +2664,7 @@ s32 FieldDisplayScript::queue_set_position(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x1D, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x1D, 0, 0);
         return 1;
     }
 
@@ -2686,7 +2672,7 @@ s32 FieldDisplayScript::queue_set_position(u32 count)
 
     if (!command)
     {
-        func_115C20(717, D_335350, 0xA05E, 0, 0, 0, 0);
+        debug_report_error(717, g_sce_char_cpp_name, 0xA05E, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -2706,7 +2692,7 @@ s32 FieldDisplayScript::queue_select_event(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x1C, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x1C, 0, 0);
         return 1;
     }
 
@@ -2714,7 +2700,7 @@ s32 FieldDisplayScript::queue_select_event(u32 count)
 
     if (!command)
     {
-        func_115C20(693, D_335350, 0xA05D, 0, 0, 0, 0);
+        debug_report_error(693, g_sce_char_cpp_name, 0xA05D, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -2735,7 +2721,7 @@ s32 FieldDisplayScript::queue_movement_mode(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x1B, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x1B, 0, 0);
         return 1;
     }
 
@@ -2796,7 +2782,7 @@ s32 FieldDisplayScript::queue_movement_mode(u32 count)
 
     if (!command)
     {
-        func_115C20(671, D_335350, 0xA05C, 0, 0, 0, 0);
+        debug_report_error(671, g_sce_char_cpp_name, 0xA05C, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -2816,7 +2802,7 @@ s32 FieldDisplayScript::queue_wait_movement(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x1A, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x1A, 0, 0);
         return 1;
     }
 
@@ -2835,7 +2821,7 @@ s32 FieldDisplayScript::queue_wait_movement(u32 count)
 
     if (!command)
     {
-        func_115C20(609, D_335350, 0xA05B, 0, 0, 0, 0);
+        debug_report_error(609, g_sce_char_cpp_name, 0xA05B, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -2855,7 +2841,7 @@ s32 FieldDisplayScript::queue_set_track_repeat_mode(u32 count)
 
     if (!owner)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x19, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x19, 0, 0);
         return 1;
     }
 
@@ -2863,7 +2849,7 @@ s32 FieldDisplayScript::queue_set_track_repeat_mode(u32 count)
 
     if (!command)
     {
-        func_115C20(584, D_335350, 0xA028, 0, 0, 0, 0);
+        debug_report_error(584, g_sce_char_cpp_name, 0xA028, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -2884,7 +2870,7 @@ s32 FieldDisplayScript::queue_append_track_keys(u32 count)
 
     if (!actor)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x18, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x18, 0, 0);
         return 1;
     }
 
@@ -2892,7 +2878,7 @@ s32 FieldDisplayScript::queue_append_track_keys(u32 count)
 
     if (!command)
     {
-        func_115C20(561, D_335350, 0xA076, 0, 0, 0, 0);
+        debug_report_error(561, g_sce_char_cpp_name, 0xA076, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -2922,7 +2908,7 @@ s32 FieldDisplayScript::queue_start_track(u32 count)
 
     if (!actor)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x17, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x17, 0, 0);
         return 1;
     }
 
@@ -2943,7 +2929,7 @@ s32 FieldDisplayScript::queue_start_track(u32 count)
 
     if (!command)
     {
-        func_115C20(539, D_335350, 0xA075, 0, 0, 0, 0);
+        debug_report_error(539, g_sce_char_cpp_name, 0xA075, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -2963,7 +2949,7 @@ s32 FieldDisplayScript::reset_actor_command_queue(u32 count)
 
     if (!actor)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x16, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x16, 0, 0);
         return 1;
     }
 
@@ -3037,7 +3023,7 @@ s32 FieldDisplayScript::wait_for_actor_commands(u32 count)
 
     if (!command)
     {
-        func_115C20(462, D_335350, 0xA0F6, 0, 0, 0, 0);
+        debug_report_error(462, g_sce_char_cpp_name, 0xA0F6, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -3056,10 +3042,6 @@ s32 FieldDisplayScript::wait_for_actor_commands(u32 count)
 
     return 1;
 }
-
-void func_121E80(void* owner, void* object);
-
-void func_4DC5C0(void);
 
 /**
  * @brief Wait while the selected actor has command-list activity.
@@ -3095,7 +3077,7 @@ s32 FieldDisplayScript::remove_selected_object(u32 count)
 
     if (!object)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x14, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x14, 0, 0);
         return 1;
     }
 
@@ -3114,7 +3096,7 @@ s32 FieldDisplayScript::queue_wait_alpha_fade(u32 count)
 
     if (!actor)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x13, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x13, 0, 0);
         return 1;
     }
 
@@ -3122,7 +3104,7 @@ s32 FieldDisplayScript::queue_wait_alpha_fade(u32 count)
 
     if (!command)
     {
-        func_115C20(417, D_335350, 0xA057, 0, 0, 0, 0);
+        debug_report_error(417, g_sce_char_cpp_name, 0xA057, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -3142,7 +3124,7 @@ s32 FieldDisplayScript::queue_alpha_fade(u32 count)
 
     if (!actor)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x12, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x12, 0, 0);
         return 1;
     }
 
@@ -3153,7 +3135,7 @@ s32 FieldDisplayScript::queue_alpha_fade(u32 count)
 
     if (!command)
     {
-        func_115C20(395, D_335350, 0xA056, 0, 0, 0, 0);
+        debug_report_error(395, g_sce_char_cpp_name, 0xA056, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -3173,7 +3155,7 @@ s32 FieldDisplayScript::queue_remove_actor(u32 count)
 
     if (!actor)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x11, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x11, 0, 0);
         return 1;
     }
 
@@ -3181,7 +3163,7 @@ s32 FieldDisplayScript::queue_remove_actor(u32 count)
 
     if (!command)
     {
-        func_115C20(367, D_335350, 0xA055, 0, 0, 0, 0);
+        debug_report_error(367, g_sce_char_cpp_name, 0xA055, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -3201,7 +3183,7 @@ s32 FieldDisplayScript::queue_delay(u32 count)
 
     if (!actor)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x10, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x10, 0, 0);
         return 1;
     }
 
@@ -3209,7 +3191,7 @@ s32 FieldDisplayScript::queue_delay(u32 count)
 
     if (!command)
     {
-        func_115C20(345, D_335350, 0xA054, 0, 0, 0, 0);
+        debug_report_error(345, g_sce_char_cpp_name, 0xA054, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -3281,7 +3263,7 @@ s32 FieldDisplayScript::create_named_actor_when_timer_allows(u32 count)
 
         if (!actor)
         {
-            func_115C20(298, D_335350, 0xA0F5, 0, 0, 0, 0);
+            debug_report_error(298, g_sce_char_cpp_name, 0xA0F5, 0, 0, 0, 0);
             delay = 1.0f;
             return 1;
         }
@@ -3320,7 +3302,7 @@ s32 FieldDisplayScript::create_actor_when_focused(u32 count)
 
     if (!actor)
     {
-        func_115C20(265, D_335350, 0xA0F3, 0, 0, 0, 0);
+        debug_report_error(265, g_sce_char_cpp_name, 0xA0F3, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -3331,7 +3313,7 @@ s32 FieldDisplayScript::create_actor_when_focused(u32 count)
     {
         if (!create_singleton_effects())
         {
-            func_115C20(273, D_335350, 0xA0F4, 0, 0, 0, 0);
+            debug_report_error(273, g_sce_char_cpp_name, 0xA0F4, 0, 0, 0, 0);
             delay = 1.0f;
             return 1;
         }
@@ -3385,7 +3367,7 @@ s32 FieldDisplayScript::create_actor_when_timer_allows(u32 count)
 
             if ((other->type_flags & FIELD_TYPE_PROXY) && !strcmp(other->node_name, name))
             {
-                func_002BB0E0(g_field_context_ref->context->debug_state, 0x70, name);
+                debug_record_missing_name(g_field_context_ref->context->debug_state, 0x70, name);
                 return 1;
             }
         }
@@ -3394,7 +3376,7 @@ s32 FieldDisplayScript::create_actor_when_timer_allows(u32 count)
 
         if (!actor)
         {
-            func_115C20(227, D_335350, 0xA0F2, 0, 0, 0, 0);
+            debug_report_error(227, g_sce_char_cpp_name, 0xA0F2, 0, 0, 0, 0);
             delay = 1.0f;
             return 1;
         }
@@ -3402,7 +3384,7 @@ s32 FieldDisplayScript::create_actor_when_timer_allows(u32 count)
         if (!actor->bind_named_node(name))
         {
             actor->release();
-            func_002BB300(g_field_context_ref->context->debug_state, 0x62, 0, 0);
+            debug_record_missing_number(g_field_context_ref->context->debug_state, 0x62, 0, 0);
             return 1;
         }
 
@@ -3472,7 +3454,7 @@ s32 FieldDisplayScript::init_actor_from_script(FieldCharacterActor* actor, u32 c
 
             if ((other->type_flags & FIELD_TYPE_CHARACTER) && key == other->resource_key && !other->is_streamed)
             {
-                func_002BB300(g_field_context_ref->context->debug_state, 0x6F, key, 0);
+                debug_record_missing_number(g_field_context_ref->context->debug_state, 0x6F, key, 0);
             }
         }
     }
@@ -3487,7 +3469,7 @@ s32 FieldDisplayScript::init_actor_from_script(FieldCharacterActor* actor, u32 c
 
         if (!actor->load_resource(key))
         {
-            func_002BB300(g_field_context_ref->context->debug_state, 0xE, key, 0);
+            debug_record_missing_number(g_field_context_ref->context->debug_state, 0xE, key, 0);
             g_link_arrays_use_retained = 0;
             return 0;
         }
@@ -3511,7 +3493,7 @@ s32 FieldDisplayScript::init_actor_from_script(FieldCharacterActor* actor, u32 c
 
             if ((other->type_flags & FIELD_TYPE_CHARACTER) && key == other->resource_key && other->is_streamed)
             {
-                func_002BB300(g_field_context_ref->context->debug_state, 0x6F, key, 0);
+                debug_record_missing_number(g_field_context_ref->context->debug_state, 0x6F, key, 0);
             }
         }
     }
@@ -3596,7 +3578,7 @@ s32 FieldDisplayScript::create_enemy_actor(u32 count)
 
     if (!actor)
     {
-        func_115C20(83, D_335350, 0xA058, 0, 0, 0, 0);
+        debug_report_error(83, g_sce_char_cpp_name, 0xA058, 0, 0, 0, 0);
         delay = 1.0f;
         return 0;
     }
@@ -3612,20 +3594,6 @@ s32 FieldDisplayScript::create_enemy_actor(u32 count)
     return 1;
 }
 #pragma pop
-
-void func_00286050(FieldWordFlags* object, u32 mask)
-{
-    object->unk78 |= mask;
-}
-
-FieldVector* func_00286060(FieldVector* vector, float value)
-{
-    vector->x = value;
-    vector->y = value;
-    vector->z = value;
-    vector->w = value;
-    return vector;
-}
 
 /**
  * @brief Create an actor once a previously selected actor is ready.
@@ -3646,7 +3614,7 @@ s32 FieldDisplayScript::create_actor_after_previous(u32 count)
 
     if (!actor)
     {
-        func_115C20(49, D_335350, 0xA053, 0, 0, 0, 0);
+        debug_report_error(49, g_sce_char_cpp_name, 0xA053, 0, 0, 0, 0);
         delay = 1.0f;
         return 0;
     }
@@ -3669,8 +3637,12 @@ FieldScriptLight::~FieldScriptLight()
 {
 }
 
-void func_00286210(void* destination, const void* source)
+/**
+ * @brief Copy the look-at target and inherited transform state.
+ * @param source Transform to copy.
+ */
+void FieldScriptLight::copy_look_at_state(const LibLookAtTransform* source)
 {
-    *(u32*)((u8*)destination + 0x210) = *(const u32*)((const u8*)source + 0x210);
-    func_4DC5C0();
+    look_at_target = source->look_at_target;
+    LibTransform::copy_offset_transform_state(source);
 }

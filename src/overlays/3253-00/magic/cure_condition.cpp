@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -15,7 +15,7 @@
 class BattleActor;
 class BattleEffect;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 extern u8 D_166570[];
 extern u8 D_166594[];
@@ -117,11 +117,11 @@ void BattleCureConditionEffect::update()
 
     position = ((BattleActor*)this->target)->position;
 
-    if (!battle_part_is_finished((BattlePartSet*)part_set.parts))
+    if (!motion_player.is_finished())
     {
         BattleEffect::update();
 
-        if (!!battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (!!motion_player.is_finished())
         {
             stop_effect_emitters(&pool);
         }
@@ -169,7 +169,7 @@ void BattleMagicScript::create_cure_condition_effects()
     for (s32 index = 0; index < target_count; index++)
     {
         BattleModelObject* target_actor = targets[index];
-        BattleCureConditionEffect* effect = new (128, D_3E9170) BattleCureConditionEffect;
+        BattleCureConditionEffect* effect = new (128, g_cure_condition_cpp_name) BattleCureConditionEffect;
 
         if (effect != 0)
         {
@@ -203,7 +203,7 @@ void BattleMagicScript::create_cure_condition_effects()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (153, D_3E9170) BattleDebugText, D_3E9190);
+            battle_show_debug_text(new (153, g_cure_condition_cpp_name) BattleDebugText, g_cure_condition_object_text);
         }
 
         battle_apply_attack_hit((void*)caster, target_actor, &target_actor->position, 0, 0x14, 0, 0x100, 0, 0);
@@ -213,7 +213,7 @@ void BattleMagicScript::create_cure_condition_effects()
 
     if (sequencer == 0)
     {
-        battle_show_debug_text(new (160, D_3E9170) BattleDebugText, D_3E91B0);
+        battle_show_debug_text(new (160, g_cure_condition_cpp_name) BattleDebugText, g_cure_condition_sequencer_text);
     }
 }
 

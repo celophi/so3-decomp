@@ -8,7 +8,6 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
 
-struct Battle2F13A0Object;
 class BattleAdrayCharge;
 
 /** Battle object with vtable D_161A40 in main data. */
@@ -17,10 +16,10 @@ class BattleAdrayShot : public BattleGeneralFlight
 public:
     BattleAdrayShot()
     {
-        clear_vector((LibVector4*)&spin_x);
-        scroll_phase = 0.0f;
-        second_scroll_phase = 0;
-        third_scroll_phase = 0;
+        clear_vector((LibVector4*)&spin_angles);
+        scroll_phases[0] = 0.0f;
+        scroll_phases[1] = 0.0f;
+        scroll_phases[2] = 0.0f;
         spin_time = 0;
     }
 
@@ -38,16 +37,31 @@ public:
 
     virtual void finish_at();
 
-    void* cylinder;
-    s32 second_cylinder;
-    float scroll_phase;
-    s32 second_scroll_phase;
-    s32 third_scroll_phase;
-    u8 unk524[0xC];
-    float spin_x;
-    float spin_y;
-    float spin_z;
-    u8 unk53c[0x4];
+    /** @brief Stop the shot where it is and play the last part of its motion. */
+    void end_shot();
+
+    /** @brief Take the speed from the shot and skip to the last part of its motion. */
+    void play_ending()
+    {
+        can_hit = 0;
+
+        if (motion_player.get_frame() <= 95.0f)
+        {
+            motion_player.set_repeat(0);
+            motion_player.set_frame(95.0f);
+            end_mode = 1;
+            end_limit = 0;
+            FieldVec4A velocity;
+            clear_vector((LibVector4*)&velocity);
+            speed = velocity;
+        }
+    }
+
+    LibBlendTarget* cylinders[2];
+    float scroll_phases[3];
+    s8 unk524;
+    u8 unk525[0xB];
+    FieldVec4A spin_angles;
 
     float spin_time;
     BattleAdrayCharge* charge;
@@ -65,14 +79,8 @@ public:
 
     virtual void on_model_created();
 
-    s32 ball_node;
+    LibTransform* ball_node;
     u8 unk464[0xC];
 };
-
-/**
- * @brief Stop the shot where it is and play the last part of its motion.
- * @param self Effect to work on.
- */
-void end_adray_shot(Battle2F13A0Object* self);
 
 #endif

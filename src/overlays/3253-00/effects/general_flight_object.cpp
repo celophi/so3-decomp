@@ -1,7 +1,7 @@
 #include "overlays/3253-00/effects/general_flight_object.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
@@ -14,22 +14,23 @@
 #include "overlays/3253-00/enemies/succubus.h"
 #include "overlays/3253-00/skills/sophia_attack_long_effect.h"
 #include "overlays/3454-00/battle_tail_line_grid.h"
+#include "overlays/lib/quaternion.h"
 
 class Battle3C9480Object7;
 class Battle3C9480Object;
-class BattleFlightState;
-struct Battle3B5870Object;
 struct Battle3C8A10Object2;
 struct Battle3C8A10Object3;
 struct Battle3C8A10Object;
 struct Battle3C9360Object2;
 struct Battle3C9360Object3;
-struct BattleGeneralFlightModel;
 struct Battle3C9360Object;
 struct Battle3C9480Object3;
 struct Battle3C9480Object5;
 struct Battle3C9480Object6;
-struct BattlePartSet;
+class BattleFlightState;
+struct Battle3B5870Object;
+struct BattleGeneralFlightModel;
+struct BattleMotionPlayer;
 
 /**
  * @brief Count the shot in the battle trophies if it ended without a hit. This happens only once.
@@ -44,15 +45,13 @@ void BattleGeneralFlight::count_flight_miss()
     }
 }
 
-extern u8 D_15EE20[];
-
 /**
  * @brief Let a tail line follow the flight.
  * @param settings BattleFlightTailSettings of the line.
  */
 void BattleGeneralFlight::create_tail_line(const BattleFlightTailSettings* settings)
 {
-    BattleFlightTailSource* source = new (748, D_3EA830) BattleFlightTailSource;
+    BattleFlightTailSource* source = new (748, g_general_flight_object_cpp_name) BattleFlightTailSource;
 
     if (source != 0)
     {
@@ -282,7 +281,7 @@ void BattleGeneralFlight::update()
             position = new_position;
             this->direction = direction;
             clear_vector((LibVector4*)&angles);
-            func_004E9850(&angles, &direction, 0.0f);
+            lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
             lib_quaternion_from_euler((FieldVec4B*)&rotation, (float*)&angles);
         }
 
@@ -379,7 +378,7 @@ void BattleGeneralFlight::update()
                 }
             }
 
-            faded_color = scale;
+            faded_color = this->color;
             faded_color.w = opacity;
             battle_effect_body_set_color((Battle270810Object6*)this, &faded_color);
             LibLight** light = (LibLight**)&lights;
@@ -469,7 +468,7 @@ void BattleGeneralFlightModel::count_model_flight_miss()
  */
 void BattleGeneralFlightModel::create_tail_line(const BattleFlightTailSettings* settings)
 {
-    BattleFlightTailSource* source = new (446, D_3EA830) BattleFlightTailSource;
+    BattleFlightTailSource* source = new (446, g_general_flight_object_cpp_name) BattleFlightTailSource;
 
     if (source != 0)
     {
@@ -878,7 +877,7 @@ void BattleGeneralFlightModel::update()
             position = new_position;
             this->direction = direction;
             clear_vector((LibVector4*)&angles);
-            func_004E9850(&angles, &direction, 0.0f);
+            lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
             lib_quaternion_from_euler((FieldVec4B*)&rotation, (float*)&angles);
         }
 
@@ -973,7 +972,7 @@ void BattleGeneralFlightModel::update()
                 }
             }
 
-            faded_color = scale;
+            faded_color = this->color;
             faded_color.w = opacity;
             battle_effect_body_set_color((Battle270810Object6*)this, &faded_color);
             LibLight** light = (LibLight**)&lights;
@@ -1042,29 +1041,6 @@ u8 BattleSuccubusShot::func_003C5010(void* model_data, s32 shape_data, s32 owns_
     hit_override_flags |= HIT_IS_SILENT;
     return load_model_effect((Battle3B3C00Object2*)this, model_data, shape_data, owns_shape_data);
 }
-
-class Battle3C9A70Object
-{
-public:
-    FieldVec4A unk00;
-    u8 unk10[0x30];
-    FieldVec4A unk40;
-    FieldVec4A unk50;
-    s32 unk60;
-    u8 unk64[0x14];
-    float unk78;
-    float unk7c;
-    float unk80;
-    u8 unk84[0xF];
-    u8 unk93;
-    u8 unk94[0xC];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual float func_slot10(s32 value0, s32 value1, s32 value2);
-};
 
 /**
  * @brief Turn a flight by its homing mode and move it on for this frame, with its acceleration.
@@ -1270,7 +1246,7 @@ void BattleFlightExplosion::update()
         self->state++;
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 12.0f))
+        if (!(self->motion_player.get_frame() < 12.0f))
         {
             self->state++;
 
@@ -1283,7 +1259,7 @@ void BattleFlightExplosion::update()
 
         break;
     case 2:
-        if (battle_part_is_finished((BattlePartSet*)&self->part_set))
+        if (self->motion_player.is_finished())
         {
             stop_emitters(self->emitters, self->emitter_count);
             self->state++;

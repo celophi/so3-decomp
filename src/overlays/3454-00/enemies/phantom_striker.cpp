@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -156,20 +156,6 @@ struct Battle3638F0Object2
     u16 unk56;
 };
 
-struct Battle3638F0Object3
-{
-    u8 unk00[0x2];
-    u16 unk02;
-    u16 unk04;
-};
-
-struct Battle3638F0Object6
-{
-    u8 unk00[0x2];
-    u16 unk02;
-    u16 unk04;
-};
-
 /**
  * @brief Run skill 3: make an attack, then more attacks at several places in front of the enemy one after another.
  */
@@ -196,8 +182,8 @@ void BattlePhantomStrikerActor::update_skill_3()
         if (is_other_object(attack, 0) != 0)
         {
             Battle3638F0Object2* action_data = (Battle3638F0Object2*)this->action_data[action];
-            Battle3638F0Object3* window_timing = (Battle3638F0Object3*)action_data->unk28;
-            attack->add_window((s8)8, (float)(u32)window_timing->unk02, (float)(u32)window_timing->unk04);
+            BattleActionTiming* window_timing = (BattleActionTiming*)action_data->unk28;
+            attack->add_window((s8)8, (float)(u32)window_timing->start_frame, (float)(u32)window_timing->end_frame);
             this->attack.object->set_window_sound(1, action_data->unk54);
             void* attack2 = this->attack.object;
             ((BattleGeneralAttack*)attack2)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, (s32)50), (s32)0);
@@ -207,7 +193,7 @@ void BattlePhantomStrikerActor::update_skill_3()
         action_counter2 = 0;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) <= D_3E1470[action_counter2]))
+        if (!(motion_player.get_frame() <= D_3E1470[action_counter2]))
         {
             place.x = D_3E1490[action_counter2];
             place.y = 0.0f;
@@ -228,8 +214,8 @@ void BattlePhantomStrikerActor::update_skill_3()
                 Battle3638F0Object2* burst_action_data = (Battle3638F0Object2*)this->action_data[action];
                 burst->set_windows_enabled(0);
                 burst->window_count = 0;
-                Battle3638F0Object6* burst_timing = (Battle3638F0Object6*)burst_action_data->unk30;
-                burst->add_window((s8)4, (float)(u32)burst_timing->unk02, (float)(u32)burst_timing->unk04);
+                BattleActionTiming* burst_timing = (BattleActionTiming*)burst_action_data->unk30;
+                burst->add_window((s8)4, (float)(u32)burst_timing->start_frame, (float)(u32)burst_timing->end_frame);
                 burst->set_window_sound(0, burst_action_data->unk56);
                 burst->hit_interval = 65535.0f;
             }
@@ -268,7 +254,7 @@ void BattlePhantomStrikerActor::update_skill_2()
         if (is_other_object(attack, 0) != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E3860);
+            attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, g_adummy01_text_3);
             BattleGeneralAttack* attack2 = this->attack.object;
             attack2->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x31), 0);
         }
@@ -296,7 +282,7 @@ void BattlePhantomStrikerActor::update_skill_1()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() <= (float)(u32)timing->start_frame))
         {
             LibTransform* node = control_joint3;
 
@@ -372,7 +358,7 @@ void BattlePhantomStrikerActor::update_skill_1()
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing2->end_frame))
+        if (!(motion_player.get_frame() <= (float)(u32)timing2->end_frame))
         {
             action_step++;
         }
@@ -413,7 +399,7 @@ void BattlePhantomStrikerActor::update_special_attack_1()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             unk545_2 = 1;
             aligns_to_model = 1;
@@ -434,13 +420,6 @@ struct Battle364290Object3
     u8 unk36[0x1E];
     u16 unk54;
     u16 unk56;
-};
-
-struct Battle364290Object4
-{
-    u8 unk00[0x2];
-    u16 unk02;
-    u16 unk04;
 };
 
 /**
@@ -467,19 +446,19 @@ void BattlePhantomStrikerActor::update_attack()
             if (is_other_object(target, 0) != 0)
             {
                 target->shape_follows_node = 1;
-                target->shape_node = (void*)lib_find_named_entry(target->model, (const char*)D_3E3E90);
+                target->shape_node = (void*)lib_find_named_entry(target->model, g_adummy03_text_2);
                 Battle364290Object3* action_data = (Battle364290Object3*)this->action_data[action];
-                Battle364290Object4* timing = (Battle364290Object4*)action_data->unk28;
-                u16 start_frame = timing->unk02;
+                BattleActionTiming* timing = (BattleActionTiming*)action_data->unk28;
+                u16 start_frame = timing->start_frame;
                 float start_time = (float)(u32)start_frame;
-                u16 end_frame = timing->unk04;
+                u16 end_frame = timing->end_frame;
                 float end_time = (float)(u32)end_frame;
                 this->attack.object->add_window(8, start_time, end_time);
                 this->attack.object->set_window_sound(1, action_data->unk54);
-                Battle364290Object4* timing2 = (Battle364290Object4*)((u8*)action_data + 0x30);
-                u16 start_frame2 = timing2->unk02;
+                BattleActionTiming* timing2 = (BattleActionTiming*)((u8*)action_data + 0x30);
+                u16 start_frame2 = timing2->start_frame;
                 float start_time2 = (float)(u32)start_frame2;
-                u16 end_frame2 = timing2->unk04;
+                u16 end_frame2 = timing2->end_frame;
                 float end_time2 = (float)(u32)end_frame2;
                 this->attack.object->add_window(0x10, start_time2, end_time2);
                 this->attack.object->set_window_sound(2, action_data->unk56);
@@ -751,7 +730,7 @@ void BattlePhantomStrikerActor::update()
                         if (!has_color)
                         {
                             has_color = 1;
-                            color = this->scale;
+                            color = this->color;
                         }
 
                         color.w = opacity;
@@ -759,12 +738,12 @@ void BattlePhantomStrikerActor::update()
                 }
                 else
                 {
-                    color.w = this->scale.w;
+                    color.w = this->color.w;
                 }
 
                 if (has_color)
                 {
-                    battle_effect_body_set_color((Battle270810Object6*)this, &color);
+                    battle_effect_body_set_color((BattleModelObject*)this, &color);
                 }
             }
         }
@@ -859,7 +838,7 @@ void BattlePhantomStrikerActor::on_model_created()
         break;
     }
 
-    shadow_part = (Battle364780Object3*)(s32)((LibScene*)model)->func_00473040((char*)D_3E2F58);
+    shadow_part = (Battle364780Object3*)(s32)((LibScene*)model)->find_emitter(g_emitter00_text_4);
     find_model_joints((Battle2A1390Object4*)this);
 }
 

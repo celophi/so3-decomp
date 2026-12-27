@@ -16,11 +16,10 @@ class BattleActor;
 class BattleEnemyActor;
 class BattlePlayerActor;
 
-struct Battle220D50Object7;
+struct BattleStatus;
+
 struct Battle2212A0Object;
 struct Battle221920Object;
-
-extern u8 D_15DA70[];
 
 struct Battle220C30Object
 {
@@ -86,25 +85,6 @@ void allocate_menu_texture_buffer(Battle220C30Object* self)
         }
     }
 }
-
-struct Battle220D50Object7Bits7
-{
-    u8 bit0 : 6;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct Battle220D50Object7
-{
-    u8 unk00[0x7];
-    union
-    {
-    u8 unk07;
-    Battle220D50Object7Bits7 unk07_bits;
-    };
-    u8 unk08[0x6C];
-    s32 unk74;
-};
 
 /**
  * @brief Let the party escape. The delay of each member grows with the level of the enemies compared to the party,
@@ -186,7 +166,7 @@ void start_escape(Battle2212A0Object* self)
         delay = 780;
     }
 
-    party_effects = ((Battle220D50Object7*)g_battle->status)->unk74;
+    party_effects = ((BattleStatus*)g_battle->status)->party_effects;
 
     if (party_effects & 4)
     {
@@ -240,7 +220,7 @@ void start_escape(Battle2212A0Object* self)
         characters = (BattleCharacterManager*)((u8*)characters + 4);
     } while (index < 0xB);
 
-    ((Battle220D50Object7*)g_battle->status)->unk07_bits.bit6 = 1;
+    ((BattleStatus*)g_battle->status)->unk07_bits.is_escaping = 1;
 }
 
 /**
@@ -556,9 +536,8 @@ void update_menu_control(Battle2212A0Object* self)
  */
 BattleMenuControl::~BattleMenuControl()
 {
-    BattleMenuControl* self = (BattleMenuControl*)this;
-    lib_object_detach_owner(self->windows);
-    BattleMenuWindows* windows = self->windows;
+    lib_object_detach_owner(this->windows);
+    BattleMenuWindows* windows = this->windows;
     void* commands = (void*)(s32)windows->commands;
 
     if (commands != 0)
@@ -601,29 +580,11 @@ BattleMenuControl::~BattleMenuControl()
         lib_callback_transform_detach((LibCallbackTransform*)((tooltip + 0x20)));
     }
 
-    resident_enqueue_object(g_resident_release_queues, self->windows);
-    operator delete(self->unk18);
-    self->unk18 = 0;
+    resident_enqueue_object(g_resident_release_queues, this->windows);
+    operator delete(unk18);
+    unk18 = 0;
     g_battle->status->requested_pause_flags &= ~2;
 }
-
-struct Battle221920Object2
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    u8 unk0c[0x2];
-    s8 unk0e;
-    s8 unk0f;
-    s32 unk10;
-    s8 unk14;
-    s8 unk15;
-    s8 unk16;
-    s8 unk17;
-    s32 unk18;
-    s32 unk1c;
-    Battle221920Object* unk20;
-};
 
 struct Battle221920Object
 {
@@ -669,15 +630,14 @@ struct Battle221920ObjectMade : Battle221920ObjectInit
 /** @brief Construct the menu control and its windows object, with the menu closed. */
 BattleMenuControl::BattleMenuControl()
 {
-    Battle221920Object2* self = (Battle221920Object2*)this;
-    self->unk14 = 0;
-    self->unk15 = 0;
-    self->unk16 = 0;
-    self->unk17 = 0;
+    step = 0;
+    unk15 = 0;
+    unk16 = 0;
+    unk17 = 0;
     Battle221920Object* windows = new (0) Battle221920ObjectMade;
 
-    self->unk20 = windows;
-    self->unk1c = 0;
-    self->unk18 = 0;
+    this->windows = (BattleMenuWindows*)(windows);
+    texture_buffer = 0;
+    unk18 = (void*)(0);
 }
 #pragma pop

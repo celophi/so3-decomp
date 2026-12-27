@@ -1,6 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00234310.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/1067-00/grid_effect.h"
 #include "overlays/1067-00/character_actor.h"
 #include "overlays/lib/grid_emitter.h"
@@ -91,14 +89,13 @@
 #include "overlays/lib/panel.h"
 #include "overlays/lib/movie_player.h"
 #include "overlays/1067-00/field_delta.h"
+#include "types.h"
 
-void func_00203B90(void* object);
-
-/** Initialize the linked receiver and clear its observed state bit. */
-void func_0023BB30(FieldConditionalLinkA0* object)
+/** @brief Start moving along the track and stop following the object. */
+void FieldFollowMotion::start_interpolation()
 {
-    func_00203B90(object);
-    object->unk70 &= ~0x10;
+    FieldTransformMotion::start_interpolation();
+    motion_flags &= ~CAMERA_FOLLOWING_TARGET;
 }
 
 /** @brief Reset the base motion, then reselect entry zero. */
@@ -123,25 +120,30 @@ void FieldFollowMotion::restore_saved_position()
     }
 }
 
-void func_0023BC60(FieldConditionalVectorState* object)
+/** @brief Save the position and, while following, the followed object's key. */
+void FieldFollowMotion::save_position()
 {
-    object->unk90 = object->unk10;
+    reinterpret_cast<FieldLocalQword&>(saved_position) = reinterpret_cast<FieldLocalQword&>(current_position);
 
-    if (object->unk70 & 0x10)
+    if (motion_flags & CAMERA_FOLLOWING_TARGET)
     {
-        object->unka8 = object->unka4;
+        saved_key = followed_key;
     }
     else
     {
-        object->unka8 = -1;
+        saved_key = -1;
     }
 }
 
-void func_0023BCA0(FieldConditionalLinkA0* object, void* target)
+/**
+ * @brief Stop following an object that is going away.
+ * @param target Object being released; nothing changes unless it is the followed one.
+ */
+void FieldFollowMotion::release_target(void* target)
 {
-    if ((object->unk70 & 0x10) && object->unka0 == target)
+    if ((motion_flags & CAMERA_FOLLOWING_TARGET) && followed_actor == target)
     {
-        object->unka0 = 0;
+        followed_actor = 0;
     }
 }
 
@@ -195,7 +197,7 @@ void FieldFollowMotion::select_target(s32 key, u32 option)
 
     if (found == 0)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 7, key, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 7, key, 0);
         return;
     }
 

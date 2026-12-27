@@ -171,57 +171,6 @@ public:
     }
 };
 
-/** Entry that BattleShockWaveModel attaches to itself, with vtable D_16DFE0 in main data. */
-class BattleShockWaveModelEntry : public BattleModelEntry
-{
-public:
-    BattleShockWaveModelEntry(LibModel* owner)
-    {
-        unk19 = 1;
-        kind = 0x80;
-        wave_model = owner;
-        blue_tint = 0;
-        green_tint = 0;
-        red_tint = 0;
-        segment = 0;
-        corner = 0;
-        circle_side = 1;
-    }
-
-    virtual ~BattleShockWaveModelEntry()
-    {
-    }
-
-    virtual void func_slot10(LibEntryOutput* output, s32 index);
-
-    virtual s32 func_slot14();
-
-    virtual s32 func_slot1C(LibTransform* root);
-
-    LibModel* wave_model;
-    s32 red_tint;
-    s32 green_tint;
-    s32 blue_tint;
-    s8 segment;
-    s8 corner;
-    s8 circle_side;
-    u8 unk43;
-};
-
-/** Entry that BattleMagicStartRing attaches to itself, with vtable D_16BC70 in main data. */
-class BattleMagicStartRingEntry : public BattleShockWaveModelEntry
-{
-public:
-    BattleMagicStartRingEntry(LibModel* owner) : BattleShockWaveModelEntry(owner)
-    {
-        kind = 130;
-    }
-
-    virtual ~BattleMagicStartRingEntry()
-    {
-    }
-};
-
 /** Entry that BattleSphereModel attaches to itself, with vtable D_16E340 in main data. */
 class BattleSphereModelEntry : public BattleModelEntry
 {
@@ -359,7 +308,8 @@ public:
 
     virtual bool owner_slot08();
 
-    u8 unk950[0x8];
+    float unk950;
+    float unk954;
     float radius;
     s32 color;
     u8 side_count;
@@ -536,7 +486,9 @@ public:
     FieldVec4A spin_velocity;
     FieldVec4A spin_acceleration;
 #ifdef SO3_BATTLE_3253
-    u8 unk970[0x94];
+    u8 unk970[64];
+    u8 unk9b0[64];
+    u8 unk9f0[0x14];
 #else
     u8 unk970[0x98];
 #endif
@@ -585,7 +537,8 @@ public:
     float half_size;
     s32 color;
     s32 segment_count;
-    u8 unk968[0x8];
+    s32 unk968;
+    float unk96c;
     float size_rate;
     s32 spot_blend_mode;
     float height;
@@ -650,12 +603,12 @@ public:
     virtual s32 get_corner_uv();
 
     float outer_radius;
-    s32 outer_alpha;
-    s32 outer_color;
-    s32 inner_radius;
-    s32 inner_alpha;
-    s32 inner_color;
-    s32 height;
+    float outer_alpha;
+    u32 outer_color;
+    float inner_radius;
+    float inner_alpha;
+    u32 inner_color;
+    float height;
     s8 segment_count;
     u8 shown_segment_count;
     s8 uses_strip;
@@ -684,7 +637,8 @@ public:
     BattleWaveMotion inner;
     FieldVec4A spin_velocity;
     FieldVec4A spin_acceleration;
-    u8 unka10[0x98];
+    u8 unka10[64];
+    u8 unka50[88];
     float unkaa8;
     s32 unkaac;
     s32 unkab0;

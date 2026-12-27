@@ -1,5 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/shape_channel.h"
 #include "types.h"
 #include "overlays/lib/vector_inlines.h"
@@ -133,39 +132,27 @@
 #include "main/heap.h"
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/door_state.h"
-
-extern void* D_001B6620;
-
-void func_121E80(void* owner, void* object);
-
-/** Minimal observed prefix containing the eight cleared word slots. */
-struct FieldWordReset30
-{
-    u8 unk00[0x14];
-    u32 unk14;
-    u32 unk18;
-    u32 unk1c;
-    u32 unk20;
-    u32 unk24;
-    u32 unk28;
-    u32 unk2c;
-    u32 unk30;
-};
+#include "overlays/lib/counted_list.h"
 
 /** @brief Destroy the inherited input node. */
 FieldInputState::~FieldInputState()
 {
 }
 
-s32 func_001E7480(void* object)
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 0.
+ */
+s32 FieldInputState::get_default_list_kind()
 {
     return 0;
 }
 
-void func_001E7490(void* object)
+/** @brief Detach the input and queue it for release. */
+void FieldInputState::release()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /**
@@ -220,18 +207,20 @@ s32 read_button_pressure(void* object, s32 slot, u32 button)
     return 0;
 }
 
-void func_001E7600(void* object, s32 value)
+/**
+ * @brief Clear every button mask.
+ * @param unused Unused reset argument.
+ */
+void FieldInputState::clear(s32 unused)
 {
-    FieldWordReset30* state = (FieldWordReset30*)object;
-
-    state->unk14 = 0;
-    state->unk18 = 0;
-    state->unk1c = 0;
-    state->unk20 = 0;
-    state->unk24 = 0;
-    state->unk28 = 0;
-    state->unk2c = 0;
-    state->unk30 = 0;
+    held[0] = 0;
+    held[1] = 0;
+    held_since_clear[0] = 0;
+    held_since_clear[1] = 0;
+    pressed[0] = 0;
+    pressed[1] = 0;
+    repeated[0] = 0;
+    repeated[1] = 0;
 }
 
 /** @brief Read both pads' button masks and the first pad's sticks, then clear the latched presses. */

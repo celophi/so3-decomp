@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -23,14 +23,14 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle323C80Object6;
 class Battle323C80Object8;
 struct Battle323F00Object6;
 class Battle323F00Object8;
 
-extern u8 D_3E58B0[];
+extern const char g_dummy07_text[];
 extern u8 D_3E6708[];
 extern u8 D_3E6710[];
 extern FieldVec4A D_3E67A0[];
@@ -228,7 +228,7 @@ void shoot_robinwind_flight(BattleRobinwindActor* self, Battle323900Object7* fil
     FieldVec4A rotation;
     Battle323900Object8 trail_settings;
     FieldVec4A aim_position2;
-    flight = (Battle323900Object*)new (384, D_3E73F8) BattleGeneralFlightModel;
+    flight = (Battle323900Object*)new (384, g_robinwind_cpp_name) BattleGeneralFlightModel;
 
     if (flight != 0)
     {
@@ -244,7 +244,7 @@ void shoot_robinwind_flight(BattleRobinwindActor* self, Battle323900Object7* fil
         flight->unk2b5 = 1;
         flight->unk220 = D_3E67A0[0];
         set_hit_flash((Battle3B4160Object*)&flight->unkd0, 2, 0);
-        muzzle_node = (LibTransform*)lib_find_named_entry(self->model, (const char*)D_3E58B0);
+        muzzle_node = (LibTransform*)lib_find_named_entry(self->model, g_dummy07_text);
 
         if (muzzle_node->matrix_ready == 0)
         {
@@ -546,7 +546,7 @@ void BattleRobinwindActor::update_skill_1()
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (motion_player.is_finished())
         {
             is_forward_attack_running = 0;
         }
@@ -581,7 +581,7 @@ void BattleRobinwindActor::update_attack()
             action_step++;
             break;
         case 1:
-            if (!(battle_get_part_frame(&part_set) < 12.0f))
+            if (!(motion_player.get_frame() < 12.0f))
             {
                 resident_sound_play_at(g_sound, 362, (LibTransform*)left_finger_joint, 0, 0, 0x7F, 0);
                 action_step++;
@@ -590,7 +590,7 @@ void BattleRobinwindActor::update_attack()
             break;
         case 2:
             BattleActionTiming* target = &action_data[action]->timings[0];
-            float result = battle_get_part_frame(&part_set);
+            float result = motion_player.get_frame();
             u16 value2 = target->start_frame;
             float scale = (float)(u32)value2;
 
@@ -619,7 +619,7 @@ void BattleRobinwindActor::update_attack()
             action_step = next_step;
             break;
         case 1:
-            if (!(battle_get_part_frame(&part_set) < 60.0f))
+            if (!(motion_player.get_frame() < 60.0f))
             {
                 resident_sound_play_at(g_sound, 362, (LibTransform*)left_finger_joint, 0, 0, 0x7F, 0);
                 next_step = action_step + 1;
@@ -630,7 +630,7 @@ void BattleRobinwindActor::update_attack()
             break;
         case 2:
             BattleActionTiming* timing = &action_data[action2]->timings[0];
-            float frame = battle_get_part_frame(&part_set);
+            float frame = motion_player.get_frame();
             u16 start_frame = timing->start_frame;
             float hit_frame = (float)(u32)start_frame;
 

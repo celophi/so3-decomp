@@ -703,6 +703,10 @@
       "flags": ["-inline", "level=7"]
     },
     {
+      "source": "src/overlays/1067-00/grid_effect.cpp",
+      "flags": ["-inline", "level=7"]
+    },
+    {
       "source": "src/overlays/1067-00/particle_effects.cpp",
       "flags": ["-inline", "level=6"]
     },
@@ -892,10 +896,6 @@
     },
     {
       "source": "src/overlays/lib/particle_grid.cpp",
-      "flags": ["-O4,p"]
-    },
-    {
-      "source": "src/overlays/lib/grid_cells.cpp",
       "flags": ["-O4,p", "-inline", "level=7"]
     },
     {
@@ -972,23 +972,7 @@
     },
     {
       "source": "src/overlays/lib/scene.cpp",
-      "flags": ["-O4,p"]
-    },
-    {
-      "source": "src/overlays/lib/grid_settings.cpp",
       "flags": ["-O4,p", "-inline", "level=7"]
-    },
-    {
-      "source": "src/overlays/lib/grid_types.cpp",
-      "flags": ["-O4,p", "-inline", "level=7"]
-    },
-    {
-      "source": "src/overlays/lib/grid_update.cpp",
-      "flags": ["-O4,p", "-inline", "level=7"]
-    },
-    {
-      "source": "src/overlays/lib/particle_step.cpp",
-      "flags": ["-O4,p"]
     },
     {
       "source": "src/overlays/lib/model.cpp",

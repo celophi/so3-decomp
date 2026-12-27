@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
@@ -59,7 +59,7 @@ void update_mirage_current_knuckle(BattleMirageActor* self)
         {
             attack->power_rate = from_sixteenths(self->get_chain_bonus());
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)lib_find_named_entry(attack->model, (const char*)D_3E0CE0);
+            attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy05_text);
             s32 first_window = attack->add_window(4, 19.0f, 30.0f);
             s32 second_window = attack->add_window(4, 44.0f, 52.0f);
             s32 last_window = attack->add_window(4, 77.0f, 85.0f);
@@ -78,7 +78,7 @@ void update_mirage_current_knuckle(BattleMirageActor* self)
         break;
     }
     case 2:
-        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 33.0f))
+        if (!(self->motion_player.get_frame() < 33.0f))
         {
             ((BattleActor*)self)->turn_to_actor(self->target, (float)0.050000004f);
             self->action_step++;
@@ -86,7 +86,7 @@ void update_mirage_current_knuckle(BattleMirageActor* self)
 
         break;
     case 3:
-        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 36.0f))
+        if (!(self->motion_player.get_frame() < 36.0f))
         {
             self->action_step++;
             BattleEffect* running_attack = (BattleEffect*)self->skill_effect.object;
@@ -114,7 +114,7 @@ void update_mirage_current_knuckle(BattleMirageActor* self)
 
         break;
     case 4:
-        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 68.0f))
+        if (!(self->motion_player.get_frame() < 68.0f))
         {
             ((BattleActor*)self)->turn_to_actor(self->target, (float)0.083333336f);
             self->action_step++;
@@ -123,7 +123,7 @@ void update_mirage_current_knuckle(BattleMirageActor* self)
 
         break;
     case 5:
-        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 73.0f))
+        if (!(self->motion_player.get_frame() < 73.0f))
         {
             self->action_step++;
             BattleEffect* turned_attack = (BattleEffect*)self->skill_effect.object;
@@ -153,7 +153,7 @@ void update_mirage_current_knuckle(BattleMirageActor* self)
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)&self->part_set))
+        if (self->motion_player.is_finished())
         {
             self->ability_active = 0;
             self->skill_effect.object = 0;

@@ -1,7 +1,7 @@
 #include "overlays/3253-00/enemies/aqua_regia.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_effect.h"
@@ -23,7 +23,7 @@
 class Battle35A620Object11;
 struct Battle35A620Object3;
 struct Battle35A620Object4;
-extern u8 D_3E7D48[];
+extern const char g_dummy_box01_text_2[];
 
 struct Battle35A430Object
 {
@@ -51,8 +51,6 @@ void hit_actor_with_aqua_regia_attack(Battle35A430Object* self, void* origin, vo
     apply_attack_window_hit((BattleGeneralAttack*)self, origin, point, hit_actor);
 }
 
-void battle_set_part_frame(BattlePartSet* object, float value);
-
 /**
  * @brief Move the attack to its next state: 1 holds the actor, 2 lets it go.
  * @param state State to enter.
@@ -79,9 +77,9 @@ void BattleAquaRegiaAttack::set_aqua_regia_attack_state(s32 state)
     case 2:
         hit_mode = 0;
 
-        if (battle_get_part_frame(&part_set) < 356.0f)
+        if (motion_player.get_frame() < 356.0f)
         {
-            battle_set_part_frame(&part_set, 356.0f);
+            motion_player.set_frame(356.0f);
         }
 
         s32 held_actor = (s32)this->held_actor;
@@ -215,7 +213,7 @@ void BattleAquaRegiaAttack::update()
         switch (self->unk601)
         {
         case 0:
-            get_motion_marker((BattlePartSet*)self->unk1f0, &marker);
+            ((BattleEffectBody*)self)->motion_player.get_marker(&marker);
 
             if (!(marker < 1.0f))
             {
@@ -224,7 +222,7 @@ void BattleAquaRegiaAttack::update()
 
             break;
         case 1:
-            get_motion_marker((BattlePartSet*)self->unk1f0, &marker2);
+            ((BattleEffectBody*)self)->motion_player.get_marker(&marker2);
 
             if (!(marker2 < 2.0f))
             {
@@ -345,7 +343,7 @@ s32 BattleAquaRegiaAttack::load_aqua_regia_attack(void* model_data, s32 animatio
 
     if (is_loaded != 0)
     {
-        spinning_node = lib_find_named_entry((LibEntryManager*)model, (char*)D_3E7D48);
+        spinning_node = lib_find_named_entry((LibEntryManager*)model, g_dummy_box01_text_2);
         spin_speed = 0.02617994f;
     }
 
@@ -356,7 +354,7 @@ class BattleActor;
 class BattleGeneralAttack;
 struct BattleIndexedData;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle35AB20Object5;
 extern u8 D_3E51B0[];
@@ -446,7 +444,7 @@ void* create_aqua_regia_attack(void* enemy, void* records, void* position, void*
     Battle35AB20Object7* position_data = (Battle35AB20Object7*)position;
     Battle35AB20Object8* rotation_data = (Battle35AB20Object8*)rotation;
     Battle35AB20Object9* handle_data = (Battle35AB20Object9*)handle;
-    BattleAquaRegiaAttack* new_attack = new (205, D_3E7D58) BattleAquaRegiaAttack;
+    BattleAquaRegiaAttack* new_attack = new (205, g_aqua_regia_cpp_name) BattleAquaRegiaAttack;
     BattleAquaRegiaAttack* attack = new_attack;
 
     s32 slot = -1;
@@ -544,7 +542,7 @@ void BattleAquaRegiaActor::update_skill_2()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 40.0f))
+        if (!(motion_player.get_frame() < 40.0f))
         {
             action_step++;
             drained_count = 0;
@@ -586,7 +584,7 @@ void BattleAquaRegiaActor::update_skill_2()
             characters = (BattleCharacterManager*)((u8*)characters + 4);
         } while (i < 0xB);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 110.0f))
+        if (!(motion_player.get_frame() < 110.0f))
         {
             action_step++;
             return;
@@ -594,7 +592,7 @@ void BattleAquaRegiaActor::update_skill_2()
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
         }
@@ -624,7 +622,7 @@ void BattleAquaRegiaActor::update_skill_1()
         position.z = 150.0f;
         position.w = 1.0f;
         vu0_dot_matrix_rows((void*)((s32)sound_emitter + 0x90), &position, &position);
-        position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)&position, 0);
+        position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)&position, 0);
         this->attack.object = (BattleGeneralAttack*)create_aqua_regia_attack(this, D_3E51B0, &position, (void*)(s32)&rotation, &this->attack.slot);
         enemy_play_voice(0x11F1);
         action_step++;
