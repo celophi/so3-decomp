@@ -9,7 +9,8 @@ class BattleCharacterManager;
 class BattleCharacterManager;
 
 struct Battle272D30Object;
-struct Battle272D30Object2;
+class BattleActor;
+
 struct Battle272EA0Object4;
 class Battle273350Object2;
 class BattleCharacterManager;
@@ -76,7 +77,7 @@ u8 find_actor_on_segment(BattleCharacterManager* manager, void* source, void* st
  * @param radius_rate Factor for the radius of every actor.
  * @return Number of actors found.
  */
-s32 find_actors_nearby(Battle272D30Object* manager, BattleActor* actor, Battle272D30Object2* results, s32 finds_all, float radius_rate);
+s32 find_actors_nearby(Battle272D30Object* manager, BattleActor* actor, BattleActor** results, s32 finds_all, float radius_rate);
 
 /**
  * @brief List the actors whose ground shape touches that of the current actor.

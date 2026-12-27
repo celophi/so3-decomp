@@ -353,7 +353,7 @@ void BattleMirageActor::func_slot30(void* context)
     {
         if (actor[0xCDF] == 0x7B)
         {
-            ((BattleMirageActor*)actor)->show_mirage_blazing_cannon_hit((Battle2EB1B0Object*)context);
+            ((BattleMirageActor*)actor)->show_mirage_blazing_cannon_hit((FieldVec4A*)context);
         }
     }
 }

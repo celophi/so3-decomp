@@ -142,10 +142,10 @@ void BattleMariaActor::update_pluto_horn_skill()
                     if (i != 0)
                     {
                         direction = aim_direction;
-                        Battle2B17D0Object5 sine_cosine;
+                        LibVector4 sine_cosine;
                         lib_compute_sine_cosine_pair_degree9(yaw + 0.017453292f * (24.0f - 48.0f * battle_random_fraction()), (LibVector4*)&sine_cosine);
-                        direction.x = sine_cosine.unk08;
-                        direction.z = sine_cosine.unk0c;
+                        direction.x = sine_cosine.z;
+                        direction.z = sine_cosine.w;
                         direction.y = lib_sine_degree9(pitch + 0.017453292f * (12.0f - 24.0f * battle_random_fraction()));
                         lib_normalize_vector3((float*)&direction);
                     }

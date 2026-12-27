@@ -150,7 +150,7 @@ void BattleAxeBeakActor::start_axe_beak_impact()
     particles.end_mode = 0;
     particles.end_limit = 0;
     (s32) battle_create_multi_wave(&particles, 1, 0);
-    func_003B7F70((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)&impact_position, 0, 15.0f);
+    func_003B7F70((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (FieldVec4A*)&impact_position, 0, 15.0f);
 }
 
 /** @brief Run skill 1: hit the ground and everyone near it while the hit window is open. */

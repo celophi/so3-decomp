@@ -83,15 +83,6 @@ void BattleSuccubusShot::update()
     }
 }
 
-struct Battle36B540Object
-{
-    u8 unk00[0x50];
-    void* unk50;
-    u8 unk54[0x26C];
-    s32 unk2d0;
-    s32 unk2d4;
-};
-
 /**
  * @brief Load the shot and look up its spinning node and its animated part.
  * @param self Shot to load.
@@ -100,14 +91,14 @@ struct Battle36B540Object
  * @param owns_shape_data Nonzero to free the shape file with the shot.
  * @return Whether loading worked.
  */
-s32 load_succubus_shot(Battle36B540Object* self, void* model_data, s32 shape_data, s32 owns_shape_data)
+s32 load_succubus_shot(BattleSuccubusShot* self, void* model_data, s32 shape_data, s32 owns_shape_data)
 {
     s32 is_loaded = ((BattleSuccubusShot*)self)->func_003C5010(model_data, shape_data, owns_shape_data) & 0xFF;
 
     if (is_loaded != 0)
     {
-        self->unk2d0 = (s32)lib_find_renderable_entry((LibEntryManager*)self->unk50, g_card_text);
-        self->unk2d4 = (s32)lib_find_renderable_entry((LibEntryManager*)self->unk50, (const char*)D_3E8010);
+        self->spinning_node = (s32)lib_find_renderable_entry((LibEntryManager*)self->model, g_card_text);
+        self->scrolling_part = (Battle36B3F0Object3*)lib_find_renderable_entry((LibEntryManager*)self->model, (const char*)D_3E8010);
     }
 
     return is_loaded;
@@ -122,7 +113,8 @@ class LibTransform;
 struct BattleMotionPlayer;
 
 struct Battle36B5B0Object3;
-struct Battle36B5B0Object5;
+class FieldVec4A;
+
 struct Battle36B5B0Object6;
 extern u8 D_3E4BD8[];
 extern u8 D_3E4BE0[];
@@ -170,10 +162,7 @@ struct Battle36B5B0Object3
     s32 unk08;
 };
 
-struct Battle36B5B0Object5
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle36B5B0Object6
 {
@@ -195,7 +184,7 @@ struct Battle36B5B0Object6
  * @return Effect, or null if it could not be created.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* BattleSuccubusActor::create_succubus_effect(Battle36B5B0Object3* records, FieldVec4A* position, Battle36B5B0Object5* rotation, s32 parent,
+void* BattleSuccubusActor::create_succubus_effect(Battle36B5B0Object3* records, FieldVec4A* position, FieldVec4A* rotation, s32 parent,
                              Battle36B5B0Object6* handle, float duration)
 {
     s32 serial;
@@ -263,7 +252,7 @@ void* BattleSuccubusActor::create_succubus_effect(Battle36B5B0Object3* records, 
 
         if (rotation != 0)
         {
-            effect->rotation = rotation->unk00;
+            effect->rotation = *rotation;
         }
 
         animation_index = records->unk04;
@@ -787,8 +776,8 @@ void BattleSuccubusActor::update_special_attack_1()
     case 0:
         store_model_direction();
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4BF0, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4BF0, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 

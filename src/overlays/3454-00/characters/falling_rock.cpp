@@ -57,7 +57,7 @@ void on_rock_hit_ground(Battle2662B0Object* self, FieldVec4A* position)
         FieldVec4A shake;
         FieldVec4A start = *position;
         position->y += self->unk480;
-        func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&start, 0, self->unk480);
+        func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&start, 0, self->unk480);
 
         if (self->unk4f8 == 0)
         {

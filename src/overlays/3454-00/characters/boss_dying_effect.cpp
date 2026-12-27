@@ -17,21 +17,21 @@
 
 struct Battle26E1D0Object4;
 struct Battle26E1D0Object5;
-struct Battle26E1D0Object6;
-struct Battle26E1D0Object7;
+struct Battle26E1D0Object8;
+
+class Battle26E1D0Object9;
+
 struct Battle26E1D0Object8;
 class Battle26E1D0Object9;
-struct Battle26E380Object;
 struct Battle26E380Object3;
-struct Battle26E450Object4;
 struct Battle26E5D0Object2;
 
 struct Battle26E1D0Object2
 {
     Battle26E1D0Object5* unk00;
-    Battle26E1D0Object6* unk04;
+    Battle26E1D0Object8** unk04;
     s32 unk08;
-    Battle26E1D0Object7* unk0c;
+    Battle26E1D0Object9** unk0c;
     s32 unk10;
 };
 
@@ -124,10 +124,7 @@ public:
     FieldVec4A unk570;
 };
 
-struct Battle26E1D0Object6
-{
-    Battle26E1D0Object8* unk00[1];
-};
+struct Battle26E1D0Object8;
 
 struct Battle26E1D0Object8
 {
@@ -210,10 +207,7 @@ public:
     FieldVec4A unk570;
 };
 
-struct Battle26E1D0Object7
-{
-    Battle26E1D0Object9* unk00[1];
-};
+class Battle26E1D0Object9;
 
 class Battle26E1D0Object9
 {
@@ -299,7 +293,7 @@ void scale_dying_model(Battle26E1D0Object2* self, FieldVec4A* model_scale)
 
     for (j = 0; j < self->unk08; j++)
     {
-        emitter_model = self->unk04->unk00[j]->unk3e4;
+        emitter_model = self->unk04[j]->unk3e4;
         emitter_color = emitter_model->unk570;
         emitter_width = (*model_scale).x;
         emitter_color.w = emitter_width * emitter_width;
@@ -315,20 +309,15 @@ void scale_dying_model(Battle26E1D0Object2* self, FieldVec4A* model_scale)
 
     for (i = 0; i < self->unk10; i++)
     {
-        self->unk0c->unk00[i]->func_slot44(&eye_scale);
+        self->unk0c[i]->func_slot44(&eye_scale);
     }
 }
 
 struct Battle26E380Object2
 {
     Battle26E380Object3* unk00;
-    Battle26E380Object* unk04;
+    s32* unk04;
     s32 unk08;
-};
-
-struct Battle26E380Object
-{
-    s32 unk00[1];
 };
 
 struct Battle26E380Object3
@@ -344,7 +333,7 @@ struct Battle26E380Object3
  */
 s32 collect_model_emitters(Battle26E380Object2* self)
 {
-    self->unk04 = (Battle26E380Object*)operator new[](0x30, 0);
+    self->unk04 = (s32*)operator new[](0x30, 0);
 
     if (self->unk04 == 0)
     {
@@ -365,7 +354,7 @@ s32 collect_model_emitters(Battle26E380Object2* self)
             break;
         }
 
-        self->unk04->unk00[self->unk08] = (s32)emitter;
+        self->unk04[self->unk08] = (s32)emitter;
         self->unk08++;
         emitter = ((LibScene*)model)->find_next_emitter(emitter);
     }
@@ -377,7 +366,7 @@ struct Battle26E450Object6
 {
     BattleActor* unk00;
     u8 unk04[0x8];
-    Battle26E450Object4* unk0c;
+    s32* unk0c;
     s32 unk10;
 };
 
@@ -385,11 +374,6 @@ struct Battle26E450Object3
 {
     u8 unk00[0x20C];
     u16 unk20c;
-};
-
-struct Battle26E450Object4
-{
-    s32 unk00[1];
 };
 
 /**
@@ -432,7 +416,7 @@ s32 prepare_dying_model(Battle26E450Object6* self, BattleActor* actor)
         return 0;
     }
 
-    self->unk0c = (Battle26E450Object4*)operator new[](4, 0);
+    self->unk0c = (s32*)operator new[](4, 0);
 
     if (self->unk0c == 0)
     {
@@ -451,10 +435,10 @@ s32 prepare_dying_model(Battle26E450Object6* self, BattleActor* actor)
         case 0x1DF:
         case 480:
         case 0x1E1:
-            self->unk0c->unk00[self->unk10] = (s32)lib_find_renderable_entry(boss->model, g_eye_text);
+            self->unk0c[self->unk10] = (s32)lib_find_renderable_entry(boss->model, g_eye_text);
             s32 eye_count = self->unk10;
 
-            if (self->unk0c->unk00[eye_count] != 0)
+            if (self->unk0c[eye_count] != 0)
             {
                 self->unk10 = eye_count + 1;
             }

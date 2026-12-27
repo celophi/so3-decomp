@@ -3,16 +3,6 @@
 #include "overlays/3253-00/system/packet_helpers.h"
 #include "overlays/lib/camera_context.h"
 
-struct Battle23E7B0Buffer
-{
-    s32 unk00;
-    u8 unk04[0x4];
-    s32 unk08;
-    s32 unk0c;
-    u8 unk10[0x5];
-    s8 unk15;
-};
-
 struct Battle23E7B0Entry
 {
     s32 unk00;
@@ -30,7 +20,7 @@ struct Battle23E7B0Entry
 struct Battle23E7B0Drawer
 {
     u8 unk00[0x90];
-    Battle23E7B0Buffer* unk90[2];
+    ResidentPacket* unk90[2];
     u8 unk98[0x10];
     float unka8;
     float unkac;
@@ -87,9 +77,9 @@ static inline BattleImageRegion* get_image_23E7B0(BattleState* manager, s32 inde
 void draw_word_popups(Battle23E7B0Drawer* self)
 {
     self->unkbc[self->unkbf] = 0;
-    Battle23E7B0Buffer* buffer = self->unk90[self->unkbf];
-    buffer->unk08 = buffer->unk00 + 0x40;
-    buffer->unk0c = buffer->unk08;
+    ResidentPacket* buffer = self->unk90[self->unkbf];
+    buffer->unk08 = (u8*)(buffer->unk00 + 0x40);
+    buffer->unk0c = (u8*)(s32)buffer->unk08;
     buffer->unk15 = 1;
     resident_packet_set_alpha_2((ResidentPacket*)buffer, g_normal_blend_alpha[0]);
     BattleStatus* status = ((BattleState*)g_battle)->status;

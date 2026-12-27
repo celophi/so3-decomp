@@ -29,7 +29,7 @@ public:
     u8 unk4a5[0xB];
 };
 
-struct Battle2C8A10Object5;
+class FieldVec4A;
 
 /** Battle object with vtable D_1605C0 in main data. */
 class BattleStreamAttackShell : public BattleGeneralFlightModel
@@ -39,7 +39,7 @@ public:
 
     virtual void on_hit_actor();
 
-    void hit_actor_with_stream_shell(s32 origin, Battle2C8A10Object5* contact_point, s32 actor);
+    void hit_actor_with_stream_shell(s32 origin, FieldVec4A* contact_point, s32 actor);
 
     s32 burst_data;
     u8 pad2d4[0xC];

@@ -3,24 +3,12 @@
 #include "overlays/3253-00/outside_functions.h"
 
 struct Battle1FBD50Owner;
-struct Battle1FD660Object2;
-
 extern u32 D_3D7CD0[3][4];
-
-struct Battle1FBD50Buffer
-{
-    s32 unk00;
-    u8 unk04[0x4];
-    s32 unk08;
-    s32 unk0c;
-    u8 unk10[0x5];
-    s8 unk15;
-};
 
 struct Battle1FBD50Owner
 {
     u8 unk00[0x90];
-    Battle1FBD50Buffer* unk90[2];
+    ResidentPacket* unk90[2];
     s32 unk98;
     s32 unk9c;
     u8 unka0[0x8];
@@ -86,9 +74,9 @@ struct Battle1FBD50Span
 void draw_hit_counter(Battle1FBD50Owner* self)
 {
     self->unkbc[self->unkbf] = 0;
-    Battle1FBD50Buffer* buffer = self->unk90[self->unkbf];
-    buffer->unk08 = buffer->unk00 + 0x40;
-    buffer->unk0c = buffer->unk08;
+    ResidentPacket* buffer = self->unk90[self->unkbf];
+    buffer->unk08 = (u8*)(buffer->unk00 + 0x40);
+    buffer->unk0c = (u8*)(s32)buffer->unk08;
     buffer->unk15 = 1;
     resident_packet_set_alpha_2((ResidentPacket*)buffer, g_normal_blend_alpha[0]);
     s32 origin_x = self->unk98;
@@ -296,21 +284,12 @@ struct ConstantByteSetterOwnertext_001FD660
     u8 unk12e;
 };
 
-struct Battle1FD660Object2
-{
-    u8 unk00[0x108];
-    s32 unk108;
-    s32 unk10c;
-    s32 unk110[6];
-    s32 unk128;
-};
-
 /**
  * @brief Limit a number to 1 to 9999, split it into digits and measure them.
  * @param self Hit counter.
  * @param value Number to show.
  */
-void set_hit_counter_digits(Battle1FD660Object2* self, s32 value)
+void set_hit_counter_digits(BattleHitCounter* self, s32 value)
 {
     char text[16];
 
@@ -338,7 +317,7 @@ void set_hit_counter_digits(Battle1FD660Object2* self, s32 value)
     }
 
     self->unk108 = width;
-    self->unk128 = value;
+    self->pad128 = value;
 }
 
 class Battle1FD960Object2
@@ -481,7 +460,7 @@ void BattleHitCounter::update()
 
             if (self->unk120 >= 2)
             {
-                set_hit_counter_digits((Battle1FD660Object2*)self, self->unk120);
+                set_hit_counter_digits((BattleHitCounter*)self, self->unk120);
                 self->unkf4 = 4.2f;
                 self->unkf8 = 1.025f;
                 self->unk100 = 0.2f;

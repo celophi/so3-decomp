@@ -421,10 +421,10 @@ void create_star_explosion(Battle31B310Object3* self, s32 star)
     ground_position.z = part->unkbc;
     ground_position.w = 1.0f;
     ((BattleStage*)(g_battle->app->stage_holder->stage))->sample_ground_height(&ground_position,
-                                (Battle265660Object3*)&ground_position.y);
+                                (float*)&ground_position.y);
     ground_position.y -= 10.0f;
     BattleGeneralAttack* attack = (BattleGeneralAttack*)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E2F00, 4,
-                                                                                   (Battle27BF90Object7*)&ground_position, 0, 0, 0, 0.0f);
+                                                                                   (FieldVec4A*)&ground_position, 0, 0, 0, 0.0f);
 
     if (attack != 0)
     {
@@ -1082,8 +1082,8 @@ void BattleIseriaQueenActor::update_skill_3()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2F20, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2F20, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 
@@ -1280,7 +1280,7 @@ void BattleIseriaQueenActor::update_skill_2()
         if (!(marker < 3.0f))
         {
             this->binding_field.object = (BattleGeneralAttack*)(s32)enemy_create_attack((Battle27BF90Object6*)D_3E2F10, (s32)4,
-                                                                                        (Battle27BF90Object7*)&this->target->position, (Battle27BF90Object8*)0,
+                                                                                        (FieldVec4A*)&this->target->position, (FieldVec4A*)0,
                                                                                         (s32)model, (Battle27BF90Object9*)&this->binding_field.slot, (float)0.0f);
 
             BattleGeneralAttack* binding_field = this->binding_field.get();
@@ -1787,8 +1787,8 @@ void BattleIseriaQueenActor::update_special_attack_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2EE0, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2EE0, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         void* attack = (void*)(s32)this->attack.get();
 
@@ -1834,8 +1834,8 @@ void BattleIseriaQueenActor::update_attack()
         }
 
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)settings, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&this->rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)settings, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&this->rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 

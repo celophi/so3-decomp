@@ -281,11 +281,6 @@ BattleResultNumber::~BattleResultNumber()
 {
 }
 
-struct Battle261730Object
-{
-    s32 unk00;
-};
-
 /**
  * @brief Destroy the result window.
  * @param self Result window, may be null.
@@ -293,24 +288,24 @@ struct Battle261730Object
  * @return The result window.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* destroy_result_window(Battle261730Object* self, s16 delete_flag)
+void* destroy_result_window(s32* self, s16 delete_flag)
 {
     if (self != 0)
     {
-        self->unk00 = (s32)D_1597B0;
+        *self = (s32)D_1597B0;
 
         if (self != 0)
         {
-            self->unk00 = (s32)D_157610;
+            *self = (s32)D_157610;
             lib_object_detach_owner(self);
 
             if (self != 0)
             {
-                self->unk00 = (s32)D_157600;
+                *self = (s32)D_157600;
 
                 if (self != 0)
                 {
-                    self->unk00 = (s32)D_1575F0;
+                    *self = (s32)D_1575F0;
                 }
             }
         }

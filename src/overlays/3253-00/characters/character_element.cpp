@@ -26,11 +26,7 @@ class BattleEnemyActor;
 class BattlePlayerActor;
 
 struct Battle272A10Object;
-struct Battle2901D0Object2;
-struct Battle2901D0Object3;
 struct Battle290590Object2;
-struct Battle291A40Object15;
-class Battle291A40Object5;
 struct Battle3A1B60Object2;
 struct Battle3A1C20Object2;
 struct Battle3A3460Object2;
@@ -47,7 +43,7 @@ void BattleActor::pay_ability_costs(s32 ability)
     s32 hp_cost;
     s32 mp_cost;
     float fury_cost;
-    can_pay_ability_points(ability, (Battle2901D0Object2*)&hp_cost, (Battle2901D0Object3*)&mp_cost);
+    can_pay_ability_points(ability, (s32*)&hp_cost, (s32*)&mp_cost);
     ((BattleActor*)this)->can_pay_ability_fury(ability, &fury_cost);
     use_fury(fury_cost);
     LibCharacterRecord* record = this->record;
@@ -74,16 +70,6 @@ void BattleActor::pay_ability_costs(s32 ability)
 }
 #pragma pop
 
-struct Battle2901D0Object2
-{
-    s32 unk00;
-};
-
-struct Battle2901D0Object3
-{
-    s32 unk00;
-};
-
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
@@ -97,7 +83,7 @@ struct Battle2901D0Object3
  * @param mp_cost_out Receives the MP cost, or null.
  * @return 1 if both can be paid, otherwise 0.
  */
-s32 BattleActor::can_pay_ability_points(s32 ability, Battle2901D0Object2* hp_cost_out, Battle2901D0Object3* mp_cost_out)
+s32 BattleActor::can_pay_ability_points(s32 ability, s32* hp_cost_out, s32* mp_cost_out)
 {
     s32 hp_cost;
     s32 mp_cost;
@@ -111,12 +97,12 @@ s32 BattleActor::can_pay_ability_points(s32 ability, Battle2901D0Object2* hp_cos
 
         if (hp_cost_out != 0)
         {
-            hp_cost_out->unk00 = hp_cost;
+            *hp_cost_out = hp_cost;
         }
 
         if (mp_cost_out != 0)
         {
-            mp_cost_out->unk00 = mp_cost;
+            *mp_cost_out = mp_cost;
         }
 
         LibCharacterRecord* current_record = record;
@@ -158,7 +144,7 @@ s32 BattleActor::can_pay_ability_fury(s32 ability, void* cost_out)
 
     if (!!func_004095C0(ability, (void*)get_equipment(), 0, 0, 0, &cost, 0, 0, 0, 0))
     {
-        return can_pay_fury((Battle290620Object2*)cost_out, cost, 1.0f);
+        return can_pay_fury((float*)cost_out, cost, 1.0f);
     }
 
     return 1;
@@ -189,15 +175,12 @@ void BattleActor::use_fury(float amount)
     }
 }
 
-struct Battle290590Object4
-{
-    Battle290590Object2* unk00;
-};
+struct Battle290590Object2;
 
 struct Battle290590Object3
 {
     u8 unk00[0xBF8];
-    Battle290590Object4 unkbf8[1];
+    Battle290590Object2* unkbf8[1];
 };
 
 struct Battle290590Object5
@@ -227,7 +210,7 @@ struct Battle290590Object2
 s32 can_pay_attack_fury(Battle290590Object3* self, s32 action, s32 part, void* cost, float rate)
 {
     Battle290590Object5* target;
-    Battle290590Object2* list = self->unkbf8[action].unk00;
+    Battle290590Object2* list = self->unkbf8[action];
 
     if (part < 0 || part >= 6)
     {
@@ -238,13 +221,8 @@ s32 can_pay_attack_fury(Battle290590Object3* self, s32 action, s32 part, void* c
         target = &list->unk20[part];
     }
 
-    return ((BattleActor*)self)->can_pay_fury((Battle290620Object2*)cost, (float)(u32)target->unk01, rate);
+    return ((BattleActor*)self)->can_pay_fury((float*)cost, (float)(u32)target->unk01, rate);
 }
-
-struct Battle290620Object2
-{
-    float unk00;
-};
 
 /**
  * @brief Scale a fury cost by an actor's abilities and test it.
@@ -253,13 +231,13 @@ struct Battle290620Object2
  * @param rate Factor for the cost.
  * @return 1 if the actor has enough fury, otherwise 0.
  */
-s32 BattleActor::can_pay_fury(Battle290620Object2* cost, float amount, float rate)
+s32 BattleActor::can_pay_fury(float* cost, float amount, float rate)
 {
     if (amount == 0.0f)
     {
         if (cost != 0)
         {
-            cost->unk00 = 0.0f;
+            *cost = 0.0f;
         }
 
         return 1;
@@ -285,7 +263,7 @@ s32 BattleActor::can_pay_fury(Battle290620Object2* cost, float amount, float rat
 
     if (cost != 0)
     {
-        cost->unk00 = amount;
+        *cost = amount;
     }
 
     if (0.0625f * record->scaled_fury - amount <= 0.0f)
@@ -599,7 +577,7 @@ void BattleEnemyActor::update_actor_appearance()
             data.unk04 = 1.0f;
             data.unk08 = 1.0f;
             data.unk0c = 0;
-            battle_effect_body_set_color((Battle270810Object6*)this, (const FieldVec4A*)&data);
+            battle_effect_body_set_color((BattleModelObject*)this, (const FieldVec4A*)&data);
             set_model_render_mode(2);
         }
         else if (count == 2)
@@ -654,7 +632,7 @@ void BattleEnemyActor::update_actor_appearance()
     vector.y = 1.0f;
     vector.z = 1.0f;
     vector.w = scale;
-    battle_effect_body_set_color((Battle270810Object6*)this, &vector);
+    battle_effect_body_set_color((BattleModelObject*)this, &vector);
 
     if (state)
     {
@@ -748,7 +726,7 @@ u8 BattleActor::update_escape()
                 vector3.y = 1.0f;
                 vector3.z = 1.0f;
                 vector3.w = 1.0f;
-                battle_effect_body_set_color((Battle270810Object6*)this, (const FieldVec4A*)&vector3);
+                battle_effect_body_set_color((BattleModelObject*)this, (const FieldVec4A*)&vector3);
                 set_model_render_mode(2);
                 has_left_battle = 1;
                 action_counter4++;
@@ -760,7 +738,7 @@ u8 BattleActor::update_escape()
             vector4.x = 1.0f;
             vector4.y = 1.0f;
             vector4.z = 1.0f;
-            battle_effect_body_set_color((Battle270810Object6*)this, (const FieldVec4A*)&vector4);
+            battle_effect_body_set_color((BattleModelObject*)this, (const FieldVec4A*)&vector4);
 
             {
                 action_value3 -= 0.03f * (float)g_battle->frame_step;
@@ -788,11 +766,7 @@ u8 BattleActor::update_escape()
     return state2;
 }
 
-struct Battle2916B0Object7
-{
-    u8 unk00[0x561];
-    u8 unk558;
-};
+class BattleActorBody;
 
 struct Battle2916B0Window
 {
@@ -945,7 +919,7 @@ bool test_attack_hits(Battle2916B0Object4* self)
         return false;
     }
 
-    Battle2916B0Object7* targets[12];
+    BattleActorBody* targets[12];
     Battle2916B0Hit hits[11];
     Battle2916B0Object10 work;
     void* owner = self->unk10;
@@ -956,8 +930,8 @@ bool test_attack_hits(Battle2916B0Object4* self)
     {
         for (s32 i = 0; i < found; i++)
         {
-            Battle2916B0Object7* target = targets[i];
-            s32 index = target->unk558;
+            BattleActorBody* target = targets[i];
+            s32 index = target->battle_slot;
 
             if (self->unk600[index] < skill->unk10 && self->unk62c[index] <= 0.0f)
             {
@@ -972,56 +946,24 @@ bool test_attack_hits(Battle2916B0Object4* self)
     return count >= 1;
 }
 
-struct Battle2919A0Object
-{
-    float unk00;
-};
-
-struct Battle2919A0Object2
-{
-    s32 unk00;
-};
-
 /**
  * @brief Forget which targets an attack has already hit.
  */
 void BattleActor::clear_actor_attack_hits()
 {
-    Battle2919A0Object* target = (Battle2919A0Object*)&hit_timers;
-    Battle2919A0Object2* target2 = (Battle2919A0Object2*)&hit_counts;
+    float* target = (float*)&hit_timers;
+    s32* target2 = (s32*)&hit_counts;
 
     for (s32 i = 0; i < 0xB; i++)
     {
-        target->unk00 = 0.0f;
-        target2->unk00 = 0;
+        *target = 0.0f;
+        *target2 = 0;
         target++;
         target2++;
     }
 
     attack_hit_sound = action_data[action]->hit_sound;
 }
-
-struct Battle291A40Object15
-{
-    float unk00;
-    float unk04;
-};
-
-class Battle291A40Object5
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    u8 unk04[0x10];
-    s32 unk14;
-    s32 unk18;
-    u8 unk1c[0x40];
-    float unk5c;
-};
 
 /** The part of the battle state that leads to the application. */
 struct BattleStateAppView
@@ -1060,7 +1002,7 @@ static inline void set_animation_playing(BattleActor* self, s32 playing)
  * @param index Index of the section.
  * @return Section of the running animation, or zero when it has fewer.
  */
-static inline Battle291A40Object15* get_section(BattleActor* self, s32 index)
+static inline BattleMotionSection* get_section(BattleActor* self, s32 index)
 {
     BattleMotion** animations = self->motion_player.motions;
     BattleMotion* animation = animation_at(animations, self->motion_player.index);
@@ -1070,7 +1012,7 @@ static inline Battle291A40Object15* get_section(BattleActor* self, s32 index)
         return 0;
     }
 
-    return &((Battle291A40Object15*)animation->sections)[index];
+    return &((BattleMotionSection*)animation->sections)[index];
 }
 
 /**
@@ -1078,9 +1020,9 @@ static inline Battle291A40Object15* get_section(BattleActor* self, s32 index)
  * @param section Section of the animation.
  * @return Time.
  */
-static inline float turn_time(Battle291A40Object15* section)
+static inline float turn_time(BattleMotionSection* section)
 {
-    float time = g_frame_seconds * (section->unk04 - section->unk00);
+    float time = g_frame_seconds * (section->end - section->start);
 
     if (time >= 0.25f)
     {
@@ -1163,13 +1105,13 @@ static inline u8 animation_done(BattleActor* self)
  * @param self Actor.
  * @return New effect, or zero.
  */
-static inline Battle291A40Object5* create_effect(BattleActor* self)
+static inline BattlePooledEffect* create_effect(BattleActor* self)
 {
-    Battle291A40Object5* effect = (Battle291A40Object5*)operator new(0x6C, 7192, g_chr_element_cpp_name);
+    BattlePooledEffect* effect = (BattlePooledEffect*)operator new(0x6C, 7192, g_chr_element_cpp_name);
 
     if (effect != 0)
     {
-        effect = (Battle291A40Object5*)(s32)func_0039D3F0((Battle3A3460Object2*)effect, self);
+        effect = (BattlePooledEffect*)(s32)func_0039D3F0((Battle3A3460Object2*)effect, self);
     }
 
     if (effect != 0)
@@ -1178,12 +1120,12 @@ static inline Battle291A40Object5* create_effect(BattleActor* self)
 
         if (handle >= 0)
         {
-            effect->unk14 = 2;
-            effect->unk18 = handle;
+            effect->pool = 2;
+            effect->slot = handle;
         }
         else if (effect != 0)
         {
-            effect->func_slot10();
+            effect->destroy();
             effect = 0;
         }
     }
@@ -1241,7 +1183,7 @@ s32 update_skill_cast(BattleActor* self)
 
                 if (self->target != self)
                 {
-                    Battle291A40Object15* section = get_section(self, 0);
+                    BattleMotionSection* section = get_section(self, 0);
 
                     if (section != 0)
                     {
@@ -1278,7 +1220,7 @@ s32 update_skill_cast(BattleActor* self)
                 motion->repeats_section = 1;
             }
 
-            Battle291A40Object5* effect = create_effect(self);
+            BattlePooledEffect* effect = create_effect(self);
             s32 duration;
 
             if (func_00408750(self->cast_ability, 1, 1, (void*)self->record, 0, 0, 0, 0, 0, (s32)&duration) != 0)
@@ -1308,7 +1250,7 @@ s32 update_skill_cast(BattleActor* self)
 
             if (self->target != self)
             {
-                Battle291A40Object15* section = get_section(self, 2);
+                BattleMotionSection* section = get_section(self, 2);
 
                 face_actor(self, self->target, turn_time(section));
             }

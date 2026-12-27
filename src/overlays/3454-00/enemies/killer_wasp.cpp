@@ -156,13 +156,7 @@ void BattleKillerWaspActor::update_attack()
     ((BattleEnemyActor*)this)->enemy_update_action();
 }
 
-struct Battle344740Object6
-{
-    u8 unk00[0x58];
-    Battle344740Object4* unk58;
-    u8 unk5c[0x4C4];
-    float unk520;
-};
+class BattleActorBody;
 
 struct Battle344740Object4
 {
@@ -190,10 +184,10 @@ void BattleKillerWaspActor::update()
 
         if (status->pause_flags == 0 && status->phase <= 8 && grab_step != 0)
         {
-            if (((BattleActor*)(Battle344740Object6*)grabbed_actor)->is_down() == 0)
+            if (((BattleActor*)(BattleActorBody*)grabbed_actor)->is_down() == 0)
             {
                 ::get_position(&own_position, this);
-                ::get_position(&offset, (const BattleKillerWaspActor*)(Battle344740Object6*)grabbed_actor);
+                ::get_position(&offset, (const BattleKillerWaspActor*)(BattleActorBody*)grabbed_actor);
                 FieldVec4A* angles = &this->rotation;
                 func_004CDA40(&angles3, angles);
                 angles2 = angles3;
@@ -211,7 +205,7 @@ void BattleKillerWaspActor::update()
                 this->rotation = rotation;
                 subtract_xyz(&offset, &offset, &own_position);
                 float distance = vector_length(&offset);
-                float reach = 10.0f + (radius + ((Battle344740Object6*)grabbed_actor)->unk520);
+                float reach = 10.0f + (radius + ((BattleActorBody*)grabbed_actor)->radius);
 
                 if (!(distance <= reach))
                 {
@@ -228,9 +222,9 @@ void BattleKillerWaspActor::update()
                 {
                     distance = ee_min(distance, 10.0f);
                 }
-                else if (!((BattleActor*)(Battle344740Object6*)grabbed_actor)->get_actor_disable_flags())
+                else if (!((BattleActor*)(BattleActorBody*)grabbed_actor)->get_actor_disable_flags())
                 {
-                    ((BattleActor*)(Battle344740Object6*)grabbed_actor)->func_002AA980();
+                    ((BattleActor*)(BattleActorBody*)grabbed_actor)->func_002AA980();
                 }
 
                 vu0_scale_xyz(&velocity, &velocity, distance);

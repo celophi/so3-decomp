@@ -29,24 +29,25 @@ class LibTransform;
 struct BattleIndexedDataBlock;
 
 struct Battle3BFB60Object10;
-struct Battle3BFB60Object8;
-struct Battle3C0670Object2;
+class LibParticleEmitter;
+
 class Battle3C0ED0Object;
 class LibLight;
 
 struct Battle3C1200Object5;
-struct Battle3C1B60Object2;
+class LibParticleEmitter;
+
 class LibParticleCell;
 
-struct Battle3C3010Object2;
+class LibParticleEmitter;
+
 class Battle3C37C0Object;
-struct Battle3C3A10Object3;
+class LibParticleEmitter;
+
 struct Battle3C3FC0Object15;
-class Battle3C45D0Object2;
-struct Battle3C4E70Object2;
 struct Battle3C5190Object3;
-struct Battle3C5190Object4;
-struct Battle3C58C0Object2;
+class LibParticleEmitter;
+
 struct Battle3C5BB0Object;
 struct Battle3C5F40Object2;
 struct Battle3C5F40Object4;
@@ -72,11 +73,6 @@ extern const char g_star_text[];
 
 void func_0043AF80(void* object0, void* object1, float value2);
 
-struct Battle3BFB60Object8
-{
-    s32 unk00[1];
-};
-
 struct Battle3BFB60Object10
 {
     LibParticleEmitter* unk00;
@@ -84,10 +80,7 @@ struct Battle3BFB60Object10
     LibParticleEmitter* unk08;
 };
 
-struct Battle3BFB60Object17
-{
-    FieldVec4A unk0;
-};
+class FieldVec4A;
 
 /**
  * @brief Update one of the three shots that explode.
@@ -107,7 +100,7 @@ void BattleAddedBlastShots::update_added_blast_shot(BattleBlastShot* shot, u32 i
     FieldVec4A shot_direction;
     FieldVec4A target_position;
     FieldVec4A blast_center;
-    Battle3BFB60Object17 hit_position;
+    FieldVec4A hit_position;
     FieldVec4A fading_color;
     FieldVec4A trail_color;
     FieldVec4A blast_color;
@@ -265,16 +258,16 @@ void BattleAddedBlastShots::update_added_blast_shot(BattleBlastShot* shot, u32 i
                 blast_light->color.w = 1.0f;
             }
 
-            s32 sound_index = find_free_sound((Battle3BFB60Object8*)sounds, sound_count);
+            s32 sound_index = find_free_sound((s32*)sounds, sound_count);
 
             if (sound_index >= 0)
             {
                 s32 owner = (s32)sound_emitter;
                 s32 sound = resident_sound_play_at(g_sound, 0x1E2, (LibTransform*)owner, 0, 0, 0x7F, 0x1F40);
 
-                if ((Battle3BFB60Object8*)sounds != 0)
+                if ((s32*)sounds != 0)
                 {
-                    ((Battle3BFB60Object8*)sounds)->unk00[sound_index] = sound;
+                    ((s32*)sounds)[sound_index] = sound;
                 }
             }
         }
@@ -537,10 +530,7 @@ void BattleAddedBlastShots::update()
     }
 }
 
-struct Battle3C0670Object2
-{
-    LibParticleEmitter* unk00;
-};
+class LibParticleEmitter;
 
 /**
  * @brief Start three shots that fly off in a ring from the place of the hit.
@@ -589,13 +579,13 @@ s32 start_added_blast_shots(BattleAddedRollingShot* self, BattleAddedAttackSetti
     float step = 2.0943952f;
     float angle = 0.0f;
 
-    if ((Battle3C0670Object2*)self->emitters == 0)
+    if ((LibParticleEmitter**)self->emitters == 0)
     {
         emitter = 0;
     }
     else
     {
-        emitter = ((Battle3C0670Object2*)self->emitters)->unk00;
+        emitter = *((LibParticleEmitter**)self->emitters);
     }
 
     if (emitter != 0)
@@ -802,8 +792,8 @@ void* func_003C0FB0(Battle3C0FB0Object* self)
  */
 void BattleAddedScatterShots::hit_actors_in_cylinder(void* center, float radius, float height)
 {
-    Battle3BFB60Object17 hit_position;
-    Battle3BE7E0Object3* hit_timer = (Battle3BE7E0Object3*)&hit_timers;
+    FieldVec4A hit_position;
+    float* hit_timer = (float*)&hit_timers;
     s32 target_side = battle_get_side((BattleActor*)target, attacker) & 0xFF;
     BattleCharacterManager* actor_list = g_battle->app->characters;
     s32 index = 0;
@@ -813,7 +803,7 @@ void BattleAddedScatterShots::hit_actors_in_cylinder(void* center, float radius,
         s32 hp_damage;
         void* actor = actor_list->actors[0];
 
-        if (actor != 0 && target_side == (battle_get_side((BattleActor*)actor, attacker) & 0xFF) && hit_timer->unk00 <= 0.0f &&
+        if (actor != 0 && target_side == (battle_get_side((BattleActor*)actor, attacker) & 0xFF) && *hit_timer <= 0.0f &&
             !((BattleActor*)actor)->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
             is_actor_in_cylinder((FieldVec4A*)center, (BattleActor*)actor, radius, height) != 0)
         {
@@ -830,7 +820,7 @@ void BattleAddedScatterShots::hit_actors_in_cylinder(void* center, float radius,
 
             s32 mp_damage = this->mp_damage > 0 ? this->mp_damage + resident_random_below(this->mp_damage >> 4) : 0;
             apply_effect_hit((BattleActor*)attacker, (BattleActor*)actor, hp_damage, mp_damage, (FieldVec4A*)center, &hit_position, 8, unk23c);
-            hit_timer->unk00 = hit_interval;
+            *hit_timer = hit_interval;
         }
 
         index++;
@@ -1271,10 +1261,7 @@ void BattleAddedScatterShots::update()
     }
 }
 
-struct Battle3C1B60Object2
-{
-    LibParticleEmitter* unk00;
-};
+class LibParticleEmitter;
 
 /**
  * @brief Start five shots that fly from the place of the hit in random arcs.
@@ -1316,12 +1303,12 @@ s32 start_added_scatter_shots(BattleAddedScatterShots* self, BattleAddedAttackSe
         return 0;
     }
 
-    Battle3C1B60Object2* emitters = (Battle3C1B60Object2*)self->emitters;
+    LibParticleEmitter** emitters = (LibParticleEmitter**)self->emitters;
     LibParticleEmitter* emitter = 0;
 
     if (emitters != 0)
     {
-        emitter = emitters->unk00;
+        emitter = *emitters;
     }
 
     if (emitter != 0)
@@ -2078,10 +2065,7 @@ void BattleAddedRingShots::update()
     }
 }
 
-struct Battle3C3010Object2
-{
-    LibParticleEmitter* unk00;
-};
+class LibParticleEmitter;
 
 /**
  * @brief Start shots that fly off in a full ring, from the place of the hit or from around the owner.
@@ -2133,13 +2117,13 @@ s32 start_added_ring_shots(BattleAddedRingShots* self, BattleAddedAttackSettings
     float step = 6.2831855f / shot_count;
     float angle = 0.0f;
 
-    if ((Battle3C3010Object2*)self->emitters == 0)
+    if ((LibParticleEmitter**)self->emitters == 0)
     {
         emitter = 0;
     }
     else
     {
-        emitter = ((Battle3C3010Object2*)self->emitters)->unk00;
+        emitter = *((LibParticleEmitter**)self->emitters);
     }
 
     if (emitter != 0)
@@ -2191,13 +2175,13 @@ s32 start_added_ring_shots(BattleAddedRingShots* self, BattleAddedAttackSettings
                             {
                                 LibParticleEmitter* tail_emitter;
 
-                                if ((Battle3C3010Object2*)self->emitters == 0)
+                                if ((LibParticleEmitter**)self->emitters == 0)
                                 {
                                     tail_emitter = 0;
                                 }
                                 else
                                 {
-                                    tail_emitter = ((Battle3C3010Object2*)self->emitters)->unk00;
+                                    tail_emitter = *((LibParticleEmitter**)self->emitters);
                                 }
 
                                 if (tail_emitter != 0)
@@ -2483,7 +2467,7 @@ struct Battle3C3A10Object6
     u8 unke5[0xB];
     FieldVec4A unkf0;
     u8 unk100[0x24];
-    Battle3C3A10Object3* unk124;
+    LibParticleEmitter** unk124;
     u8 unk128[0x4C];
     BattleActor* unk174;
     BattleActor* unk178;
@@ -2498,10 +2482,7 @@ struct Battle3C3A10Object6
     BattleHomingShot unk240[3];
     s32 unk300;
 };
-struct Battle3C3A10Object3
-{
-    LibParticleEmitter* unk00;
-};
+class LibParticleEmitter;
 
 /**
  * @brief Update the homing shots, and end the effect once all of them and their particles are gone.
@@ -2530,7 +2511,7 @@ void BattleAddedHomingShots::update()
 
         s32 can_hit = g_battle->status->phase < 5;
         u8 target_side = battle_get_side(self->unk174, self->unk178);
-        Battle3C3A10Object3* emitters = self->unk124;
+        LibParticleEmitter** emitters = self->unk124;
 
         if (emitters == 0)
         {
@@ -2538,7 +2519,7 @@ void BattleAddedHomingShots::update()
         }
         else
         {
-            emitter = emitters->unk00;
+            emitter = *emitters;
         }
 
         s32 shot_count = self->unk300;
@@ -2865,7 +2846,7 @@ s32 start_added_homing_shots(BattleAddedHomingShots* self, BattleAddedAttackSett
 struct Battle3C45D0Entry
 {
     u8 unk00[0x24];
-    Battle3C45D0Object2* unk24;
+    LibListObject* unk24;
     u8 unk28[0x18];
 };
 
@@ -2874,16 +2855,6 @@ struct Battle3C45D0Object
     u8 unk00[0x240];
     Battle3C45D0Entry unk240[3];
     s32 unk300;
-};
-
-class Battle3C45D0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
 };
 
 // TODO: Find out why only one level of the base destructors is inlined here.
@@ -2898,11 +2869,11 @@ BattleAddedHomingShots::~BattleAddedHomingShots()
 
     for (s32 i = 0; i < shot_count; i++)
     {
-        Battle3C45D0Object2* light = self->unk240[i].unk24;
+        LibListObject* light = self->unk240[i].unk24;
 
         if (light != 0)
         {
-            light->func_slot10();
+            light->destroy();
             self->unk240[i].unk24 = 0;
         }
     }
@@ -3153,11 +3124,6 @@ void BattleAddedDivingShot::update()
     }
 }
 
-struct Battle3C4E70Object2
-{
-    s32 unk00[2];
-};
-
 // TODO: this one only matches with level 4 and inline depth 7; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
@@ -3201,22 +3167,22 @@ s32 BattleAddedDivingShot::start_added_diving_shot(BattleAddedAttackSettings* pa
     dive_start.z += 200.0f - battle_random_below(400.0f);
     sounds = new (0) s32[2];
 
-    if ((Battle3C4E70Object2*)sounds != 0)
+    if ((s32*)sounds != 0)
     {
-        ((Battle3C4E70Object2*)sounds)->unk00[0] = -1;
-        ((Battle3C4E70Object2*)sounds)->unk00[1] = -1;
+        ((s32*)sounds)[0] = -1;
+        ((s32*)sounds)[1] = -1;
         sound_count = 2;
     }
 
-    s32 sound_index = find_free_sound((Battle3C4E70Object2*)sounds, sound_count);
+    s32 sound_index = find_free_sound((s32*)sounds, sound_count);
 
     if (sound_index >= 0)
     {
         s32 sound = resident_sound_play_at(g_sound, 0x20D, sound_emitter, 0, 0, 0x7F, 0);
 
-        if ((Battle3C4E70Object2*)sounds != 0)
+        if ((s32*)sounds != 0)
         {
-            ((Battle3C4E70Object2*)sounds)->unk00[sound_index] = sound;
+            ((s32*)sounds)[sound_index] = sound;
         }
     }
 
@@ -3231,10 +3197,7 @@ struct Battle3C5190Object3
     s16 unk6a;
 };
 
-struct Battle3C5190Object4
-{
-    LibParticleEmitter* unk00;
-};
+class LibParticleEmitter;
 
 /**
  * @brief Let the shot fall and bounce, then spin it along the ground to the target until it hits.
@@ -3284,7 +3247,7 @@ void BattleAddedRollingShot::update()
                     fall_position.y = fall_height;
                     timer = 0.0f;
                     state++;
-                    func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&fall_position, 2, 20.0f);
+                    func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&fall_position, 2, 20.0f);
                 }
             }
 
@@ -3308,7 +3271,7 @@ void BattleAddedRollingShot::update()
                     }
 
                     lib_quaternion_from_euler((FieldVec4B*)start_rotation, (const float*)&start_angles);
-                    func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&this->position, 2, 20.0f);
+                    func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&this->position, 2, 20.0f);
                 }
             }
 
@@ -3379,7 +3342,7 @@ void BattleAddedRollingShot::update()
                         this->direction.y = -fall_speed;
                     }
 
-                    func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&roll_position, 2, 20.0f);
+                    func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&roll_position, 2, 20.0f);
                 }
             }
 
@@ -3420,7 +3383,7 @@ void BattleAddedRollingShot::update()
                         hit_node->unk6a = 1;
                     }
 
-                    Battle3C5190Object4* emitters = (Battle3C5190Object4*)this->emitters;
+                    LibParticleEmitter** emitters = (LibParticleEmitter**)this->emitters;
                     LibParticleEmitter* emitter;
 
                     if (emitters == 0)
@@ -3429,7 +3392,7 @@ void BattleAddedRollingShot::update()
                     }
                     else
                     {
-                        emitter = emitters->unk00;
+                        emitter = *emitters;
                     }
 
                     if (emitter != 0)
@@ -3461,7 +3424,7 @@ void BattleAddedRollingShot::update()
             if (!(end_time < 10.0f))
             {
                 s32 emitter_count;
-                Battle3C5190Object4* next_emitter = (Battle3C5190Object4*)this->emitters;
+                LibParticleEmitter** next_emitter = (LibParticleEmitter**)this->emitters;
 
                 if (next_emitter != 0)
                 {
@@ -3469,7 +3432,7 @@ void BattleAddedRollingShot::update()
 
                     for (s32 i = 0; i < emitter_count; i++)
                     {
-                        LibParticleEmitter* stopped_emitter = next_emitter->unk00;
+                        LibParticleEmitter* stopped_emitter = *next_emitter;
 
                         if (stopped_emitter != 0)
                         {
@@ -3498,11 +3461,6 @@ void BattleAddedRollingShot::update()
         }
     }
 }
-
-struct Battle3C58C0Object2
-{
-    s32 unk00[2];
-};
 
 /**
  * @brief Start a shot that is thrown up from the place of the hit.
@@ -3540,22 +3498,22 @@ s32 BattleAddedRollingShot::start_added_rolling_shot(BattleAddedAttackSettings* 
     set_shot_direction(1, 0);
     sounds = new (0) s32[2];
 
-    if ((Battle3C58C0Object2*)sounds != 0)
+    if ((s32*)sounds != 0)
     {
-        ((Battle3C58C0Object2*)sounds)->unk00[0] = -1;
-        ((Battle3C58C0Object2*)sounds)->unk00[1] = -1;
+        ((s32*)sounds)[0] = -1;
+        ((s32*)sounds)[1] = -1;
         sound_count = 2;
     }
 
-    s32 sound_index = find_free_sound((Battle3C58C0Object2*)sounds, sound_count);
+    s32 sound_index = find_free_sound((s32*)sounds, sound_count);
 
     if (sound_index >= 0)
     {
         s32 sound = resident_sound_play_at(g_sound, 0x1C9, sound_emitter, 0, 0, 0x7F, 0);
 
-        if ((Battle3C58C0Object2*)sounds != 0)
+        if ((s32*)sounds != 0)
         {
-            ((Battle3C58C0Object2*)sounds)->unk00[sound_index] = sound;
+            ((s32*)sounds)[sound_index] = sound;
         }
     }
 
@@ -3589,7 +3547,7 @@ u8 BattleAddedAttackShot::find_shot_hit(void* point, u8 side, float distance)
 
                 if (result != 0)
                 {
-                    get_near_side_of_actor(this, (Battle3C5BB0Object*)actor, (Battle3BFB60Object17*)unk220, (FieldVec4A*)point);
+                    get_near_side_of_actor(this, (Battle3C5BB0Object*)actor, (FieldVec4A*)unk220, (FieldVec4A*)point);
                     hit_actor = (BattleActor*)actor;
                     return 1;
                 }
@@ -3622,7 +3580,7 @@ struct Battle3C5BB0Object
  * @param output Place on the surface.
  * @param point The point.
  */
-void get_near_side_of_actor(void* self, Battle3C5BB0Object* actor, Battle3BFB60Object17* output, FieldVec4A* point)
+void get_near_side_of_actor(void* self, Battle3C5BB0Object* actor, FieldVec4A* output, FieldVec4A* point)
 {
     FieldVec4A from;
     FieldVec4A surface_position;
@@ -3637,7 +3595,7 @@ void get_near_side_of_actor(void* self, Battle3C5BB0Object* actor, Battle3BFB60O
     offset_z *= inverse;
     surface_position.x += offset_x * radius;
     surface_position.z += offset_z * radius;
-    output->unk0 = surface_position;
+    *output = surface_position;
 }
 
 /**

@@ -292,7 +292,7 @@ void BattleMasqueActor::update_skill_2()
                         color.unk00 = 1.0f;
                         color.unk04 = 1.0f;
                         color.unk08 = 1.0f;
-                        battle_effect_body_set_color((Battle270810Object6*)replacement.object, (const FieldVec4A*)&color);
+                        battle_effect_body_set_color((BattleModelObject*)replacement.object, (const FieldVec4A*)&color);
                         create_enemy_model_effect((Battle27BD10Object3*)D_3E6938, (FieldVec4A*)&((BattleActor*)this->victim)->position.x, 0, 0,
                                                   0, 0.0f);
                         s32 emitter = (s32)sound_emitter;
@@ -352,11 +352,6 @@ struct Battle31F6D0Object
 {
     u8 unk00[0x2];
     u16 unk02;
-};
-
-struct Battle31F6D0Object4
-{
-    s8 unk00;
 };
 
 struct Battle31F6D0Object6
@@ -421,14 +416,14 @@ void BattleMasqueActor::update_skill_1()
                     if (is_other_object(effect, 0) != 0)
                     {
                         effect->unk1df = 0;
-                        Battle31F6D0Object4* effect_flags = (Battle31F6D0Object4*)&self->unk2fa0->unk1e3;
-                        effect_flags->unk00 = 1;
+                        s8* effect_flags = (s8*)&self->unk2fa0->unk1e3;
+                        *effect_flags = 1;
                         ((BattleModelObject*)self->unk2fa0)->set_model_render_mode(2);
                         color.unk0c = 0;
                         color.unk00 = 1.0f;
                         color.unk04 = 1.0f;
                         color.unk08 = 1.0f;
-                        battle_effect_body_set_color((Battle270810Object6*)self->unk2fa0, (const FieldVec4A*)&color);
+                        battle_effect_body_set_color((BattleModelObject*)self->unk2fa0, (const FieldVec4A*)&color);
                         ((BattleEnemyActor*)self)->create_enemy_model_effect((Battle27BD10Object3*)D_3E6938, (FieldVec4A*)&self->unk2fa4->position.x, 0,
                                                   0, 0, 0.0f);
                         resident_sound_play_at(g_sound, 0x1FC, (LibTransform*)self->get_unk58(), 0, 0, 0x7F, 0);
@@ -495,7 +490,7 @@ void BattleMasqueActor::update()
                 {
                     ((BattleModelEffect*)replacement.object)->position = ((BattleActor*)this->victim)->position;
                     ((BattleModelEffect*)replacement.object)->rotation = ((BattleActor*)this->victim)->rotation;
-                    func_002AFF00((Battle2AAA10Object*)this->victim);
+                    func_002AFF00((BattleActorBody*)this->victim);
                     BattleActor* victim = (BattleActor*)this->victim;
                     float excess_fury = 0.0625f * victim->record->scaled_fury;
 
@@ -599,7 +594,7 @@ void BattleMasqueActor::update()
                 color.x = 1.0f;
                 color.y = 1.0f;
                 color.z = 1.0f;
-                battle_effect_body_set_color((Battle270810Object6*)this->victim, &color);
+                battle_effect_body_set_color((BattleModelObject*)this->victim, &color);
 
                 if (is_other_object((BattleModelEffect*)replacement.get(), 0) != 0)
                 {
@@ -607,7 +602,7 @@ void BattleMasqueActor::update()
                     color2.x = 1.0f;
                     color2.y = 1.0f;
                     color2.z = 1.0f;
-                    battle_effect_body_set_color((Battle270810Object6*)replacement.object, &color2);
+                    battle_effect_body_set_color((BattleModelObject*)replacement.object, &color2);
                 }
             }
         }

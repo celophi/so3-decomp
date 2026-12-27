@@ -12,8 +12,6 @@ class BattleMotion;
 class BattleShapeLines;
 class LibPacketBuffer;
 
-struct Battle265660Object3;
-
 /** Battle object that owns a height grid, with vtable D_15EF90 in main data. */
 class BattleStage : public BattleModelObject, public LibGround, public LibLinkGround
 {
@@ -52,7 +50,7 @@ public:
      * @param height Receives the height, or 0 without a height grid.
      * @return 1 if the position lies on the height grid, otherwise 0.
      */
-    u8 sample_ground_height(void* position, Battle265660Object3* height);
+    u8 sample_ground_height(void* position, float* height);
 
     /** @brief Take the limits of the stage from the two marker nodes of its model. */
     void read_stage_limits();

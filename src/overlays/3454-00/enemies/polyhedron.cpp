@@ -109,8 +109,8 @@ void explode_polyhedron(Battle34BA30Object6* self)
             void* record = (void*)~0xF;
             record = (void*)(self->unk2f90 & (s32)record);
             record = (void*)((s32)D_3E1CE0 + (s32)record);
-            self->unk2fa0 = ((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)record, 4, (Battle27BF90Object7*)self->unk60,
-                                                       (Battle27BF90Object8*)self->unk90, self->unk50, (Battle27BF90Object9*)&self->unk2f94, 15.0f);
+            self->unk2fa0 = ((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)record, 4, (FieldVec4A*)self->unk60,
+                                                       (FieldVec4A*)self->unk90, self->unk50, (Battle27BF90Object9*)&self->unk2f94, 15.0f);
 
             if (!(g_battle->app->effects->is_loaded(self->unk2f9c, self->unk2f94, self->unk2f98) & 0xFF))
             {

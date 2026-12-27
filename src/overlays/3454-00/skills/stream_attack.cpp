@@ -211,7 +211,7 @@ void BattleRogerActor::update_stream_attack_skill()
             lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
             lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&angles);
             vu0_scale_xyz(&movement, &direction, 15.0f);
-            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&movement, (s32)0, (s32)1);
+            knock_back_actor((BattleActor*)this, (FieldVec4A*)&movement, (s32)0, (s32)1);
             unk2fb0 = this->position;
             return;
         }
@@ -239,7 +239,7 @@ void BattleRogerActor::update_stream_attack_skill()
         lib_direction_angles_xz((LibVector4*)&run_angles, (const LibVector4*)&run_direction, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&run_angles);
         vu0_scale_xyz(&run_movement, &run_direction, speed);
-        knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&run_movement, (s32)0, (s32)1);
+        knock_back_actor((BattleActor*)this, (FieldVec4A*)&run_movement, (s32)0, (s32)1);
         BattleStreamAttackEffect* attack_effect = (BattleStreamAttackEffect*)ability_effect.object;
         bool is_loaded = ability_effect.is_registered();
 
@@ -288,7 +288,7 @@ void BattleRogerActor::update_stream_attack_skill()
             if (vector_distance(&current_position, &previous_position) < 5.0f || vector_distance(&current_position, &goal) < 50.0f || is_time_up)
             {
                 clear_vector((LibVector4*)&no_movement);
-                knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&no_movement, (s32)0, (s32)1);
+                knock_back_actor((BattleActor*)this, (FieldVec4A*)&no_movement, (s32)0, (s32)1);
                 search_center = current_position;
                 current_position.x += 80.0f * run_direction.x;
                 current_position.z += 80.0f * run_direction.z;

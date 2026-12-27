@@ -410,7 +410,7 @@ void BattleCurrentFishActor::shoot_current_fish_flight(void* velocity, float yaw
         lib_normalize_quaternion((FieldVec4B*)&rotation);
         Battle339160Object2* flight = (Battle339160Object2*)battle_enemy_create_flight_model(
             (BattleEnemyActor*)this, (Battle27B870Object6*)D_3E5ED0, hit_value, (FieldVec4A*)&joint_position, (FieldVec4A*)&rotation,
-            (Battle27B870Object9*)velocity, 0);
+            (FieldVec4A*)velocity, 0);
 
         if (flight != 0)
         {

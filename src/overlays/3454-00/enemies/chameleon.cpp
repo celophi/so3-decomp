@@ -121,8 +121,8 @@ void BattleChameleonActor::update_skill_2()
     {
     case 0:
         this->attack.object =
-            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1B50, 4, (Battle27BF90Object7*)&position,
-                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f));
+            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1B50, 4, (FieldVec4A*)&position,
+                                                              (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f));
 
         BattleGeneralAttack* attack = this->attack.get();
 
@@ -260,8 +260,8 @@ void BattleChameleonActor::update_special_attack_1()
     {
     case 0:
         this->attack.object =
-            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1B40, 4, (Battle27BF90Object7*)&position,
-                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f));
+            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1B40, 4, (FieldVec4A*)&position,
+                                                              (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f));
 
         BattleGeneralAttack* attack = this->attack.get();
 

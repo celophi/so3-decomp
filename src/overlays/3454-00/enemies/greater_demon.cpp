@@ -109,10 +109,7 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle369D00Object5
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle369D00Object3
 {
@@ -129,7 +126,7 @@ struct Battle369D00Object3
  * @param handle Receives the effect slot and the shot, or null.
  * @param range Distance it flies.
  */
-void BattleGreaterDemonActor::shoot_greater_demon_wave(Battle369D00Object3* records, FieldVec4A* position, Battle369D00Object5* direction,
+void BattleGreaterDemonActor::shoot_greater_demon_wave(Battle369D00Object3* records, FieldVec4A* position, FieldVec4A* direction,
                               FieldVec4A* handle, float range)
 {
     void* records_table;
@@ -151,7 +148,7 @@ void BattleGreaterDemonActor::shoot_greater_demon_wave(Battle369D00Object3* reco
         flight->speed = D_3E11B0[0];
         flight->position = (*position);
         flight->rotation = (*handle);
-        flight->direction = direction->unk00;
+        flight->direction = *direction;
         flight->takes_rotation_direction = 0;
         s32 shape_data = battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk08);
         s32 copied_shape_data = battle_copy_aligned(shape_data, battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk08 + 1) - shape_data);
@@ -250,7 +247,7 @@ void BattleGreaterDemonActor::update_skill_6()
         {
             impact = position;
             impact.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)((s32)&impact), 0) - 5.0f;
-            enemy_create_attack((Battle27BF90Object6*)D_3E11A0, 4, (Battle27BF90Object7*)&impact, (Battle27BF90Object8*)&rotation, 0, 0, 20.0f);
+            enemy_create_attack((Battle27BF90Object6*)D_3E11A0, 4, (FieldVec4A*)&impact, (FieldVec4A*)&rotation, 0, 0, 20.0f);
             amplitude.unk00 = 20.0f;
             amplitude.unk08 = 0.0f;
             amplitude.unk04 = 20.0f;
@@ -740,7 +737,7 @@ struct Battle36AD60Object2
 void BattleGreaterDemonActor::update_special_attack_1()
 {
     FieldVec4A start;
-    Battle369D00Object5 direction;
+    FieldVec4A direction;
     FieldVec4A rotation;
 
     if (g_battle->status->phase >= 5)
@@ -807,8 +804,8 @@ void BattleGreaterDemonActor::update_attack()
         {
         case 0:
             attack.object =
-                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1170, 4, (Battle27BF90Object7*)&position,
-                                                                 (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 20.0f);
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1170, 4, (FieldVec4A*)&position,
+                                                                 (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 20.0f);
             action_step++;
             break;
         case 1:

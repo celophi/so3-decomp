@@ -39,8 +39,8 @@ void BattleMudmanActor::create_biochimera_shot_explosion(void* position, s32 act
     {
         u8 action2 = this->action;
         this->action = action;
-        BattleGeneralAttack* attack = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E3120, 4, (Battle27BF90Object7*)position,
-                                                                                       (Battle27BF90Object8*)&rotation, 0, 0, 0.0f);
+        BattleGeneralAttack* attack = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E3120, 4, (FieldVec4A*)position,
+                                                                                       (FieldVec4A*)&rotation, 0, 0, 0.0f);
 
         if (attack != 0)
         {
@@ -619,21 +619,6 @@ void BattleBioChimeraActor::update_skill_3()
     enemy_update_action();
 }
 
-struct Battle317090Object2
-{
-    u8 unk00[0x58];
-    LibTransform* unk58;
-    u8 unk5c[0x234];
-    u8 unk290[180];
-    s32* unk344;
-    u8 unk348[0x4];
-    s32 unk34c;
-    u8 unk350[0x4A];
-    s8 unk39a;
-    u8 unk39b[0x15B];
-    s8 unk4f6;
-};
-
 /** @brief Run Vortices: send four whirls out in four directions, with waves on the ground. */
 void BattleBioChimeraActor::update_skill_2()
 {
@@ -670,22 +655,22 @@ void BattleBioChimeraActor::update_skill_2()
                                                                                &position, &rotation,
                                                                                (const FieldVec4A*)D_3E3160, (Battle27B490Object9*)&vortices[i]);
 
-                Battle317090Object2* vortex = (Battle317090Object2*)vortices[i].get();
+                BattleGeneralFlight* vortex = (BattleGeneralFlight*)vortices[i].get();
 
                 if (is_other_object(vortex, 0) != 0)
                 {
-                    vortex->unk4f6 = 0;
-                    ((Battle317090Object2*)vortices[i].object)->unk39a = 2;
+                    vortex->ends_at_hit = 0;
+                    ((BattleGeneralFlight*)vortices[i].object)->hit_mode = 2;
                     vortices[i].object->allocate_sound_slots(1);
-                    s32 sound = resident_sound_play_at(g_sound, 0x1FB, ((Battle317090Object2*)vortices[i].object)->unk58, 0, 0, 40, 0);
-                    s32* sounds = ((Battle317090Object2*)vortices[i].object)->unk344;
+                    s32 sound = resident_sound_play_at(g_sound, 0x1FB, ((BattleGeneralFlight*)vortices[i].object)->sound_emitter, 0, 0, 40, 0);
+                    s32* sounds = ((BattleGeneralFlight*)vortices[i].object)->sounds;
 
                     if (sounds != 0)
                     {
                         sounds[0] = sound;
                     }
 
-                    ((Battle317090Object2*)vortices[i].object)->unk34c = 20;
+                    ((BattleGeneralFlight*)vortices[i].object)->sound_fade_time = 20;
                 }
 
                 lib_quaternion_multiply_assign((FieldVec4B&)rotation, (const FieldVec4B&)rotation2);

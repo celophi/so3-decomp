@@ -30,8 +30,8 @@ void BattleLennethActor::update_skill_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E3520, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E3520, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 
@@ -84,8 +84,8 @@ void BattleLennethActor::update_special_attack_1()
     case 0:
         store_model_direction();
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E3510, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E3510, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 
@@ -141,8 +141,8 @@ void BattleLennethActor::update_lenneth_attack(s32 unused)
             settings = D_3E3500;
         }
 
-        this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)settings, 4, (Battle27BF90Object7*)&position,
-                                                                               (Battle27BF90Object8*)&rotation, (s32)model,
+        this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)settings, 4, (FieldVec4A*)&position,
+                                                                               (FieldVec4A*)&rotation, (s32)model,
                                                                                (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         BattleGeneralAttack* attack = this->attack.get();

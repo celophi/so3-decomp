@@ -120,7 +120,7 @@ void BattleEnemyAlbelActor::create_enemy_albel_dash_effect()
                 color.unk04 = 0x3DE147AE;
                 color.unk08 = 0x3F147AE1;
                 color.unk0c = 1.0f;
-                battle_effect_body_set_color((Battle270810Object6*)effect, (const FieldVec4A*)&color);
+                battle_effect_body_set_color((BattleModelObject*)effect, (const FieldVec4A*)&color);
                 effect->ends_itself = 1;
                 effect->waits_for_particles = 1;
                 effect->set_range(1, 2.0f);
@@ -202,7 +202,7 @@ void BattleEnemyAlbelActor::update_skill_2()
 
         break;
     case 2:
-        func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&position, 2, radius);
+        func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&position, 2, radius);
         action_timer += g_frame_ticks;
         float speed_x = ee_abs(this->velocity.x);
         float speed_z = ee_abs(this->velocity.z);
@@ -541,20 +541,6 @@ s32 choose_open_side(void* actor, void* side_direction, float angle)
     return side;
 }
 
-struct Battle36E800Object2
-{
-    u8 unk00[0x8];
-    float unk08;
-    float unk0c;
-};
-
-struct Battle36E800Object3
-{
-    u8 unk00[0x8];
-    float unk08;
-    float unk0c;
-};
-
 /**
  * @brief Run attack 7: rush at the target in up to eight zigzag moves until it is hit.
  * @return One when it is over, otherwise zero.
@@ -564,13 +550,13 @@ u8 BattleEnemyAlbelActor::update_enemy_albel_zigzag_attack()
     FieldVec4A old_position;
     FieldVec4A to_target;
     FieldVec4A forward;
-    Battle36E800Object2 turned_direction;
+    LibVector4 turned_direction;
     FieldVec4A direction;
     FieldVec4A angles;
     FieldVec4A old_position2;
     FieldVec4A to_target2;
     FieldVec4A forward2;
-    Battle36E800Object3 turned_direction2;
+    LibVector4 turned_direction2;
     FieldVec4A direction2;
     FieldVec4A angles2;
 
@@ -616,8 +602,8 @@ u8 BattleEnemyAlbelActor::update_enemy_albel_zigzag_attack()
                 angle += 0.43633232f;
                 lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&turned_direction);
                 clear_vector((LibVector4*)&direction);
-                direction.x = turned_direction.unk08;
-                direction.z = turned_direction.unk0c;
+                direction.x = turned_direction.z;
+                direction.z = turned_direction.w;
                 lib_normalize_vector3((float*)&direction);
                 clear_vector((LibVector4*)&angles);
                 lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
@@ -659,8 +645,8 @@ u8 BattleEnemyAlbelActor::update_enemy_albel_zigzag_attack()
                 angle2 -= 0.5235988f;
                 lib_compute_sine_cosine_pair_degree9(angle2, (LibVector4*)&turned_direction2);
                 clear_vector((LibVector4*)&direction2);
-                direction2.x = turned_direction2.unk08;
-                direction2.z = turned_direction2.unk0c;
+                direction2.x = turned_direction2.z;
+                direction2.z = turned_direction2.w;
                 lib_normalize_vector3((float*)&direction2);
                 clear_vector((LibVector4*)&angles2);
                 lib_direction_angles_xz((LibVector4*)&angles2, (const LibVector4*)&direction2, 0.0f);

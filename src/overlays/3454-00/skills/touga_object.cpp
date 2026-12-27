@@ -5,7 +5,8 @@
 
 class LibTransform;
 
-struct Battle2D1AA0Object;
+struct Battle2D1AA0Object2;
+
 struct Battle2D1AA0Object2;
 class BattleRootParticleObject;
 
@@ -19,7 +20,7 @@ struct Battle2D1AA0Object8
     u8 unkd0[20];
     u8 unke4;
     u8 unke5[0x3F];
-    Battle2D1AA0Object* unk124;
+    Battle2D1AA0Object2** unk124;
     u8 unk128[0xB1];
     u8 unk1d9;
     u8 unk1da[0x3];
@@ -36,10 +37,7 @@ struct Battle2D1AA0Object8
     u8 unk2dc;
 };
 
-struct Battle2D1AA0Object
-{
-    Battle2D1AA0Object2* unk00[1];
-};
+struct Battle2D1AA0Object2;
 
 struct Battle2D1AA0Object2
 {
@@ -83,14 +81,14 @@ void BattleTougaKunai::update()
         else if (self->unk1dd == 0)
         {
             s32 emitter_count;
-            Battle2D1AA0Object* emitters = self->unk124;
+            Battle2D1AA0Object2** emitters = self->unk124;
             emitter_count = self->unk1d9;
 
             if (emitters != 0)
             {
                 for (s32 index = 0; index < emitter_count; index++)
                 {
-                    Battle2D1AA0Object2* emitter = emitters->unk00[index];
+                    Battle2D1AA0Object2* emitter = emitters[index];
 
                     if (emitter != 0 && (opacity = emitter->unk27c * self->unk40.w, emitter->unk27c = opacity, opacity <= 24.0f))
                     {

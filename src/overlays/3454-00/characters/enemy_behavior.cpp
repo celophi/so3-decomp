@@ -1720,7 +1720,7 @@ void update_enemy_actor(Battle27F800Object4* self)
                             {
                                 void* value78 = (void*)(s32)target->stage;
 
-                                if (value78 != 0 && ((BattleStage*)value78)->sample_ground_height(self->unk60, (Battle265660Object3*)&value6a8))
+                                if (value78 != 0 && ((BattleStage*)value78)->sample_ground_height(self->unk60, (float*)&value6a8))
                                 {
                                     if (self->is_landing != 0)
                                     {

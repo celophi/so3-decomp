@@ -181,12 +181,6 @@ public:
     s8 unka59;
 };
 
-struct Battle39FAD0Object9
-{
-    u8 unk00[0x4];
-    s32 unk04;
-};
-
 struct Battle39FAD0Object2
 {
     s32 unk00;
@@ -205,7 +199,7 @@ struct Battle39FAD0Object2
 BattleMultiWaveModel* battle_create_multi_wave(BattleMultiWaveSettings* settings, s8 follows_ground, BattleWaveHitSettings* hit_settings)
 {
     BattleIndexedData file_list;
-    Battle39FAD0Object9 layout;
+    LibChunkData layout;
     Battle39FAD0Object* waves = (Battle39FAD0Object*)operator new(0xA60, 1234, g_multi_wave_object_cpp_name);
 
     if (waves != 0)
@@ -228,7 +222,7 @@ BattleMultiWaveModel* battle_create_multi_wave(BattleMultiWaveSettings* settings
                 waves->unk924 = g_battle->app->effect_textures->model->texture;
                 set_indexed_data(&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
                 ((LibChunkData*)&layout)->func_00456D60((LibResourceChunkHeader*)battle_get_indexed_entry(&file_list, 3));
-                Battle39FAD0Object2* image_region = (Battle39FAD0Object2*)(layout.unk04 + (s16)image_index * 0x10);
+                Battle39FAD0Object2* image_region = (Battle39FAD0Object2*)((s32)layout.data + (s16)image_index * 0x10);
                 waves->unk93c = image_region->unk00;
                 waves->unk940 = image_region->unk04;
 
@@ -635,21 +629,15 @@ void BattleMultiWaveModel::advance_wave(s32 index)
     set_alpha(inner, (u32)inner_alpha_limited);
 }
 
-struct Battle3A05E0Actor
-{
-    u8 unk00[0x10];
-    Battle3A05E0Actors* unk10;
-};
-
 struct Battle3A05E0Actors
 {
     u8 unk00[0x78];
-    Battle3A05E0Actor* unk78[11];
+    LibListObject* unk78[11];
 };
 
 struct Battle3A05E0Timers
 {
-    Battle3A05E0Actor* unk00;
+    LibListObject* unk00;
     u8 unk04[0x14];
     float unk1c[12];
 };
@@ -795,11 +783,11 @@ s32 draw_waves(Battle3A05E0Object17* self)
         Battle3A05E0Timers* hit_data = &self->unk9f0;
         u8 other_side = (get_actor_side((BattleActor*)hit_data->unk00)) == 0 ? 1 : 0;
         float* timer = self->unk9f0.unk1c;
-        Battle3A05E0Actors* actors = hit_data->unk00->unk10;
+        Battle3A05E0Actors* actors = (Battle3A05E0Actors*)hit_data->unk00->owner;
 
         for (s32 i = 0; i < 11; i++)
         {
-            Battle3A05E0Actor* actor = actors->unk78[i];
+            LibListObject* actor = actors->unk78[i];
 
             if (actor == 0 || other_side != get_actor_side((BattleActor*)actor) || ((BattleActor*)actor)->is_down() ||
                 is_out_of_battle((const BattleObjectB84*)actor))
@@ -1311,11 +1299,6 @@ public:
     u8 unka59;
 };
 
-struct Battle3A1420Object2
-{
-    float unk00;
-};
-
 /**
  * @brief Set the draw flags and the default draw mode, and give the model its buffer.
  * @return Whether the model could be set up.
@@ -1413,8 +1396,8 @@ bool BattleMultiWaveModel::owner_slot08()
 
     do
     {
-        Battle3A1420Object2* target2 = (Battle3A1420Object2*)target->unka0c;
-        target2->unk00 = 0.0f;
+        float* target2 = (float*)target->unka0c;
+        *target2 = 0.0f;
         target->unka10 = 0;
         state += 5;
         target->unka14 = 0;

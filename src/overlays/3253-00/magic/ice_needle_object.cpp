@@ -118,7 +118,7 @@ void BattleIceNeedleEffect::update()
         color.y = opacity;
         color.z = opacity;
         color.w = opacity;
-        battle_effect_body_set_color((Battle270810Object6*)this, &color);
+        battle_effect_body_set_color((BattleModelObject*)this, &color);
     case 0:
         const void* point = &position;
         const void* heading = &direction;

@@ -722,7 +722,7 @@ s32 lib_character_set_attack(LibCharacterRecord* record, s32 attack)
  * @return The limited value.
  * TODO: My guess is that this is the base value, because it sits in front of the maximum and the current fury.
  */
-float func_001E46A0(Battle1E2330Object3* record, float base_fury)
+float func_001E46A0(LibCharacterRecord* record, float base_fury)
 {
     base_fury *= 16.0f;
     base_fury = ee_max(base_fury, 0.0f);
@@ -1103,26 +1103,6 @@ struct Battle1E5920Object10
     s32 unk28[1];
 };
 
-struct Battle1E5920Object11
-{
-    u8 unk00[0xC4];
-};
-
-struct Battle1E5920Object8
-{
-    Battle1E5920Object11 unk00[1];
-};
-
-struct Battle1E5920Object12
-{
-    u8 unk00[0x114];
-};
-
-struct Battle1E5920Object9
-{
-    Battle1E5920Object12 unk00[1];
-};
-
 /**
  * @brief Give the battle its own copies of the party's records and equipment, in blocks allocated in a random
  *        order.
@@ -1132,14 +1112,14 @@ void copy_party_records(BattleSetup* self)
 {
     s32 order[3];
     s32 copy_kinds[2];
-    Battle1E5920Object8* records;
-    Battle1E5920Object9* equipment;
+    LibCharacterRecord* records;
+    LibCharacterEquipment* equipment;
     u16 random_seed = g_game_state->unsellable_count;
     void* spare = operator new[](((random_seed & 0xFFFF) + (s32)resident_input_get_seconds((const ResidentInputSystem*)(s32)resident_system_get_input((ResidentSystem*)(s32)resident_get_system()))) % 0x52u + 0x10, 0);
     s32* member_order = order;
     s32 shuffle = 0;
-    records = (Battle1E5920Object8*)g_battle->party_records;
-    equipment = (Battle1E5920Object9*)g_battle->party_equipment;
+    records = (LibCharacterRecord*)g_battle->party_records;
+    equipment = (LibCharacterEquipment*)g_battle->party_equipment;
     order[2] = 2;
     order[1] = 1;
     order[0] = 0;
@@ -1178,12 +1158,12 @@ void copy_party_records(BattleSetup* self)
             if (copy_kinds[copy_index] == 0)
             {
                 ((Battle1E5920Object10*)self->app)->unk1c[member] = (s32)operator new(0xC4, 0);
-                memcpy(self->app->party_records[member], &records->unk00[member], 0xC4);
+                memcpy(self->app->party_records[member], &records[member], 0xC4);
             }
             else
             {
                 ((Battle1E5920Object10*)self->app)->unk28[member] = (s32)operator new(0x114, 0);
-                memcpy(self->app->party_equipment[member], &equipment->unk00[member], 0x114);
+                memcpy(self->app->party_equipment[member], &equipment[member], 0x114);
             }
         }
     }

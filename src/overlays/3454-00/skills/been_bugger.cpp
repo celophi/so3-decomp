@@ -22,10 +22,7 @@
 #include "overlays/3454-00/skills/cliff.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-struct Battle2E0910Object3
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 /**
  * @brief Hit an actor with the current uppercut. The upward push varies a little.
@@ -33,9 +30,9 @@ struct Battle2E0910Object3
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void BattleBeenBuggerEffect::hit_actor_with_been_bugger(void* origin, Battle2E0910Object3* point, void* hit_actor)
+void BattleBeenBuggerEffect::hit_actor_with_been_bugger(void* origin, FieldVec4A* point, void* hit_actor)
 {
-    FieldVec4A position = point->unk00;
+    FieldVec4A position = *point;
     BattleActor* attacker = (BattleActor*)this->attacker;
     attacker->overrides_knockback_resistance = 1;
     attacker->knockback_resistance = (void*)0x20;

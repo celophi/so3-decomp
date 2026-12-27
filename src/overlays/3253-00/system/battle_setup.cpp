@@ -40,7 +40,6 @@ struct Battle1E7F00Object7;
 struct Battle1F2470Object;
 struct Battle2439A0Object2;
 struct Battle265BD0Object5;
-class Battle265BD0Object6;
 struct ObjAAAA0;
 
 extern u8 D_1574A0[];
@@ -406,7 +405,7 @@ void set_up_stage(BattleSetup* self)
         Battle1E7F00Object7* stage_file = (Battle1E7F00Object7*)self->unpacked_files[1];
         BattleStage* stage = app->stage_holder->stage;
         func_0026D350((Battle265BD0Object5*)stage, (s32)stage_file, (s32)app->display, (s32)g_update_list, (s32)g_light_list, (s32)g_display_manager,
-                      (Battle265BD0Object6*)g_renderer);
+                      (LibUpdateList*)g_renderer);
         stage->on_set_up();
         stage->is_ready = 1;
         self->field_left = stage->min_x;
@@ -881,7 +880,7 @@ void update_file_loading(BattleSetup* self)
             {
                 Battle1E7F00Object7* encounter_file = (Battle1E7F00Object7*)files->get_file_buffer(2);
                 s32 entry_count = count_entries(encounter_file);
-                choose_formation((Battle1E2240Object3*)self, (Battle1E2240Object*)find_entry(encounter_file, entry_count, 0));
+                choose_formation((BattleSetup*)self, (Battle1E2240Object*)find_entry(encounter_file, entry_count, 0));
                 s32 kind_count = 0;
                 self->file_states[26] = 4;
                 self->file_states[27] = 4;

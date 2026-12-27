@@ -377,36 +377,6 @@ void lob_grape_vine_seed(BattleGrapeVineActor* self, FieldVec4A* position, void*
     }
 }
 
-class Battle340310Object5
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual float func_slot38(void* object0, s32 value1);
-};
-
 struct Battle340310Object4
 {
     u8 unk00[0x10];
@@ -425,7 +395,7 @@ void BattleGrapeVineActor::create_grape_vine_root(s32 down_chance, float forward
     Battle340310Object4 rotation;
     FieldVec4A root_angles;
     root_position = target->position;
-    root_position.y = ((Battle340310Object5*)g_battle->app->stage_holder->stage)->func_slot38(&root_position, 0);
+    root_position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)&root_position, 0);
     FieldVec4A* origin = &position;
     root_angles.y = atan2f(root_position.x - origin->x, root_position.z - origin->z);
     root_angles.w = 1.0f;
@@ -433,8 +403,8 @@ void BattleGrapeVineActor::create_grape_vine_root(s32 down_chance, float forward
     root_angles.z = 0.0f;
     lib_quaternion_from_euler((FieldVec4B*)&rotation, (float*)&root_angles);
     root_attack.object =
-        (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5B10, 0, (Battle27BF90Object7*)&root_position,
-                                                         (Battle27BF90Object8*)&rotation, 0, (Battle27BF90Object9*)&root_attack.slot, 0.0f);
+        (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5B10, 0, (FieldVec4A*)&root_position,
+                                                         (FieldVec4A*)&rotation, 0, (Battle27BF90Object9*)&root_attack.slot, 0.0f);
 
     BattleGeneralAttack* attack = root_attack.get();
 
@@ -452,7 +422,7 @@ void BattleGrapeVineActor::create_grape_vine_root(s32 down_chance, float forward
             root_attack.object->set_window_sound(window_index, 0x153);
         }
 
-        func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&root_position, 0, 10.0f);
+        func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&root_position, 0, 10.0f);
         resident_sound_play_at(g_sound, 0x17F, root_attack.object->sound_emitter, 0, 0, 0x7F, 0x5DC);
     }
 }

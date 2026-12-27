@@ -60,10 +60,7 @@ struct Battle37DC70Object2
     s32 unk78[1];
 };
 
-struct Battle37DC70Object3
-{
-    BattleActor* unk00;
-};
+class BattleActor;
 
 struct Battle37DC70Object6
 {
@@ -101,12 +98,12 @@ void hit_actors_with_thunder_flare(BattleThunderFlareEffect* self, s32 power)
             size = self->model_scale;
             center.y -= 300.0f * size.x;
             vu0_load_vf2(&center);
-            Battle37DC70Object3* hit = (Battle37DC70Object3*)&hits;
+            BattleActor** hit = (BattleActor**)&hits;
             s32 index = 0;
 
             while (index < hit_count)
             {
-                BattleActor* actor = hit->unk00;
+                BattleActor* actor = *hit;
                 bool can_hit = 0;
                 s32 actor_index = 0;
 

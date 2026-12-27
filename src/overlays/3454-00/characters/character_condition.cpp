@@ -1902,7 +1902,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
             assign_value(push, 1.0f);
             battle_actor_set_state((Battle2A0720Object4*)self, 6);
             self->unk55f = 8;
-            knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&push, 1, 1);
+            knock_back_actor((BattleActor*)self, (FieldVec4A*)&push, 1, 1);
 
             s32 leader = g_battle->status->controlled_member;
 

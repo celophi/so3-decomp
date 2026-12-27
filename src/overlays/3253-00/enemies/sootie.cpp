@@ -39,10 +39,7 @@ struct Battle33A430Object5
     u8 unk00[0x10];
 };
 
-struct Battle33A430Object
-{
-    Battle33A430Object5 unk00[1];
-};
+struct Battle33A430Object5;
 
 /** @brief Run skill 3: start the countdown to the explosion. */
 void BattleSootieActor::update_skill_3()
@@ -50,7 +47,7 @@ void BattleSootieActor::update_skill_3()
     if (g_battle->status->phase <= 4)
     {
         battle_actor_set_state((Battle2A0720Object4*)this, 0);
-        self_destruct_attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)((void*)((s32)((Battle33A430Object*)D_3E5E40) + variant * 0x10)), 4, (Battle27BF90Object7*)&position, 0, (s32)model,
+        self_destruct_attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)((void*)((s32)((Battle33A430Object5*)D_3E5E40) + variant * 0x10)), 4, (FieldVec4A*)&position, 0, (s32)model,
             (Battle27BF90Object9*)&self_destruct_attack.slot, 15.0f);
 
         BattleGeneralAttack* effect = self_destruct_attack.get();
@@ -70,10 +67,7 @@ struct Battle33A590Object4
     u8 unk00[0x10];
 };
 
-struct Battle33A590Object
-{
-    Battle33A590Object4 unk00[1];
-};
+struct Battle33A590Object4;
 
 /** @brief Run skill 2: attack, with the files for the variant. */
 void BattleSootieActor::update_skill_2()
@@ -90,8 +84,8 @@ void BattleSootieActor::update_skill_2()
     switch (step)
     {
     case 0:
-        attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)((void*)((s32)((Battle33A590Object*)D_3E5DF0) + variant * 0x10)), 4, (Battle27BF90Object7*)&position,
-            (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 15.0f);
+        attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)((void*)((s32)((Battle33A590Object4*)D_3E5DF0) + variant * 0x10)), 4, (FieldVec4A*)&position,
+            (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 15.0f);
         next_step = action_step + 1;
         action_step = next_step;
         break;
@@ -122,10 +116,7 @@ struct Battle33A700Object5
     u8 unk00[0x10];
 };
 
-struct Battle33A700Object
-{
-    Battle33A700Object5 unk00[1];
-};
+struct Battle33A700Object5;
 
 /** @brief Run skill 1: attack, with the files for the variant and a sound while it can hit. */
 void BattleSootieActor::update_skill_1()
@@ -140,8 +131,8 @@ void BattleSootieActor::update_skill_1()
     switch (step)
     {
     case 0:
-        attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)((void*)((s32)((Battle33A700Object*)D_3E5DA0) + variant * 0x10)), 4, (Battle27BF90Object7*)&position,
-            (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 15.0f);
+        attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)((void*)((s32)((Battle33A700Object5*)D_3E5DA0) + variant * 0x10)), 4, (FieldVec4A*)&position,
+            (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 15.0f);
         action_step++;
         break;
     case 1:

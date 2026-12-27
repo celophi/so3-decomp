@@ -14,7 +14,6 @@ struct BattleIndexedDataBlock;
 class Battle259500Object6;
 class Battle259500Object7;
 struct Battle259840Object;
-class Battle2598D0Object;
 class Battle259B40Object2;
 class Battle259CB0Object;
 struct Battle259E20Object16;
@@ -282,92 +281,16 @@ void write_trail_vertices(Battle259840Object4* self, Battle259840Object5* reques
     self->unk510 = segment;
 }
 
-class Battle2598D0Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-};
-
 /** @brief Give the two curves back and destroy the model entry. */
 BattleGhostTrailShape::~BattleGhostTrailShape()
 {
     for (s32 i = 0; i < 2; i++)
     {
-        Battle2598D0Object* curve = (Battle2598D0Object*)curves[i];
+        LibPooledVectorCurveTrack* curve = (LibPooledVectorCurveTrack*)curves[i];
 
         if (curve != 0)
         {
-            curve->func_slot94();
+            curve->return_to_pool();
         }
     }
 }
@@ -424,11 +347,6 @@ BattleGhostTrailShape::BattleGhostTrailShape()
     kind = 0x80;
 }
 
-struct Battle259AE0Object
-{
-    s32 unk00;
-};
-
 /**
  * @brief Destroy a model entry of the trail shape's base class.
  * @param self Model entry.
@@ -436,11 +354,11 @@ struct Battle259AE0Object
  * @return The object.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_00259AE0(Battle259AE0Object* self, s16 delete_flag)
+void* func_00259AE0(s32* self, s16 delete_flag)
 {
     if (self != 0)
     {
-        self->unk00 = (s32)D_15D380;
+        *self = (s32)D_15D380;
         func_004A8E30((s32)self, 0);
 
         if (delete_flag > 0)

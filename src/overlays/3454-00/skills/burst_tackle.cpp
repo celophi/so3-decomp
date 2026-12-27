@@ -39,10 +39,7 @@ struct Battle2DEF80Object
     float unk7d8;
 };
 
-struct Battle2DEF80Object2
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 /** @brief Update the effect: scroll the textures of its waves and keep it in front of the owner. */
 void BattleBurstTackleEffect::update()
@@ -95,9 +92,9 @@ void BattleBurstTackleEffect::update()
         second_scroll_time = second_time;
         wave->unk7d0 = second_phase;
         s32 owner = (s32)attacker;
-        Battle2DEF80Object2* owner_rotation = (Battle2DEF80Object2*)(owner + 0x90);
+        FieldVec4A* owner_rotation = (FieldVec4A*)(owner + 0x90);
         ((FieldVec4B*)owner_rotation)->lib_quaternion_inverse_z_direction(&direction);
-        rotation = owner_rotation->unk00;
+        rotation = *owner_rotation;
         vu0_move_along_xyz(&position, (void*)(owner + 0x60), &direction, 150.0f);
         BattleEffect::update();
     }
@@ -168,17 +165,14 @@ struct Battle2DF130Object3
     s32 unk7c;
 };
 
-struct Battle2DF130Object4
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 /**
  * @brief Create a short burst of particles at a position.
  * @param self Actor that asks for it. Not used.
  * @param position Position of the burst.
  */
-void create_tackle_burst(void* self, Battle2DF130Object4* position)
+void create_tackle_burst(void* self, FieldVec4A* position)
 {
     bool has_failed;
     Battle2DF130Object3* settings;
@@ -209,7 +203,7 @@ void create_tackle_burst(void* self, Battle2DF130Object4* position)
 
             if (settings != 0)
             {
-                settings->unk00 = position->unk00;
+                settings->unk00 = *position;
                 settings->unk10.x = 128.0f;
                 settings->unk10.y = 128.0f;
                 settings->unk10.z = 128.0f;
@@ -638,7 +632,7 @@ void BattleCliffActor::update_cliff_burst_tackle()
             first_velocity.x *= 125.0f;
             first_velocity.y = 0.0f;
             first_velocity.z *= 125.0f;
-            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&first_velocity, 0, 1);
+            knock_back_actor((BattleActor*)this, (FieldVec4A*)&first_velocity, 0, 1);
             rush_turn_angle = 0.08726646f;
             this->rush_time = 0.0f;
             motion_player.set_repeat((u8)1);
@@ -701,7 +695,7 @@ void BattleCliffActor::update_cliff_burst_tackle()
         velocity.x *= 125.0f;
         velocity.y = 0.0f;
         velocity.z *= 125.0f;
-        knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
+        knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity, 0, 1);
         clear_vector((LibVector4*)&angles);
         lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&rush_direction, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&angles);
@@ -727,7 +721,7 @@ void BattleCliffActor::update_cliff_burst_tackle()
         else
         {
             clear_vector((LibVector4*)&zero_velocity);
-            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&zero_velocity, 0, 1);
+            knock_back_actor((BattleActor*)this, (FieldVec4A*)&zero_velocity, 0, 1);
         }
 
         if (has_hit || is_blocked)
@@ -764,7 +758,7 @@ void BattleCliffActor::update_cliff_burst_tackle()
             end_velocity.x *= 25.0f;
             end_velocity.y = 0.0f;
             end_velocity.z *= 25.0f;
-            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&end_velocity, 0, 1);
+            knock_back_actor((BattleActor*)this, (FieldVec4A*)&end_velocity, 0, 1);
             return;
         }
 

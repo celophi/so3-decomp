@@ -61,10 +61,7 @@ struct Battle2DEF80Object
     float unk7d8;
 };
 
-struct Battle2DEF80Object2
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 /** @brief Update the effect: scroll the textures of its waves and keep it in front of the owner. */
 void BattleBurstTackleEffect::update()
@@ -118,9 +115,9 @@ void BattleBurstTackleEffect::update()
         self->unk470 = second_time;
         wave->unk7d0 = second_phase;
         s32 owner = self->unk338;
-        Battle2DEF80Object2* owner_rotation = (Battle2DEF80Object2*)(owner + 0x90);
+        FieldVec4A* owner_rotation = (FieldVec4A*)(owner + 0x90);
         ((FieldVec4B*)owner_rotation)->lib_quaternion_inverse_z_direction(&direction);
-        self->unk90 = owner_rotation->unk00;
+        self->unk90 = *owner_rotation;
         vu0_move_along_xyz(self->unk60, (void*)(owner + 0x60), &direction, 150.0f);
         BattleEffect::update();
     }
@@ -191,17 +188,14 @@ struct Battle2DF130Object3
     s32 unk7c;
 };
 
-struct Battle2DF130Object4
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 /**
  * @brief Create a short burst of particles at a position.
  * @param self Actor that asks for it. Not used.
  * @param position Position of the burst.
  */
-void create_tackle_burst(void* self, Battle2DF130Object4* position)
+void create_tackle_burst(void* self, FieldVec4A* position)
 {
     if (g_battle->status->phase <= 5)
     {
@@ -230,7 +224,7 @@ void create_tackle_burst(void* self, Battle2DF130Object4* position)
 
             if (settings != 0)
             {
-                settings->unk00 = position->unk00;
+                settings->unk00 = *position;
                 settings->unk10.x = 128.0f;
                 settings->unk10.y = 128.0f;
                 settings->unk10.z = 128.0f;

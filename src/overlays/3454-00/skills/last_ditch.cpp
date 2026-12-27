@@ -20,17 +20,7 @@
 #include "overlays/3454-00/skills/tri_funnel.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-struct Battle2BF390Object
-{
-    u8 unk00[0x600];
-    FieldVec4A unk600;
-    s32 unk610;
-};
-
-struct Battle2BF390Object2
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 /**
  * @brief Hit an actor and remember it and the point of contact.
@@ -39,11 +29,11 @@ struct Battle2BF390Object2
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_last_ditch(Battle2BF390Object* self, void* origin, Battle2BF390Object2* point, void* hit_actor)
+void hit_actor_with_last_ditch(BattleLastDitchEffect* self, void* origin, FieldVec4A* point, void* hit_actor)
 {
     apply_attack_window_hit((BattleGeneralAttack*)self, origin, point, hit_actor);
-    self->unk600 = point->unk00;
-    self->unk610 = (s32)hit_actor;
+    self->hit_position = *point;
+    self->hit_actor = (BattleActor*)hit_actor;
 }
 
 class BattleActor;
@@ -297,7 +287,7 @@ void BattleRogerActor::update_last_ditch_skill()
             velocity.unk04 = 0;
             velocity.unk00 *= 75.0f;
             velocity.unk08 *= 75.0f;
-            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
+            knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity, 0, 1);
             return;
         }
     default:
@@ -319,7 +309,7 @@ void BattleRogerActor::update_last_ditch_skill()
                     action_step = 3;
                     action_counter2 = 0;
                     clear_vector((LibVector4*)&zero);
-                    knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&zero, 0, 1);
+                    knock_back_actor((BattleActor*)this, (FieldVec4A*)&zero, 0, 1);
                     effect2->motion_player.set_frame((float)65.0f);
                     turn_to_actor((BattleActor*)effect2->hit_actor, (float)0.0f);
                     BattleIndexedData* effect_data = (BattleIndexedData*)&ability_data[find_ability_slot(ability)];
@@ -354,7 +344,7 @@ void BattleRogerActor::update_last_ditch_skill()
             action_counter2 = 0;
             FieldVec4A zero2;
             clear_vector((LibVector4*)&zero2);
-            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&zero2, 0, 1);
+            knock_back_actor((BattleActor*)this, (FieldVec4A*)&zero2, 0, 1);
 
             if (effect2 != 0)
             {
@@ -491,7 +481,7 @@ void BattleRogerActor::update_last_ditch_skill()
                     throw_velocity.y = -15.0f;
                     throw_velocity.z *= 18.0f;
                     battle_actor_set_state((Battle2A0720Object4*)hit_actor2, 6);
-                    knock_back_actor((BattleActor*)hit_actor2, (Battle2928D0Object3*)&throw_velocity, 1, 1);
+                    knock_back_actor((BattleActor*)hit_actor2, (FieldVec4A*)&throw_velocity, 1, 1);
                 }
                 else
                 {
@@ -541,7 +531,7 @@ void BattleRogerActor::update_last_ditch_skill()
 
             if (!(frame < 270.0f))
             {
-                func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)((void*)&this->position), (s32)2, radius);
+                func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (FieldVec4A*)((void*)&this->position), (s32)2, radius);
 
                 if (!(frame < 295.0f))
                 {

@@ -168,10 +168,7 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle340FF0Object8
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle340FF0Object6
 {
@@ -187,7 +184,7 @@ struct Battle340FF0Object6
  * @param direction Direction of the wave.
  * @param duration Life time in ticks.
  */
-void shoot_giant_bat_sound_wave(BattleGiantBatActor* self, Battle340FF0Object6* files, FieldVec4A* position, Battle340FF0Object8* direction,
+void shoot_giant_bat_sound_wave(BattleGiantBatActor* self, Battle340FF0Object6* files, FieldVec4A* position, FieldVec4A* direction,
                                 float duration)
 {
     FieldVec4A start_scale;
@@ -211,7 +208,7 @@ void shoot_giant_bat_sound_wave(BattleGiantBatActor* self, Battle340FF0Object6* 
         init_flight_homing((FlightHoming*)&wave2->unk220, 0, 0, 0.0f);
         wave2->unk60 = (*position);
         void* records = (u8*)&self->effect_records;
-        wave2->unkf0 = direction->unk00;
+        wave2->unkf0 = *direction;
         wave2->unk1e2 = 0;
         wave2->unk220 = D_3E5AA0[0];
         start_scale.x = D_3E5A60[0];
@@ -270,7 +267,7 @@ struct Battle3412C0Object6
 void BattleGiantBatActor::update_skill_1()
 {
     FieldVec4A joint_position;
-    Battle340FF0Object8 forward;
+    FieldVec4A forward;
     Battle3412C0Object6 rotation;
 
     if (g_battle->status->phase >= 5)

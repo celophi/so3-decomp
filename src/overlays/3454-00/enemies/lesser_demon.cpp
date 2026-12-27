@@ -278,15 +278,9 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle336D20Object4
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
-struct Battle336D20Object5
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle336D20Object3
 {
@@ -319,8 +313,8 @@ s32 shoot_lesser_demon_shot(void* actor, void* file_data, void* position_data, v
     bool has_failed;
     BattleLesserDemonActor* self = (BattleLesserDemonActor*)actor;
     Battle336D20Object3* files = (Battle336D20Object3*)file_data;
-    Battle336D20Object4* position = (Battle336D20Object4*)position_data;
-    Battle336D20Object5* velocity = (Battle336D20Object5*)velocity_data;
+    FieldVec4A* position = (FieldVec4A*)position_data;
+    FieldVec4A* velocity = (FieldVec4A*)velocity_data;
     Battle336D20Object6* handle = (Battle336D20Object6*)handle_data;
     BattleLesserDemonShot* shot = (BattleLesserDemonShot*)new (0) BattleLesserDemonShot;
     BattleLesserDemonShot* shot2 = shot;
@@ -339,8 +333,8 @@ s32 shoot_lesser_demon_shot(void* actor, void* file_data, void* position_data, v
         ((BattleFlightState*)&shot2->speed)->set_homing(0, 0, 0.0f);
         BattleIndexedData* records = &self->effect_records;
         shot2->deletes_itself = 1;
-        shot2->position = position->unk00;
-        shot2->direction = velocity->unk00;
+        shot2->position = *position;
+        shot2->direction = *velocity;
         shot2->takes_rotation_direction = 0;
         s32 record_entry = battle_get_indexed_entry((BattleIndexedData*)records, files->unk08);
         record_entry = battle_copy_aligned(record_entry, battle_get_indexed_entry((BattleIndexedData*)records, files->unk08 + 1) - record_entry);
@@ -528,8 +522,8 @@ void BattleLesserDemonActor::update_skill_3()
         s32 roll = (resident_random_below(3) + 1) & 0xFF;
         loop_motion_section(roll, 1, 1, 0);
         this->attack.object =
-            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E24E0, 0, (Battle27BF90Object7*)&position,
-                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f));
+            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E24E0, 0, (FieldVec4A*)&position,
+                                                              (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f));
 
         BattleGeneralAttack* attack = this->attack.get();
 
@@ -595,8 +589,8 @@ void BattleLesserDemonActor::update_skill_2()
     {
     case 0:
         this->attack.object =
-            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E24D0, 4, (Battle27BF90Object7*)&position,
-                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 30.0f));
+            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E24D0, 4, (FieldVec4A*)&position,
+                                                              (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 30.0f));
 
         BattleGeneralAttack* attack = this->attack.get();
 
@@ -856,8 +850,8 @@ void BattleLesserDemonActor::update_special_attack_1()
     case 0:
         store_model_direction();
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E24A0, 0, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 40.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E24A0, 0, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 40.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 
@@ -921,8 +915,8 @@ void BattleLesserDemonActor::update_attack()
         switch (action_step)
         {
         case 0:
-            this->attack.object = ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2490, 0, (Battle27BF90Object7*)&position,
-                                                                                    (Battle27BF90Object8*)&rotation, (s32)model,
+            this->attack.object = ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2490, 0, (FieldVec4A*)&position,
+                                                                                    (FieldVec4A*)&rotation, (s32)model,
                                                                                     (Battle27BF90Object9*)&this->attack.slot, 20.0f));
 
             BattleGeneralAttack* attack = this->attack.get();

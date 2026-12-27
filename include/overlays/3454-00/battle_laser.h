@@ -5,8 +5,6 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
-struct Battle36FC70Object;
-
 class FieldVec4A;
 
 /** Battle object with vtable D_1700F0 in main data. */
@@ -45,7 +43,7 @@ public:
     FieldVec4A hit_point;
     void* light;
     void* glow;
-    Battle36FC70Object* trail;
+    BattleRootParticle* trail;
     void* beam_node;
     void* front_node;
     void* rear_node;

@@ -34,7 +34,6 @@ class BattleActor;
 
 class BattlePlayerActor;
 
-class Battle21CF80Object4;
 struct Battle242570Object5;
 class Battle2A0720Object4;
 struct BattleObjectB84;
@@ -263,22 +262,6 @@ void handle_attack_buttons(BattleKernel* self, BattlePlayerActor* actor)
     }
 }
 
-class Battle21CF80Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C(void* value0);
-};
-
 /**
  * @brief Start a dodge when the stick points backwards or sideways from the way the actor faces.
  * @param self Battle kernel.
@@ -294,7 +277,7 @@ s32 try_dodge(BattleKernel* self, BattleActor* actor, FieldVec4A* stick)
     s32 motion;
     direction = (*stick);
     ((FieldVec4B*)&actor->rotation)->lib_quaternion_inverse_z_direction(&facing);
-    ((Battle21CF80Object4*)self->camera)->func_slot1C(&direction);
+    ((BattleCameraElement*)self->camera)->turn_by_yaw((FieldVec4A*)&direction);
     float turn = atan2f(direction.z, direction.x) - atan2f(facing.z, facing.x);
 
     if (!(turn < 3.1415927f))

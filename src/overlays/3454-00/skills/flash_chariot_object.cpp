@@ -21,10 +21,7 @@ class BattleActor;
 
 struct BattleMotionPlayer;
 
-struct Battle2DC520Object2
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
@@ -39,13 +36,13 @@ struct Battle2DC520Object2
  * @param unused3 Not used.
  * @param unused4 Not used.
  */
-void BattleFlashChariotEffect::hit_actor_with_flash_chariot(void* origin, Battle2DC520Object2* point, void* hit_actor, s32 unused, s32 unused2,
+void BattleFlashChariotEffect::hit_actor_with_flash_chariot(void* origin, FieldVec4A* point, void* hit_actor, s32 unused, s32 unused2,
                                   s32 unused3, s32 unused4)
 {
     BattleActor* attacker;
     bool has_override;
     LibTransform* node;
-    FieldVec4A position = point->unk00;
+    FieldVec4A position = *point;
     u8 window = window_index;
     attacker = (BattleActor*)this->attacker;
 

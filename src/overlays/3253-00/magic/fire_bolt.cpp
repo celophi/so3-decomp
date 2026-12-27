@@ -237,7 +237,7 @@ void BattleMagicScript::update_fire_bolt_spell()
                     position.x += 20.0f * direction.x;
                     position.z += 20.0f * direction.z;
                     wave->set_translation_vector((LibVector4*)&position);
-                    set_ring_shape((Battle3AE210Object*)wave, 0x804060FF, 0x804060FF, 80.0f, 40.0f, 0.0f);
+                    set_ring_shape((BattleRingModel*)wave, 0x804060FF, 0x804060FF, 80.0f, 40.0f, 0.0f);
                     wave->end_mode = 0;
                     wave->end_limit = 0;
                     clear_vector((LibVector4*)&size);

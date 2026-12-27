@@ -107,17 +107,14 @@ struct Battle302DA0Object3
     s32 unk7c;
 };
 
-struct Battle302DA0Object4
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 /**
  * @brief Throw a burst of particles at a place.
  * @param self Enemy that acts.
  * @param place Position of the burst.
  */
-void create_enemy_cliff_spark_burst(void* self, Battle302DA0Object4* place)
+void create_enemy_cliff_spark_burst(void* self, FieldVec4A* place)
 {
     bool has_failed;
     Battle302DA0Object3* settings;
@@ -148,7 +145,7 @@ void create_enemy_cliff_spark_burst(void* self, Battle302DA0Object4* place)
 
             if (settings != 0)
             {
-                settings->unk00 = place->unk00;
+                settings->unk00 = *place;
                 settings->unk10.x = 128.0f;
                 settings->unk10.y = 128.0f;
                 settings->unk10.z = 128.0f;
@@ -202,7 +199,7 @@ void BattleEnemyCliffActor::func_slot30(void* place)
 {
     if (action == 20)
     {
-        create_enemy_cliff_spark_burst(this, (Battle302DA0Object4*)place);
+        create_enemy_cliff_spark_burst(this, (FieldVec4A*)place);
     }
 }
 
@@ -802,10 +799,7 @@ void end_enemy_cliff_tackle(BattleEnemyCliffActor* self)
     }
 }
 
-struct Battle303A80Object
-{
-    Battle303A80Object6* unk00;
-};
+struct Battle303A80Object6;
 
 struct Battle303A80Object6
 {
@@ -835,8 +829,8 @@ u8 BattleEnemyCliffActor::hit_enemies_near_enemy_cliff(FieldVec4A* point)
 
     if (g_battle->status->phase <= 4)
     {
-        Battle303A80Object* app = (Battle303A80Object*)&g_battle->app;
-        Battle303A80Object2* model_scale = app->unk00->unk70;
+        Battle303A80Object6** app = (Battle303A80Object6**)&g_battle->app;
+        Battle303A80Object2* model_scale = (*app)->unk70;
         s32 side = battle_get_side(target, 0) & 0xFF;
         s32 index = 0;
 
@@ -969,7 +963,7 @@ void BattleEnemyCliffActor::update_skill_3()
             direction2.x *= 125.0f;
             direction2.y = 0.0f;
             direction2.z *= 125.0f;
-            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&direction2, 0, 1);
+            knock_back_actor((BattleActor*)this, (FieldVec4A*)&direction2, 0, 1);
             this->turn_limit = 0.08726646f;
             tackle_time = 0.0f;
             motion_player.set_repeat((u8)1);
@@ -1033,7 +1027,7 @@ void BattleEnemyCliffActor::update_skill_3()
         velocity.x *= 125.0f;
         velocity.y = 0.0f;
         velocity.z *= 125.0f;
-        knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
+        knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity, 0, 1);
         clear_vector((LibVector4*)&angles);
         lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction3, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&this->rotation, (const float*)&angles);
@@ -1059,7 +1053,7 @@ void BattleEnemyCliffActor::update_skill_3()
         else
         {
             clear_vector((LibVector4*)&velocity2);
-            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity2, 0, 1);
+            knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity2, 0, 1);
         }
 
         if (has_hit2 || is_blocked)
@@ -1096,7 +1090,7 @@ void BattleEnemyCliffActor::update_skill_3()
             velocity3.x *= 25.0f;
             velocity3.y = 0.0f;
             velocity3.z *= 25.0f;
-            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity3, 0, 1);
+            knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity3, 0, 1);
             return;
         }
 

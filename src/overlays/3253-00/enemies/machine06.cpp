@@ -206,7 +206,7 @@ void BattleMachine06Actor::drop_machine06_bomb(Battle330370Object5* files, Field
         bomb->unk14 = 0;
         bomb->unk18 = 0x7F7FFFFF;
         func_003AE200(flight);
-        func_003C53C0((Battle3C9DF0Object*)&flight->unk480);
+        func_003C53C0((FieldVec4A*)&flight->unk480);
         flight->unk20 = (s32)D_1701D0;
         flight->unk2c8 = (s32)D_169F84;
         flight->unk520 = (s32)D_169FC0;

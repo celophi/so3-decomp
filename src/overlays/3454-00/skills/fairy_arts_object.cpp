@@ -355,7 +355,7 @@ void BattleFairyArtsEffect::update()
     position.y = fairy_node2->transform.m[1][3];
     position.z = fairy_node2->transform.m[2][3];
     position.w = 1.0f;
-    battle->app->stage_holder->stage->sample_ground_height(&position, (Battle265660Object3*)&ground);
+    battle->app->stage_holder->stage->sample_ground_height(&position, (float*)&ground);
     position = this->position;
     position.y = ground;
     this->position = position;

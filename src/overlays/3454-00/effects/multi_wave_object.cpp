@@ -630,21 +630,15 @@ void BattleMultiWaveModel::advance_wave(s32 index)
     set_alpha(inner, (u32)inner_alpha_limited);
 }
 
-struct Battle3A05E0Actor
-{
-    u8 unk00[0x10];
-    Battle3A05E0Actors* unk10;
-};
-
 struct Battle3A05E0Actors
 {
     u8 unk00[0x78];
-    Battle3A05E0Actor* unk78[11];
+    LibListObject* unk78[11];
 };
 
 struct Battle3A05E0Timers
 {
-    Battle3A05E0Actor* unk00;
+    LibListObject* unk00;
     u8 unk04[0x18];
     float unk1c[12];
 };
@@ -790,11 +784,11 @@ s32 draw_waves(Battle3A05E0Object17* self)
         Battle3A05E0Timers* hit_data = &self->unk9f0;
         u8 other_side = (battle_get_side((BattleActor*)hit_data->unk00, hit_data->unk00) & 0xFF) == 0 ? 1 : 0;
         float* timer = self->unk9f0.unk1c;
-        Battle3A05E0Actors* actors = hit_data->unk00->unk10;
+        Battle3A05E0Actors* actors = (Battle3A05E0Actors*)hit_data->unk00->owner;
 
         for (s32 i = 0; i < 11; i++)
         {
-            Battle3A05E0Actor* actor = actors->unk78[i];
+            LibListObject* actor = actors->unk78[i];
 
             if (actor == 0 || other_side != battle_get_side((BattleActor*)actor, hit_data->unk00) || ((BattleActor*)actor)->is_down() ||
                 is_out_of_battle((const BattleObjectB84*)actor))
@@ -1306,11 +1300,6 @@ public:
     u8 unka59;
 };
 
-struct Battle3A1420Object2
-{
-    float unk00;
-};
-
 bool BattleMultiWaveModel::owner_slot08()
 {
     Battle3A1420Object* self = (Battle3A1420Object*)this;
@@ -1404,8 +1393,8 @@ bool BattleMultiWaveModel::owner_slot08()
 
     do
     {
-        Battle3A1420Object2* target2 = (Battle3A1420Object2*)target->unka0c;
-        target2->unk00 = 0.0f;
+        float* target2 = (float*)target->unka0c;
+        *target2 = 0.0f;
         target->unka10 = 0;
         state += 5;
         target->unka14 = 0;

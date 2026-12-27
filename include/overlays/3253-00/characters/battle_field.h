@@ -7,11 +7,11 @@ struct Battle265100Object3;
 struct Battle265590Object2;
 class BattleStage;
 struct Battle265780Object5;
-struct Battle2658E0Object;
+struct Battle2658E0Object6;
+
 struct Battle2658E0Object5;
 class BattleStage;
 struct Battle265BD0Object5;
-class Battle265BD0Object6;
 struct Battle265F20Object4;
 struct Battle266080Object2;
 class BattleStage;
@@ -43,7 +43,7 @@ void collect_moving_stage_parts(Battle265780Object5* self);
  * @param self Stage.
  * @param sound_data Number of sounds, then position, volume, sound and pitch of each.
  */
-void start_stage_sounds(Battle2658E0Object5* self, Battle2658E0Object* sound_data);
+void start_stage_sounds(Battle2658E0Object5* self, Battle2658E0Object6* sound_data);
 
 /**
  * @brief Find the highest and the lowest point of the ground.
@@ -64,6 +64,6 @@ void measure_stage_heights(BattleStage* self);
  * @param display_manager Display manager.
  * @param renderer Renderer the parts are added to.
  */
-void func_0026D350(Battle265BD0Object5* self, s32 file, s32 display, s32 update_list, s32 lights, s32 display_manager, Battle265BD0Object6* renderer);
+void func_0026D350(Battle265BD0Object5* self, s32 file, s32 display, s32 update_list, s32 lights, s32 display_manager, LibUpdateList* renderer);
 
 #endif

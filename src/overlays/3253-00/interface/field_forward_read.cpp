@@ -6,15 +6,6 @@
 
 struct Battle251590Object4;
 
-struct Battle251450Object2
-{
-    s32 unk00;
-    s32 unk04;
-    u8 unk08;
-    s8 unk09;
-    u8 unk0a[0x2];
-};
-
 struct Battle251450Object5
 {
     u8 unk00;
@@ -51,7 +42,7 @@ s32 memcpy_guess(s32 value0, s32 value1, s32 value2);
  */
 void hand_over_field_files(Battle251450Object3* self)
 {
-    Battle251450Object2* file = (Battle251450Object2*)g_battle->app->field_files;
+    BattleFieldFile* file = (BattleFieldFile*)g_battle->app->field_files;
     s32 file_count = 0;
 
     for (s32 index = 0; index < self->unkd8; index++)
@@ -88,11 +79,11 @@ void hand_over_field_files(Battle251450Object3* self)
 
             if (data != 0)
             {
-                file->unk00 = data;
+                file->data = (void*)data;
                 file_count++;
-                file->unk04 = size;
-                file->unk08 = self->unk14[index].unk01;
-                file->unk09 = 1;
+                file->size = size;
+                file->kind = self->unk14[index].unk01;
+                file->option = 1;
                 file++;
             }
         }

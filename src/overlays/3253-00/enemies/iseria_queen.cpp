@@ -47,8 +47,8 @@ class LibTransform;
 class BattleEnemyActor;
 struct BattleMotionPlayer;
 
-struct Battle2AAA10Object;
-struct Battle31ADB0Object3;
+class BattleActorBody;
+
 class Battle31AFF0Object;
 struct Battle31AFF0Object4;
 struct Battle31B310Object3;
@@ -85,16 +85,10 @@ struct Battle31ADB0Object2
     u8 unk1ad[0x9B];
     s32 unk248;
     u8 unk24c[0x24];
-    Battle31ADB0Object3* unk280;
+    BattleIseriaQueenActor* unk280;
     u8 unk284[0x4];
     s32 unk288;
     s32 unk28c;
-};
-
-struct Battle31ADB0Object3
-{
-    u8 unk00[0x3028];
-    float unk3018[1];
 };
 
 struct Battle31ADB0Object
@@ -135,7 +129,7 @@ void BattleIseriaQueenLaser::update()
                 next_star |= 0x100;
             }
 
-            self->unk280->unk3018[star % 0xC] = 1.0f;
+            self->unk280->star_glow_times[star % 0xC] = 1.0f;
             Battle31ADB0Object* laser =
                 (Battle31ADB0Object*)shoot_iseria_queen_laser((Battle31B480Object6*)self->unk280, self->unk288, next_star, (Battle31B480Object7*)D_3E6A28, 0);
 
@@ -422,10 +416,10 @@ void create_star_explosion(Battle31B310Object3* self, s32 star)
     ground_position.z = part->unkbc;
     ground_position.w = 1.0f;
     ((BattleStage*)(g_battle->app->stage_holder->stage))->sample_ground_height(&ground_position,
-                                (Battle265660Object3*)&ground_position.y);
+                                (float*)&ground_position.y);
     ground_position.y -= 10.0f;
     BattleGeneralAttack* attack = (BattleGeneralAttack*)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E69E0, 4,
-                                                                                   (Battle27BF90Object7*)&ground_position, 0, 0, 0, 0.0f);
+                                                                                   (FieldVec4A*)&ground_position, 0, 0, 0, 0.0f);
 
     if (attack != 0)
     {
@@ -1093,8 +1087,8 @@ void BattleIseriaQueenActor::update_skill_3()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6A00, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6A00, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         if (is_other_object(this->attack.get(), 0) != 0)
         {
@@ -1283,7 +1277,7 @@ void BattleIseriaQueenActor::update_skill_2()
         if (!(marker < 3.0f))
         {
             binding_field.object =
-                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E69F0, 4, (Battle27BF90Object7*)&target->position, 0,
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E69F0, 4, (FieldVec4A*)&target->position, 0,
                                                                  (s32)model, (Battle27BF90Object9*)&binding_field.slot, 0.0f);
             BattleGeneralAttack* field = binding_field.get();
 
@@ -1465,7 +1459,7 @@ void BattleIseriaQueenActor::update_skill_2()
             color.w = (20.0f - action_timer) / 20.0f;
         }
 
-        battle_effect_body_set_color((Battle270810Object6*)this, &color);
+        battle_effect_body_set_color((BattleModelObject*)this, &color);
         break;
     case 5:
         action_timer += g_frame_ticks;
@@ -1491,7 +1485,7 @@ void BattleIseriaQueenActor::update_skill_2()
             color2.w = 1.0f - (20.0f - action_timer) / 20.0f;
         }
 
-        battle_effect_body_set_color((Battle270810Object6*)this, &color2);
+        battle_effect_body_set_color((BattleModelObject*)this, &color2);
         break;
     }
 
@@ -1645,7 +1639,7 @@ void BattleIseriaQueenActor::update_skill_1()
             color.w = (24.0f - action_timer) / 24.0f;
         }
 
-        battle_effect_body_set_color((Battle270810Object6*)this, &color);
+        battle_effect_body_set_color((BattleModelObject*)this, &color);
         break;
     case 4:
         action_timer += g_frame_ticks;
@@ -1661,7 +1655,7 @@ void BattleIseriaQueenActor::update_skill_1()
             color2.w = 1.0f - (15.0f - action_timer) / 15.0f;
         }
 
-        battle_effect_body_set_color((Battle270810Object6*)this, &color2);
+        battle_effect_body_set_color((BattleModelObject*)this, &color2);
         break;
     case 5:
         BattleEffect* stars2 = star_effect.get();
@@ -1752,8 +1746,8 @@ void BattleIseriaQueenActor::update_special_attack_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E69C0, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E69C0, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         void* attack = (void*)(s32)this->attack.get();
 
@@ -1799,8 +1793,8 @@ void BattleIseriaQueenActor::update_attack()
         }
 
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)settings, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&this->rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)settings, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&this->rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 
@@ -1954,7 +1948,7 @@ void BattleIseriaQueenActor::update()
                 if (bound_actor != 0 && bound_actor->is_down() == 0)
                 {
                     binding_field.object->position = bound_actor->position;
-                    func_002AFF00((Battle2AAA10Object*)bound_actor);
+                    func_002AFF00((BattleActorBody*)bound_actor);
                 }
             }
             else if (!(marker < 2.0f))
@@ -1994,7 +1988,7 @@ void BattleIseriaQueenActor::on_state_change(u8 new_state, u8 previous_state)
         color.y = 1.0f;
         color.z = 1.0f;
         color.w = 1.0f;
-        battle_effect_body_set_color((Battle270810Object6*)this, &color);
+        battle_effect_body_set_color((BattleModelObject*)this, &color);
     }
 
     BattleGeneralAttack* attack = this->attack.get();

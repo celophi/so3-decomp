@@ -150,7 +150,7 @@ void BattleGhostlyHagActor::update_skill_1()
                 {
                     self->unk2fa4[i].unk0c->unk4f8 = 0;
                     ((BattleModelObject*)self->unk2fa4[i].unk0c)->set_model_render_mode(2);
-                    battle_effect_body_set_color((Battle270810Object6*)self->unk2fa4[i].unk0c, &color);
+                    battle_effect_body_set_color((BattleModelObject*)self->unk2fa4[i].unk0c, &color);
                     Battle33DF60Effect* effect = self->unk2fa4[i].unk0c;
                     effect->unk4e8 = 30.0f;
                     effect->unk4f9 = 1;
@@ -197,7 +197,7 @@ void BattleGhostlyHagActor::update_skill_1()
 
             if (is_other_object(self->unk2fa4[i].unk0c, 0) != 0)
             {
-                battle_effect_body_set_color((Battle270810Object6*)self->unk2fa4[i].unk0c, &color2);
+                battle_effect_body_set_color((BattleModelObject*)self->unk2fa4[i].unk0c, &color2);
             }
         }
 
@@ -293,8 +293,8 @@ void BattleGhostlyHagActor::update_attack()
         {
         case 0:
             attack.object =
-                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5C40, 4, (Battle27BF90Object7*)&position,
-                                                                 (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 20.0f);
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5C40, 4, (FieldVec4A*)&position,
+                                                                 (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 20.0f);
             action_step++;
             break;
         default:

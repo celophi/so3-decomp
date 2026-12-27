@@ -13,7 +13,7 @@ class BattleRangeDisplay;
 
 class BattleRangeDisplay;
 
-struct Battle39F140Object4;
+class FieldVec4A;
 
 /**
  * @brief Place the points of the range circle around its center and lay them on the ground.
@@ -53,6 +53,6 @@ void set_range_display_radius(BattleRangeDisplay* self, float radius);
  * @param self Range display to move.
  * @param position New position.
  */
-void move_range_display(BattleRangeDisplay* self, Battle39F140Object4* position);
+void move_range_display(BattleRangeDisplay* self, FieldVec4A* position);
 
 #endif

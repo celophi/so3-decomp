@@ -392,10 +392,7 @@ struct Battle327A20Object4
 
 extern Battle327A20Object4 D_3E28B0[];
 
-struct Battle327A20Object8
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle327A20Object5
 {
@@ -413,7 +410,7 @@ extern Battle327A20Object5 D_3E28A0[];
  * @param rotation Rotation of the wave.
  * @return The wave, or zero if it could not be made.
  */
-s32 shoot_shrieker_sound_wave(BattleShriekerActor* self, s32 wave_kind, FieldVec4A* position, Battle327A20Object8* rotation)
+s32 shoot_shrieker_sound_wave(BattleShriekerActor* self, s32 wave_kind, FieldVec4A* position, FieldVec4A* rotation)
 {
     FieldVec4A start_scale;
     FieldVec4A end_scale;
@@ -452,7 +449,7 @@ s32 shoot_shrieker_sound_wave(BattleShriekerActor* self, s32 wave_kind, FieldVec
         set_xyz(&start_scale, entry->unk1c, 0.0f, entry->unk20);
         wave->unk220 = start_scale;
         wave->unk60 = (*position);
-        wave->unk90 = rotation->unk00;
+        wave->unk90 = *rotation;
         Battle327A20Object5* files = &D_3E28A0[self->variant >> 4];
         s32 record_entry = battle_get_indexed_entry((BattleIndexedData*)records, files->unk04);
         s32 record_entry2 = battle_copy_aligned(record_entry, battle_get_indexed_entry((BattleIndexedData*)records, files->unk04 + 1) - record_entry);
@@ -847,7 +844,7 @@ void BattleShriekerActor::update_skill_1()
 void BattleShriekerActor::update_attack()
 {
     FieldVec4A joint_position;
-    Battle327A20Object8 rotation;
+    FieldVec4A rotation;
     s32 wave_kind;
     s32 pitch;
 

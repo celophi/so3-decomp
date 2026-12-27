@@ -26,10 +26,7 @@ class BattleEnemyActor;
 struct BattleMotionPlayer;
 
 struct Battle323C80Object6;
-class Battle323C80Object8;
 struct Battle323F00Object6;
-class Battle323F00Object8;
-
 extern const char g_dummy07_text[];
 extern u8 D_3E6708[];
 extern u8 D_3E6710[];
@@ -360,36 +357,6 @@ struct Battle323C80Object6
     Battle323C80Matrix unk90;
 };
 
-class Battle323C80Object8
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual float func_slot38(s32 value0, s32 value1);
-};
-
 /** @brief Run skill 2: attack from the ground at the place of the enemy. */
 void BattleRobinwindActor::update_skill_2()
 {
@@ -425,9 +392,9 @@ void BattleRobinwindActor::update_skill_2()
         BattleState* battle = g_battle;
         position = this->position;
         move_position(position, scale_copy(forward, 400.0f));
-        position.y = ((Battle323C80Object8*)battle->app->stage_holder->stage)->func_slot38((s32)&position, 0);
-        ground_attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E67C0, 4, (Battle27BF90Object7*)get_position(),
-                                                                                (Battle27BF90Object8*)get_rotation(), (s32)model,
+        position.y = ((BattleStage*)battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)&position, 0);
+        ground_attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E67C0, 4, (FieldVec4A*)get_position(),
+                                                                                (FieldVec4A*)get_rotation(), (s32)model,
                                                                                 (Battle27BF90Object9*)&ground_attack.slot, 20.0f);
 
         BattleGeneralAttack* attack = ground_attack.get();
@@ -455,36 +422,6 @@ struct Battle323F00Object6
 {
     u8 unk00[0x90];
     Battle323F00Matrix unk90;
-};
-
-class Battle323F00Object8
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual float func_slot38(s32 value0, s32 value1);
 };
 
 /** @brief Run skill 1: attack from the ground 400 units ahead, with a lasting sound. */
@@ -531,9 +468,9 @@ void BattleRobinwindActor::update_skill_1()
         BattleState* battle = g_battle;
         position = this->position;
         move_position(position, scale_copy(forward, 400.0f));
-        position.y = ((Battle323F00Object8*)battle->app->stage_holder->stage)->func_slot38((s32)&position, 0);
-        forward_attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E67B0, 4, (Battle27BF90Object7*)&position,
-                                                                                 (Battle27BF90Object8*)get_rotation(), (s32)model,
+        position.y = ((BattleStage*)battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)&position, 0);
+        forward_attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E67B0, 4, (FieldVec4A*)&position,
+                                                                                 (FieldVec4A*)get_rotation(), (s32)model,
                                                                                  (Battle27BF90Object9*)&forward_attack.slot, 15.0f);
 
         BattleGeneralAttack* attack = forward_attack.get();

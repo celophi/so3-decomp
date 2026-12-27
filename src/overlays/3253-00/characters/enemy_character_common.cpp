@@ -24,7 +24,8 @@ class Battle27B490Object4;
 struct Battle27B490Object5;
 class Battle27B870Object4;
 struct Battle3B4160Object;
-struct Battle3B4160Object2;
+class FieldVec4A;
+
 struct Battle3C7DA0Object;
 
 class Battle27B1F0Object
@@ -634,10 +635,7 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle27B870Object9
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle27B870Object6
 {
@@ -729,7 +727,7 @@ Battle27B870Object4* create_effect(void* records, s32 index);
  * TODO: My guess is that hit_value is the time the projectile lives.
  */
 s32 battle_enemy_create_flight_model(BattleEnemyActor* self, Battle27B870Object6* files, float hit_value, FieldVec4A* position,
-                                     FieldVec4A* rotation, Battle27B870Object9* velocity, Battle27B870Object10* handle)
+                                     FieldVec4A* rotation, FieldVec4A* velocity, Battle27B870Object10* handle)
 {
     bool has_failed;
     s32 data;
@@ -756,10 +754,10 @@ s32 battle_enemy_create_flight_model(BattleEnemyActor* self, Battle27B870Object6
             flight->unk90 = (*rotation);
         }
 
-        flight->unk210 = velocity->unk00;
+        flight->unk210 = *velocity;
         flight->unkd8 = 1;
         flight->unkdc = hit_value;
-        set_hit_flash((Battle3B4160Object*)&flight->unkd0, (s8)2, (Battle3B4160Object2*)0);
+        set_hit_flash((Battle3B4160Object*)&flight->unkd0, (s8)2, (FieldVec4A*)0);
         s32 data_index = files->unk04;
         void* records = (u8*)&self->effect_records;
 
@@ -977,15 +975,9 @@ struct Battle27BF90Object6
     s32 unk0c;
 };
 
-struct Battle27BF90Object7
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
-struct Battle27BF90Object8
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle27BF90Object9
 {
@@ -1009,7 +1001,7 @@ struct Battle27BF90Object9
  * @param unused Unused.
  * @return Effect, or null if it could not be created.
  */
-void* BattleEnemyActor::enemy_create_attack(Battle27BF90Object6* files, s32 hit_kind, Battle27BF90Object7* position, Battle27BF90Object8* rotation,
+void* BattleEnemyActor::enemy_create_attack(Battle27BF90Object6* files, s32 hit_kind, FieldVec4A* position, FieldVec4A* rotation,
                                  s32 parent, Battle27BF90Object9* handle, float unused)
 {
     s32 motion;
@@ -1029,12 +1021,12 @@ void* BattleEnemyActor::enemy_create_attack(Battle27BF90Object6* files, s32 hit_
 
         if (position != 0)
         {
-            attack->position = position->unk00;
+            attack->position = *position;
         }
 
         if (rotation != 0)
         {
-            attack->rotation = rotation->unk00;
+            attack->rotation = *rotation;
         }
 
         if (parent == 0)

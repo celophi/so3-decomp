@@ -1053,11 +1053,6 @@ public:
     u8 unkac8;
 };
 
-struct Battle3966A0Object
-{
-    float unk00;
-};
-
 /**
  * @brief Advance a magic start ring. It fades in from black, and past its end time it grows and becomes transparent before it is marked as finished.
  * @param self Ring to advance.
@@ -1088,8 +1083,8 @@ void advance_magic_start_ring(Battle3966A0Object4* self)
     }
     else if (self->unkab5 != 0)
     {
-        Battle3966A0Object* clock = (Battle3966A0Object*)&self->unk930;
-        float elapsed_time = clock->unk00;
+        float* clock = (float*)&self->unk930;
+        float elapsed_time = *clock;
         float outer_radius = self->unk950;
         float end_limit = self->unk82c;
         float rate = self->unkac4;

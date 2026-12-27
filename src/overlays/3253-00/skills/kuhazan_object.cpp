@@ -122,7 +122,7 @@ void BattleKuhazanEffect::update()
         color.y = brightness;
         color.z = brightness;
         color.w = brightness;
-        battle_effect_body_set_color((Battle270810Object6*)this, &color);
+        battle_effect_body_set_color((BattleModelObject*)this, &color);
         KuhazanLight* light = (KuhazanLight*)lights;
 
         if (light != 0)
@@ -134,7 +134,7 @@ void BattleKuhazanEffect::update()
         const void* point = &position;
         const void* flight = &direction;
         vu0_move_along_xyz_scale_first(&new_position, point, flight, 50.0f * g_frame_ticks);
-        g_battle->app->stage_holder->stage->sample_ground_height(&new_position, (Battle265660Object3*)&new_position.y);
+        g_battle->app->stage_holder->stage->sample_ground_height(&new_position, (float*)&new_position.y);
         position = new_position;
         break;
     }

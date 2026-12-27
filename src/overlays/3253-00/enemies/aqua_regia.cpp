@@ -22,7 +22,6 @@
 
 class Battle35A620Object11;
 struct Battle35A620Object3;
-struct Battle35A620Object4;
 extern const char g_dummy_box01_text_2[];
 
 struct Battle35A430Object
@@ -111,7 +110,7 @@ struct Battle35A620Object8
     u8 unk600;
     u8 unk601;
     u8 unk602[0x2];
-    Battle35A620Object4* unk604;
+    BattleModelObject* unk604;
     Battle35A620Object3* unk608;
     Battle35A620Object11* unk60c;
     float unk610;
@@ -128,14 +127,6 @@ struct Battle35A620Object3
     s32 unk5cc;
     u8 unk5d0[0x5AC];
     LibCharacterRecord* unkb84;
-};
-
-struct Battle35A620Object4
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x30];
-    FieldVec4A unka0;
 };
 
 struct Battle35A620Object10
@@ -265,7 +256,7 @@ void BattleAquaRegiaAttack::update()
             break;
         }
 
-        Battle35A620Object4* held_actor = self->unk604;
+        BattleModelObject* held_actor = self->unk604;
 
         if (held_actor != 0)
         {
@@ -276,9 +267,9 @@ void BattleAquaRegiaAttack::update()
             }
             else if (self->unk600 != 0)
             {
-                func_002AFF00((Battle2AAA10Object*)self->unk604);
+                func_002AFF00((BattleActorBody*)self->unk604);
                 const FieldVec4A* own_position = &self->unk60;
-                subtract_xyz(&pull, own_position, &self->unk604->unk60);
+                subtract_xyz(&pull, own_position, &self->unk604->position);
                 float length = vector_length(&pull);
 
                 if (!(length <= 20.0f))
@@ -288,7 +279,7 @@ void BattleAquaRegiaAttack::update()
                     FieldVec4A unused_copy = scale_vector(pull, length);
                 }
 
-                self->unk604->unka0 = pull;
+                self->unk604->velocity = pull;
             }
         }
     }
@@ -408,15 +399,9 @@ struct Battle35AB20Object6
     s32 unk0c;
 };
 
-struct Battle35AB20Object7
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
-struct Battle35AB20Object8
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle35AB20Object9
 {
@@ -441,8 +426,8 @@ void* create_aqua_regia_attack(void* enemy, void* records, void* position, void*
     s32 animation_data;
     Battle35AB20Object5* self = (Battle35AB20Object5*)enemy;
     Battle35AB20Object6* record_data = (Battle35AB20Object6*)records;
-    Battle35AB20Object7* position_data = (Battle35AB20Object7*)position;
-    Battle35AB20Object8* rotation_data = (Battle35AB20Object8*)rotation;
+    FieldVec4A* position_data = (FieldVec4A*)position;
+    FieldVec4A* rotation_data = (FieldVec4A*)rotation;
     Battle35AB20Object9* handle_data = (Battle35AB20Object9*)handle;
     BattleAquaRegiaAttack* new_attack = new (205, g_aqua_regia_cpp_name) BattleAquaRegiaAttack;
     BattleAquaRegiaAttack* attack = new_attack;
@@ -463,12 +448,12 @@ void* create_aqua_regia_attack(void* enemy, void* records, void* position, void*
 
         if (position_data != 0)
         {
-            attack->position = position_data->unk00;
+            attack->position = *position_data;
         }
 
         if (rotation_data != 0)
         {
-            attack->rotation = rotation_data->unk00;
+            attack->rotation = *rotation_data;
         }
 
         s32 animation_index = record_data->unk04;

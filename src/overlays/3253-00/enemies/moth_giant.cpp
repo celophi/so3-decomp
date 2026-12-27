@@ -274,7 +274,7 @@ void shoot_moth_giant_flight(Battle32B480Object4* self, float yaw_offset, float 
     vu0_dot_matrix_rows(&rotation_matrix, &forward, &forward);
     Battle32B480Object3* flight = (Battle32B480Object3*)battle_enemy_create_flight_model(
         (BattleEnemyActor*)self, (Battle27B870Object6*)D_3E6260, hit_value, (FieldVec4A*)&joint_position, (FieldVec4A*)self->get_unk90(),
-        (Battle27B870Object9*)D_3E6280, 0);
+        (FieldVec4A*)D_3E6280, 0);
 
     if (flight != 0)
     {

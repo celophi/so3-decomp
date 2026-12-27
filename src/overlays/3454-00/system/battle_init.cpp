@@ -12,7 +12,6 @@
 
 class BattleEnemyActor;
 
-struct Battle1E1320Object;
 struct Battle1E1320Object3;
 struct Battle1E1870Object11;
 class BattleApp;
@@ -237,12 +236,7 @@ struct Battle1E1320Object2
     u8 unkd4[0x4];
     LibBattleSetup* unkd8;
     u8 unkdc[0x130];
-    Battle1E1320Object* unk20c[1];
-};
-
-struct Battle1E1320Object
-{
-    u8 unk00;
+    u8* unk20c[1];
 };
 
 struct Battle1E1320Object3
@@ -283,7 +277,7 @@ void release_packet_heap_file(Battle1E1320Object2* self)
 
         if ((self->unkd8)->file_buffer_owned(file_index) && file_buffer != 0)
         {
-            Battle1E1320Object* allocation = self->unk20c[file_index];
+            u8* allocation = self->unk20c[file_index];
             Battle1E1320Header* block_header = (Battle1E1320Header*)((u8*)allocation - 0x20);
 
             if (block_header->tag == 0x4D655279 && block_header->marker == 0x4058)
@@ -883,11 +877,6 @@ struct Battle1E2240Object
     u16 unk0e;
 };
 
-struct Battle1E2240Object2
-{
-    u16 unk00;
-};
-
 /**
  * @brief Find the battle's formation in the encounter file and list the different enemy kinds that it needs, at
  *        most four.
@@ -916,12 +905,12 @@ void choose_formation(BattleSetup* self, Battle1E2240Object* encounter)
     }
 
     self->formation = encounter;
-    Battle1E2240Object2* enemy_entry = (Battle1E2240Object2*)&encounter->unk0c;
+    u16* enemy_entry = (u16*)&encounter->unk0c;
     s32 slot = 0;
 
     do
     {
-        s32 packed_id = enemy_entry->unk00;
+        s32 packed_id = *enemy_entry;
         s32 enemy_id = packed_id & 0xFFF;
 
         if (packed_id != 0)
@@ -952,63 +941,10 @@ void choose_formation(BattleSetup* self, Battle1E2240Object* encounter)
     } while (slot < 8);
 }
 
-struct Battle1E2330Object3
-{
-    s16 unk00;
-    s16 unk02;
-    s16 unk04;
-    s16 unk06;
-    u32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    s32 unk20;
-    s32 unk24;
-    float unk28;
-    u8 unk2c[0x8];
-    s32 unk34;
-    s32 unk38;
-    s32 unk3c;
-    s32 unk40;
-    s32 unk44;
-    s32 unk48;
-    s32 unk4c;
-    s32 unk50;
-    s32 unk54;
-    s32 unk58;
-    s32 unk5c;
-    s32 unk60;
-    u8 unk64[0xC];
-    s16 unk70;
-    s16 unk72;
-    s16 unk74;
-    s16 unk76;
-    s16 unk78;
-    s16 unk7a;
-    s16 unk7c;
-    s16 unk7e;
-    s16 unk80;
-    u8 unk82[0x2];
-    s32 unk84;
-    s32 unk88;
-    s32 unk8c;
-    s32 unk90;
-    s32 unk94;
-    s32 unk98;
-    s32 unk9c;
-    s32 unka0;
-    s32 unka4;
-    s32 unka8;
-    s32 unkac;
-    s32 unkb0;
-};
-
 struct Battle1E2330Object6
 {
     u8 unk00[0x34];
-    Battle1E2330Object3* unk34[1];
+    LibCharacterRecord* unk34[1];
 };
 
 /**
@@ -1022,7 +958,7 @@ void create_enemy_records(BattleSetup* self)
     void* spare;
     s32 index;
     s32 shuffle;
-    Battle1E2330Object3* record;
+    LibCharacterRecord* record;
     s32* slot_order;
     shuffle = 0;
     order[7] = 7;
@@ -1047,21 +983,21 @@ void create_enemy_records(BattleSetup* self)
 
     for (index = 0; index < 8; index++)
     {
-        record = (Battle1E2330Object3*)operator new(0xC4, 0);
+        record = (LibCharacterRecord*)operator new(0xC4, 0);
         memset(record, 0, 0xC4);
-        record->unka8 = resident_next_random_word();
-        s32 salt = record->unka8;
-        record->unk84 = salt ^ (record->unk04 ^ (record->unk06 + salt));
-        record->unk88 = record->unka8 ^ (record->unk0c ^ (record->unk08 + record->unka8));
-        record->unk8c = record->unka8 ^ (record->unk18 ^ (record->unk10 + record->unk14));
-        record->unk90 = record->unka8 ^ (record->unk24 ^ (record->unk1c + record->unk20));
-        record->unk94 = record->unka8 ^ (record->unk3c ^ (record->unk34 + record->unk38));
-        record->unk98 = record->unka8 ^ (record->unk48 ^ (record->unk40 + record->unk44));
-        record->unk9c = record->unka8 ^ (record->unk54 ^ (record->unk4c + record->unk50));
-        record->unka0 = record->unka8 ^ (record->unk60 ^ (record->unk58 + record->unk5c));
-        record->unka4 = record->unka8 ^ (record->unk74 ^ (record->unk70 + record->unk72));
-        record->unkb0 = record->unka8 ^ (record->unk7a ^ (record->unk76 + record->unk78));
-        record->unkac = record->unka8 ^ (record->unk80 ^ (record->unk7c + record->unk7e));
+        record->checksum_salt = resident_next_random_word();
+        s32 salt = (s32)record->checksum_salt;
+        record->level_checksum = salt ^ (record->encoded_level ^ (record->encoded_base_level + salt));
+        record->flags_experience_checksum = (s32)record->checksum_salt ^ (record->encoded_experience ^ (record->encoded_flags + (s32)record->checksum_salt));
+        record->hp_checksum = (s32)record->checksum_salt ^ ((s32)record->encoded_hp ^ ((s32)record->encoded_base_hp + (s32)record->encoded_max_hp));
+        record->mp_checksum = (s32)record->checksum_salt ^ ((s32)record->encoded_mp ^ ((s32)record->encoded_base_mp + (s32)record->encoded_max_mp));
+        record->attack_checksum = (s32)record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack));
+        record->defense_checksum = (s32)record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense));
+        record->agility_checksum = (s32)record->checksum_salt ^ (record->encoded_agility ^ (record->encoded_base_agility + record->encoded_effective_agility));
+        record->hit_checksum = (s32)record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit));
+        record->knockback_power_checksum = (s32)record->checksum_salt ^ (record->encoded_knockback_power ^ (record->encoded_base_knockback_power + record->encoded_effective_knockback_power));
+        record->knockback_resistance_checksum = (s32)record->checksum_salt ^ (record->encoded_knockback_resistance ^ (record->encoded_base_knockback_resistance + record->encoded_effective_knockback_resistance));
+        record->critical_rate_checksum = (s32)record->checksum_salt ^ (record->encoded_critical_rate ^ (record->encoded_base_critical_rate + record->encoded_effective_critical_rate));
         lib_character_set_character_id(record, 0);
         lib_character_set_stat_limit_type(record, 0);
         lib_character_set_flags((LibCharacterRecord*)record, 0);
@@ -1101,8 +1037,8 @@ void create_enemy_records(BattleSetup* self)
         lib_character_set_critical_rate((LibCharacterRecord*)record, 0);
         lib_character_set_effective_critical_rate((LibCharacterRecord*)record, 0);
         lib_character_set_base_critical_rate((LibCharacterRecord*)record, 0);
-        record->unk00 = 0;
-        record->unk02 = 1;
+        record->character_id = 0;
+        record->stat_limit_type = 1;
         ((Battle1E2330Object6*)self->app)->unk34[slot_order[index]] = record;
     }
 

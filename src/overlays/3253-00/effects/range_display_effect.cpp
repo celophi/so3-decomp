@@ -15,7 +15,6 @@ struct Battle39F2E0Object5;
 struct Battle39F2E0Object6;
 struct Battle39F2E0Object7;
 struct Battle39F5E0Object11;
-struct Battle39F8A0Object2;
 struct BattleIndexedData;
 struct BattleIndexedDataBlock;
 
@@ -669,13 +668,8 @@ struct Battle39F8A0Object
 {
     s32 unk00;
     u8 unk04[0x18];
-    Battle39F8A0Object2* unk1c;
+    s32* unk1c;
     s32 unk20;
-};
-
-struct Battle39F8A0Object2
-{
-    s32 unk00[1];
 };
 
 /**
@@ -699,12 +693,12 @@ void* func_00399390(Battle39F8A0Object* self, s16 flags)
             {
                 for (s32 index = 0; index < self->unk20; index++)
                 {
-                    s32 sound = self->unk1c->unk00[index];
+                    s32 sound = self->unk1c[index];
 
                     if (sound >= 0 && resident_sound_is_active(g_sound, sound) != 0)
                     {
                         resident_sound_stop(g_sound, sound, 0);
-                        self->unk1c->unk00[index] = -1;
+                        self->unk1c[index] = -1;
                     }
                 }
 

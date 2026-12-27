@@ -203,7 +203,7 @@ class BattleEffect;
 struct BattleMotionPlayer;
 class BattlePlayerActor;
 
-struct Battle2DF130Object4;
+class FieldVec4A;
 
 extern u8 D_15C670[];
 extern float D_3DDCA8[];
@@ -340,7 +340,7 @@ void BattleCliffActor::func_slot30(void* context)
     {
         if (ability == 0x36)
         {
-            create_tackle_burst(this, (Battle2DF130Object4*)context);
+            create_tackle_burst(this, (FieldVec4A*)context);
         }
     }
 }

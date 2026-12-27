@@ -6,18 +6,16 @@
 #include "overlays/3454-00/battle_effect.h"
 
 class Battle3BFB60Object;
-struct Battle3BFB60Object6;
 struct Battle3BFB60Object9;
 struct Battle3C1200Object4;
-class Battle3C45D0Object2;
-
 class Battle3C21B0Object;
 class BattleAddedAttackShot;
 class BattleAddedBlastShots;
 class BattleAddedScatterShots;
 class BattleAddedRingShots;
 struct BattleBlastShot;
-struct Battle3BFB60Object17;
+class FieldVec4A;
+
 struct Battle3C0670Object11;
 struct Battle3C0FB0Object;
 class BattleAddedScatterShots;
@@ -34,7 +32,8 @@ class BattleAddedRollingShot;
 class FieldVec4A;
 struct Battle3C5BB0Object;
 class FieldVec4A;
-struct Battle3C5C50Object5;
+class FieldVec4A;
+
 class FieldVec4A;
 /** One of the three shots of the blast attack. */
 struct BattleBlastShot
@@ -43,7 +42,7 @@ struct BattleBlastShot
     FieldVec4A unk10;
     Battle3BFB60Object* light;
     Battle3BFB60Object9* cell;
-    Battle3BFB60Object6* target;
+    BattleEffectBody* target;
     float unk2c;
     float unk30;
     u8 unk34;
@@ -87,7 +86,7 @@ struct BattleHomingShot
     FieldVec4A unk0;
     FieldVec4A unk10;
     u8 unk20[0x4];
-    Battle3C45D0Object2* light;
+    LibListObject* light;
     float unk28;
     float unk2c;
     float unk30;
@@ -306,7 +305,7 @@ void* func_003BFE40(Battle3C46C0Object* self);
  * @param output Place on the surface.
  * @param point The point.
  */
-void get_near_side_of_actor(void* self, Battle3C5BB0Object* actor, Battle3BFB60Object17* output, FieldVec4A* point);
+void get_near_side_of_actor(void* self, Battle3C5BB0Object* actor, FieldVec4A* output, FieldVec4A* point);
 
 /**
  * @brief Turn the flight direction toward the target, unless the target is down.
@@ -315,6 +314,6 @@ void get_near_side_of_actor(void* self, Battle3C5BB0Object* actor, Battle3BFB60O
  * @param position Position of the shot, or null for the effect's own.
  * @param direction Current direction, or null for the effect's own.
  */
-void turn_shot_toward_target(BattleAddedAttackShot* self, float turn_speed, FieldVec4A* position, Battle3C5C50Object5* direction);
+void turn_shot_toward_target(BattleAddedAttackShot* self, float turn_speed, FieldVec4A* position, FieldVec4A* direction);
 
 #endif

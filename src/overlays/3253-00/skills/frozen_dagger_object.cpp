@@ -20,7 +20,6 @@ class BattleActor;
 
 struct BattleMotionPlayer;
 
-struct Battle2B8B90Object2;
 class Battle2B8B90Object3;
 class Battle2B8E30Object12;
 class Battle2B8E30Object6;
@@ -31,7 +30,7 @@ struct Battle2B8B90Object
 {
     s32 unk00;
     u8 unk04[0x18];
-    Battle2B8B90Object2* unk1c;
+    s32* unk1c;
     s32 unk20;
     u8 unk24[0x48];
     Battle2B8B90Object3* unk6c[4];
@@ -46,11 +45,6 @@ class Battle2B8B90Object3
         virtual void func_slot0C();
 
         virtual void func_slot10();
-};
-
-struct Battle2B8B90Object2
-{
-    s32 unk00[1];
 };
 
 /**
@@ -84,12 +78,12 @@ void* func_002BFB30(Battle2B8B90Object* self, s16 flags)
             {
                 for (s32 j = 0; j < self->unk20; j++)
                 {
-                    s32 sound = self->unk1c->unk00[j];
+                    s32 sound = self->unk1c[j];
 
                     if (sound >= 0 && resident_sound_is_active(g_sound, sound) != 0)
                     {
                         resident_sound_stop(g_sound, sound, 0);
-                        self->unk1c->unk00[j] = -1;
+                        self->unk1c[j] = -1;
                     }
                 }
 
@@ -442,7 +436,7 @@ void BattleFrozenDagger::update()
         alpha = ee_max(alpha, 0.0f);
         vu0_store_ones_xyz(&color);
         color.w = alpha;
-        battle_effect_body_set_color((Battle270810Object6*)self, &color);
+        battle_effect_body_set_color((BattleModelObject*)self, &color);
         FieldVec4A place;
 
         if (!(alpha <= 0.0f))
@@ -625,7 +619,7 @@ void BattleFrozenDagger::update()
             float alpha = color.w - 0.1f * g_frame_ticks;
             vu0_store_ones_xyz(&color);
             color.w = alpha;
-            battle_effect_body_set_color((Battle270810Object6*)self, &color);
+            battle_effect_body_set_color((BattleModelObject*)self, &color);
 
             if (color.w <= 0.5f)
             {

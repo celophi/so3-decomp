@@ -109,15 +109,7 @@ struct Battle26A940Object
     void* unk4fc;
 };
 
-struct Battle26A940Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-    u8 unk524[0x174];
-    float unk698;
-};
+class BattleActorBody;
 
 /**
  * @brief Play a sound of an emitter at full volume.
@@ -162,9 +154,9 @@ static inline void add_in_place(FieldVec4A& vector, const FieldVec4A& other)
  * @param actor Actor to measure.
  * @return Width used by the ball.
  */
-static inline float actor_width(const Battle26A940Object2* const& actor)
+static inline float actor_width(const BattleActorBody* const& actor)
 {
-    return actor->unk520;
+    return actor->radius;
 }
 
 /**
@@ -173,7 +165,7 @@ static inline float actor_width(const Battle26A940Object2* const& actor)
  * @param target Actor the ball touches.
  * @return 1 if the hit counts, 0 for a party member.
  */
-s32 on_item_ball_hit_actor(Battle26A940Object* self, Battle26A940Object2* target)
+s32 on_item_ball_hit_actor(Battle26A940Object* self, BattleActorBody* target)
 {
     FieldVec4A offset;
     FieldVec4A direction;
@@ -181,7 +173,7 @@ s32 on_item_ball_hit_actor(Battle26A940Object* self, Battle26A940Object2* target
     if (((BattleActor*)target)->is_enemy == 0)
     {
         offset = self->unk60;
-        const FieldVec4A& position = target->unk60;
+        const FieldVec4A& position = target->position;
         subtract_in_place(offset, position);
         FieldVec4A offset_copy = offset;
 
@@ -224,7 +216,7 @@ s32 on_item_ball_hit_actor(Battle26A940Object* self, Battle26A940Object2* target
         return 0;
     }
 
-    direction = target->unk60;
+    direction = target->position;
     subtract_in_place(direction, self->unk60);
     FieldVec4A direction_copy = direction;
     lib_normalize_vector3((float*)&direction);
@@ -975,7 +967,7 @@ void move_ball(Battle26BD50Object* self)
 
     if (g_battle->ground_y <= next.y + radius)
     {
-        if (!g_battle->app->stage_holder->stage->sample_ground_height(&next, (Battle265660Object3*)&ground))
+        if (!g_battle->app->stage_holder->stage->sample_ground_height(&next, (float*)&ground))
         {
             if (self->unk480_3)
             {

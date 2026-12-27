@@ -5,18 +5,6 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
-struct Battle3AE210Object
-{
-    u8 unk00[0x950];
-    float unk950;
-    float unk954;
-    u32 unk958;
-    float unk95c;
-    float unk960;
-    u32 unk964;
-    float unk968;
-};
-
 /**
  * @brief Get the alpha of a packed color.
  * @param color The color.
@@ -36,15 +24,15 @@ static inline u32 color_alpha(u32 color)
  * @param inner_radius Radius of the inner edge.
  * @param height Height between the edges.
  */
-static inline void set_ring_shape(Battle3AE210Object* self, u32 outer_color, u32 inner_color, float outer_radius, float inner_radius, float height)
+static inline void set_ring_shape(BattleRingModel* self, u32 outer_color, u32 inner_color, float outer_radius, float inner_radius, float height)
 {
-    self->unk950 = outer_radius;
-    self->unk958 = outer_color;
-    self->unk954 = color_alpha(outer_color);
-    self->unk95c = inner_radius;
-    self->unk964 = inner_color;
-    self->unk960 = color_alpha(inner_color);
-    self->unk968 = height;
+    self->outer_radius = outer_radius;
+    self->outer_color = outer_color;
+    self->outer_alpha = color_alpha(outer_color);
+    self->inner_radius = inner_radius;
+    self->inner_color = inner_color;
+    self->inner_alpha = color_alpha(inner_color);
+    self->height = height;
 }
 
 #endif

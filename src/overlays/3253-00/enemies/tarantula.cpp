@@ -220,7 +220,7 @@ void BattleTarantulaActor::shoot_tarantula_thread(float angle, s16 unused)
         lib_normalize_quaternion((FieldVec4B*)&rotation);
         Battle350760Object2* flight = (Battle350760Object2*)battle_enemy_create_flight_model((BattleEnemyActor*)this, (Battle27B870Object6*)D_3E54B0, 500.0f,
                                                                                              &start, &rotation,
-                                                                                             (Battle27B870Object9*)D_3E5460, 0);
+                                                                                             (FieldVec4A*)D_3E5460, 0);
 
         if (flight != 0)
         {

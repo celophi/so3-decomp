@@ -268,10 +268,7 @@ struct Battle35CC10Object3
     s32 unk08;
 };
 
-struct Battle35CC10Object5
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle35CC10Object6
 {
@@ -291,7 +288,7 @@ struct Battle35CC10Object6
  * @param duration Time it lasts, or 0 to keep it until it is released.
  * @return Effect, or null if it could not be created.
  */
-void* BattleEarthDragonActor::create_earth_dragon_effect(Battle35CC10Object3* records, FieldVec4A* position, Battle35CC10Object5* rotation,
+void* BattleEarthDragonActor::create_earth_dragon_effect(Battle35CC10Object3* records, FieldVec4A* position, FieldVec4A* rotation,
                                  s32 parent, Battle35CC10Object6* handle, float duration)
 {
     s32 serial;
@@ -357,7 +354,7 @@ void* BattleEarthDragonActor::create_earth_dragon_effect(Battle35CC10Object3* re
 
         if (rotation != 0)
         {
-            effect->rotation = rotation->unk00;
+            effect->rotation = *rotation;
         }
 
         animation_index = records->unk04;

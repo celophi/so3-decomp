@@ -419,10 +419,7 @@ struct Battle3BA0D0Object
     s8 unk48;
 };
 
-struct Battle3BA0D0Object3
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle3BA0D0ObjectInit : Battle3BA0D0Object
 {
@@ -481,7 +478,7 @@ struct Battle3BA0D0ObjectMade2 : Battle3BA0D0ObjectInit2
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void func_003BA0D0(Battle3BA0D0Object2* self, s32 origin, Battle3BA0D0Object3* point, Battle3BA0D0Object4* hit_actor)
+void func_003BA0D0(Battle3BA0D0Object2* self, s32 origin, FieldVec4A* point, Battle3BA0D0Object4* hit_actor)
 {
     FieldVec4A hit_position;
     FieldVec4A direction;
@@ -578,7 +575,7 @@ void func_003BA0D0(Battle3BA0D0Object2* self, s32 origin, Battle3BA0D0Object3* p
 
             if (ground_burst != 0)
             {
-                ground_burst->unk10 = point->unk00;
+                ground_burst->unk10 = *point;
                 ground_burst->unk20 = self->unk490;
                 ground_burst->unk30 = 30.0f;
                 ground_burst->unk34 = 1.0f;

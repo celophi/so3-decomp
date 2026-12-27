@@ -109,10 +109,7 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle360650Object5
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle360650Object3
 {
@@ -130,7 +127,7 @@ struct Battle360650Object3
  * @param range Distance it flies.
  * @return Shot, or null if it could not be created.
  */
-void* BattleBlairActor::shoot_blair_wave(Battle360650Object3* records, FieldVec4A* position, Battle360650Object5* direction,
+void* BattleBlairActor::shoot_blair_wave(Battle360650Object3* records, FieldVec4A* position, FieldVec4A* direction,
                        FieldVec4A* handle, float range)
 {
     BattleGeneralFlight* new_flight = (BattleGeneralFlight*)new (0) BattleGeneralFlight;
@@ -152,7 +149,7 @@ void* BattleBlairActor::shoot_blair_wave(Battle360650Object3* records, FieldVec4
         flight->speed = D_3E15E0[0];
         flight->position = (*position);
         flight->rotation = (*handle);
-        flight->direction = direction->unk00;
+        flight->direction = *direction;
         flight->takes_rotation_direction = 0;
         s32 shape_data = battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk08);
         s32 copied_shape_data = battle_copy_aligned(shape_data, battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk08 + 1) - shape_data);
@@ -208,8 +205,8 @@ void BattleBlairActor::update_skill_2()
     {
     case 0:
         this->attack.object =
-            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1610, 4, (Battle27BF90Object7*)&position,
-                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f));
+            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1610, 4, (FieldVec4A*)&position,
+                                                              (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f));
 
         BattleGeneralAttack* attack = this->attack.get();
 
@@ -253,8 +250,8 @@ void BattleBlairActor::update_skill_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1600, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1600, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 
@@ -331,7 +328,7 @@ void BattleBlairActor::update_special_attack_1()
     case 0:
         const u8* own_rotation = (const u8*)&this->rotation;
         const u8* own_position = (const u8*)&this->position;
-        this->attack.object = (BattleGeneralAttack*)(s32)enemy_create_attack((Battle27BF90Object6*)D_3E15F0, 4, (Battle27BF90Object7*)((void*)own_position), (Battle27BF90Object8*)((void*)own_rotation), (s32)model,
+        this->attack.object = (BattleGeneralAttack*)(s32)enemy_create_attack((Battle27BF90Object6*)D_3E15F0, 4, (FieldVec4A*)((void*)own_position), (FieldVec4A*)((void*)own_rotation), (s32)model,
             (Battle27BF90Object9*)&this->attack.slot, 20.0f);
         action_step++;
         break;
@@ -414,7 +411,7 @@ void BattleBlairActor::update_special_attack_1()
 /** @brief Run a normal attack. Attack 0 swings, attack 6 swings and shoots a wave. */
 void BattleBlairActor::update_attack()
 {
-    Battle360650Object5 direction;
+    FieldVec4A direction;
     FieldVec4A start;
 
     if (g_battle->status->phase >= 5)
@@ -443,8 +440,8 @@ void BattleBlairActor::update_attack()
             if (!(motion_player.get_frame() < (float)(u32)action_data->timings[2].start_frame))
             {
                 action_step++;
-                this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E15B0, 8, (Battle27BF90Object7*)&position,
-                                                                                       (Battle27BF90Object8*)&rotation, (s32)model,
+                this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E15B0, 8, (FieldVec4A*)&position,
+                                                                                       (FieldVec4A*)&rotation, (s32)model,
                                                                                        (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
                 BattleGeneralAttack* target2 = this->attack.get();
@@ -483,8 +480,8 @@ void BattleBlairActor::update_attack()
         {
         case 0:
             this->attack.object =
-                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E15C0, 4, (Battle27BF90Object7*)&position,
-                                                                 (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 10.0f);
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E15C0, 4, (FieldVec4A*)&position,
+                                                                 (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 10.0f);
 
             BattleGeneralAttack* attack = this->attack.get();
 

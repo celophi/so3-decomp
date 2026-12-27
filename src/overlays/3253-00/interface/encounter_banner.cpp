@@ -129,54 +129,28 @@ void draw_encounter_banner(Battle242B00Window* self)
     self->unkbc[self->unkbf] = 1;
 }
 
-class Battle2435C0Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    u8 unk04[0xB4];
-    float unkb8;
-    u8 unkbc[0x2];
-    s8 unkbe;
-    u8 unkbf[0x21];
-    u8 unke0;
-    u8 unke1[0x1B];
-    float unkfc;
-    float unk100;
-    float unk104;
-    u8 unk108[0x8];
-    float unk110;
-    float unk114;
-    u8 unk118;
-    u8 unk119;
-};
-
 /** @brief Slide the banner in, show its lines, count the encounter for the trophies, then slide it out and destroy it. */
 void BattleEncounterBanner::update()
 {
-    Battle2435C0Object3* self = (Battle2435C0Object3*)this;
+    BattleEncounterBanner* self = (BattleEncounterBanner*)this;
     float ticks = ((BattleState*)g_battle)->frame_ticks;
     BattleStatus* status = ((BattleState*)g_battle)->status;
     s32 whole_ticks = ticks;
 
     if (status->phase >= 9)
     {
-        self->unk118 = 1;
+        self->is_finished = 1;
         goto check_closing;
     }
 
     if (!(status->pause_flags & 9))
     {
-        switch (self->unke0)
+        switch (self->step)
         {
         case 0:
-            self->unkb8 = 1.0f;
+            self->opacity = 1.0f;
             resident_sound_play(g_sound, 0x15, 0, 0, 0x7F, 0x40, 0);
-            self->unke0++;
+            self->step++;
         case 1:
             if (0 < whole_ticks)
             {
@@ -200,7 +174,7 @@ void BattleEncounterBanner::update()
             if (!(self->unk100 <= 0.0f))
             {
                 self->unk100 = 0.0f;
-                self->unke0++;
+                self->step++;
             }
 
             break;
@@ -211,27 +185,27 @@ void BattleEncounterBanner::update()
             if (!(wait_time < 20.0f))
             {
                 self->unk114 = 0.0f;
-                self->unke0++;
+                self->step++;
             }
 
             break;
         case 3:
-            float line_opacity = self->unk110 + 0.04f * ticks;
-            self->unk110 = line_opacity;
+            float line_opacity = self->line_opacity + 0.04f * ticks;
+            self->line_opacity = line_opacity;
 
             if (!(line_opacity < 1.0f))
             {
-                self->unk110 = 1.0f;
-                self->unke0++;
+                self->line_opacity = 1.0f;
+                self->step++;
             }
 
             break;
         case 4:
-            if (self->unk119 == 0)
+            if (self->is_counted == 0)
             {
                 count_encounter_kind((BattleTrophies*)((BattleState*)g_battle)->get_status()->trophies, status->encounter_kind, self->unkfc);
 
-                self->unk119 = 1;
+                self->is_counted = 1;
             }
 
             self->unk114 += ticks;
@@ -253,7 +227,7 @@ void BattleEncounterBanner::update()
             {
                 self->unk114 = 0.0f;
                 self->unk104 = -14.0f;
-                self->unke0++;
+                self->step++;
             }
 
             break;
@@ -285,13 +259,13 @@ void BattleEncounterBanner::update()
                 self->unk100 = 500.0f;
             }
 
-            float opacity = self->unkb8 - 0.04f * ticks;
-            self->unkb8 = opacity;
+            float opacity = self->opacity - 0.04f * ticks;
+            self->opacity = opacity;
 
             if (opacity <= 0.0f)
             {
-                self->unkb8 = 0.0f;
-                self->unk118 = 1;
+                self->opacity = 0.0f;
+                self->is_finished = 1;
             }
 
             break;
@@ -299,23 +273,23 @@ void BattleEncounterBanner::update()
 
     check_closing:
 
-        if (self->unk118 != 0)
+        if (self->is_finished != 0)
         {
-            self->unkbe = 0;
+            self->is_packet_ready = 0;
             resident_thread_wakeup(self);
-            self->func_slot10();
+            self->destroy();
             return;
         }
     }
 
-    if (!(self->unkb8 <= 0.0f))
+    if (!(self->opacity <= 0.0f))
     {
         draw_encounter_banner((Battle242B00Window*)self);
-        self->unkbe = 1;
+        self->is_packet_ready = 1;
         return;
     }
 
-    self->unkbe = 0;
+    self->is_packet_ready = 0;
 }
 
 struct Battle2439A0Object2

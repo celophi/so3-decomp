@@ -48,11 +48,6 @@ struct Battle2BABD0Object5
     float unk18;
 };
 
-struct Battle2BABD0Object6
-{
-    u8 unk00;
-};
-
 /**
  * @brief Put the cord back to its normal length and end the ability, without touching its effect.
  * @param self Peppita.
@@ -109,9 +104,9 @@ void reset_beyond_lure(BattlePeppitaActor* self)
     s32 motion = self->part_index;
     self->set_motion(self->lure_motion, 0.0f, 0, 0);
     s32 motion_player = (s32)&self->motion_player;
-    Battle2BABD0Object6* part = (Battle2BABD0Object6*)&self->motion_player.index;
-    part = (Battle2BABD0Object6*)(motion_player + part->unk00 * 4);
-    lib_animation_apply_frame((LibAnimation*)(*(s32*)&part->unk00 + 0xB0), 0, 0.0f);
+    u8* part = (u8*)&self->motion_player.index;
+    part = (u8*)(motion_player + *part * 4);
+    lib_animation_apply_frame((LibAnimation*)(*(s32*)part + 0xB0), 0, 0.0f);
     self->set_motion(motion, 0.0f, 0, 0);
 }
 
@@ -511,7 +506,7 @@ void BattlePeppitaActor::update_beyond_lure_skill()
                 {
                     effect->hit_interval = 1.0f;
                     effect->add_window((s8)4, 0.0f, 100.0f);
-                    effect->tip = (Battle2BCB50Object*)&lure_tip;
+                    effect->tip = (LibTransform**)&lure_tip;
                 }
                 else
                 {
@@ -732,7 +727,7 @@ void BattlePeppitaActor::update_beyond_lure_skill()
                 float push_speed = -10.0f * strength;
                 push.x *= push_speed;
                 push.z *= push_speed;
-                knock_back_actor((BattleActor*)lure_target, (Battle2928D0Object3*)&push, 0, 1);
+                knock_back_actor((BattleActor*)lure_target, (FieldVec4A*)&push, 0, 1);
 
                 if (g_battle->status->phase < 5 && !((BattleActor*)lure_target)->get_actor_disable_flags())
                 {
@@ -875,7 +870,7 @@ void BattlePeppitaActor::update_beyond_lure_skill()
                 {
                     if (ground <= moved.y)
                     {
-                        ((BattleStage*)grid)->sample_ground_height(&moved, (Battle265660Object3*)&height);
+                        ((BattleStage*)grid)->sample_ground_height(&moved, (float*)&height);
                         moved.y = height;
                     }
 
@@ -1083,10 +1078,7 @@ void BattleBeyondLureEffect::hit_actor_with_beyond_lure(void* origin, void* poin
     battle_apply_attack_hit(attacker, hit_actor, point, attack_kind, attack_index, origin, power_rate * power, 0, 0);
 }
 
-struct Battle2BCB50Object
-{
-    LibTransform* unk00;
-};
+class LibTransform;
 
 /** @brief Keep the hit effect at the tip of the cord, and end it after the motion. */
 void BattleBeyondLureEffect::update()
@@ -1097,11 +1089,11 @@ void BattleBeyondLureEffect::update()
     {
         if (is_finished == 0)
         {
-            Battle2BCB50Object* tip = this->tip;
+            LibTransform** tip = this->tip;
 
             if (tip != 0)
             {
-                LibTransform* transform = (LibTransform*)tip->unk00;
+                LibTransform* transform = (LibTransform*)*tip;
 
                 if (!transform->matrix_ready)
                 {

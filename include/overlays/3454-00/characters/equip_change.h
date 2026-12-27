@@ -14,7 +14,7 @@ class BattleEquipmentChange;
 struct ResidentResourceHeader;
 
 class Battle2639A0Object;
-class Battle2639A0Object5;
+class BattleWeaponChanger;
 
 /** Swaps the equipment of an actor during battle, with vtable D_15EF50 in main data. */
 class BattleEquipmentChange : public LibListObject
@@ -29,7 +29,7 @@ public:
 
     Battle2639A0Object* unk14;
     void* file_reader;
-    Battle2639A0Object5* unk1c;
+    BattleWeaponChanger* unk1c;
     s32 unk20;
     s32 unk24;
     s8 unk28;

@@ -106,10 +106,7 @@ struct Battle34C0A0Object5
     u8 unk00[0x10];
 };
 
-struct Battle34C0A0Object2
-{
-    Battle34C0A0Object5 unk00[1];
-};
+struct Battle34C0A0Object5;
 
 /**
  * @brief Hit the ground: make an explosion there and end the missile.
@@ -129,8 +126,8 @@ void hit_ground_with_fire_corpse_missile(Battle34C0A0Object4* self, s32 origin, 
         {
             s32 old_action = owner->unk561;
             owner->unk561 = 0x12;
-            BattleGeneralAttack* attack = (BattleGeneralAttack*)((BattleEnemyActor*)owner)->enemy_create_attack((Battle27BF90Object6*)((void*)((s32)((Battle34C0A0Object2*)D_3E1C60) + owner->unk2f90 * 0x10)), 4,
-                (Battle27BF90Object7*)position, (Battle27BF90Object8*)owner->unk90, 0, 0, 0.0f);
+            BattleGeneralAttack* attack = (BattleGeneralAttack*)((BattleEnemyActor*)owner)->enemy_create_attack((Battle27BF90Object6*)((void*)((s32)((Battle34C0A0Object5*)D_3E1C60) + owner->unk2f90 * 0x10)), 4,
+                (FieldVec4A*)position, (FieldVec4A*)owner->unk90, 0, 0, 0.0f);
 
             if (attack != 0)
             {
@@ -385,10 +382,7 @@ struct Battle34C620Object6
     u8 unk00[0x10];
 };
 
-struct Battle34C620Object2
-{
-    Battle34C620Object6 unk00[1];
-};
+struct Battle34C620Object6;
 
 /** @brief Run skill 2: blow up with an explosion, then jump to a late part of the defeated motion. */
 void BattleFireCorpseActor::update_skill_2()
@@ -405,8 +399,8 @@ void BattleFireCorpseActor::update_skill_2()
 
         if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
-            enemy_create_attack((Battle27BF90Object6*)((void*)((s32)((Battle34C620Object2*)D_3E1BE0) + variant * 0x10)), 4,
-                                       (Battle27BF90Object7*)&position, (Battle27BF90Object8*)&rotation, (s32)model, 0, 65535.0f);
+            enemy_create_attack((Battle27BF90Object6*)((void*)((s32)((Battle34C620Object6*)D_3E1BE0) + variant * 0x10)), 4,
+                                       (FieldVec4A*)&position, (FieldVec4A*)&rotation, (s32)model, 0, 65535.0f);
             dissolve_time = 1.0f;
             action_step++;
         }

@@ -219,7 +219,7 @@ void BattleMariaActor::update_maria_pulse_emission()
 
                     if (is_loaded)
                     {
-                        shot->trail = (Battle36FC70Object*)particles;
+                        shot->trail = (BattleRootParticle*)particles;
                         particles->user_count++;
                     }
                     else
@@ -235,10 +235,10 @@ void BattleMariaActor::update_maria_pulse_emission()
                     float yaw = battle_get_angle_between(&zero, &direction, 0);
                     float pitch = battle_get_angle_between(&zero, &direction, 1);
                     yaw += 0.017453292f * (6.0f - 12.0f * battle_random_fraction());
-                    Battle2B17D0Object5 sine_cosine;
+                    LibVector4 sine_cosine;
                     lib_compute_sine_cosine_pair_degree9(yaw, (LibVector4*)&sine_cosine);
-                    direction.x = sine_cosine.unk08;
-                    direction.z = sine_cosine.unk0c;
+                    direction.x = sine_cosine.z;
+                    direction.z = sine_cosine.w;
                     pitch += 0.017453292f * (6.0f - 12.0f * battle_random_fraction());
                     direction.y = lib_sine_degree9(pitch);
                     lib_normalize_vector3((float*)&direction);

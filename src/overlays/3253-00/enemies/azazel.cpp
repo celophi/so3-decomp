@@ -45,8 +45,6 @@ class BattleEnemyActor;
 struct BattleMotionPlayer;
 
 struct Battle33C7F0Object2;
-struct Battle33CC30Object2;
-
 extern u8 D_3E5CE0[];
 extern u8 D_3E5CF0[];
 extern u8 D_3E5D00[];
@@ -275,8 +273,8 @@ void BattleAzazelActor::update_special_attack_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5D00, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 30.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5D00, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 30.0f);
         resident_sound_play_at(g_sound, 0x1B5, control_joint3, 0, 0, 0x7F, 0);
         store_model_direction();
         action_step++;
@@ -352,7 +350,7 @@ void BattleAzazelActor::update_attack()
             void* rotation = self->unk90;
             void* origin = self->unk60;
             self->unk2fa0 = (BattleGeneralAttack*)(s32)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E5CE0, (s32)4,
-                                                                                 (Battle27BF90Object7*)origin, (Battle27BF90Object8*)rotation, self->unk50,
+                                                                                 (FieldVec4A*)origin, (FieldVec4A*)rotation, self->unk50,
                                                                                  (Battle27BF90Object9*)&self->unk2f94, (float)30.0f);
 
             resident_sound_play_at(g_sound, 0x1B5, (LibTransform*)self->get_unk268(), 0, 0, 0x7F, 0);
@@ -368,7 +366,7 @@ void BattleAzazelActor::update_attack()
             void* rotation = self->unk90;
             void* origin = self->unk60;
             self->unk2fa0 = (BattleGeneralAttack*)(s32)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E5CF0, (s32)4,
-                                                                                 (Battle27BF90Object7*)origin, (Battle27BF90Object8*)rotation, self->unk50,
+                                                                                 (FieldVec4A*)origin, (FieldVec4A*)rotation, self->unk50,
                                                                                  (Battle27BF90Object9*)&self->unk2f94, (float)30.0f);
 
             if (g_battle->app->effects->is_loaded(self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
@@ -430,14 +428,6 @@ void BattleAzazelActor::update_attack()
     ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
-struct Battle33CC30Object2
-{
-    u8 unk00[0x5C];
-    LibTransform* unk58;
-    u8 unk5c[0x190];
-    u8 unk1f0[0x4];
-};
-
 /** @brief Keep the bound actor from acting until the effect ends. */
 void BattleAzazelActor::update()
 {
@@ -445,18 +435,18 @@ void BattleAzazelActor::update()
 
     if (is_ready != 0)
     {
-        if (is_other_object((Battle33CC30Object2*)bind_effect.get(), 0) != 0 && !((BattleActor*)bound_actor)->is_down())
+        if (is_other_object((BattleModelObject*)bind_effect.get(), 0) != 0 && !((BattleActor*)bound_actor)->is_down())
         {
             ((BattleEffectBody*)bind_effect.object)->motion_player.get_marker(&marker);
 
             if (!(marker < 2.0f))
             {
-                resident_sound_play_at(g_sound, 0x1A8, ((Battle33CC30Object2*)bind_effect.object)->unk58, 0, 0, 0x7F, 0);
+                resident_sound_play_at(g_sound, 0x1A8, ((BattleModelObject*)bind_effect.object)->sound_emitter, 0, 0, 0x7F, 0);
                 bind_effect.object = 0;
             }
             else
             {
-                func_002AFF00((Battle2AAA10Object*)bound_actor);
+                func_002AFF00((BattleActorBody*)bound_actor);
             }
         }
 

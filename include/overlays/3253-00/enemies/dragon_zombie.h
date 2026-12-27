@@ -10,8 +10,9 @@ class BattleBreathObject;
 class BattleDragonZombieActor;
 struct Battle345B10Object3;
 class FieldVec4A;
-struct Battle345B10Object5;
-struct Battle345B10Object6;
+class FieldVec4A;
+
+class FieldVec4A;
 
 /** Battle object with vtable D_161A00 in main data. */
 class BattleDragonZombieActor : public BattleEnemyActor
@@ -41,7 +42,7 @@ public:
      * @param rotation Rotation.
      * @param duration Life time in ticks.
      */
-    void shoot_dragon_zombie_flight(Battle345B10Object3* files, FieldVec4A* position, Battle345B10Object5* direction, Battle345B10Object6* rotation, float duration);
+    void shoot_dragon_zombie_flight(Battle345B10Object3* files, FieldVec4A* position, FieldVec4A* direction, FieldVec4A* rotation, float duration);
 
     s32 variant;
     Battle3461A0Object4* shot_node;

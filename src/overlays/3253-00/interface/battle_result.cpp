@@ -1614,14 +1614,6 @@ struct Battle22EB00Object3
     s32 unk18;
 };
 
-struct Battle22EB00Object2
-{
-    u8 unk00[0x40];
-    s8 unk3c;
-    u8 unk3d[0x57];
-    s32 unk94;
-};
-
 /**
  * @brief Open the window with the choices Yes and No.
  * @param self Result window.
@@ -1645,10 +1637,10 @@ s32 create_yes_no_window(Battle22EB00Object3* self)
 
     do
     {
-        Battle22EB00Object2* text = (Battle22EB00Object2*)((LibTextLinesContainer*)window)->add_item(self->unk14, line + 0xA55);
+        LibDrawWidget* text = (LibDrawWidget*)((LibTextLinesContainer*)window)->add_item(self->unk14, line + 0xA55);
         line++;
-        text->unk94 = 0x288080;
-        text->unk3c = 1;
+        text->tint = 0x288080;
+        text->needs_redraw = 1;
     } while (line < 2);
 
     ((LibCallbackTransform*)&window->unk20)->set_codes_and_z(0, 9, 0.0f, self->unk18 + 0x10, 0);

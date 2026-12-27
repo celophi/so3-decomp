@@ -299,9 +299,9 @@ void BattleAlbelActor::update_albel_mugen_souhazan()
     case 0xC:
     case 0xB:
     case 10:
-        Battle2B17D0Object5* move = (Battle2B17D0Object5*)((s32)D_3E02C0 + (step - 10) * 0x10);
+        LibVector4* move = (LibVector4*)((s32)D_3E02C0 + (step - 10) * 0x10);
 
-        if (!(motion_player.get_frame() < move->unk08))
+        if (!(motion_player.get_frame() < move->z))
         {
             BattleGeneralAttack* running_attack = skill_effect.object;
 
@@ -309,7 +309,7 @@ void BattleAlbelActor::update_albel_mugen_souhazan()
             {
                 FieldVec4A move_direction;
                 ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&move_direction);
-                vu0_move_against_xyz(&running_attack->position, &position, &move_direction, move->unk0c);
+                vu0_move_against_xyz(&running_attack->position, &position, &move_direction, move->w);
                 const FieldVec4A* direction = &rotation;
                 running_attack->rotation = *direction;
             }

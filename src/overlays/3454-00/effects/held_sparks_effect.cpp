@@ -247,7 +247,6 @@ s32 start_held_sparks(Battle3AADD0Object2* self)
 }
 
 class Battle3AAE80Object;
-struct Battle3AAE80Object3;
 class Battle3AB000Object;
 
 extern u8 D_16EF60[];
@@ -257,7 +256,7 @@ struct Battle3AAE80Object2
 {
     s32 unk00;
     u8 unk04[0x18];
-    Battle3AAE80Object3* unk1c;
+    s32* unk1c;
     s32 unk20;
     u8 unk24[0x4];
     Battle3AAE80Object* unk28;
@@ -272,11 +271,6 @@ class Battle3AAE80Object : public Battle3AAE80ObjectBase
 {
 public:
     virtual void func_slot08(s32 value0);
-};
-
-struct Battle3AAE80Object3
-{
-    s32 unk00[1];
 };
 
 /**
@@ -309,12 +303,12 @@ void* func_003AAE80(Battle3AAE80Object2* self, s16 flags)
             {
                 for (s32 i = 0; i < self->unk20; i++)
                 {
-                    s32 sound = self->unk1c->unk00[i];
+                    s32 sound = self->unk1c[i];
 
                     if (sound >= 0 && resident_sound_is_active(g_sound, sound) != 0)
                     {
                         resident_sound_stop(g_sound, sound, 0);
-                        self->unk1c->unk00[i] = -1;
+                        self->unk1c[i] = -1;
                     }
                 }
 

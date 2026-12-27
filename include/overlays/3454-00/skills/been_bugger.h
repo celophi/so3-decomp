@@ -8,7 +8,7 @@
 
 class BattleCliffActor;
 
-struct Battle2E0910Object3;
+class FieldVec4A;
 
 /** Battle object with vtable D_1611F0 in main data. */
 class BattleBeenBuggerEffect : public BattleGeneralAttack
@@ -31,7 +31,7 @@ public:
      * @param point Position of the contact.
      * @param hit_actor Actor that was hit.
      */
-    void hit_actor_with_been_bugger(void* origin, Battle2E0910Object3* point, void* hit_actor);
+    void hit_actor_with_been_bugger(void* origin, FieldVec4A* point, void* hit_actor);
 };
 
 #endif

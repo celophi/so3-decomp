@@ -18,7 +18,6 @@ struct ResidentPacket;
 struct Battle20EB20Object4;
 struct Battle20EB20Object5;
 struct Battle20EB20Object6;
-struct Battle20EFD0Object10;
 struct Battle20EFD0Object3;
 struct Battle20EFD0Object4;
 class BattleRangeDisplay;
@@ -44,7 +43,8 @@ class BattleRangeDisplay;
 
 class BattleRangeDisplay;
 
-struct Battle39F140Object4;
+class FieldVec4A;
+
 struct BattleObjectB84;
 
 extern u8 D_1B6020[4];
@@ -927,12 +927,7 @@ struct Battle20EFD0Object3
     u8 unk554[0x144];
     float unk698;
     u8 unk69c[0x4E8];
-    Battle20EFD0Object10* unkb84;
-};
-
-struct Battle20EFD0Object10
-{
-    s16 unk00;
+    s16* unkb84;
 };
 
 struct Battle20EFD0Object4
@@ -1229,7 +1224,7 @@ void move_target_selection(Battle20EFD0Object2* self)
 
     if (current != self->unk1b0)
     {
-        s32 message = self->unk130[self->unk1b0]->unkb84->unk00;
+        s32 message = *self->unk130[self->unk1b0]->unkb84;
         s32 color;
 
         if (self->unk1de <= -1)
@@ -1798,7 +1793,7 @@ void BattleTargetSelector::update()
 
             if (range_marker != 0)
             {
-                move_range_display((BattleRangeDisplay*)range_marker, (Battle39F140Object4*)((void*)self->unk210));
+                move_range_display((BattleRangeDisplay*)range_marker, (FieldVec4A*)((void*)self->unk210));
                 set_range_display_radius((BattleRangeDisplay*)range_marker, self->unk1c4);
             }
         }
@@ -2110,7 +2105,7 @@ void list_selectable_targets(Battle210530Object2* self)
                 radius = 75.0f;
             }
 
-            move_range_display((BattleRangeDisplay*)range_marker, (Battle39F140Object4*)self->unk210);
+            move_range_display((BattleRangeDisplay*)range_marker, (FieldVec4A*)self->unk210);
             set_range_display_radius((BattleRangeDisplay*)range_marker, radius);
             set_range_display_speed((BattleRangeDisplay*)range_marker, 0.3f);
             range_marker->unk58 = 0;
@@ -2540,10 +2535,7 @@ struct Battle211090Object8
     FieldVec4A unk200;
 };
 
-struct Battle211090Object
-{
-    LibPacketBuffer* unk00;
-};
+class LibPacketBuffer;
 
 struct Battle211090Object9
 {
@@ -2591,16 +2583,16 @@ BattleTargetSelector::BattleTargetSelector(s32 player) : BattleScreenCallbackPas
     self->unk12a = 0;
     self->unk124 = 0xD;
     self->unk12b = 0;
-    Battle211090Object* slot = (Battle211090Object*)self->unk90;
+    LibPacketBuffer** slot = (LibPacketBuffer**)self->unk90;
     s32 index = 0;
 
     while (1)
     {
         LibPacketBuffer* packet = new (0) LibPacketBuffer(0x23C);
 
-        slot->unk00 = packet;
+        *slot = packet;
 
-        if (slot->unk00 == 0)
+        if (*slot == 0)
         {
             break;
         }
@@ -2706,7 +2698,7 @@ BattleTargetSelector::BattleTargetSelector(s32 player) : BattleScreenCallbackPas
         position.unk04 = 0;
         position.unk08 = 0;
         position.unk0c = 0;
-        move_range_display((BattleRangeDisplay*)range_marker, (Battle39F140Object4*)&position);
+        move_range_display((BattleRangeDisplay*)range_marker, (FieldVec4A*)&position);
         set_range_display_radius((BattleRangeDisplay*)range_marker, 0.0f);
         set_range_display_speed((BattleRangeDisplay*)range_marker, 0.5f);
         range_marker->unk58 = 0.0f;

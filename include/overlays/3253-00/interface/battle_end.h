@@ -6,8 +6,6 @@
 
 class BattleActor;
 class BattleEndVoiceQueue;
-struct Battle252280Object4;
-struct Battle252280Object5;
 struct Battle252280Object;
 struct Battle252870Object;
 struct Battle252F50Object5;
@@ -114,7 +112,7 @@ public:
  * @param mp_gain Receives the MP to give back, at most 500.
  * @return 1, or 0 for a member that is down or out of the battle.
  */
-s32 compute_victory_recovery(Battle252280Object* self, BattleActor* actor, Battle252280Object4* hp_gain, Battle252280Object5* mp_gain);
+s32 compute_victory_recovery(Battle252280Object* self, BattleActor* actor, s32* hp_gain, s32* mp_gain);
 
 /**
  * @brief Decide which items the defeated enemies leave behind and give them to the party, at most eight.

@@ -34,7 +34,6 @@ class BattleEnemyActor;
 class BattleExecutioner03Actor;
 struct BattleMotionPlayer;
 
-struct Battle265660Object3;
 struct Battle27C2A0Object7;
 struct Battle317E20Object5;
 struct Battle317E20Object7;
@@ -156,11 +155,6 @@ struct Battle3180E0Object11
     s32 unk00[12];
 };
 
-struct Battle3180E0Object12
-{
-    u8 unk00[0x10];
-};
-
 /**
  * @brief Run Disaster: shoot six homing flights from each of two nodes and share them out between the opponents.
  */
@@ -171,7 +165,7 @@ void BattleExecutioner03Actor::update_skill_2()
     FieldVec4A node_position2;
     FieldVec4A quaternion;
     FieldVec4A direction;
-    Battle3180E0Object12 facing;
+    FieldVec4A facing;
     FieldVec4A homing;
     FieldVec4A homing2;
 
@@ -260,10 +254,10 @@ void BattleExecutioner03Actor::update_skill_2()
                     lib_quaternion_from_direction_xz((float*)&facing, (const LibVector4*)&direction, 0.0f);
                     flight = (Battle3146E0Object4*)battle_enemy_create_flight_model((BattleEnemyActor*)this, (Battle27B870Object6*)D_3E6B90, 1800.0f,
                                                                                     &node_position, (FieldVec4A*)&facing,
-                                                                                    (Battle27B870Object9*)D_3E6BA0, 0);
+                                                                                    (FieldVec4A*)D_3E6BA0, 0);
                     flight2 = (Battle3146E0Object4*)battle_enemy_create_flight_model((BattleEnemyActor*)this, (Battle27B870Object6*)D_3E6B90, 1800.0f,
                                                                                      &node_position2, (FieldVec4A*)&facing,
-                                                                                     (Battle27B870Object9*)D_3E6BA0, 0);
+                                                                                     (FieldVec4A*)D_3E6BA0, 0);
                     angle += 1.0471976f;
 
                     if (flight != 0)
@@ -407,7 +401,7 @@ void BattleExecutioner03Actor::update_enforcer_special_attack()
         if (!(frame <= start_time))
         {
             this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6B20, 4,
-                                                                                   (Battle27BF90Object7*)&position, (Battle27BF90Object8*)&rotation,
+                                                                                   (FieldVec4A*)&position, (FieldVec4A*)&rotation,
                                                                                    (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
             BattleGeneralAttack* attack = this->attack.get();
@@ -670,7 +664,7 @@ void BattleExecutioner03Actor::update_enforcer_ground_effect()
             {
                 void* map = g_battle->app->stage_holder->stage;
                 ground_position = flight->position;
-                ((BattleStage*)map)->sample_ground_height(&ground_position, (Battle265660Object3*)&ground_height);
+                ((BattleStage*)map)->sample_ground_height(&ground_position, (float*)&ground_height);
                 ground_position.y = ground_height;
                 this->ground_effect.object->position = ground_position;
                 this->ground_effect.object->rotation = destruction_flight.object->rotation;

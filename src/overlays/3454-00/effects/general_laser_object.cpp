@@ -26,7 +26,6 @@ struct BattleIndexedData;
 struct BattleIndexedDataBlock;
 
 struct Battle3C6240Object2;
-struct Battle3C6240Object3;
 struct Battle3C6770Object7;
 struct Battle3C6D60Object11;
 class Battle3C6D60Object12;
@@ -206,7 +205,7 @@ public:
 struct Battle3C6240Object4
 {
     u8 unk00[0x1C];
-    Battle3C6240Object3* unk1c;
+    s32* unk1c;
     s32 unk20;
     u8 unk24[0xC];
     u8 unk30[16];
@@ -228,11 +227,6 @@ struct Battle3C6240Object2
     u8 unk00[0x290];
     s32 unk290;
     s32 unk294;
-};
-
-struct Battle3C6240Object3
-{
-    s32 unk00[1];
 };
 
 /**
@@ -308,7 +302,7 @@ s32 start_wave_rings(Battle3C6240Object4* self)
     }
 
     s32 ring_count = self->unk101;
-    self->unk1c = (Battle3C6240Object3*)operator new[](ring_count * 4, 0);
+    self->unk1c = (s32*)operator new[](ring_count * 4, 0);
 
     if (self->unk1c != 0)
     {
@@ -316,7 +310,7 @@ s32 start_wave_rings(Battle3C6240Object4* self)
 
         while (index < ring_count)
         {
-            self->unk1c->unk00[index] = -1;
+            self->unk1c[index] = -1;
             index++;
         }
 

@@ -155,21 +155,13 @@ struct Battle26D740Object7
     u64 unk250;
 };
 
-struct Battle26D740Object
-{
-    s32 unk00;
-    u8 unk04[0x4];
-    s32 unk08;
-    s32 unk0c;
-};
-
 struct Battle26D740Object6
 {
     u8 unk00[0x63];
     s8 unk63;
     u8 unk64[0x4C];
     Battle26D740Object7* unkb0;
-    Battle26D740Object* unkb4;
+    ResidentPacket* unkb4;
     s32 unkb8;
     s32 unkbc;
     s32 unkc0;
@@ -223,11 +215,11 @@ void BattleFrameFilter::build_packet(const void*, void*)
 {
     Battle26D740Object6* self = (Battle26D740Object6*)this;
     FieldVec4B direction;
-    Battle26D740Object* list = self->unkb4;
+    ResidentPacket* list = self->unkb4;
     s32 width = self->unkc0;
     s32 height = self->unkbc;
-    list->unk08 = list->unk00 + 0x40;
-    list->unk0c = list->unk08;
+    list->unk08 = (u8*)(list->unk00 + 0x40);
+    list->unk0c = (u8*)(s32)list->unk08;
     u64* cursor = (u64*)resident_packet_reserve((ResidentPacket*)self->unkb4, 0);
     *cursor++ = 0;
     u32* words = (u32*)cursor;

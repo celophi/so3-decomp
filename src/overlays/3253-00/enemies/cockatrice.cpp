@@ -34,35 +34,6 @@ void BattleCockatriceRockfall::land_rockfall()
     has_landed = 1;
 }
 
-struct Battle32F3B0Object6
-{
-    u8 unk00[0x40];
-    FieldVec4A unk40;
-    u8 unk50[0xC];
-    Battle32F3B0Object2* unk58;
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x38];
-    s32 unkd8;
-    u8 unkdc[0x8];
-    u8 unke4;
-    u8 unke5[0xC3];
-    float unk1a8;
-    u8 unk1ac[0x25];
-    u8 unk1dd;
-    u8 unk1de[0x3E];
-    FieldVec4A unk220;
-    u8 unk230[0x74];
-    float unk2a4;
-    u8 unk2a8[0xC];
-    u8 unk2b4;
-    u8 unk2b5[0x1B];
-    u8 unk2d0;
-    u8 unk2d1[0xF];
-    FieldVec4A unk2e0;
-};
-
 struct Battle32F3B0Object2
 {
     u8 unk00[0x9C];
@@ -76,43 +47,43 @@ struct Battle32F3B0Object2
 /** @brief Keep the rotation of the rock, show dust when it lands and fade it out. */
 void BattleCockatriceRockfall::update()
 {
-    Battle32F3B0Object6* self = (Battle32F3B0Object6*)this;
+    BattleCockatriceRockfall* self = (BattleCockatriceRockfall*)this;
 
-    if (has_missing_bits(g_battle->status->pause_flags, self->unke4) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
     ((BattleGeneralFlightModel*)self)->BattleGeneralFlightModel::update();
-    self->unk90 = self->unk2e0;
+    self->rotation = self->fixed_rotation;
     ((BattleEffectOwner*)(&(BattleEffectOwner&)*this))->update_effect_shape_lines();
 
-    if (self->unk1dd == 0)
+    if (self->is_finished == 0)
     {
         FieldVec4A position;
         FieldVec4A movement;
-        position = self->unk60;
-        movement = self->unk220;
+        position = self->position;
+        movement = self->speed;
         vu0_step_point_xyz(&position, &movement, g_frame_ticks);
 
-        if (!self->unk2b4)
+        if (!self->is_ending)
         {
-            if (self->unkd8 != 0)
+            if (self->end_mode != 0)
             {
                 // TODO: The branch only matches with a store in front of the return; this one is a guess.
                 bool waiting = true;
                 return;
             }
 
-            if (self->unk2d0 != 0)
+            if (self->has_landed != 0)
             {
-                self->unk2b4 = 1;
-                self->unk220.x = 0.001f;
-                self->unk220.y = 0.001f;
-                self->unk220.z = 0.001f;
+                self->is_ending = 1;
+                self->speed.x = 0.001f;
+                self->speed.y = 0.001f;
+                self->speed.z = 0.001f;
                 ((BattleModelObject*)self)->set_model_render_mode(2);
-                func_003B7F70((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)&self->unk60, 0, 20.0f);
-                Battle32F3B0Object2* emitter = self->unk58;
+                func_003B7F70((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (FieldVec4A*)&self->position, 0, 20.0f);
+                Battle32F3B0Object2* emitter = (Battle32F3B0Object2*)self->sound_emitter;
                 FieldVec4A center;
                 FieldVec4A size;
                 FieldVec4A end_size;
@@ -160,8 +131,8 @@ void BattleCockatriceRockfall::update()
         }
         else
         {
-            float ticks = self->unk1a8 + g_frame_ticks;
-            float alpha = 1.0f - self->unk2a4 * ticks;
+            float ticks = self->timer + g_frame_ticks;
+            float alpha = 1.0f - self->end_fade_rate * ticks;
 
             if (alpha < 0.5f && alpha <= 0.0f)
             {
@@ -169,11 +140,11 @@ void BattleCockatriceRockfall::update()
                 ((BattleGeneralFlightModel*)self)->finish_model_flight();
             }
 
-            self->unk1a8 = ticks;
+            self->timer = ticks;
             FieldVec4A color;
-            color = self->unk40;
+            color = self->color;
             color.w = alpha;
-            battle_effect_body_set_color((Battle270810Object6*)self, &color);
+            battle_effect_body_set_color((BattleModelObject*)self, &color);
         }
     }
     else
@@ -280,10 +251,7 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle32F6D0Object9
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle32F6D0Object6
 {
@@ -300,7 +268,7 @@ struct Battle32F6D0Object6
  * @param velocity Velocity.
  */
 void drop_cockatrice_rock(BattleCockatriceActor* self, Battle32F6D0Object6* files, FieldVec4A* position, FieldVec4A* direction,
-                          Battle32F6D0Object9* velocity)
+                          FieldVec4A* velocity)
 {
     FieldVec4A rotation;
     Battle32F6D0Object* rock = (Battle32F6D0Object*)new (338, g_ckatrice_cpp_name) BattleCockatriceRockfall;
@@ -319,7 +287,7 @@ void drop_cockatrice_rock(BattleCockatriceActor* self, Battle32F6D0Object6* file
         rock->unk60 = (*position);
         rock->unkf0 = (*direction);
         rock->unk1e2 = 0;
-        rock->unk220 = velocity->unk00;
+        rock->unk220 = *velocity;
         rock->unkd8 = 0;
         rock->unkdc = 0;
         set_hit_flash((Battle3B4160Object*)&rock->unkd0, 0x12, 0);
@@ -516,8 +484,8 @@ void BattleCockatriceActor::update_skill_1()
             joint_position.y = control_joint4->transform.m[1][3];
             joint_position.z = control_joint4->transform.m[2][3];
             joint_position.w = 1.0f;
-            ((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E60E0, 4, (Battle27BF90Object7*)&joint_position,
-                                       (Battle27BF90Object8*)self->unk90, 0, 0, 20.0f);
+            ((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E60E0, 4, (FieldVec4A*)&joint_position,
+                                       (FieldVec4A*)self->unk90, 0, 0, 20.0f);
             self->unk570++;
         }
 
@@ -640,7 +608,7 @@ void BattleCockatriceActor::update_attack()
                     sine_cosine.y -= height;
                     sine_cosine.w = 1.0f;
                     drop_cockatrice_rock((BattleCockatriceActor*)this, (Battle32F6D0Object6*)D_3E60F0, (FieldVec4A*)&sine_cosine,
-                                         (FieldVec4A*)&angles, (Battle32F6D0Object9*)D_3E6100);
+                                         (FieldVec4A*)&angles, (FieldVec4A*)D_3E6100);
                 }
 
                 action_step++;

@@ -183,7 +183,7 @@ void BattleNelActor::update_nel_dagger_throw()
     FieldVec4A aim;
     FieldVec4A zero;
     FieldVec4A speed;
-    Battle2B17D0Object5 sine_cosine;
+    LibVector4 sine_cosine;
     FieldVec4A dagger_direction;
     FieldVec4A dagger_angles;
     FieldVec4A dagger_position;
@@ -204,7 +204,7 @@ void BattleNelActor::update_nel_dagger_throw()
                     set_effect_origin(attack, 1, action);
                     const BattleState* battle = g_battle;
                     ground_position = position;
-                    battle->app->stage_holder->stage->sample_ground_height(&ground_position, (Battle265660Object3*)&ground_height);
+                    battle->app->stage_holder->stage->sample_ground_height(&ground_position, (float*)&ground_height);
                     ground_position.y = ground_height;
                     attack->position = ground_position;
                     attack->rotation = rotation;
@@ -300,8 +300,8 @@ void BattleNelActor::update_nel_dagger_throw()
                         dagger->speed = speed;
                         lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&sine_cosine);
                         clear_vector((LibVector4*)&dagger_direction);
-                        dagger_direction.x = sine_cosine.unk08;
-                        dagger_direction.z = sine_cosine.unk0c;
+                        dagger_direction.x = sine_cosine.z;
+                        dagger_direction.z = sine_cosine.w;
                         lib_normalize_vector3((float*)&dagger_direction);
                         dagger_direction.y += 0.4f + 0.1f * i;
                         lib_normalize_vector3((float*)&dagger_direction);
@@ -1000,7 +1000,7 @@ void BattleNelActor::update_nel_long_light_attack()
     case 1:
         if (motion_player.get_frame() <= 50.0f)
         {
-            func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&position, 2, radius);
+            func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&position, 2, radius);
             return;
         }
 

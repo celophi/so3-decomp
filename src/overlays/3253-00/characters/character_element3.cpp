@@ -96,19 +96,6 @@ void BattleActor::start_counter_attack(BattleActor* attacker, s32 hp_damage, s32
     }
 }
 
-class Battle28F3A0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    u8 unk04[0x238];
-    s32 unk23c;
-};
-
 class Battle28F3A0Object4
 {
 public:
@@ -197,16 +184,16 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                     case 0x17A:
                         request.hp_damage = hp_damage;
                         request.mp_damage = mp_damage;
-                        Battle28F3A0Object2* effect_17a = (Battle28F3A0Object2*)operator new(0x300, 143, g_chr_element3_cpp_name);
+                        LibListObject* effect_17a = (LibListObject*)operator new(0x300, 143, g_chr_element3_cpp_name);
 
                         if (effect_17a != 0)
                         {
-                            effect_17a = (Battle28F3A0Object2*)func_003BFE40((Battle3C46C0Object*)effect_17a);
+                            effect_17a = (LibListObject*)func_003BFE40((Battle3C46C0Object*)effect_17a);
                         }
 
                         if (effect_17a != 0 && start_added_homing_shots((Battle3C3FC0Object7*)effect_17a, &request, 1) == 0)
                         {
-                            effect_17a->func_slot10();
+                            effect_17a->destroy();
                             FlushCache(0);
                             return;
                         }
@@ -246,16 +233,16 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                     case 0x1A9:
                         request.hp_damage = hp_damage >> 2;
                         request.mp_damage = mp_damage >> 2;
-                        Battle28F3A0Object2* effect_1a9 = (Battle28F3A0Object2*)operator new(0x300, 176, g_chr_element3_cpp_name);
+                        LibListObject* effect_1a9 = (LibListObject*)operator new(0x300, 176, g_chr_element3_cpp_name);
 
                         if (effect_1a9 != 0)
                         {
-                            effect_1a9 = (Battle28F3A0Object2*)func_003BFE40((Battle3C46C0Object*)effect_1a9);
+                            effect_1a9 = (LibListObject*)func_003BFE40((Battle3C46C0Object*)effect_1a9);
                         }
 
                         if (effect_1a9 != 0 && start_added_homing_shots((Battle3C3FC0Object7*)effect_1a9, &request, 3) == 0)
                         {
-                            effect_1a9->func_slot10();
+                            effect_1a9->destroy();
                             FlushCache(0);
                             return;
                         }
@@ -318,16 +305,16 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                     case 0x28F:
                         request.hp_damage = hp_damage >> 1;
                         request.mp_damage = mp_damage >> 1;
-                        Battle28F3A0Object2* effect_28f = (Battle28F3A0Object2*)operator new(0x300, 220, g_chr_element3_cpp_name);
+                        LibListObject* effect_28f = (LibListObject*)operator new(0x300, 220, g_chr_element3_cpp_name);
 
                         if (effect_28f != 0)
                         {
-                            effect_28f = (Battle28F3A0Object2*)func_003BFE40((Battle3C46C0Object*)effect_28f);
+                            effect_28f = (LibListObject*)func_003BFE40((Battle3C46C0Object*)effect_28f);
                         }
 
                         if (effect_28f != 0 && start_added_homing_shots((Battle3C3FC0Object7*)effect_28f, &request, 3) == 0)
                         {
-                            effect_28f->func_slot10();
+                            effect_28f->destroy();
                             FlushCache(0);
                             return;
                         }

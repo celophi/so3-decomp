@@ -32,55 +32,6 @@ void BattleSouffleDanceEffect::fade_out_burst_emission()
     }
 }
 
-/** The slots of BattleRootParticle, to ask for new particles with the position and the count. */
-class Battle2D5310Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C(void* value0, s32 value1);
-};
-
 /**
  * @brief Hit an actor and give off particles at the side of its body that faces the burst.
  * @param origin Point the hit comes from.
@@ -106,7 +57,7 @@ void BattleBurstEmissionEffect::hit_actor_with_burst_emission(FieldVec4A* origin
 
     if (hit_particles != 0)
     {
-        ((Battle2D5310Object*)hit_particles)->func_slot5C(&hit_position, 1);
+        ((BattleRootParticle*)hit_particles)->queue_particle_request((const FieldVec4A*)&hit_position, 1);
     }
     else
     {
@@ -122,7 +73,7 @@ void BattleBurstEmissionEffect::hit_actor_with_burst_emission(FieldVec4A* origin
 
                 if (slot >= 0)
                 {
-                    ((Battle2D5310Object*)particles)->func_slot5C(&hit_position, 1);
+                    ((BattleRootParticle*)particles)->queue_particle_request((const FieldVec4A*)&hit_position, 1);
                     particles->pool = 0;
                     has_failed = 0;
                     particles->slot = slot;

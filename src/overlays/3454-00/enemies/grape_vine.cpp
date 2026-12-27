@@ -397,8 +397,8 @@ void BattleGrapeVineActor::create_grape_vine_root(s32 down_chance, float forward
     root_angles.z = 0.0f;
     lib_quaternion_from_euler((FieldVec4B*)&rotation, (float*)&root_angles);
     root_attack.object =
-        (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2030, 0, (Battle27BF90Object7*)&root_position,
-                                                         (Battle27BF90Object8*)&rotation, 0, (Battle27BF90Object9*)&root_attack.slot, 0.0f);
+        (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2030, 0, (FieldVec4A*)&root_position,
+                                                         (FieldVec4A*)&rotation, 0, (Battle27BF90Object9*)&root_attack.slot, 0.0f);
 
     BattleGeneralAttack* attack = root_attack.get();
 
@@ -416,7 +416,7 @@ void BattleGrapeVineActor::create_grape_vine_root(s32 down_chance, float forward
             root_attack.object->set_window_sound(window_index, 0x18D);
         }
 
-        func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&root_position, 0, 10.0f);
+        func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&root_position, 0, 10.0f);
         resident_sound_play_at(g_sound, 0x1B9, root_attack.object->sound_emitter, 0, 0, 0x7F, 0x5DC);
     }
 }

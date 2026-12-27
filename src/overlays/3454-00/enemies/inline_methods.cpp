@@ -158,7 +158,7 @@ class Battle373E40Object;
 class BattleEffect;
 
 struct Battle3C92E0Object;
-struct Battle3C92E0Object2;
+class FieldVec4A;
 
 extern u8 D_163570[];
 extern u8 D_1652B0[];
@@ -287,8 +287,8 @@ void hit_ground_with_novas_blaze_shot(Battle36F900Object2* self, s32 origin, voi
     {
         u8 action = owner->action;
         owner->action = 0x12;
-        BattleGeneralAttack* attack = (BattleGeneralAttack*)owner->enemy_create_attack((Battle27BF90Object6*)D_3E2150, 4, (Battle27BF90Object7*)position,
-                                                                                       (Battle27BF90Object8*)&owner->rotation, 0, 0, 65535.0f);
+        BattleGeneralAttack* attack = (BattleGeneralAttack*)owner->enemy_create_attack((Battle27BF90Object6*)D_3E2150, 4, (FieldVec4A*)position,
+                                                                                       (FieldVec4A*)&owner->rotation, 0, 0, 65535.0f);
         owner->action = action;
 
         if (attack != 0)
@@ -366,12 +366,6 @@ BattleExecutioner03Laser::~BattleExecutioner03Laser()
 {
 }
 
-struct Battle36FC70Object
-{
-    u8 unk00[0x22C];
-    s32 unk22c;
-};
-
 /**
  * @brief Release the laser and stop using its trail. This happens only once.
  */
@@ -379,11 +373,11 @@ void BattleGeneralLaser::release_laser()
 {
     if (is_released == 0)
     {
-        Battle36FC70Object* trail = this->trail;
+        BattleRootParticle* trail = this->trail;
 
         if (trail != 0)
         {
-            trail->unk22c--;
+            trail->user_count--;
         }
 
         release_effect((BattleModelSettingsData*)&pool);
@@ -406,7 +400,7 @@ void hit_ground_with_executioner03_laser(BattleEnemyActor* self, s32 origin, voi
         u8 old_action = self->action;
         self->action = 6;
         BattleGeneralAttack* attack = (BattleGeneralAttack*)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E3050, 4,
-                                                                                       (Battle27BF90Object7*)position, 0, 0, 0, 0.0f);
+                                                                                       (FieldVec4A*)position, 0, 0, 0, 0.0f);
         self->action = old_action;
 
         if (attack != 0)
@@ -594,7 +588,7 @@ void hit_ground_with_frey_shot(Battle36FDD0Object2* self, s32 origin, void* posi
         s32 action = owner->action;
         owner->action = 0;
         BattleGeneralAttack* attack =
-            (BattleGeneralAttack*)owner->enemy_create_attack((Battle27BF90Object6*)D_3E3540, 4, (Battle27BF90Object7*)position, 0, 0, 0, 65535.0f);
+            (BattleGeneralAttack*)owner->enemy_create_attack((Battle27BF90Object6*)D_3E3540, 4, (FieldVec4A*)position, 0, 0, 0, 65535.0f);
         owner->action = action;
 
         if (attack != 0)
@@ -781,10 +775,7 @@ public:
     s32 unk52c;
 };
 
-struct Battle3704C0Object4
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 /**
  * @brief Hit the ground: one kind explodes, the other stays there and turns into an attack of its own.
@@ -792,7 +783,7 @@ struct Battle3704C0Object4
  * @param origin Unused.
  * @param position Place of the hit.
  */
-void hit_ground_with_lucifer_after_shot(Battle3704C0Object3* self, s32 origin, Battle3704C0Object4* position)
+void hit_ground_with_lucifer_after_shot(Battle3704C0Object3* self, s32 origin, FieldVec4A* position)
 {
     FieldVec4A center;
     s32 speed_w;
@@ -811,7 +802,7 @@ void hit_ground_with_lucifer_after_shot(Battle3704C0Object3* self, s32 origin, B
     {
         self->unk39d = 1;
         self->unk4fc = 1;
-        center = position->unk00;
+        center = *position;
         center.y -= 50.0f;
         Battle3100F0Object4* owner;
         s32 opponent = self->unk334;
@@ -820,7 +811,7 @@ void hit_ground_with_lucifer_after_shot(Battle3704C0Object3* self, s32 origin, B
         if (g_battle->status->phase <= 4)
         {
             BattleGeneralAttack* attack = (BattleGeneralAttack*)((BattleEnemyActor*)owner)->enemy_create_attack((Battle27BF90Object6*)D_3E3300, 0,
-                                                                                         (Battle27BF90Object7*)&center, 0, 0, 0, 0.0f);
+                                                                                         (FieldVec4A*)&center, 0, 0, 0, 0.0f);
 
             if (attack != 0)
             {
@@ -860,11 +851,6 @@ struct Battle370690Object
     u8 unk04[0x2FE0];
 };
 
-struct Battle370690Object2
-{
-    float unk00;
-};
-
 /**
  * @brief Hit an actor unless one of the shots hit it a moment ago.
  * @param origin Position the hit comes from.
@@ -883,8 +869,8 @@ void BattleLuciferAfterShot::hit_actor_with_lucifer_after_shot(s32 origin, s32 p
         hit_actor_with_effect((BattleEffectOwner*)&pool, origin, (s32)((void*)point), (s32)hit_actor);
         has_ended = 1;
         is_finished = 0;
-        Battle370690Object2* timer = (Battle370690Object2*)(timer_offset + shooter + 0x2FE4);
-        timer->unk00 = unk52c;
+        float* timer = (float*)(timer_offset + shooter + 0x2FE4);
+        *timer = unk52c;
     }
 }
 
@@ -2256,10 +2242,10 @@ void hit_actor_with_follow_up_flight_model(Battle3740A0Object* self, s32 origin,
 {
     if (self->unk04 != 0)
     {
-        create_follow_up_attack((Battle349F70Object3*)self, (Battle349F70Object4*)point);
+        create_follow_up_attack((Battle349F70Object3*)self, (FieldVec4A*)point);
     }
 
-    hit_actor_with_model_flight((Battle3C92E0Object*)self->unk20, origin, (Battle3C92E0Object2*)point, (void*)hit_actor);
+    hit_actor_with_model_flight((Battle3C92E0Object*)self->unk20, origin, (FieldVec4A*)point, (void*)hit_actor);
 }
 
 struct Battle374110Object2
@@ -2348,7 +2334,7 @@ void hit_object_with_follow_up_flight_model(Battle374110Object2* self, s32 origi
 {
     if (self->unk05 != 0)
     {
-        create_follow_up_attack((Battle349F70Object3*)self, (Battle349F70Object4*)point);
+        create_follow_up_attack((Battle349F70Object3*)self, (FieldVec4A*)point);
     }
 
     ((Battle374110Object*)self->unk20)->func_slot84((s32)point);
@@ -2440,7 +2426,7 @@ void hit_ground_with_follow_up_flight_model(Battle374160Object2* self, s32 origi
 {
     if (self->unk06 != 0)
     {
-        create_follow_up_attack((Battle349F70Object3*)self, (Battle349F70Object4*)point);
+        create_follow_up_attack((Battle349F70Object3*)self, (FieldVec4A*)point);
     }
 
     ((Battle374160Object*)self->unk20)->func_slot84((s32)point);
@@ -2476,10 +2462,10 @@ void hit_actor_with_follow_up_flight(Battle374220Object* self, s32 origin, void*
 {
     if (self->unk04 != 0)
     {
-        create_follow_up_attack((Battle349F70Object3*)self, (Battle349F70Object4*)point);
+        create_follow_up_attack((Battle349F70Object3*)self, (FieldVec4A*)point);
     }
 
-    hit_actor_with_flight((BattleGeneralFlight*)self->unk20, origin, (Battle3C8990Object2*)point, hit_actor);
+    hit_actor_with_flight((BattleGeneralFlight*)self->unk20, origin, (FieldVec4A*)point, hit_actor);
 }
 
 struct Battle374290Object2
@@ -2570,7 +2556,7 @@ void hit_object_with_follow_up_flight(Battle374290Object2* self, s32 origin, voi
 {
     if (self->unk05 != 0)
     {
-        create_follow_up_attack((Battle349F70Object3*)self, (Battle349F70Object4*)point);
+        create_follow_up_attack((Battle349F70Object3*)self, (FieldVec4A*)point);
     }
 
     ((Battle374290Object*)self->unk20)->func_slot88((s32)point);
@@ -2664,7 +2650,7 @@ void hit_ground_with_follow_up_flight(Battle3742E0Object2* self, s32 origin, voi
 {
     if (self->unk06 != 0)
     {
-        create_follow_up_attack((Battle349F70Object3*)self, (Battle349F70Object4*)point);
+        create_follow_up_attack((Battle349F70Object3*)self, (FieldVec4A*)point);
     }
 
     ((Battle3742E0Object*)self->unk20)->func_slot88((s32)point);

@@ -184,7 +184,7 @@ void BattleScreenCapture::build_packet(const void* matrix, void* context)
     g_texture_cache->stamp = 1;
     cursor++;
     LibImageInfo request;
-    Battle3DB590Area* area = (Battle3DB590Area*)&display->display_area;
+    LibDisplayArea* area = (LibDisplayArea*)&display->display_area;
     request.data_size = 0x3000;
     request.width = 0x40;
     request.height = 0x60;

@@ -302,10 +302,7 @@ void BattleVersusTimer::update()
     is_packet_ready = 0;
 }
 
-struct Battle1FBBC0Object
-{
-    Battle1FBBC0Object2* unk00;
-};
+struct Battle1FBBC0Object2;
 
 struct Battle1FBBC0Object2
 {
@@ -324,7 +321,7 @@ struct Battle1FBBC0Object2
  */
 inline bool allocate_timer_packets(BattleVersusTimer* self)
 {
-    Battle1FBBC0Object* slot = (Battle1FBBC0Object*)self->packets;
+    Battle1FBBC0Object2** slot = (Battle1FBBC0Object2**)self->packets;
 
     for (s32 index = 0; index < 2; index++, slot++)
     {
@@ -338,9 +335,9 @@ inline bool allocate_timer_packets(BattleVersusTimer* self)
             resident_packet_allocate((ResidentPacket*)packet, 0x7C);
         }
 
-        slot->unk00 = packet;
+        *slot = packet;
 
-        if (slot->unk00 == 0)
+        if (*slot == 0)
         {
             return false;
         }

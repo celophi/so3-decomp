@@ -8,7 +8,6 @@
 
 class Battle39F140Object2;
 class Battle39F140Object5;
-struct Battle265660Object3;
 struct Battle39E060Object4;
 struct Battle39E3B0Object10;
 struct Battle39EAE0Object2;
@@ -18,60 +17,42 @@ struct Battle39EF80Object;
 struct Battle39EFE0Object2;
 struct Battle39EFE0Object;
 
-struct Battle39DF10Object
-{
-    u8 unk00[0x6C];
-    u16 unk6a;
-    u8 unk6c[0x7C6];
-    u8 unk834;
-    u8 unk835[0x12B];
-    float unk960;
-    float unk964;
-    u8 unk968[0x4];
-    float unk96c;
-    u8 unk970[0x1];
-    u8 unk971;
-    u8 unk972[0x1];
-    s8 unk973;
-    u8 unk974;
-};
-
 /** @brief Update the range circle: redraw it, move its pulse outward and hide it when its radius is zero. */
 void BattleRangeCircleModel::update()
 {
-    Battle39DF10Object* self = (Battle39DF10Object*)this;
+    BattleRangeCircleModel* self = (BattleRangeCircleModel*)this;
 
-    if (!(self->unk6a & 1))
+    if (!(self->draw_flags & 1))
     {
-        u8 pause_mask = self->unk834;
+        u8 pause_mask = self->effect_pause_mask;
 
         if (!has_missing_bits(g_battle->status->pause_flags, pause_mask))
         {
             BattleBufferedModel::update();
             draw_range_circle((Battle39E3B0Object10*)self);
 
-            if (self->unk974 != 0)
+            if (self->is_pulsing != 0)
             {
-                self->unk96c += g_frame_ticks * self->unk964;
-                float pulse_position = self->unk96c;
-                s32 ring_count = self->unk971;
+                self->pulse_position += g_frame_ticks * self->pulse_speed;
+                float pulse_position = self->pulse_position;
+                s32 ring_count = self->ring_count;
                 s32 ring = (u32)pulse_position;
 
                 if ((ring & 0xFF) < (ring_count & 0xFF))
                 {
-                    self->unk973 = 0;
+                    self->has_pulse_ended = 0;
                 }
                 else
                 {
                     float ring_total = (float)(u32)ring_count;
-                    self->unk96c -= ring_total;
-                    self->unk973 = 1;
+                    self->pulse_position -= ring_total;
+                    self->has_pulse_ended = 1;
                 }
             }
 
-            if (self->unk960 == 0.0f)
+            if (self->radius == 0.0f)
             {
-                self->unk6a |= 1;
+                self->draw_flags |= 1;
             }
         }
     }
@@ -230,7 +211,7 @@ void draw_range_circle(Battle39E3B0Object10* self)
     centre.w = 1.0f;
     BattleState* battle = g_battle;
     FieldVec4A position = self->unk20;
-    battle->app->stage_holder->stage->sample_ground_height(&position, (Battle265660Object3*)&height);
+    battle->app->stage_holder->stage->sample_ground_height(&position, (float*)&height);
     centre.y = height - self->unk95c;
     u8 side_count = self->unk970;
     u8 ring_count = self->unk971;
@@ -429,16 +410,6 @@ struct Battle39EAE0Object2
     u8 unk04[1];
 };
 
-struct Battle39EAE0Object3
-{
-    float unk00;
-};
-
-struct Battle39EAE0Object4
-{
-    float unk00;
-};
-
 // TODO: this one only matches with copy propagation off; I haven't worked out what the original did.
 #pragma push
 #pragma opt_propagation off
@@ -513,17 +484,17 @@ bool BattleRangeCircleModel::owner_slot08()
 
     if (value970 > 1)
     {
-        Battle39EAE0Object3* target2 = (Battle39EAE0Object3*)target4->unk04;
-        Battle39EAE0Object4* target = (Battle39EAE0Object4*)target3->unk04;
+        float* target2 = (float*)target4->unk04;
+        float* target = (float*)target3->unk04;
 
         do
         {
             lib_compute_sine_cosine_pair_degree9(scale2, (LibVector4*)&vector);
             state3++;
             scale2 += scale;
-            target2->unk00 = vector.w;
+            *target2 = vector.w;
             target2++;
-            target->unk00 = vector.z;
+            *target = vector.z;
             target++;
         } while (state3 < value970);
     }

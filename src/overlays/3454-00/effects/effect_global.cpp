@@ -246,10 +246,7 @@ bool BattleActor::func_003AC860()
     return controlled;
 }
 
-struct Battle3AC8D0Object
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle3AC8D0Object3
 {
@@ -274,7 +271,7 @@ s32 choose_open_side(void* actor, void* side_direction, float angle)
     Battle3AC8D0Object3 hit_point;
     s32 side;
     BattleActor* self = (BattleActor*)actor;
-    Battle3AC8D0Object* chosen = (Battle3AC8D0Object*)side_direction;
+    FieldVec4A* chosen = (FieldVec4A*)side_direction;
     start = self->position;
     start.y -= 0.25f * self->height;
     ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction((FieldVec4A*)&facing);
@@ -327,11 +324,11 @@ s32 choose_open_side(void* actor, void* side_direction, float angle)
     {
         if (side == 0)
         {
-            chosen->unk00 = left;
+            *chosen = left;
         }
         else
         {
-            chosen->unk00 = right;
+            *chosen = right;
         }
     }
 
@@ -425,9 +422,11 @@ class BattleEnemyActor;
 
 class BattleCharacterManager;
 
-struct Battle3AD110Object3;
-struct Battle3AD110Object4;
-struct Battle3AD110Object5;
+class FieldVec4A;
+
+class FieldVec4A;
+
+class FieldVec4A;
 
 /**
  * @brief Start a sequence at a transform.
@@ -604,9 +603,9 @@ s32 battle_copy_aligned(s32 data, s32 size)
 
 struct Battle3AD110Object2
 {
-    Battle3AD110Object3* unk00;
-    Battle3AD110Object4* unk04;
-    Battle3AD110Object5* unk08;
+    FieldVec4A* unk00;
+    FieldVec4A* unk04;
+    FieldVec4A* unk08;
     s32 unk0c;
     float unk10;
     float unk14;
@@ -614,20 +613,11 @@ struct Battle3AD110Object2
     u8 unk1c;
 };
 
-struct Battle3AD110Object4
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
-struct Battle3AD110Object3
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
-struct Battle3AD110Object5
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 /**
  * @brief Walk along a ray and store the first hit point and its distance. The distance is minus one when nothing was hit.
@@ -648,8 +638,8 @@ void trace_battle_ray(Battle3AD110Object2* query)
     FieldVec4A hits[2];
     s32 has_hit;
     BattleState* battle = g_battle;
-    direction = query->unk04->unk00;
-    position = query->unk00->unk00;
+    direction = *query->unk04;
+    position = *query->unk00;
     ground_shape = (void*)(s32)battle->app->stage_holder->stage->ground;
     g_shape_test_mask = 1;
     g_second_shape_test_mask = 1;
@@ -699,13 +689,13 @@ void trace_battle_ray(Battle3AD110Object2* query)
             if (shape_hit_contact_points((LibVector4*)hits) > 1)
             {
                 s32 nearest_hit = find_nearest_point(query->unk00, hits, 2, &distance);
-                query->unk08->unk00 = hits[nearest_hit];
+                *query->unk08 = hits[nearest_hit];
                 query->unk18 = distance;
                 return;
             }
 
             vu0_load_bounds_vf1_vf2(query->unk00, &hits[0]);
-            query->unk08->unk00 = hits[0];
+            *query->unk08 = hits[0];
             vu0_sub_xyz_vf2_vf2_vf1_mul_xyz_vf2_vf2_vf2();
             vu0_link_ones_vf25();
             vu0_adday_x_acc_vf2_vf2y_maddz_x_vf2_vf25_vf2z_sqrt_q_vf2x();
@@ -799,11 +789,6 @@ float battle_get_angle_to(BattleEffectBody* self, BattleActor* other)
     return func_004CD010(facing.x * direction.x + facing.y * direction.y + facing.z * direction.z);
 }
 
-struct Battle3AD4F0Object
-{
-    float unk00;
-};
-
 /**
  * @brief Find the point that is closest to a position.
  * @param self Position to start from.
@@ -849,7 +834,7 @@ s32 find_nearest_point(void* self, void* points, s32 count, void* distance)
 
     if (distance != 0)
     {
-        ((Battle3AD4F0Object*)distance)->unk00 = nearest_distance;
+        *((float*)distance) = nearest_distance;
     }
 
     return nearest_index;

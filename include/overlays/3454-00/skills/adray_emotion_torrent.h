@@ -9,7 +9,6 @@
 #include "overlays/3454-00/battle_player_actor.h"
 
 struct Battle2EF9F0Object;
-struct Battle2EFD20Object4;
 class BattleAdrayActor;
 class BattleAdrayActor;
 class BattleAdrayActor;
@@ -49,7 +48,7 @@ public:
  * @param element Zero to three for an element, four for none.
  * TODO: My guess is that the three values are a color.
  */
-void set_emotion_torrent_element(Battle2EFD20Object4* self, s32 element);
+void set_emotion_torrent_element(BattleEmotionTorrentElement* self, s32 element);
 
 /**
  * @brief Choose an element for Emotion Torrent, create its effect and give the element to the attack. The target's elemental responses set how likely each element is.

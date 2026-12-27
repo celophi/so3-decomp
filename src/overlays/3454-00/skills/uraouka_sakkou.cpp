@@ -310,7 +310,7 @@ void BattleNelActor::update_uraouka_sakkou_skill()
             action_step++;
             ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction((FieldVec4A*)&run_direction);
             vu0_scale_xyz(&movement, &run_direction, 30.0f);
-            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&movement, 0, 1);
+            knock_back_actor((BattleActor*)this, (FieldVec4A*)&movement, 0, 1);
             previous_run_position = position;
         }
 
@@ -330,8 +330,8 @@ void BattleNelActor::update_uraouka_sakkou_skill()
         lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&angles);
         vu0_scale_xyz(&run_movement, &direction, speed);
-        knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&run_movement, 0, 1);
-        func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)&position, 2, radius);
+        knock_back_actor((BattleActor*)this, (FieldVec4A*)&run_movement, 0, 1);
+        func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (FieldVec4A*)&position, 2, radius);
         BattleUraoukaSakkouEffect* run_effect = (BattleUraoukaSakkouEffect*)ability_effect.object;
         bool is_loaded = ability_effect.is_registered();
 
@@ -396,7 +396,7 @@ void BattleNelActor::update_uraouka_sakkou_skill()
         if (has_run_ended)
         {
             clear_vector((LibVector4*)&no_movement);
-            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&no_movement, 0, 1);
+            knock_back_actor((BattleActor*)this, (FieldVec4A*)&no_movement, 0, 1);
             motion_player.skip_movement();
             motion_player.set_repeat((u8)0);
 

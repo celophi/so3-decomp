@@ -137,7 +137,7 @@ void BattleMariaActor::update_maria_pulse_emission()
     FieldVec4A position;
     FieldVec4A direction;
     FieldVec4A origin;
-    Battle2B17D0Object5 sine_cosine;
+    LibVector4 sine_cosine;
     FieldVec4A angles;
     Battle2D7B00Object4 flash_settings;
     u8 step = action_step;
@@ -311,8 +311,8 @@ void BattleMariaActor::update_maria_pulse_emission()
                     float pitch = battle_get_angle_between(&origin, &direction, (u8)1);
                     yaw += 0.017453292f * (6.0f - 12.0f * battle_random_fraction());
                     lib_compute_sine_cosine_pair_degree9(yaw, (LibVector4*)&sine_cosine);
-                    direction.x = sine_cosine.unk08;
-                    direction.z = sine_cosine.unk0c;
+                    direction.x = sine_cosine.z;
+                    direction.z = sine_cosine.w;
                     pitch += 0.017453292f * (6.0f - 12.0f * battle_random_fraction());
                     direction.y = lib_sine_degree9(pitch);
                     lib_normalize_vector3((float*)&direction);
@@ -398,7 +398,7 @@ void BattleMariaActor::update_maria_pulse_emission()
             flash_settings.unk08 = 255.0f;
             flash_settings.unk0c = 128.0f;
             flash_settings.unk00 = 0;
-            create_muzzle_flash((Battle2D6F30Object5*)&flash_settings);
+            create_muzzle_flash((FieldVec4A*)&flash_settings);
             action_counter3++;
 
             if (action_counter3 >= unk2f20)

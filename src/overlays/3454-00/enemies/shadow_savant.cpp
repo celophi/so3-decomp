@@ -305,7 +305,7 @@ void BattleShadowSavantActor::update_skill_2()
                 vu0_dot_matrix_rows(&sound_emitter->transform, &vector, &position);
                 u8* rotation = (u8*)get_rotation();
                 float delay = 20.0f;
-                orbit_attacks[i].object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2D60, 4, (Battle27BF90Object7*)&position, (Battle27BF90Object8*)rotation, (s32)model,
+                orbit_attacks[i].object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2D60, 4, (FieldVec4A*)&position, (FieldVec4A*)rotation, (s32)model,
                     (Battle27BF90Object9*)&orbit_attacks[i], delay);
             }
 
@@ -722,7 +722,7 @@ void BattleShadowSavantActor::update_attack()
             forward.w = 1.0f;
             vu0_dot_matrix_rows((void*)(self->unk58 + 0x90), &forward, &forward);
             self->unk2fa8 = (BattleGeneralAttack*)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E2CF0, 4,
-                                                                             (Battle27BF90Object7*)&forward, (Battle27BF90Object8*)self->get_unk90(),
+                                                                             (FieldVec4A*)&forward, (FieldVec4A*)self->get_unk90(),
                                                                              self->unk50, (Battle27BF90Object9*)&self->unk2f9c, 30.0f);
             self->unk570++;
             break;

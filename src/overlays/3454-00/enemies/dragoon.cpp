@@ -490,7 +490,7 @@ void BattleDragoonActor::update_skill_3()
             if (!(motion_player.get_frame() < (float)(u32)strike_timing->unk02))
             {
                 self->unk2fb0 = (BattleGeneralAttack*)(s32)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E1570, (s32)4,
-                                                                                       (Battle27BF90Object7*)&self->unk60, (Battle27BF90Object8*)self->unk90,
+                                                                                       (FieldVec4A*)&self->unk60, (FieldVec4A*)self->unk90,
                                                                                        self->unk50, (Battle27BF90Object9*)&self->unk2fa4, (float)40.0f);
                 resident_sound_play_at(g_sound, 0x206, self->unk28c, 0, 0, 0x7F, 0);
                 self->unk2f9c = 0;
@@ -504,7 +504,7 @@ void BattleDragoonActor::update_skill_3()
             if (!(motion_player.get_frame() < (float)(u32)strike_end_timing->unk04))
             {
                 self->unk2fb0 = (BattleGeneralAttack*)(s32)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E1580, (s32)4,
-                                                                                       (Battle27BF90Object7*)&self->unk60, (Battle27BF90Object8*)self->unk90,
+                                                                                       (FieldVec4A*)&self->unk60, (FieldVec4A*)self->unk90,
                                                                                        self->unk50, (Battle27BF90Object9*)&self->unk2fa4, (float)40.0f);
 
                 if (g_battle->app->effects->is_loaded(self->unk2fac, self->unk2fa4, self->unk2fa8) == 0)
@@ -719,7 +719,7 @@ void BattleDragoonActor::update_skill_1()
                 impact = position;
                 impact.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)((s32)&position), 0);
                 this->attack.object = (BattleGeneralAttack*)(s32)enemy_create_attack((Battle27BF90Object6*)D_3E1590, 4,
-                                                                                            (Battle27BF90Object7*)&impact, (Battle27BF90Object8*)&rotation,
+                                                                                            (FieldVec4A*)&impact, (FieldVec4A*)&rotation,
                                                                                             (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
                 BattleGeneralAttack* attack = this->attack.get();
@@ -855,10 +855,7 @@ struct Battle362F20Object6
     u8 unk00[0xC];
 };
 
-struct Battle362F20Object3
-{
-    Battle362F20Object6 unk00[1];
-};
+struct Battle362F20Object6;
 
 /** @brief Run a normal attack. Attack 0 plays a sound, attack 6 breathes while the hit window is open. */
 void BattleDragoonActor::update_attack()
@@ -897,7 +894,7 @@ void BattleDragoonActor::update_attack()
 
             if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
-                start_dragoon_breath((Battle361930Object2*)((void*)((s32)((Battle362F20Object3*)D_3E14B0) + (variant >> 4) * 0xC)), 0);
+                start_dragoon_breath((Battle361930Object2*)((void*)((s32)((Battle362F20Object6*)D_3E14B0) + (variant >> 4) * 0xC)), 0);
                 action_step++;
             }
 

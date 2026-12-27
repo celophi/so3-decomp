@@ -10,7 +10,7 @@ struct Battle2BAB50Object;
 class BattleEffect;
 
 /** Battle object with vtable D_15FDD0 in main data. */
-struct Battle2B9CC0Object5;
+class FieldVec4A;
 
 class BattlePeppitaActor : public BattlePlayerActor
 {
@@ -74,7 +74,7 @@ public:
      * @param target Actor to hit.
      * @param contact Output point of contact, or null to create no sound.
      */
-    void hit_actor_with_doqun_blast(BattleActor* target, Battle2B9CC0Object5* contact);
+    void hit_actor_with_doqun_blast(BattleActor* target, FieldVec4A* contact);
 
     /**
      * @brief Update the ability with random strikes in a row.

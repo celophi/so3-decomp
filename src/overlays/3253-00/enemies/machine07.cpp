@@ -68,22 +68,14 @@ struct Battle349F70Object5
     s32 unk0c;
 };
 
-struct Battle349F70Object4
-{
-    FieldVec4A unk00;
-};
-
-struct Battle349F70Object2
-{
-    s32 unk00;
-};
+class FieldVec4A;
 
 /**
  * @brief Make the second attack of a shot at the place it hit. This happens only once.
  * @param self Follow-up part of the shot.
  * @param position Place of the hit.
  */
-void create_follow_up_attack(Battle349F70Object3* self, Battle349F70Object4* position)
+void create_follow_up_attack(Battle349F70Object3* self, FieldVec4A* position)
 {
     void* records;
     bool has_failed;
@@ -99,14 +91,14 @@ void create_follow_up_attack(Battle349F70Object3* self, Battle349F70Object4* pos
             if (attack != 0)
             {
                 attack->emitter_count = self->unk00->unk0c;
-                FieldVec4A ground_position = position->unk00;
+                FieldVec4A ground_position = *position;
                 ground_position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)&ground_position, 0);
                 attack->position = ground_position;
                 records = (void*)self->func_slot08((s32)attack);
                 s32 shape_data = battle_get_indexed_entry((BattleIndexedData*)records, self->unk00->unk08);
-                Battle349F70Object2* copied_shape_data = (Battle349F70Object2*)&self->unk00->unk08;
-                copied_shape_data = (Battle349F70Object2*)battle_copy_aligned(
-                    shape_data, battle_get_indexed_entry((BattleIndexedData*)records, copied_shape_data->unk00 + 1) - shape_data);
+                s32* copied_shape_data = (s32*)&self->unk00->unk08;
+                copied_shape_data = (s32*)battle_copy_aligned(
+                    shape_data, battle_get_indexed_entry((BattleIndexedData*)records, *copied_shape_data + 1) - shape_data);
                 attack->unk458[1] = 1;
                 has_failed++;
 
@@ -142,10 +134,7 @@ void create_follow_up_attack(Battle349F70Object3* self, Battle349F70Object4* pos
     }
 }
 
-struct Battle34A1A0Object5
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle34A1A0Object4
 {
@@ -178,8 +167,8 @@ void func_0033C720(void* machine, void* position, float radius)
     FieldVec4A contact;
     FieldVec4A actor_center;
     Battle34A1A0Object4* self = (Battle34A1A0Object4*)machine;
-    Battle34A1A0Object5* point = (Battle34A1A0Object5*)position;
-    center = point->unk00;
+    FieldVec4A* point = (FieldVec4A*)position;
+    center = *point;
     center.y -= 150.0f;
     float hit_interval = (float)(s32)self->unkbf8[self->unk561]->unk50;
 
@@ -237,7 +226,7 @@ struct Battle34A3D0Object10
     s32 unk2fd4;
     s32 unk2fd8;
     s32 unk2fdc;
-    Battle320AB0Object3* unk2fe0;
+    BattleRootParticle* unk2fe0;
 };
 
 class Battle34A3D0Object
@@ -325,7 +314,7 @@ struct Battle34A3D0Object2Base20
     u8 unk47a[0x6];
     FieldVec4A unk480;
     u8 unk490[0x58];
-    Battle320AB0Object3* unk4e8;
+    BattleRootParticle* unk4e8;
     s32 unk4ec;
     float unk4f0;
     u8 unk4f4[0x21];
@@ -517,16 +506,16 @@ void launch_machine07_missile(Battle34A3D0Object10* self, void* offset, s32 join
             self->unk2fe0 = 0;
         }
 
-        Battle320AB0Object3* smoke = self->unk2fe0;
+        BattleRootParticle* smoke = self->unk2fe0;
 
         if (smoke == 0)
         {
-            smoke = (Battle320AB0Object3*)(s32)create_unplaced_enemy_effect(self, 0x15);
+            smoke = (BattleRootParticle*)(s32)create_unplaced_enemy_effect(self, 0x15);
 
             if (smoke != 0)
             {
-                s32 smoke_slot = smoke->unkd4;
-                s32 smoke_pool = smoke->unkd0;
+                s32 smoke_slot = smoke->slot;
+                s32 smoke_pool = smoke->pool;
                 s32 smoke_serial = g_battle->app->effects->get_serial(smoke_pool, smoke_slot);
                 self->unk2fd4 = smoke_slot;
                 self->unk2fd8 = smoke_serial;
@@ -540,8 +529,8 @@ void launch_machine07_missile(Battle34A3D0Object10* self, void* offset, s32 join
             missile->unk4e8 = smoke;
             missile->unk4ec = 1;
             missile->unk4f0 = 1.0f;
-            smoke->unk22c++;
-            smoke->unk1dd = 1;
+            smoke->user_count++;
+            smoke->is_finished = 1;
         }
     }
 }
@@ -564,11 +553,6 @@ struct Battle34AAB0Object
     float unk08;
 };
 
-struct Battle34AAB0Object2
-{
-    u8 unk00;
-};
-
 struct Battle34AAB0Object3
 {
     float unk00;
@@ -588,14 +572,14 @@ void update_machine07_missile_salvos(Battle34AAB0Object4* self)
     Battle34AAB0Object* salvo;
     s32 salvo_index;
     u8 joint;
-    Battle34AAB0Object2* next_used;
+    u8* next_used;
     u8 used[4];
     FieldVec4A offset;
     s32 i;
     used_count = 0;
     salvo = (Battle34AAB0Object*)self->unk3004;
     salvo_index = 0;
-    next_used = (Battle34AAB0Object2*)used;
+    next_used = (u8*)used;
 
     do
     {
@@ -630,7 +614,7 @@ void update_machine07_missile_salvos(Battle34AAB0Object4* self)
                 if (i == (used_count & 0xFF))
                 {
                     resident_sound_play_at(g_sound, 0x1D1, (LibTransform*)self->unk214[joint], 0, 0, 0x7F, 0);
-                    next_used->unk00 = salvo->unk01;
+                    *next_used = salvo->unk01;
                     next_used++;
                     used_count = (used_count + 1) & 0xFF;
                 }
@@ -828,8 +812,8 @@ void BattleMachine07Actor::update_skill_1()
     {
     case 0:
         self->unk2fd0 =
-            (BattleGeneralAttack*)(s32)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E57F0, 4, (Battle27BF90Object7*)self->unk60,
-                                                                  (Battle27BF90Object8*)self->unk90, 0, (Battle27BF90Object9*)&self->unk2fc4, 20.0f);
+            (BattleGeneralAttack*)(s32)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E57F0, 4, (FieldVec4A*)self->unk60,
+                                                                  (FieldVec4A*)self->unk90, 0, (Battle27BF90Object9*)&self->unk2fc4, 20.0f);
         u8 last_section = self->unkbf8[self->unk561]->unk2a;
 
         if (g_battle->app->effects->is_loaded(self->unk2fcc, self->unk2fc4, self->unk2fc8) == 0)

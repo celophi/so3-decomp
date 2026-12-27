@@ -18,13 +18,11 @@
 
 class LibTransform;
 
-struct Battle3A1B60Object3;
 class Battle3A1B60Object4;
 
-struct Battle3A1B60Object3
-{
-    Battle3A1B60Object4* unk00;
-};
+class Battle3A1B60Object4;
+
+class Battle3A1B60Object4;
 
 class Battle3A1B60Object4
 {
@@ -60,7 +58,7 @@ void end_magic_charge(BattleMagicCharge* self)
         self->unk30 = (Battle3A3460Object*)(0);
     }
 
-    if ((u8)self->unk66 != 0 && ((Battle3A1B60Object3*)self->unk44) != 0)
+    if ((u8)self->unk66 != 0 && ((Battle3A1B60Object4**)self->unk44) != 0)
     {
         LibTransform* node = (LibTransform*)((LibTransform*)self->unk2c);
 
@@ -73,7 +71,7 @@ void end_magic_charge(BattleMagicCharge* self)
         position.y = node->transform.m[1][3];
         position.z = node->transform.m[2][3];
         position.w = 1.0f;
-        ((Battle3A1B60Object3*)self->unk44)->unk00->func_slot20(&position);
+        (*((Battle3A1B60Object4**)self->unk44))->func_slot20(&position);
     }
 }
 
@@ -96,8 +94,6 @@ struct Battle3A2630Object6;
 class Battle3A2630Object7;
 class Battle3A3200Object;
 class Battle3A3200Object6;
-struct Battle3A3200Object8;
-
 extern u8 D_16E370[];
 extern u8 D_16E424[];
 extern u8 D_16E468[];
@@ -1797,7 +1793,7 @@ struct Battle3A3200Object7
 {
     s32 unk00;
     u8 unk04[0x18];
-    Battle3A3200Object8* unk1c;
+    s32* unk1c;
     s32 unk20;
     u8 unk24[0x10];
     s32 unk34;
@@ -1867,11 +1863,6 @@ public:
     virtual void func_slot0C();
 
     virtual void func_slot10();
-};
-
-struct Battle3A3200Object8
-{
-    s32 unk00[1];
 };
 
 /** @brief Destroy a magic charge with all its parts and stop its sounds. */

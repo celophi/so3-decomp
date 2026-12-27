@@ -20,8 +20,8 @@ class Battle26EDD0Object3;
 struct Battle26EDD0Object5;
 struct Battle26F0F0Object2;
 class Battle26F220Object2;
-struct Battle26F220Object4;
-struct Battle26FA20Object5;
+class BattleActorBody;
+
 class Battle2A0720Object4;
 
 struct Battle26EDD0Object6
@@ -320,7 +320,7 @@ void gather_party_for_dying_boss(Battle26F0F0Object* self)
 struct Battle26F220Object3
 {
     u8 unk00[0x14];
-    Battle26F220Object4* unk14;
+    BattleActorBody* unk14;
     Battle26F220Object2* unk18;
     void* unk1c;
     void* unk20;
@@ -410,11 +410,7 @@ public:
     s32 unk4b0;
 };
 
-struct Battle26F220Object4
-{
-    u8 unk00[0x564];
-    u8 unk564;
-};
+class BattleActorBody;
 
 /**
  * @brief Queue a resource for loading.
@@ -580,7 +576,7 @@ void update_boss_dying_process(Battle26F220Object3* self)
             {
                 byte_rate = 21600.0f;
             }
-            else if (self->unk14->unk564 == 0x47)
+            else if (self->unk14->voice_id == 0x47)
             {
                 byte_rate = 12000.0f;
             }
@@ -680,18 +676,12 @@ struct Battle26FA20Object
     s32 unk10;
 };
 
-struct Battle26FA20Object5
-{
-    u8 unk00[0xA4];
-    s32 unka4[1];
-};
-
 /**
  * @brief Mark the slot of an owner for release.
  * @param slots Slot list.
  * @param owner Owner of the slot, or 0.
  */
-static inline void release_slot(Battle26FA20Object5* slots, Battle26FA20Object* owner)
+static inline void release_slot(BattleSequencerManager* slots, Battle26FA20Object* owner)
 {
     if (owner != 0)
     {
@@ -699,7 +689,7 @@ static inline void release_slot(Battle26FA20Object5* slots, Battle26FA20Object* 
 
         if (index >= 0 && index < 0x24)
         {
-            slots->unka4[index] = 3;
+            slots->release_ticks[index] = 3;
         }
     }
 }
@@ -714,7 +704,7 @@ BattleBossDyingEffect::~BattleBossDyingEffect()
 
     if (sequencer != 0)
     {
-        release_slot((Battle26FA20Object5*)g_battle->app->sequencers, sequencer);
+        release_slot((BattleSequencerManager*)g_battle->app->sequencers, sequencer);
     }
 
     if (&model_owner != 0)

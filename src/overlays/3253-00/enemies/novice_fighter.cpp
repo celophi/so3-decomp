@@ -51,8 +51,8 @@ void BattleNoviceFighterActor::update_skill_1()
         if (!(motion_player.get_frame() < (float)(u32)timing->timings[2].start_frame))
         {
             attack.object =
-                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5FD0, 4, (Battle27BF90Object7*)&position,
-                                                                 (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 20.0f);
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5FD0, 4, (FieldVec4A*)&position,
+                                                                 (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 20.0f);
 
             if (is_other_object((void*)attack.get(), 0) != 0)
             {

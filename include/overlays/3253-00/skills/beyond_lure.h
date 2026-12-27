@@ -8,7 +8,8 @@
 
 class BattlePeppitaActor;
 class Battle2BADB0Object7;
-struct Battle2BCB50Object;
+class LibTransform;
+
 class BattleActor;
 class BattlePeppitaActor;
 
@@ -43,7 +44,7 @@ public:
      */
     void hit_actor_with_beyond_lure(void* origin, void* point, void* hit_actor);
 
-    Battle2BCB50Object* tip;
+    LibTransform** tip;
     BattleActor* hit_actor;
     u8 is_ending;
     u8 unk609[0x7];

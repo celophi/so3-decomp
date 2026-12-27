@@ -452,10 +452,7 @@ struct Battle3BA0D0Object
     s8 unk48;
 };
 
-struct Battle3BA0D0Object3
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle3BA0D0ObjectInit : Battle3BA0D0Object
 {
@@ -514,7 +511,7 @@ struct Battle3BA0D0ObjectMade2 : Battle3BA0D0ObjectInit2
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void func_003BA0D0(Battle3BA0D0Object2* self, s32 origin, Battle3BA0D0Object3* point, Battle3BA0D0Object4* hit_actor)
+void func_003BA0D0(Battle3BA0D0Object2* self, s32 origin, FieldVec4A* point, Battle3BA0D0Object4* hit_actor)
 {
     FieldVec4A hit_position;
     FieldVec4A direction;
@@ -611,7 +608,7 @@ void func_003BA0D0(Battle3BA0D0Object2* self, s32 origin, Battle3BA0D0Object3* p
 
             if (ground_burst != 0)
             {
-                ground_burst->unk10 = point->unk00;
+                ground_burst->unk10 = *point;
                 ground_burst->unk20 = self->unk490;
                 ground_burst->unk30 = 30.0f;
                 ground_burst->unk34 = 1.0f;
@@ -717,12 +714,6 @@ struct Battle3BA4A0Object3
     s32 unk524;
     s8 unk528;
 };
-struct Battle3BA4A0Object5
-{
-    u8 unk00[0x8];
-    float unk08;
-    float unk0c;
-};
 
 /**
  * @brief Set a kind and its time.
@@ -790,7 +781,7 @@ s32 func_003B5500(void* effect, void* model_data, s32 animation_data, s32 shape_
     BattleIndexedData resources;
     FieldVec4A origin;
     FieldVec4A direction;
-    Battle3BA4A0Object5 sine_cosine;
+    LibVector4 sine_cosine;
     FieldVec4A start_direction;
     FieldVec4A angles;
     FieldVec4A burst_origin;
@@ -833,8 +824,8 @@ s32 func_003B5500(void* effect, void* model_data, s32 animation_data, s32 shape_
         }
 
         lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&sine_cosine);
-        direction.x = sine_cosine.unk08;
-        direction.z = sine_cosine.unk0c;
+        direction.x = sine_cosine.z;
+        direction.z = sine_cosine.w;
         lib_normalize_vector3((float*)&direction);
         self->unk2b0 = direction;
         break;
@@ -894,7 +885,7 @@ s32 func_003B5500(void* effect, void* model_data, s32 animation_data, s32 shape_
         return 0;
     }
 
-    battle_effect_body_set_color((Battle270810Object6*)self, (const FieldVec4A*)settings);
+    battle_effect_body_set_color((BattleModelObject*)self, (const FieldVec4A*)settings);
     self->unk490 = settings->unk10;
     self->unk4f7 = 1;
 

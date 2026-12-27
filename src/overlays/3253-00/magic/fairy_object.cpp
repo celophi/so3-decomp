@@ -199,7 +199,7 @@ void BattleFairyLightEffect::update()
         tint.y = opacity;
         tint.z = opacity;
         tint.w = opacity;
-        battle_effect_body_set_color((Battle270810Object6*)self, &tint);
+        battle_effect_body_set_color((BattleModelObject*)self, &tint);
 
         if ((Battle38E0A0Object3*)self->glow != 0)
         {
@@ -379,7 +379,7 @@ void BattleFairyLightEffect::update()
             tint.y = opacity;
             tint.z = opacity;
             tint.w = opacity;
-            battle_effect_body_set_color((Battle270810Object6*)self, &tint);
+            battle_effect_body_set_color((BattleModelObject*)self, &tint);
 
             if ((Battle38E0A0Object3*)self->glow != 0)
             {
@@ -455,7 +455,7 @@ s32 load_fairy_light(Battle38EBB0Object5* self, void* model_data, s32 animation_
     ((BattleModelObject*)self)->set_model_render_mode(2);
     FieldVec4A black;
     clear_vector((LibVector4*)&black);
-    battle_effect_body_set_color((Battle270810Object6*)self, &black);
+    battle_effect_body_set_color((BattleModelObject*)self, &black);
     self->unk4b0 = 1;
     BattleDiscModel* faint_light = (BattleDiscModel*)operator new(0x960, 127, g_fairy_object_cpp_name);
 

@@ -25,7 +25,7 @@ void BattleMagicScript::create_gravitation_effect()
         effect->set_attack(0, 24);
         effect->has_filters = 1;
         position = target_actor->position;
-        ((BattleStage*)g_battle->app->stage_holder->stage)->sample_ground_height(&position, (Battle265660Object3*)&ground);
+        ((BattleStage*)g_battle->app->stage_holder->stage)->sample_ground_height(&position, (float*)&ground);
         position.y = ground - 20.0f;
         effect->position = position;
         s32 shape_data = battle_get_indexed_entry(&data, 1);

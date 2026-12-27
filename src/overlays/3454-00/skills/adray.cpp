@@ -290,7 +290,7 @@ void update_adray_charged_shot_attack(BattleAdrayActor* self)
                             shot->hit_mode = 1;
                             shot->pool = 2;
                             shot->slot = shot_slot;
-                            set_hit_flash((BattleEffectOwner*)&shot->pool, (s8)0x26, (Battle3B4160Object2*)0);
+                            set_hit_flash((BattleEffectOwner*)&shot->pool, (s8)0x26, (FieldVec4A*)0);
                             shot->can_hit = 0;
                             shot->ends_at_hit = 0;
                             self->shot.pool = 2;
@@ -429,7 +429,7 @@ void update_adray_shot_attack(BattleAdrayActor* self)
                             shot->hit_mode = 1;
                             shot->pool = 2;
                             shot->slot = slot;
-                            set_hit_flash((BattleEffectOwner*)&shot->pool, (s8)20, (Battle3B4160Object2*)0);
+                            set_hit_flash((BattleEffectOwner*)&shot->pool, (s8)20, (FieldVec4A*)0);
                             has_failed = 0;
                             resident_sound_play_at(g_sound, 530, self->sound_emitter, 0, 0, 0x7F, 0x1F40);
                         }

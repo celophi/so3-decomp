@@ -417,7 +417,7 @@ void BattleUnholyTerrorActor::teleport_unholy_terror(s32 turns_around)
             color.w = 1.0f - (frame - ((float)(u32)timing->start_frame - fade_out_start)) / fade_out_time;
         }
 
-        battle_effect_body_set_color((Battle270810Object6*)this, &color);
+        battle_effect_body_set_color((BattleModelObject*)this, &color);
         break;
     case 2:
         if (!(frame < (float)(u32)timing->start_frame - fade_in_start))
@@ -440,7 +440,7 @@ void BattleUnholyTerrorActor::teleport_unholy_terror(s32 turns_around)
             color.w = (frame - ((float)(u32)timing->start_frame - fade_in_start)) / fade_in_time;
         }
 
-        battle_effect_body_set_color((Battle270810Object6*)this, &color);
+        battle_effect_body_set_color((BattleModelObject*)this, &color);
         break;
     }
 
@@ -551,7 +551,7 @@ void BattleUnholyTerrorActor::on_state_change(u8 new_state, u8 previous_state)
         set_model_render_mode(0);
         FieldVec4A color = this->color;
         color.w = 1.0f;
-        battle_effect_body_set_color((Battle270810Object6*)this, &color);
+        battle_effect_body_set_color((BattleModelObject*)this, &color);
     }
 
     BattleEffect* effect = this->effect.get();

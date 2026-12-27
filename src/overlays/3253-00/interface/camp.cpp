@@ -289,26 +289,6 @@ struct Battle221250ObjectBase
     u8 unk00[0x10];
 };
 
-class Battle221250Object : public Battle221250ObjectBase
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24(s32 value0, s32 value1);
-};
-
 /**
  * @brief Set up the menu's windows and put them into the update list.
  * @param self Menu control.
@@ -317,7 +297,7 @@ public:
 void create_menu_windows(BattleMenuControl* self, s32 text_slot)
 {
     self->windows->init_menu_windows(text_slot, 0xFFF861, 1);
-    ((Battle221250Object*)g_update_list)->func_slot24((s32)(BattleMenuWindows*)self->windows, -1);
+    ((LibUpdateList*)g_update_list)->append_node((void*)(BattleMenuWindows*)self->windows, -1);
 }
 
 struct Battle2212A0Menu

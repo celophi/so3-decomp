@@ -7,10 +7,12 @@
 
 class BattleGeneralFlight;
 
-struct Battle3C8990Object2;
+class FieldVec4A;
+
 struct Battle3C8A10Object6;
 struct Battle3C92E0Object;
-struct Battle3C92E0Object2;
+class FieldVec4A;
+
 struct Battle3C9360Object6;
 struct Battle3C9A30Object;
 class FieldVec4A;
@@ -52,7 +54,7 @@ public:
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_flight(BattleGeneralFlight* self, s32 origin, Battle3C8990Object2* point, void* hit_actor);
+void hit_actor_with_flight(BattleGeneralFlight* self, s32 origin, FieldVec4A* point, void* hit_actor);
 
 /**
  * @brief End the flight. The body moves out of sight, and its trail and particles fade on their own.
@@ -67,7 +69,7 @@ void finish_flight(Battle3C8A10Object6* self);
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_model_flight(Battle3C92E0Object* self, s32 origin, Battle3C92E0Object2* point, void* hit_actor);
+void hit_actor_with_model_flight(Battle3C92E0Object* self, s32 origin, FieldVec4A* point, void* hit_actor);
 
 /**
  * @brief End the flight. The body moves out of sight, and its trail and particles fade on their own.

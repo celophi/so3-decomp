@@ -36,17 +36,15 @@ struct Battle2F6F40Object16;
 struct BattleGeneralAttack;
 struct Battle2F8B70Object4;
 struct Battle3BCBE0Object2;
-struct Battle3BCBE0Object3;
+class FieldVec4A;
+
 struct BattleObjectB84;
 
 extern u8 D_3E3730[];
 extern float D_3E37EC[];
 extern const char g_adummy11_text_2[];
 
-struct Battle2F6DB0Object
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 /**
  * @brief Show the burst of Blazing Cannon at a place, once per use of the skill. Without a hit so far the place is 60
@@ -66,7 +64,7 @@ void BattleEnemyMirageActor::func_slot30(void* place)
 
         if (action_counter3 != 0)
         {
-            position = ((Battle2F6DB0Object*)place)->unk00;
+            position = *((FieldVec4A*)place);
         }
         else
         {
@@ -304,7 +302,7 @@ void BattleEnemyMirageActor::update_skill_4()
             rush_time = 0.0f;
             ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction3);
             vu0_scale_xyz(&velocity, &direction3, 32.0f);
-            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, (s32)0, (s32)1);
+            knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity, (s32)0, (s32)1);
             this->last_rush_position = this->position;
             action_step++;
         }
@@ -325,7 +323,7 @@ void BattleEnemyMirageActor::update_skill_4()
         lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction4, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&angles);
         vu0_scale_xyz(&velocity2, &direction4, rush_speed);
-        knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity2, (s32)0, (s32)1);
+        knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity2, (s32)0, (s32)1);
         BattleRootParticle* skill_effect = (BattleRootParticle*)this->skill_effect.object;
 
         if (skill_effect != 0)
@@ -400,7 +398,7 @@ void BattleEnemyMirageActor::update_skill_4()
         if (has_ended)
         {
             clear_vector((LibVector4*)&velocity3);
-            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity3, (s32)0, (s32)1);
+            knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity3, (s32)0, (s32)1);
             motion_player.skip_movement();
             motion_player.set_repeat(0);
 
@@ -983,7 +981,7 @@ void BattleEnemyMirageActor::update_skill_3()
                 ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction3);
                 direction3.x *= 24.0f;
                 direction3.z *= 24.0f;
-                knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&direction3, (s32)0, (s32)1);
+                knock_back_actor((BattleActor*)this, (FieldVec4A*)&direction3, (s32)0, (s32)1);
                 action_counter3++;
                 return;
             }
@@ -998,7 +996,7 @@ void BattleEnemyMirageActor::update_skill_3()
 
             break;
         default:
-            func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&this->position, 2, radius);
+            func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&this->position, 2, radius);
 
             if (!(motion_player.get_frame() < 355.0f))
             {

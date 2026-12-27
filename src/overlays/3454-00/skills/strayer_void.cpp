@@ -73,11 +73,6 @@ struct Battle2B64D0Object2
     float unk7d4;
 };
 
-struct Battle2B64D0Object3
-{
-    float unk00;
-};
-
 struct Battle2B64D0Object9
 {
     u8 unk00[0x543];
@@ -178,7 +173,7 @@ void BattleStrayerVoidEffect::update()
 
             if (g_battle->status->phase <= 4)
             {
-                Battle2B64D0Object3* hit_timer = (Battle2B64D0Object3*)self->unk308;
+                float* hit_timer = (float*)self->unk308;
                 BattleCharacterManager* characters = g_battle->app->characters;
                 s32 j = 0;
 
@@ -189,9 +184,9 @@ void BattleStrayerVoidEffect::update()
                     if (target != 0 && (side & 0xFF) == (battle_get_side(target, self->unk338) & 0xFF) && !target->is_down() &&
                         !is_out_of_battle((const BattleObjectB84*)target) && is_actor_in_range(&position, target, 1000.0f))
                     {
-                        if (hit_timer->unk00 <= 0.0f && (resident_next_random_word() & 0xFF) <= 0x12)
+                        if (*hit_timer <= 0.0f && (resident_next_random_word() & 0xFF) <= 0x12)
                         {
-                            hit_timer->unk00 = self->unk350 + 25.0f * resident_random_fraction();
+                            *hit_timer = self->unk350 + 25.0f * resident_random_fraction();
                             hit_origin = self->unk60;
                             hit_point = target->position;
                             float height = target->height;

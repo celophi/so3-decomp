@@ -123,8 +123,8 @@ void BattleChameleonActor::update_skill_2()
     {
     case 0:
         this->attack.object =
-            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5630, 4, (Battle27BF90Object7*)&position,
-                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f));
+            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5630, 4, (FieldVec4A*)&position,
+                                                              (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f));
 
         action_step++;
         break;
@@ -261,8 +261,8 @@ void BattleChameleonActor::update_special_attack_1()
     {
     case 0:
         this->attack.object =
-            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5620, 4, (Battle27BF90Object7*)&position,
-                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f));
+            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5620, 4, (FieldVec4A*)&position,
+                                                              (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f));
 
         action_step++;
         break;
@@ -400,7 +400,7 @@ void BattleChameleonActor::update()
                     color.y = 1.0f;
                     color.z = 1.0f;
                     color.w = next_opacity;
-                    battle_effect_body_set_color((Battle270810Object6*)this, (const FieldVec4A*)(void*)((u32)&color));
+                    battle_effect_body_set_color((BattleModelObject*)this, (const FieldVec4A*)(void*)((u32)&color));
                     this->opacity = next_opacity;
 
                     if (brief_invincibility_timer < 2.0f)

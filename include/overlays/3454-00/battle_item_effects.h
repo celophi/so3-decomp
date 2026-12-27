@@ -38,7 +38,7 @@ public:
     void update_item_effect();
 };
 
-struct Battle26CCE0Object2;
+class FieldVec4A;
 
 /** Battle object with vtable D_15F370 in main data. */
 class BattleCommonModelEffect : public BattleItemEffect
@@ -58,7 +58,7 @@ public:
      * @param index Entry of the common models; the next entry is its motion.
      * @return 1 on success, otherwise 0.
      */
-    s32 set_up_common_model_effect(Battle26CCE0Object2* position, s32 index);
+    s32 set_up_common_model_effect(FieldVec4A* position, s32 index);
 };
 
 /** Battle object with vtable D_16BEF0 in main data. */

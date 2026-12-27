@@ -20,7 +20,6 @@
 #include "overlays/3454-00/system/battle_setup.h"
 
 struct Battle2F2F50Object2;
-struct Battle2F2F50Object3;
 struct Battle2F2F50Object6;
 
 /** @brief Update the effect and scroll the textures of its waves. */
@@ -91,7 +90,7 @@ void BattleAdrayActor::end_adray_chaos_tide_rush(float speed)
     velocity.y = 0.0f;
     velocity.x *= speed;
     velocity.z *= speed;
-    knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
+    knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity, 0, 1);
     motion_player.set_hold(0);
     motion_player.resume();
     BattleEffect* effect = chaos_tide_effect.object;
@@ -113,10 +112,7 @@ void BattleAdrayActor::end_adray_chaos_tide_rush(float speed)
     }
 }
 
-struct Battle2F2F50Object
-{
-    Battle2F2F50Object6* unk00;
-};
+struct Battle2F2F50Object6;
 
 struct Battle2F2F50Object6
 {
@@ -127,13 +123,7 @@ struct Battle2F2F50Object6
 struct Battle2F2F50Object2
 {
     u8 unk00[0x78];
-    Battle2F2F50Object3* unk78[1];
-};
-
-struct Battle2F2F50Object3
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
+    BattleModelObject* unk78[1];
 };
 
 /**
@@ -151,20 +141,20 @@ u8 BattleAdrayActor::hit_actors_with_adray_chaos_tide(FieldVec4A* point)
 
     if (g_battle->status->phase <= 4)
     {
-        Battle2F2F50Object* app_view = (Battle2F2F50Object*)&g_battle->app;
-        Battle2F2F50Object2* characters = app_view->unk00->unk70;
+        Battle2F2F50Object6** app_view = (Battle2F2F50Object6**)&g_battle->app;
+        Battle2F2F50Object2* characters = (*app_view)->unk70;
         s32 side = battle_get_side(target, this) & 0xFF;
         s32 index = 0;
 
         while (index < 0xB)
         {
-            Battle2F2F50Object3* actor = characters->unk78[index];
+            BattleModelObject* actor = characters->unk78[index];
 
             if (actor != 0 && (side & 0xFF) == (battle_get_side((BattleActor*)actor, this) & 0xFF) && !((BattleActor*)actor)->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)actor) &&
                 battle_point_near_actor((FieldVec4A*)point, (BattleActor*)actor, 120.0f) != 0)
             {
-                position = actor->unk60;
+                position = actor->position;
                 vu0_subtract_xyz(&direction, &position, point);
                 direction.y = 0.0f;
                 lib_normalize_vector3((float*)&direction);
@@ -323,7 +313,7 @@ void update_adray_chaos_tide(BattleAdrayActor* self)
         velocity.x *= 36.0f;
         velocity.y = 0.0f;
         velocity.z *= 36.0f;
-        knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&velocity, (s32)0, (s32)1);
+        knock_back_actor((BattleActor*)self, (FieldVec4A*)&velocity, (s32)0, (s32)1);
         FieldVec4A hit_point;
         vu0_move_along_xyz(&hit_point, &position, &self->rush_direction, 50.0f);
         s32 has_hit = ((BattleAdrayActor*)self)->hit_actors_with_adray_chaos_tide(&hit_point) & 0xFF;
@@ -344,7 +334,7 @@ void update_adray_chaos_tide(BattleAdrayActor* self)
         {
             FieldVec4A zero_velocity;
             clear_vector((LibVector4*)&zero_velocity);
-            knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&zero_velocity, (s32)0, (s32)1);
+            knock_back_actor((BattleActor*)self, (FieldVec4A*)&zero_velocity, (s32)0, (s32)1);
         }
 
         if (has_hit != 0 || is_blocked)

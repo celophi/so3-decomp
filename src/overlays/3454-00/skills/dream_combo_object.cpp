@@ -176,7 +176,7 @@ void start_dream_combo_step(BattleDreamComboEffect* self, u8 step, float frame)
     direction2.z -= position.z;
     lib_normalize_vector3((float*)&direction2);
     self->direction = direction2;
-    g_battle->app->stage_holder->stage->sample_ground_height(&position, (Battle265660Object3*)&ground);
+    g_battle->app->stage_holder->stage->sample_ground_height(&position, (float*)&ground);
     position.y = ground;
     FieldVec4A* start = &position;
     FieldVec4A* direction = &direction2;

@@ -36,19 +36,17 @@ struct BattleIndexedDataBlock;
 class BattlePlayerActor;
 
 struct Battle2603B0Object;
-struct Battle270810Object6;
+class BattleModelObject;
+
 class Battle2743D0Object5;
 struct Battle275000Object;
 struct Battle275090Object4;
-struct Battle275CA0Object2;
-struct Battle275CA0Object3;
-struct Battle276030Object3;
-struct Battle276750Object2;
 struct Battle2773B0Object4;
 class Battle277C90Object4;
 struct Battle290590Object3;
 struct Battle3BCBE0Object2;
-struct Battle3BCBE0Object3;
+class FieldVec4A;
+
 struct BattleObjectB84;
 
 extern u8 D_1B60C8[8];
@@ -86,14 +84,9 @@ struct Battle273B70Object4
     s32 unk28;
 };
 
-struct Battle273B70Object2
-{
-    u16 unk00;
-};
+extern u16 D_3DD950[];
 
-extern Battle273B70Object2 D_3DD950[];
-
-extern Battle273B70Object2 D_3DD970[];
+extern u16 D_3DD970[];
 
 /**
  * @brief Whether the newest inputs of a history are a sequence, newest first.
@@ -101,7 +94,7 @@ extern Battle273B70Object2 D_3DD970[];
  * @param entry First entry of the sequence, which ends with a zero.
  * @return True when the whole sequence was entered.
  */
-static inline bool ends_with_sequence(Battle273B70Object4* self, const Battle273B70Object2* entry)
+static inline bool ends_with_sequence(Battle273B70Object4* self, const u16* entry)
 {
     s32 index = self->unk20 - 1;
     index &= 0xF;
@@ -109,14 +102,14 @@ static inline bool ends_with_sequence(Battle273B70Object4* self, const Battle273
 
     while (count > 0)
     {
-        if (entry->unk00 != self->unk00[index])
+        if (*entry != self->unk00[index])
         {
             return false;
         }
 
         entry++;
 
-        if (entry->unk00 == 0)
+        if (*entry == 0)
         {
             return true;
         }
@@ -567,10 +560,7 @@ struct Battle274730Object6
     u8 unk18[0x8];
 };
 
-struct Battle274730Object4
-{
-    Battle274730Object6 unk00[1];
-};
+struct Battle274730Object6;
 
 /**
  * @brief Return an item definition.
@@ -578,9 +568,9 @@ struct Battle274730Object4
  * @param index Definition number.
  * @return Definition.
  */
-static inline Battle274730Object6* get_definition(Battle274730Object4* table, u16 index)
+static inline Battle274730Object6* get_definition(Battle274730Object6* table, u16 index)
 {
-    return &table->unk00[index];
+    return &table[index];
 }
 
 /**
@@ -600,8 +590,8 @@ s32 BattlePlayerActor::prepare_item_use(s16 item_id)
             item_effects[i] = lib_allocation_factor(record, i);
         }
 
-        used_item_flags = get_definition((Battle274730Object4*)D_1B6570, get_definition_index(record))->unk04;
-        used_item_flags2 = get_definition((Battle274730Object4*)D_1B6570, get_definition_index(record))->unk14;
+        used_item_flags = get_definition((Battle274730Object6*)D_1B6570, get_definition_index(record))->unk04;
+        used_item_flags2 = get_definition((Battle274730Object6*)D_1B6570, get_definition_index(record))->unk14;
         return 1;
     }
 
@@ -1095,7 +1085,7 @@ void create_dash_effect(Battle275090Object4* self, FieldVec4A* offset)
             if (result >= 0)
             {
                 vector4 = D_3E12C0[state];
-                battle_effect_body_set_color((Battle270810Object6*)target2, &vector4);
+                battle_effect_body_set_color((BattleModelObject*)target2, &vector4);
                 target2->unk39f = 1;
                 target2->unk3a1 = 1;
                 target2->unk298 = 1;
@@ -1235,7 +1225,7 @@ void BattlePlayerActor::update_dash_attack_loop(float run_frame, float end_frame
 
         break;
     case 2:
-        func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&position, 2, radius);
+        func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&position, 2, radius);
         action_timer += g_frame_ticks;
         float result2 = ee_abs(velocity.x);
         float result3 = ee_abs(velocity.z);
@@ -1381,7 +1371,7 @@ void BattlePlayerActor::update_dash_attack(float end_frame)
 
         break;
     case 2:
-        func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&position, 2, radius);
+        func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&position, 2, radius);
         action_timer += g_frame_ticks;
         float result2 = ee_abs(velocity.x);
         float result3 = ee_abs(velocity.z);
@@ -1475,16 +1465,6 @@ void BattlePlayerActor::add_ability_use(s32 ability)
     func_0040A520(equipment, record->character_id, ability, 1, 0);
 }
 
-struct Battle275CA0Object2
-{
-    s32 unk00;
-};
-
-struct Battle275CA0Object3
-{
-    s32 unk00;
-};
-
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
@@ -1499,7 +1479,7 @@ struct Battle275CA0Object3
  * @param mp_output Receives the MP cost, or null.
  * @return 1 if it can pay and would keep at least one HP and one MP.
  */
-s32 can_pay_slot_cost(BattlePlayerActor* self, s32 slot, Battle275CA0Object2* hp_output, Battle275CA0Object3* mp_output)
+s32 can_pay_slot_cost(BattlePlayerActor* self, s32 slot, s32* hp_output, s32* mp_output)
 {
     s32 hp_cost;
     s32 mp_cost;
@@ -1508,12 +1488,12 @@ s32 can_pay_slot_cost(BattlePlayerActor* self, s32 slot, Battle275CA0Object2* hp
 
     if (hp_output != 0)
     {
-        hp_output->unk00 = 0;
+        *hp_output = 0;
     }
 
     if (mp_output != 0)
     {
-        mp_output->unk00 = 0;
+        *mp_output = 0;
     }
 
     if (slot < 0 || slot >= 6)
@@ -1564,12 +1544,12 @@ s32 can_pay_slot_cost(BattlePlayerActor* self, s32 slot, Battle275CA0Object2* hp
 
         if (hp_output != 0)
         {
-            hp_output->unk00 = hp_cost;
+            *hp_output = hp_cost;
         }
 
         if (mp_output != 0)
         {
-            mp_output->unk00 = mp_cost;
+            *mp_output = mp_cost;
         }
 
         LibCharacterRecord* record = self->record;
@@ -1594,12 +1574,6 @@ s32 can_pay_slot_cost(BattlePlayerActor* self, s32 slot, Battle275CA0Object2* hp
     return 1;
 }
 #pragma pop
-
-struct Battle276030Object3
-{
-    u8 unk00[0x18];
-    u16 unk18;
-};
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
@@ -1685,7 +1659,7 @@ s32 select_dash_attack(BattlePlayerActor* self, s32 slot, BattleActor* target, b
         }
 
         float range = 10.0f + self->radius;
-        Battle276030Object3* skill = kind == 0xD ? (Battle276030Object3*)self->action_data[13] : (Battle276030Object3*)self->action_data[12];
+        BattleActionData* skill = kind == 0xD ? (BattleActionData*)self->action_data[13] : (BattleActionData*)self->action_data[12];
 
         if (skill != 0)
         {
@@ -1891,12 +1865,6 @@ s32 select_slot_ability(BattlePlayerActor* self, u8 buttons, BattleActor* target
     return status;
 }
 
-struct Battle276750Object2
-{
-    u8 unk00[0x18];
-    u16 unk18;
-};
-
 s32 select_slot_ability(BattlePlayerActor* self, u8 buttons, BattleActor* target, bool value3);
 
 /** @brief Start the attack or ability that belongs to the pressed buttons. */
@@ -1939,7 +1907,7 @@ void BattlePlayerActor::handle_action_buttons()
 
         for (s32 i = first; i < first + 3; i++)
         {
-            Battle276750Object2* attack = (Battle276750Object2*)self->action_data[i];
+            BattleActionData* attack = (BattleActionData*)self->action_data[i];
 
             if (attack != 0 && !(attack->unk18 * 8 < gap))
             {
@@ -2530,11 +2498,6 @@ void update_victory_pose(BattlePlayerActor* self)
     }
 }
 
-struct Battle2777D0Object2
-{
-    s32 unk00;
-};
-
 /**
  * @brief Find the slot an ability is set in.
  * @param ability Ability number.
@@ -2544,12 +2507,12 @@ s32 BattlePlayerActor::find_ability_slot(s32 ability)
 {
     if (ability > 0 && ability <= 0x84)
     {
-        Battle2777D0Object2* target = (Battle2777D0Object2*)&slot_abilities[0];
+        s32* target = (s32*)&slot_abilities[0];
         s32 state = 0;
 
         do
         {
-            if (target->unk00 == ability)
+            if (*target == ability)
             {
                 return state;
             }

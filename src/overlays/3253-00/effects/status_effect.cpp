@@ -22,19 +22,14 @@ class Battle3BCA60Object;
 class BattleActor;
 struct Battle3BBBB0Object4;
 struct Battle3BBBB0Object5;
-struct Battle3BBF90Object2;
 struct Battle3BBF90Object3;
 struct Battle3BBF90Object5;
-struct Battle3BC3C0Object2;
 struct Battle3BC3C0Object3;
 struct Battle3BC3C0Object5;
-struct Battle3BC5C0Object2;
 struct Battle3BC5C0Object3;
 struct Battle3BC5C0Object;
 struct Battle3BC680Object3;
-struct Battle3BCA60Object3;
 struct Battle3BCE80Object2;
-struct Battle3BD070Object;
 struct BattleIndexedData;
 struct BattleIndexedDataBlock;
 
@@ -821,20 +816,12 @@ struct Battle3BBF90Object4
     u8 unkd8[0xC];
     s8 unke4;
     u8 unke5[0x12F];
-    Battle3BBF90Object2* unk224;
+    BattleMaskedEmitter* unk224;
     u8 unk228[0x8];
     Battle3BBF90Object5* unk240;
     float unk244;
     u8 unk248[0x4];
     float unk24c;
-};
-
-struct Battle3BBF90Object2
-{
-    u8 unk00[0x3E4];
-    Battle3BBF90Object3* unk3e4;
-    u8 unk3e8[0xB8];
-    s8 unk4a0;
 };
 
 struct Battle3BBF90Object3
@@ -890,7 +877,7 @@ s32 start_poison_effect(Battle3BBF90Object4* self, Battle3BBF90Object5* actor)
         clear_vector((LibVector4*)&origin);
         origin.w = 1.0f;
         self->unk60 = origin;
-        self->unk224 = (Battle3BBF90Object2*)self->unk50->find_emitter(g_root_emitter_text);
+        self->unk224 = (BattleMaskedEmitter*)self->unk50->find_emitter(g_root_emitter_text);
         is_loaded = 1;
     }
 
@@ -902,12 +889,12 @@ s32 start_poison_effect(Battle3BBF90Object4* self, Battle3BBF90Object5* actor)
         {
             self->unkd0 = 2;
             self->unkd4 = slot;
-            Battle3BBF90Object2* emitter = self->unk224;
+            BattleMaskedEmitter* emitter = self->unk224;
 
             if (emitter != 0)
             {
-                emitter->unk4a0 = 2;
-                Battle3BBF90Object3* particles = emitter->unk3e4;
+                emitter->pause_mask = 2;
+                Battle3BBF90Object3* particles = (Battle3BBF90Object3*)emitter->source;
 
                 if (particles != 0)
                 {
@@ -1020,14 +1007,6 @@ void BattleParalysisEffect::update()
     }
 }
 
-struct Battle3BC3C0Object2
-{
-    u8 unk00[0x3E4];
-    Battle3BC3C0Object3* unk3e4;
-    u8 unk3e8[0xB8];
-    s8 unk4a0;
-};
-
 struct Battle3BC3C0Object3
 {
     u8 unk00[0xAF0];
@@ -1083,12 +1062,12 @@ s32 start_paralysis_effect(void* effect, void* actor)
         {
             self->pool = 2;
             self->slot = slot;
-            Battle3BC3C0Object2* emitter = (Battle3BC3C0Object2*)self->emitter;
+            BattleMaskedEmitter* emitter = (BattleMaskedEmitter*)self->emitter;
 
             if (emitter != 0)
             {
-                emitter->unk4a0 = 2;
-                Battle3BC3C0Object3* particles = emitter->unk3e4;
+                emitter->pause_mask = 2;
+                Battle3BC3C0Object3* particles = (Battle3BC3C0Object3*)emitter->source;
 
                 if (particles != 0)
                 {
@@ -1143,15 +1122,7 @@ struct Battle3BC5C0Object4
 
 struct Battle3BC5C0Object
 {
-    Battle3BC5C0Object2* unk00;
-};
-
-struct Battle3BC5C0Object2
-{
-    u8 unk00[0xA80];
-    Battle3BC5C0Object3* unka80;
-    u8 unka84[0x88];
-    s32 unkb0c;
+    BattleParticleModel* unk00;
 };
 
 struct Battle3BC5C0Object3
@@ -1177,7 +1148,7 @@ void end_stun_effect(Battle3BC5C0Object4* self)
 
     if (emitter != 0)
     {
-        Battle3BC5C0Object2* spark_model = emitter->unk00;
+        BattleParticleModel* spark_model = emitter->unk00;
         speed.x = 100.0f;
         speed.z = 100.0f;
         speed.y = 250.0f;
@@ -1186,16 +1157,16 @@ void end_stun_effect(Battle3BC5C0Object4* self)
         clear_vector((LibVector4*)&bend);
         bend.y = -1.5f;
 
-        if (spark_model->unkb0c != 0)
+        if (spark_model->image_file != 0)
         {
-            ((BattleSparkTiledGrid*)spark_model->unka80)->bend_directions(&bend);
+            ((BattleSparkTiledGrid*)spark_model->reference)->bend_directions(&bend);
         }
         else
         {
-            ((BattleSparkGrid*)spark_model->unka80)->bend_directions(&bend);
+            ((BattleSparkGrid*)spark_model->reference)->bend_directions(&bend);
         }
 
-        Battle3BC5C0Object3* sparks = spark_model->unka80;
+        Battle3BC5C0Object3* sparks = (Battle3BC5C0Object3*)spark_model->reference;
         sparks->unk80 = -150.0f;
         sparks->unk84 = -125.0f;
         sparks->unk88 = -1.0f;
@@ -1564,7 +1535,7 @@ struct Battle3BCA60Object2
 {
     s32 unk00;
     u8 unk04[0x18];
-    Battle3BCA60Object3* unk1c;
+    s32* unk1c;
     s32 unk20;
     u8 unk24[0x8];
     Battle3BCA60Object* unk2c;
@@ -1579,11 +1550,6 @@ class Battle3BCA60Object : public Battle3BCA60ObjectBase
 {
 public:
     virtual void func_slot08(s32 value0);
-};
-
-struct Battle3BCA60Object3
-{
-    s32 unk00[1];
 };
 
 /**
@@ -1616,12 +1582,12 @@ void* func_003B7DF0(Battle3BCA60Object2* self, s16 delete_flag)
             {
                 for (s32 i = 0; i < self->unk20; i++)
                 {
-                    s32 sound = self->unk1c->unk00[i];
+                    s32 sound = self->unk1c[i];
 
                     if (sound >= 0 && resident_sound_is_active(g_sound, sound) != 0)
                     {
                         resident_sound_stop(g_sound, sound, 0);
-                        self->unk1c->unk00[i] = -1;
+                        self->unk1c[i] = -1;
                     }
                 }
 
@@ -1673,10 +1639,7 @@ struct Battle3BCBE0Object
     s32 unk40;
 };
 
-struct Battle3BCBE0Object3
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle3BCBE0Object2
 {
@@ -1714,14 +1677,14 @@ struct Battle3BCBE0ObjectMade : Battle3BCBE0ObjectInit
  * TODO: My guess is that this is dust, because many callers pass the position and the radius of a character.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void func_003B7F70(Battle3BCBE0Object2* self, Battle3BCBE0Object3* position, u8 size, float radius)
+void func_003B7F70(Battle3BCBE0Object2* self, FieldVec4A* position, u8 size, float radius)
 {
     Battle3BCBE0Object* request = new (146, g_btl_status_effect_cpp_name) Battle3BCBE0ObjectMade;
 
     if (request != 0)
     {
         float scale = 0.028571429f * radius;
-        request->unk10 = position->unk00;
+        request->unk10 = *position;
         request->unk10.y -= 10.0f;
         request->unk40 = 0;
 
@@ -1879,11 +1842,6 @@ void BattleGroundDust::update()
     }
 }
 
-struct Battle3BD000Object
-{
-    s32 unk00;
-};
-
 /**
  * @brief Destroy a dust burst.
  * @param self Burst.
@@ -1891,19 +1849,19 @@ struct Battle3BD000Object
  * @return The burst.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_003B8390(Battle3BD000Object* self, s16 delete_flag)
+void* func_003B8390(s32* self, s16 delete_flag)
 {
     if (self != 0)
     {
-        self->unk00 = (s32)D_166AE8;
+        *self = (s32)D_166AE8;
 
         if (self != 0)
         {
-            self->unk00 = (s32)D_157600;
+            *self = (s32)D_157600;
 
             if (self != 0)
             {
-                self->unk00 = (s32)D_1575F0;
+                *self = (s32)D_1575F0;
             }
         }
 
@@ -1928,13 +1886,7 @@ struct Battle3BD070Object2
     s32 unkd0;
     s32 unkd4;
     u8 unkd8[0x13C];
-    Battle3BD070Object* unk224;
-};
-
-struct Battle3BD070Object
-{
-    u8 unk00[0x270];
-    FieldVec4A unk270;
+    LibParticleEmitter* unk224;
 };
 
 /**
@@ -1959,7 +1911,7 @@ s32 start_ground_dust(Battle3BD070Object2* self, FieldVec4A* color)
         clear_vector((LibVector4*)&origin);
         origin.w = 1.0f;
         self->unk60 = origin;
-        self->unk224 = (Battle3BD070Object*)(self->unk50)->find_emitter(g_root_emitter_text);
+        self->unk224 = (LibParticleEmitter*)(self->unk50)->find_emitter(g_root_emitter_text);
         is_loaded = 1;
     }
 
@@ -1971,7 +1923,7 @@ s32 start_ground_dust(Battle3BD070Object2* self, FieldVec4A* color)
         {
             self->unkd0 = 2;
             self->unkd4 = slot;
-            Battle3BD070Object* emitter = self->unk224;
+            LibParticleEmitter* emitter = self->unk224;
 
             if (emitter != 0)
             {

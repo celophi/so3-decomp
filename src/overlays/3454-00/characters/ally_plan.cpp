@@ -256,7 +256,7 @@ s32 BattlePlayerActor::compare_attack_range(BattleActor* target)
     void* stage = g_battle->app->stage_holder->stage;
     float ground;
     FieldVec4A position = target->position;
-    bool found = ((BattleStage*)stage)->sample_ground_height(&position, (Battle265660Object3*)&ground);
+    bool found = ((BattleStage*)stage)->sample_ground_height(&position, (float*)&ground);
 
     if (!found)
     {
@@ -1454,7 +1454,7 @@ static inline s32 can_pay_slot(Battle284220Actor* self, s32 slot, float* scale)
             cost = cost2;
         }
 
-        return (u8)((BattleActor*)self)->can_pay_fury((Battle290620Object2*)scale, cost, 1.0f);
+        return (u8)((BattleActor*)self)->can_pay_fury((float*)scale, cost, 1.0f);
     }
 
     return 0;
@@ -1546,7 +1546,7 @@ s32 start_fast_attack(Battle284220Actor* self, s32 attack_kind, BattleActor* tar
     void* ground_map = g_battle->app->stage_holder->stage;
     FieldVec4A position = target->position;
 
-    bool found = ((BattleStage*)ground_map)->sample_ground_height(&position, (Battle265660Object3*)&ground);
+    bool found = ((BattleStage*)ground_map)->sample_ground_height(&position, (float*)&ground);
 
     if (!found)
     {
@@ -1607,7 +1607,7 @@ s32 start_fast_attack(Battle284220Actor* self, s32 attack_kind, BattleActor* tar
         {
             if (resident_random_below(100) < 50 && !(character_hp(self->unkb84) <= 50.0f))
             {
-                s32 dash_ability = select_dash_attack((Battle276030Object*)self, slot, (Battle276030Object2*)target, 1, 0);
+                s32 dash_ability = select_dash_attack((Battle276030Object*)self, slot, (BattleActor*)target, 1, 0);
 
                 if (dash_ability == 0x82)
                 {
@@ -2180,7 +2180,7 @@ static inline s32 can_pay_slot(Battle285480Actor* self, s32 slot, float* scale)
             cost = cost2;
         }
 
-        return (u8)((BattleActor*)self)->can_pay_fury((Battle290620Object2*)scale, cost, 1.0f);
+        return (u8)((BattleActor*)self)->can_pay_fury((float*)scale, cost, 1.0f);
     }
 
     return 0;
@@ -2276,7 +2276,7 @@ s32 start_planned_attack(Battle285480Actor* self, s32 attack_kind, BattleActor* 
     void* ground_map = battle->app->stage_holder->stage;
     FieldVec4A position = target->position;
 
-    bool found = ((BattleStage*)ground_map)->sample_ground_height(&position, (Battle265660Object3*)&ground);
+    bool found = ((BattleStage*)ground_map)->sample_ground_height(&position, (float*)&ground);
 
     if (!found)
     {
@@ -2337,7 +2337,7 @@ s32 start_planned_attack(Battle285480Actor* self, s32 attack_kind, BattleActor* 
         {
             if (resident_random_below(100) < 50 && !(character_hp(self->unkb84) <= 50.0f))
             {
-                s32 dash_ability = select_dash_attack((Battle276030Object*)self, slot, (Battle276030Object2*)target, 1, 0);
+                s32 dash_ability = select_dash_attack((Battle276030Object*)self, slot, (BattleActor*)target, 1, 0);
 
                 if (dash_ability == 0x82)
                 {
@@ -3266,7 +3266,7 @@ s32 start_ally_plan(Battle287720Object11* self)
                     {
                         void* ground = stage->stage;
 
-                        if (ground != 0 && ((BattleStage*)ground)->sample_ground_height(&position, (Battle265660Object3*)&height))
+                        if (ground != 0 && ((BattleStage*)ground)->sample_ground_height(&position, (float*)&height))
                         {
                             position.y = height;
                         }
@@ -3504,7 +3504,7 @@ s32 start_ally_plan(Battle287720Object11* self)
             {
                 void* ground = stage->stage;
 
-                if (ground != 0 && ((BattleStage*)ground)->sample_ground_height(&position, (Battle265660Object3*)&height))
+                if (ground != 0 && ((BattleStage*)ground)->sample_ground_height(&position, (float*)&height))
                 {
                     position.y = height;
                 }

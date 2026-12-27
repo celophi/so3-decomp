@@ -358,11 +358,6 @@ struct Battle31F6D0Object3
     u8 unk1e3[1];
 };
 
-struct Battle31F6D0Object4
-{
-    s8 unk00;
-};
-
 struct Battle31F6D0Object6
 {
     float unk00;
@@ -425,8 +420,8 @@ void BattleMasqueActor::update_skill_1()
                     if (is_other_object(effect, 0) != 0)
                     {
                         effect->unk1df = 0;
-                        Battle31F6D0Object4* effect_flags = (Battle31F6D0Object4*)self->unk2fa0->unk1e3;
-                        effect_flags->unk00 = 1;
+                        s8* effect_flags = (s8*)self->unk2fa0->unk1e3;
+                        *effect_flags = 1;
                         ((BattleModelObject*)self->unk2fa0)->set_model_render_mode(2);
                         color.unk0c = 0;
                         color.unk00 = 1.0f;

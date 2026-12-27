@@ -117,7 +117,7 @@ void update_peppita_long_light_attack(void* actor)
         speed /= self->step_timer;
         speed = ee_min(speed, 60.0f);
         vu0_scale_xyz(&velocity, &forward, speed);
-        knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&velocity, 0, 1);
+        knock_back_actor((BattleActor*)self, (FieldVec4A*)&velocity, 0, 1);
         float timer = self->step_timer - g_frame_ticks;
         self->step_timer = timer;
 
@@ -130,7 +130,7 @@ void update_peppita_long_light_attack(void* actor)
         break;
     case 3:
         clear_vector((LibVector4*)&zero);
-        knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&zero, 0, 1);
+        knock_back_actor((BattleActor*)self, (FieldVec4A*)&zero, 0, 1);
         self->action_step++;
         break;
     }

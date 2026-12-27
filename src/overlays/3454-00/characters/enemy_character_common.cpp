@@ -23,7 +23,8 @@ class BattleEnemyActor;
 struct Battle27B490Object5;
 class BattleEnemyActor;
 
-struct Battle3B4160Object2;
+class FieldVec4A;
+
 struct Battle3C7DA0Object;
 
 class Battle27B1F0Object
@@ -561,7 +562,7 @@ BattleGeneralFlightModel* battle_enemy_create_flight_model(BattleEnemyActor* sel
         flight->speed = *speed;
         flight->end_mode = 1;
         flight->end_limit = hit_value;
-        set_hit_flash((BattleEffectOwner*)&flight->pool, (s8)2, (Battle3B4160Object2*)0);
+        set_hit_flash((BattleEffectOwner*)&flight->pool, (s8)2, (FieldVec4A*)0);
         s32 data_index = files->unk04;
         void* records = (unsigned char*)&self->effect_records;
 
@@ -791,15 +792,9 @@ struct Battle27BF90Object6
     s32 unk0c;
 };
 
-struct Battle27BF90Object7
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
-struct Battle27BF90Object8
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle27BF90Object9
 {
@@ -823,7 +818,7 @@ struct Battle27BF90Object9
  * @param unused Unused.
  * @return Effect, or null if it could not be created.
  */
-void* BattleEnemyActor::enemy_create_attack(Battle27BF90Object6* files, s32 hit_kind, Battle27BF90Object7* position, Battle27BF90Object8* rotation,
+void* BattleEnemyActor::enemy_create_attack(Battle27BF90Object6* files, s32 hit_kind, FieldVec4A* position, FieldVec4A* rotation,
                                  s32 parent, Battle27BF90Object9* handle, float unused)
 {
     s32 motion;
@@ -843,12 +838,12 @@ void* BattleEnemyActor::enemy_create_attack(Battle27BF90Object6* files, s32 hit_
 
         if (position != 0)
         {
-            attack->position = position->unk00;
+            attack->position = *position;
         }
 
         if (rotation != 0)
         {
-            attack->rotation = rotation->unk00;
+            attack->rotation = *rotation;
         }
 
         if (parent == 0)

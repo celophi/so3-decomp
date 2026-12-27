@@ -374,11 +374,6 @@ public:
     virtual float func_slot50(void* value0, float value1);
 };
 
-struct Battle3B2750Object5
-{
-    float unk00[1];
-};
-
 struct Battle3B2750Object14
 {
     u8 unk00[0x60];
@@ -566,17 +561,17 @@ void BattleEffect::update()
         }
 
         can_hit = hit_mode != 0;
-        Battle3B2750Object5* timers = (Battle3B2750Object5*)this->hit_timers;
+        float* timers = (float*)this->hit_timers;
 
         if (can_hit != 0)
         {
             for (s32 i = 0; i < 0xB; i++)
             {
-                float time_left = timers->unk00[i];
+                float time_left = timers[i];
 
                 if (!(time_left <= 0.0f))
                 {
-                    timers->unk00[i] = time_left - g_frame_ticks;
+                    timers[i] = time_left - g_frame_ticks;
                 }
             }
         }
@@ -1285,11 +1280,6 @@ public:
     u8 unk1ea;
 };
 
-struct Battle3B3710Object2
-{
-    float unk00[1];
-};
-
 struct Battle3B3710Object10
 {
     u8 unk00[0x60];
@@ -1330,7 +1320,7 @@ void BattleModelEffect::update()
     Battle3B3710Object6* shape_node;
     u8 phase;
     Battle3B3710Object8* shape;
-    Battle3B3710Object2* timers;
+    float* timers;
     s32 i;
     FieldVec4A owner_position;
     FieldVec4A hit_position;
@@ -1346,17 +1336,17 @@ void BattleModelEffect::update()
         }
 
         can_hit = self->unk1da != 0;
-        timers = (Battle3B3710Object2*)self->unk148;
+        timers = (float*)self->unk148;
 
         if (can_hit != 0)
         {
             for (i = 0; i < 0xB; i++)
             {
-                time_left = timers->unk00[i];
+                time_left = timers[i];
 
                 if (!(time_left <= 0.0f))
                 {
-                    timers->unk00[i] = time_left - g_frame_ticks;
+                    timers[i] = time_left - g_frame_ticks;
                 }
             }
         }

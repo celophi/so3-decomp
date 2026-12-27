@@ -12,10 +12,8 @@
 class BattleActor;
 
 struct Battle377190Object;
-struct Battle377190Object2;
 struct Battle377550Object3;
 struct Battle377550Object4;
-struct Battle3AE210Object;
 extern FieldVec4A D_3DE350[];
 extern FieldVec4A D_3DE380[];
 extern float D_3DE3B0[];
@@ -71,12 +69,6 @@ void update_item_status_blast(Battle375FA0Object* self)
     }
 }
 
-struct Battle376050Object8
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-};
-
 struct Battle376050Object
 {
     u8 unk00[0x270];
@@ -100,7 +92,7 @@ struct Battle376050Object2
  * @param kind 0 to poison, 1 to stun.
  * @return One if the blast started, zero otherwise.
  */
-s32 start_item_status_blast_on_actor(Battle376050Object7* blast, s32 model_data, s32 animation_data, Battle376050Object8* actor, s32 size, s32 kind)
+s32 start_item_status_blast_on_actor(Battle376050Object7* blast, s32 model_data, s32 animation_data, BattleModelObject* actor, s32 size, s32 kind)
 {
     FieldVec4A center;
     FieldVec4A color;
@@ -112,13 +104,13 @@ s32 start_item_status_blast_on_actor(Battle376050Object7* blast, s32 model_data,
     s32 ring_color;
     blast->unk478 = 0;
 
-    if (start_item_effect_on_actor((Battle377190Object*)blast, (void*)model_data, animation_data, (Battle377190Object2*)actor) == 0)
+    if (start_item_effect_on_actor((Battle377190Object*)blast, (void*)model_data, animation_data, (BattleModelObject*)actor) == 0)
     {
         return 0;
     }
 
     blast->unk4a0 = 0;
-    center = actor->unk60;
+    center = actor->position;
     float radius;
     float height;
     height = D_3DE3C0[size];
@@ -184,14 +176,14 @@ s32 start_item_status_blast_on_actor(Battle376050Object7* blast, s32 model_data,
     if (ring != 0)
     {
         set_shared_texture((BattleBufferedModel*)ring, 40, 0xB);
-        set_ring_shape((Battle3AE210Object*)ring, ring_color, ring_color, D_3DE420[size], 10.0f, -20.0f);
+        set_ring_shape((BattleRingModel*)ring, ring_color, ring_color, D_3DE420[size], 10.0f, -20.0f);
         ring->blend_mode = 1;
         ring_direction.x = 0.0f;
         ring_direction.y = -1.0f;
         ring_direction.z = 0.0f;
         ring_direction.w = 1.0f;
         ring->facing = ring_direction;
-        ring_position = actor->unk60;
+        ring_position = actor->position;
         ring_position.y -= 75.0f;
         ring->set_translation_vector((LibVector4*)&ring_position);
         BattleWaveMotion* end_shape = &ring->outer;
@@ -238,12 +230,6 @@ struct Battle376410Object4
     s32 unk4ac;
 };
 
-struct Battle376410Object5
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-};
-
 /**
  * @brief Start the damaging blast on an actor and spread a ring of light over the ground. It gives no push.
  * @param blast Blast to work on.
@@ -254,7 +240,7 @@ struct Battle376410Object5
  * @param damage_kind 0 for HP, 1 for MP, 2 for both; chooses the color of the ring.
  * @return One if the blast started, zero otherwise.
  */
-s32 start_item_blast_on_enemies_at_actor(Battle376410Object4* blast, s32 model_data, s32 animation_data, Battle376410Object5* actor, s32 size, s32 damage_kind)
+s32 start_item_blast_on_enemies_at_actor(Battle376410Object4* blast, s32 model_data, s32 animation_data, BattleModelObject* actor, s32 size, s32 damage_kind)
 {
     FieldVec4A center;
     FieldVec4A ring_direction;
@@ -263,13 +249,13 @@ s32 start_item_blast_on_enemies_at_actor(Battle376410Object4* blast, s32 model_d
     FieldVec4A start_speed;
     blast->unk478 = 0;
 
-    if (start_item_effect_on_actor((Battle377190Object*)blast, (void*)model_data, animation_data, (Battle377190Object2*)actor) == 0)
+    if (start_item_effect_on_actor((Battle377190Object*)blast, (void*)model_data, animation_data, (BattleModelObject*)actor) == 0)
     {
         return 0;
     }
 
     blast->unk4a0 = 0;
-    center = actor->unk60;
+    center = actor->position;
     float radius;
     float height;
     height = D_3DE3C0[size];
@@ -284,14 +270,14 @@ s32 start_item_blast_on_enemies_at_actor(Battle376410Object4* blast, s32 model_d
     if (ring != 0)
     {
         set_shared_texture(ring, 40, 0xB);
-        set_ring_shape((Battle3AE210Object*)ring, ring_color, ring_color, D_3DE400[size], 10.0f, -20.0f);
+        set_ring_shape((BattleRingModel*)ring, ring_color, ring_color, D_3DE400[size], 10.0f, -20.0f);
         ring->blend_mode = 1;
         ring_direction.y = -1.0f;
         ring_direction.w = 1.0f;
         ring_direction.x = 0.0f;
         ring_direction.z = 0.0f;
         ring->facing = ring_direction;
-        ring_position = actor->unk60;
+        ring_position = actor->position;
         ring_position.y -= 75.0f;
         ring->set_translation_vector((LibVector4*)&ring_position);
         BattleWaveMotion* end_shape = &ring->outer;
@@ -444,12 +430,6 @@ struct Battle376990Object5
     float unk4ac;
 };
 
-struct Battle376990Object6
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-};
-
 /**
  * @brief Start the damaging blast that also hits friends, and spread a ring of light over the ground. Bigger blasts push harder.
  * @param blast Blast to work on.
@@ -460,7 +440,7 @@ struct Battle376990Object6
  * @param damage_kind 0 for HP, 1 for MP, 2 for both; chooses the color of the ring.
  * @return One if the blast started, zero otherwise.
  */
-s32 start_item_blast_on_all_at_actor(Battle376990Object5* blast, s32 model_data, s32 animation_data, Battle376990Object6* actor, s32 size, s32 damage_kind)
+s32 start_item_blast_on_all_at_actor(Battle376990Object5* blast, s32 model_data, s32 animation_data, BattleModelObject* actor, s32 size, s32 damage_kind)
 {
     s32 ring_color;
     bool was_added;
@@ -473,13 +453,13 @@ s32 start_item_blast_on_all_at_actor(Battle376990Object5* blast, s32 model_data,
     FieldVec4A start_speed;
     blast->unk478 = 0;
 
-    if (start_item_effect_on_actor((Battle377190Object*)blast, (void*)model_data, animation_data, (Battle377190Object2*)actor) == 0)
+    if (start_item_effect_on_actor((Battle377190Object*)blast, (void*)model_data, animation_data, (BattleModelObject*)actor) == 0)
     {
         return 0;
     }
 
     blast->unk4a0 = 0;
-    center = actor->unk60;
+    center = actor->position;
     float radius;
     float height;
     height = D_3DE3C0[size];
@@ -495,7 +475,7 @@ s32 start_item_blast_on_all_at_actor(Battle376990Object5* blast, s32 model_data,
     if (ring != 0)
     {
         set_shared_texture((BattleBufferedModel*)ring, 0x12, 0xB);
-        set_ring_shape((Battle3AE210Object*)ring, ring_color, ring_color, D_3DE3E0[size], 10.0f, -20.0f);
+        set_ring_shape((BattleRingModel*)ring, ring_color, ring_color, D_3DE3E0[size], 10.0f, -20.0f);
         ring->blend_mode = 1;
         ring->segment_count = 0x20;
         ring_direction.y = -1.0f;
@@ -503,7 +483,7 @@ s32 start_item_blast_on_all_at_actor(Battle376990Object5* blast, s32 model_data,
         ring_direction.x = 0.0f;
         ring_direction.z = 0.0f;
         ring->facing = ring_direction;
-        ring_position = actor->unk60;
+        ring_position = actor->position;
         ring_position.y -= 75.0f;
         ring->set_translation_vector((LibVector4*)&ring_position);
         end_shape = &ring->outer;

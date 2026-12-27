@@ -15,7 +15,6 @@
 
 class BattleActor;
 
-struct Battle20EB20Object;
 struct Battle20EB20Object4;
 struct Battle20EB20Object5;
 struct Battle20EB20Object6;
@@ -25,7 +24,6 @@ struct Battle20F990Object13;
 struct Battle20F990Object8;
 struct Battle210530Object2;
 struct Battle210530Object3;
-struct Battle210530Object4;
 struct Battle210530Object5;
 struct Battle210530Object7;
 class Battle211090Object7;
@@ -578,7 +576,7 @@ void draw_target_cursors(Battle20DE80Cursor* self, s32 buffer)
 struct Battle20EB20Object6
 {
     u8 unk00[0x90];
-    Battle20EB20Object* unk90[11];
+    ResidentPacket* unk90[11];
     s8 unkbc[3];
     u8 unkbf;
     u8 unkc0[0x20];
@@ -609,16 +607,6 @@ struct Battle20EB20Object6
     u8 unk1f8[0x28];
     FieldVec4A unk220;
     FieldVec4A unk230[1];
-};
-
-struct Battle20EB20Object
-{
-    s32 unk00;
-    u8 unk04[0x4];
-    s32 unk08;
-    s32 unk0c;
-    u8 unk10[0x5];
-    s8 unk15;
 };
 
 struct Battle20EB20Object7
@@ -660,9 +648,9 @@ void draw_target_selector(Battle20EB20Object6* self)
     s32 target_count;
     Battle20EB20Object7* actor;
     self->unkbc[self->unkbf] = 0;
-    Battle20EB20Object* buffer = self->unk90[self->unkbf];
-    buffer->unk08 = buffer->unk00 + 0x40;
-    buffer->unk0c = buffer->unk08;
+    ResidentPacket* buffer = self->unk90[self->unkbf];
+    buffer->unk08 = (u8*)(buffer->unk00 + 0x40);
+    buffer->unk0c = (u8*)(s32)buffer->unk08;
     buffer->unk15 = 1;
     resident_packet_set_alpha_2((ResidentPacket*)buffer, g_normal_blend_alpha[0]);
     BattleStatus* status = (BattleStatus*)g_battle->status;
@@ -798,13 +786,6 @@ void BattleTargetSelector::reset_target_brightness()
         set_target_brightness(this, (Battle20EB20Object7*)selectable_targets[i], 1.0f);
     }
 }
-
-struct Battle210530Object6
-{
-    u8 unk00[0x11C];
-    Battle210530Object3* unk11c;
-    s8 unk120;
-};
 
 struct Battle20EFD0Object2
 {
@@ -1168,11 +1149,11 @@ void move_target_selection(Battle20EFD0Object2* self)
         label->unk84 = 0.9166667f * scale;
         label->unk40 = 1;
         self->unk1b8 = *(float*)((u8*)lib_text_measure_bounds((LibTextWidget*)label) + 8);
-        Battle210530Object6* radar = (Battle210530Object6*)g_battle->app->radar;
+        BattleRadar* radar = (BattleRadar*)g_battle->app->radar;
 
         if (radar != 0)
         {
-            radar->unk11c = (Battle210530Object3*)self->unk130[self->unk1b0];
+            radar->highlighted_actor = (BattleActor*)self->unk130[self->unk1b0];
         }
 
         set_target(g_battle, self->unk130[self->unk1b0]);
@@ -1824,7 +1805,7 @@ struct Battle210530Object2
     Battle210530Object7* unk12c;
     Battle210530Object3* unk130[11];
     Battle210530Object3* unk15c;
-    Battle210530Object4* unk160;
+    LibDrawWidget* unk160;
     u8 unk164[0x4];
     Battle210530Object5* unk168;
     u8 unk16c[0x30];
@@ -1879,18 +1860,6 @@ struct Battle210530Object3
     float unk6a0;
     u8 unk6a4[0x4E0];
     LibCharacterRecord* unkb84;
-};
-
-struct Battle210530Object4
-{
-    u8 unk00[0x1C];
-    float unk1c;
-    float unk20;
-    u8 unk24[0x1C];
-    s8 unk40;
-    s8 unk41;
-    u8 unk42[0x42];
-    float unk84;
 };
 
 struct Battle210530Object5
@@ -2063,7 +2032,7 @@ void list_selectable_targets(Battle210530Object2* self)
     }
 
     s32 message = name_message(self, selected);
-    Battle210530Object4* name_text = self->unk160;
+    LibDrawWidget* name_text = self->unk160;
 
     lib_text_set_resource((LibTextWidget*)name_text, g_battle->status->character_names, message, 0);
     float text_scale = 1.0f;
@@ -2073,10 +2042,10 @@ void list_selectable_targets(Battle210530Object2* self)
         text_scale = 0.88f;
     }
 
-    name_text->unk84 = 0.9166667f * text_scale;
-    name_text->unk40 = 1;
+    name_text->draw_scale = 0.9166667f * text_scale;
+    name_text->needs_redraw = 1;
     self->unk1b8 = *(float*)((u8*)lib_text_measure_bounds((LibTextWidget*)name_text) + 8);
-    name_text->unk41 = 1;
+    name_text->enabled = 1;
 
     if (self->unk1e2 == 0)
     {
@@ -2104,12 +2073,12 @@ void list_selectable_targets(Battle210530Object2* self)
             set_range_display_color((Battle39EF50Object2*)range_marker, self->unk1e0 == 0 ? 0x80F0AC30 : 0x801C68F0);
         }
 
-        Battle210530Object6* radar = (Battle210530Object6*)g_battle->app->radar;
+        BattleRadar* radar = (BattleRadar*)g_battle->app->radar;
 
         if (radar != 0)
         {
-            radar->unk11c = shown;
-            radar->unk120 = 0;
+            radar->highlighted_actor = (BattleActor*)shown;
+            radar->highlighted_sides = 0;
         }
 
         g_battle->shown_target = (BattleActor*)shown;
@@ -2117,7 +2086,7 @@ void list_selectable_targets(Battle210530Object2* self)
     }
     else
     {
-        Battle210530Object6* side_radar = (Battle210530Object6*)g_battle->app->radar;
+        BattleRadar* side_radar = (BattleRadar*)g_battle->app->radar;
 
         if (side_radar != 0)
         {
@@ -2133,8 +2102,8 @@ void list_selectable_targets(Battle210530Object2* self)
                 sides |= 2;
             }
 
-            side_radar->unk120 = sides;
-            side_radar->unk11c = 0;
+            side_radar->highlighted_sides = sides;
+            side_radar->highlighted_actor = 0;
         }
 
         g_battle->shown_target = 0;
@@ -2143,10 +2112,10 @@ void list_selectable_targets(Battle210530Object2* self)
 
     self->unk1bc = 240.0f;
     self->unk1c0 = -56.0f;
-    Battle210530Object4* moved_text = self->unk160;
-    moved_text->unk1c = 76.0f + self->unk1bc;
-    moved_text->unk20 = 70.0f;
-    moved_text->unk40 = 1;
+    LibDrawWidget* moved_text = self->unk160;
+    moved_text->rect.x = 76.0f + self->unk1bc;
+    moved_text->rect.y = 70.0f;
+    moved_text->needs_redraw = 1;
     self->unk2e0 = 0;
 }
 
@@ -2502,10 +2471,7 @@ struct Battle211090Object8
     s32 unk2e0;
 };
 
-struct Battle211090Object
-{
-    LibPacketBuffer* unk00;
-};
+class LibPacketBuffer;
 
 class Battle211090Object7
 {
@@ -2577,16 +2543,16 @@ BattleTargetSelector::BattleTargetSelector() : BattleScreenCallbackPass(1)
     self->unk12a = 0;
     self->unk124 = 0xD;
     self->unk12b = 0;
-    Battle211090Object* slot = (Battle211090Object*)self->unk90;
+    LibPacketBuffer** slot = (LibPacketBuffer**)self->unk90;
     s32 index = 0;
 
     while (1)
     {
         LibPacketBuffer* packet = new (127, g_base2_dobject_cpp_name) LibPacketBuffer(0x23C);
 
-        slot->unk00 = packet;
+        *slot = packet;
 
-        if (slot->unk00 == 0)
+        if (*slot == 0)
         {
             break;
         }

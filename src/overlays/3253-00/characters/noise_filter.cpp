@@ -725,11 +725,6 @@ struct Battle269CD0Object2
     s8 unk28f0;
 };
 
-struct Battle269CD0Object13
-{
-    u64 unk00;
-};
-
 struct Battle269CD0Object3
 {
     u16 unk00;
@@ -740,7 +735,7 @@ struct Battle269CD0Object3
     u8 unk10[0x4];
     s32 unk14;
     u8 unk18[0x8];
-    Battle269CD0Object13 unk20[1];
+    u64 unk20[1];
 };
 
 struct Battle269CD0Object4

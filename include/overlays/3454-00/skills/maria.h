@@ -9,7 +9,8 @@
 class LibTransform;
 class LibTransform;
 
-struct Battle2D6F30Object5;
+class FieldVec4A;
+
 class FieldVec4A;
 class BattleMariaActor;
 struct Battle2D8380Object;
@@ -75,7 +76,7 @@ public:
      * @brief Show the flash of a shot at Maria's gun.
      * @param color Color of its two emitters.
      */
-    void create_muzzle_flash(Battle2D6F30Object5* color);
+    void create_muzzle_flash(FieldVec4A* color);
 
     /** @brief Stop Burst Emission: end its sounds and tell the burst to end. */
     void stop_burst_emission();

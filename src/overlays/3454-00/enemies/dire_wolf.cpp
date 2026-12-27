@@ -118,7 +118,6 @@ class LibTransform;
 class BattleEnemyActor;
 struct BattleMotionPlayer;
 
-struct Battle329610Object7;
 struct Battle329BD0Object2;
 
 extern u8 D_3E27F0[];
@@ -133,12 +132,6 @@ struct Battle329610Object6
     s32 unk128;
     s32 unk12c;
     u8 unk130[0x30];
-};
-
-struct Battle329610Object7
-{
-    u8 unk00[0xB88];
-    s8 unkb88;
 };
 
 /** @brief Run skill 1: breathe in random colors. */
@@ -184,7 +177,7 @@ void BattleDireWolfActor::update_skill_1()
             if (this->breath != 0)
             {
                 this->breath->start_breath_sequencer((void*)battle_get_indexed_entry(records, 0x1C));
-                ((Battle329610Object7*)this->breath->model)->unkb88 = 3;
+                ((BattleBreathModel*)this->breath->model)->color_phase = 3;
             }
         }
 
@@ -265,7 +258,7 @@ void BattleDireWolfActor::update_special_attack_1()
         if (action_timer <= 0.0f)
         {
             action_timer = 0.0f;
-            BattleGeneralAttack* attack = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E27F0, 4, (Battle27BF90Object7*)&attack_position, (Battle27BF90Object8*)&rotation, 0, 0, 30.0f);
+            BattleGeneralAttack* attack = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E27F0, 4, (FieldVec4A*)&attack_position, (FieldVec4A*)&rotation, 0, 0, 30.0f);
 
             if (attack != 0)
             {

@@ -196,15 +196,9 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle341C20Object7
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
-struct Battle341C20Object8
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle341C20Object6
 {
@@ -270,8 +264,8 @@ void shoot_chimera_fireball(void* actor, void* file_data, void* position_data, v
 {
     Battle341C20Object5* self = (Battle341C20Object5*)actor;
     Battle341C20Object6* files = (Battle341C20Object6*)file_data;
-    Battle341C20Object7* position = (Battle341C20Object7*)position_data;
-    Battle341C20Object8* rotation = (Battle341C20Object8*)rotation_data;
+    FieldVec4A* position = (FieldVec4A*)position_data;
+    FieldVec4A* rotation = (FieldVec4A*)rotation_data;
     Battle341C20Object* flight = (Battle341C20Object*)new (0) BattleFollowUpFlightModel;
 
     if (flight != 0)
@@ -295,8 +289,8 @@ void shoot_chimera_fireball(void* actor, void* file_data, void* position_data, v
         flight->unkfc = duration;
         flight->unk2d5 = 1;
         flight->unk240 = D_3E1F60[0];
-        flight->unk80 = position->unk00;
-        flight->unkb0 = rotation->unk00;
+        flight->unk80 = *position;
+        flight->unkb0 = *rotation;
         s32 record_entry = battle_get_indexed_entry((BattleIndexedData*)records, files->unk04);
         s32 record_entry2 = battle_copy_aligned(record_entry, battle_get_indexed_entry((BattleIndexedData*)records, files->unk04 + 1) - record_entry);
         bool has_failed = 1;
@@ -791,8 +785,8 @@ void BattleChimeraActor::update_attack()
         {
         case 0:
             this->attack.object =
-                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1F30, 4, (Battle27BF90Object7*)&position,
-                                                                 (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1F30, 4, (FieldVec4A*)&position,
+                                                                 (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
             BattleGeneralAttack* attack = this->attack.get();
 

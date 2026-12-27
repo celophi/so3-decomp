@@ -37,7 +37,6 @@ struct BattleMotionPlayer;
 
 struct Battle361930Object2;
 class Battle361A40Object3;
-class Battle3626D0Object14;
 struct Battle3A1B60Object2;
 struct Battle3A1C20Object2;
 struct Battle3A3460Object2;
@@ -322,8 +321,8 @@ void BattleDragoonActor::update_skill_3()
 
             if (!(motion_player.get_frame() < (float)(u32)strike_timing->start_frame))
             {
-                attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5060, 4, (Battle27BF90Object7*)&position,
-                                                                                 (Battle27BF90Object8*)&rotation, (s32)model,
+                attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5060, 4, (FieldVec4A*)&position,
+                                                                                 (FieldVec4A*)&rotation, (s32)model,
                                                                                  (Battle27BF90Object9*)&attack.slot, 40.0f);
                 resident_sound_play_at(g_sound, 0x1CC, body_joint, 0, 0, 0x7F, 0);
                 strike_step = 0;
@@ -336,8 +335,8 @@ void BattleDragoonActor::update_skill_3()
 
             if (!(motion_player.get_frame() < (float)(u32)strike_end_timing->end_frame))
             {
-                this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5070, 4, (Battle27BF90Object7*)&position,
-                                                                                       (Battle27BF90Object8*)&rotation, (s32)model,
+                this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5070, 4, (FieldVec4A*)&position,
+                                                                                       (FieldVec4A*)&rotation, (s32)model,
                                                                                        (Battle27BF90Object9*)&this->attack.slot, 40.0f);
 
                 BattleGeneralAttack* attack = this->attack.get();
@@ -393,15 +392,10 @@ void BattleDragoonActor::update_skill_3()
     enemy_update_action();
 }
 
-struct Battle362470Object5
-{
-    u8 unk00[0x10];
-};
-
 /** @brief Run skill 2: breathe with two breaths while the hit window is open and turn to the target. */
 void BattleDragoonActor::update_skill_2()
 {
-    Battle362470Object5 direction;
+    FieldVec4A direction;
 
     if (g_battle->status->phase >= 5)
     {
@@ -467,36 +461,6 @@ void BattleDragoonActor::update_skill_2()
 
     enemy_update_action();
 }
-
-class Battle3626D0Object14
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual float func_slot38(s32 value0, s32 value1);
-};
 
 struct Battle3626D0Object9
 {
@@ -566,9 +530,9 @@ void BattleDragoonActor::update_skill_1()
             if (!(motion_player.get_frame() < (float)(u32)impact_timing->start_frame))
             {
                 impact = position;
-                impact.y = ((Battle3626D0Object14*)g_battle->app->stage_holder->stage)->func_slot38((s32)&position, 0);
+                impact.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)&position, 0);
                 this->attack.object = (BattleGeneralAttack*)(s32)enemy_create_attack((Battle27BF90Object6*)D_3E5080, 4,
-                                                                                            (Battle27BF90Object7*)&impact, (Battle27BF90Object8*)&rotation,
+                                                                                            (FieldVec4A*)&impact, (FieldVec4A*)&rotation,
                                                                                             (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
                 knockback_forward = 80.0f;
@@ -614,7 +578,7 @@ void BattleDragoonActor::update_skill_1()
             if (!(motion_player.get_frame() < (float)(u32)effect_timing->start_frame))
             {
                 effect_position = position;
-                effect_position.y = ((Battle3626D0Object14*)g_battle->app->stage_holder->stage)->func_slot38((s32)&position, 0);
+                effect_position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)&position, 0);
                 effect.object = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E5048, (FieldVec4A*)&effect_position,
                                                                          (FieldVec4A*)&rotation, 0, (Battle27BD10Object6*)&effect.slot, 0.0f);
                 action_step++;
@@ -629,7 +593,7 @@ void BattleDragoonActor::update_skill_1()
                 (action_step == 3 && !(motion_player.get_frame() < (float)(u32)wave_timing->end_frame)))
             {
                 wave_start = position;
-                wave_start.y = ((Battle3626D0Object14*)g_battle->app->stage_holder->stage)->func_slot38((s32)&position, 0);
+                wave_start.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)&position, 0);
                 wave_start.y -= 20.0f;
                 Battle3626D0Object9* wave = (Battle3626D0Object9*)battle_enemy_create_flight(
                     (Battle27B490Object5*)this, (Battle27B490Object6*)D_3E5030, 2000.0f, (FieldVec4A*)&wave_start, (FieldVec4A*)&rotation,
@@ -680,10 +644,7 @@ struct Battle362F20Object6
     u8 unk00[0xC];
 };
 
-struct Battle362F20Object3
-{
-    Battle362F20Object6 unk00[1];
-};
+struct Battle362F20Object6;
 
 /** @brief Run a normal attack. Attack 0 plays a sound, attack 6 breathes while the hit window is open. */
 void BattleDragoonActor::update_attack()
@@ -722,7 +683,7 @@ void BattleDragoonActor::update_attack()
 
             if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
-                start_dragoon_breath((Battle361930Object2*)((void*)((s32)((Battle362F20Object3*)D_3E4FA0) + (variant >> 4) * 0xC)), 0);
+                start_dragoon_breath((Battle361930Object2*)((void*)((s32)((Battle362F20Object6*)D_3E4FA0) + (variant >> 4) * 0xC)), 0);
                 action_step++;
             }
 

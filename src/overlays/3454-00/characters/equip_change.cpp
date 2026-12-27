@@ -16,7 +16,6 @@
 
 class FieldMotionBlend;
 
-struct Battle263530Object8;
 class Battle2639A0Object2;
 class Battle2639A0Object3;
 struct Battle2705C0Object6;
@@ -52,7 +51,7 @@ public:
     u8 unk55[0x3];
     s32 unk58;
     u8 unk5c[0x74];
-    Battle263530Object8* unkd0;
+    BattleMotion* unkd0;
     s32 unkd4;
     s32 unkd8;
     u8 unkdc[0x114];
@@ -77,21 +76,6 @@ struct Battle263530Object
     s32 unk0c;
     s32 unk10;
     s32 unk14;
-};
-
-struct Battle263530Object9
-{
-    s32 unk00;
-    s32 unk04;
-    FieldMotionBlend* unk08;
-    u8 unk0c[0x201];
-    u8 unk20d;
-    u8 unk20e[0x12];
-};
-
-struct Battle263530Object8
-{
-    Battle263530Object9 unk00[1];
 };
 
 struct Battle263530Object4
@@ -136,7 +120,7 @@ void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, 
 void BattleWeaponChanger::update()
 {
     Battle263530Object7* actor;
-    Battle263530Object8* motions;
+    BattleMotion* motions;
     s32 motion_count;
     s32 i;
     void* shape_data;
@@ -195,25 +179,25 @@ void BattleWeaponChanger::update()
         {
             model = actor->unk50;
 
-            if (model != 0 && &motions->unk00[i] != 0)
+            if (model != 0 && &motions[i] != 0)
             {
-                if (motions->unk00[i].unk20d != 0)
+                if (motions[i].is_loaded != 0)
                 {
-                    FieldMotionBlend* old_track = motions->unk00[i].unk08;
+                    FieldMotionBlend* old_track = motions[i].blend;
 
                     delete old_track;
 
-                    motions->unk00[i].unk08 = 0;
-                    ((LibAnimation*)((s32)&motions->unk00[i] + 0xB0))->lib_animation_clear_targets();
+                    motions[i].blend = 0;
+                    ((LibAnimation*)((s32)&motions[i] + 0xB0))->lib_animation_clear_targets();
                 }
 
-                lib_animation_bind_targets((void*)((s32)&motions->unk00[i] + 0xB0), model);
-                motions->unk00[i].unk00 = (s32)model;
-                motions->unk00[i].unk04 = (s32)lib_find_named_entry((LibEntryManager*)model, g_bip01_text);
-                motions->unk00[i].unk20d = 1;
+                lib_animation_bind_targets((void*)((s32)&motions[i] + 0xB0), model);
+                motions[i].model = (LibEntryManager*)model;
+                motions[i].root_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, g_bip01_text);
+                motions[i].is_loaded = 1;
             }
 
-            Battle263530Object4* channel_nodes = (Battle263530Object4*)((s32)&motions->unk00[i] + 0x10);
+            Battle263530Object4* channel_nodes = (Battle263530Object4*)((s32)&motions[i] + 0x10);
             s32 node_index = 0;
             Battle263530Object5* joint_numbers = ((Battle263530Object5*)D_3DCA90);
 
@@ -436,18 +420,7 @@ public:
     virtual void func_slot08(s32 value0);
 };
 
-class Battle2639A0Object5
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    u8 unk04[0x24];
-    s8 unk28;
-};
+class BattleWeaponChanger;
 
 void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, s32 index);
 
@@ -602,7 +575,7 @@ void BattleEquipmentChange::update()
         break;
     default:
         lib_object_detach_owner(unk1c);
-        unk1c->func_slot10();
+        unk1c->destroy();
         BattleStatus* status = g_battle->status;
         status->unk08_bits.is_changing_equipment = 0;
         unk14->func_slot10C((s32)status);
@@ -806,7 +779,7 @@ s32 start_equipment_change(BattleEquipmentChange* self, BattlePlayerActor* actor
         return 0;
     }
 
-    self->unk1c = (Battle2639A0Object5*)((BattleWeaponChanger*)new (0) BattleWeaponChanger);
+    self->unk1c = (BattleWeaponChanger*)((BattleWeaponChanger*)new (0) BattleWeaponChanger);
 
     if (((BattleWeaponChanger*)self->unk1c) == 0)
     {

@@ -225,7 +225,7 @@ void BattleFaytActor::update_fayt_jump_attack()
             velocity.y = -2.5f * lift;
             velocity.z *= push;
             velocity.w = 1.0f;
-            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
+            knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity, 0, 1);
             set_fall_motion_speed();
             motion_player.set_hold(1);
         }
@@ -401,7 +401,7 @@ u8 BattleFaytActor::update_long_heavy_attack()
             velocity.unk0c = 1.0f;
             velocity.unk00 = 0;
             velocity.unk08 = 0;
-            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
+            knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity, 0, 1);
             set_fall_motion_speed();
             motion_speed = 33.0f / (25.0f * reaction_motion_speed);
             motion_player.set_hold((u8)1);
@@ -641,7 +641,7 @@ void BattleFaytActor::update_high_light_attack()
                 FieldVec4A velocity;
                 clear_vector((LibVector4*)&velocity);
                 velocity.y = -11.5f;
-                knock_back_actor((BattleActor*)hit_actor, (Battle2928D0Object3*)&velocity, 0, 1);
+                knock_back_actor((BattleActor*)hit_actor, (FieldVec4A*)&velocity, 0, 1);
             }
         }
 
@@ -678,7 +678,7 @@ u8 update_long_light_attack(BattleFaytActor* self)
             velocity.x *= 34.0f;
             velocity.y = 0.0f;
             velocity.z *= 34.0f;
-            knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&velocity, 0, 1);
+            knock_back_actor((BattleActor*)self, (FieldVec4A*)&velocity, 0, 1);
             self->action_step++;
         }
 
@@ -754,7 +754,7 @@ u8 update_long_light_attack(BattleFaytActor* self)
 
         if (!(self->action_timer < 1.0f))
         {
-            func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&self->position, 2, self->radius);
+            func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&self->position, 2, self->radius);
             self->action_timer = 0.0f;
         }
     }

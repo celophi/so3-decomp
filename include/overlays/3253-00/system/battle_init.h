@@ -9,7 +9,6 @@ struct Battle1E1320Object2;
 struct Battle1E1630Object4;
 class BattleSetup;
 struct Battle1E2240Object;
-struct Battle1E2240Object3;
 class BattleSetup;
 struct BattleDataFile;
 
@@ -61,7 +60,7 @@ void create_enemies(BattleSetup* self);
  * @param self Battle setup.
  * @param encounter Encounter file.
  */
-void choose_formation(Battle1E2240Object3* self, Battle1E2240Object* encounter);
+void choose_formation(BattleSetup* self, Battle1E2240Object* encounter);
 
 /**
  * @brief Allocate the eight character records for the enemies in a random order and set every value in them to

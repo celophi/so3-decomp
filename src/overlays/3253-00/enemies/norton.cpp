@@ -47,10 +47,7 @@ struct Battle3564A0Object7
     u8 unk00[0xC];
 };
 
-struct Battle3564A0Object
-{
-    Battle3564A0Object7 unk00[1];
-};
+struct Battle3564A0Object7;
 
 /** Material with its own tint. */
 struct Battle3564A0Object4
@@ -69,12 +66,6 @@ struct Battle3564A0Object4
     FieldVec4A base_color;
     FieldVec4A tint;
     FieldVec4A result;
-};
-
-struct Battle3564A0Object3
-{
-    u8 unk00[0x3E4];
-    Battle3564A0Object4* unk3e4;
 };
 
 struct Battle3564A0Object6
@@ -153,14 +144,14 @@ void BattleNortonActor::create_norton_muzzle_effect(float duration)
 
         if (duration < 0.0f)
         {
-            effect = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)((void*)((s32)((Battle3564A0Object*)D_3DDF40) + weapon * 0xC)),
+            effect = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)((void*)((s32)((Battle3564A0Object7*)D_3DDF40) + weapon * 0xC)),
                                                               &position, (FieldVec4A*)&rotation, (s32)model,
                                                               (Battle27BD10Object6*)&muzzle_effect.slot, duration);
             muzzle_effect.object = effect;
         }
         else
         {
-            effect = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)((void*)((s32)((Battle3564A0Object*)D_3DDF40) + weapon * 0xC)),
+            effect = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)((void*)((s32)((Battle3564A0Object7*)D_3DDF40) + weapon * 0xC)),
                                                               &position, (FieldVec4A*)&rotation, (s32)model, 0, duration);
         }
 
@@ -170,11 +161,11 @@ void BattleNortonActor::create_norton_muzzle_effect(float duration)
 
             if (ammunition != 0)
             {
-                Battle3564A0Object3* renderable = (Battle3564A0Object3*)((LibScene*)effect->model)->find_emitter(0);
+                LibParticleEmitter* renderable = (LibParticleEmitter*)((LibScene*)effect->model)->find_emitter(0);
 
                 while (renderable != 0)
                 {
-                    Battle3564A0Object4* light = renderable->unk3e4;
+                    Battle3564A0Object4* light = (Battle3564A0Object4*)renderable->source;
 
                     if (ammunition == 1)
                     {
@@ -187,7 +178,7 @@ void BattleNortonActor::create_norton_muzzle_effect(float duration)
                         light->set_tint(*place(&blue_color, 0.05f, 0.15f, 1.0f, 1.0f));
                     }
 
-                    renderable = (Battle3564A0Object3*)((LibScene*)effect->model)->find_next_emitter(renderable);
+                    renderable = (LibParticleEmitter*)((LibScene*)effect->model)->find_next_emitter(renderable);
                 }
             }
         }
@@ -322,7 +313,7 @@ void BattleNortonActor::shoot_norton_heavy_shot()
             model_record.unk0c = record->unk10;
             Battle356760Object5* flight_model = (Battle356760Object5*)battle_enemy_create_flight_model(
                 (BattleEnemyActor*)this, (Battle27B870Object6*)&model_record, D_3DDCF0[this->weapon], (FieldVec4A*)&start2,
-                (FieldVec4A*)&rotation2, (Battle27B870Object9*)D_3E5280, 0);
+                (FieldVec4A*)&rotation2, (FieldVec4A*)D_3E5280, 0);
 
             if (flight_model != 0)
             {
@@ -463,7 +454,7 @@ void BattleNortonActor::shoot_norton_bullet()
         resident_sound_play_at(g_sound, weapon == 0 ? 0x16F : 0x16E, node, 0, 0, 0x7F, 0);
         Battle356A40Object5* flight = (Battle356A40Object5*)battle_enemy_create_flight_model(
             (BattleEnemyActor*)this, (Battle27B870Object6*)&D_3DDD00[shot_index], D_3DDCF0[weapon], &start,
-            &rotation, (Battle27B870Object9*)D_3E5270, 0);
+            &rotation, (FieldVec4A*)D_3E5270, 0);
 
         if (flight != 0)
         {
@@ -934,10 +925,7 @@ struct Battle357B70Object5
     u8 unk00[0x10];
 };
 
-struct Battle357B70Object
-{
-    Battle357B70Object5 unk00[1];
-};
+struct Battle357B70Object5;
 
 /**
  * @brief Run the special attack of the shooters: make a close attack and play its sound when the hit window opens.
@@ -956,8 +944,8 @@ void BattleNortonActor::update_norton_close_attack()
     {
     case 0:
         action_step = step + 1;
-        this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)((void*)((s32)((Battle357B70Object*)D_3DDF70) + weapon * 0x10)), 4, (Battle27BF90Object7*)&position,
-            (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 15.0f);
+        this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)((void*)((s32)((Battle357B70Object5*)D_3DDF70) + weapon * 0x10)), 4, (FieldVec4A*)&position,
+            (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 15.0f);
 
         if (is_same_object(this->attack.get(), 0) != 0)
         {

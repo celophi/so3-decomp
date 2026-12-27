@@ -556,10 +556,7 @@ void BattleActor::play_damage_voice(s32 damage)
 }
 #pragma pop
 
-struct Battle2AE230Object
-{
-    LibTransform* unk00;
-};
+class LibTransform;
 
 /**
  * @brief Play the voice of an actor that attacks.
@@ -609,8 +606,8 @@ void BattleActor::play_attack_voice(s32 strength)
                     result += 6;
                 }
 
-                Battle2AE230Object* target = (Battle2AE230Object*)&sound_emitter;
-                voice_handles[voice_index] = resident_sound_play_at(g_sound, result, target->unk00, 7, 0, 0x7F, 0);
+                LibTransform** target = (LibTransform**)&sound_emitter;
+                voice_handles[voice_index] = resident_sound_play_at(g_sound, result, *target, 7, 0, 0x7F, 0);
                 voice_index ^= 1;
             }
         }

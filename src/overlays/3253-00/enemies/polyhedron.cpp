@@ -51,11 +51,6 @@ struct Battle34BA30Object6
     void* unk2fa0;
 };
 
-struct Battle34BA30Object
-{
-    s32 unk00[1];
-};
-
 struct Battle34BA30Object2
 {
     u8 unk00[0x202];
@@ -97,8 +92,8 @@ void explode_polyhedron(Battle34BA30Object6* self)
     switch (self->unk570)
     {
     case 0:
-        Battle34BA30Object* motion = (Battle34BA30Object*)self->unk1f0;
-        motion = (Battle34BA30Object*)((s32)motion + self->unk213 * 4);
+        s32* motion = (s32*)self->unk1f0;
+        motion = (s32*)((s32)motion + self->unk213 * 4);
         ((Battle34BA30Object2*)*(s32*)((u8*)motion))->unk202 = 1;
         self->unk678 = 0.0f;
         self->unk570++;
@@ -126,8 +121,8 @@ void explode_polyhedron(Battle34BA30Object6* self)
             void* record = (void*)~0xF;
             record = (void*)(self->unk2f90 & (s32)record);
             record = (void*)((s32)D_3E57C0 + (s32)record);
-            self->unk2fa0 = ((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)record, 4, (Battle27BF90Object7*)self->unk60,
-                                                       (Battle27BF90Object8*)self->unk90, self->unk50, (Battle27BF90Object9*)&self->unk2f94, 15.0f);
+            self->unk2fa0 = ((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)record, 4, (FieldVec4A*)self->unk60,
+                                                       (FieldVec4A*)self->unk90, self->unk50, (Battle27BF90Object9*)&self->unk2f94, 15.0f);
 
             if (!(g_battle->app->effects->is_loaded(self->unk2f9c, self->unk2f94, self->unk2f98) & 0xFF))
             {

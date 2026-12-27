@@ -88,10 +88,7 @@ struct Battle2C4690Object7
     s32 unk4a0;
 };
 
-struct Battle2C4690Object2
-{
-    Battle2C4690Object3* unk00;
-};
+class Battle2C4690Object3;
 
 class Battle2C4690Object3
 {
@@ -208,13 +205,13 @@ void BattleHeatWhipEffect::update()
             return;
         }
 
-        Battle2B2050Object2* point = (Battle2B2050Object2*)&points;
-        Battle2C4690Object2* node = (Battle2C4690Object2*)self->unk460;
+        FieldVec4A* point = (FieldVec4A*)&points;
+        Battle2C4690Object3** node = (Battle2C4690Object3**)self->unk460;
         s32 i = 0;
 
         while (i < 5)
         {
-            LibTransform* transform = (LibTransform*)node->unk00;
+            LibTransform* transform = (LibTransform*)*node;
             node++;
 
             if (!transform->matrix_ready)
@@ -223,10 +220,10 @@ void BattleHeatWhipEffect::update()
             }
 
             i++;
-            point->unk00 = transform->transform.m[0][3];
-            point->unk04 = transform->transform.m[1][3];
-            point->unk08 = transform->transform.m[2][3];
-            point->unk0c = 1.0f;
+            point->x = transform->transform.m[0][3];
+            point->y = transform->transform.m[1][3];
+            point->z = transform->transform.m[2][3];
+            point->w = 1.0f;
             point++;
         }
 
@@ -274,7 +271,7 @@ void BattleHeatWhipEffect::update()
                         lib_normalize_vector3((float*)&velocity);
                         velocity.x *= 32.0f;
                         velocity.z *= 32.0f;
-                        knock_back_actor((BattleActor*)hit_actor, (Battle2928D0Object3*)&velocity, 0, 1);
+                        knock_back_actor((BattleActor*)hit_actor, (FieldVec4A*)&velocity, 0, 1);
                     }
                 }
 

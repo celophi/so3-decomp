@@ -11,8 +11,10 @@ struct Battle27B1F0Object5;
 struct Battle27BD10Object3;
 struct Battle27BD10Object6;
 struct Battle27BF90Object6;
-struct Battle27BF90Object7;
-struct Battle27BF90Object8;
+class FieldVec4A;
+
+class FieldVec4A;
+
 struct Battle27BF90Object9;
 struct Battle27C2A0Object7;
 class BattleActor;
@@ -217,7 +219,7 @@ public:
      * @param unused Unused.
      * @return Effect, or null if it could not be created.
      */
-    void* enemy_create_attack(Battle27BF90Object6* files, s32 hit_kind, Battle27BF90Object7* position, Battle27BF90Object8* rotation, s32 parent, Battle27BF90Object9* handle, float unused);
+    void* enemy_create_attack(Battle27BF90Object6* files, s32 hit_kind, FieldVec4A* position, FieldVec4A* rotation, s32 parent, Battle27BF90Object9* handle, float unused);
 
     /**
      * @brief Play a voice sound of an actor that is up, if voices are on.

@@ -296,7 +296,7 @@ void BattleExplosionEffect::update()
                 FieldVec4A place = self->unk60;
                 place.y -= 100.0f;
                 ring->set_translation_vector((LibVector4*)&place);
-                set_ring_shape((Battle3AE210Object*)ring, 0x70FFFFFF, 0, 1200.0f, 700.0f, 0.0f);
+                set_ring_shape((BattleRingModel*)ring, 0x70FFFFFF, 0, 1200.0f, 700.0f, 0.0f);
                 ring->end_mode = 0;
                 ring->end_limit = 0;
                 FieldVec4A speed;
@@ -353,7 +353,7 @@ void BattleExplosionEffect::update()
                     FieldVec4A place = self->unk60;
                     place.y -= 100.0f;
                     ring->set_translation_vector((LibVector4*)&place);
-                    set_ring_shape((Battle3AE210Object*)ring, 0x70FFFFFF, 0, 200.0f, 0.0f, 0.0f);
+                    set_ring_shape((BattleRingModel*)ring, 0x70FFFFFF, 0, 200.0f, 0.0f, 0.0f);
                     ring->end_mode = 0;
                     ring->end_limit = 0.0f;
                     FieldVec4A speed;

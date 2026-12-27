@@ -4,8 +4,6 @@
 
 struct Battle1FECC0Object3;
 class Battle1FEE00Object2;
-struct Battle1FF0E0Object2;
-
 extern u8 D_15C350[];
 
 struct Battle1FEC50Object
@@ -50,10 +48,7 @@ void BattleScreenPass::build_packet(const void*, void*)
     }
 }
 
-struct Battle1FECC0Object2
-{
-    Battle1FECC0Object3* unk00;
-};
+struct Battle1FECC0Object3;
 
 struct Battle1FECC0Object3
 {
@@ -78,7 +73,7 @@ struct Battle1FECC0Object3
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 u8 BattleScreenCallbackPass::create_screen_packets(s32 size)
 {
-    Battle1FECC0Object2* slot = (Battle1FECC0Object2*)packets;
+    Battle1FECC0Object3** slot = (Battle1FECC0Object3**)packets;
     s32 index = 0;
 
     do
@@ -93,9 +88,9 @@ u8 BattleScreenCallbackPass::create_screen_packets(s32 size)
             resident_packet_allocate((ResidentPacket*)packet, size + 0xC);
         }
 
-        slot->unk00 = packet;
+        *slot = packet;
 
-        if (slot->unk00 == 0)
+        if (*slot == 0)
         {
             return 0;
         }
@@ -155,10 +150,7 @@ struct Battle1FEE00Object3
     u8 unk90[1];
 };
 
-struct Battle1FEE00Object
-{
-    Battle1FEE00Object2* unk00;
-};
+class Battle1FEE00Object2;
 
 struct Battle1FEE00Object2Base
 {
@@ -184,13 +176,13 @@ void* destroy_screen_pass(Battle1FEE00Object3* self, s16 should_delete)
 
     if (self != 0)
     {
-        Battle1FEE00Object* slot = (Battle1FEE00Object*)self->unk90;
+        Battle1FEE00Object2** slot = (Battle1FEE00Object2**)self->unk90;
         s32 index = 0;
         self->unk00 = (s32)D_15C350;
 
         do
         {
-            Battle1FEE00Object2* packet = slot->unk00;
+            Battle1FEE00Object2* packet = *slot;
 
             if (packet != 0)
             {
@@ -198,7 +190,7 @@ void* destroy_screen_pass(Battle1FEE00Object3* self, s16 should_delete)
             }
 
             index++;
-            slot->unk00 = 0;
+            *slot = 0;
             slot++;
         } while (index < 2);
 
@@ -312,12 +304,7 @@ struct Battle1FF0E0Object
     u8 unkc0[0x14];
     s32 unkd4[2];
     s32 unkdc[2];
-    Battle1FF0E0Object2* unke4;
-};
-
-struct Battle1FF0E0Object2
-{
-    s32 unk00;
+    s32* unke4;
 };
 
 /**
@@ -328,7 +315,7 @@ void BattleScreenDmaPass::end_packet(ResidentPacket* packet)
 {
     Battle1FF0E0Object* self = (Battle1FF0E0Object*)this;
     s32 size = resident_packet_end_unmask_path3(packet);
-    self->unke4->unk00 = (size - 2) | 0x51000000;
+    *self->unke4 = (size - 2) | 0x51000000;
     self->unkd4[self->unkbf] = size;
     self->unkdc[self->unkbf] = resident_packet_get_address((void*)packet);
 }

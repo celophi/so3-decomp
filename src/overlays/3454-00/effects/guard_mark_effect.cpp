@@ -127,7 +127,7 @@ s32 create_guard_mark_parts(BattleCounterAuraMaker* self)
                     is_added = true;
                     waves->pool = 2;
                     waves->slot = slot;
-                    self->owner = (Battle3A89C0Actor*)waves;
+                    self->owner = (BattleActor*)waves;
                 }
             }
         }
@@ -186,7 +186,7 @@ s32 create_guard_mark_parts(BattleCounterAuraMaker* self)
 
         if (spark_emitter->func_slot0C(&params) != 0)
         {
-            self->target = (Battle3A89C0Actor*)spark_emitter;
+            self->target = (BattleActor*)spark_emitter;
         }
         else
         {

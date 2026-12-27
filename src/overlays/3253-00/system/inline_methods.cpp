@@ -4,11 +4,10 @@
 #include "overlays/3454-00/battle_voice_queue.h"
 #include "overlays/lib/tracks.h"
 
-struct Battle2179E0Object;
-struct Battle219210Object;
 class Battle219400Object;
-struct Battle21C150Object3;
-struct Battle21C250Object;
+struct Battle21C150Object4;
+
+struct Battle21C250Object3;
 
 extern u8 D_158020[];
 extern u8 D_1584D0[];
@@ -734,23 +733,18 @@ s32 init_float_quaternion_track_pool(BootTrackPool<BootPooledFloatQuaternionTrac
     return pool->init(count);
 }
 
-struct Battle2142C0Object
-{
-    s32 unk00;
-};
-
 /**
  * @brief Destroy a pooled float rotation track.
  * @param self Track, or null.
  * @param delete_flag Positive to free the memory too.
  * @return The track.
  */
-void* func_0021BC70(Battle2142C0Object* self, s16 delete_flag)
+void* func_0021BC70(s32* self, s16 delete_flag)
 {
     if (self != 0)
     {
-        self->unk00 = (s32)D_177BE0;
-        func_0021F5F0((Battle2179E0Object*)self, 0);
+        *self = (s32)D_177BE0;
+        func_0021F5F0((s32*)self, 0);
 
         if (delete_flag > 0)
         {
@@ -2063,11 +2057,6 @@ void LibLinearFloatHistory::reset()
     unk0C = 0;
 }
 
-struct Battle216B90Object
-{
-    s32 unk00;
-};
-
 /**
  * @brief Free the keys of a packed rotation track and destroy it.
  * @param self Track.
@@ -2075,11 +2064,11 @@ struct Battle216B90Object
  * @return The track.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_0021E660(Battle216B90Object* self, s16 delete_flag)
+void* func_0021E660(s32* self, s16 delete_flag)
 {
     if (self != 0)
     {
-        self->unk00 = (s32)D_158850;
+        *self = (s32)D_158850;
 
         if (((FieldPackedQuaternionTrackBase*)self)->state.pooled)
         {
@@ -2090,7 +2079,7 @@ void* func_0021E660(Battle216B90Object* self, s16 delete_flag)
 
         if (self != 0)
         {
-            self->unk00 = (s32)D_158020;
+            *self = (s32)D_158020;
         }
 
         if (delete_flag > 0)
@@ -2139,11 +2128,6 @@ void FieldQuaternionCurveTrackBase::free_keys()
     keys = 0;
 }
 
-struct Battle216D10Object
-{
-    s32 unk00;
-};
-
 /**
  * @brief Free the keys of a slerp rotation track and destroy it.
  * @param self Track.
@@ -2151,11 +2135,11 @@ struct Battle216D10Object
  * @return The track.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_0021E860(Battle216D10Object* self, s16 delete_flag)
+void* func_0021E860(s32* self, s16 delete_flag)
 {
     if (self != 0)
     {
-        self->unk00 = (s32)D_158750;
+        *self = (s32)D_158750;
 
         if (((FieldSlerpQuaternionTrackBase*)self)->state.pooled)
         {
@@ -2166,7 +2150,7 @@ void* func_0021E860(Battle216D10Object* self, s16 delete_flag)
 
         if (self != 0)
         {
-            self->unk00 = (s32)D_158020;
+            *self = (s32)D_158020;
         }
 
         if (delete_flag > 0)
@@ -2639,11 +2623,6 @@ void LibVectorTrackBase::free_keys()
 }
 #pragma pop
 
-struct Battle2176B0Object
-{
-    s32 unk00;
-};
-
 /**
  * @brief Free the keys of a float track and destroy it.
  * @param self Track.
@@ -2651,11 +2630,11 @@ struct Battle2176B0Object
  * @return The track.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_0021F260(Battle2176B0Object* self, s16 delete_flag)
+void* func_0021F260(s32* self, s16 delete_flag)
 {
     if (self != 0)
     {
-        self->unk00 = (s32)D_158650;
+        *self = (s32)D_158650;
 
         if (((FieldFloatTrackBase*)self)->state.pooled)
         {
@@ -2666,7 +2645,7 @@ void* func_0021F260(Battle2176B0Object* self, s16 delete_flag)
 
         if (self != 0)
         {
-            self->unk00 = (s32)D_158020;
+            *self = (s32)D_158020;
         }
 
         if (delete_flag > 0)
@@ -2814,11 +2793,6 @@ void LibFloatTrackBase::free_keys()
 }
 #pragma pop
 
-struct Battle2179E0Object
-{
-    s32 unk00;
-};
-
 /**
  * @brief Free the keys of a float rotation track and destroy it.
  * @param self Track.
@@ -2826,11 +2800,11 @@ struct Battle2179E0Object
  * @return The track.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_0021F5F0(Battle2179E0Object* self, s16 delete_flag)
+void* func_0021F5F0(s32* self, s16 delete_flag)
 {
     if (self != 0)
     {
-        self->unk00 = (s32)D_1585D0;
+        *self = (s32)D_1585D0;
 
         if (((FieldFloatQuaternionTrackBase*)self)->state.pooled)
         {
@@ -2841,7 +2815,7 @@ void* func_0021F5F0(Battle2179E0Object* self, s16 delete_flag)
 
         if (self != 0)
         {
-            self->unk00 = (s32)D_158020;
+            *self = (s32)D_158020;
         }
 
         if (delete_flag > 0)
@@ -2967,11 +2941,6 @@ u8 LibVectorCurveTrackBase::find_surrounding_keys(float key, s32* lower, s32* up
     return 0;
 }
 
-struct Battle217D00Object
-{
-    s32 unk00;
-};
-
 /**
  * @brief Free the keys of a vector curve track and destroy it.
  * @param self Track.
@@ -2979,11 +2948,11 @@ struct Battle217D00Object
  * @return The track.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_0021F950(Battle217D00Object* self, s16 delete_flag)
+void* func_0021F950(s32* self, s16 delete_flag)
 {
     if (self != 0)
     {
-        self->unk00 = (s32)D_158550;
+        *self = (s32)D_158550;
 
         if (((FieldHermiteVectorTrackBase*)self)->state.pooled)
         {
@@ -2994,7 +2963,7 @@ void* func_0021F950(Battle217D00Object* self, s16 delete_flag)
 
         if (self != 0)
         {
-            self->unk00 = (s32)D_158020;
+            *self = (s32)D_158020;
         }
 
         if (delete_flag > 0)
@@ -3261,11 +3230,6 @@ void LibVectorCurveTrackBase::free_keys()
 }
 #pragma pop
 
-struct Battle218200Object
-{
-    s32 unk00;
-};
-
 /**
  * @brief Free the keys of a float curve track and destroy it.
  * @param self Track.
@@ -3273,11 +3237,11 @@ struct Battle218200Object
  * @return The track.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_0021FE80(Battle218200Object* self, s16 delete_flag)
+void* func_0021FE80(s32* self, s16 delete_flag)
 {
     if (self != 0)
     {
-        self->unk00 = (s32)D_1584D0;
+        *self = (s32)D_1584D0;
 
         if (((LibFloatCurveTrackBase*)self)->state.pooled)
         {
@@ -3288,7 +3252,7 @@ void* func_0021FE80(Battle218200Object* self, s16 delete_flag)
 
         if (self != 0)
         {
-            self->unk00 = (s32)D_158020;
+            *self = (s32)D_158020;
         }
 
         if (delete_flag > 0)
@@ -3436,11 +3400,6 @@ float func_002201B0(void* track)
     return 0.0f;
 }
 
-struct Battle2184E0Object2
-{
-    float unk00;
-};
-
 class Battle2184E0Object
 {
 public:
@@ -3510,9 +3469,9 @@ public:
  * @param self Track.
  * @param output Receives the value.
  */
-void evaluate_float_curve_track(Battle2184E0Object* self, Battle2184E0Object2* output)
+void evaluate_float_curve_track(Battle2184E0Object* self, float* output)
 {
-    output->unk00 = self->func_slot80();
+    *output = self->func_slot80();
 }
 
 /**
@@ -4679,7 +4638,7 @@ struct Battle219210Object2Bits43
 struct Battle219210Object2
 {
     u8 unk00[0x4];
-    Battle219210Object* unk04;
+    BootSlerpQuaternionTrackKey* unk04;
     u8 unk08[0x2C];
     float unk34;
     s16 unk38;
@@ -4692,17 +4651,6 @@ struct Battle219210Object2
     };
 };
 
-struct Battle219210Object3
-{
-    float unk00;
-    u8 unk04[0x1C];
-};
-
-struct Battle219210Object
-{
-    Battle219210Object3 unk00[1];
-};
-
 /**
  * @brief Let the slerp rotation track use an array of keys that someone else owns.
  * @param key_count Number of keys.
@@ -4712,11 +4660,11 @@ void BootSlerpQuaternionTrackBase::bind_keys(s32 key_count, BootSlerpQuaternionT
 {
     Battle219210Object2* self = (Battle219210Object2*)this;
     self->unk43_bits.bit1 = 1;
-    self->unk04 = (Battle219210Object*)keys;
+    self->unk04 = (BootSlerpQuaternionTrackKey*)keys;
     self->unk3a = key_count;
     self->unk38 = (s16)key_count;
-    Battle219210Object* target = self->unk04;
-    self->unk34 = *(float*)((u8*)target + (key_count - 1) * 32) - target->unk00[0].unk00;
+    BootSlerpQuaternionTrackKey* target = self->unk04;
+    self->unk34 = *(float*)((u8*)target + (key_count - 1) * 32) - target[0].key;
 }
 
 /**
@@ -7616,7 +7564,7 @@ float FieldFloatQuaternionTrackBase::wrap_key(float position) const
 struct Battle21C150Object2
 {
     u8 unk00[0x4];
-    Battle21C150Object3* unk04;
+    Battle21C150Object4* unk04;
     u8 unk08[0x30];
     s16 unk38;
 };
@@ -7628,15 +7576,9 @@ struct Battle21C150Object4
     FieldVec4A unk10;
 };
 
-struct Battle21C150Object3
-{
-    Battle21C150Object4 unk00[1];
-};
+struct Battle21C150Object4;
 
-struct Battle21C150Object
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 /**
  * @brief Get the value of the key of the float rotation track at exactly this position, or a zero value.
@@ -7644,23 +7586,23 @@ struct Battle21C150Object
  * @param track Track.
  * @param position Position on the track.
  */
-void find_float_quaternion_track_key_value(Battle21C150Object* output, Battle21C150Object2* track, float position)
+void find_float_quaternion_track_key_value(FieldVec4A* output, Battle21C150Object2* track, float position)
 {
     s16 value38 = track->unk38;
 
     for (s32 i = 0; i < value38; i++)
     {
-        if (position == track->unk04->unk00[i].unk00)
+        if (position == track->unk04[i].unk00)
         {
-            output->unk00 = track->unk04->unk00[i].unk10;
+            *output = track->unk04[i].unk10;
             return;
         }
     }
 
-    output->unk00.x = 0.0f;
-    output->unk00.y = 0.0f;
-    output->unk00.z = 0.0f;
-    output->unk00.w = 0.0f;
+    (*output).x = 0.0f;
+    (*output).y = 0.0f;
+    (*output).z = 0.0f;
+    (*output).w = 0.0f;
 }
 
 /**
@@ -7717,7 +7659,7 @@ struct Battle21C250Object2Bits43
 struct Battle21C250Object2
 {
     u8 unk00[0x4];
-    Battle21C250Object* unk04;
+    Battle21C250Object3* unk04;
     u8 unk08[0x2C];
     float unk34;
     s16 unk38;
@@ -7736,10 +7678,7 @@ struct Battle21C250Object3
     u8 unk04[0x1C];
 };
 
-struct Battle21C250Object
-{
-    Battle21C250Object3 unk00[1];
-};
+struct Battle21C250Object3;
 
 /**
  * @brief Let the float rotation track use an array of keys that someone else owns.
@@ -7747,13 +7686,13 @@ struct Battle21C250Object
  * @param key_count Number of keys.
  * @param keys Array of keys.
  */
-void bind_float_quaternion_track_keys(Battle21C250Object2* self, u32 key_count, Battle21C250Object* keys)
+void bind_float_quaternion_track_keys(Battle21C250Object2* self, u32 key_count, Battle21C250Object3* keys)
 {
     self->unk43_bits.bit1 = 1;
     self->unk04 = keys;
     self->unk3a = key_count;
     self->unk38 = key_count;
-    Battle21C250Object* target = self->unk04;
+    Battle21C250Object3* target = self->unk04;
     self->unk34 = *(float*)((u8*)target + (key_count - 1) * 32) - *(float*)((u8*)target);
 }
 

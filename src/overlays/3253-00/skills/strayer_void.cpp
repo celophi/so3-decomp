@@ -201,7 +201,7 @@ void BattleFaytActor::stop_strayer_void()
     set_model_render_mode(0);
     FieldVec4A color = this->color;
     color.w = 1.0f;
-    battle_effect_body_set_color((Battle270810Object6*)this, &color);
+    battle_effect_body_set_color((BattleModelObject*)this, &color);
 }
 
 class BattleActor;
@@ -672,7 +672,7 @@ void BattleFaytActor::update_strayer_void_skill()
             float frames_left = 151.0f - frame;
             frames_left = ee_max(frames_left, 0.0f);
             color.w = 0.2f * frames_left;
-            battle_effect_body_set_color((Battle270810Object6*)this, &color);
+            battle_effect_body_set_color((BattleModelObject*)this, &color);
         }
 
         if (motion_player.is_held() != 0)
@@ -801,7 +801,7 @@ void BattleFaytActor::update_strayer_void_skill()
         float height = 0.2f * timer2;
         color2 = this->color;
         color2.w = height;
-        battle_effect_body_set_color((Battle270810Object6*)this, &color2);
+        battle_effect_body_set_color((BattleModelObject*)this, &color2);
         break;
     default:
         if (unk2ee8 == 0)

@@ -38,7 +38,7 @@ void BattleRivingArmorActor::start_riving_armor_impact()
     impact_y = node->transform.m[1][3];
     impact_z = node->transform.m[2][3];
     unk2f9c = 1.0f;
-    enemy_create_attack((Battle27BF90Object6*)D_3E1660, 4, (Battle27BF90Object7*)&impact_x, (Battle27BF90Object8*)&rotation,
+    enemy_create_attack((Battle27BF90Object6*)D_3E1660, 4, (FieldVec4A*)&impact_x, (FieldVec4A*)&rotation,
                                (s32)model, 0, 60.0f);
     resident_sound_play_at(g_sound, 520, node, 0, 0, 0x7F, -0x3E8);
     resident_sound_play_at(g_sound, 0x20C, node, 0, 0, 0x7F, 0);
@@ -47,7 +47,7 @@ void BattleRivingArmorActor::start_riving_armor_impact()
     amplitude.unk00 = 20.0f;
     amplitude.unk04 = 20.0f;
     start_battle_camera_shake_at(g_battle->app->camera, &amplitude, node, 30.0f, 0.0f);
-    func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&impact_x, 0, 150.0f);
+    func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&impact_x, 0, 150.0f);
 }
 
 /** @brief Run skill 1: hit the ground when the third hit window opens. */

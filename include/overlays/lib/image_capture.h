@@ -107,6 +107,11 @@ public:
     /** @brief Thread body: store each packet a capture hands over, then finish the capture. */
     virtual void run();
 
+    /**
+     * @brief Copy the packet's rectangle of VRAM into the destination, giving up when the GS doesn't answer in time.
+     */
+    inline void store_image();
+
     GsStoreImage* packet;
     void* destination;
     LibImageCapture* capture;

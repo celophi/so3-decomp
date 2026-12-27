@@ -27,7 +27,6 @@ class LibTransform;
 class BattleEnemyActor;
 struct BattleMotionPlayer;
 
-struct Battle320AB0Object3;
 struct Battle320DA0Object8;
 extern u8 D_3E6878[];
 extern u8 D_3E6890[];
@@ -106,7 +105,7 @@ public:
     u8 unk45a[0x6];
     FieldVec4A unk460;
     u8 unk470[0x58];
-    Battle320AB0Object3* unk4c8;
+    BattleRootParticle* unk4c8;
     s32 unk4cc;
     float unk4d0;
     u8 unk4d4[0x21];
@@ -145,10 +144,7 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle320AB0Object7
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle320AB0Object4
 {
@@ -157,17 +153,6 @@ struct Battle320AB0Object4
     s32 unk08;
     s32 unk0c;
     s32 unk10;
-};
-
-struct Battle320AB0Object3
-{
-    u8 unk0[0xD0];
-    s32 unkd0;
-    s32 unkd4;
-    u8 unkd8[0xF9];
-    s8 unk1dd;
-    u8 unk1de[0x4A];
-    s32 unk22c;
 };
 
 struct Battle320AB0Object8
@@ -191,7 +176,7 @@ struct Battle320AB0Object8
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 void* BattleLarvaCrabActor::shoot_larva_crab_shot(Battle320AB0Object4* files, FieldVec4A* position, FieldVec4A* rotation,
-                            Battle320AB0Object7* velocity, Battle320AB0Object8* handle, float duration)
+                            FieldVec4A* velocity, Battle320AB0Object8* handle, float duration)
 {
     s32 shape_data;
     Battle320AB0Object* shot = (Battle320AB0Object*)new (377, g_larva_crab_cpp_name) BattleLarvaCrabShot;
@@ -218,7 +203,7 @@ void* BattleLarvaCrabActor::shoot_larva_crab_shot(Battle320AB0Object4* files, Fi
             shot2->unk90 = (*rotation);
         }
 
-        shot2->unk460 = velocity->unk00;
+        shot2->unk460 = *velocity;
         shot2->unk298 = 1;
         shot2->unk29c = duration;
         set_hit_flash((Battle3B4160Object*)&shot2->unk290, 2, 0);
@@ -255,7 +240,7 @@ void* BattleLarvaCrabActor::shoot_larva_crab_shot(Battle320AB0Object4* files, Fi
 
                 if (files->unk0c >= 0)
                 {
-                    Battle320AB0Object3* effect = (Battle320AB0Object3*)create_unplaced_enemy_effect(this, files->unk0c);
+                    BattleRootParticle* effect = (BattleRootParticle*)create_unplaced_enemy_effect(this, files->unk0c);
 
                     if (effect != 0)
                     {
@@ -263,8 +248,8 @@ void* BattleLarvaCrabActor::shoot_larva_crab_shot(Battle320AB0Object4* files, Fi
                         shot2->unk4c8 = effect;
                         shot2->unk4cc = flags;
                         shot2->unk4d0 = 1.0f;
-                        effect->unk22c++;
-                        effect->unk1dd = 1;
+                        effect->user_count++;
+                        effect->is_finished = 1;
                     }
                 }
             }
@@ -656,7 +641,7 @@ void BattleLarvaCrabActor::update_skill_1()
             joint_position.y =
                 ee_min(joint_position.y, ((BattleStage*)battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)((s32)&joint_position), 0) - 150.0f);
             ((BattleLarvaCrabActor*)self)->shoot_larva_crab_shot((Battle320AB0Object4*)D_3E6890, (FieldVec4A*)&joint_position,
-                                  (FieldVec4A*)self->get_unk90(), (Battle320AB0Object7*)D_3E68E0, 0, 1000.0f);
+                                  (FieldVec4A*)self->get_unk90(), (FieldVec4A*)D_3E68E0, 0, 1000.0f);
             resident_sound_play_at(g_sound, 0x1D3, (LibTransform*)self->unk58, 0, 0, 0x7F, -0x1388);
             self->unk570++;
         }

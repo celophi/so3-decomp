@@ -143,8 +143,8 @@ void BattleMudmanActor::update_skill_2()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6D10, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 60.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6D10, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 60.0f);
 
         void* attack = (void*)(s32)this->attack.get();
 
@@ -184,7 +184,8 @@ class BattleEnemyActor;
 struct BattleMotionPlayer;
 
 struct Battle27B870Object6;
-struct Battle27B870Object9;
+class FieldVec4A;
+
 class Battle3146E0Object2;
 class Battle314CB0Object2;
 class Battle3150A0Object5;
@@ -300,10 +301,7 @@ struct Battle3146E0Object7
     u8 unk00[0x10];
 };
 
-struct Battle3146E0Object3
-{
-    Battle3146E0Object7 unk00[1];
-};
+struct Battle3146E0Object7;
 
 struct Battle3146E0Object4
 {
@@ -350,8 +348,8 @@ void BattleMudmanActor::update_skill_1()
             node_position.z = joint->unkbc;
             node_position.w = 1.0f;
             Battle3146E0Object4* flight = (Battle3146E0Object4*)battle_enemy_create_flight_model(
-                (BattleEnemyActor*)self, (Battle27B870Object6*)((void*)((s32)((Battle3146E0Object3*)D_3E6CB0) + self->unk570 * 0x10)), 9000.0f,
-                (FieldVec4A*)&node_position, (FieldVec4A*)self->unk90, (Battle27B870Object9*)D_3E6CE0, 0);
+                (BattleEnemyActor*)self, (Battle27B870Object6*)((void*)((s32)((Battle3146E0Object7*)D_3E6CB0) + self->unk570 * 0x10)), 9000.0f,
+                (FieldVec4A*)&node_position, (FieldVec4A*)self->unk90, (FieldVec4A*)D_3E6CE0, 0);
 
             if (flight != 0)
             {
@@ -388,8 +386,8 @@ void BattleMudmanActor::update_special_attack_1()
     switch (step)
     {
     case 0:
-        attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6D00, 4, (Battle27BF90Object7*)&position,
-                                                                         (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 0.0f);
+        attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6D00, 4, (FieldVec4A*)&position,
+                                                                         (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 0.0f);
         action_step++;
         break;
     case 1:
@@ -471,36 +469,6 @@ public:
     float unkbc;
 };
 
-class Battle314CB0Object5
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual float func_slot38(s32 value0, s32 value1);
-};
-
 /**
  * @brief Run the current attack. Most of them pound the ground, which sends waves out and shakes the camera. The close
  *        heavy one is a plain attack.
@@ -539,7 +507,7 @@ void BattleMudmanActor::update_attack()
                     node_position.y = joint->unkac;
                     node_position.z = joint->unkbc;
                     node_position.w = 1.0f;
-                    node_position.y = ((Battle314CB0Object5*)g_battle->app->stage_holder->stage)->func_slot38((s32)&node_position, 0);
+                    node_position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)&node_position, 0);
                     FieldVec4A size;
                     FieldVec4A end_size;
                     clear_vector((LibVector4*)&size);
@@ -623,8 +591,8 @@ void BattleMudmanActor::update_attack()
         {
         case 0:
             attack.object =
-                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6CF0, 4, (Battle27BF90Object7*)&position,
-                                                                 (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 0.0f);
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6CF0, 4, (FieldVec4A*)&position,
+                                                                 (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 0.0f);
             action_step++;
             break;
         case 1:
@@ -809,7 +777,7 @@ void BattleMudmanActor::update()
                 {
                     ((Battle3150A0Object5*)color_track)->func_slot50((s32)&color, color_time);
                     color.w = this->color.w;
-                    battle_effect_body_set_color((Battle270810Object6*)this, &color);
+                    battle_effect_body_set_color((BattleModelObject*)this, &color);
                     color_time += g_frame_ticks;
 
                     if (!(color_time <= 200.0f))

@@ -94,7 +94,7 @@ void BattleCrystalStatueActor::update_skill_2()
             for (s32 i = 0; i < 3; i++)
             {
                 self->unk2f98[i].unk0c = (BattleGeneralAttack*)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E22B0, 4,
-                                                                                          (Battle27BF90Object7*)&self->unk60, (Battle27BF90Object8*)&rotation,
+                                                                                          (FieldVec4A*)&self->unk60, (FieldVec4A*)&rotation,
                                                                                           self->unk50, (Battle27BF90Object9*)&self->unk2f98[i], 30.0f);
 
                 if (g_battle->app->effects->is_loaded(self->unk2f98[i].unk08, self->unk2f98[i].unk00,
@@ -311,7 +311,7 @@ void BattleCrystalStatueActor::update_attack()
                 homing.unk08 = 0;
                 lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&homing);
                 this->attack.object = (BattleGeneralAttack*)(s32)((BattleEnemyActor*)this)->enemy_create_attack((Battle27BF90Object6*)D_3E22A0, 4,
-                                                                                      (Battle27BF90Object7*)&angles, (Battle27BF90Object8*)&rotation,
+                                                                                      (FieldVec4A*)&angles, (FieldVec4A*)&rotation,
                                                                                       (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
                 s32 kind3;
@@ -439,7 +439,7 @@ void BattleCrystalStatueActor::update_attack()
                 homing2.unk0c = 1.0f;
                 lib_quaternion_from_euler((FieldVec4B*)&rotation2, (const float*)&homing2);
                 this->attack.object = (BattleGeneralAttack*)(s32)((BattleEnemyActor*)this)->enemy_create_attack((Battle27BF90Object6*)D_3E22A0, 4,
-                                                                                      (Battle27BF90Object7*)&angles2, (Battle27BF90Object8*)&rotation2,
+                                                                                      (FieldVec4A*)&angles2, (FieldVec4A*)&rotation2,
                                                                                       (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
                 s32 kind4;

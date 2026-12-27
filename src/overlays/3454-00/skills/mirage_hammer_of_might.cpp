@@ -146,7 +146,7 @@ void update_mirage_hammer_of_might(BattleMirageActor* self)
         }
 
         self->skill_effect.object = 0;
-        (g_battle->app->stage_holder->stage)->sample_ground_height(&position, (Battle265660Object3*)&ground_height);
+        (g_battle->app->stage_holder->stage)->sample_ground_height(&position, (float*)&ground_height);
         position.y = ground_height;
         BattleAttackSettings attack_settings;
         BattleIndexedData* attack_data = &self->ability_data[((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability)];

@@ -3175,6 +3175,25 @@ void LibModel::reload_parts()
     }
 }
 
+/**
+ * @brief Allocate packet memory from the override heap when there is one, otherwise with malloc.
+ * @param memory Pointer the new memory goes to.
+ * @param quadwords Packet size in quadwords, read again after the heap test.
+ * @param extra_quadwords Quadwords added to the size.
+ */
+template <class T, class S>
+static inline void allocate_packet_memory(T*& memory, const S& quadwords, s32 extra_quadwords = 0)
+{
+    if (g_override_packet_heap != 0)
+    {
+        memory = static_cast<T*>(resident_heap_allocate(g_override_packet_heap, (quadwords + extra_quadwords) * 16));
+    }
+    else
+    {
+        memory = static_cast<T*>(malloc((quadwords + extra_quadwords) * 16));
+    }
+}
+
 /** @brief Allocate and fill the model's packets from its mesh. */
 void LibModel::build_packets()
 {
@@ -3200,14 +3219,7 @@ void LibModel::build_packets()
     delete packet;
     s32 size = part_count * LIB_MODEL_PART_QWORDS + LIB_MODEL_PACKET_FIXED_QWORDS + get_extra_packet_size();
 
-    if (g_override_packet_heap != 0)
-    {
-        packet = resident_heap_allocate(g_override_packet_heap, size * 16);
-    }
-    else
-    {
-        packet = malloc(size * 16);
-    }
+    allocate_packet_memory(packet, size);
 
     if (packet == 0)
     {
@@ -3231,14 +3243,7 @@ void LibModel::build_packets()
 
     delete base_packet;
 
-    if (g_override_packet_heap != 0)
-    {
-        base_packet = resident_heap_allocate(g_override_packet_heap, base_size * 16);
-    }
-    else
-    {
-        base_packet = malloc(base_size * 16);
-    }
+    allocate_packet_memory(base_packet, base_size);
 
     if (base_packet != 0)
     {
@@ -3314,14 +3319,7 @@ void LibModel::build_packets()
             {
                 delete before_packet;
 
-                if (g_override_packet_heap != 0)
-                {
-                    before_packet = resident_heap_allocate(g_override_packet_heap, (before_packet_size + LIB_MODEL_EXTRA_BLOCK_QWORDS) * 16);
-                }
-                else
-                {
-                    before_packet = malloc((before_packet_size + LIB_MODEL_EXTRA_BLOCK_QWORDS) * 16);
-                }
+                allocate_packet_memory(before_packet, before_packet_size, LIB_MODEL_EXTRA_BLOCK_QWORDS);
 
                 if (before_packet == 0)
                 {
@@ -3340,14 +3338,7 @@ void LibModel::build_packets()
             {
                 delete after_packet;
 
-                if (g_override_packet_heap != 0)
-                {
-                    after_packet = resident_heap_allocate(g_override_packet_heap, (after_packet_size + LIB_MODEL_EXTRA_BLOCK_QWORDS) * 16);
-                }
-                else
-                {
-                    after_packet = malloc((after_packet_size + LIB_MODEL_EXTRA_BLOCK_QWORDS) * 16);
-                }
+                allocate_packet_memory(after_packet, after_packet_size, LIB_MODEL_EXTRA_BLOCK_QWORDS);
 
                 if (after_packet == 0)
                 {

@@ -6,7 +6,8 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 
 class Battle349F70Object3;
-struct Battle349F70Object4;
+class FieldVec4A;
+
 struct Battle34A3D0Object10;
 struct Battle34AAB0Object4;
 class BattleEffect;
@@ -63,7 +64,7 @@ public:
  * @param self Follow-up part of the shot.
  * @param position Place of the hit.
  */
-void create_follow_up_attack(Battle349F70Object3* self, Battle349F70Object4* position);
+void create_follow_up_attack(Battle349F70Object3* self, FieldVec4A* position);
 
 /**
  * @brief Hit every character within a radius of a point, each one again only after the hit interval.

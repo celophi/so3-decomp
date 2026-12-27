@@ -75,7 +75,7 @@ void BattleTurrellMine::update()
         {
             place.y += fall_speed;
             float ground;
-            g_battle->app->stage_holder->stage->sample_ground_height(&place, (Battle265660Object3*)&ground);
+            g_battle->app->stage_holder->stage->sample_ground_height(&place, (float*)&ground);
 
             if (place.y >= ground)
             {

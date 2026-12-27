@@ -7,7 +7,6 @@
 #include "overlays/3454-00/effects/range_display_effect.h"
 #include "overlays/3454-00/battle_widgets.h"
 
-struct Battle265660Object3;
 struct Battle39E3B0Object10;
 struct Battle39EAE0Object;
 struct Battle39EAE0Object2;
@@ -196,7 +195,7 @@ void draw_range_circle(Battle39E3B0Object10* self)
     centre.w = 1.0f;
     BattleState* battle = g_battle;
     FieldVec4A position = self->unk20;
-    battle->app->stage_holder->stage->sample_ground_height(&position, (Battle265660Object3*)&height);
+    battle->app->stage_holder->stage->sample_ground_height(&position, (float*)&height);
     centre.y = height - self->unk95c;
     u8 side_count = self->unk970;
     u8 ring_count = self->unk971;
@@ -367,16 +366,6 @@ struct Battle39EAE0Object2
     u8 unk04[1];
 };
 
-struct Battle39EAE0Object3
-{
-    float unk00;
-};
-
-struct Battle39EAE0Object4
-{
-    float unk00;
-};
-
 // TODO: this one only matches with copy propagation off; I haven't worked out what the original did.
 #pragma push
 #pragma opt_propagation off
@@ -446,17 +435,17 @@ bool BattleRangeCircleModel::owner_slot08()
 
     if (value970 > 1)
     {
-        Battle39EAE0Object3* target2 = (Battle39EAE0Object3*)target4->unk04;
-        Battle39EAE0Object4* target = (Battle39EAE0Object4*)target3->unk04;
+        float* target2 = (float*)target4->unk04;
+        float* target = (float*)target3->unk04;
 
         do
         {
             lib_compute_sine_cosine_pair_degree9(scale2, (LibVector4*)&vector);
             state3++;
             scale2 += scale;
-            target2->unk00 = vector.w;
+            *target2 = vector.w;
             target2++;
-            target->unk00 = vector.z;
+            *target = vector.z;
             target++;
         } while (state3 < value970);
     }
@@ -706,10 +695,7 @@ void set_range_display_radius(BattleRangeDisplay* self, float radius)
     }
 }
 
-struct Battle39F140Object4
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 class Battle39F140Object2
 {
@@ -742,18 +728,18 @@ public:
  * @param self Range display to move.
  * @param position New position.
  */
-void move_range_display(BattleRangeDisplay* self, Battle39F140Object4* position)
+void move_range_display(BattleRangeDisplay* self, FieldVec4A* position)
 {
     FieldVec4A ground_position;
     FieldVec4A old_position;
     FieldVec4A distance_result;
-    ground_position = position->unk00;
+    ground_position = *position;
     ground_position.y = 0.0f;
     old_position = self->unk30;
     old_position.y = 0.0f;
     vu0_distance_xyz(&old_position, &distance_result, &ground_position);
     float distance = distance_result.x;
-    self->unk30 = position->unk00;
+    self->unk30 = *position;
 
     if (!(distance < 12.0f))
     {

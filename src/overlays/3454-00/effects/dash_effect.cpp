@@ -8,11 +8,6 @@
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 
-struct Battle3BE7E0Object3
-{
-    float unk00;
-};
-
 /**
  * @brief Follow the owner and hit every actor of the target side that comes close.
  *
@@ -60,7 +55,7 @@ void BattleDashEffect::update()
 
         if (third_step <= 2 && g_battle->status->phase <= 4)
         {
-            Battle3BE7E0Object3* hit_timer = (Battle3BE7E0Object3*)&hit_timers;
+            float* hit_timer = (float*)&hit_timers;
             center = position;
             target_side = this->target_side;
             BattleCharacterManager* actor_list = (BattleCharacterManager*)g_battle->app->characters;
@@ -70,7 +65,7 @@ void BattleDashEffect::update()
             {
                 BattleActor* actor = (BattleActor*)actor_list->actors[index];
 
-                if (hit_timer->unk00 <= 0.0f && actor != 0 && (target_side & 0xFF) == (battle_get_side((BattleActor*)actor, (BattleActor*)attacker) & 0xFF) &&
+                if (*hit_timer <= 0.0f && actor != 0 && (target_side & 0xFF) == (battle_get_side((BattleActor*)actor, (BattleActor*)attacker) & 0xFF) &&
                     !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
                     battle_point_near_actor((FieldVec4A*)&center, (BattleActor*)actor, hit_radius) != 0)
                 {
@@ -85,7 +80,7 @@ void BattleDashEffect::update()
                     hit_position.x += offset_x * actor_radius;
                     hit_position.z += offset_z * actor_radius;
                     battle_apply_attack_hit((BattleActor*)attacker, actor, &hit_position, attack_kind, attack_index, 0, (s32)(256.0f * power_rate), 0, 0);
-                    hit_timer->unk00 = hit_interval;
+                    *hit_timer = hit_interval;
                 }
 
                 hit_timer++;

@@ -175,7 +175,7 @@ void create_luther_explosion(Battle3100F0Object4* self, void* position, s32 targ
         u8 action = self->unk561;
         self->unk561 = 0x15;
         BattleGeneralAttack* attack2 = (BattleGeneralAttack*)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E6E20, 4,
-                                                                                        (Battle27BF90Object7*)position, 0, 0, 0, 65535.0f);
+                                                                                        (FieldVec4A*)position, 0, 0, 0, 65535.0f);
         self->unk561 = action;
 
         if (attack2 != 0)
@@ -667,8 +667,8 @@ void BattleLuciferAfterActor::update_skill_4()
 
                 color.w = opacity;
                 wing_color.w = opacity;
-                battle_effect_body_set_color((Battle270810Object6*)this, &color);
-                battle_effect_body_set_color((Battle270810Object6*)this->wings.object, &wing_color);
+                battle_effect_body_set_color((BattleModelObject*)this, &color);
+                battle_effect_body_set_color((BattleModelObject*)this->wings.object, &wing_color);
                 break;
             case 3:
                 if (!(frame < 300.0f))
@@ -786,7 +786,7 @@ void BattleLuciferAfterActor::update_skill_4()
                     FieldVec4A full_color;
                     full_color = this->color;
                     full_color.w = 1.0f;
-                    battle_effect_body_set_color((Battle270810Object6*)this, &full_color);
+                    battle_effect_body_set_color((BattleModelObject*)this, &full_color);
                     loop_motion_section(0, 3, 3, 0);
 
                     if (is_other_object(this->wings.get(), 0) != 0)
@@ -794,7 +794,7 @@ void BattleLuciferAfterActor::update_skill_4()
                         set_model_render_mode(0);
                         full_color = this->wings.object->color;
                         full_color.w = 1.0f;
-                        battle_effect_body_set_color((Battle270810Object6*)this->wings.object, &full_color);
+                        battle_effect_body_set_color((BattleModelObject*)this->wings.object, &full_color);
                         this->wings.object->set_motion(0, 0.0f, 1, 0);
                         follow_change_time = 30.0f;
                         wing_follow_goal = 0.05f;
@@ -844,8 +844,8 @@ void BattleLuciferAfterActor::update_skill_3()
         {
             wings->set_motion(4, 0.0f, 0, 0);
             this->attack.object =
-                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6E00, 4, (Battle27BF90Object7*)&position,
-                                                                 (Battle27BF90Object8*)&rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 30.0f);
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6E00, 4, (FieldVec4A*)&position,
+                                                                 (FieldVec4A*)&rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 30.0f);
 
             if (is_other_object(this->attack.get(), 0) != 0)
             {
@@ -1082,8 +1082,8 @@ void BattleLuciferAfterActor::update_skill_1()
         {
             wings->set_motion(2, 0.0f, 0, 0);
             this->attack.object =
-                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6D90, 4, (Battle27BF90Object7*)&position,
-                                                                 (Battle27BF90Object8*)&rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 30.0f);
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6D90, 4, (FieldVec4A*)&position,
+                                                                 (FieldVec4A*)&rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 30.0f);
 
             BattleGeneralAttack* attack = this->attack.get();
 
@@ -1193,8 +1193,8 @@ void BattleLuciferAfterActor::update_special_attack_1()
     case 0:
         store_model_direction();
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6D50, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 30.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6D50, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 30.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 
@@ -1265,7 +1265,7 @@ void BattleLuciferAfterActor::update_luther_attack(s32 unused)
             settings = D_3E6D40;
         }
 
-        this->attack.object = (BattleGeneralAttack*)(s32)enemy_create_attack((Battle27BF90Object6*)settings, (s32)4, (Battle27BF90Object7*)&position, (Battle27BF90Object8*)&rotation, (s32)model,
+        this->attack.object = (BattleGeneralAttack*)(s32)enemy_create_attack((Battle27BF90Object6*)settings, (s32)4, (FieldVec4A*)&position, (FieldVec4A*)&rotation, (s32)model,
             (Battle27BF90Object9*)&this->attack.slot, (float)30.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -1521,7 +1521,7 @@ void BattleLuciferAfterActor::on_state_change(u8 new_state, u8 previous_state)
             color.y = 1.0f;
             color.z = 1.0f;
             color.w = 1.0f;
-            battle_effect_body_set_color((Battle270810Object6*)this, &color);
+            battle_effect_body_set_color((BattleModelObject*)this, &color);
         }
     }
 
@@ -1569,12 +1569,7 @@ void BattleLuciferAfterActor::on_state_change(u8 new_state, u8 previous_state)
     reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
-struct Battle313FC0Object3
-{
-    s32 unk00;
-};
-
-extern Battle313FC0Object3 D_3E6E80[];
+extern s32 D_3E6E80[];
 
 extern char D_1B6130[8];
 
@@ -1606,7 +1601,7 @@ void BattleLuciferAfterActor::update_appearance()
             {
                 BattleEffect* effect = this->wings.object;
 
-                if (((BattleGeneralAttack*)effect)->load_motion(battle_get_indexed_entry((BattleIndexedData*)files, D_3E6E80[index].unk00), index, index & 0xFF,
+                if (((BattleGeneralAttack*)effect)->load_motion(battle_get_indexed_entry((BattleIndexedData*)files, D_3E6E80[index]), index, index & 0xFF,
                                 1) == 0)
                 {
                     return;

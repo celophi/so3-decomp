@@ -211,7 +211,7 @@ void BattleNelActor::update_nel_dagger_throw()
                 BattleState* battle = g_battle;
                 FieldVec4A ground_position;
                 ground_position = position;
-                battle->app->stage_holder->stage->sample_ground_height(&ground_position, (Battle265660Object3*)&ground_height);
+                battle->app->stage_holder->stage->sample_ground_height(&ground_position, (float*)&ground_height);
                 settings.position = &ground_position;
                 settings.attacker = this;
                 settings.rotation = &rotation;
@@ -287,12 +287,12 @@ void BattleNelActor::update_nel_dagger_throw()
                         dagger->end_mode = 1;
                         dagger->end_limit = 800.0f;
                         dagger->speed = speed_settings;
-                        Battle2B17D0Object5 sine_cosine;
+                        LibVector4 sine_cosine;
                         lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&sine_cosine);
                         FieldVec4A dagger_direction;
                         clear_vector((LibVector4*)&dagger_direction);
-                        dagger_direction.x = sine_cosine.unk08;
-                        dagger_direction.z = sine_cosine.unk0c;
+                        dagger_direction.x = sine_cosine.z;
+                        dagger_direction.z = sine_cosine.w;
                         lib_normalize_vector3((float*)&dagger_direction);
                         dagger_direction.y += 0.4f + 0.1f * index;
                         lib_normalize_vector3((float*)&dagger_direction);
@@ -574,7 +574,7 @@ void BattleNelActor::update_nel_rush_attack()
                 direction.x *= -5.0f;
                 direction.y = -2.5f;
                 direction.z *= -5.0f;
-                knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&direction, (s32)0, (s32)1);
+                knock_back_actor((BattleActor*)this, (FieldVec4A*)&direction, (s32)0, (s32)1);
                 stop_motion_section_loop((ObjAE500*)this);
                 motion_player.set_frame((float)65.0f);
                 release_dash_effect();
@@ -598,7 +598,7 @@ void BattleNelActor::update_nel_rush_attack()
             direction.x *= -5.0f;
             direction.y = -2.5f;
             direction.z *= -5.0f;
-            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&direction, (s32)0, (s32)1);
+            knock_back_actor((BattleActor*)this, (FieldVec4A*)&direction, (s32)0, (s32)1);
             stop_motion_section_loop((ObjAE500*)this);
             motion_player.set_frame((float)65.0f);
             release_dash_effect();
@@ -660,7 +660,7 @@ void BattleNelActor::update_nel_rush_attack()
                 {
                     ((BattleEffectBody*)this)->func_002709E0((s32)0, (s32)0);
                     clear_vector((LibVector4*)&no_movement);
-                    knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&no_movement, (s32)0, (s32)1);
+                    knock_back_actor((BattleActor*)this, (FieldVec4A*)&no_movement, (s32)0, (s32)1);
                     action_step = 0;
                     float time = 0.033333335f * nearest_distance;
                     unk2f40 = ee_min(time, 30.0f);
@@ -964,13 +964,13 @@ void BattleNelActor::update_nel_long_light_attack()
         movement.y = 0.0f;
         movement.x *= 40.0f;
         movement.z *= 40.0f;
-        knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&movement, 0, 1);
+        knock_back_actor((BattleActor*)this, (FieldVec4A*)&movement, 0, 1);
         motion_player.set_frame(26.0f);
         return;
     case 1:
         if (motion_player.get_frame() <= 50.0f)
         {
-            func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&position, 2, radius);
+            func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&position, 2, radius);
             return;
         }
 
@@ -1028,11 +1028,6 @@ s32 BattleNelActor::start_nel_crowd_attack()
     return 0;
 }
 
-struct Battle2CF100Object2
-{
-    u8 unk00;
-};
-
 /**
  * @brief Update the light attack at close range. The second blow pushes more, and after a hit the button starts a rush at the nearest other opponent.
  *
@@ -1067,8 +1062,8 @@ void BattleNelActor::update_nel_short_light_attack()
         if (!(motion_player.get_frame() < 30.0f))
         {
             BattleActionData* second_attack_data = action_data[action];
-            Battle2CF100Object2* down_chance = (Battle2CF100Object2*)&second_attack_data->down_chance;
-            down_chance->unk00 = 0xFF;
+            u8* down_chance = (u8*)&second_attack_data->down_chance;
+            *down_chance = 0xFF;
             second_attack_data->knockback_forward = 50;
             second_attack_data->knockback_up = 20;
             action_step++;

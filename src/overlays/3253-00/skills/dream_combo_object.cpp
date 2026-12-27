@@ -449,7 +449,7 @@ void BattleDreamComboEffect::update()
             color.y = size;
             color.z = size;
             color.w *= 1.0f - fade;
-            battle_effect_body_set_color((Battle270810Object6*)this, &color);
+            battle_effect_body_set_color((BattleModelObject*)this, &color);
 
             if (fade == 1.0f)
             {

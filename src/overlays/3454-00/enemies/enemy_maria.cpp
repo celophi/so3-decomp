@@ -41,7 +41,8 @@ struct Battle2D85C0Object;
 struct Battle2D89B0Object;
 struct Battle2D9510Object;
 class Battle306920Object;
-struct Battle306ED0Object3;
+class FieldVec4A;
+
 struct Battle3C7DA0Object;
 
 extern u8 D_3E3610[];
@@ -342,7 +343,7 @@ void BattleEnemyMariaActor::update_skill_4()
             flash_color.unk04 = 0;
             flash_color.unk0c = 128.0f;
             flash_color.unk08 = 0;
-            create_enemy_maria_muzzle_flash(this, (Battle306ED0Object3*)&flash_color);
+            create_enemy_maria_muzzle_flash(this, (FieldVec4A*)&flash_color);
             return;
         }
 
@@ -670,14 +671,6 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle306920Object5
-{
-    float unk00;
-    float unk04;
-    float unk08;
-    float unk0c;
-};
-
 /** @brief Run Gravity Bullet: shoot the slow bullet with a flash at the gun. */
 void BattleEnemyMariaActor::update_skill_1()
 {
@@ -694,7 +687,7 @@ void BattleEnemyMariaActor::update_skill_1()
     FieldVec4A direction;
     FieldVec4A node_position;
     FieldVec4A position;
-    Battle306920Object5 flash_color;
+    FieldVec4A flash_color;
 
     switch (action_step)
     {
@@ -810,11 +803,11 @@ void BattleEnemyMariaActor::update_skill_1()
             }
 
             action_step++;
-            flash_color.unk00 = 200.0f;
-            flash_color.unk04 = 32.0f;
-            flash_color.unk0c = 128.0f;
-            flash_color.unk08 = 200.0f;
-            create_enemy_maria_muzzle_flash(this, (Battle306ED0Object3*)&flash_color);
+            flash_color.x = 200.0f;
+            flash_color.y = 32.0f;
+            flash_color.w = 128.0f;
+            flash_color.z = 200.0f;
+            create_enemy_maria_muzzle_flash(this, (FieldVec4A*)&flash_color);
         }
 
         break;
@@ -897,7 +890,7 @@ s32 update_enemy_maria_dodge(Battle306D60Object* self)
 
         if (!(marker < 1.0f))
         {
-            knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)self->unka90, 0, 1);
+            knock_back_actor((BattleActor*)self, (FieldVec4A*)self->unka90, 0, 1);
             ((BattleActor*)self)->set_fall_motion_speed();
             self->unk65c = self->unk668;
             self->unk570++;
@@ -928,10 +921,7 @@ struct Battle306ED0Object2
     FieldVec4A unk270;
 };
 
-struct Battle306ED0Object3
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle306ED0Object5
 {
@@ -943,7 +933,7 @@ struct Battle306ED0Object5
  * @param self Enemy that acts.
  * @param color Color of the flash.
  */
-void create_enemy_maria_muzzle_flash(BattleEnemyMariaActor* self, Battle306ED0Object3* color)
+void create_enemy_maria_muzzle_flash(BattleEnemyMariaActor* self, FieldVec4A* color)
 {
     BattleEffectSettings settings;
     settings.data = &self->effect_records;
@@ -987,7 +977,7 @@ void create_enemy_maria_muzzle_flash(BattleEnemyMariaActor* self, Battle306ED0Ob
 
             if (emitter != 0)
             {
-                emitter->unk270 = color->unk00;
+                emitter->unk270 = *color;
             }
 
             index++;
@@ -1176,11 +1166,6 @@ void BattleEnemyMariaActor::clear_attack_hits()
     flags->value = 0;
 }
 
-struct Battle307380Object3
-{
-    float unk00;
-};
-
 struct Battle307380Object5
 {
     u8 unk00[0x10];
@@ -1229,13 +1214,13 @@ void BattleEnemyMariaActor::aim_enemy_maria_gun()
     if (!(aim_flags & 0x10) && g_battle->status->pause_flags == 0)
     {
         clear_vector((LibVector4*)&axis);
-        Battle307380Object3* component = (Battle307380Object3*)&random_direction;
+        float* component = (float*)&random_direction;
         s32 index = 0;
 
         while (index < 3)
         {
             index++;
-            component->unk00 = 1.0f - 2.0f * battle_random_fraction();
+            *component = 1.0f - 2.0f * battle_random_fraction();
             component++;
         }
 
@@ -1321,7 +1306,7 @@ void BattleEnemyMariaActor::update_enemy_maria_shot(s32 shot_index)
             flash_color.unk08 = 255.0f;
             flash_color.unk00 = 0;
             flash_color.unk0c = 128.0f;
-            create_enemy_maria_muzzle_flash(this, (Battle306ED0Object3*)&flash_color);
+            create_enemy_maria_muzzle_flash(this, (FieldVec4A*)&flash_color);
             return;
         }
 

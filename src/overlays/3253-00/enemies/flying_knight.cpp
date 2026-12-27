@@ -37,8 +37,8 @@ void BattleFlyingKnightActor::update_skill_1()
         {
             action_counter2 = timing->end_frame;
             this->attack.object =
-                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E66D0, 4, (Battle27BF90Object7*)&position,
-                                                                 (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E66D0, 4, (FieldVec4A*)&position,
+                                                                 (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
             resident_sound_play_at(g_sound, 0x1CC, body_joint, 0, 0, 0x7F, 0);
             resident_sound_play_at(g_sound, 0x1D3, body_joint, 0, 0, 0x7F, 0);
             action_step++;

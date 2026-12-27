@@ -39,8 +39,6 @@ class LibTransform;
 class BattleEnemyActor;
 class BattlePlayerActor;
 
-struct Battle29D5B0Object6;
-struct Battle29D5B0Object7;
 struct Battle3A8F80Object10;
 struct Battle3AA510Object2;
 struct BattleObject6C4;
@@ -2260,7 +2258,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
 
             self->has_attack_connected = 1;
 
-            self->calculate_damage(target, (Battle29D5B0Object6*)&damage, (Battle29D5B0Object7*)&mp_damage, hp_rate, mp_rate, 1, 0);
+            self->calculate_damage(target, (s32*)&damage, (s32*)&mp_damage, hp_rate, mp_rate, 1, 0);
 
             if (kind == 1 && index >= 0x12)
             {
@@ -3195,7 +3193,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
                 }
             }
 
-            self->calculate_damage(target, (Battle29D5B0Object6*)&damage, (Battle29D5B0Object7*)&mp_damage, hp_rate, mp_rate, 1, 0);
+            self->calculate_damage(target, (s32*)&damage, (s32*)&mp_damage, hp_rate, mp_rate, 1, 0);
             target->start_counter_attack(self, damage, mp_damage);
             FieldVec4A push = target->position;
             float forward;
@@ -3331,16 +3329,6 @@ void BattleActor::record_action_time(BattleActor*, s32, s32)
 {
 }
 
-struct Battle29D5B0Object6
-{
-    s32 unk00;
-};
-
-struct Battle29D5B0Object7
-{
-    s32 unk00;
-};
-
 /**
  * @brief Multiply a value by a factor in 1/256 without a large product.
  * @param value Value to scale.
@@ -3367,7 +3355,7 @@ static inline s32 scale_by_fixed(s32 value, s32 factor)
  * @param uses_stats Nonzero to use attack and defense, zero to take the factors as damage.
  * @param unused Not used.
  */
-void BattleActor::calculate_damage(BattleActor* target, Battle29D5B0Object6* hp_damage, Battle29D5B0Object7* mp_damage, s32 hp_factor, s32 mp_factor,
+void BattleActor::calculate_damage(BattleActor* target, s32* hp_damage, s32* mp_damage, s32 hp_factor, s32 mp_factor,
                       s32 uses_stats, s32 unused)
 {
     s32 hp = 0;
@@ -3601,19 +3589,14 @@ void BattleActor::calculate_damage(BattleActor* target, Battle29D5B0Object6* hp_
 
     if (hp_damage != 0)
     {
-        hp_damage->unk00 = hp;
+        *hp_damage = hp;
     }
 
     if (mp_damage != 0)
     {
-        mp_damage->unk00 = mp;
+        *mp_damage = mp;
     }
 }
-
-struct Battle29DC00Object4
-{
-    float unk00;
-};
 
 /**
  * @brief Let the aura of an actor with full fury answer a hit.
@@ -3773,11 +3756,11 @@ s32 BattleActor::answer_hit_with_aura(FieldVec4A* hit, BattleActor* attacker, s3
             }
 
             BattleStatus* status = ((BattleState*)g_battle)->status;
-            Battle29DC00Object4* stop_timer = (Battle29DC00Object4*)&status->hit_stop_time;
+            float* stop_timer = (float*)&status->hit_stop_time;
 
-            if (stop_timer->unk00 < stop_time)
+            if (*stop_timer < stop_time)
             {
-                stop_timer->unk00 = stop_time;
+                *stop_timer = stop_time;
                 BattleStatus* status2 = ((BattleState*)g_battle)->status;
                 status2->requested_pause_flags |= 0x10;
             }

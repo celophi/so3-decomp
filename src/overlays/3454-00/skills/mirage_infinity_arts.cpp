@@ -27,10 +27,10 @@ class BattlePlayerActor;
 extern u8 D_1617D0[];
 extern u8 D_3E0160[];
 extern u8 D_3E0180[];
-extern Battle2B2050Object2 D_3E01F0[];
-extern Battle2B2050Object2 D_3E0220[];
+extern FieldVec4A D_3E01F0[];
+extern FieldVec4A D_3E0220[];
 extern float D_3E023C[];
-extern Battle2B2050Object2 D_3E0250[];
+extern FieldVec4A D_3E0250[];
 extern const char g_adummy050_text[];
 extern const char g_adummy11_text[];
 extern const char g_adummy040_text[];
@@ -129,9 +129,9 @@ void update_mirage_infinity_arts(BattleMirageActor* self)
     case 6:
     case 4:
     case 2:
-        Battle2B2050Object2* move = &D_3E0250[(step - 1) >> 1];
+        FieldVec4A* move = &D_3E0250[(step - 1) >> 1];
 
-        if (!(self->motion_player.get_frame() < move->unk08))
+        if (!(self->motion_player.get_frame() < move->z))
         {
             BattleEffect* running_attack = (BattleEffect*)self->skill_effect.object;
 
@@ -139,7 +139,7 @@ void update_mirage_infinity_arts(BattleMirageActor* self)
             {
                 FieldVec4A heading;
                 ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&heading);
-                vu0_move_against_xyz(&running_attack->position, &self->position, &heading, move->unk0c);
+                vu0_move_against_xyz(&running_attack->position, &self->position, &heading, move->w);
                 const FieldVec4A* direction = &self->rotation;
                 running_attack->rotation = *direction;
             }

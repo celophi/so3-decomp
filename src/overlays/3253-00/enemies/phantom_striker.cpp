@@ -134,8 +134,8 @@ void BattlePhantomStrikerActor::update_skill_4()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4F50, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 30.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4F50, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 30.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 
@@ -201,7 +201,7 @@ void BattlePhantomStrikerActor::update_skill_3()
         void* rotation = &this->rotation;
         void* position = &this->position.x;
         this->attack.object = (BattleGeneralAttack*)(void*)(s32)enemy_create_attack((Battle27BF90Object6*)D_3E4F30, (s32)4,
-                                                                                           (Battle27BF90Object7*)position, (Battle27BF90Object8*)rotation,
+                                                                                           (FieldVec4A*)position, (FieldVec4A*)rotation,
                                                                                            (s32)model, (Battle27BF90Object9*)&this->attack.slot, (float)0.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -233,8 +233,8 @@ void BattlePhantomStrikerActor::update_skill_3()
             place.z += own_position->z;
             place.w = own_position->w;
             BattleGeneralAttack* burst =
-                (BattleGeneralAttack*)(s32)enemy_create_attack((Battle27BF90Object6*)D_3E4F40, (s32)4, (Battle27BF90Object7*)&place,
-                                                                      (Battle27BF90Object8*)0, (s32)0, (Battle27BF90Object9*)0, (float)0.0f);
+                (BattleGeneralAttack*)(s32)enemy_create_attack((Battle27BF90Object6*)D_3E4F40, (s32)4, (FieldVec4A*)&place,
+                                                                      (FieldVec4A*)0, (s32)0, (Battle27BF90Object9*)0, (float)0.0f);
 
             if (burst != 0)
             {
@@ -273,8 +273,8 @@ void BattlePhantomStrikerActor::update_skill_2()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4F20, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4F20, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 
@@ -410,8 +410,8 @@ void BattlePhantomStrikerActor::update_special_attack_1()
     case 0:
         store_model_direction();
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4F10, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 30.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4F10, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 30.0f);
 
         void* attack = (void*)(s32)this->attack.get();
 
@@ -461,8 +461,8 @@ void BattlePhantomStrikerActor::update_attack()
         {
         case 0:
             this->attack.object =
-                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4EF0, 4, (Battle27BF90Object7*)&position,
-                                                                 (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4EF0, 4, (FieldVec4A*)&position,
+                                                                 (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
             BattleGeneralAttack* target = this->attack.get();
 
@@ -497,8 +497,8 @@ void BattlePhantomStrikerActor::update_attack()
         {
         case 0:
             this->attack.object =
-                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4F00, 4, (Battle27BF90Object7*)&position,
-                                                                 (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4F00, 4, (FieldVec4A*)&position,
+                                                                 (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
             BattleGeneralAttack* attack = this->attack.get();
 
@@ -593,12 +593,6 @@ public:
     virtual void func_slot50(s32 value0, float value1);
 };
 
-struct Battle364780Object3
-{
-    u8 unk00[0x3EC];
-    float unk3ec;
-};
-
 /**
  * @brief Return a number without its sign.
  * @param value Number.
@@ -662,7 +656,7 @@ void BattlePhantomStrikerActor::update()
                 FieldVec4A color;
                 color_track->func_slot50((s32)&color, color_time);
                 color.w = this->color.w;
-                battle_effect_body_set_color((Battle270810Object6*)this, &color);
+                battle_effect_body_set_color((BattleModelObject*)this, &color);
                 color_time += g_frame_ticks;
 
                 if (!(color_time < 60.0f))
@@ -677,11 +671,11 @@ void BattlePhantomStrikerActor::update()
 
                 if (opacity <= 0.1f)
                 {
-                    Battle364780Object3* shadow_part = (Battle364780Object3*)((LibScene*)model)->find_emitter(g_emitter00_text_4);
+                    LibParticleEmitter* shadow_part = (LibParticleEmitter*)((LibScene*)model)->find_emitter(g_emitter00_text_4);
 
                     if (shadow_part != 0)
                     {
-                        shadow_part->unk3ec = 0.0f;
+                        shadow_part->emission_rate = 0.0f;
                     }
 
                     opacity = 0.1f;
@@ -694,11 +688,11 @@ void BattlePhantomStrikerActor::update()
 
                 if (!(opacity < 1.0f))
                 {
-                    Battle364780Object3* shadow_part2 = (Battle364780Object3*)((LibScene*)model)->find_emitter(g_emitter00_text_4);
+                    LibParticleEmitter* shadow_part2 = (LibParticleEmitter*)((LibScene*)model)->find_emitter(g_emitter00_text_4);
 
                     if (shadow_part2 != 0)
                     {
-                        shadow_part2->unk3ec = 60.0f;
+                        shadow_part2->emission_rate = 60.0f;
                     }
 
                     opacity = 1.0f;
@@ -708,7 +702,7 @@ void BattlePhantomStrikerActor::update()
 
             FieldVec4A faded_color = this->color;
             faded_color.w = opacity;
-            battle_effect_body_set_color((Battle270810Object6*)this, &faded_color);
+            battle_effect_body_set_color((BattleModelObject*)this, &faded_color);
 
             if (opacity != 1.0f)
             {

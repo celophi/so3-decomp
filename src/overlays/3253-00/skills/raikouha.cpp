@@ -88,7 +88,7 @@ void BattleRaikouhaEffect::find_next_raikouha_target()
  */
 void BattleRaikouhaEffect::hit_actor_with_raikouha(s32 origin, void* contact_point, BattleActor* actor)
 {
-    hit_actor_with_effect((Battle3B41F0Object2*)&pool, origin, (s32)contact_point, (s32)actor);
+    hit_actor_with_effect((BattleEffectOwner*)&pool, origin, (s32)contact_point, (s32)actor);
     is_finished = 0;
 
     if (actor == target)

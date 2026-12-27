@@ -66,7 +66,7 @@ void BattleMariaActor::update_gravity_bullet_skill()
     FieldVec4A direction;
     FieldVec4A start_position;
     FieldVec4A own_position;
-    Battle2B2050Object2 flash_color;
+    FieldVec4A flash_color;
     BattleGravityBulletEffect* current_effect;
 
     switch (action_step)
@@ -170,11 +170,11 @@ void BattleMariaActor::update_gravity_bullet_skill()
             }
 
             action_step++;
-            flash_color.unk00 = 200.0f;
-            flash_color.unk04 = 32.0f;
-            flash_color.unk0c = 128.0f;
-            flash_color.unk08 = 200.0f;
-            create_muzzle_flash((Battle2D6F30Object5*)&flash_color);
+            flash_color.x = 200.0f;
+            flash_color.y = 32.0f;
+            flash_color.w = 128.0f;
+            flash_color.z = 200.0f;
+            create_muzzle_flash((FieldVec4A*)&flash_color);
         }
 
         break;

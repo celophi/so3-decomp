@@ -18,7 +18,6 @@ class BattleActor;
 class BattleEnemyActor;
 class BattlePlayerActor;
 
-class Battle2B0950Object2;
 struct Battle3776F0Object2;
 
 extern u8 D_15F5A0[];
@@ -110,137 +109,9 @@ void BattleFlightState::update_homing(const FieldVec4A* position, const FieldVec
 {
 }
 
-class Battle2B0950Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual void func_slotC8();
-
-    virtual void func_slotCC();
-
-    virtual void func_slotD0();
-
-    virtual void func_slotD4();
-
-    virtual void func_slotD8();
-
-    virtual void func_slotDC();
-
-    virtual void func_slotE0();
-
-    virtual void func_slotE4();
-
-    virtual void func_slotE8();
-
-    virtual void func_slotEC();
-
-    virtual void func_slotF0();
-
-    virtual void func_slotF4();
-
-    virtual void func_slotF8();
-
-    virtual void func_slotFC();
-};
-
 void BattleTimedSparkEmitter::emit()
 {
-    ((Battle2B0950Object2*)model)->func_slotFC();
+    ((BattleParticleModel*)model)->update_emission();
 }
 
 bool BattleTimedSparkEmitter::has_finished()
@@ -434,11 +305,6 @@ void BattleBossDyingEffect::release()
     is_finished = 1;
 }
 
-struct Battle2B0F50Object
-{
-    s32 unk00;
-};
-
 /**
  * @brief Destroy a list object that has nothing of its own to free.
  * @param self Object to destroy.
@@ -446,24 +312,24 @@ struct Battle2B0F50Object
  * @return The object.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_002B0F50(Battle2B0F50Object* self, s16 free_memory)
+void* func_002B0F50(s32* self, s16 free_memory)
 {
     if (self != 0)
     {
-        self->unk00 = (s32)D_15F5A0;
+        *self = (s32)D_15F5A0;
 
         if (self != 0)
         {
-            self->unk00 = (s32)D_15BE60;
+            *self = (s32)D_15BE60;
             lib_object_detach_owner(self);
 
             if (self != 0)
             {
-                self->unk00 = (s32)D_15BE50;
+                *self = (s32)D_15BE50;
 
                 if (self != 0)
                 {
-                    self->unk00 = (s32)D_15BE40;
+                    *self = (s32)D_15BE40;
                 }
             }
         }

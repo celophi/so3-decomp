@@ -196,9 +196,9 @@ void BattleIronGolemActor::start_iron_golem_impact(const char* node_name, float 
     impact.y = node->unkac;
     impact.z = node->unkbc;
     impact.w = 1.0f;
-    (g_battle->app->stage_holder->stage)->sample_ground_height(&impact, (Battle265660Object3*)&impact.y);
+    (g_battle->app->stage_holder->stage)->sample_ground_height(&impact, (float*)&impact.y);
     impact_position = impact;
-    func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)&impact, 0, dust_size);
+    func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (FieldVec4A*)&impact, 0, dust_size);
     resident_sound_play_at(g_sound, 0x19D, (LibTransform*)node, 0, 0, 0x7F, 0);
     FieldVec4A size;
     FieldVec4A end_size;
@@ -261,7 +261,7 @@ void BattleIronGolemActor::update_iron_golem_smash()
         if (action == 0x13)
         {
             this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1870, 4,
-                                                                                   (Battle27BF90Object7*)&position, (Battle27BF90Object8*)&rotation,
+                                                                                   (FieldVec4A*)&position, (FieldVec4A*)&rotation,
                                                                                    (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
             BattleGeneralAttack* attack = this->attack.get();
@@ -337,8 +337,8 @@ void BattleIronGolemActor::update_skill_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)(s32)enemy_create_attack((Battle27BF90Object6*)D_3E1860, 4, (Battle27BF90Object7*)&position,
-                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
+            (BattleGeneralAttack*)(s32)enemy_create_attack((Battle27BF90Object6*)D_3E1860, 4, (FieldVec4A*)&position,
+                                                                  (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 
