@@ -63,6 +63,7 @@
 #include "overlays/lib/counted_list.h"
 #include "overlays/1067-00/object_lists.h"
 #include "overlays/1067-00/script_actor_commands.h"
+#include "overlays/1067-00/rigid_body.h"
 
 extern const char g_fld_character_cpp_name[];
 
@@ -98,16 +99,14 @@ void FieldActor::release()
 
 /**
  * @brief Put a scene entry's model and every descendant's model in a draw layer.
- * @param object Receiver, passed down unchanged.
- * @param bits Remaining flag bits, passed down unchanged.
+ * @param layer_bits Layer selection the layer came from; only passed down.
  * @param layer Draw layer; zero clears the display manager.
  * @param index Entry index.
- * @param scene Scene with the entries.
+ * @param entries Scene entries.
  */
-void set_entry_draw_layer(void* object, u32 bits, u8 layer, s32 index, void* scene)
+void FieldActor::set_entry_draw_layer(u32 layer_bits, u8 layer, s32 index, LibScene* entries)
 {
-    LibEntryManager* manager = static_cast<LibEntryManager*>(scene);
-    LibManagedEntry* entry = &manager->entries[index];
+    LibManagedEntry* entry = &entries->entries[index];
 
     if (entry->unk00)
     {
@@ -133,28 +132,26 @@ void set_entry_draw_layer(void* object, u32 bits, u8 layer, s32 index, void* sce
         }
     }
 
-    s32 count = lib_get_entry_child_count(manager, index);
+    s32 count = lib_get_entry_child_count(entries, index);
 
     for (s32 i = 0; i < count; i++)
     {
-        set_entry_draw_layer(object, bits, layer, lib_get_entry_child_index(manager, index, i), scene);
+        set_entry_draw_layer(layer_bits, layer, lib_get_entry_child_index(entries, index, i), entries);
     }
 }
 
-void set_entry_draw_layer(void* object, u32 bits, u8 layer, s32 index, void* scene);
-
 /**
- * @brief Put a scene entry's model and every descendant's model in the draw layer that a flag word selects.
- * @param object Receiver.
+ * @brief Put a scene entry and its descendants in the draw layer that a flag word selects.
+ * @param actor Actor that shows the entry.
  * @param flags Bit 0 clears the layer; otherwise the lowest set bit above it selects layer 1 to 32.
  * @param index Entry index.
- * @param scene Scene with the entries.
+ * @param entries Scene entries.
  */
-void set_entry_draw_layers(void* object, u32 flags, s32 index, void* scene)
+static inline void select_entry_draw_layer(FieldActor* actor, u32 flags, s32 index, LibScene* entries)
 {
     if (flags & 1)
     {
-        set_entry_draw_layer(object, 0, 0, index, scene);
+        actor->set_entry_draw_layer(0, 0, index, entries);
         return;
     }
 
@@ -177,7 +174,18 @@ void set_entry_draw_layers(void* object, u32 flags, s32 index, void* scene)
         bits >>= 1;
     }
 
-    set_entry_draw_layer(object, flags >> 1, layer, index, scene);
+    actor->set_entry_draw_layer(flags >> 1, layer, index, entries);
+}
+
+/**
+ * @brief Put a scene entry's model and every descendant's model in the draw layer that a flag word selects.
+ * @param flags Bit 0 clears the layer; otherwise the lowest set bit above it selects layer 1 to 32.
+ * @param index Entry index.
+ * @param entries Scene entries.
+ */
+void FieldActor::set_entry_draw_layers(u32 flags, s32 index, LibScene* entries)
+{
+    select_entry_draw_layer(this, flags, index, entries);
 }
 
 /**
@@ -186,35 +194,8 @@ void set_entry_draw_layers(void* object, u32 flags, s32 index, void* scene)
  */
 void FieldActor::set_draw_layers(u32 flags)
 {
-    void* entries = scene;
-    s32 index = lib_find_entry_index(static_cast<LibEntryManager*>(entries), transform);
-
-    if (flags & 1)
-    {
-        set_entry_draw_layer(this, 0, 0, index, entries);
-        return;
-    }
-
-    u32 bits = flags >> 1;
-
-    if (bits == 0)
-    {
-        return;
-    }
-
-    u8 layer;
-
-    for (layer = 1; layer <= 32; layer++)
-    {
-        if (bits & 1)
-        {
-            break;
-        }
-
-        bits >>= 1;
-    }
-
-    set_entry_draw_layer(this, flags >> 1, layer, index, entries);
+    LibScene* entries = scene;
+    select_entry_draw_layer(this, flags, lib_find_entry_index(entries, transform), entries);
 }
 
 /**
@@ -239,10 +220,10 @@ static inline LibMatrix44Value assign_matrix_rows(LibMatrix44Value& matrix, cons
  * @param parent New parent, or null to detach.
  * @param name Name of the parent's entry to attach to, or null or empty for its own transform.
  * @param force Nonzero to attach again to the same parent, without converting the placement to the parent's space.
- * @param keep_offset Nonzero to store the parent only, leaving the transform alone.
+ * @param store_only Nonzero to store the parent only, leaving the transform alone.
  * @return 1 when done, 0 when the actor has no transform or the parent has no such entry.
  */
-s32 FieldActor::attach_to_parent(FieldObject* parent, const char* name, s32 force, s32 keep_offset)
+s32 FieldActor::attach_to_parent(FieldObject* parent, const char* name, s32 force, s32 store_only)
 {
     FieldObject* previous = this->parent;
 
@@ -251,7 +232,7 @@ s32 FieldActor::attach_to_parent(FieldObject* parent, const char* name, s32 forc
         return 1;
     }
 
-    if (parent && !keep_offset && !this->transform)
+    if (parent && !store_only && !this->transform)
     {
         return 0;
     }
@@ -260,7 +241,7 @@ s32 FieldActor::attach_to_parent(FieldObject* parent, const char* name, s32 forc
     {
         this->parent = parent;
 
-        if (keep_offset)
+        if (store_only)
         {
             parent_stored_only = 1;
         }
@@ -382,10 +363,10 @@ void FieldActor::run_event_script()
     actor_flags |= ACTOR_FLAG_IN_EVENT;
 }
 
-void field_object_reload_resource(void* object)
+/** @brief Load the actor's current resource again. */
+void FieldActor::reload_resource()
 {
-    FieldObject* actor = static_cast<FieldObject*>(object);
-    actor->load_resource(actor->resource_key);
+    load_resource(resource_key);
 }
 
 /**
@@ -524,28 +505,12 @@ void FieldActor::set_position(const FieldVec4A* value)
 }
 
 /**
- * @brief Set the actor's rotation, aim its facing along the rotated z axis, and optionally interpolate the turn.
- * @param object Actor to update.
- * @param rotation New rotation.
- * @param duration Interpolation duration; zero updates immediately.
+ * @brief Start the turn to turn_target.
+ * @param actor Actor to turn.
+ * @param duration Turn duration before turn_duration_scale; zero turns immediately.
  */
-void set_rotation_and_facing(void* object, const FieldVector2624* rotation, float duration)
+static inline void start_turn(FieldActor* actor, float duration)
 {
-    FieldActor* actor = static_cast<FieldActor*>(object);
-    LibMatrix44Value matrix;
-
-    actor->turn_target = *reinterpret_cast<const FieldVec4A*>(rotation);
-    vu0_start_microprogram_720_vf5(&actor->turn_target);
-    matrix_row_vector(matrix, 3).x = 0.0f;
-    matrix_row_vector(matrix, 3).y = 0.0f;
-    matrix_row_vector(matrix, 3).z = 0.0f;
-    matrix_row_vector(matrix, 3).w = 1.0f;
-    vu0_wait_microprogram();
-    vu0_store_rows_vf8_vf10(&matrix);
-    FieldVec4B forward(0.0f, 0.0f, 1.0f, 1.0f);
-    lib_transform_vector(&matrix, &forward, &forward);
-    actor->facing = reinterpret_cast<const FieldVec4A&>(forward);
-
     if (duration == 0.0f)
     {
         actor->turn_duration = 0.0f;
@@ -554,42 +519,7 @@ void set_rotation_and_facing(void* object, const FieldVector2624* rotation, floa
     }
     else
     {
-        actor->turn_start = actor->rotation;
-        actor->turn_duration = duration * actor->turn_duration_scale;
-        actor->turn_time = 0.0f;
-    }
-}
-
-/**
- * @brief Update the actor heading, optionally interpolating it.
- * @param actor Actor whose orientation to update.
- * @param heading Heading in radians.
- * @param duration Interpolation duration; zero updates immediately.
- */
-void update_heading(FieldActor* actor, float heading, float duration)
-{
-    FieldVec4A direction;
-    FieldVec4A angles;
-    direction.x = -lib_sine(heading);
-    direction.y = 0.0f;
-    direction.z = lib_cosine(heading);
-    angles.x = 0.0f;
-    angles.y = 0.0f;
-    angles.z = 0.0f;
-    angles.w = 1.0f;
-    lib_direction_angles_xz(reinterpret_cast<LibVector4*>(&angles), reinterpret_cast<LibVector4*>(&direction), 0.0f);
-    lib_quaternion_from_euler(reinterpret_cast<FieldVec4B*>(&actor->turn_target), &angles.x);
-    actor->facing = direction;
-
-    if (duration == 0.0f)
-    {
-        actor->turn_duration = 0.0f;
-        actor->rotation = actor->turn_target;
-        set_physics_delay(actor, 2.0f);
-    }
-    else
-    {
-        actor->turn_start = actor->rotation;
+        actor->turn_start.set(actor->rotation);
         actor->turn_duration = duration * actor->turn_duration_scale;
         actor->turn_time = 0.0f;
     }
@@ -597,59 +527,79 @@ void update_heading(FieldActor* actor, float heading, float duration)
 
 /**
  * @brief Build the rotation that faces a direction.
- * @param object Unused.
  * @param direction Direction to face.
  * @param rotation Receives the rotation quaternion.
  * @param z_angle Roll around the direction.
  */
-void rotation_facing_direction(void* object, const void* direction, float* rotation, float z_angle)
+static inline void direction_to_rotation(const FieldVec4B* direction, FieldVec4B* rotation, float z_angle)
 {
-    float angles[4];
-    angles[0] = 0.0f;
-    angles[1] = 0.0f;
-    angles[2] = 0.0f;
-    angles[3] = 1.0f;
-    lib_direction_angles_xz(reinterpret_cast<LibVector4*>(angles), static_cast<const LibVector4*>(direction), z_angle);
-    lib_quaternion_from_euler(reinterpret_cast<FieldVec4B*>(rotation), angles);
+    FieldVec4A angles(0.0f, 0.0f, 0.0f, 1.0f);
+    lib_direction_angles_xz(reinterpret_cast<LibVector4*>(&angles), reinterpret_cast<const LibVector4*>(direction), z_angle);
+    lib_quaternion_from_euler(rotation, &angles.x);
+}
+
+/**
+ * @brief Set the actor's rotation, aim its facing along the rotated z axis, and optionally interpolate the turn.
+ * @param new_rotation New rotation.
+ * @param duration Turn duration; zero turns immediately.
+ */
+void FieldActor::set_rotation_and_facing(const FieldVec4A* new_rotation, float duration)
+{
+    LibMatrix44Value matrix;
+
+    turn_target.set(*new_rotation);
+    quaternion_matrix(&matrix, &turn_target);
+    FieldVec4B forward(0.0f, 0.0f, 1.0f, 1.0f);
+    lib_transform_vector(&matrix, &forward, &forward);
+    facing = forward;
+    start_turn(this, duration);
+}
+
+/**
+ * @brief Turn the actor to a heading, optionally interpolating it.
+ * @param heading Heading in radians.
+ * @param duration Turn duration; zero turns immediately.
+ */
+void FieldActor::set_heading(float heading, float duration)
+{
+    FieldVec4B direction;
+    direction.x = -lib_sine(heading);
+    direction.y = 0.0f;
+    direction.z = lib_cosine(heading);
+    direction_to_rotation(&direction, &turn_target, 0.0f);
+    facing = direction;
+    start_turn(this, duration);
+}
+
+/**
+ * @brief Build the rotation that faces a direction.
+ * @param direction Direction to face.
+ * @param rotation Receives the rotation quaternion.
+ * @param z_angle Roll around the direction.
+ */
+void FieldActor::rotation_facing_direction(const FieldVec4B* direction, FieldVec4B* rotation, float z_angle)
+{
+    direction_to_rotation(direction, rotation, z_angle);
 }
 
 /**
  * @brief Turn the actor to face a direction, optionally interpolating it.
- * @param vector Direction to face.
- * @param duration Interpolation duration; zero updates immediately.
+ * @param direction Direction to face; w is the roll around it.
+ * @param duration Turn duration; zero turns immediately.
  */
-void FieldActor::face_direction(const FieldVec4B* vector, float duration)
+void FieldActor::face_direction(const FieldVec4B* direction, float duration)
 {
-    FieldVec4A direction = *reinterpret_cast<const FieldVec4A*>(vector);
-    FieldVec4A angles;
-    direction.w = 1.0f;
+    FieldVec4B heading = *direction;
+    heading.w = 1.0f;
 
-    if (has_actor_flags(0x2) && has_actor_flags(0x800000))
+    if (has_actor_flags(ACTOR_FLAG_FLYING) && has_actor_flags(ACTOR_FLAG_LEVEL_FACING))
     {
-        direction.y = 0.0f;
+        heading.y = 0.0f;
     }
 
-    float z_angle = vector->w;
-    angles.x = 0.0f;
-    angles.y = 0.0f;
-    angles.z = 0.0f;
-    angles.w = 1.0f;
-    lib_direction_angles_xz(reinterpret_cast<LibVector4*>(&angles), reinterpret_cast<LibVector4*>(&direction), z_angle);
-    lib_quaternion_from_euler(reinterpret_cast<FieldVec4B*>(&turn_target), &angles.x);
-    facing = *reinterpret_cast<const FieldVec4A*>(vector);
-
-    if (duration == 0.0f)
-    {
-        turn_duration = 0.0f;
-        rotation = turn_target;
-        set_physics_delay(this, 2.0f);
-    }
-    else
-    {
-        turn_start = rotation;
-        turn_duration = duration * turn_duration_scale;
-        turn_time = 0.0f;
-    }
+    direction_to_rotation(&heading, &turn_target, direction->w);
+    facing = *direction;
+    start_turn(this, duration);
 }
 
 /**

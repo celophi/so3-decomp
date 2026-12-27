@@ -680,7 +680,7 @@ s32 FieldDisplayScript::snap_to_object(u32 count)
     }
 
     actor->set_position(&other->position);
-    set_rotation_and_facing(actor, &other->rotation, 0.0f);
+    actor->set_rotation_and_facing(&other->rotation, 0.0f);
 
     if ((flags & 1) && (actor->type_flags & FIELD_TYPE_CHARACTER) && (other->type_flags & FIELD_TYPE_CHARACTER))
     {
@@ -3533,7 +3533,7 @@ s32 FieldDisplayScript::init_actor_from_script(FieldCharacterActor* actor, u32 c
     }
 
     actor->set_position(&position);
-    update_heading(actor, heading, 0.0f);
+    actor->set_heading(heading, 0.0f);
     g_field_context_ref->context->object_manager->append_node(actor, LibUpdateList::DEFAULT_NODE_KIND);
     return 1;
 }

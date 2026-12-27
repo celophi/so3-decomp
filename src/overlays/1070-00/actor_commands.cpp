@@ -1336,7 +1336,7 @@ s32 FieldTurnCommand::execute()
     }
     else
     {
-        update_heading(actor, heading, duration / 60.0f);
+        actor->set_heading(heading, duration / 60.0f);
         actor->facing = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     }
 

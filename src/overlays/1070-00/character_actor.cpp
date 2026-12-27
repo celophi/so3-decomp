@@ -1389,7 +1389,7 @@ void FieldCharacterActor::end_event()
 
     if ((actor_flags & ACTOR_FLAG_NO_EVENT_TURN) == 0 && (actor_flags & ACTOR_FLAG_NO_TURN_BACK) == 0)
     {
-        set_rotation_and_facing(this, &event_rotation, 0.25f);
+        set_rotation_and_facing(&event_rotation, 0.25f);
     }
 
     event_face_timer = 15.0f;

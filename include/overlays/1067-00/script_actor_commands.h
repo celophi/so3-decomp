@@ -9,10 +9,6 @@ class FieldActor;
 class FieldCharacterActor;
 class FieldSceneResourceLoader;
 class FieldSceneResourceRequest;
-struct FieldVec4A;
-
-/** Four aligned floating-point components; C++ copies them as one 128-bit word. */
-typedef FieldVec4A FieldVector2624;
 
 /** Header of a field script's data: the offsets of its resource data and its record table; the code follows at 0x20. */
 struct FieldScriptData
@@ -42,22 +38,6 @@ const LibVector4* transform_offset_rotation(const LibTransform* transform);
  * @return Stored scale vector.
  */
 const LibVector4* transform_offset_scale(const LibTransform* transform);
-
-/**
- * @brief Set the actor's rotation, aim its facing along the rotated z axis, and optionally interpolate the turn.
- * @param object Actor to update.
- * @param vector New rotation.
- * @param duration Interpolation duration; zero updates immediately.
- */
-void set_rotation_and_facing(void* object, const FieldVector2624* vector, float duration);
-
-/**
- * @brief Update the actor heading, optionally interpolating it.
- * @param actor Actor whose orientation to update.
- * @param heading Heading in radians.
- * @param duration Interpolation duration; zero updates immediately.
- */
-void update_heading(struct FieldActor* actor, float heading, float duration);
 
 /**
  * @brief Release the actor's attached resources.

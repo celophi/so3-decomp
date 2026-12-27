@@ -298,7 +298,7 @@ void FieldIdleCommandList::apply_root_rotation()
     rotation = multiply_rotations(
         multiply_rotations(rotation, FieldVec4B(0.0f, -lib_sine(0.7853982f), 0.0f, lib_cosine(0.7853982f))),
         reinterpret_cast<const FieldVec4B&>(actor->rotation));
-    set_rotation_and_facing(actor, reinterpret_cast<const FieldVec4A*>(&rotation), 0.0f);
+    actor->set_rotation_and_facing(reinterpret_cast<const FieldVec4A*>(&rotation), 0.0f);
     actor->facing = FieldVec4A(0.0f);
 }
 

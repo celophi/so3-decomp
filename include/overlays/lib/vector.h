@@ -107,6 +107,34 @@ public:
         *this = *other;
     }
 
+    /**
+     * @brief Scale all four components.
+     * @param scale Factor to multiply by.
+     * @return A copy of this vector.
+     */
+    FieldVec4A operator*=(float scale)
+    {
+        x *= scale;
+        y *= scale;
+        z *= scale;
+        w *= scale;
+        return *this;
+    }
+
+    /**
+     * @brief Add the first three components of another vector.
+     * @param other Vector to add.
+     * @return A copy of this vector.
+     */
+    inline FieldVec4A add(const FieldVec4B& other);
+
+    /**
+     * @brief Add the first three components of another vector.
+     * @param other Vector to add.
+     * @return A copy of this vector.
+     */
+    inline FieldVec4A operator+=(const FieldVec4B& other);
+
     float x;
     float y;
     float z;
@@ -351,6 +379,20 @@ inline FieldVec4A& FieldVec4A::operator=(const FieldVec4B& other)
     return *this;
 }
 
+inline FieldVec4A FieldVec4A::add(const FieldVec4B& other)
+{
+    x += other.x;
+    y += other.y;
+    z += other.z;
+    return *this;
+}
+
+inline FieldVec4A FieldVec4A::operator+=(const FieldVec4B& other)
+{
+    add(other);
+    return *this;
+}
+
 /** Aligned four-float vector the field camera keeps its target orientation in. */
 class FieldVec4C
 {
@@ -459,6 +501,66 @@ static inline FieldVec4B operator+(const FieldVec4B& left, const FieldVec4B& rig
     result.x += right.x;
     result.y += right.y;
     result.z += right.z;
+    return result;
+}
+
+/**
+ * @brief Add the first three components of two vectors.
+ * @param left First vector.
+ * @param right Second vector.
+ * @return The sum, with left's fourth component.
+ */
+static inline FieldVec4B operator+(const FieldVec4A& left, const FieldVec4A& right)
+{
+    FieldVec4B result(left);
+    result.x += right.x;
+    result.y += right.y;
+    result.z += right.z;
+    return result;
+}
+
+/**
+ * @brief Subtract the first three components of one vector from another.
+ * @param left Vector to subtract from.
+ * @param right Vector to subtract.
+ * @return The difference, with left's fourth component.
+ */
+static inline FieldVec4B operator-(const FieldVec4A& left, const FieldVec4A& right)
+{
+    FieldVec4B result(left);
+    result.x -= right.x;
+    result.y -= right.y;
+    result.z -= right.z;
+    return result;
+}
+
+/**
+ * @brief Subtract the first three components of one vector from another.
+ * @param left Vector to subtract from.
+ * @param right Vector to subtract.
+ * @return The difference, with left's fourth component.
+ */
+static inline FieldVec4B operator-(const FieldVec4A& left, const FieldVec4B& right)
+{
+    FieldVec4B result(left);
+    result.x -= right.x;
+    result.y -= right.y;
+    result.z -= right.z;
+    return result;
+}
+
+/**
+ * @brief Subtract the first three components of one vector from another.
+ * @param left Vector to subtract from.
+ * @param right Vector to subtract.
+ * @return The difference, with left's fourth component.
+ */
+static inline FieldVec4B operator-(const FieldVec4B& left, const FieldVec4A& right)
+{
+    FieldVec4B result(left);
+    result.x -= right.x;
+    result.y -= right.y;
+    result.z -= right.z;
     return result;
 }
 

@@ -12,6 +12,7 @@ class FieldActor;
 struct FieldShapeDescriptor;
 struct FieldVec4A;
 struct FieldVec4B;
+class LibScene;
 class LibTransform;
 
 /**
@@ -25,15 +26,6 @@ u8 test_transform_attachments(struct FieldMapShapeChannel* object, struct FieldS
 
 /** Shape record currently selected by the attribute predicate. */
 extern struct FieldShapeRecord* g_shape_test_records;
-
-/**
- * @brief Build the rotation that faces a direction.
- * @param object Unused.
- * @param direction Direction to face.
- * @param rotation Receives the rotation quaternion.
- * @param z_angle Roll around the direction.
- */
-void rotation_facing_direction(void* object, const void* direction, float* rotation, float z_angle);
 
 extern FieldShapeRecord* g_hit_shape_records;
 
@@ -69,6 +61,14 @@ enum FieldActorFlags
     ACTOR_FLAG_IGNORE_GROUND = 0x8000000,
     ACTOR_FLAG_PUSHED_OUT = 0x20000000,
     ACTOR_FLAG_INSTANT_STATE_CHANGE = 0x40000000
+};
+
+/** Values of FieldActor::actor_kind, which picks the shapes that block the actor. */
+enum FieldActorKinds
+{
+    ACTOR_KIND_PLAYER = 0,
+    ACTOR_KIND_CHARACTER = 1,
+    ACTOR_KIND_ENEMY = 2
 };
 
 // TODO: The first 0x34 bytes are a LibShapeTestResult, but deriving from it or holding one turns the game's
@@ -148,9 +148,9 @@ public:
 
     /**
      * @brief Restore the saved parent transform, run the base handler, save the motion tracks and free the owned buffer.
-     * @param value Release mode; the release ring passes zero, and only then are the tracks saved.
+     * @param mode Release mode; the release ring passes zero, and only then are the tracks saved.
      */
-    virtual void unload(s32 value);
+    virtual void unload(s32 mode);
 
     /**
      * @brief Run the base handler, reattach the actor to its parent and rebuild the saved motion tracks.
@@ -166,9 +166,9 @@ public:
 
     /**
      * @brief Copy the position, drop it to the ground unless held, then reset the previous position and the motion.
-     * @param value New position, or null to keep the current one.
+     * @param new_position New position, or null to keep the current one.
      */
-    virtual void set_position(const FieldVec4A* value);
+    virtual void set_position(const FieldVec4A* new_position);
 
     /** @brief Apply the motion step, settle on the ground or follow the carrier, then sync the transform. */
     virtual void apply_motion();
@@ -180,7 +180,7 @@ public:
     virtual s32 run_contact_handler();
 
     /**
-     * @brief Query the scene's ground height under the actor, from 25 units higher while it is airborne.
+     * @brief Query the scene's ground height under the actor, from 25 units lower (the y axis points down) while it is airborne.
      * @return Ground height.
      */
     virtual float query_ground_height();
@@ -248,13 +248,34 @@ public:
     void restore_saved_transform(u8 mask);
 
     /**
-     * @brief Attach the actor to a parent object.
-     * @param parent Parent object, or null to detach.
-     * @param name Optional attachment point name.
-     * @param force Nonzero to reattach to the current parent.
-     * @param keep_offset Nonzero to keep the actor's current offset.
+     * @brief Attach the actor to a parent, or detach it, keeping its position, rotation and scale.
+     * @param parent New parent, or null to detach.
+     * @param name Name of the parent's entry to attach to, or null or empty for its own transform.
+     * @param force Nonzero to attach again to the same parent, without converting the placement to the parent's space.
+     * @param store_only Nonzero to store the parent only, leaving the transform alone.
+     * @return 1 when done, 0 when the actor has no transform or the parent has no such entry.
      */
-    s32 attach_to_parent(FieldObject* parent, const char* name, s32 force, s32 keep_offset);
+    s32 attach_to_parent(FieldObject* parent, const char* name, s32 force, s32 store_only);
+
+    /**
+     * @brief Put a scene entry's model and every descendant's model in a draw layer.
+     * @param layer_bits Layer selection the layer came from; only passed down.
+     * @param layer Draw layer; zero clears the display manager.
+     * @param index Entry index.
+     * @param entries Scene entries.
+     */
+    void set_entry_draw_layer(u32 layer_bits, u8 layer, s32 index, LibScene* entries);
+
+    /**
+     * @brief Put a scene entry's model and every descendant's model in the draw layer that a flag word selects.
+     * @param flags Bit 0 clears the layer; otherwise the lowest set bit above it selects layer 1 to 32.
+     * @param index Entry index.
+     * @param entries Scene entries.
+     */
+    void set_entry_draw_layers(u32 flags, s32 index, LibScene* entries);
+
+    /** @brief Load the actor's current resource again. */
+    void reload_resource();
 
     /** @brief Run the actor's touch script. */
     void run_touch_script();
@@ -264,6 +285,28 @@ public:
      * @return Heading in radians, from its rotation applied to the x axis.
      */
     float get_heading();
+
+    /**
+     * @brief Set the actor's rotation, aim its facing along the rotated z axis, and optionally interpolate the turn.
+     * @param new_rotation New rotation.
+     * @param duration Turn duration; zero turns immediately.
+     */
+    void set_rotation_and_facing(const FieldVec4A* new_rotation, float duration);
+
+    /**
+     * @brief Turn the actor to a heading, optionally interpolating it.
+     * @param heading Heading in radians.
+     * @param duration Turn duration; zero turns immediately.
+     */
+    void set_heading(float heading, float duration);
+
+    /**
+     * @brief Build the rotation that faces a direction.
+     * @param direction Direction to face.
+     * @param rotation Receives the rotation quaternion.
+     * @param z_angle Roll around the direction.
+     */
+    void rotation_facing_direction(const FieldVec4B* direction, FieldVec4B* rotation, float z_angle);
 
     /**
      * @brief Turn the actor to face a direction, optionally interpolating it.
@@ -322,8 +365,8 @@ public:
     FieldVec4A facing;
     FieldVec4A event_rotation;
     FieldVec4A velocity;
-    FieldVec4A turn_target;
-    FieldVec4A turn_start;
+    FieldVec4B turn_target;
+    FieldVec4B turn_start;
     float turn_duration;
     float turn_time;
     float turn_duration_scale;

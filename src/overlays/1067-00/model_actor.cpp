@@ -20,8 +20,6 @@
 #include "overlays/1067-00/animation_entries.h"
 #include "overlays/1067-00/field_loader.h"
 
-void set_entry_draw_layers(void* object, u32 flags, s32 index, void* table);
-
 /** @brief Do nothing. */
 void FieldProxyActor::restore_visibility()
 {
@@ -76,8 +74,8 @@ void FieldProxyActor::set_draw_layers(u32 flags)
         return;
     }
 
-    void* entries = node_scene;
-    set_entry_draw_layers(this, flags, lib_find_entry_index(static_cast<const LibEntryManager*>(entries), bound_node), entries);
+    LibScene* entries = node_scene;
+    set_entry_draw_layers(flags, lib_find_entry_index(entries, bound_node), entries);
 }
 
 /**
