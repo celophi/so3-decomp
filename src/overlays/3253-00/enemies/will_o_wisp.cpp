@@ -115,7 +115,7 @@ void BattleWillOWispActor::update_skill_2()
     switch (step)
     {
     case 0:
-        enemy_create_attack((Battle27BF90Object6*)D_3E6490, 4, (Battle27BF90Object7*)&position, (Battle27BF90Object8*)&rotation, (s32)model, 0,
+        enemy_create_attack((Battle27BF90Object6*)D_3E6490, 4, (FieldVec4A*)&position, (FieldVec4A*)&rotation, (s32)model, 0,
                                    30.0f);
         action_step++;
         break;
@@ -161,8 +161,8 @@ void BattleWillOWispActor::update_skill_1()
             FieldVec4A position = this->position;
             position.y += 50.0f;
             attack.object =
-                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6480, 4, (Battle27BF90Object7*)&position,
-                                                                 (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 45.0f);
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6480, 4, (FieldVec4A*)&position,
+                                                                 (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 45.0f);
 
             BattleGeneralAttack* effect = attack.get();
 
@@ -362,7 +362,7 @@ void BattleWillOWispActor::update_attack()
         switch (action_step)
         {
         case 0:
-            enemy_create_attack((Battle27BF90Object6*)D_3E6470, 4, (Battle27BF90Object7*)&this->position, (Battle27BF90Object8*)&rotation,
+            enemy_create_attack((Battle27BF90Object6*)D_3E6470, 4, (FieldVec4A*)&this->position, (FieldVec4A*)&rotation,
                                        (s32)model, 0, 30.0f);
             next_step = action_step + 1;
             action_step = next_step;

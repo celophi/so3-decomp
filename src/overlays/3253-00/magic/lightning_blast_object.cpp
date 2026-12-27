@@ -12,8 +12,6 @@
 
 class BattleActor;
 
-struct Battle3871B0Object2;
-
 struct Battle386D60Length
 {
     u8 unk00[0x5C];
@@ -197,13 +195,8 @@ struct Battle3871B0Object
 {
     s32 unk00;
     u8 unk04[0x18];
-    Battle3871B0Object2* unk1c;
+    s32* unk1c;
     s32 unk20;
-};
-
-struct Battle3871B0Object2
-{
-    s32 unk00[1];
 };
 
 /**
@@ -227,12 +220,12 @@ void* func_0037D850(Battle3871B0Object* self, s16 flags)
             {
                 for (s32 index = 0; index < self->unk20; index++)
                 {
-                    s32 sound = self->unk1c->unk00[index];
+                    s32 sound = self->unk1c[index];
 
                     if (sound >= 0 && resident_sound_is_active(g_sound, sound) != 0)
                     {
                         resident_sound_stop(g_sound, sound, 0);
-                        self->unk1c->unk00[index] = -1;
+                        self->unk1c[index] = -1;
                     }
                 }
 

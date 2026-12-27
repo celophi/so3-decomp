@@ -8,7 +8,8 @@ class Battle263530Object7;
 struct Battle263ED0Object14;
 class Battle263ED0Object15;
 class Battle2639A0Object;
-class Battle2639A0Object5;
+class BattleWeaponChanger;
+
 struct ResidentResourceHeader;
 
 /** Swaps the equipment of an actor during battle, with vtable D_15A5E0 in main data. */
@@ -24,7 +25,7 @@ public:
 
     Battle2639A0Object* unk14;
     void* file_reader;
-    Battle2639A0Object5* unk1c;
+    BattleWeaponChanger* unk1c;
     s32 unk20;
     s32 unk24;
     s8 unk28;

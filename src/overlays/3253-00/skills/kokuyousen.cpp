@@ -26,7 +26,7 @@
  */
 void BattleKokuyousenEffect::hit_actor_with_kokuyousen(s32 origin, void* contact_point, void* actor)
 {
-    hit_actor_with_effect((Battle3B41F0Object2*)&pool, origin, (s32)contact_point, (s32)actor);
+    hit_actor_with_effect((BattleEffectOwner*)&pool, origin, (s32)contact_point, (s32)actor);
     is_finished = 0;
 }
 

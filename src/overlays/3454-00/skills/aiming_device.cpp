@@ -130,7 +130,7 @@ void BattleMariaActor::update_aiming_device_skill()
             flash_color.unk08 = 255.0f;
             flash_color.unk0c = 128.0f;
             flash_color.unk00 = 0;
-            create_muzzle_flash((Battle2D6F30Object5*)&flash_color);
+            create_muzzle_flash((FieldVec4A*)&flash_color);
             ability_effect.object = 0;
             return;
         }

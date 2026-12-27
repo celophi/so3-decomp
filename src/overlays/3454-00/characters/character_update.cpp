@@ -631,11 +631,6 @@ void* destroy_battle_actor(Battle2A8300Object2* self, s16 flags)
     return self;
 }
 
-struct Battle2A83F0Object
-{
-    s32 unk00;
-};
-
 /** @brief Construct an actor with plain rates, full timers cleared, no target and no action data. */
 // TODO: The vtables of the parts at 0xB10 and 0xB20 are stored by hand; give them their classes.
 BattleActor::BattleActor()
@@ -701,7 +696,7 @@ BattleActor::BattleActor()
     regeneration_count = 0;
     survive_chance = 0;
     aura_break_fury_loss = 0;
-    Battle2A83F0Object* action_entry = (Battle2A83F0Object*)action_data;
+    s32* action_entry = (s32*)action_data;
     aura_break_fury_damage = 0;
     defeat_fury_bonus = 0;
     fury_cost_bonus = 0;
@@ -847,7 +842,7 @@ BattleActor::BattleActor()
 
     for (s32 i = 0; i < 0x24; i++)
     {
-        action_entry->unk00 = 0;
+        *action_entry = 0;
         action_entry++;
     }
 

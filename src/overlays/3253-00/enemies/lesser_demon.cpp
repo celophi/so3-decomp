@@ -38,28 +38,9 @@ struct Battle3368F0Object;
  */
 void hit_actor_with_lesser_demon_shot(void* self, s32 origin, void* point, void* hit_actor)
 {
-    hit_actor_with_effect((Battle3B41F0Object2*)((u8*)self + 0x290), origin, (s32)point, (s32)hit_actor);
+    hit_actor_with_effect((BattleEffectOwner*)((u8*)self + 0x290), origin, (s32)point, (s32)hit_actor);
     ((u8*)self)[0x391] = 0;
 }
-
-struct Battle3368F0Object2
-{
-    u8 unk00[0x90];
-    FieldVec4A unk90;
-    u8 unka0[0x150];
-    u8 unk1f0[180];
-    u8 unk2a4;
-    u8 unk2a5[0xC3];
-    float unk368;
-    u8 unk36c[0xE4];
-    FieldVec4A unk460;
-    u8 unk470[0x84];
-    s8 unk4f4;
-    u8 unk4f5[0x1B];
-    s32 unk510;
-    float unk514;
-    Battle3368F0Object* unk518;
-};
 
 struct Battle3368F0Object
 {
@@ -72,11 +53,11 @@ struct Battle3368F0Object
 /** @brief Move the shot through its steps and animate its color. */
 void BattleLesserDemonShot::update()
 {
-    Battle3368F0Object2* self = (Battle3368F0Object2*)this;
+    BattleLesserDemonShot* self = (BattleLesserDemonShot*)this;
     float marker;
     FieldVec4A color_low;
     FieldVec4A color_high;
-    u8 second_ground_shape = self->unk2a4;
+    u8 second_ground_shape = self->effect_pause_mask;
     BattleStatus* status = g_battle->status;
 
     if (has_missing_bits(status->pause_flags, second_ground_shape) || status->phase >= 9)
@@ -89,9 +70,9 @@ void BattleLesserDemonShot::update()
     color_high.w = 1.0f;
     color_high.y = 0.0f;
     color_high.z = 0.0f;
-    self->unk90 = color_high;
+    self->rotation = color_high;
 
-    switch (self->unk510)
+    switch (self->step)
     {
     case 0:
         ((BattleEffectBody*)self)->motion_player.get_marker(&marker);
@@ -102,8 +83,8 @@ void BattleLesserDemonShot::update()
             color_low.w = 1.0f;
             color_low.x = 10.0f;
             color_low.z = 10.0f;
-            self->unk460 = color_low;
-            self->unk510++;
+            self->speed = color_low;
+            self->step++;
         }
 
         break;
@@ -111,19 +92,19 @@ void BattleLesserDemonShot::update()
         if (((BattleEffectBody*)self)->motion_player.is_finished())
         {
             ((BattleModelObject*)self)->set_model_render_mode(2);
-            self->unk4f4 = 1;
-            self->unk510++;
+            self->is_ending = 1;
+            self->step++;
         }
 
         break;
     }
 
-    self->unk368 += g_frame_ticks;
-    Battle3368F0Object* animated_node = self->unk518;
+    self->timer += g_frame_ticks;
+    Battle3368F0Object* animated_node = (Battle3368F0Object*)self->animated_node;
 
     if (animated_node != 0)
     {
-        float ticks = self->unk514 + g_frame_ticks;
+        float ticks = self->color_time + g_frame_ticks;
         float cycle = 0.016666668f * ticks;
 
         if (!(cycle <= 1.0f))
@@ -132,7 +113,7 @@ void BattleLesserDemonShot::update()
             ticks = 60.0f * cycle;
         }
 
-        self->unk514 = ticks;
+        self->color_time = ticks;
 
         if ((s32)cycle != 0)
         {
@@ -385,15 +366,9 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle336D20Object4
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
-struct Battle336D20Object5
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle336D20Object3
 {
@@ -426,8 +401,8 @@ s32 shoot_lesser_demon_shot(void* actor, void* file_data, void* position_data, v
     bool has_failed;
     BattleLesserDemonActor* self = (BattleLesserDemonActor*)actor;
     Battle336D20Object3* files = (Battle336D20Object3*)file_data;
-    Battle336D20Object4* position = (Battle336D20Object4*)position_data;
-    Battle336D20Object5* velocity = (Battle336D20Object5*)velocity_data;
+    FieldVec4A* position = (FieldVec4A*)position_data;
+    FieldVec4A* velocity = (FieldVec4A*)velocity_data;
     Battle336D20Object6* handle = (Battle336D20Object6*)handle_data;
     Battle336D20Object* shot = (Battle336D20Object*)new (688, g_lesser_demon_cpp_name) BattleLesserDemonShot;
     Battle336D20Object* shot2 = shot;
@@ -446,8 +421,8 @@ s32 shoot_lesser_demon_shot(void* actor, void* file_data, void* position_data, v
         ((BattleFlightState*)&shot2->unk460)->set_homing(0, 0, 0.0f);
         void* records = (void*)((s32)self + 0xCD0);
         shot2->unk4f5 = 1;
-        shot2->unk60 = position->unk00;
-        shot2->unk2b0 = velocity->unk00;
+        shot2->unk60 = *position;
+        shot2->unk2b0 = *velocity;
         shot2->unk3a2 = 0;
         s32 record_entry = battle_get_indexed_entry((BattleIndexedData*)records, files->unk08);
         record_entry = battle_copy_aligned(record_entry, battle_get_indexed_entry((BattleIndexedData*)records, files->unk08 + 1) - record_entry);
@@ -638,8 +613,8 @@ void BattleLesserDemonActor::update_skill_3()
         s32 roll = (resident_random_below(3) + 1) & 0xFF;
         loop_motion_section(roll, 1, 1, 0);
         this->attack.object =
-            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5FC0, 0, (Battle27BF90Object7*)&position,
-                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f));
+            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5FC0, 0, (FieldVec4A*)&position,
+                                                              (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f));
 
         BattleGeneralAttack* attack = this->attack.get();
 
@@ -705,8 +680,8 @@ void BattleLesserDemonActor::update_skill_2()
     {
     case 0:
         this->attack.object =
-            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5FB0, 4, (Battle27BF90Object7*)&position,
-                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 30.0f));
+            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5FB0, 4, (FieldVec4A*)&position,
+                                                              (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 30.0f));
 
         BattleGeneralAttack* attack = this->attack.get();
 
@@ -836,11 +811,6 @@ struct Battle337800Object6
     u16 unk04;
 };
 
-struct Battle337800Object8
-{
-    u8 unk00[0x10];
-};
-
 struct Battle337800Object9
 {
     u8 unk00[0x10];
@@ -850,7 +820,7 @@ struct Battle337800Object9
 void BattleLesserDemonActor::update_skill_1()
 {
     FieldVec4A shot_position;
-    Battle337800Object8 forward;
+    FieldVec4A forward;
     Battle337800Object9 rotation;
     Battle337800Object7* self = (Battle337800Object7*)this;
 
@@ -994,8 +964,8 @@ void BattleLesserDemonActor::update_special_attack_1()
     case 0:
         store_model_direction();
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5F80, 0, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 40.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5F80, 0, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 40.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 
@@ -1051,8 +1021,8 @@ void BattleLesserDemonActor::update_attack()
         switch (action_step)
         {
         case 0:
-            this->attack.object = ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5F70, 0, (Battle27BF90Object7*)&position,
-                                                                                    (Battle27BF90Object8*)&rotation, (s32)model,
+            this->attack.object = ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5F70, 0, (FieldVec4A*)&position,
+                                                                                    (FieldVec4A*)&rotation, (s32)model,
                                                                                     (Battle27BF90Object9*)&this->attack.slot, 20.0f));
 
             BattleGeneralAttack* attack = this->attack.get();

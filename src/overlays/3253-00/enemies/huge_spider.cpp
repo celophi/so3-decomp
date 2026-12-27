@@ -19,7 +19,7 @@
 
 struct ObjAAAA0;
 struct Battle3C8990Object;
-struct Battle3C8990Object2;
+class FieldVec4A;
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
@@ -66,30 +66,14 @@ void catch_actor_in_net(BattleHugeSpiderNet* self, s32 origin, void* point, void
         self->has_landed = 1;
     }
 
-    hit_actor_with_flight((Battle3C8990Object*)self, origin, (Battle3C8990Object2*)point, hit_actor);
+    hit_actor_with_flight((Battle3C8990Object*)self, origin, (FieldVec4A*)point, hit_actor);
 }
 #pragma pop
-
-struct Battle347EC0Object
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x150];
-    u8 unk1f0[192];
-    FieldVec4A unk2b0;
-    u8 unk2c0[0x190];
-    float unk450;
-    u8 unk454[0xAC];
-    float unk510;
-    u8 unk514;
-};
 
 /** @brief Let the net fall and turn it along its path. */
 void BattleHugeSpiderNet::update()
 {
-    Battle347EC0Object* self = (Battle347EC0Object*)this;
+    BattleHugeSpiderNet* self = (BattleHugeSpiderNet*)this;
     FieldVec4A vector;
     FieldVec4A new_rotation;
     s32 phase;
@@ -108,20 +92,20 @@ void BattleHugeSpiderNet::update()
             ((BattleGeneralFlight*)self)->finish_flight();
         }
 
-        if (self->unk514 == 0)
+        if (self->has_landed == 0)
         {
-            vector = self->unk60;
+            vector = self->position;
             vector.y += self->unk510;
             self->unk510 += 0.98f;
-            self->unk60 = vector;
+            self->position = vector;
         }
 
-        vector = self->unk2b0;
-        scale_vector(vector, self->unk450);
+        vector = self->direction;
+        scale_vector(vector, self->speed.x);
         vector.y += self->unk510;
         lib_normalize_vector3((float*)&vector);
         lib_quaternion_from_direction_xz((float*)&new_rotation, (const LibVector4*)&vector, 0.0f);
-        self->unk90 = new_rotation;
+        self->rotation = new_rotation;
     }
 }
 

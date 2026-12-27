@@ -11,8 +11,10 @@ class BattleActor;
 struct Battle204CA0Object8;
 struct Battle204FA0Object4;
 struct Battle205BD0Object15;
-struct Battle205BD0Object4;
-struct Battle205BD0Object5;
+struct LibCharacterRecord;
+
+struct Battle205BD0Object15;
+
 extern s16 D_1B6028[4];
 extern u8 D_1B6030;
 extern u8 D_1B6031;
@@ -1654,12 +1656,6 @@ struct Battle204CA0Object2
     u8 unk20[1];
 };
 
-struct Battle204CA0Object4
-{
-    u8 unk00[0x68];
-    Battle204CA0Object8* unk68;
-};
-
 struct Battle204CA0Object8Bits7
 {
     u8 bit0 : 6;
@@ -1704,7 +1700,7 @@ void draw_member_panels(BattleStatusPanel* self)
     {
         BattleActor* controlled = self->unkf0[i];
 
-        if (controlled != 0 && controlled->battle_slot == ((Battle204CA0Object4*)g_battle)->unk68->unk00)
+        if (controlled != 0 && controlled->battle_slot == ((Battle204CA0Object8*)((BattleState*)g_battle)->status)->unk00)
         {
             draw_controlled_member_frame(self, i, (s32)buffer);
             break;
@@ -1733,7 +1729,7 @@ void draw_member_panels(BattleStatusPanel* self)
             draw_member_bars(self, j, (s32)buffer);
             draw_member_numbers(self, j, (s32)buffer);
 
-            if (((Battle204CA0Object4*)g_battle)->unk68->unk07_bits.bit6 != 0 && self->unkf0[j]->is_down() == 0)
+            if (((Battle204CA0Object8*)((BattleState*)g_battle)->status)->unk07_bits.bit6 != 0 && self->unkf0[j]->is_down() == 0)
             {
                 draw_member_escape_sign(self, j, (s32)buffer);
             }
@@ -2142,8 +2138,8 @@ struct Battle205BD0Object9
     s32 unkd0;
     u8 unkd4[0x1C];
     s32 unkf0[3];
-    Battle205BD0Object4* unkfc;
-    Battle205BD0Object5* unk100;
+    LibCharacterRecord** unkfc;
+    Battle205BD0Object15** unk100;
     s8 unk104;
     u8 unk105;
     u8 unk106[0x2];
@@ -2189,15 +2185,9 @@ struct Battle205BD0Object9
     s8 unk25b[0x5];
 };
 
-struct Battle205BD0Object4
-{
-    LibCharacterRecord* unk00[1];
-};
+struct LibCharacterRecord;
 
-struct Battle205BD0Object5
-{
-    Battle205BD0Object15* unk00[1];
-};
+struct Battle205BD0Object15;
 
 struct Battle205BD0Object15
 {
@@ -2237,8 +2227,8 @@ BattleMemberPanels::BattleMemberPanels()
     init_flat_quad_tag((GsGifTag*)self->unk1e0);
     init_shaded_sprite_tag((GsGifTag*)((s32)self->unk1f0));
     init_sprite_tag((GsGifTag*)self->unk200);
-    self->unkfc = (Battle205BD0Object4*)((BattleState*)g_battle)->app->party_records;
-    self->unk100 = (Battle205BD0Object5*)&((BattleState*)g_battle)->app->party_equipment;
+    self->unkfc = (LibCharacterRecord**)((BattleState*)g_battle)->app->party_records;
+    self->unk100 = (Battle205BD0Object15**)&((BattleState*)g_battle)->app->party_equipment;
     self->unk114 = 1.0f;
     self->unk118 = 1.0f;
     self->unk11c = 126.0f;
@@ -2265,13 +2255,13 @@ BattleMemberPanels::BattleMemberPanels()
 
     for (j = 0; j < 3; j++)
     {
-        if (self->unkfc->unk00[j]->character_id != 0)
+        if (self->unkfc[j]->character_id != 0)
         {
             self->unkf0[j] = (int)group->actors[count];
 
             for (i = 0; i < 3; i++)
             {
-                record = self->unkfc->unk00[j];
+                record = self->unkfc[j];
 
                 if (i == 0)
                 {
@@ -2295,7 +2285,7 @@ BattleMemberPanels::BattleMemberPanels()
                 self->unk168[j].unk00[i] = 98.0f * self->unka8 * current / maximum;
             }
 
-            self->unk258[j] = self->unk100->unk00[j]->unk38;
+            self->unk258[j] = self->unk100[j]->unk38;
             self->unk25b[j] = 0;
 
             if (count == ((BattleState*)g_battle)->status->controlled_member)

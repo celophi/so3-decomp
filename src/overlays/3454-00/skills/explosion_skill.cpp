@@ -13,10 +13,7 @@ struct BattleIndexedData;
 
 struct BattleIndexedDataBlock;
 
-struct Battle2E8B00Object
-{
-    BattleIndexedDataBlock* unk00;
-};
+struct BattleIndexedDataBlock;
 
 /**
  * @brief Run Sophia's cast of Explosion. The spell starts in the middle of the motion.
@@ -31,8 +28,8 @@ void BattleSophiaActor::update_sophia_explosion()
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step++;
-        Battle2E8B00Object* skill_data = (Battle2E8B00Object*)((s32)this + find_ability_slot(ability) * 8 + 0xDA4);
-        set_indexed_data(&resource, skill_data->unk00);
+        BattleIndexedDataBlock** skill_data = (BattleIndexedDataBlock**)((s32)this + find_ability_slot(ability) * 8 + 0xDA4);
+        set_indexed_data(&resource, *skill_data);
         set_indexed_data(&resource, (BattleIndexedDataBlock*)battle_get_indexed_entry(&resource, 0));
         release_sequencer(3);
 

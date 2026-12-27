@@ -12,7 +12,7 @@
 void BattleAimingDeviceEffect::on_model_created()
 {
     void* model_scene = model;
-    beam_model = (Battle2B7820Object12*)lib_find_renderable_entry((LibEntryManager*)model_scene, g_infrared_text);
+    beam_model = (LibOrientedTransform*)lib_find_renderable_entry((LibEntryManager*)model_scene, g_infrared_text);
     beam_start_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model_scene, g_root_point_dummy_text);
     beam_end_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model_scene, g_tip_point_dummy_text);
 }
@@ -75,7 +75,7 @@ void BattleAimingDeviceEffect::update()
     beam_scale.y = 1.0f;
     beam_scale.z = 1.0f;
     beam_scale.w = 1.0f;
-    (beam_model)->func_slot44((s32)&beam_scale);
+    (beam_model)->set_scale_vector((const LibVector4*)&beam_scale);
     BattleEffect::update();
 }
 

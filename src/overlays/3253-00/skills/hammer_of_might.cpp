@@ -170,7 +170,7 @@ void BattleCliffActor::update_cliff_hammer_of_might()
 
             skill_effect.object = 0;
             float ground_height;
-            (g_battle->app->stage_holder->stage)->sample_ground_height(&hit_position, (Battle265660Object3*)&ground_height);
+            (g_battle->app->stage_holder->stage)->sample_ground_height(&hit_position, (float*)&ground_height);
             hit_position.y = ground_height;
             BattleGeneralAttack* attack = new (153, g_might_hammer_cpp_name) BattleGeneralAttack;
 

@@ -25,36 +25,6 @@ extern const char g_harpy_breath_text[];
 
 extern u8 D_3E4E60[];
 
-class Battle366010Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual float func_slot38(void* object0, s32 value1);
-};
-
 /** @brief Run skill 5: loop the motion one to three times and make an attack on the ground in each pass. */
 void BattleHarpyActor::update_skill_5()
 {
@@ -92,8 +62,8 @@ void BattleHarpyActor::update_skill_5()
             if (action_value < start_time2)
             {
                 ground_position = position;
-                ground_position.y = ((Battle366010Object4*)g_battle->app->stage_holder->stage)->func_slot38(&ground_position, 0);
-                BattleGeneralAttack* attack = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4E60, 4, (Battle27BF90Object7*)&ground_position, (Battle27BF90Object8*)&rotation, (s32)model, 0, 40.0f);
+                ground_position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)&ground_position, 0);
+                BattleGeneralAttack* attack = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4E60, 4, (FieldVec4A*)&ground_position, (FieldVec4A*)&rotation, (s32)model, 0, 40.0f);
 
                 if (attack != 0)
                 {
@@ -339,7 +309,7 @@ void BattleHarpyActor::update_skill_3()
                 color = ((Battle366720Object*)this->effect.object)->unk40;
                 color.y = 0.5f;
                 color.z = 0.5f;
-                battle_effect_body_set_color((Battle270810Object6*)(Battle366720Object*)this->effect.object, &color);
+                battle_effect_body_set_color((BattleModelObject*)(Battle366720Object*)this->effect.object, &color);
             }
 
             resident_sound_play_at(g_sound, 0x1D6, sound_emitter, 0, 0, 0x7F, 0);
@@ -466,7 +436,7 @@ void BattleHarpyActor::update_skill_2()
                 color = effect.object->color;
                 color.x = 0.5f;
                 color.y = 0.5f;
-                battle_effect_body_set_color((Battle270810Object6*)effect.object, &color);
+                battle_effect_body_set_color((BattleModelObject*)effect.object, &color);
             }
 
             resident_sound_play_at(g_sound, 0x1D6, sound_emitter, 0, 0, 0x7F, 0);
@@ -753,8 +723,8 @@ void BattleHarpyActor::update_special_attack_1()
         FieldVec4A ground_position = position;
         ground_position.y = ((Battle3673E0Object*)*(s32*)&(g_battle->app->stage_holder)->stage)->func_slot38(&ground_position, 0);
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4E40, 4, (Battle27BF90Object7*)&ground_position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4E40, 4, (FieldVec4A*)&ground_position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
         action_step++;
         break;
     case 1:

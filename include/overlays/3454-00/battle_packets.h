@@ -863,15 +863,6 @@ public:
 #endif
 };
 
-/** Drawing area of the display. */
-struct Battle3DB590Area
-{
-    u8 unk00[0xC];
-    s16 width;
-    s16 height;
-    s16 pixel_format;
-};
-
 /** Object that copies a part of the display, scaled to 64 by 96 pixels, into a buffer, with vtable D_170CA0 in main data. */
 class BattleScreenCapture : public LibTransformOwner, public LibDmaCallbacks
 {

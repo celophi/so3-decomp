@@ -32,7 +32,6 @@ class BattleEnemyActor;
 class BattleExecutioner03Actor;
 struct BattleMotionPlayer;
 
-struct Battle265660Object3;
 struct Battle27C2A0Object7;
 struct Battle317E20Object5;
 struct Battle317E20Object7;
@@ -410,7 +409,7 @@ void BattleExecutioner03Actor::update_enforcer_special_attack()
         if (!(frame <= start_time))
         {
             this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E3040, 4,
-                                                                                   (Battle27BF90Object7*)&position, (Battle27BF90Object8*)&rotation,
+                                                                                   (FieldVec4A*)&position, (FieldVec4A*)&rotation,
                                                                                    (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
             BattleGeneralAttack* attack = this->attack.get();
@@ -657,7 +656,7 @@ void BattleExecutioner03Actor::update_enforcer_ground_effect()
             {
                 void* map = g_battle->app->stage_holder->stage;
                 ground_position = flight->position;
-                ((BattleStage*)map)->sample_ground_height(&ground_position, (Battle265660Object3*)&ground_height);
+                ((BattleStage*)map)->sample_ground_height(&ground_position, (float*)&ground_height);
                 ground_position.y = ground_height;
                 this->ground_effect.object->position = ground_position;
                 this->ground_effect.object->rotation = destruction_flight.object->rotation;
@@ -678,34 +677,6 @@ void BattleExecutioner03Actor::update_enforcer_ground_effect()
     }
 }
 
-struct Battle3193F0Object4
-{
-    u8 unk00[0x544];
-    u8 was_strengthened : 1;
-    u8 has_petrify_tint : 1;
-    u8 has_poison_tint : 1;
-    u8 has_freeze_tint : 1;
-    u8 slows_in_air : 1;
-    u8 is_ready : 1;
-    u8 touches_ground : 1;
-    u8 ignores_gravity : 1;
-    u8 unk545[0x2A4F];
-    s32 unk2f94;
-    s32 unk2f98;
-    s32 unk2f9c;
-    void* unk2fa0;
-    u8 unk2fa4[0x30];
-    LibTransform* unk2fd4[1];
-};
-
-struct Battle3193F0Object5
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    FieldVec4A unk20;
-    FieldVec4A unk30;
-};
-
 /**
  * @brief Update it once per frame: turn the dummy nodes of its effect to the camera and move the effect under the
  *        flight.
@@ -713,8 +684,8 @@ struct Battle3193F0Object5
  */
 void BattleExecutioner03Actor::update()
 {
-    Battle3193F0Object4* self = (Battle3193F0Object4*)this;
-    Battle3193F0Object5 matrix;
+    BattleExecutioner03Actor* self = (BattleExecutioner03Actor*)this;
+    LibMatrix44Value matrix;
     FieldVec4A node_rotation;
     void* parent_matrix;
 
@@ -727,21 +698,21 @@ void BattleExecutioner03Actor::update()
             start_frame = 1;
         }
 
-        if (!(g_battle->app->effects->is_loaded(self->unk2f9c, self->unk2f94, self->unk2f98) & 0xFF))
+        if (!(g_battle->app->effects->is_loaded(self->effect.pool, self->effect.slot, self->effect.serial) & 0xFF))
         {
-            self->unk2f94 = -1;
-            self->unk2f98 = -1;
-            self->unk2f9c = -1;
-            self->unk2fa0 = 0;
+            self->effect.slot = -1;
+            self->effect.serial = -1;
+            self->effect.pool = -1;
+            self->effect.object = 0;
         }
 
         s32 index = 0;
 
-        if (is_other_object(self->unk2fa0, 0) != 0)
+        if (is_other_object((const void*)self->effect.object, 0) != 0)
         {
             while (index < 2)
             {
-                LibTransform* first_dummy_node = self->unk2fd4[index];
+                LibTransform* first_dummy_node = self->dummy_nodes[index];
 
                 if (first_dummy_node != 0)
                 {
@@ -750,7 +721,7 @@ void BattleExecutioner03Actor::update()
                         first_dummy_node->update_transform_matrix();
                     }
 
-                    LibTransform* first_dummy_node2 = self->unk2fd4[index];
+                    LibTransform* first_dummy_node2 = self->dummy_nodes[index];
                     LibTransform* parent = (LibTransform*)first_dummy_node2->parent_transform;
 
                     if (parent == 0)
@@ -776,8 +747,8 @@ void BattleExecutioner03Actor::update()
                     vu0_wait_microprogram();
                     vu0_store_vf1_vf4(&matrix);
                     lib_matrix_to_quaternion((FieldVec4B*)&node_rotation, (const LibMatrix44Value*)&matrix);
-                    self->unk2fd4[index]->copy_orientation((const LibVector4*)((s32)&node_rotation));
-                    self->unk2fd4[index]->update_transform_matrix();
+                    self->dummy_nodes[index]->copy_orientation((const LibVector4*)((s32)&node_rotation));
+                    self->dummy_nodes[index]->update_transform_matrix();
                 }
 
                 index++;

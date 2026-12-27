@@ -36,7 +36,8 @@ class BattleEnemyActor;
 struct BattleMotionPlayer;
 struct ObjAE500;
 
-struct Battle367A10Object2;
+class BattleActorBody;
+
 struct Battle3690E0Object6;
 
 extern u8 D_3E11F0[];
@@ -51,18 +52,10 @@ struct Battle367A10Object5
 {
     FieldVec4A unk00;
     u8 unk10[0x68];
-    Battle367A10Object2* unk78[1];
+    BattleActorBody* unk78[1];
 };
 
-struct Battle367A10Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-    u8 unk524[0x174];
-    u8 unk698[1];
-};
+class BattleActorBody;
 
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
@@ -83,7 +76,7 @@ void BattleArcDemonActor::hit_actors_near_arc_demon(Battle367A10Object5* positio
 
     while (i < 0xB)
     {
-        Battle367A10Object2* actor = position->unk78[i];
+        BattleActorBody* actor = position->unk78[i];
 
         if (actor != 0 && battle_get_side((BattleActor*)actor, 0) == 0 && !((BattleActor*)actor)->is_down() &&
             !is_out_of_battle((const BattleObjectB84*)actor))
@@ -94,7 +87,7 @@ void BattleArcDemonActor::hit_actors_near_arc_demon(Battle367A10Object5* positio
             {
                 if (battle_point_near_actor((FieldVec4A*)&center, (BattleActor*)actor, radius))
                 {
-                    actor_center = actor->unk60;
+                    actor_center = actor->position;
                     float height = *(float*)((u8*)actor + 0x698);
                     actor_center.y -= 0.5f * height;
                     contact = actor_center;
@@ -103,7 +96,7 @@ void BattleArcDemonActor::hit_actors_near_arc_demon(Battle367A10Object5* positio
                     contact.z = center.z - contact.z;
                     contact.w = center.w;
                     lib_normalize_vector3((float*)&contact);
-                    vu0_scale_and_add_xyz(&contact, &contact, &actor_center, actor->unk520);
+                    vu0_scale_and_add_xyz(&contact, &contact, &actor_center, actor->radius);
                     battle_apply_attack_hit(this, actor, &contact, 1, action, 0, 0x100, 0, 0);
                     unk2fbc[i] = 30.0f;
                 }
@@ -174,11 +167,6 @@ void BattleArcDemonActor::set_arc_demon_attack_windows(BattleGeneralAttack* atta
     }
 }
 
-struct Battle367D20Object
-{
-    s32 unk00;
-};
-
 struct Battle367D20Object2
 {
     s32 unk00[4];
@@ -195,7 +183,7 @@ s32 choose_random_character(s32 unused)
     s32 candidate_count = 0;
     s32 i = 0;
     BattleCharacterManager* characters = g_battle->app->characters;
-    Battle367D20Object* next_candidate = (Battle367D20Object*)&candidates;
+    s32* next_candidate = (s32*)&candidates;
 
     do
     {
@@ -204,7 +192,7 @@ s32 choose_random_character(s32 unused)
         if (actor != 0 && battle_get_side((BattleActor*)actor, 0) == 0 && !((BattleActor*)actor)->is_down() &&
             !is_out_of_battle((const BattleObjectB84*)actor))
         {
-            next_candidate->unk00 = (s32)actor;
+            *next_candidate = (s32)actor;
             candidate_count++;
             next_candidate++;
         }
@@ -462,10 +450,7 @@ struct Battle368280Object3
     s32 unk08;
 };
 
-struct Battle368280Object5
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle368280Object6
 {
@@ -485,7 +470,7 @@ struct Battle368280Object6
  * @param duration Time it lasts, or 0 to keep it until it is released.
  * @return Effect, or null if it could not be created.
  */
-void* BattleArcDemonActor::create_arc_demon_effect(Battle368280Object3* records, FieldVec4A* position, Battle368280Object5* rotation, s32 parent,
+void* BattleArcDemonActor::create_arc_demon_effect(Battle368280Object3* records, FieldVec4A* position, FieldVec4A* rotation, s32 parent,
                               Battle368280Object6* handle, float duration)
 {
     s32 serial;
@@ -549,7 +534,7 @@ void* BattleArcDemonActor::create_arc_demon_effect(Battle368280Object3* records,
 
         if (rotation != 0)
         {
-            effect->rotation = rotation->unk00;
+            effect->rotation = *rotation;
         }
 
         animation_index = records->unk04;
@@ -651,8 +636,8 @@ void BattleArcDemonActor::update_skill_3()
             break;
         case 2:
             void* own_rotation = &this->rotation;
-            this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E11F0, 4, (Battle27BF90Object7*)(s32)&position,
-                                                                                   (Battle27BF90Object8*)(s32)own_rotation, (s32)model,
+            this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E11F0, 4, (FieldVec4A*)(s32)&position,
+                                                                                   (FieldVec4A*)(s32)own_rotation, (s32)model,
                                                                                    (Battle27BF90Object9*)&this->attack.slot, 20.0f);
             action_step++;
             break;
@@ -800,7 +785,7 @@ void BattleArcDemonActor::update_skill_2()
                 attack_rotation = rotation;
             }
 
-            this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1220, (s32)4, (Battle27BF90Object7*)&attack_position, (Battle27BF90Object8*)&attack_rotation, (s32)model,
+            this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1220, (s32)4, (FieldVec4A*)&attack_position, (FieldVec4A*)&attack_rotation, (s32)model,
                 (Battle27BF90Object9*)&this->attack.slot, (float)20.0f);
 
             BattleGeneralAttack* attack = this->attack.get();
@@ -918,8 +903,8 @@ void BattleArcDemonActor::update_skill_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1210, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1210, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 
@@ -1261,8 +1246,8 @@ void BattleArcDemonActor::update_attack()
         switch (action_step)
         {
         case 0:
-            this->attack.object = ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E11F0, 4, (Battle27BF90Object7*)&position,
-                                                                                    (Battle27BF90Object8*)&rotation, (s32)model,
+            this->attack.object = ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E11F0, 4, (FieldVec4A*)&position,
+                                                                                    (FieldVec4A*)&rotation, (s32)model,
                                                                                     (Battle27BF90Object9*)&this->attack.slot, 20.0f));
 
             BattleGeneralAttack* target2 = this->attack.get();
@@ -1309,8 +1294,8 @@ void BattleArcDemonActor::update_attack()
         switch (action_step)
         {
         case 0:
-            this->attack.object = ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1200, 4, (Battle27BF90Object7*)&position,
-                                                                                    (Battle27BF90Object8*)&rotation, (s32)model,
+            this->attack.object = ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1200, 4, (FieldVec4A*)&position,
+                                                                                    (FieldVec4A*)&rotation, (s32)model,
                                                                                     (Battle27BF90Object9*)&this->attack.slot, 20.0f));
 
             BattleGeneralAttack* attack = this->attack.get();

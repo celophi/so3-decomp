@@ -29,8 +29,6 @@ struct BattleIndexedDataBlock;
 
 struct Battle1F6880Object;
 struct Battle252280Object;
-struct Battle252280Object4;
-struct Battle252280Object5;
 struct LibSystemSettings;
 
 struct Battle2532D0Object4;
@@ -57,16 +55,6 @@ s32 func_00411830(void* object0);
 
 s32 func_0042F250(s32 value0, s32 value1, s32 value2, s32 value3, s32 value4);
 
-struct Battle252280Object4
-{
-    s32 unk00;
-};
-
-struct Battle252280Object5
-{
-    s32 unk00;
-};
-
 struct Battle252280Object
 {
     s32 unk00;
@@ -86,12 +74,12 @@ struct Battle252280Object
  * @param mp_gain Receives the MP to give back, at most 500.
  * @return 1, or 0 for a member that is down or out of the battle.
  */
-s32 compute_victory_recovery(Battle252280Object* self, BattleActor* actor, Battle252280Object4* hp_gain, Battle252280Object5* mp_gain)
+s32 compute_victory_recovery(Battle252280Object* self, BattleActor* actor, s32* hp_gain, s32* mp_gain)
 {
     if (actor == 0 || actor->is_down() || is_out_of_battle((const BattleObjectB84*)actor))
     {
-        hp_gain->unk00 = 0;
-        mp_gain->unk00 = 0;
+        *hp_gain = 0;
+        *mp_gain = 0;
         self->unk08 = 0;
         return 0;
     }
@@ -179,8 +167,8 @@ s32 compute_victory_recovery(Battle252280Object* self, BattleActor* actor, Battl
         limited_mp = 0x255;
     }
 
-    hp_gain->unk00 = limited_hp - 0x26;
-    mp_gain->unk00 = limited_mp - 0x61;
+    *hp_gain = limited_hp - 0x26;
+    *mp_gain = limited_mp - 0x61;
     return 1;
 }
 #pragma pop
@@ -1073,9 +1061,9 @@ s32 show_next_level_up(BattleEnd* self)
                 old_level = record->encoded_level ^ 0x7E93;
                 old_level = record->level_checksum != (record->checksum_salt ^ (record->encoded_level ^ (record->encoded_base_level + record->checksum_salt))) ? 1 : old_level;
 
-                if (level_up_character(rewards, record, (void*)member->func_slotA0(record->checksum_salt), (Battle252100Object2*)&level_gain,
-                                       (Battle252100Object3*)&sp_gain, (Battle252100Object4*)&cp_gain, (Battle252100Object5*)learned_abilities,
-                                       (Battle252100Object6*)&learned_count) != 0 &&
+                if (level_up_character(rewards, record, (void*)member->func_slotA0(record->checksum_salt), (s32*)&level_gain,
+                                       (s32*)&sp_gain, (s32*)&cp_gain, (s32*)learned_abilities,
+                                       (s32*)&learned_count) != 0 &&
                     level_gain > 0)
                 {
                     self->unkf4 = member;
@@ -1253,7 +1241,7 @@ void BattleEnd::give_battle_rewards()
                 if (member != 0 && !member->is_down() && !is_out_of_battle((const BattleObjectB84*)member) &&
                     member->record->stat_limit_type == 0)
                 {
-                    compute_victory_recovery((Battle252280Object*)rewards, member, (Battle252280Object4*)&hp_gain, (Battle252280Object5*)&mp_gain);
+                    compute_victory_recovery((Battle252280Object*)rewards, member, (s32*)&hp_gain, (s32*)&mp_gain);
 
                     if (hp_gain > 0)
                     {
@@ -1401,11 +1389,6 @@ void BattleEnd::start_defeat_camera()
     }
 }
 
-struct Battle254260Matrix
-{
-    float unk00[16];
-};
-
 /**
  * @brief Set the owner of a camera.
  * @param camera Camera to change.
@@ -1457,8 +1440,8 @@ void BattleEnd::start_victory_camera()
 
     if (speakers[0] != 0)
     {
-        Battle254260Matrix projection;
-        Battle254260Matrix view;
+        LibMatrix44Value projection;
+        LibMatrix44Value view;
         FieldVec4A sphere;
         set_owner(camera, speakers[0]);
         float depth = shape_transform_matrices(speakers[0]->sound_emitter, (LibMatrix44Value*)&projection, (LibMatrix44Value*)&view);
@@ -1523,7 +1506,7 @@ void BattleEnd::place_winning_party()
                         position.z = 0.0f;
                     }
 
-                    if (((BattleStage*)stage)->sample_ground_height(&position, (Battle265660Object3*)&ground_y))
+                    if (((BattleStage*)stage)->sample_ground_height(&position, (float*)&ground_y))
                     {
                         position.y = ground_y;
                         actor->position = position;

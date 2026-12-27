@@ -4,7 +4,6 @@
 #include "types.h"
 
 struct Battle1FBD50Owner;
-struct Battle1FD660Object2;
 struct Battle1FDF60Object;
 struct BattleHitCounter;
 
@@ -19,7 +18,7 @@ void draw_hit_counter(Battle1FBD50Owner* self);
  * @param self Hit counter.
  * @param value Number to show.
  */
-void set_hit_counter_digits(Battle1FD660Object2* self, s32 value);
+void set_hit_counter_digits(BattleHitCounter* self, s32 value);
 
 /**
  * @brief Raise the hit counter and mark the change, except in a versus battle.

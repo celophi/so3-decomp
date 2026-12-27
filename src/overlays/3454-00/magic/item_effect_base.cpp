@@ -156,11 +156,6 @@ s32 BattleEffect::start_timed_item_effect(void* model_data, void* actor)
     return 1;
 }
 
-struct Battle3770D0Object2
-{
-    u8 unk00;
-};
-
 /**
  * @brief Update the item effect and let its light follow the first emitter until the effect fades.
  */
@@ -171,9 +166,9 @@ void BattleItemEffect::update_item_effect()
     if (g_battle->status->pause_flags == 0)
     {
         void* links = this;
-        Battle3770D0Object2* is_fading = (Battle3770D0Object2*)&this->is_fading;
+        u8* is_fading = (u8*)&this->is_fading;
 
-        if (is_fading->unk00 == 0)
+        if (*is_fading == 0)
         {
             if (this != 0)
             {
@@ -193,9 +188,9 @@ void BattleItemEffectModel::update()
     if (g_battle->status->pause_flags == 0)
     {
         void* state = this;
-        Battle3770D0Object2* target = (Battle3770D0Object2*)&is_fading;
+        u8* target = (u8*)&is_fading;
 
-        if (target->unk00 == 0)
+        if (*target == 0)
         {
             if (this != 0)
             {

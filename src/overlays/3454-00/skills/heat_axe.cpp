@@ -217,7 +217,7 @@ void BattleHeatAxeEffect::update()
                         blast_position = position;
                     }
 
-                    g_battle->app->stage_holder->stage->sample_ground_height(&blast_position, (Battle265660Object3*)&ground);
+                    g_battle->app->stage_holder->stage->sample_ground_height(&blast_position, (float*)&ground);
 
                     if (ground <= 60.0f + blast_position.y)
                     {
@@ -498,12 +498,12 @@ void BattleRogerActor::update_heat_axe_skill()
         if (frame < 164.0f)
         {
             vu0_scale_xyz(&movement, &direction, speed);
-            ::knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&movement, 0, 1);
+            ::knock_back_actor((BattleActor*)this, (FieldVec4A*)&movement, 0, 1);
             return;
         }
 
         clear_vector((LibVector4*)&no_movement);
-        ::knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&no_movement, 0, 1);
+        ::knock_back_actor((BattleActor*)this, (FieldVec4A*)&no_movement, 0, 1);
         action_step++;
         break;
     default:

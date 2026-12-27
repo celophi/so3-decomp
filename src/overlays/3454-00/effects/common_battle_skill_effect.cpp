@@ -26,8 +26,6 @@ struct BattleMotionPlayer;
 
 struct Battle3BEDD0Object19;
 class Battle3BEDD0Object2;
-struct Battle3BF4A0Object2;
-
 class Battle3BEB80Emitter
 {
 public:
@@ -460,11 +458,6 @@ void BattleCommonSkillEffect::update()
     }
 }
 
-struct Battle3BF4A0Object2
-{
-    s32 unk00[2];
-};
-
 /**
  * @brief Start the object that falls from high above the actor, with a small random drift.
  * @param actor Actor whose skill it is.
@@ -501,22 +494,22 @@ s32 BattleCommonSkillEffect::start_common_skill_effect(BattleActor* actor)
 
     sounds = new (0) s32[2];
 
-    if ((Battle3BF4A0Object2*)sounds != 0)
+    if ((s32*)sounds != 0)
     {
-        ((Battle3BF4A0Object2*)sounds)->unk00[0] = -1;
-        ((Battle3BF4A0Object2*)sounds)->unk00[1] = -1;
+        ((s32*)sounds)[0] = -1;
+        ((s32*)sounds)[1] = -1;
         sound_count = 2;
     }
 
-    s32 sound_index = find_free_sound((Battle3BF4A0Object2*)sounds, sound_count);
+    s32 sound_index = find_free_sound((s32*)sounds, sound_count);
 
     if (sound_index >= 0)
     {
         s32 sound = resident_sound_play_at(g_sound, 0x1C9, sound_emitter, 0, 0, 0x7F, 0);
 
-        if ((Battle3BF4A0Object2*)sounds != 0)
+        if ((s32*)sounds != 0)
         {
-            ((Battle3BF4A0Object2*)sounds)->unk00[sound_index] = sound;
+            ((s32*)sounds)[sound_index] = sound;
         }
     }
 
@@ -526,11 +519,6 @@ s32 BattleCommonSkillEffect::start_common_skill_effect(BattleActor* actor)
     direction = drift;
     return 1;
 }
-
-struct Battle3BF6D0Object
-{
-    float unk00;
-};
 
 struct Battle3BF6D0Object2Base
 {
@@ -565,9 +553,9 @@ void BattleDroppedItemEffect::update()
             new_position.x += g_frame_ticks * (direction.x * toss_speed);
             new_position.y += -10.0f + 60.0f * (0.016666668f * fall_time);
             new_position.z += g_frame_ticks * (direction.z * toss_speed);
-            Battle3BF6D0Object* lowest_ground = (Battle3BF6D0Object*)&g_battle->ground_y;
+            float* lowest_ground = (float*)&g_battle->ground_y;
 
-            if (!(new_position.y < lowest_ground->unk00))
+            if (!(new_position.y < *lowest_ground))
             {
                 float ground_height = get_ground_height(&new_position);
 

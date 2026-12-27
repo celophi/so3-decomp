@@ -120,11 +120,6 @@ void delete_list_object(Battle1DD410Object* self)
     }
 }
 
-struct Battle1DD440Object
-{
-    s32 unk00;
-};
-
 /**
  * @brief Take a list object out of its list and destroy it.
  * @param self Object, or null.
@@ -132,20 +127,20 @@ struct Battle1DD440Object
  * @return The object.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* destroy_list_object(Battle1DD440Object* self, s16 should_free)
+void* destroy_list_object(s32* self, s16 should_free)
 {
     if (self != 0)
     {
-        self->unk00 = (s32)D_15BE60;
+        *self = (s32)D_15BE60;
         lib_object_detach_owner(self);
 
         if (self != 0)
         {
-            self->unk00 = (s32)D_15BE50;
+            *self = (s32)D_15BE50;
 
             if (self != 0)
             {
-                self->unk00 = (s32)D_15BE40;
+                *self = (s32)D_15BE40;
             }
         }
 

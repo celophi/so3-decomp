@@ -577,7 +577,7 @@ void burst_adray_shot_on_actor(BattleAdrayShot* self, s32 origin, void* point, v
 
     self->end_mode = 1;
     self->end_limit = 0;
-    hit_actor_with_flight((BattleGeneralFlight*)self, origin, (Battle3C8990Object2*)point, hit_actor);
+    hit_actor_with_flight((BattleGeneralFlight*)self, origin, (FieldVec4A*)point, hit_actor);
 }
 
 /** @brief Destroy the object. */

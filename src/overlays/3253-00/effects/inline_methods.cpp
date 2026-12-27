@@ -18,16 +18,10 @@
 #include "overlays/3253-00/effects/status_effect.h"
 #include "overlays/3253-00/skills/cannon_shield_object.h"
 
-class Battle3CB530Object2;
 class LibImageModel;
 class LibTransform;
-struct Battle3CA360Object3;
-struct Battle3CA360Object4;
 struct Battle3CA3C0Object2;
 struct Battle3CA420Object4;
-struct Battle3CAC90Object2;
-struct Battle3CB230Object2;
-class Battle3CB530Object2;
 struct ConstantByteSetterOwnertext_003C1A40;
 
 extern u8 D_168B40[];
@@ -142,20 +136,6 @@ void update_particle_burst(Battle3CA1E0Object4* self)
     self->unk4c = is_finished;
 }
 
-struct Battle3CA360Object3
-{
-    u8 unk00[0x380];
-    float unk380;
-    float unk384;
-};
-
-struct Battle3CA360Object4
-{
-    u8 unk00[0x380];
-    float unk380;
-    float unk384;
-};
-
 /**
  * @brief Set the particle size of the first two emitters.
  * @param first_size Size for the first emitter.
@@ -163,13 +143,13 @@ struct Battle3CA360Object4
  */
 void BattleBurstEffect::set_burst_particle_sizes(float first_size, float second_size)
 {
-    Battle3CA360Object3* first_emitter;
-    Battle3CA360Object4* second_emitter;
+    LibParticleEmitter* first_emitter;
+    LibParticleEmitter* second_emitter;
     Battle3BFB60Object10* emitters = (Battle3BFB60Object10*)this->emitters;
 
     if (emitters != 0)
     {
-        first_emitter = (Battle3CA360Object3*)emitters->unk00;
+        first_emitter = (LibParticleEmitter*)emitters->unk00;
     }
     else
     {
@@ -178,15 +158,15 @@ void BattleBurstEffect::set_burst_particle_sizes(float first_size, float second_
 
     if (first_emitter != 0)
     {
-        first_emitter->unk380 = first_size;
-        first_emitter->unk384 = first_size;
+        first_emitter->unk380.x = first_size;
+        first_emitter->unk380.y = first_size;
     }
 
     Battle3BFB60Object10* emitters2 = (Battle3BFB60Object10*)this->emitters;
 
     if (emitters2 != 0)
     {
-        second_emitter = (Battle3CA360Object4*)emitters2->unk04;
+        second_emitter = (LibParticleEmitter*)emitters2->unk04;
     }
     else
     {
@@ -195,8 +175,8 @@ void BattleBurstEffect::set_burst_particle_sizes(float first_size, float second_
 
     if (second_emitter != 0)
     {
-        second_emitter->unk380 = second_size;
-        second_emitter->unk384 = second_size;
+        second_emitter->unk380.x = second_size;
+        second_emitter->unk380.y = second_size;
     }
 }
 
@@ -595,13 +575,8 @@ struct Battle3CAC90Object
 {
     s32 unk00;
     u8 unk04[0x18];
-    Battle3CAC90Object2* unk1c;
+    s32* unk1c;
     s32 unk20;
-};
-
-struct Battle3CAC90Object2
-{
-    s32 unk00[1];
 };
 
 /**
@@ -625,12 +600,12 @@ void* func_003C66B0(Battle3CAC90Object* self, s16 delete_flag)
             {
                 for (s32 i = 0; i < self->unk20; i++)
                 {
-                    s32 sound = self->unk1c->unk00[i];
+                    s32 sound = self->unk1c[i];
 
                     if (sound >= 0 && resident_sound_is_active(g_sound, sound) != 0)
                     {
                         resident_sound_stop(g_sound, sound, 0);
-                        self->unk1c->unk00[i] = -1;
+                        self->unk1c[i] = -1;
                     }
                 }
 
@@ -674,11 +649,6 @@ s32 func_003C6800(void* maker)
     return 1;
 }
 
-struct Battle3CADF0Object
-{
-    s32 unk00;
-};
-
 /**
  * @brief Destroy a faint light model entry.
  * @param self Entry.
@@ -686,19 +656,19 @@ struct Battle3CADF0Object
  * @return The entry.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_003C6810(Battle3CADF0Object* self, s16 delete_flag)
+void* func_003C6810(s32* self, s16 delete_flag)
 {
     if (self != 0)
     {
-        self->unk00 = (s32)D_16EE20;
+        *self = (s32)D_16EE20;
 
         if (self != 0)
         {
-            self->unk00 = (s32)D_16BC50;
+            *self = (s32)D_16BC50;
 
             if (self != 0)
             {
-                self->unk00 = (s32)D_1589A0;
+                *self = (s32)D_1589A0;
                 func_00478A00((s32)self, 0);
             }
         }
@@ -826,13 +796,8 @@ struct Battle3CB230Object
 {
     s32 unk00;
     u8 unk04[0x18];
-    Battle3CB230Object2* unk1c;
+    s32* unk1c;
     s32 unk20;
-};
-
-struct Battle3CB230Object2
-{
-    s32 unk00[1];
 };
 
 /**
@@ -856,12 +821,12 @@ void* func_003C6C50(Battle3CB230Object* self, s16 delete_flag)
             {
                 for (s32 i = 0; i < self->unk20; i++)
                 {
-                    s32 sound = self->unk1c->unk00[i];
+                    s32 sound = self->unk1c[i];
 
                     if (sound >= 0 && resident_sound_is_active(g_sound, sound) != 0)
                     {
                         resident_sound_stop(g_sound, sound, 0);
-                        self->unk1c->unk00[i] = -1;
+                        self->unk1c[i] = -1;
                     }
                 }
 
@@ -919,134 +884,10 @@ BattleCounterAura::~BattleCounterAura()
 {
 }
 
-class Battle3CB530Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual void func_slotC8();
-
-    virtual void func_slotCC();
-
-    virtual void func_slotD0();
-
-    virtual void func_slotD4();
-
-    virtual void func_slotD8();
-
-    virtual void func_slotDC();
-
-    virtual void func_slotE0();
-
-    virtual void func_slotE4();
-
-    virtual void func_slotE8();
-
-    virtual void func_slotEC();
-
-    virtual void func_slotF0();
-
-    virtual void func_slotFC();
-};
-
 /** @brief Make the model emit its next stars. */
 void BattleConfusionEffect::emit()
 {
-    ((Battle3CB530Object2*)model)->func_slotFC();
+    ((BattleParticleModel*)model)->update_emission();
 }
 
 struct Battle3CB560ObjectBase

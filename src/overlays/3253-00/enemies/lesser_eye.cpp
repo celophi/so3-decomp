@@ -494,7 +494,7 @@ void BattleLesserEyeActor::update_attack()
         switch (action_step)
         {
         case 0:
-            this->attack.object = (BattleGeneralAttack*)(s32)enemy_create_attack((Battle27BF90Object6*)D_3E6F10, (s32)4, (Battle27BF90Object7*)get_position(), (Battle27BF90Object8*)get_rotation(), (s32)model,
+            this->attack.object = (BattleGeneralAttack*)(s32)enemy_create_attack((Battle27BF90Object6*)D_3E6F10, (s32)4, (FieldVec4A*)get_position(), (FieldVec4A*)get_rotation(), (s32)model,
                 (Battle27BF90Object9*)&this->attack.slot, (float)30.0f);
 
             BattleGeneralAttack* attack = this->attack.get();
@@ -692,7 +692,7 @@ void BattleLesserEyeActor::update_appearance()
 {
     if (is_equal((s32)this->shadow.get(), 0))
     {
-        this->shadow.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6F80, 0, (Battle27BF90Object7*)&position, 0, 0,
+        this->shadow.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6F80, 0, (FieldVec4A*)&position, 0, 0,
                                                                                (Battle27BF90Object9*)&this->shadow.slot, 0.0f);
 
         BattleGeneralAttack* shadow = this->shadow.get();

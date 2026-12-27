@@ -179,8 +179,8 @@ void BattleGabrielCelestaActor::update_skill_2()
         this->skill_effect.object = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E6AF0, (FieldVec4A*)(void*)get_position(),
                                                                              (FieldVec4A*)(void*)get_rotation(), (s32)model,
                                                                              (Battle27BD10Object6*)&this->skill_effect.slot, (float)0.0f);
-        this->attack.object = (BattleGeneralAttack*)(s32)((BattleEnemyActor*)((void*)this))->enemy_create_attack((Battle27BF90Object6*)((void*)D_3E6AE0), (s32)4, (Battle27BF90Object7*)((void*)&this->target->position),
-            (Battle27BF90Object8*)((void*)0), (s32)0, (Battle27BF90Object9*)((void*)&this->attack.slot), (float)60.0f);
+        this->attack.object = (BattleGeneralAttack*)(s32)((BattleEnemyActor*)((void*)this))->enemy_create_attack((Battle27BF90Object6*)((void*)D_3E6AE0), (s32)4, (FieldVec4A*)((void*)&this->target->position),
+            (FieldVec4A*)((void*)0), (s32)0, (Battle27BF90Object9*)((void*)&this->attack.slot), (float)60.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 
@@ -332,7 +332,7 @@ void BattleGabrielCelestaActor::update_skill_2()
             color.w = (20.0f - action_timer) / 20.0f;
         }
 
-        battle_effect_body_set_color((Battle270810Object6*)this, &color);
+        battle_effect_body_set_color((BattleModelObject*)this, &color);
         break;
     case 4:
         action_timer += g_frame_ticks;
@@ -356,8 +356,8 @@ void BattleGabrielCelestaActor::update_skill_2()
             set_motion(0xC4, 0.0f, 0, 0);
             u8 action = this->action;
             this->action = 20;
-            this->attack.object = (BattleGeneralAttack*)(s32)((BattleEnemyActor*)((void*)this))->enemy_create_attack((Battle27BF90Object6*)((void*)D_3E6B00), (s32)4, (Battle27BF90Object7*)((void*)get_position()),
-                (Battle27BF90Object8*)((void*)get_rotation()), (s32)0, (Battle27BF90Object9*)((void*)&this->attack.slot), (float)36.0f);
+            this->attack.object = (BattleGeneralAttack*)(s32)((BattleEnemyActor*)((void*)this))->enemy_create_attack((Battle27BF90Object6*)((void*)D_3E6B00), (s32)4, (FieldVec4A*)((void*)get_position()),
+                (FieldVec4A*)((void*)get_rotation()), (s32)0, (Battle27BF90Object9*)((void*)&this->attack.slot), (float)36.0f);
             this->action = action;
 
             BattleGeneralAttack* attack3 = this->attack.get();
@@ -392,7 +392,7 @@ void BattleGabrielCelestaActor::update_skill_2()
             color2.w = 1.0f - (20.0f - action_timer) / 20.0f;
         }
 
-        battle_effect_body_set_color((Battle270810Object6*)this, &color2);
+        battle_effect_body_set_color((BattleModelObject*)this, &color2);
         break;
     case 5:
         if ((motion_player.is_finished() & 0xFF) == 1)
@@ -432,7 +432,7 @@ void BattleGabrielCelestaActor::update_skill_2()
 static inline s32 create_effect(BattleGabrielCelestaActor* self, const void* name, s32 kind, float x, float y, float z, s32 model, s32* slot, float time)
 {
     FieldVec4A position(x, y, z, 1.0f);
-    return (s32)self->enemy_create_attack((Battle27BF90Object6*)name, kind, (Battle27BF90Object7*)&position, 0, model,
+    return (s32)self->enemy_create_attack((Battle27BF90Object6*)name, kind, (FieldVec4A*)&position, 0, model,
                                            (Battle27BF90Object9*)slot, time);
 }
 
@@ -562,8 +562,8 @@ void BattleGabrielCelestaActor::update_special_attack_1()
     case 0:
         store_model_direction();
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6AA0, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 65535.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6AA0, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 65535.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 
@@ -619,8 +619,8 @@ void BattleGabrielCelestaActor::update_attack()
         }
 
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)settings, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, duration);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)settings, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, duration);
 
         BattleGeneralAttack* attack = this->attack.get();
 
@@ -685,7 +685,7 @@ void BattleGabrielCelestaActor::on_state_change(u8 new_state, u8 previous_state)
         color.y = 1.0f;
         color.z = 1.0f;
         color.w = 1.0f;
-        battle_effect_body_set_color((Battle270810Object6*)this, &color);
+        battle_effect_body_set_color((BattleModelObject*)this, &color);
     }
 
     BattleGeneralAttack* attack = this->attack.get();

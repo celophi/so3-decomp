@@ -582,10 +582,7 @@ bool BattleBufferedModel::owner_slot08()
     ((LibModelBase*)this)->set_resource(&draw_buffer);
 }
 
-struct Battle39B180Object
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 /** @brief Update the model and fade it out once the battle is over, unless it is told not to fade. */
 void BattleBufferedModel::update()
@@ -599,8 +596,8 @@ void BattleBufferedModel::update()
     {
         fade_time += g_frame_ticks;
         float alpha = ee_max(1.0f - 0.035714287f * fade_time, 0.0f);
-        Battle39B180Object* color = (Battle39B180Object*)&base_color_factor;
-        FieldVec4A faded_color = color->unk00;
+        FieldVec4A* color = (FieldVec4A*)&base_color_factor;
+        FieldVec4A faded_color = *color;
         faded_color.w = alpha;
         *(FieldVec4A*)&color_modulation = faded_color;
         update_combined_color_factor();

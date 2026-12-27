@@ -167,7 +167,7 @@ void BattleHeatAxeEffect::update()
                         blast_position = position;
                     }
 
-                    g_battle->app->stage_holder->stage->sample_ground_height(&blast_position, (Battle265660Object3*)&ground);
+                    g_battle->app->stage_holder->stage->sample_ground_height(&blast_position, (float*)&ground);
 
                     if (ground <= 60.0f + blast_position.y)
                     {

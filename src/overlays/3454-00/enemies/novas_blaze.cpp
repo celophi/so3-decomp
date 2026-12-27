@@ -223,8 +223,8 @@ void BattleNovasBlazeActor::update_skill_2()
     {
     case 0:
         attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2140, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 15.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2140, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 15.0f);
 
         void* effect = (void*)(s32)attack.get();
 

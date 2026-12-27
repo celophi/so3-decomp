@@ -2263,7 +2263,7 @@ s32 start_enemy_plan(Battle28D2C0Object10* self)
                 {
                     void* ground = stage->stage;
 
-                    if (ground != 0 && ((BattleStage*)ground)->sample_ground_height(&position, (Battle265660Object3*)&height))
+                    if (ground != 0 && ((BattleStage*)ground)->sample_ground_height(&position, (float*)&height))
                     {
                         position.y = height;
                     }

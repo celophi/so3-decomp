@@ -10,8 +10,6 @@ class Battle274A90Object3;
 struct Battle275090Object4;
 class FieldVec4A;
 class BattlePlayerActor;
-struct Battle275CA0Object2;
-struct Battle275CA0Object3;
 class BattlePlayerActor;
 class BattleActor;
 class Battle276C80Actor;
@@ -73,7 +71,7 @@ void create_dash_effect(Battle275090Object4* self, FieldVec4A* offset);
  * @param mp_output Receives the MP cost, or null.
  * @return 1 if it can pay and would keep at least one HP and one MP.
  */
-s32 can_pay_slot_cost(BattlePlayerActor* self, s32 slot, Battle275CA0Object2* hp_output, Battle275CA0Object3* mp_output);
+s32 can_pay_slot_cost(BattlePlayerActor* self, s32 slot, s32* hp_output, s32* mp_output);
 
 /**
  * @brief Select the dash attack in a slot when its target is in reach.

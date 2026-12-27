@@ -7,10 +7,7 @@
 
 class BattleActor;
 
-struct Battle2DB8F0Object2
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle2DB8F0Object
 {
@@ -38,7 +35,7 @@ struct Battle2DB8F0Object
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_acrobat_locus(Battle2DB8F0Object* self, void* origin, Battle2DB8F0Object2* point, void* hit_actor)
+void hit_actor_with_acrobat_locus(Battle2DB8F0Object* self, void* origin, FieldVec4A* point, void* hit_actor)
 {
     FieldVec4A position;
     u8 window;
@@ -47,7 +44,7 @@ void hit_actor_with_acrobat_locus(Battle2DB8F0Object* self, void* origin, Battle
     float forward;
     s32 sound;
     u8 late_window;
-    position = point->unk00;
+    position = *point;
     window = self->unk5f5;
     attacker = self->unk338;
 

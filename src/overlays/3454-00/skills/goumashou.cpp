@@ -14,7 +14,7 @@
 
 struct BattleIndexedData;
 
-extern Battle2B2050Object2 D_3E0320[];
+extern FieldVec4A D_3E0320[];
 
 /** @brief Run Albel's Goumashou: one attack with four hit windows, turning to the target twice. */
 void BattleAlbelActor::update_albel_goumashou()
@@ -90,9 +90,9 @@ void BattleAlbelActor::update_albel_goumashou()
     case 2:
     case 4:
         s32 index = (action_step - 1) >> 1;
-        Battle2B2050Object2* move = &D_3E0320[index];
+        FieldVec4A* move = &D_3E0320[index];
 
-        if (!(motion_player.get_frame() < move->unk08))
+        if (!(motion_player.get_frame() < move->z))
         {
             BattleEffect* running_attack = (BattleEffect*)skill_effect.object;
 
@@ -100,7 +100,7 @@ void BattleAlbelActor::update_albel_goumashou()
             {
                 FieldVec4A heading;
                 ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&heading);
-                vu0_move_against_xyz(&running_attack->position, &position, &heading, move->unk0c);
+                vu0_move_against_xyz(&running_attack->position, &position, &heading, move->w);
                 const FieldVec4A* direction = &rotation;
                 running_attack->rotation = *direction;
 

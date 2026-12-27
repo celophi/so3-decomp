@@ -859,7 +859,7 @@ void BattleEnemyRogerActor::update_skill_1()
             lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
             lib_quaternion_from_euler((FieldVec4B*)&this->rotation, (const float*)&angles);
             vu0_scale_xyz(&velocity, &direction, 15.0f);
-            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
+            knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity, 0, 1);
             this->last_rush_position = this->position;
             return;
         }
@@ -888,7 +888,7 @@ void BattleEnemyRogerActor::update_skill_1()
         lib_direction_angles_xz((LibVector4*)&angles2, (const LibVector4*)&direction2, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&this->rotation, (const float*)&angles2);
         vu0_scale_xyz(&velocity2, &direction2, rush_speed2);
-        knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity2, 0, 1);
+        knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity2, 0, 1);
         Battle2FE010Object2* skill_effect = (Battle2FE010Object2*)this->skill_effect.object;
         bool is_loaded2 = this->skill_effect.is_registered();
 
@@ -937,7 +937,7 @@ void BattleEnemyRogerActor::update_skill_1()
             if (vector_distance(&position2, &last_rush_position) < 5.0f || vector_distance(&position2, &position4) < 50.0f || is_blocked)
             {
                 clear_vector((LibVector4*)&velocity3);
-                knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity3, 0, 1);
+                knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity3, 0, 1);
                 center = position2;
                 position2.x += 80.0f * direction2.x;
                 position2.z += 80.0f * direction2.z;
@@ -1191,7 +1191,7 @@ void update_enemy_roger_far_heavy_attack(void* receiver)
         distance /= self->rush_speed;
         distance = ee_min(distance, 50.0f);
         vu0_scale_xyz(&velocity, &direction, distance);
-        knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&velocity, 0, 1);
+        knock_back_actor((BattleActor*)self, (FieldVec4A*)&velocity, 0, 1);
         float time = self->rush_speed - g_frame_ticks;
         self->rush_speed = time;
 
@@ -1204,7 +1204,7 @@ void update_enemy_roger_far_heavy_attack(void* receiver)
         break;
     case 3:
         clear_vector((LibVector4*)&velocity2);
-        knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&velocity2, 0, 1);
+        knock_back_actor((BattleActor*)self, (FieldVec4A*)&velocity2, 0, 1);
         self->action_step++;
         break;
     }

@@ -173,7 +173,7 @@ void BattleLoveWitchActor::update_skill_2()
     switch (step)
     {
     case 0:
-        attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1E30, 4, (Battle27BF90Object7*)&position, 0,
+        attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1E30, 4, (FieldVec4A*)&position, 0,
                                                                          (s32)model, (Battle27BF90Object9*)&attack.slot, 30.0f);
 
         void* effect = (void*)(s32)attack.get();

@@ -6,7 +6,7 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 
 struct Battle33CFB0Object;
-struct Battle33CFB0Object2;
+class FieldVec4A;
 
 /** Battle object with vtable D_1668D0 in main data. */
 class BattleFloatingArmorActor : public BattleEnemyActor
@@ -35,6 +35,6 @@ public:
  * @param makes_waves Nonzero to add ring waves.
  * @param dust_size Size of the dust.
  */
-void create_ground_slam(Battle33CFB0Object* self, Battle33CFB0Object2* position, s32 makes_waves, float dust_size);
+void create_ground_slam(Battle33CFB0Object* self, FieldVec4A* position, s32 makes_waves, float dust_size);
 
 #endif

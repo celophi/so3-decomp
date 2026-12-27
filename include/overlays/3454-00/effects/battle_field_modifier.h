@@ -14,14 +14,8 @@ struct Battle3B1590Object2;
 struct Battle3B19C0Object;
 class BattleFieldModifiers;
 class BattleFieldModifierShape;
-struct Battle3B15E0Object;
-struct Battle3B15E0Object2;
-struct Battle3B15E0Object5;
-struct Battle3B15E0Object6;
 class Battle3B1AA0Object;
 struct Battle3B1BB0Object2;
-struct Battle3B1BB0Object4;
-
 struct LibEntryOutput;
 class LibTransform;
 
@@ -67,13 +61,13 @@ public:
     Battle3B1AA0Object* unk14;
     Battle3B1BB0Object2* unk18;
     s32 unk1c;
-    Battle3B1BB0Object4* unk20;
-    Battle3B15E0Object6* unk24;
-    Battle3B15E0Object5* unk28;
+    float* unk20;
+    s16* unk24;
+    float* unk28;
     s32 unk2c;
     s32 unk30;
-    Battle3B15E0Object* unk34;
-    Battle3B15E0Object2* unk38;
+    u8* unk34;
+    u8* unk38;
     s8 unk3c;
     u8 unk3d[0x3];
 };

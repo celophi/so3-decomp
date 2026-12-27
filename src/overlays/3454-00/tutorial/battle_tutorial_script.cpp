@@ -14,7 +14,6 @@ struct ResidentResourceHeader;
 
 class BattleEnemyActor;
 
-struct Battle265660Object3;
 class Battle2A0720Object4;
 
 extern s32 D_1B6630;
@@ -175,7 +174,7 @@ void BattleTutorial::run_tutorial_script()
             BattleStageHolder* stage = g_battle->app->stage_holder;
             float height;
 
-            if (stage != 0 && stage->stage != 0 && stage->stage->sample_ground_height(&warp_position, (Battle265660Object3*)&height))
+            if (stage != 0 && stage->stage != 0 && stage->stage->sample_ground_height(&warp_position, (float*)&height))
             {
                 warp_position.y = height;
             }

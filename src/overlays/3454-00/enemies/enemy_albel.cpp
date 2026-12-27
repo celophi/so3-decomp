@@ -482,13 +482,13 @@ void BattleEnemyAlbelActor::update_skill_2()
             velocity.y = 0.0f;
             velocity.z *= 50.0f;
             velocity.w = 1.0f;
-            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
+            knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity, 0, 1);
             create_enemy_albel_dash_effect();
         }
 
         break;
     case 2:
-        func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&position, 2, radius);
+        func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&position, 2, radius);
         action_timer += g_frame_ticks;
         float speed_x = ee_abs(this->velocity.x);
         float speed_z = ee_abs(this->velocity.z);
@@ -524,7 +524,7 @@ void BattleEnemyAlbelActor::update_skill_2()
                 end_velocity.y = 0.0f;
                 end_velocity.z *= 25.0f;
                 end_velocity.w = 1.0f;
-                knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&end_velocity, 0, 1);
+                knock_back_actor((BattleActor*)this, (FieldVec4A*)&end_velocity, 0, 1);
                 return;
             }
         }
@@ -535,7 +535,7 @@ void BattleEnemyAlbelActor::update_skill_2()
             dash_velocity.y = 0.0f;
             dash_velocity.z *= 50.0f;
             dash_velocity.w = 1.0f;
-            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&dash_velocity, 0, 1);
+            knock_back_actor((BattleActor*)this, (FieldVec4A*)&dash_velocity, 0, 1);
             return;
         }
 
@@ -699,7 +699,7 @@ s32 BattleEnemyAlbelActor::update_enemy_albel_side_step()
 
         if (!(marker < 1.0f))
         {
-            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&dodge_velocity, 0, 1);
+            knock_back_actor((BattleActor*)this, (FieldVec4A*)&dodge_velocity, 0, 1);
             set_fall_motion_speed();
             motion_speed = reaction_motion_speed;
             action_step++;
@@ -986,7 +986,7 @@ u8 BattleEnemyAlbelActor::update_enemy_albel_double_attack()
                 velocity.x *= 10.0f;
                 velocity.y = -5.0f;
                 velocity.z *= 10.0f;
-                knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
+                knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity, 0, 1);
                 return 1;
             }
 
@@ -1154,7 +1154,7 @@ void BattleEnemyAlbelActor::update_attack()
                 velocity.y = -22.0f;
                 velocity.z *= 16.0f;
                 velocity.w = 1.0f;
-                knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
+                knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity, 0, 1);
             }
 
             break;

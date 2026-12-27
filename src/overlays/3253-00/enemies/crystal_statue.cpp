@@ -47,8 +47,8 @@ void BattleCrystalStatueActor::update_skill_2()
             for (s32 i = 0; i < 3; i++)
             {
                 skill_attacks[i].object =
-                    (BattleEffect*)enemy_create_attack((Battle27BF90Object6*)D_3E5D90, 4, (Battle27BF90Object7*)&position,
-                                                              (Battle27BF90Object8*)&attack_rotation, (s32)model, (Battle27BF90Object9*)&skill_attacks[i], 30.0f);
+                    (BattleEffect*)enemy_create_attack((Battle27BF90Object6*)D_3E5D90, 4, (FieldVec4A*)&position,
+                                                              (FieldVec4A*)&attack_rotation, (s32)model, (Battle27BF90Object9*)&skill_attacks[i], 30.0f);
                 BattleEffect* effect = skill_attacks[i].get();
 
                 if (is_other_object(effect, 0) != 0)
@@ -191,8 +191,8 @@ void BattleCrystalStatueActor::update_attack()
                 FieldVec4A attack_rotation;
                 clear_vector((LibVector4*)&attack_position);
                 lib_quaternion_from_euler((FieldVec4B*)&attack_rotation, (const float*)&FieldVec4A(1.5707964f, 0.0f, 0.0f, 1.0f));
-                attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5D80, 4, (Battle27BF90Object7*)&attack_position,
-                                                                                 (Battle27BF90Object8*)&attack_rotation, (s32)model,
+                attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5D80, 4, (FieldVec4A*)&attack_position,
+                                                                                 (FieldVec4A*)&attack_rotation, (s32)model,
                                                                                  (Battle27BF90Object9*)&attack.slot, 0.0f);
                 BattleGeneralAttack* created = attack.get();
 
@@ -290,8 +290,8 @@ void BattleCrystalStatueActor::update_attack()
                 clear_vector((LibVector4*)&attack_position);
                 attack_position.z = -90.0f;
                 lib_quaternion_from_euler((FieldVec4B*)&attack_rotation, (const float*)&FieldVec4A(2.7925268f, -0.7853982f, 0.0f, 1.0f));
-                attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5D80, 4, (Battle27BF90Object7*)&attack_position,
-                                                                                 (Battle27BF90Object8*)&attack_rotation, (s32)model,
+                attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5D80, 4, (FieldVec4A*)&attack_position,
+                                                                                 (FieldVec4A*)&attack_rotation, (s32)model,
                                                                                  (Battle27BF90Object9*)&attack.slot, 0.0f);
                 BattleGeneralAttack* created = attack.get();
 

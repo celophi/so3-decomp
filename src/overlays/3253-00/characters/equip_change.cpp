@@ -16,12 +16,9 @@
 #include "overlays/3454-00/battle_items.h"
 
 class Battle263530Object3;
-struct Battle263530Object8;
 class Battle2639A0Object2;
 class Battle2639A0Object3;
 struct Battle2705C0Object6;
-class Battle270B40Object6;
-
 struct Battle2AE820Object4;
 
 extern Battle2AE820Object4 D_3DD140[];
@@ -54,7 +51,7 @@ public:
     u8 unk55[0x3];
     s32 unk58;
     u8 unk5c[0x74];
-    Battle263530Object8* unkd0;
+    BattleMotion* unkd0;
     s32 unkd4;
     s32 unkd8;
     u8 unkdc[0x114];
@@ -73,21 +70,6 @@ struct Battle263530Object
     s32 unk0c;
     s32 unk10;
     s32 unk14;
-};
-
-struct Battle263530Object9
-{
-    s32 unk00;
-    s32 unk04;
-    Battle263530Object3* unk08;
-    u8 unk0c[0x201];
-    u8 unk20d;
-    u8 unk20e[0x12];
-};
-
-struct Battle263530Object8
-{
-    Battle263530Object9 unk00[1];
 };
 
 class Battle263530Object3
@@ -122,7 +104,7 @@ struct Battle263530Object5
     s32 unk1c;
 };
 
-u8 create_battle_model(BattleStage* self, void* object, void* object2, LibLightList* object3, void* object4, Battle270B40Object6* object5, u8 value,
+u8 create_battle_model(BattleStage* self, void* object, void* object2, LibLightList* object3, void* object4, LibUpdateList* object5, u8 value,
                        s32 value2, u8 value3);
 
 void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, s32 index);
@@ -141,7 +123,7 @@ void BattleWeaponChanger::update()
 {
     BattleWeaponChanger* self = (BattleWeaponChanger*)this;
     Battle263530Object7* actor;
-    Battle263530Object8* motions;
+    BattleMotion* motions;
     s32 motion_count;
     s32 i;
     void* shape_data;
@@ -170,7 +152,7 @@ void BattleWeaponChanger::update()
         joint->unk00 = 0;
         load_model_data((Battle270F90Object2*)actor, (void*)self->unk24, 1);
         create_battle_model((BattleStage*)actor, g_battle->app->display, g_update_list, g_light_list, g_display_manager,
-                            (Battle270B40Object6*)g_renderer, 1, 2, 0);
+                            (LibUpdateList*)g_renderer, 1, 2, 0);
         ((BattleEffectBody*)actor)->set_model_fog(g_battle->app->camera->camera->fog_enabled);
         shape_data = (void*)battle_get_indexed_entry((BattleIndexedData*)&self->unk14, 2);
         memcpy(shape_data, (void*)actor->unkd64, battle_get_indexed_entry((BattleIndexedData*)&self->unk14, 3) - (s32)shape_data);
@@ -180,8 +162,8 @@ void BattleWeaponChanger::update()
 
         for (i = 0; i < motion_count; i++)
         {
-            ((BattleMotion*)&motions->unk00[i])->bind_model((LibEntryManager*)actor->unk50);
-            Battle263530Object4* channel_nodes = (Battle263530Object4*)((s32)&motions->unk00[i] + 0x10);
+            ((BattleMotion*)&motions[i])->bind_model((LibEntryManager*)actor->unk50);
+            Battle263530Object4* channel_nodes = (Battle263530Object4*)((s32)&motions[i] + 0x10);
             s32 node_index = 0;
             Battle263530Object5* joint_numbers = ((Battle263530Object5*)D_3DD140);
 
@@ -402,18 +384,7 @@ public:
 
 void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, s32 index);
 
-class Battle2639A0Object5
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    u8 unk04[0x24];
-    s8 unk28;
-};
+class BattleWeaponChanger;
 
 /**
  * @brief Return the ticks of the current frame.
@@ -574,7 +545,7 @@ void BattleEquipmentChange::update()
         break;
     default:
         lib_object_detach_owner(unk1c);
-        unk1c->func_slot10();
+        unk1c->destroy();
         g_battle->status->unk08_bits.is_changing_equipment = 0;
         unk14->func_slot100();
         unk14->is_changing_equipment = 0;
@@ -776,15 +747,6 @@ struct Battle263ED0Object14
     s16 unk2c;
 };
 
-/** Item definition of the older build. */
-struct Battle263ED0Definition
-{
-    u8 unk00[0x7];
-    u8 unk07_0 : 4;
-    u8 weapon_variant : 4;
-    u8 unk08[0x18];
-};
-
 /**
  * @brief Compute the checksum of an item record.
  * @param record Record to read.
@@ -876,7 +838,7 @@ static inline void start(Battle263ED0Object10* target, Battle263ED0Object15* obj
  */
 static inline u16 weapon_kind(u16 index)
 {
-    return ((Battle263ED0Definition*)D_1B6570)[index].weapon_variant;
+    return ((ItemCreationCategoryDefinition*)D_1B6570)[index].weapon_variant;
 }
 
 /**

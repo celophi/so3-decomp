@@ -516,25 +516,20 @@ void emit_falling_rock(Battle267990Owner* owner, s32 kind)
     }
 }
 
-struct Battle26B5B0Object
-{
-    s32 unk00;
-};
-
 /**
  * @brief Take a ball out of the table of active balls.
  * @param self Ball that goes away.
  */
 inline void unregister_ball(void* self)
 {
-    Battle26B5B0Object* entry = (Battle26B5B0Object*)g_balls;
+    s32* entry = (s32*)g_balls;
     s32 entries_left = 30;
 
     do
     {
-        if (entry->unk00 == (s32)self)
+        if (*entry == (s32)self)
         {
-            entry->unk00 = 0;
+            *entry = 0;
             g_ball_count--;
             return;
         }
@@ -601,10 +596,7 @@ struct Battle2681E0Object2
     s32 unk4dc;
 };
 
-struct Battle2681E0Object
-{
-    Battle2681E0Object2* unk00;
-};
+struct Battle2681E0Object2;
 
 /**
  * @brief Construct a ball and enter it in the table of active balls.
@@ -651,14 +643,14 @@ s32 construct_attack_ball(void* memory)
     else
     {
         self->unk4dc = 0;
-        Battle2681E0Object* entry = ((Battle2681E0Object*)g_balls);
+        Battle2681E0Object2** entry = ((Battle2681E0Object2**)g_balls);
         s32 entries_left = 30;
 
         while (1)
         {
-            if (entry->unk00 == 0)
+            if (*entry == 0)
             {
-                entry->unk00 = self;
+                *entry = self;
                 g_ball_count++;
                 break;
             }
@@ -829,11 +821,6 @@ struct Battle268550Object2
     u8 unk558;
 };
 
-struct Battle268550Object3
-{
-    float unk00;
-};
-
 struct Battle268550Object6
 {
     u8 unk00[0x160];
@@ -877,11 +864,11 @@ void hit_touched_actors(Battle268550Object4* self)
         s32 index = i - 1;
         Battle268550Object2* actor = targets.unk00[index];
         s32 timer_base = (s32)self + actor->unk558 * 4;
-        Battle268550Object3* hit_timer = (Battle268550Object3*)(timer_base + 0x308);
+        float* hit_timer = (float*)(timer_base + 0x308);
 
-        if (hit_timer->unk00 <= 0.0f && self->func_slot6C((s32)actor) != 0)
+        if (*hit_timer <= 0.0f && self->func_slot6C((s32)actor) != 0)
         {
-            hit_timer->unk00 = self->unk350;
+            *hit_timer = self->unk350;
         }
 
         i--;

@@ -332,7 +332,7 @@ void BattleShadowSavantActor::update_skill_2()
                 vu0_dot_matrix_rows((void*)((s32)sound_emitter + 0x90), &vector, &position);
                 u8* rotation = (u8*)get_rotation();
                 float delay = 20.0f;
-                orbit_attacks[i].object = (BattleGeneralAttack*)(BattleEffect*)enemy_create_attack((Battle27BF90Object6*)D_3E6840, 4, (Battle27BF90Object7*)&position, (Battle27BF90Object8*)rotation, (s32)model,
+                orbit_attacks[i].object = (BattleGeneralAttack*)(BattleEffect*)enemy_create_attack((Battle27BF90Object6*)D_3E6840, 4, (FieldVec4A*)&position, (FieldVec4A*)rotation, (s32)model,
                     (Battle27BF90Object9*)&orbit_attacks[i], delay);
             }
 
@@ -542,7 +542,7 @@ void BattleShadowSavantActor::update_special_attack_1()
                 brightness = 0.0f;
             }
 
-            battle_effect_body_set_color((Battle270810Object6*)this, &FieldVec4A(brightness, brightness, brightness, brightness));
+            battle_effect_body_set_color((BattleModelObject*)this, &FieldVec4A(brightness, brightness, brightness, brightness));
             action_timer = brightness;
         }
 
@@ -574,7 +574,7 @@ void BattleShadowSavantActor::update_special_attack_1()
                 brightness2 = 1.0f;
             }
 
-            battle_effect_body_set_color((Battle270810Object6*)this, &FieldVec4A(brightness2, brightness2, brightness2, brightness2));
+            battle_effect_body_set_color((BattleModelObject*)this, &FieldVec4A(brightness2, brightness2, brightness2, brightness2));
             action_timer = brightness2;
         }
 
@@ -761,7 +761,7 @@ void BattleShadowSavantActor::update_attack()
             forward.w = 1.0f;
             vu0_dot_matrix_rows((void*)(self->unk58 + 0x90), &forward, &forward);
             self->unk2fa8 = (BattleEffect*)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E67D0, 4,
-                                                                             (Battle27BF90Object7*)&forward, (Battle27BF90Object8*)self->get_unk90(),
+                                                                             (FieldVec4A*)&forward, (FieldVec4A*)self->get_unk90(),
                                                                              self->unk50, (Battle27BF90Object9*)&self->unk2f9c, 30.0f);
             self->unk570++;
             break;
@@ -1022,7 +1022,7 @@ void BattleShadowSavantActor::on_state_change(u8 new_state, u8 previous_state)
         color.y = 1.0f;
         color.z = 1.0f;
         color.w = 1.0f;
-        battle_effect_body_set_color((Battle270810Object6*)this, &color);
+        battle_effect_body_set_color((BattleModelObject*)this, &color);
         set_model_render_mode(0);
     }
 

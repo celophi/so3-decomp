@@ -26,8 +26,8 @@ void BattleFirstLutherActor::update_special_attack_1()
     case 0:
         store_model_direction();
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1650, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 30.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1650, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 30.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 
@@ -99,7 +99,7 @@ void BattleFirstLutherActor::update_first_luther_attack(s32 unused)
             record = D_3E1640;
         }
 
-        this->attack.object = (BattleGeneralAttack*)(s32)enemy_create_attack((Battle27BF90Object6*)record, 4, (Battle27BF90Object7*)&position, (Battle27BF90Object8*)&rotation, (s32)model,
+        this->attack.object = (BattleGeneralAttack*)(s32)enemy_create_attack((Battle27BF90Object6*)record, 4, (FieldVec4A*)&position, (FieldVec4A*)&rotation, (s32)model,
             (Battle27BF90Object9*)&this->attack.slot, 30.0f);
 
         BattleGeneralAttack* attack = this->attack.get();

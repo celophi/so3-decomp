@@ -13,10 +13,9 @@ class BattlePlayerActor;
 class FieldVec4A;
 class BattlePlayerActor;
 
-struct Battle275CA0Object2;
-struct Battle275CA0Object3;
 class Battle276030Object;
-struct Battle276030Object2;
+class BattleActor;
+
 class Battle276C80Actor;
 class BattlePlayerActor;
 class BattlePlayerActor;
@@ -76,7 +75,7 @@ void create_dash_effect(BattlePlayerActor* self, FieldVec4A* offset);
  * @param mp_output Receives the MP cost, or null.
  * @return 1 if it can pay and would keep at least one HP and one MP.
  */
-s32 can_pay_slot_cost(BattlePlayerActor* self, s32 slot, Battle275CA0Object2* hp_output, Battle275CA0Object3* mp_output);
+s32 can_pay_slot_cost(BattlePlayerActor* self, s32 slot, s32* hp_output, s32* mp_output);
 
 /**
  * @brief Select the dash attack in a slot when its target is in reach.
@@ -88,7 +87,7 @@ s32 can_pay_slot_cost(BattlePlayerActor* self, s32 slot, Battle275CA0Object2* hp
  * @return Number of the ability, or 0 if it cannot be used.
  * TODO: My guess is that keep_height tests how far the target is above the character.
  */
-s32 select_dash_attack(Battle276030Object* self, s32 slot, Battle276030Object2* target, bool keep_height, bool play_sound);
+s32 select_dash_attack(Battle276030Object* self, s32 slot, BattleActor* target, bool keep_height, bool play_sound);
 
 /**
  * @brief Take stamina for the state a character enters, and clear what belonged to the old one.

@@ -20,7 +20,8 @@ class BattleParalysisEffect;
 
 struct Battle2A1CA0Object2;
 struct Battle2A1CA0Object4;
-struct Battle2A9B80Object3;
+class FieldVec4A;
+
 struct Battle3BC5C0Object4;
 class BattleSequencer;
 
@@ -395,15 +396,10 @@ public:
     }
 };
 
-struct Battle2901D0Object2;
-struct Battle2901D0Object3;
-struct Battle290620Object2;
 class BattleActor;
 
-struct Battle29D5B0Object6;
-struct Battle29D5B0Object7;
-struct Battle2A8B40Object8;
-struct Battle2A91D0Object7;
+class FieldVec4A;
+
 class FieldVec4A;
 class BattleMagicCharge;
 
@@ -604,7 +600,7 @@ public:
     u8 voice_index;
     u8 unkc91[0x3];
     void* place_output;
-    Battle2A9B80Object3* reachable_output;
+    FieldVec4A* reachable_output;
     void* tested_movement;
     void* place_center;
     s32 contact_result;
@@ -722,7 +718,7 @@ public:
      * @param uses_stats Nonzero to use attack and defense, zero to take the factors as damage.
      * @param unused Not used.
      */
-    void calculate_damage(BattleActor* target, Battle29D5B0Object6* hp_damage, Battle29D5B0Object7* mp_damage, s32 hp_factor, s32 mp_factor, s32 uses_stats, s32 unused);
+    void calculate_damage(BattleActor* target, s32* hp_damage, s32* mp_damage, s32 hp_factor, s32 mp_factor, s32 uses_stats, s32 unused);
 
     /**
      * @brief Return whether an actor has the fury for an ability.
@@ -742,7 +738,7 @@ public:
      * @param mp_cost_out Receives the MP cost, or null.
      * @return 1 if both can be paid, otherwise 0.
      */
-    s32 can_pay_ability_points(s32 ability, Battle2901D0Object2* hp_cost_out, Battle2901D0Object3* mp_cost_out);
+    s32 can_pay_ability_points(s32 ability, s32* hp_cost_out, s32* mp_cost_out);
 
     /**
      * @brief Scale a fury cost by an actor's abilities and test it.
@@ -751,7 +747,7 @@ public:
      * @param rate Factor for the cost.
      * @return 1 if the actor has enough fury, otherwise 0.
      */
-    s32 can_pay_fury(Battle290620Object2* cost, float amount, float rate);
+    s32 can_pay_fury(float* cost, float amount, float rate);
 
     /**
      * @brief Choose the opponent an actor attacks.
@@ -872,7 +868,7 @@ public:
      * @param hits Receives the actors that are touched.
      * @return 1 if a free direction was found, otherwise 0.
      */
-    s32 find_way_around(s32 shape, s32 obstacle, FieldVec4A* position, Battle2A8B40Object8* movement, FieldVec4A* slide_out, Battle2A91D0Object7* hits);
+    s32 find_way_around(s32 shape, s32 obstacle, FieldVec4A* position, FieldVec4A* movement, FieldVec4A* slide_out, s32* hits);
 
     /** @brief Free the palettes that were made for tinting. */
     void free_tint_palettes();

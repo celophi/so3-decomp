@@ -17,7 +17,8 @@ class BattleActor;
 struct Battle3BC1D0Object7;
 struct Battle3BC5C0Object4;
 struct Battle3BCBE0Object2;
-struct Battle3BCBE0Object3;
+class FieldVec4A;
+
 class BattleGroundDust;
 class FieldVec4A;
 struct Battle3BC680Object3;
@@ -151,6 +152,6 @@ s32 start_paralysis_effect(void* effect, void* actor);
  */
 void end_stun_effect(Battle3BC5C0Object4* self);
 
-void func_003BCBE0(Battle3BCBE0Object2* self, Battle3BCBE0Object3* position, u8 size, float radius);
+void func_003BCBE0(Battle3BCBE0Object2* self, FieldVec4A* position, u8 size, float radius);
 
 #endif

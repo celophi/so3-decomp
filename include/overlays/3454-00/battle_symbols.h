@@ -4,7 +4,6 @@
 #include "types.h"
 
 class LibGround;
-struct Battle3A8F80Object4;
 struct LibGameState;
 
 extern u8 D_10000[];
@@ -57,7 +56,7 @@ extern u8 D_1701F4[];
 extern u8 D_170230[];
 extern u8 D_1789E0[];
 extern u8 D_178A90[];
-extern Battle3A8F80Object4* D_1B6188;
+extern FieldVec4A* D_1B6188;
 extern LibGround* g_battle_ground;
 extern LibGameState* g_game_state;
 extern s32 D_1B6668;

@@ -39,7 +39,7 @@ void BattleGiantViperActor::update_skill_2()
 
             if (this->attack_node != 0)
             {
-                attack.object = ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2820, 4, 0, (Battle27BF90Object8*)&rotation,
+                attack.object = ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2820, 4, 0, (FieldVec4A*)&rotation,
                                                                                   (s32)model, (Battle27BF90Object9*)&attack.slot, 20.0f));
             }
         }
@@ -192,8 +192,8 @@ void BattleGiantViperActor::update_special_attack_1()
         if (!(frame < hit_frame))
         {
             attack.object =
-                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2810, 4, (Battle27BF90Object7*)&position,
-                                                                 (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 20.0f);
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2810, 4, (FieldVec4A*)&position,
+                                                                 (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 20.0f);
             action_step++;
         }
 

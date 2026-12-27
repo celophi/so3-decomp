@@ -186,9 +186,6 @@ void update_card_slot_window(Battle22B230Object2* self)
     }
 }
 
-struct Battle22C000Object3;
-struct Battle22C5E0Object3;
-
 extern u16 D_3E0936[];
 extern u8 D_3E0A90[];
 extern u8 D_3E0AA0[];
@@ -582,7 +579,7 @@ struct Battle22C000Object4
     u8 unkcf[0x11];
     float unke0;
     u8 unke4[0xC];
-    Battle22C000Object3* unkf0;
+    s32* unkf0;
     u8 unkf4[0x218];
     float unk300;
     float unk304;
@@ -602,11 +599,6 @@ public:
     virtual void func_slot0C();
 
     virtual void func_slot10();
-};
-
-struct Battle22C000Object3
-{
-    s32 unk00;
 };
 
 /**
@@ -756,11 +748,11 @@ void update_result_line(Battle22C000Object4* self)
 
         if (self->unk319 == 0)
         {
-            Battle22C000Object3* counter = self->unkf0;
+            s32* counter = self->unkf0;
 
             if (counter != 0)
             {
-                counter->unk00++;
+                (*counter)++;
             }
         }
     }
@@ -845,7 +837,7 @@ struct Battle22C5E0Object4
     u8 unkcf[0x11];
     float unke0;
     u8 unke4[0xC];
-    Battle22C5E0Object3* unkf0;
+    s32* unkf0;
     u8 unkf4[0x178];
     float unk260;
     float unk264;
@@ -861,11 +853,6 @@ public:
     virtual void func_slot0C();
 
     virtual void func_slot10();
-};
-
-struct Battle22C5E0Object3
-{
-    s32 unk00;
 };
 
 /**
@@ -946,11 +933,11 @@ void update_result_number(Battle22C5E0Object4* self)
 
     if (self->unk26c == 0)
     {
-        Battle22C5E0Object3* counter = self->unkf0;
+        s32* counter = self->unkf0;
 
         if (counter != 0)
         {
-            counter->unk00++;
+            (*counter)++;
         }
     }
 }

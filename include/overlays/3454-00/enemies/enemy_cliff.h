@@ -9,7 +9,8 @@ class BattleEnemyCliffActor;
 class BattleEffect;
 class BattleEnemyCliffActor;
 class FieldVec4A;
-struct Battle302DA0Object4;
+class FieldVec4A;
+
 class BattleEnemyCliffActor;
 /** Battle object with vtable D_162910 in main data. */
 class BattleEnemyCliffActor : public BattleEnemyActor
@@ -90,7 +91,7 @@ public:
  * @param self Enemy that acts.
  * @param place Position of the burst.
  */
-void create_enemy_cliff_spark_burst(void* self, Battle302DA0Object4* place);
+void create_enemy_cliff_spark_burst(void* self, FieldVec4A* place);
 
 /**
  * @brief End Fiery Tackle: go on to the last part of the motion and show a ring wave at the place of the impact.

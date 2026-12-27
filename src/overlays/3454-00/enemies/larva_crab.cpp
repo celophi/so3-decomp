@@ -26,7 +26,6 @@ class LibTransform;
 class BattleEnemyActor;
 struct BattleMotionPlayer;
 
-struct Battle320AB0Object3;
 struct Battle320DA0Object8;
 extern u8 D_3E2D98[];
 extern u8 D_3E2DB0[];
@@ -105,7 +104,7 @@ public:
     u8 unk45a[0x6];
     FieldVec4A unk460;
     u8 unk470[0x58];
-    Battle320AB0Object3* unk4c8;
+    BattleRootParticle* unk4c8;
     s32 unk4cc;
     float unk4d0;
     u8 unk4d4[0x21];
@@ -118,10 +117,7 @@ public:
     s32 unk510;
 };
 
-struct Battle320AB0Object7
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle320AB0Object4
 {
@@ -130,17 +126,6 @@ struct Battle320AB0Object4
     s32 unk08;
     s32 unk0c;
     s32 unk10;
-};
-
-struct Battle320AB0Object3
-{
-    u8 unk0[0xD0];
-    s32 unkd0;
-    s32 unkd4;
-    u8 unkd8[0x105];
-    s8 unk1dd;
-    u8 unk1de[0x4E];
-    s32 unk22c;
 };
 
 struct Battle320AB0Object8
@@ -164,7 +149,7 @@ struct Battle320AB0Object8
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 void* BattleLarvaCrabActor::shoot_larva_crab_shot(Battle320AB0Object4* files, FieldVec4A* position, FieldVec4A* rotation,
-                            Battle320AB0Object7* velocity, Battle320AB0Object8* handle, float duration)
+                            FieldVec4A* velocity, Battle320AB0Object8* handle, float duration)
 {
     s32 shape_data;
     Battle320AB0Object* shot = (Battle320AB0Object*)new (0) BattleLarvaCrabShot;
@@ -191,7 +176,7 @@ void* BattleLarvaCrabActor::shoot_larva_crab_shot(Battle320AB0Object4* files, Fi
             shot2->unk90 = (*rotation);
         }
 
-        shot2->unk460 = velocity->unk00;
+        shot2->unk460 = *velocity;
         shot2->unk298 = 1;
         shot2->unk29c = duration;
         set_hit_flash((BattleEffectOwner*)&shot2->unk290, 2, 0);
@@ -228,7 +213,7 @@ void* BattleLarvaCrabActor::shoot_larva_crab_shot(Battle320AB0Object4* files, Fi
 
                 if (files->unk0c >= 0)
                 {
-                    Battle320AB0Object3* effect = (Battle320AB0Object3*)create_unplaced_enemy_effect(this, files->unk0c);
+                    BattleRootParticle* effect = (BattleRootParticle*)create_unplaced_enemy_effect(this, files->unk0c);
 
                     if (effect != 0)
                     {
@@ -236,8 +221,8 @@ void* BattleLarvaCrabActor::shoot_larva_crab_shot(Battle320AB0Object4* files, Fi
                         shot2->unk4c8 = effect;
                         shot2->unk4cc = flags;
                         shot2->unk4d0 = 1.0f;
-                        effect->unk22c++;
-                        effect->unk1dd = 1;
+                        effect->user_count++;
+                        effect->is_finished = 1;
                     }
                 }
             }
@@ -599,7 +584,7 @@ void BattleLarvaCrabActor::update_skill_1()
             joint_position.y =
                 ee_min(joint_position.y, ((BattleStage*)battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)((s32)&joint_position), 0) - 150.0f);
             ((BattleLarvaCrabActor*)self)->shoot_larva_crab_shot((Battle320AB0Object4*)D_3E2DB0, &joint_position,
-                                  (FieldVec4A*)self->get_unk90(), (Battle320AB0Object7*)D_3E2E00, 0, 1000.0f);
+                                  (FieldVec4A*)self->get_unk90(), (FieldVec4A*)D_3E2E00, 0, 1000.0f);
             resident_sound_play_at(g_sound, 0x20D, (LibTransform*)self->unk58, 0, 0, 0x7F, -0x1388);
             self->unk570++;
         }
@@ -676,38 +661,11 @@ void BattleLarvaCrabActor::update_larva_crab_special_attack_1(s32 unused)
     enemy_update_action();
 }
 
-struct Battle321930Object4
-{
-    u8 unk00[0x544];
-    u8 was_strengthened : 1;
-    u8 has_petrify_tint : 1;
-    u8 has_poison_tint : 1;
-    u8 has_freeze_tint : 1;
-    u8 slows_in_air : 1;
-    u8 is_ready : 1;
-    u8 touches_ground : 1;
-    u8 ignores_gravity : 1;
-    u8 unk545[0x2A53];
-    LibTransform* unk2f98[4];
-    s32 unk2fa8;
-    s32 unk2fac;
-    s32 unk2fb0;
-    void* unk2fb4;
-};
-
-struct Battle321930Object5
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    FieldVec4A unk20;
-    FieldVec4A unk30;
-};
-
 /** @brief Turn two nodes of the model to the camera and move the pattern of the two rings. */
 void BattleLarvaCrabActor::update()
 {
-    Battle321930Object4* self = (Battle321930Object4*)this;
-    Battle321930Object5 facing_matrix;
+    BattleLarvaCrabActor* self = (BattleLarvaCrabActor*)this;
+    LibMatrix44Value facing_matrix;
     FieldVec4A rotation;
     void* parent_matrix;
 
@@ -721,21 +679,21 @@ void BattleLarvaCrabActor::update()
             pause_flags = 1;
         }
 
-        if (!(g_battle->app->effects->is_loaded(self->unk2fb0, self->unk2fa8, self->unk2fac) & 0xFF))
+        if (!(g_battle->app->effects->is_loaded(self->skill_effect.pool, self->skill_effect.slot, self->skill_effect.serial) & 0xFF))
         {
-            self->unk2fa8 = -1;
-            self->unk2fac = -1;
-            self->unk2fb0 = -1;
-            self->unk2fb4 = 0;
+            self->skill_effect.slot = -1;
+            self->skill_effect.serial = -1;
+            self->skill_effect.pool = -1;
+            self->skill_effect.object = 0;
         }
 
         s32 i = 0;
 
-        if (is_other_object(self->unk2fb4, 0) != 0)
+        if (is_other_object((const void*)self->skill_effect.object, 0) != 0)
         {
             while (i < 2)
             {
-                LibTransform* right_billboard_node = self->unk2f98[i];
+                LibTransform* right_billboard_node = self->billboard_nodes[i];
 
                 if (right_billboard_node != 0)
                 {
@@ -744,7 +702,7 @@ void BattleLarvaCrabActor::update()
                         right_billboard_node->update_transform_matrix();
                     }
 
-                    LibTransform* right_billboard_node2 = self->unk2f98[i];
+                    LibTransform* right_billboard_node2 = self->billboard_nodes[i];
                     LibTransform* parent = (LibTransform*)right_billboard_node2->parent_transform;
 
                     if (parent == 0)
@@ -770,8 +728,8 @@ void BattleLarvaCrabActor::update()
                     vu0_wait_microprogram();
                     vu0_store_vf1_vf4(&facing_matrix);
                     lib_matrix_to_quaternion((FieldVec4B*)&rotation, (const LibMatrix44Value*)&facing_matrix);
-                    self->unk2f98[i]->copy_orientation((const LibVector4*)((s32)&rotation));
-                    self->unk2f98[i]->update_transform_matrix();
+                    self->billboard_nodes[i]->copy_orientation((const LibVector4*)((s32)&rotation));
+                    self->billboard_nodes[i]->update_transform_matrix();
                 }
 
                 i++;

@@ -9,7 +9,8 @@ struct Battle2651E0Object3;
 struct Battle265590Object2;
 class BattleStage;
 struct Battle265780Object5;
-struct Battle2658E0Object;
+struct Battle2658E0Object6;
+
 class BattleStage;
 
 class BattleStage;
@@ -45,7 +46,7 @@ void collect_moving_stage_parts(Battle265780Object5* self);
  * @param self Stage.
  * @param sound_data Number of sounds, then position, volume, sound and pitch of each.
  */
-void start_stage_sounds(BattleStage* self, Battle2658E0Object* sound_data);
+void start_stage_sounds(BattleStage* self, Battle2658E0Object6* sound_data);
 
 /**
  * @brief Find the highest and the lowest point of the ground.

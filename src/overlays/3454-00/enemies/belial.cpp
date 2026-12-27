@@ -40,10 +40,7 @@ extern FieldVec4A D_3E2720[];
 extern u8 D_3E2730[];
 extern u8 D_3E2740[];
 
-struct Battle32CC80Object4
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle32CC80Object
 {
@@ -79,7 +76,7 @@ static inline s32 find_free_slot(LibLight** slots, s32 count)
  * @param position Place of both.
  * TODO: My guess is that this is the flash of a shot.
  */
-void func_0032CC80(Battle32CC80Object* self, Battle32CC80Object4* position)
+void func_0032CC80(Battle32CC80Object* self, FieldVec4A* position)
 {
     FieldVec4A size;
     FieldVec4A end_size;
@@ -105,7 +102,7 @@ void func_0032CC80(Battle32CC80Object* self, Battle32CC80Object4* position)
     end_size.x = end_size.y = 1000.0f;
     particles.rings[1].velocity = size;
     particles.rings[1].acceleration = end_size;
-    particles.position = position->unk00;
+    particles.position = *position;
     particles.position.y = -15.0f;
     particles.segment_count = 36;
     particles.texture_region = -1;
@@ -121,7 +118,7 @@ void func_0032CC80(Battle32CC80Object* self, Battle32CC80Object4* position)
         if (light != 0)
         {
             self->unk2fb0[free_index] = light;
-            light_position = position->unk00;
+            light_position = *position;
             light_position.y -= 30.0f;
             light->set_translation_vector((const LibVector4*)&light_position);
             light->kind = 5;
@@ -267,7 +264,7 @@ public:
     u8 unk479[0x7];
     FieldVec4A unk480;
     u8 unk490[0x58];
-    Battle320AB0Object3* unk4e8;
+    BattleRootParticle* unk4e8;
     s32 unk4ec;
     float unk4f0;
     u8 unk4f4[0x21];
@@ -506,16 +503,16 @@ void shoot_belial_flight(BattleBelialActor* self, s32 muzzle_index, s32 duration
                         self->trail_effect = 0;
                     }
 
-                    Battle320AB0Object3* trail_effect = (Battle320AB0Object3*)self->trail_effect;
+                    BattleRootParticle* trail_effect = (BattleRootParticle*)self->trail_effect;
 
                     if (trail_effect == 0)
                     {
-                        trail_effect = (Battle320AB0Object3*)create_unplaced_enemy_effect(self, 0x12);
+                        trail_effect = (BattleRootParticle*)create_unplaced_enemy_effect(self, 0x12);
 
                         if (trail_effect != 0)
                         {
-                            s32 new_slot = trail_effect->unkd4;
-                            s32 new_pool = trail_effect->unkd0;
+                            s32 new_slot = trail_effect->slot;
+                            s32 new_pool = trail_effect->pool;
                             s32 serial = g_battle->app->effects->get_serial(new_pool, new_slot);
                             self->trail_effect_slot = new_slot;
                             self->trail_effect_serial = serial;
@@ -529,8 +526,8 @@ void shoot_belial_flight(BattleBelialActor* self, s32 muzzle_index, s32 duration
                         rotation->unk4e8 = trail_effect;
                         rotation->unk4ec = 1;
                         rotation->unk4f0 = 1.0f;
-                        trail_effect->unk22c++;
-                        trail_effect->unk1dd = 1;
+                        trail_effect->user_count++;
+                        trail_effect->is_finished = 1;
                     }
                 }
             }
@@ -760,8 +757,8 @@ void BattleBelialActor::update_skill_1()
             shoot_belial_flight((BattleBelialActor*)self, 6, 0x5DC, 1);
             shoot_belial_flight((BattleBelialActor*)self, 7, 0x5DC, 1);
             resident_sound_play_at(g_sound, 0x20A, self->unk268, 0, 0, 0x7F, 0);
-            func_0032CC80((Battle32CC80Object*)self, (Battle32CC80Object4*)self->unk60);
-            func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)self->unk60, 0, 100.0f);
+            func_0032CC80((Battle32CC80Object*)self, (FieldVec4A*)self->unk60);
+            func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (FieldVec4A*)self->unk60, 0, 100.0f);
             self->unk570++;
         }
 
@@ -784,8 +781,8 @@ void BattleBelialActor::update_special_attack_1()
     case 0:
         store_model_direction();
         attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2730, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 20.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2730, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 20.0f);
         action_step++;
         break;
     case 1:

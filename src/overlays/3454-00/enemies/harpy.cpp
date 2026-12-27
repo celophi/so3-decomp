@@ -57,7 +57,7 @@ void BattleHarpyActor::update_skill_5()
             {
                 ground_position = position;
                 ground_position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)&ground_position, 0);
-                BattleGeneralAttack* attack = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1370, 4, (Battle27BF90Object7*)&ground_position, (Battle27BF90Object8*)&rotation, (s32)model, 0, 40.0f);
+                BattleGeneralAttack* attack = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1370, 4, (FieldVec4A*)&ground_position, (FieldVec4A*)&rotation, (s32)model, 0, 40.0f);
 
                 if (attack != 0)
                 {
@@ -705,8 +705,8 @@ void BattleHarpyActor::update_special_attack_1()
         FieldVec4A ground_position = position;
         ground_position.y = ((Battle3673E0Object*)*(s32*)&(g_battle->app->stage_holder)->stage)->func_slot38(&ground_position, 0);
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1350, 4, (Battle27BF90Object7*)&ground_position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1350, 4, (FieldVec4A*)&ground_position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
         action_step++;
         break;
     case 1:

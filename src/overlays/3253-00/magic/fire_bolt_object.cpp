@@ -196,7 +196,7 @@ void BattleFireBoltEffect::update()
         vector.y = result;
         vector.z = result;
         vector.w = result;
-        battle_effect_body_set_color((Battle270810Object6*)self, &vector);
+        battle_effect_body_set_color((BattleModelObject*)self, &vector);
 
         if ((Battle38C870Object2*)self->glow != 0)
         {
@@ -306,7 +306,7 @@ void BattleFireBoltEffect::update()
     case 3:
         ((BattleModelObject*)self)->set_model_render_mode((u8)2);
         clear_vector((LibVector4*)&vector6);
-        battle_effect_body_set_color((Battle270810Object6*)self, &vector6);
+        battle_effect_body_set_color((BattleModelObject*)self, &vector6);
         Battle38C870Object4* target7 = (Battle38C870Object4*)self->model->find_emitter(g_sp_ptcl01_text);
 
         if (target7 != 0)
@@ -488,7 +488,7 @@ s32 load_fire_bolt(Battle38D1B0Object4* self, void* model_data, s32 shape_data, 
     ((BattleModelObject*)self)->set_model_render_mode(2);
     FieldVec4A color;
     clear_vector((LibVector4*)&color);
-    battle_effect_body_set_color((Battle270810Object6*)self, &color);
+    battle_effect_body_set_color((BattleModelObject*)self, &color);
     BattleDiscModel* glow = (BattleDiscModel*)operator new(0x960, 110, g_fire_bolt_object_cpp_name);
 
     if (glow != 0)

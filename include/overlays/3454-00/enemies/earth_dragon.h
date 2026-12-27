@@ -9,7 +9,8 @@ class BattleEarthDragonActor;
 class FieldVec4A;
 struct Battle35CC10Object3;
 class FieldVec4A;
-struct Battle35CC10Object5;
+class FieldVec4A;
+
 struct Battle35CC10Object6;
 class BattleBreathObject;
 class BattleEffect;
@@ -66,7 +67,7 @@ public:
      * @param duration Time it lasts, or 0 to keep it until it is released.
      * @return Effect, or null if it could not be created.
      */
-    void* create_earth_dragon_effect(Battle35CC10Object3* records, FieldVec4A* position, Battle35CC10Object5* rotation, s32 parent, Battle35CC10Object6* handle, float duration);
+    void* create_earth_dragon_effect(Battle35CC10Object3* records, FieldVec4A* position, FieldVec4A* rotation, s32 parent, Battle35CC10Object6* handle, float duration);
 
     /**
      * @brief Start the special attack when a character is in reach, but only on the ground.

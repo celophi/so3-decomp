@@ -98,11 +98,6 @@ void BattleRaikouhaEffect::hit_actor_with_raikouha(s32 origin, void* contact_poi
     }
 }
 
-struct Battle2CC400Object
-{
-    float unk00;
-};
-
 /**
  * @brief Update the lightning: let it bounce off the ground, look for a new target when the old one is down, and finish it once it stops homing.
  */
@@ -116,9 +111,9 @@ void BattleRaikouhaEffect::update()
     {
         BattleGeneralFlightModel::update();
         current_position = position;
-        Battle2CC400Object* ground_level = (Battle2CC400Object*)&g_battle->ground_y;
+        float* ground_level = (float*)&g_battle->ground_y;
 
-        if (!(current_position.y < ground_level->unk00))
+        if (!(current_position.y < *ground_level))
         {
             float ground_height = get_ground_height(&current_position);
 

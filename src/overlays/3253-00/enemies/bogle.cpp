@@ -77,36 +77,6 @@ public:
     float unkbc;
 };
 
-class Battle343750Object9
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual float func_slot38(s32 value0, s32 value1);
-};
-
 /** @brief Run the long attack, with the files for the kind of the enemy. */
 void BattleBogleActor::update_attack()
 {
@@ -148,7 +118,7 @@ void BattleBogleActor::update_attack()
                             joint_position.y = weapon_joint->unkac;
                             joint_position.z = weapon_joint->unkbc;
                             joint_position.w = 1.0f;
-                            joint_position.y = ((Battle343750Object9*)g_battle->app->stage_holder->stage)->func_slot38((s32)&joint_position, 0) - 10.0f;
+                            joint_position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)&joint_position, 0) - 10.0f;
                         }
 
                         attack_files = D_3E59E0;
@@ -161,7 +131,7 @@ void BattleBogleActor::update_attack()
                         break;
                     }
 
-                    this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)attack_files, 4, (Battle27BF90Object7*)&joint_position, (Battle27BF90Object8*)&rotation, (s32)model,
+                    this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)attack_files, 4, (FieldVec4A*)&joint_position, (FieldVec4A*)&rotation, (s32)model,
                         (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
                     action_step++;

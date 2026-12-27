@@ -37,15 +37,9 @@ struct Battle271330Object5
     s32 unk20;
 };
 
-struct Battle271330Object8
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
-struct Battle271330Object6
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle271330Object4
 {
@@ -88,7 +82,7 @@ static inline BattleCharacterManager* get_manager(BattleState* battle)
  * @return 0 if the way is free, 1 for an obstacle to walk around, 2 for the stage limit or a fixed obstacle.
  * TODO: My guess is that flag 0x10 of a shape marks a fixed obstacle.
  */
-s32 test_path_segment(Battle271330Object5* self, Battle271330Object6* start, Battle271330Object7* end, Battle271330Object8* contact)
+s32 test_path_segment(Battle271330Object5* self, FieldVec4A* start, Battle271330Object7* end, FieldVec4A* contact)
 {
     bool hit;
     s32 i;
@@ -99,15 +93,15 @@ s32 test_path_segment(Battle271330Object5* self, Battle271330Object6* start, Bat
 
     if (x < self->unk08 - radius)
     {
-        contact->unk00 = start->unk00;
-        contact->unk00.x = self->unk08 + end->radius;
+        *contact = *start;
+        (*contact).x = self->unk08 + end->radius;
         return 2;
     }
 
     if (!(x <= self->unk0c + radius))
     {
-        contact->unk00 = start->unk00;
-        contact->unk00.x = self->unk0c - end->radius;
+        *contact = *start;
+        (*contact).x = self->unk0c - end->radius;
         return 2;
     }
 
@@ -115,15 +109,15 @@ s32 test_path_segment(Battle271330Object5* self, Battle271330Object6* start, Bat
 
     if (z < self->unk10 - radius)
     {
-        contact->unk00 = start->unk00;
-        contact->unk00.y = self->unk10 + end->radius;
+        *contact = *start;
+        (*contact).y = self->unk10 + end->radius;
         return 2;
     }
 
     if (!(z <= self->unk14 + radius))
     {
-        contact->unk00 = start->unk00;
-        contact->unk00.y = self->unk14 - end->radius;
+        *contact = *start;
+        (*contact).y = self->unk14 - end->radius;
         return 2;
     }
 
@@ -742,7 +736,7 @@ void keep_actors_on_stage(BattleCharacterManager* self)
                     if (!(y < 200.0f + g_battle->ground_max_y) || y <= -4200.0f)
                     {
                         ground_height = 0.0f;
-                        ((BattleStage*)stage)->sample_ground_height(&position, (Battle265660Object3*)&ground_height);
+                        ((BattleStage*)stage)->sample_ground_height(&position, (float*)&ground_height);
                         position.y = ground_height;
                         actor->position = position;
                         clear_vector((LibVector4*)&no_velocity);

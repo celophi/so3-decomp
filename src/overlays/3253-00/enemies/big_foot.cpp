@@ -128,10 +128,7 @@ struct Battle358E50Object6
     s32 unk0c;
 };
 
-struct Battle358E50Object8
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle358E50Object9
 {
@@ -155,7 +152,7 @@ struct Battle358E50Object9
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 void* create_big_foot_attack(Battle358E50Object5* self, Battle358E50Object6* records, s32 shape_mask, FieldVec4A* position,
-                             Battle358E50Object8* rotation, s32 parent, Battle358E50Object9* handle, float unused)
+                             FieldVec4A* rotation, s32 parent, Battle358E50Object9* handle, float unused)
 {
     s32 mask;
     s32 serial;
@@ -182,7 +179,7 @@ void* create_big_foot_attack(Battle358E50Object5* self, Battle358E50Object6* rec
 
         if (rotation != 0)
         {
-            attack->rotation = rotation->unk00;
+            attack->rotation = *rotation;
         }
 
         if (parent == 0)
@@ -333,8 +330,8 @@ void BattleBigFootActor::update_skill_5()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5210, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5210, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
         action_step++;
         break;
@@ -396,8 +393,8 @@ void BattleBigFootActor::update_skill_3()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E51F0, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E51F0, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
         action_step++;
         break;
@@ -542,8 +539,8 @@ void BattleBigFootActor::update_skill_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E51E0, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 6.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E51E0, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 6.0f);
         action_step++;
         break;
     case 1:

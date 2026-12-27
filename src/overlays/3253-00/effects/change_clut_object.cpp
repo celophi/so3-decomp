@@ -8,7 +8,7 @@
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/lib/render_buffer.h"
 
-struct Battle270810Object6;
+class BattleModelObject;
 
 struct Battle3AF290Object3
 {
@@ -51,7 +51,7 @@ s32 BattlePolygonObject::load_effect_textures(Battle3AF290Object* model_data, s3
     color.unk04 = 1.0f;
     color.unk08 = 1.0f;
     color.unk0c = 0;
-    battle_effect_body_set_color((Battle270810Object6*)this, (const FieldVec4A*)&color);
+    battle_effect_body_set_color((BattleModelObject*)this, (const FieldVec4A*)&color);
     set_model_render_mode(2);
     texture = (s32)model_data->unk780;
     unk224 = (s32)model_data->unk1d780;

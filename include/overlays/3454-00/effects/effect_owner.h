@@ -6,7 +6,8 @@
 #include "overlays/3454-00/battle_effect.h"
 
 class BattleEffectOwner;
-struct Battle3B4160Object2;
+class FieldVec4A;
+
 class BattleEffectOwner;
 
 class Battle3B4460Object8;
@@ -45,7 +46,7 @@ static inline void set_effect_sound(BattleEffectOwner& effect, s32 index, s32 so
  * @param kind Color in the low digit and size in the high digit. Zero shows nothing.
  * @param color Color for the custom kind, or null to keep it.
  */
-void set_hit_flash(BattleEffectOwner* self, u8 kind, Battle3B4160Object2* color);
+void set_hit_flash(BattleEffectOwner* self, u8 kind, FieldVec4A* color);
 
 /**
  * @brief Hit an actor with the effect. The overrides only last for this hit.

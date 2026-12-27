@@ -17,14 +17,12 @@ struct BattleIndexedDataBlock;
 class Battle259500Object6;
 class Battle259500Object7;
 struct Battle259840Object;
-class Battle2598D0Object;
 struct Battle259990Object6;
 class Battle259B40Object2;
 class Battle259CB0Object;
 struct Battle259E20Object16;
 class Battle259E20Object2;
 struct Battle259E20Object3;
-class Battle25A650Object;
 class Battle25A650Object2;
 struct BattleResetFields69020;
 
@@ -294,81 +292,7 @@ struct Battle2598D0Object2
 {
     s32 unk00;
     u8 unk04[0x510];
-    Battle2598D0Object* unk514[1];
-};
-
-class Battle2598D0Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot94();
+    LibPooledVectorCurveTrack* unk514[1];
 };
 
 /**
@@ -386,11 +310,11 @@ void* destroy_trail_shape(Battle2598D0Object2* self, s16 delete_flag)
 
         for (s32 i = 0; i < 2; i++)
         {
-            Battle2598D0Object* curve = self->unk514[i];
+            LibPooledVectorCurveTrack* curve = self->unk514[i];
 
             if (curve != 0)
             {
-                curve->func_slot94();
+                curve->return_to_pool();
             }
         }
 
@@ -484,11 +408,6 @@ s32 construct_trail_shape(Battle259990Object6* self)
     return (s32)self;
 }
 
-struct Battle259AE0Object
-{
-    s32 unk00;
-};
-
 /**
  * @brief Destroy a model entry of the trail shape's base class.
  * @param self Model entry.
@@ -496,11 +415,11 @@ struct Battle259AE0Object
  * @return The object.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_00260BC0(Battle259AE0Object* self, s16 delete_flag)
+void* func_00260BC0(s32* self, s16 delete_flag)
 {
     if (self != 0)
     {
-        self->unk00 = (s32)D_1589A0;
+        *self = (s32)D_1589A0;
         func_00478A00((s32)self, 0);
 
         if (delete_flag > 0)
@@ -766,24 +685,10 @@ void set_ghost_trail_edge(s32 address, void* points, float strength)
     trail->unk1c = strength;
 }
 
-struct Battle259E20Object
-{
-    u8 unk00[0x44];
-    FieldVec4A* unk44;
-    u8 unk48[0x4];
-    FieldVec4A* unk4c;
-    u8 unk50[0x4];
-    s32* unk54;
-    u8 unk58[0x4];
-    s32* unk5c;
-    u8 unk60[0x20];
-    s16 unk80;
-};
-
 struct Battle259E20Object10
 {
     u8 unk00[0x24];
-    Battle259E20Object* unk24;
+    LibDrawBuffer* unk24;
     Battle259E20Object2* unk28;
     Battle259E20Object3* unk2c;
     u8 unk30[0x40];
@@ -940,15 +845,15 @@ extern FieldVec4A D_51DE50;
  * @param texture Packed texture coordinates.
  * @param color Packed color.
  */
-static inline void add_vertex(Battle259E20Object* mesh, const FieldVec4A& position, const FieldVec4A& normal, s32 texture, s32 color)
+static inline void add_vertex(LibDrawBuffer* mesh, const FieldVec4A& position, const FieldVec4A& normal, s32 texture, s32 color)
 {
-    *mesh->unk44 = position;
-    mesh->unk44++;
-    *mesh->unk4c = normal;
-    mesh->unk4c++;
-    *mesh->unk54++ = texture;
-    *mesh->unk5c++ = color;
-    mesh->unk80++;
+    *mesh->positions = position;
+    mesh->positions++;
+    *mesh->normals = normal;
+    mesh->normals++;
+    *mesh->texcoords++ = texture;
+    *mesh->colors++ = color;
+    mesh->vertex_count++;
 }
 
 /**
@@ -968,11 +873,11 @@ u8 set_up_ghost_trail(Battle259E20Object10* self, float radius)
     s32 uv_start;
     s32 uv_end;
     Battle259E20Object3* shape;
-    Battle259E20Object* new_mesh = (Battle259E20Object*)operator new(0xD0, 113, g_ghost_trail_cpp_name);
+    LibDrawBuffer* new_mesh = (LibDrawBuffer*)operator new(0xD0, 113, g_ghost_trail_cpp_name);
 
     if (new_mesh != 0)
     {
-        new_mesh = (Battle259E20Object*)func_0046A800(new_mesh);
+        new_mesh = (LibDrawBuffer*)func_0046A800(new_mesh);
     }
 
     self->unk24 = new_mesh;
@@ -992,7 +897,7 @@ u8 set_up_ghost_trail(Battle259E20Object10* self, float radius)
     }
 
     self->unk2c = new_shape;
-    Battle259E20Object* mesh = self->unk24;
+    LibDrawBuffer* mesh = self->unk24;
 
     if (mesh == 0 || self->unk28 == 0 || (shape = self->unk2c, marked_shape = shape, shape == 0))
     {
@@ -1138,16 +1043,6 @@ void release_ghost_trail(Battle25A600Object* self)
     resident_enqueue_object(g_resident_release_queues, self);
 }
 
-class Battle25A650Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-};
-
 class Battle25A650Object2
 {
 public:
@@ -1166,7 +1061,7 @@ void* destroy_ghost_trail(LibRenderDataRecord* self, s16 delete_flag)
     if (self != 0)
     {
         self->next_offset = (s32)D_15A0B0;
-        Battle25A650Object* model = (Battle25A650Object*)self->data;
+        LibListObject* model = (LibListObject*)self->data;
 
         if (model != 0)
         {
@@ -1181,11 +1076,11 @@ void* destroy_ghost_trail(LibRenderDataRecord* self, s16 delete_flag)
         }
 
         self->unk2c = 0;
-        Battle25A650Object* released_model = (Battle25A650Object*)self->data;
+        LibListObject* released_model = (LibListObject*)self->data;
 
         if (released_model != 0)
         {
-            released_model->func_slot10();
+            released_model->destroy();
             self->data = 0;
         }
 

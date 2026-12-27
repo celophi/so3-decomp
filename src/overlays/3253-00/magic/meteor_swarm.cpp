@@ -20,8 +20,6 @@ class BattleGeneralAttack;
 struct BattleIndexedData;
 class LibTransform;
 
-struct Battle3B41F0Object2;
-
 /**
  * @brief Run the spell Meteor Swarm: dim the field, let 12 to 20 meteors fall by the level of the spell, light the field up again and end.
  */
@@ -289,7 +287,7 @@ BattleMeteorSwarmMeteor::~BattleMeteorSwarmMeteor()
  */
 void hit_actor_with_meteor(void* meteor, s32 origin, void* emitter, void* target)
 {
-    hit_actor_with_effect((Battle3B41F0Object2*)((u8*)meteor + 0xD0), origin, (s32)emitter, (s32)target);
+    hit_actor_with_effect((BattleEffectOwner*)((u8*)meteor + 0xD0), origin, (s32)emitter, (s32)target);
     ((BattleMeteorSwarmMeteor*)meteor)->is_finished = 0;
 }
 

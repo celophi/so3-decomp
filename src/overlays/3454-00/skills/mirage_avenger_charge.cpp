@@ -166,9 +166,9 @@ void update_mirage_avenger_charge(BattleMirageActor* self)
     case 10:
     case 0xC:
     case 0xE:
-        Battle2B17D0Object5* move = (Battle2B17D0Object5*)((s32)D_3E0180 + ((self->action_step - 1) >> 1) * 0x10);
+        LibVector4* move = (LibVector4*)((s32)D_3E0180 + ((self->action_step - 1) >> 1) * 0x10);
 
-        if (!(self->motion_player.get_frame() < move->unk08))
+        if (!(self->motion_player.get_frame() < move->z))
         {
             BattleGeneralAttack* moved_attack = self->skill_effect.object;
 
@@ -176,7 +176,7 @@ void update_mirage_avenger_charge(BattleMirageActor* self)
             {
                 FieldVec4A heading;
                 ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&heading);
-                vu0_move_against_xyz(&moved_attack->position, &self->position, &heading, move->unk0c);
+                vu0_move_against_xyz(&moved_attack->position, &self->position, &heading, move->w);
                 const FieldVec4A* direction = &self->rotation;
                 moved_attack->rotation = *direction;
             }
@@ -196,7 +196,7 @@ void update_mirage_avenger_charge(BattleMirageActor* self)
                 ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&velocity);
                 velocity.x *= 24.0f;
                 velocity.z *= 24.0f;
-                knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&velocity, (s32)0, (s32)1);
+                knock_back_actor((BattleActor*)self, (FieldVec4A*)&velocity, (s32)0, (s32)1);
                 self->action_counter3++;
                 return;
             }
@@ -211,7 +211,7 @@ void update_mirage_avenger_charge(BattleMirageActor* self)
 
             break;
         default:
-            func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)&self->position, 2, self->radius);
+            func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (FieldVec4A*)&self->position, 2, self->radius);
 
             if (!(self->motion_player.get_frame() < 355.0f))
             {

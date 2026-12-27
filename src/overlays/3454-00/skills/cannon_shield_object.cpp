@@ -97,8 +97,6 @@ class LibTransform;
 
 struct BattleMotionPlayer;
 
-struct Battle2C74B0Object;
-struct Battle2C74B0Object2;
 struct Battle2C7570Object6;
 struct Battle3C8A10Object6;
 struct Battle3CA3C0Object;
@@ -316,20 +314,8 @@ struct Battle2C74B0Object3
     u8 unk1f0[380];
     s8 unk36c;
     u8 unk36d[0x11F];
-    Battle2C74B0Object* unk48c;
-    Battle2C74B0Object2* unk490;
-};
-
-struct Battle2C74B0Object
-{
-    u8 unk00[0x1DD];
-    s8 unk1dd;
-};
-
-struct Battle2C74B0Object2
-{
-    u8 unk00[0x1DD];
-    s8 unk1dd;
+    BattleModelEffect* unk48c;
+    BattleModelEffect* unk490;
 };
 
 /**
@@ -340,19 +326,19 @@ void cancel_cannon_shield(Battle2C74B0Object3* self)
 {
     ((BattleEffectBody*)self)->motion_player.set_frame(120.0f);
     self->unk36c = 3;
-    Battle2C74B0Object* trail = self->unk48c;
+    BattleModelEffect* trail = self->unk48c;
 
     if (trail != 0)
     {
-        trail->unk1dd = 1;
+        trail->is_finished = 1;
         self->unk48c = 0;
     }
 
-    Battle2C74B0Object2* bursts = self->unk490;
+    BattleModelEffect* bursts = self->unk490;
 
     if (bursts != 0)
     {
-        bursts->unk1dd = 1;
+        bursts->is_finished = 1;
         self->unk490 = 0;
     }
 }

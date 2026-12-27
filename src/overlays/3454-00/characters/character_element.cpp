@@ -25,8 +25,6 @@ class BattleEnemyActor;
 class BattlePlayerActor;
 
 struct Battle272A10Object;
-struct Battle2901D0Object2;
-struct Battle2901D0Object3;
 struct Battle290590Object2;
 struct BattleMotionSection;
 
@@ -47,7 +45,7 @@ void BattleActor::pay_ability_costs(s32 ability)
     s32 hp_cost;
     s32 mp_cost;
     float fury_cost;
-    can_pay_ability_points(ability, (Battle2901D0Object2*)&hp_cost, (Battle2901D0Object3*)&mp_cost);
+    can_pay_ability_points(ability, (s32*)&hp_cost, (s32*)&mp_cost);
     ((BattleActor*)this)->can_pay_ability_fury(ability, &fury_cost);
     use_fury(fury_cost);
     LibCharacterRecord* record = this->record;
@@ -71,16 +69,6 @@ void BattleActor::pay_ability_costs(s32 ability)
 }
 #pragma pop
 
-struct Battle2901D0Object2
-{
-    s32 unk00;
-};
-
-struct Battle2901D0Object3
-{
-    s32 unk00;
-};
-
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
@@ -94,7 +82,7 @@ struct Battle2901D0Object3
  * @param mp_cost_out Receives the MP cost, or null.
  * @return 1 if both can be paid, otherwise 0.
  */
-s32 BattleActor::can_pay_ability_points(s32 ability, Battle2901D0Object2* hp_cost_out, Battle2901D0Object3* mp_cost_out)
+s32 BattleActor::can_pay_ability_points(s32 ability, s32* hp_cost_out, s32* mp_cost_out)
 {
     s32 hp_cost;
     s32 mp_cost;
@@ -114,12 +102,12 @@ s32 BattleActor::can_pay_ability_points(s32 ability, Battle2901D0Object2* hp_cos
 
         if (hp_cost_out != 0)
         {
-            hp_cost_out->unk00 = hp_cost;
+            *hp_cost_out = hp_cost;
         }
 
         if (mp_cost_out != 0)
         {
-            mp_cost_out->unk00 = mp_cost;
+            *mp_cost_out = mp_cost;
         }
 
         LibCharacterRecord* current_record = this->record;
@@ -162,7 +150,7 @@ s32 BattleActor::can_pay_ability_fury(s32 ability, void* cost_out)
 
     if (!!func_004095C0(ability, (LibCharacterRecord*)record, (void*)get_equipment(), 0, 0, 0, &cost, 0, 0, 0, 0))
     {
-        return can_pay_fury((Battle290620Object2*)cost_out, cost, 1.0f);
+        return can_pay_fury((float*)cost_out, cost, 1.0f);
     }
 
     return 1;
@@ -193,15 +181,12 @@ void BattleActor::use_fury(float amount)
     }
 }
 
-struct Battle290590Object4
-{
-    Battle290590Object2* unk00;
-};
+struct Battle290590Object2;
 
 struct Battle290590Object3
 {
     u8 unk00[0xBF8];
-    Battle290590Object4 unkbf8[1];
+    Battle290590Object2* unkbf8[1];
 };
 
 struct Battle290590Object5
@@ -231,7 +216,7 @@ struct Battle290590Object2
 s32 can_pay_attack_fury(Battle290590Object3* self, s32 action, s32 part, void* cost, float rate)
 {
     Battle290590Object5* target;
-    Battle290590Object2* list = self->unkbf8[action].unk00;
+    Battle290590Object2* list = self->unkbf8[action];
 
     if (part < 0 || part >= 6)
     {
@@ -242,13 +227,8 @@ s32 can_pay_attack_fury(Battle290590Object3* self, s32 action, s32 part, void* c
         target = &list->unk20[part];
     }
 
-    return ((BattleActor*)self)->can_pay_fury((Battle290620Object2*)cost, (float)(u32)target->unk01, rate);
+    return ((BattleActor*)self)->can_pay_fury((float*)cost, (float)(u32)target->unk01, rate);
 }
-
-struct Battle290620Object2
-{
-    float unk00;
-};
 
 /**
  * @brief Scale a fury cost by an actor's abilities and test it.
@@ -257,13 +237,13 @@ struct Battle290620Object2
  * @param rate Factor for the cost.
  * @return 1 if the actor has enough fury, otherwise 0.
  */
-s32 BattleActor::can_pay_fury(Battle290620Object2* cost, float amount, float rate)
+s32 BattleActor::can_pay_fury(float* cost, float amount, float rate)
 {
     if (amount == 0.0f)
     {
         if (cost != 0)
         {
-            cost->unk00 = 0.0f;
+            *cost = 0.0f;
         }
 
         return 1;
@@ -289,7 +269,7 @@ s32 BattleActor::can_pay_fury(Battle290620Object2* cost, float amount, float rat
 
     if (cost != 0)
     {
-        cost->unk00 = amount;
+        *cost = amount;
     }
 
     if (0.0625f * record->scaled_fury - amount < 0.0f)
@@ -700,7 +680,7 @@ void BattleActor::start_actor_downed()
             velocity.unk0c = 1.0f;
             velocity.unk00 = 0;
             velocity.unk08 = 0;
-            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 1, 1);
+            knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity, 1, 1);
             battle_actor_set_state((Battle2A0720Object4*)this, 6);
             next_state = 8;
             is_defeat_handled = 1;
@@ -797,11 +777,7 @@ u8 BattleActor::update_escape()
     return state2;
 }
 
-struct Battle2916B0Object7
-{
-    u8 unk00[0x558];
-    u8 unk558;
-};
+class BattleActorBody;
 
 struct Battle2916B0Window
 {
@@ -967,7 +943,7 @@ bool test_attack_hits(Battle2916B0Object4* self)
         return false;
     }
 
-    Battle2916B0Object7* targets[12];
+    BattleActorBody* targets[12];
     Battle2916B0Hit hits[11];
     Battle2916B0Object10 work;
     void* owner = self->unk10;
@@ -978,11 +954,11 @@ bool test_attack_hits(Battle2916B0Object4* self)
     {
         for (s32 i = 0; i < found; i++)
         {
-            Battle2916B0Object7* target = targets[i];
+            BattleActorBody* target = targets[i];
 
             if (target != 0)
             {
-                s32 index = target->unk558;
+                s32 index = target->battle_slot;
 
                 if (self->unk600[index] < skill->unk10 && self->unk62c[index] <= 0.0f)
                 {
@@ -998,28 +974,18 @@ bool test_attack_hits(Battle2916B0Object4* self)
     return count >= 1;
 }
 
-struct Battle2919A0Object
-{
-    float unk00;
-};
-
-struct Battle2919A0Object2
-{
-    s32 unk00;
-};
-
 /**
  * @brief Forget which targets an attack has already hit.
  */
 void BattleActor::clear_actor_attack_hits()
 {
-    Battle2919A0Object* target = (Battle2919A0Object*)&hit_timers;
-    Battle2919A0Object2* target2 = (Battle2919A0Object2*)&hit_counts;
+    float* target = (float*)&hit_timers;
+    s32* target2 = (s32*)&hit_counts;
 
     for (s32 i = 0; i < 0xB; i++)
     {
-        target->unk00 = 0.0f;
-        target2->unk00 = 0;
+        *target = 0.0f;
+        *target2 = 0;
         target++;
         target2++;
     }
@@ -1549,10 +1515,7 @@ void BattleActor::set_fall_motion_speed()
     reaction_motion_speed = 10.0f / state;
 }
 
-struct Battle2928D0Object3
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 /**
  * @brief Throw an actor back and start the fitting motion.
@@ -1561,9 +1524,9 @@ struct Battle2928D0Object3
  * @param kind 1 to launch, 2 to stagger, 3 to push.
  * @param airborne Nonzero to slow the actor down in the air.
  */
-void knock_back_actor(BattleActor* self, Battle2928D0Object3* velocity, s32 kind, s32 airborne)
+void knock_back_actor(BattleActor* self, FieldVec4A* velocity, s32 kind, s32 airborne)
 {
-    FieldVec4A vector = velocity->unk00;
+    FieldVec4A vector = *velocity;
     float result = ee_abs(vector.x);
     float result2 = ee_abs(vector.z);
 

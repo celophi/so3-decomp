@@ -166,7 +166,7 @@ void create_luther_explosion(Battle3100F0Object4* self, void* position, s32 targ
         u8 action = self->unk561;
         self->unk561 = 0x15;
         BattleGeneralAttack* attack2 = (BattleGeneralAttack*)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E3340, 4,
-                                                                                        (Battle27BF90Object7*)position, 0, 0, 0, 20.0f);
+                                                                                        (FieldVec4A*)position, 0, 0, 0, 20.0f);
         self->unk561 = action;
 
         if (attack2 != 0)
@@ -1037,8 +1037,8 @@ void BattleLuciferAfterActor::update_skill_3()
         {
             wings->set_motion(4, 0.0f, 0, 0);
             this->attack.object =
-                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E3320, 4, (Battle27BF90Object7*)&position,
-                                                                 (Battle27BF90Object8*)&rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 15.0f);
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E3320, 4, (FieldVec4A*)&position,
+                                                                 (FieldVec4A*)&rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 15.0f);
 
             if (is_other_object(this->attack.get(), 0) != 0)
             {
@@ -1414,8 +1414,8 @@ void BattleLuciferAfterActor::update_skill_1()
         {
             wings->set_motion(2, 0.0f, 0, 0);
             this->attack.object =
-                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E32B0, 4, (Battle27BF90Object7*)&position,
-                                                                 (Battle27BF90Object8*)&rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E32B0, 4, (FieldVec4A*)&position,
+                                                                 (FieldVec4A*)&rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
             BattleGeneralAttack* attack = this->attack.get();
 
@@ -1555,8 +1555,8 @@ void BattleLuciferAfterActor::update_special_attack_1()
     case 0:
         store_model_direction();
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E3270, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 30.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E3270, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 30.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 
@@ -1639,7 +1639,7 @@ void BattleLuciferAfterActor::update_luther_attack(s32 unused)
             settings = D_3E3260;
         }
 
-        this->attack.object = (BattleGeneralAttack*)(s32)enemy_create_attack((Battle27BF90Object6*)settings, (s32)4, (Battle27BF90Object7*)&position, (Battle27BF90Object8*)&rotation, (s32)model,
+        this->attack.object = (BattleGeneralAttack*)(s32)enemy_create_attack((Battle27BF90Object6*)settings, (s32)4, (FieldVec4A*)&position, (FieldVec4A*)&rotation, (s32)model,
             (Battle27BF90Object9*)&this->attack.slot, (float)30.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -2222,12 +2222,7 @@ void BattleLuciferAfterActor::on_state_change(u8 new_state, u8 previous_state)
     reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
-struct Battle313FC0Object3
-{
-    s32 unk00;
-};
-
-extern Battle313FC0Object3 D_3E33A0[];
+extern s32 D_3E33A0[];
 
 class Battle313FC0Object4
 {
@@ -2362,7 +2357,7 @@ void BattleLuciferAfterActor::update_appearance()
             {
                 BattleEffect* effect = this->wings.object;
 
-                if (((BattleGeneralAttack*)effect)->load_motion(battle_get_indexed_entry((BattleIndexedData*)files, D_3E33A0[index].unk00), index, index & 0xFF,
+                if (((BattleGeneralAttack*)effect)->load_motion(battle_get_indexed_entry((BattleIndexedData*)files, D_3E33A0[index]), index, index & 0xFF,
                                 1) == 0)
                 {
                     return;

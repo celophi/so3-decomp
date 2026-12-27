@@ -327,15 +327,9 @@ struct Battle35AB20Object6
     s32 unk0c;
 };
 
-struct Battle35AB20Object7
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
-struct Battle35AB20Object8
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle35AB20Object9
 {
@@ -360,8 +354,8 @@ void* create_aqua_regia_attack(void* enemy, void* records, void* position, void*
     s32 animation_data;
     Battle35AB20Object5* self = (Battle35AB20Object5*)enemy;
     Battle35AB20Object6* record_data = (Battle35AB20Object6*)records;
-    Battle35AB20Object7* position_data = (Battle35AB20Object7*)position;
-    Battle35AB20Object8* rotation_data = (Battle35AB20Object8*)rotation;
+    FieldVec4A* position_data = (FieldVec4A*)position;
+    FieldVec4A* rotation_data = (FieldVec4A*)rotation;
     Battle35AB20Object9* handle_data = (Battle35AB20Object9*)handle;
     BattleAquaRegiaAttack* new_attack = new (0) BattleAquaRegiaAttack;
     BattleAquaRegiaAttack* attack = new_attack;
@@ -380,12 +374,12 @@ void* create_aqua_regia_attack(void* enemy, void* records, void* position, void*
 
         if (position_data != 0)
         {
-            attack->position = position_data->unk00;
+            attack->position = *position_data;
         }
 
         if (rotation_data != 0)
         {
-            attack->rotation = rotation_data->unk00;
+            attack->rotation = *rotation_data;
         }
 
         s32 animation_index = record_data->unk04;

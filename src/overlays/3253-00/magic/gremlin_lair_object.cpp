@@ -32,7 +32,8 @@ struct Battle270F90Object2;
 struct Battle38A980Object2;
 struct Battle38BBC0Object2;
 struct Battle3BCBE0Object2;
-struct Battle3BCBE0Object3;
+class FieldVec4A;
+
 extern const char g_pos_text[];
 extern const char g_bip01_text_4[];
 
@@ -176,7 +177,7 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
             {
                 vector.y = value468;
                 self->unk36c = 1;
-                func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&vector, 1, 3.0f);
+                func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&vector, 1, 3.0f);
                 s32 result = ((BattleEffectOwner*)self->unk290)->find_free_sound_slot();
 
                 if (result >= 0)
@@ -200,7 +201,7 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
             vector3.y = target8->transform.m[1][3];
             vector3.z = target8->transform.m[2][3];
             vector3.w = 1.0f;
-            battle->app->stage_holder->stage->sample_ground_height(&vector3, (Battle265660Object3*)&scale);
+            battle->app->stage_holder->stage->sample_ground_height(&vector3, (float*)&scale);
             vector3.y = scale;
             self->unk60 = vector3;
 
@@ -263,14 +264,14 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
                 scale5 = ee_min(scale5, self->unk478);
                 self->unk47c = scale5;
                 vu0_move_along_xyz(&vector4, &vector4, &vector6, scale5);
-                g_battle->app->stage_holder->stage->sample_ground_height(&vector4, (Battle265660Object3*)&scale2);
+                g_battle->app->stage_holder->stage->sample_ground_height(&vector4, (float*)&scale2);
                 vector4.y = scale2;
                 self->unk60 = vector4;
 
                 if (!(scale11 < 5.0f))
                 {
                     scale11 = 0.0f;
-                    func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&vector4, 2, 3.0f);
+                    func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&vector4, 2, 3.0f);
                 }
 
                 self->unk488 += g_frame_ticks;
@@ -335,12 +336,12 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
             vu0_move_along_xyz(&vector8, &self->unk60, &self->unk2b0, 10.0f);
             float scale10 = 0.016666668f * scale11;
             vector8.y = self->unk46c - self->unk480 * scale10 + 490.0f * scale10 * scale10;
-            g_battle->app->stage_holder->stage->sample_ground_height(&vector8, (Battle265660Object3*)&scale3);
+            g_battle->app->stage_holder->stage->sample_ground_height(&vector8, (float*)&scale3);
 
             if (!(vector8.y < scale3))
             {
                 vector8.y = scale3;
-                func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&vector8, 1, 3.0f);
+                func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&vector8, 1, 3.0f);
                 self->unk36c = 5;
                 s32 result5 = ((BattleEffectOwner*)self->unk290)->find_free_sound_slot();
 
@@ -380,7 +381,7 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
         case 6:
         case 5:
             vu0_move_along_xyz(&vector10, &self->unk60, &self->unk2b0, self->unk478);
-            s32 state = g_battle->app->stage_holder->stage->sample_ground_height(&vector10, (Battle265660Object3*)&scale4) & 0xFF;
+            s32 state = g_battle->app->stage_holder->stage->sample_ground_height(&vector10, (float*)&scale4) & 0xFF;
             vector10.y = scale4;
             self->unk60 = vector10;
 
@@ -404,7 +405,7 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
                     float scale7 = 1.0f - 0.022222223f * scale12;
                     scale7 = ee_max(scale7, 0.0f);
                     vector11.w = scale7;
-                    battle_effect_body_set_color((Battle270810Object6*)self, &vector11);
+                    battle_effect_body_set_color((BattleModelObject*)self, &vector11);
 
                     if (scale7 <= 0.0f)
                     {
@@ -424,7 +425,7 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
             if (!(scale11 < 5.0f))
             {
                 scale11 = 0.0f;
-                func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&vector10, 2, 3.0f);
+                func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&vector10, 2, 3.0f);
             }
 
             break;
@@ -534,7 +535,7 @@ s32 load_gremlin_rabbit(void* rabbit, void* model_data)
 
     position = self->unk60;
     ((BattleStage*)(g_battle->get_unk18()->stage_holder->stage))->sample_ground_height(&position,
-                                (Battle265660Object3*)self->unk468);
+                                (float*)self->unk468);
     self->unk474 = 6.0f * battle_random_fraction();
     self->unk47c = 5.0f + 5.0f * battle_random_fraction();
     self->unk478 = 5.0f + self->unk47c;
@@ -663,13 +664,6 @@ public:
     virtual float func_slot0C();
 };
 
-struct Battle38AE30Object9
-{
-    u8 unk00[0x8];
-    float unk08;
-    float unk0c;
-};
-
 /**
  * @brief Update the hamster. It drops out of the gate, looks around, runs to its target, some of them weaving, jumps at it, runs on and fades away.
  */
@@ -687,7 +681,7 @@ void BattleGremlinHamster::update()
     FieldVec4A vector5;
     FieldVec4A vector6;
     FieldVec4A vector7;
-    Battle38AE30Object9 data;
+    LibVector4 data;
     FieldVec4A vector8;
     FieldVec4A vector9;
     FieldVec4A vector10;
@@ -728,7 +722,7 @@ void BattleGremlinHamster::update()
                 self->motion_player.set_repeat(0);
                 self->motion_player.set_frame(30.0f);
                 self->state = 1;
-                func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&vector, 1, 3.0f);
+                func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&vector, 1, 3.0f);
                 s32 result3 = ((BattleEffectOwner*)&self->pool)->find_free_sound_slot();
 
                 if (result3 >= 0)
@@ -752,7 +746,7 @@ void BattleGremlinHamster::update()
             vector3.y = target8->transform.m[1][3];
             vector3.z = target8->transform.m[2][3];
             vector3.w = 1.0f;
-            battle->app->stage_holder->stage->sample_ground_height(&vector3, (Battle265660Object3*)&scale);
+            battle->app->stage_holder->stage->sample_ground_height(&vector3, (float*)&scale);
             vector3.y = scale;
             self->position = vector3;
 
@@ -827,8 +821,8 @@ void BattleGremlinHamster::update()
                     float result9 = battle_get_angle_between(&vector7, &vector6, 0);
                     result9 += 0.7853982f * lib_sine_degree9(self->unk498);
                     lib_compute_sine_cosine_pair_degree9(result9, (LibVector4*)&data);
-                    vector6.x = data.unk08;
-                    vector6.z = data.unk0c;
+                    vector6.x = data.z;
+                    vector6.z = data.w;
                     lib_normalize_vector3((float*)&vector6);
                     self->unk498 += 0.10471976f * g_frame_ticks;
                 }
@@ -839,14 +833,14 @@ void BattleGremlinHamster::update()
                 float result = ee_min(self->unk47c + 0.2f * g_frame_ticks, self->unk478);
                 self->unk47c = result;
                 vu0_move_along_xyz(&vector4, &vector4, &vector6, result);
-                g_battle->app->stage_holder->stage->sample_ground_height(&vector4, (Battle265660Object3*)&scale2);
+                g_battle->app->stage_holder->stage->sample_ground_height(&vector4, (float*)&scale2);
                 vector4.y = scale2;
                 self->position = vector4;
 
                 if (!(scale9 < 5.0f))
                 {
                     scale9 = 0.0f;
-                    func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&vector4, 2, 3.0f);
+                    func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&vector4, 2, 3.0f);
                 }
 
                 self->unk488 += g_frame_ticks;
@@ -911,12 +905,12 @@ void BattleGremlinHamster::update()
             vu0_move_along_xyz(&vector9, &self->position, &self->direction, 8.0f);
             float scale8 = 0.016666668f * scale9;
             vector9.y = self->unk46c - self->unk480 * scale8 + 490.0f * scale8 * scale8;
-            g_battle->app->stage_holder->stage->sample_ground_height(&vector9, (Battle265660Object3*)&scale3);
+            g_battle->app->stage_holder->stage->sample_ground_height(&vector9, (float*)&scale3);
 
             if (!(vector9.y < scale3))
             {
                 vector9.y = scale3;
-                func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&vector9, 1, 3.0f);
+                func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&vector9, 1, 3.0f);
                 self->state = 5;
                 s32 result7 = ((BattleEffectOwner*)&self->pool)->find_free_sound_slot();
 
@@ -978,7 +972,7 @@ void BattleGremlinHamster::update()
             self->state = 6;
         case 6:
             vu0_move_along_xyz(&vector12, &self->position, &self->direction, self->unk478);
-            s32 state = g_battle->app->stage_holder->stage->sample_ground_height(&vector12, (Battle265660Object3*)&scale4) & 0xFF;
+            s32 state = g_battle->app->stage_holder->stage->sample_ground_height(&vector12, (float*)&scale4) & 0xFF;
             vector12.y = scale4;
             self->position = vector12;
 
@@ -1002,7 +996,7 @@ void BattleGremlinHamster::update()
                     float result2 = 1.0f - 0.022222223f * scale10;
                     result2 = ee_max(result2, 0.0f);
                     vector13.w = result2;
-                    battle_effect_body_set_color((Battle270810Object6*)self, &vector13);
+                    battle_effect_body_set_color((BattleModelObject*)self, &vector13);
 
                     if (result2 <= 0.0f)
                     {
@@ -1022,7 +1016,7 @@ void BattleGremlinHamster::update()
             if (!(scale9 < 5.0f))
             {
                 scale9 = 0.0f;
-                func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&vector12, 2, 3.0f);
+                func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&vector12, 2, 3.0f);
             }
 
             break;
@@ -1150,7 +1144,7 @@ s32 load_gremlin_hamster(Battle38BBC0Object* self, s32 model_data)
 
     position = self->unk60;
     ((BattleStage*)(g_battle->get_unk18()->stage_holder->stage))->sample_ground_height(&position,
-                                (Battle265660Object3*)self->unk468);
+                                (float*)self->unk468);
     self->unk474 = 6.0f * battle_random_fraction();
     self->unk47c = 5.0f + 5.0f * battle_random_fraction();
     self->unk478 = 5.0f + self->unk47c;

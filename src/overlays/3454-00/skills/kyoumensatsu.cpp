@@ -91,11 +91,11 @@ void BattleNelActor::update_kyoumensatsu_skill()
     case 5:
     case 3:
     case 1:
-        Battle2B2050Object2* turn_entry = (Battle2B2050Object2*)((s32)D_3E0490 + (step >> 1) * 0x10);
+        FieldVec4A* turn_entry = (FieldVec4A*)((s32)D_3E0490 + (step >> 1) * 0x10);
 
-        if (!(motion_player.get_frame() < turn_entry->unk00))
+        if (!(motion_player.get_frame() < turn_entry->x))
         {
-            turn_to_actor(target, turn_entry->unk04);
+            turn_to_actor(target, turn_entry->y);
             action_step++;
         }
 
@@ -104,9 +104,9 @@ void BattleNelActor::update_kyoumensatsu_skill()
     case 4:
     case 2:
         s32 strike = (step - 1) >> 1;
-        Battle2B2050Object2* move_entry = &((Battle2B2050Object2*)D_3E0490)[strike];
+        FieldVec4A* move_entry = &((FieldVec4A*)D_3E0490)[strike];
 
-        if (!(motion_player.get_frame() < move_entry->unk08))
+        if (!(motion_player.get_frame() < move_entry->z))
         {
             BattleEffect* current_attack = ability_effect.object;
 
@@ -114,7 +114,7 @@ void BattleNelActor::update_kyoumensatsu_skill()
             {
                 FieldVec4A facing;
                 ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&facing);
-                vu0_move_against_xyz(&current_attack->position, &position, &facing, move_entry->unk0c);
+                vu0_move_against_xyz(&current_attack->position, &position, &facing, move_entry->w);
                 const FieldVec4A* direction = (const FieldVec4A*)&rotation;
                 current_attack->rotation = *direction;
 

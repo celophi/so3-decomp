@@ -12,8 +12,10 @@ struct BattleStatus;
 struct BattleStatus;
 
 struct Battle205BD0Object15;
-struct Battle205BD0Object4;
-struct Battle205BD0Object5;
+struct LibCharacterRecord;
+
+struct Battle205BD0Object15;
+
 extern s16 D_1B6048[4];
 extern u8 D_1B6050;
 extern u8 D_1B6051;
@@ -2175,8 +2177,8 @@ struct Battle205BD0Object9
     s32 unkd0;
     u8 unkd4[0x1C];
     s32 unkf0[3];
-    Battle205BD0Object4* unkfc;
-    Battle205BD0Object5* unk100;
+    LibCharacterRecord** unkfc;
+    Battle205BD0Object15** unk100;
     s8 unk104;
     u8 unk105;
     u8 unk106[0x2];
@@ -2224,15 +2226,9 @@ struct Battle205BD0Object9
     s8 unk263[3];
 };
 
-struct Battle205BD0Object4
-{
-    LibCharacterRecord* unk00[1];
-};
+struct LibCharacterRecord;
 
-struct Battle205BD0Object5
-{
-    Battle205BD0Object15* unk00[1];
-};
+struct Battle205BD0Object15;
 
 struct Battle205BD0Object15
 {
@@ -2272,8 +2268,8 @@ BattleMemberPanels::BattleMemberPanels()
     init_flat_quad_tag((GsGifTag*)self->unk1e8);
     init_shaded_sprite_tag((GsGifTag*)((s32)self->unk1f8));
     init_sprite_tag((GsGifTag*)self->unk208);
-    self->unkfc = (Battle205BD0Object4*)g_battle->app->party_records;
-    self->unk100 = (Battle205BD0Object5*)&((BattleState*)g_battle)->app->party_equipment;
+    self->unkfc = (LibCharacterRecord**)g_battle->app->party_records;
+    self->unk100 = (Battle205BD0Object15**)&((BattleState*)g_battle)->app->party_equipment;
     self->unk118 = 1.0f;
     self->unk11c = 1.0f;
     self->unk120 = 126.0f;
@@ -2312,13 +2308,13 @@ BattleMemberPanels::BattleMemberPanels()
 
     for (j = 0; j < 3; j++)
     {
-        if (self->unkfc->unk00[j]->character_id != 0)
+        if (self->unkfc[j]->character_id != 0)
         {
             self->unkf0[j] = (int)group->actors[count];
 
             for (i = 0; i < 3; i++)
             {
-                record = self->unkfc->unk00[j];
+                record = self->unkfc[j];
 
                 if (i == 0)
                 {
@@ -2342,7 +2338,7 @@ BattleMemberPanels::BattleMemberPanels()
                 self->unk170[j].unk00[i] = 98.0f * self->unka8 * current / maximum;
             }
 
-            self->unk260[j] = self->unk100->unk00[j]->unk38;
+            self->unk260[j] = self->unk100[j]->unk38;
             self->unk263[j] = 0;
 
             if (count == ((BattleState*)g_battle)->status->controlled_member)

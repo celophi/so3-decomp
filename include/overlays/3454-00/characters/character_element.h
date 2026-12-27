@@ -10,7 +10,8 @@ class BattleActor;
 struct Battle2916B0Object4;
 class BattleActor;
 class BattleActor;
-struct Battle2928D0Object3;
+class FieldVec4A;
+
 class BattleActor;
 class BattleEnemyActor;
 struct BattleObject6C4;
@@ -77,6 +78,6 @@ s32 update_skill_cast(BattleActor* self);
  * @param kind 1 to launch, 2 to stagger, 3 to push.
  * @param airborne Nonzero to slow the actor down in the air.
  */
-void knock_back_actor(BattleActor* self, Battle2928D0Object3* velocity, s32 kind, s32 airborne);
+void knock_back_actor(BattleActor* self, FieldVec4A* velocity, s32 kind, s32 airborne);
 
 #endif

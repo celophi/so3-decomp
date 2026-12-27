@@ -22,7 +22,6 @@ class Battle3BEDD0Object2;
 class BattleActor;
 class BattleEnemyActor;
 struct Battle3BEDD0Object19;
-struct Battle3BF4A0Object2;
 struct BattleIndexedData;
 struct BattleIndexedDataBlock;
 struct BattleMotionPlayer;
@@ -43,9 +42,9 @@ public:
  * @brief Create an empty task for the burst.
  * @return The task.
  */
-static inline Battle3B3DF0Task* create_burst_task()
+static inline BattleTimedSparkEmitter* create_burst_task()
 {
-    return (Battle3B3DF0Task*)new (398, g_common_battle_skill_effect_cpp_name) BattleTimedSparkEmitter;
+    return (BattleTimedSparkEmitter*)new (398, g_common_battle_skill_effect_cpp_name) BattleTimedSparkEmitter;
 }
 
 /**
@@ -55,12 +54,12 @@ static inline Battle3B3DF0Task* create_burst_task()
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 void BattleCommonSkillEffect::burst_common_skill_sparks()
 {
-    Battle3B3DF0Task* task = create_burst_task();
+    BattleTimedSparkEmitter* task = create_burst_task();
 
     if (task != 0)
     {
         BattleSparkSettings params;
-        ((Battle3BEB80Emitter*)&task->unk30)->func_slot10(&params);
+        ((Battle3BEB80Emitter*)(s32*)&task->model)->func_slot10(&params);
         params.position = position;
         params.emission_flags = 3;
         params.emission_rate = 30.0f;
@@ -86,24 +85,24 @@ void BattleCommonSkillEffect::burst_common_skill_sparks()
         params.trail_step = 1.0f;
         params.spark_count = 30;
         params.trail_length = 1;
-        task->unk1c = 1.0f;
+        task->lifetime = 1.0f;
         bool has_failed = true;
 
-        if (((Battle3BEB80Emitter*)&task->unk30)->func_slot0C(&params) != 0)
+        if (((Battle3BEB80Emitter*)(s32*)&task->model)->func_slot0C(&params) != 0)
         {
             s32 slot = g_battle->app->effects->add(task, 1, 2);
 
             if (slot >= 0)
             {
                 has_failed = false;
-                task->unk14 = 2;
-                task->unk18 = slot;
+                task->pool = 2;
+                task->slot = slot;
             }
         }
 
         if (has_failed)
         {
-            task->func_slot10();
+            task->destroy();
             FlushCache(0);
         }
     }
@@ -427,7 +426,7 @@ void BattleCommonSkillEffect::update()
         FieldVec4A no_color;
         clear_vector((LibVector4*)&no_color);
         self->set_model_render_mode((u8)2);
-        battle_effect_body_set_color((Battle270810Object6*)self, &no_color);
+        battle_effect_body_set_color((BattleModelObject*)self, &no_color);
         Battle3BEDD0Object2* old_ring = self->ring;
 
         if (old_ring != 0)
@@ -454,11 +453,6 @@ void BattleCommonSkillEffect::update()
         break;
     }
 }
-
-struct Battle3BF4A0Object2
-{
-    s32 unk00[2];
-};
 
 /**
  * @brief Start the object that falls from high above the actor, with a small random drift.
@@ -496,19 +490,19 @@ s32 BattleCommonSkillEffect::start_common_skill_effect(BattleActor* actor)
 
     sounds = new (299, g_base_polygon_object_cpp_name) s32[2];
 
-    if ((Battle3BF4A0Object2*)sounds != 0)
+    if ((s32*)sounds != 0)
     {
-        ((Battle3BF4A0Object2*)sounds)->unk00[0] = -1;
-        ((Battle3BF4A0Object2*)sounds)->unk00[1] = -1;
+        ((s32*)sounds)[0] = -1;
+        ((s32*)sounds)[1] = -1;
         sound_count = 2;
     }
 
-    s32 sound_index = find_free_sound((Battle3BF4A0Object2*)sounds, sound_count);
+    s32 sound_index = find_free_sound((s32*)sounds, sound_count);
 
     if (sound_index >= 0)
     {
         s32 sound = resident_sound_play_at(g_sound, 0x18F, sound_emitter, 0, 0, 0x7F, 0);
-        set_effect_sound((Battle3BF4A0Object2*)sounds, sound_count, sound_index, sound);
+        set_effect_sound((s32*)sounds, sound_count, sound_index, sound);
     }
 
     clear_vector((LibVector4*)&drift);
@@ -517,11 +511,6 @@ s32 BattleCommonSkillEffect::start_common_skill_effect(BattleActor* actor)
     direction = drift;
     return 1;
 }
-
-struct Battle3BF6D0Object
-{
-    float unk00;
-};
 
 struct Battle3BF6D0Object2Base
 {
@@ -557,9 +546,9 @@ void BattleDroppedItemEffect::update()
             new_position.x += g_frame_ticks * (direction.x * self->toss_speed);
             new_position.y += -10.0f + 60.0f * (0.016666668f * fall_time);
             new_position.z += g_frame_ticks * (direction.z * self->toss_speed);
-            Battle3BF6D0Object* lowest_ground = (Battle3BF6D0Object*)&g_battle->ground_y;
+            float* lowest_ground = (float*)&g_battle->ground_y;
 
-            if (!(new_position.y < lowest_ground->unk00))
+            if (!(new_position.y < *lowest_ground))
             {
                 float ground_height = get_ground_height(&new_position);
 

@@ -13,7 +13,8 @@ class BattleSuccubusActor;
 struct Battle36B3F0Object3;
 struct Battle36B5B0Object3;
 class FieldVec4A;
-struct Battle36B5B0Object5;
+class FieldVec4A;
+
 struct Battle36B5B0Object6;
 struct Battle36B840Object2;
 class BattleSuccubusActor;
@@ -93,7 +94,7 @@ public:
 
     virtual void update_special_attack_1();
 
-    void* create_succubus_effect(Battle36B5B0Object3* records, FieldVec4A* position, Battle36B5B0Object5* rotation, s32 parent, Battle36B5B0Object6* handle, float duration);
+    void* create_succubus_effect(Battle36B5B0Object3* records, FieldVec4A* position, FieldVec4A* rotation, s32 parent, Battle36B5B0Object6* handle, float duration);
 
     s32 variant;
     BattleObjectRef<BattleEffect> effect;

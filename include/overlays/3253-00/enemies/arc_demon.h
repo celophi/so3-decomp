@@ -11,7 +11,8 @@ class BattleArcDemonActor;
 struct Battle367A10Object5;
 struct Battle368280Object3;
 class FieldVec4A;
-struct Battle368280Object5;
+class FieldVec4A;
+
 struct Battle368280Object6;
 struct Battle368980Object4;
 
@@ -49,7 +50,7 @@ public:
      * @param duration Time it lasts, or 0 to keep it until it is released.
      * @return Effect, or null if it could not be created.
      */
-    void* create_arc_demon_effect(Battle368280Object3* records, FieldVec4A* position, Battle368280Object5* rotation, s32 parent, Battle368280Object6* handle, float duration);
+    void* create_arc_demon_effect(Battle368280Object3* records, FieldVec4A* position, FieldVec4A* rotation, s32 parent, Battle368280Object6* handle, float duration);
 
     /**
      * @brief Hit every character within a radius of a point, each one again only after 30 ticks.

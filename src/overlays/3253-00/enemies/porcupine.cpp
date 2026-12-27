@@ -160,7 +160,7 @@ void BattlePorcupineActor::shoot_porcupine_needle(s32 unused)
         rotation.w = 1.0f;
         Battle34EB00Object4* flight = (Battle34EB00Object4*)battle_enemy_create_flight_model((BattleEnemyActor*)this, (Battle27B870Object6*)D_3E5580, 150.0f,
                                                                                              (FieldVec4A*)&start, (FieldVec4A*)&rotation,
-                                                                                             (Battle27B870Object9*)D_3E5530, 0);
+                                                                                             (FieldVec4A*)D_3E5530, 0);
 
         if (flight != 0)
         {
@@ -281,7 +281,7 @@ void BattlePorcupineActor::update_skill_1()
 
             if (!(action_timer < 8.0f))
             {
-                func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&position, 0, 40.0f);
+                func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&position, 0, 40.0f);
                 action_timer = 0.0f;
             }
 

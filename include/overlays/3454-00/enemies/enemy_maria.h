@@ -11,7 +11,8 @@ class BattleEffect;
 class BattleEnemyMariaActor;
 class BattleGeneralAttack;
 class LibTransform;
-struct Battle306ED0Object3;
+class FieldVec4A;
+
 class FieldVec4A;
 /** Battle object with vtable D_162A60 in main data. */
 class BattleEnemyMariaActor : public BattleEnemyActor
@@ -106,6 +107,6 @@ s32 update_enemy_maria_dodge(Battle306D60Object* self);
  * @param self Enemy that acts.
  * @param color Color of the flash.
  */
-void create_enemy_maria_muzzle_flash(BattleEnemyMariaActor* self, Battle306ED0Object3* color);
+void create_enemy_maria_muzzle_flash(BattleEnemyMariaActor* self, FieldVec4A* color);
 
 #endif

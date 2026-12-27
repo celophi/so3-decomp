@@ -17,7 +17,6 @@ class Battle3AA370Object2;
 class Battle3AA370Object;
 class BattleActor;
 struct Battle3A9DD0Object13;
-struct Battle3AA370Object4;
 struct BattleIndexedData;
 struct BattleIndexedDataBlock;
 struct BattleVector4View;
@@ -333,7 +332,7 @@ struct Battle3AA370Object3
 {
     s32 unk00;
     u8 unk04[0x18];
-    Battle3AA370Object4* unk1c;
+    s32* unk1c;
     s32 unk20;
     u8 unk24[0x30];
     Battle3AA370Object* unk54;
@@ -359,11 +358,6 @@ public:
     virtual void func_slot0C();
 
     virtual void func_slot10();
-};
-
-struct Battle3AA370Object4
-{
-    s32 unk00[1];
 };
 
 /**
@@ -407,12 +401,12 @@ void* func_003A5120(Battle3AA370Object3* self, s16 flags)
             {
                 for (s32 i = 0; i < self->unk20; i++)
                 {
-                    s32 sound = self->unk1c->unk00[i];
+                    s32 sound = self->unk1c[i];
 
                     if (sound >= 0 && resident_sound_is_active(g_sound, sound) != 0)
                     {
                         resident_sound_stop(g_sound, sound, 0);
-                        self->unk1c->unk00[i] = -1;
+                        self->unk1c[i] = -1;
                     }
                 }
 

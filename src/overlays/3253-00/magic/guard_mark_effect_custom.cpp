@@ -16,9 +16,6 @@ struct Battle37CB90Object5;
 class Battle37CE00Object;
 struct Battle37CE00Object3;
 struct Battle37CFD0Object6;
-struct Battle37D290Object3;
-class Battle37D400Object4;
-
 extern u8 D_165D40[];
 
 class Battle37CE00Object
@@ -375,15 +372,10 @@ struct Battle37D290Object2
 {
     s32 unk00;
     u8 unk04[0x18];
-    Battle37D290Object3* unk1c;
+    s32* unk1c;
     s32 unk20;
     u8 unk24[0xE8];
     Battle37CE00Object* unk10c;
-};
-
-struct Battle37D290Object3
-{
-    s32 unk00[1];
 };
 
 /**
@@ -414,12 +406,12 @@ void* func_00370C20(Battle37D290Object2* self, s16 flags)
             {
                 for (s32 i = 0; i < self->unk20; i++)
                 {
-                    s32 sound = self->unk1c->unk00[i];
+                    s32 sound = self->unk1c[i];
 
                     if (sound >= 0 && resident_sound_is_active(g_sound, sound) != 0)
                     {
                         resident_sound_stop(g_sound, sound, 0);
-                        self->unk1c->unk00[i] = -1;
+                        self->unk1c[i] = -1;
                     }
                 }
 
@@ -453,14 +445,9 @@ void* func_00370C20(Battle37D290Object2* self, s16 flags)
     return self;
 }
 
-struct Battle37D400Object6
-{
-    s32 unk00;
-};
-
 struct Battle37D400Object5
 {
-    Battle37D400Object6 unk00[1];
+    s32 unk00[1];
     s32 unk04;
     s32 unk08;
     u8 unk0c[0x2];
@@ -488,28 +475,6 @@ struct Battle37D400Object5
     float unk138;
     float unk13c;
     FieldVec4A unk140;
-};
-
-class Battle37D400Object4
-{
-public:
-    u8 unk00[0x10];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24(s32 value0, s32 value1);
 };
 
 /**
@@ -561,21 +526,21 @@ static inline float scaled(const float& value, float scale)
  */
 s32 func_00370D90(Battle37D400Object5* self, BattleActor* actor, u32 color)
 {
-    self->unk00[0].unk00 = (s32)D_1575F0;
-    self->unk00[0].unk00 = (s32)D_157600;
+    self->unk00[0] = (s32)D_1575F0;
+    self->unk00[0] = (s32)D_157600;
     self->unk04 = 0;
     self->unk08 = 0;
     s32 named6 = (s32)D_157610;
-    self->unk00[0].unk00 = named6;
+    self->unk00[0] = named6;
     self->unk0e = 0;
     self->unk0f = 0;
     self->unk10 = 0;
-    self->unk00[0].unk00 = (s32)D_15ED70;
+    self->unk00[0] = (s32)D_15ED70;
     self->unk14 = -1;
     self->unk18 = -1;
     self->unk1c = 0;
     self->unk20 = 0;
-    self->unk00[0].unk00 = (s32)D_165D40;
+    self->unk00[0] = (s32)D_165D40;
     construct_entries(self->unk30, self->unk90);
     construct_entries(self->unk90, (u8*)&self->unkf0);
     self->unkf0 = actor;
@@ -626,7 +591,7 @@ s32 func_00370D90(Battle37D400Object5* self, BattleActor* actor, u32 color)
         light->has_cutoff = 1;
         light->set_cutoff_distance(600.0f);
 
-        ((Battle37D400Object4*)g_light_list)->func_slot24((s32)light, -1);
+        ((LibUpdateList*)g_light_list)->append_node((void*)light, -1);
     }
 
     return (s32)self;

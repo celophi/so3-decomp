@@ -3,7 +3,6 @@
 #include "overlays/3253-00/system/screen_pass.h"
 #include "overlays/3253-00/outside_functions.h"
 
-struct Battle1FE120Object3;
 struct Battle1FE6F0Object3;
 
 extern u8 D_1B6040[4];
@@ -12,7 +11,7 @@ extern u8 D_1B6044[4];
 struct Battle1FE120Object2
 {
     u8 unk00[0x90];
-    Battle1FE120Object3* unk90[2];
+    ResidentPacket* unk90[2];
     s32 unk98;
     s32 unk9c;
     u8 unka0[0x8];
@@ -31,16 +30,6 @@ struct Battle1FE120Object2
     u8 unk104[0x4];
     float unk108[4];
     s32 unk118;
-};
-
-struct Battle1FE120Object3
-{
-    s32 unk00;
-    u8 unk04[0x4];
-    s32 unk08;
-    s32 unk0c;
-    u8 unk10[0x5];
-    s8 unk15;
 };
 
 struct Battle1FE120Object4
@@ -85,9 +74,9 @@ static inline void set_alpha(u32* out, float alpha)
 void draw_cooldown_icons(Battle1FE120Object2* self)
 {
     self->unkbc[self->unkbf] = 0;
-    Battle1FE120Object3* buffer = self->unk90[self->unkbf];
-    buffer->unk08 = buffer->unk00 + 0x40;
-    buffer->unk0c = buffer->unk08;
+    ResidentPacket* buffer = self->unk90[self->unkbf];
+    buffer->unk08 = (u8*)(buffer->unk00 + 0x40);
+    buffer->unk0c = (u8*)(s32)buffer->unk08;
     buffer->unk15 = 1;
     resident_packet_set_alpha_2((ResidentPacket*)buffer, g_normal_blend_alpha[0]);
     float alpha = self->unkb8;

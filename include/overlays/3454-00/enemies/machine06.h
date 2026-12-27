@@ -9,11 +9,12 @@ class BattleEffect;
 class BattleMachine06Actor;
 struct Battle330370Object5;
 class FieldVec4A;
-struct Battle330370Object7;
+class FieldVec4A;
+
 class FieldVec4A;
 class BattleMachine06Actor;
 class FieldVec4A;
-struct Battle330830Object5;
+class FieldVec4A;
 
 /** Battle object with vtable D_165730 in main data. */
 class BattleMachine06Actor : public BattleEnemyActor
@@ -37,7 +38,7 @@ public:
 
     virtual void update_special_attack_1();
 
-    void drop_machine06_bomb(Battle330370Object5* files, FieldVec4A* position, Battle330370Object7* rotation, FieldVec4A* direction, FieldVec4A* velocity);
+    void drop_machine06_bomb(Battle330370Object5* files, FieldVec4A* position, FieldVec4A* rotation, FieldVec4A* direction, FieldVec4A* velocity);
 
     /**
      * @brief Hit every opponent near a point.
@@ -67,6 +68,6 @@ public:
  * @param rotation Rotation of the ring.
  * @return The ring, or null if it could not be made.
  */
-void* create_machine06_heat_ring(void* self, void* position, Battle330830Object5* rotation);
+void* create_machine06_heat_ring(void* self, void* position, FieldVec4A* rotation);
 
 #endif

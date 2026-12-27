@@ -48,7 +48,7 @@ void BattleCliffActor::stop_cliff_infinity_arts()
 
 struct BattleIndexedData;
 
-extern Battle2B2050Object2 D_3E0340[];
+extern FieldVec4A D_3E0340[];
 
 /** @brief Run Cliff's Infinity Arts: ten hits, turning to the target and moving the attack along between them. */
 void BattleCliffActor::update_cliff_infinity_arts()
@@ -141,9 +141,9 @@ void BattleCliffActor::update_cliff_infinity_arts()
     case 6:
     case 4:
     case 2:
-        Battle2B2050Object2* move = &D_3E0340[(step - 1) >> 1];
+        FieldVec4A* move = &D_3E0340[(step - 1) >> 1];
 
-        if (!(motion_player.get_frame() < move->unk08))
+        if (!(motion_player.get_frame() < move->z))
         {
             BattleEffect* running_attack = skill_effect.object;
 
@@ -151,7 +151,7 @@ void BattleCliffActor::update_cliff_infinity_arts()
             {
                 FieldVec4A heading;
                 ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&heading);
-                vu0_move_against_xyz(&running_attack->position, &position, &heading, move->unk0c);
+                vu0_move_against_xyz(&running_attack->position, &position, &heading, move->w);
                 const FieldVec4A* direction = &rotation;
                 running_attack->rotation = *direction;
             }

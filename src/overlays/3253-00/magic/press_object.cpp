@@ -22,7 +22,6 @@ class BattleActor;
 
 struct BattleMotionPlayer;
 
-struct Battle265660Object3;
 struct Battle3ACC50Object;
 struct Battle3B1520Object;
 struct Battle3B1590Object2;
@@ -213,7 +212,7 @@ void BattlePressEffect::update()
                         if (g_battle->ground_y <= foot.y)
                         {
                             float height;
-                            stage->sample_ground_height(&foot, (Battle265660Object3*)&height);
+                            stage->sample_ground_height(&foot, (float*)&height);
 
                             if (!(foot.y < height - 30.0f))
                             {
@@ -323,7 +322,7 @@ void BattlePressEffect::update()
         scale.z = 1.0f - progress;
         model_scale = scale;
         FieldVec4A color(1.0f, 1.0f, 1.0f, 1.0f - progress);
-        battle_effect_body_set_color((Battle270810Object6*)this, &color);
+        battle_effect_body_set_color((BattleModelObject*)this, &color);
         break;
     }
     }
@@ -435,7 +434,7 @@ void BattlePressBunny::update()
         FieldVec4A* color_factor = (FieldVec4A*)&this->color;
         color = (*color_factor);
         color.w = opacity;
-        battle_effect_body_set_color((Battle270810Object6*)this, &color);
+        battle_effect_body_set_color((BattleModelObject*)this, &color);
 
         if (opacity <= 0.0f)
         {

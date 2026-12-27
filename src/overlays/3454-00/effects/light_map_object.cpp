@@ -35,7 +35,7 @@ void BattleLightMapModel::update()
         if (light != 0)
         {
             FieldVec4A position = light->unk20;
-            ((BattleStage*)g_battle->app->stage_holder->stage)->sample_ground_height(&position, (Battle265660Object3*)&position.y);
+            ((BattleStage*)g_battle->app->stage_holder->stage)->sample_ground_height(&position, (float*)&position.y);
             set_translation_vector((const LibVector4*)&position);
         }
 

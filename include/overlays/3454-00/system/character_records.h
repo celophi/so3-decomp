@@ -3,7 +3,6 @@
 
 #include "types.h"
 
-struct Battle1E2330Object3;
 class BattleSetup;
 struct Battle1E5B90Object;
 struct LibCharacterRecord;
@@ -22,7 +21,7 @@ struct LibCharacterRecord;
  * @return The limited value.
  * TODO: My guess is that this is the base value, because it sits in front of the maximum and the current fury.
  */
-float func_001E46A0(Battle1E2330Object3* record, float base_fury);
+float func_001E46A0(LibCharacterRecord* record, float base_fury);
 
 /**
  * @brief Limit MP by type to 99999 or 99999999.

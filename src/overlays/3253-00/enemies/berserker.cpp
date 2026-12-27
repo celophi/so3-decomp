@@ -62,7 +62,7 @@ void BattleBerserkerActor::update_skill_2()
             position.y = node->transform.m[1][3];
             position.z = node->transform.m[2][3];
             position.w = 1.0f;
-            enemy_create_attack((Battle27BF90Object6*)D_3E5170, 4, (Battle27BF90Object7*)&position, (Battle27BF90Object8*)&rotation, (s32)model, 0,
+            enemy_create_attack((Battle27BF90Object6*)D_3E5170, 4, (FieldVec4A*)&position, (FieldVec4A*)&rotation, (s32)model, 0,
                                        20.0f);
         }
 
@@ -76,7 +76,7 @@ void BattleBerserkerActor::update_skill_2()
         if (!(frame2 < end_time))
         {
             action_step++;
-            func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&this->position, 0, 100.0f);
+            func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&this->position, 0, 100.0f);
             resident_sound_play_at(g_sound, 0x15F, sound_emitter, 0, 0, 0x7F, -0x5DC);
         }
 
@@ -113,8 +113,8 @@ void BattleBerserkerActor::update_special_attack_1()
     case 0:
         store_model_direction();
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5160, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5160, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 

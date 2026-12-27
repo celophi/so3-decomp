@@ -18,103 +18,39 @@
 #include "overlays/3454-00/battle_tail_line_grid.h"
 
 class Battle3A1B60Object4;
-class Battle3A1B60Object;
 class Battle3A1D70Object3;
 class Battle3A1D70Object4;
 class Battle3A1D70Object5;
 class Battle3A1D70Object6;
 class Battle3A1D70Object8;
 class Battle3A1D70Object9;
-class Battle3A2630Object11;
 class Battle3A2630Object7;
 class Battle3A2630Object;
 class Battle3A3200Object6;
 class Battle3A3200Object;
 class BattleActor;
-struct Battle3A1B60Object3;
+class Battle3A1B60Object4;
+
 struct Battle3A1D70Object10;
 struct Battle3A1D70Object2;
 struct Battle3A2630Object19;
 struct Battle3A2630Object6;
-struct Battle3A3200Object8;
 struct BattleIndexedData;
 struct BattleIndexedDataBlock;
 
 struct Battle3A1B60Object2
 {
     u8 unk00[0x2C];
-    Battle3A1B60Object* unk2c;
+    LibListObject* unk2c;
     BattleSequencer* unk30;
     u8 unk34[0x10];
-    Battle3A1B60Object3* unk44;
+    Battle3A1B60Object4** unk44;
     u8 unk48[0x21];
     s8 unk65;
     u8 unk66;
 };
 
-class Battle3A1B60Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
-struct Battle3A1B60Object3
-{
-    Battle3A1B60Object4* unk00;
-};
+class Battle3A1B60Object4;
 
 class Battle3A1B60Object4
 {
@@ -163,7 +99,7 @@ void end_magic_charge(Battle3A1B60Object2* self)
         position.y = node->transform.m[1][3];
         position.z = node->transform.m[2][3];
         position.w = 1.0f;
-        self->unk44->unk00->func_slot20(&position);
+        (*self->unk44)->func_slot20(&position);
     }
 }
 
@@ -1400,28 +1336,6 @@ public:
     u8 unka00[1];
 };
 
-class Battle3A2630Object11
-{
-public:
-    u8 unk00[0x10];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24(void* value0, s32 value1);
-};
-
 struct Battle3A2630Object5Layout
 {
     s32 unk00;
@@ -1882,7 +1796,7 @@ s32 create_magic_charge_parts(Battle3A2630Object12* self)
             light->has_cutoff = 1;
             light->set_cutoff_distance(500.0f);
 
-            ((Battle3A2630Object11*)g_light_list)->func_slot24(light, -1);
+            ((LibUpdateList*)g_light_list)->append_node(light, -1);
         }
     }
 
@@ -1893,7 +1807,7 @@ struct Battle3A3200Object7
 {
     s32 unk00;
     u8 unk04[0x18];
-    Battle3A3200Object8* unk1c;
+    s32* unk1c;
     s32 unk20;
     u8 unk24[0x10];
     s32 unk34;
@@ -1963,11 +1877,6 @@ public:
     virtual void func_slot0C();
 
     virtual void func_slot10();
-};
-
-struct Battle3A3200Object8
-{
-    s32 unk00[1];
 };
 
 /**
@@ -2046,12 +1955,12 @@ void* func_0039D190(Battle3A3200Object7* self, s16 flags)
             {
                 for (s32 j = 0; j < self->unk20; j++)
                 {
-                    s32 sound = self->unk1c->unk00[j];
+                    s32 sound = self->unk1c[j];
 
                     if (sound >= 0 && resident_sound_is_active(g_sound, sound) != 0)
                     {
                         resident_sound_stop(g_sound, sound, 0);
-                        self->unk1c->unk00[j] = -1;
+                        self->unk1c[j] = -1;
                     }
                 }
 

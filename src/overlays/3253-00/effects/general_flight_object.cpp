@@ -20,13 +20,14 @@ class Battle3C9480Object7;
 class Battle3C9480Object;
 struct Battle3C8A10Object2;
 struct Battle3C8A10Object3;
-struct Battle3C8A10Object;
+struct Battle3C8A10Object2;
+
 struct Battle3C9360Object2;
 struct Battle3C9360Object3;
-struct Battle3C9360Object;
+struct Battle3C9360Object2;
+
 struct Battle3C9480Object3;
 struct Battle3C9480Object5;
-struct Battle3C9480Object6;
 class BattleFlightState;
 struct Battle3B5870Object;
 struct BattleGeneralFlightModel;
@@ -99,10 +100,7 @@ struct Battle3C8990Object
     u8 unk4fd;
 };
 
-struct Battle3C8990Object2
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 /**
  * @brief Hit an actor, then end the flight, stop hitting, or fly on if the flight pierces.
@@ -111,15 +109,15 @@ struct Battle3C8990Object2
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_flight(BattleGeneralFlight* self, s32 origin, Battle3C8990Object2* point, void* hit_actor)
+void hit_actor_with_flight(BattleGeneralFlight* self, s32 origin, FieldVec4A* point, void* hit_actor)
 {
     if (self->homing_mode == 0)
     {
         self->unk3ac = 1;
     }
 
-    self->end_position = point->unk00;
-    hit_actor_with_effect((Battle3B41F0Object2*)&self->pool, origin, (s32)point, (s32)hit_actor);
+    self->end_position = *point;
+    hit_actor_with_effect((BattleEffectOwner*)&self->pool, origin, (s32)point, (s32)hit_actor);
 
     if (self->pierces == 0)
     {
@@ -143,7 +141,7 @@ struct Battle3C8A10Object6
     FieldVec4A unk60;
     u8 unk70[0x220];
     u8 unk290[84];
-    Battle3C8A10Object* unk2e4;
+    Battle3C8A10Object2** unk2e4;
     u8 unk2e8[0xA5];
     u8 unk399;
     u8 unk39a[0x3];
@@ -162,10 +160,7 @@ struct Battle3C8A10Object6
     s8 unk4fc;
 };
 
-struct Battle3C8A10Object
-{
-    Battle3C8A10Object2* unk00[1];
-};
+struct Battle3C8A10Object2;
 
 struct Battle3C8A10Object2
 {
@@ -380,7 +375,7 @@ void BattleGeneralFlight::update()
 
             faded_color = this->color;
             faded_color.w = opacity;
-            battle_effect_body_set_color((Battle270810Object6*)this, &faded_color);
+            battle_effect_body_set_color((BattleModelObject*)this, &faded_color);
             LibLight** light = (LibLight**)&lights;
 
             for (s32 i = 0; i < 4; light++, i++)
@@ -531,7 +526,7 @@ void hit_actor_with_model_flight(BattleGeneralFlightModel* self, s32 origin, Fie
     }
 
     self->end_position = (*point);
-    hit_actor_with_effect((Battle3B41F0Object2*)&self->pool, origin, (s32)point, (s32)hit_actor);
+    hit_actor_with_effect((BattleEffectOwner*)&self->pool, origin, (s32)point, (s32)hit_actor);
 
     if (self->pierces == 0)
     {
@@ -555,7 +550,7 @@ struct Battle3C9360Object6
     FieldVec4A unk60;
     u8 unk70[0x60];
     u8 unkd0[84];
-    Battle3C9360Object* unk124;
+    Battle3C9360Object2** unk124;
     u8 unk128[0xA5];
     u8 unk1d9;
     u8 unk1da[0x3];
@@ -574,10 +569,7 @@ struct Battle3C9360Object6
     s8 unk2bc;
 };
 
-struct Battle3C9360Object
-{
-    Battle3C9360Object2* unk00[1];
-};
+struct Battle3C9360Object2;
 
 struct Battle3C9360Object2
 {
@@ -663,7 +655,7 @@ struct Battle3C9480Object4
     s32 unk178;
     u8 unk17c[0x4];
     s32 unk180;
-    Battle3C9480Object6* unk184;
+    s32* unk184;
     s32 unk188;
     s32 unk18c;
     u8 unk190[0x18];
@@ -763,11 +755,6 @@ struct Battle3C9480Object5
 {
     u8 unk00[0x28C];
     Battle3C9480Object* unk28c;
-};
-
-struct Battle3C9480Object6
-{
-    s32 unk00[1];
 };
 
 class Battle3C9480Object7
@@ -974,7 +961,7 @@ void BattleGeneralFlightModel::update()
 
             faded_color = this->color;
             faded_color.w = opacity;
-            battle_effect_body_set_color((Battle270810Object6*)this, &faded_color);
+            battle_effect_body_set_color((BattleModelObject*)this, &faded_color);
             LibLight** light = (LibLight**)&lights;
 
             for (s32 i = 0; i < 4; light++, i++)
@@ -1152,34 +1139,6 @@ void BattleFlightState::move(FieldVec4A* position, const FieldVec4A* goal, Field
 
     speed = new_speed;
 }
-
-struct Battle3C9DF0Object
-{
-    u8 unk00[0x64];
-    s32 unk64;
-    s32 unk68;
-    u8 unk6c[0x8];
-    s32 unk74;
-    u8 unk78[0x4];
-    s32 unk7c;
-    s32 unk80;
-    s32 unk84;
-    u8 unk88[0x4];
-    s32 unk8c;
-    s8 unk90;
-    s8 unk91;
-    u8 unk92[0x2];
-    s8 unk94;
-    s8 unk95;
-    s8 unk96;
-    s8 unk97;
-    s8 unk98;
-    s8 unk99;
-    s8 unk9a;
-    s8 unk9b;
-    s8 unk9d;
-    s32 unka0;
-};
 
 /** @brief Start without homing, trail or tail line. */
 BattleFlightState::BattleFlightState()

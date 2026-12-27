@@ -38,14 +38,6 @@ struct Battle23DFD0Object
     u8 unk251[0xF];
 };
 
-struct Battle23DFD0Object9
-{
-    u8 unk00[0xB0];
-    u8 unkb0;
-    u8 unkb1;
-    u8 unkb2;
-};
-
 struct Battle23DFD0Object2
 {
     s32 unk00;
@@ -404,7 +396,7 @@ struct Battle23DFD0Object5Made : Battle23DFD0Object5Init
  * @param kind Kind of object.
  * @return The object, or null.
  */
-void* create_battle_scene_object(Battle23DFD0Object9* self, u8 kind)
+void* create_battle_scene_object(BattleScene* self, u8 kind)
 {
     switch (kind)
     {

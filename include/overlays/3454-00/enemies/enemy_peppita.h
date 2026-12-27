@@ -10,7 +10,7 @@ class BattleActor;
 class BattleEffect;
 class BattleEnemyPeppitaActor;
 class BattleEnemyPeppitaActor;
-struct Battle2FC2D0Object5;
+class FieldVec4A;
 
 /** Battle object with vtable D_162520 in main data. */
 class BattleEnemyPeppitaActor : public BattleEnemyActor
@@ -71,7 +71,7 @@ public:
  * @param hit_point_out Receives the place of the hit. Null for the actors after the first, which also leaves the
  *                      sounds out.
  */
-void hit_actor_with_instanto_blast(BattleEnemyPeppitaActor* self, BattleActor* target, Battle2FC2D0Object5* hit_point_out);
+void hit_actor_with_instanto_blast(BattleEnemyPeppitaActor* self, BattleActor* target, FieldVec4A* hit_point_out);
 
 /**
  * @brief Run the light attack for the middle distance: turn to the target and dash at it for five ticks.

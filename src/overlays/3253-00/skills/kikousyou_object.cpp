@@ -203,7 +203,7 @@ void BattleKikousyouEffect::update()
             float alpha = 0.75f * fade;
             alpha = ee_min(faded_color.w, alpha);
             faded_color.w = alpha;
-            battle_effect_body_set_color((Battle270810Object6*)this, &faded_color);
+            battle_effect_body_set_color((BattleModelObject*)this, &faded_color);
 
             if (!(time < 20.0f))
             {

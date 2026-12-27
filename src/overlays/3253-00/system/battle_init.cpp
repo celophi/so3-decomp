@@ -12,7 +12,6 @@
 
 class BattleEnemyActor;
 
-struct Battle1E1320Object;
 struct Battle1E1320Object3;
 struct Battle1E1870Object11;
 struct Battle1E1870Object17;
@@ -36,12 +35,7 @@ struct Battle1E1320Object2
     u8 unkd4[0x4];
     LibBattleSetup* unkd8;
     u8 unkdc[0x130];
-    Battle1E1320Object* unk20c[1];
-};
-
-struct Battle1E1320Object
-{
-    u8 unk00;
+    u8* unk20c[1];
 };
 
 struct Battle1E1320Object3
@@ -82,7 +76,7 @@ void release_packet_heap_file(Battle1E1320Object2* self)
 
         if ((self->unkd8)->file_buffer_owned(file_index) && file_buffer != 0)
         {
-            Battle1E1320Object* allocation = self->unk20c[file_index];
+            u8* allocation = self->unk20c[file_index];
             Battle1E1320Header* block_header = (Battle1E1320Header*)((u8*)allocation - 0x20);
 
             if (block_header->marker == 0x4058 && block_header->tag >> 24 == 0x37)
@@ -292,12 +286,6 @@ struct Battle1E1870Object11
     u8 unk1c[8][2];
 };
 
-struct Battle1E1870Object3
-{
-    u8 unk00[0x10310];
-    u8 unk10310;
-};
-
 struct Battle1E1870Object17
 {
     u8 unk00[0x14C];
@@ -397,7 +385,7 @@ void create_enemies(BattleSetup* self)
     BattleStatus* status = (BattleStatus*)g_battle;
     status = ((BattleState*)status)->status;
 
-    if (status->battle_id == 0x100 && ((Battle1E1870Object3*)g_game_state)->unk10310 <= 0)
+    if (status->battle_id == 0x100 && ((LibGameState*)g_game_state)->item_types[526].inventory_count <= 0)
     {
         is_timed_guard = true;
     }
@@ -577,21 +565,6 @@ void create_enemies(BattleSetup* self)
     self->enemy_count = enemy_count;
 }
 
-struct Battle1E2240Object3
-{
-    u8 unk00[0x78];
-    u16 unk7c;
-    u16 unk7e;
-    u16 unk80;
-    u16 unk82;
-    s16 enemy_kinds[10];
-    s32 enemy_kind_count;
-    u8 unk98[0x28];
-    LibBattleSetup* unkd8;
-    u8 unkdc[0xC];
-    Battle1E2240Object* unke8;
-};
-
 struct Battle1E2240Object
 {
     u32 unk00;
@@ -602,30 +575,25 @@ struct Battle1E2240Object
     u16 unk0e;
 };
 
-struct Battle1E2240Object2
-{
-    u16 unk00;
-};
-
 /**
  * @brief Find the battle's formation in the encounter file and list the different enemy kinds that it needs, at
  *        most four.
  * @param self Battle setup.
  * @param encounter Encounter file.
  */
-void choose_formation(Battle1E2240Object3* self, Battle1E2240Object* encounter)
+void choose_formation(BattleSetup* self, Battle1E2240Object* encounter)
 {
-    self->unk7c = encounter->unk08;
-    self->unk7e = encounter->unk0a;
-    self->unk80 = encounter->unk0c;
-    self->unk82 = encounter->unk0e;
+    self->formation_kinds[0] = encounter->unk08;
+    self->formation_kinds[1] = encounter->unk0a;
+    self->formation_kinds[2] = encounter->unk0c;
+    self->formation_kinds[3] = encounter->unk0e;
     u32 formation_count = encounter->unk00;
     u32 formation_index = 0;
     encounter = (Battle1E2240Object*)((u8*)encounter + 4);
 
     while (formation_index < formation_count)
     {
-        if (*(u8*)&encounter->unk00 == self->unkd8->buffer->unk0D4)
+        if (*(u8*)&encounter->unk00 == self->files->buffer->unk0D4)
         {
             break;
         }
@@ -634,19 +602,19 @@ void choose_formation(Battle1E2240Object3* self, Battle1E2240Object* encounter)
         encounter = (Battle1E2240Object*)((u8*)encounter + 0x2C);
     }
 
-    self->unke8 = encounter;
-    Battle1E2240Object2* enemy_entry = (Battle1E2240Object2*)&encounter->unk0c;
+    self->formation = encounter;
+    u16* enemy_entry = (u16*)&encounter->unk0c;
     s32 slot = 0;
 
     do
     {
-        s32 packed_id = enemy_entry->unk00;
+        s32 packed_id = *enemy_entry;
         s32 enemy_id = packed_id & 0xFFF;
 
         if (packed_id != 0)
         {
             s32 kind_index = 0;
-            Battle1E2240Object3* setup_words = self;
+            BattleSetup* setup_words = self;
 
             do
             {
@@ -656,7 +624,7 @@ void choose_formation(Battle1E2240Object3* self, Battle1E2240Object* encounter)
                 }
 
                 kind_index++;
-                setup_words = (Battle1E2240Object3*)((u8*)setup_words + 2);
+                setup_words = (BattleSetup*)((u8*)setup_words + 2);
             } while (kind_index < 4);
 
             if (kind_index >= 4)

@@ -29,8 +29,6 @@ struct BattleMotionPlayer;
 
 class Battle331CD0Object3;
 class Battle332200Object3;
-class Battle3325D0Object10;
-
 extern u8 D_3E5FD0[];
 extern u8 D_3E5FE0[];
 extern u8 D_3E5FF0[];
@@ -453,8 +451,8 @@ void BattleMachine05Actor::update_skill_1()
     {
     case 0:
         action_step = step + 1;
-        this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6080, 4, (Battle27BF90Object7*)&this->position,
-                                                                               (Battle27BF90Object8*)&this->rotation, (s32)model,
+        this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6080, 4, (FieldVec4A*)&this->position,
+                                                                               (FieldVec4A*)&this->rotation, (s32)model,
                                                                                (Battle27BF90Object9*)&this->attack.slot, 10.0f);
 
         break;
@@ -542,36 +540,6 @@ void BattleMachine05Actor::update_skill_1()
     enemy_update_action();
 }
 
-class Battle3325D0Object10
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual float func_slot38(s32 value0, s32 value1);
-};
-
 /** @brief Run the special attack: rise high, attack the ground below and land. */
 void BattleMachine05Actor::update_special_attack_1()
 {
@@ -596,7 +564,7 @@ void BattleMachine05Actor::update_special_attack_1()
         {
             action_step++;
             move_end = move_start = this->position;
-            move_end.y = ((Battle3325D0Object10*)g_battle->app->stage_holder->stage)->func_slot38((s32)&move_end, 0) - 1000.0f;
+            move_end.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)&move_end, 0) - 1000.0f;
             this->move_time = 0.0f;
         }
 
@@ -631,10 +599,10 @@ void BattleMachine05Actor::update_special_attack_1()
             this->move_time = 0.0f;
             BattleState* battle = g_battle;
             position = this->position;
-            ((BattleStage*)battle->app->stage_holder->stage)->sample_ground_height(&position, (Battle265660Object3*)&position.y);
+            ((BattleStage*)battle->app->stage_holder->stage)->sample_ground_height(&position, (float*)&position.y);
             attack.object =
-                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6070, 4, (Battle27BF90Object7*)&position,
-                                                                 (Battle27BF90Object8*)get_rotation(), (s32)model, (Battle27BF90Object9*)&attack.slot, 10.0f);
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6070, 4, (FieldVec4A*)&position,
+                                                                 (FieldVec4A*)get_rotation(), (s32)model, (Battle27BF90Object9*)&attack.slot, 10.0f);
 
             BattleGeneralAttack* created = attack.get();
 

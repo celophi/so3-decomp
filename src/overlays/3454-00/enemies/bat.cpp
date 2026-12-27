@@ -141,10 +141,7 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle34FBC0Object8
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle34FBC0Object6
 {
@@ -160,7 +157,7 @@ struct Battle34FBC0Object6
  * @param direction Direction to fly in.
  * @param range Distance it flies.
  */
-void shoot_bat_sound_wave(BattleBatActor* self, Battle34FBC0Object6* record, FieldVec4A* position, Battle34FBC0Object8* direction, float range)
+void shoot_bat_sound_wave(BattleBatActor* self, Battle34FBC0Object6* record, FieldVec4A* position, FieldVec4A* direction, float range)
 {
     FieldVec4A start_scale;
     FieldVec4A scale_step;
@@ -183,7 +180,7 @@ void shoot_bat_sound_wave(BattleBatActor* self, Battle34FBC0Object6* record, Fie
         ((BattleFlightState*)&wave->unk220)->set_homing(0, 0, 0.0f);
         wave->unk60 = (*position);
         void* records = (u8*)&self->effect_records;
-        wave->unkf0 = direction->unk00;
+        wave->unkf0 = *direction;
         wave->unk1e2 = 0;
         wave->unk220 = D_3E19E0[0];
         start_scale.x = D_3E19F0[0];
@@ -251,8 +248,8 @@ void BattleBatActor::update_skill_2()
     {
     case 0:
         this->attack.object =
-            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1A30, 4, (Battle27BF90Object7*)&position,
-                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f));
+            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1A30, 4, (FieldVec4A*)&position,
+                                                              (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f));
 
         BattleGeneralAttack* attack = this->attack.get();
 
@@ -281,7 +278,7 @@ void BattleBatActor::update_skill_2()
 void BattleBatActor::update_skill_1()
 {
     FieldVec4A start;
-    Battle34FBC0Object8 direction;
+    FieldVec4A direction;
     FieldVec4A rotation;
 
     if (g_battle->status->phase >= 5)

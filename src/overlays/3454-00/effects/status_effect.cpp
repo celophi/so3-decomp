@@ -24,9 +24,7 @@ class LibParticleEmitter;
 
 struct Battle3BBBB0Object4;
 struct Battle3BBBB0Object5;
-struct Battle3BBF90Object2;
 struct Battle3BBF90Object3;
-struct Battle3BC3C0Object2;
 struct Battle3BC3C0Object3;
 struct Battle3BC3C0Object5;
 struct Battle3BC5C0Object;
@@ -795,14 +793,6 @@ void BattlePoisonEffect::update()
     }
 }
 
-struct Battle3BBF90Object2
-{
-    u8 unk00[0x3E4];
-    Battle3BBF90Object3* unk3e4;
-    u8 unk3e8[0xB8];
-    s8 unk4a0;
-};
-
 struct Battle3BBF90Object3
 {
     u8 unk00[0xAF0];
@@ -848,12 +838,12 @@ s32 BattlePoisonEffect::start_poison_effect(BattleActor* actor)
         {
             pool = 2;
             this->slot = slot;
-            Battle3BBF90Object2* emitter = (Battle3BBF90Object2*)this->emitter;
+            BattleMaskedEmitter* emitter = (BattleMaskedEmitter*)this->emitter;
 
             if (emitter != 0)
             {
-                emitter->unk4a0 = 2;
-                Battle3BBF90Object3* particles = emitter->unk3e4;
+                emitter->pause_mask = 2;
+                Battle3BBF90Object3* particles = (Battle3BBF90Object3*)emitter->source;
 
                 if (particles != 0)
                 {
@@ -970,14 +960,6 @@ void BattleParalysisEffect::update()
     }
 }
 
-struct Battle3BC3C0Object2
-{
-    u8 unk00[0x3E4];
-    Battle3BC3C0Object3* unk3e4;
-    u8 unk3e8[0xB8];
-    s8 unk4a0;
-};
-
 struct Battle3BC3C0Object3
 {
     u8 unk00[0xAF0];
@@ -1033,12 +1015,12 @@ s32 start_paralysis_effect(void* effect, void* actor)
         {
             self->pool = 2;
             self->slot = slot;
-            Battle3BC3C0Object2* emitter = (Battle3BC3C0Object2*)self->emitter;
+            BattleMaskedEmitter* emitter = (BattleMaskedEmitter*)self->emitter;
 
             if (emitter != 0)
             {
-                emitter->unk4a0 = 2;
-                Battle3BC3C0Object3* particles = emitter->unk3e4;
+                emitter->pause_mask = 2;
+                Battle3BC3C0Object3* particles = (Battle3BC3C0Object3*)emitter->source;
 
                 if (particles != 0)
                 {
@@ -1546,10 +1528,7 @@ struct Battle3BCBE0Object
     s32 unk40;
 };
 
-struct Battle3BCBE0Object3
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle3BCBE0Object2
 {
@@ -1587,14 +1566,14 @@ struct Battle3BCBE0ObjectMade : Battle3BCBE0ObjectInit
  * TODO: My guess is that this is dust, because many callers pass the position and the radius of a character.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void func_003BCBE0(Battle3BCBE0Object2* self, Battle3BCBE0Object3* position, u8 size, float radius)
+void func_003BCBE0(Battle3BCBE0Object2* self, FieldVec4A* position, u8 size, float radius)
 {
     Battle3BCBE0Object* request = new (0) Battle3BCBE0ObjectMade;
 
     if (request != 0)
     {
         float scale = 0.028571429f * radius;
-        request->unk10 = position->unk00;
+        request->unk10 = *position;
         request->unk10.y -= 10.0f;
         request->unk40 = 0;
 
@@ -1751,11 +1730,6 @@ void BattleGroundDust::update()
     }
 }
 
-struct Battle3BD000Object
-{
-    s32 unk00;
-};
-
 /**
  * @brief Destroy a dust burst.
  * @param self Burst.
@@ -1763,19 +1737,19 @@ struct Battle3BD000Object
  * @return The burst.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_003BD000(Battle3BD000Object* self, s16 delete_flag)
+void* func_003BD000(s32* self, s16 delete_flag)
 {
     if (self != 0)
     {
-        self->unk00 = (s32)D_16CD18;
+        *self = (s32)D_16CD18;
 
         if (self != 0)
         {
-            self->unk00 = (s32)D_15BE50;
+            *self = (s32)D_15BE50;
 
             if (self != 0)
             {
-                self->unk00 = (s32)D_15BE40;
+                *self = (s32)D_15BE40;
             }
         }
 

@@ -11,17 +11,20 @@ class BattleActor;
 class BattleEnemyActor;
 
 struct Battle272360Object;
-struct Battle272360Object2;
+struct Battle272360Object7;
+
 struct Battle272360Object5;
 struct Battle272360Object7;
 struct Battle272690Object;
-struct Battle272690Object2;
-struct Battle272690Object3;
-struct Battle272690Object4;
+struct Battle272690Object9;
+
+class BattleActor;
+
 struct Battle272690Object5;
 struct Battle272690Object9;
-struct Battle272AD0Object;
-struct Battle272EA0Object2;
+class BattleActor;
+
+class BattleActor;
 
 struct Battle272360Object6
 {
@@ -33,7 +36,7 @@ struct Battle272360Object6
     u8 unk110[0x8];
     s32 unk118;
     Battle272360Object5* unk11c;
-    Battle272360Object2* unk120;
+    Battle272360Object7** unk120;
     u8 unk124[0x4];
     u8 unk128;
     u8 unk129[0x1];
@@ -46,15 +49,12 @@ struct Battle272360Object6
 struct Battle272360Object
 {
     u8 unk00[0x290];
-    Battle272360Object2* unk290;
+    Battle272360Object7** unk290;
     u8 unk294[0x290];
     u8 unk524;
 };
 
-struct Battle272360Object2
-{
-    Battle272360Object7* unk00;
-};
+struct Battle272360Object7;
 
 struct Battle272360Object5
 {
@@ -80,7 +80,7 @@ void test_attack_on_actor(s32 manager)
     float radius;
     Battle272360Object6* self = (Battle272360Object6*)manager;
     Battle272360Object* attacker = self->unkfc;
-    Battle272360Object2* shape = self->unk120;
+    Battle272360Object7** shape = self->unk120;
     BattleActor* actor = self->unk100;
     u8 kind = self->unk128;
     s32 finds_points = self->unk12a;
@@ -113,7 +113,7 @@ void test_attack_on_actor(s32 manager)
     if (center != 0)
     {
         float height = center->unk04;
-        radius = shape->unk00->unk4c;
+        radius = (*shape)->unk4c;
         top = height + radius;
         bottom = height - radius;
     }
@@ -253,14 +253,14 @@ struct Battle272690Object8
     BattleActor* unk78[33];
     Battle272690Object* unkfc;
     u8 unk100[0x4];
-    Battle272690Object3* unk104;
+    BattleActor** unk104;
     u8 unk108[0x4];
     s32 unk10c;
     u8 unk110[0x8];
     s32 unk118;
     Battle272690Object5* unk11c;
-    Battle272690Object2* unk120;
-    Battle272690Object4* unk124;
+    Battle272690Object9** unk120;
+    s32* unk124;
     u8 unk128;
     u8 unk129;
     bool unk12a;
@@ -272,25 +272,14 @@ struct Battle272690Object8
 struct Battle272690Object
 {
     u8 unk00[0x290];
-    Battle272690Object2* unk290;
+    Battle272690Object9** unk290;
     u8 unk294[0x290];
     u8 unk524;
 };
 
-struct Battle272690Object2
-{
-    Battle272690Object9* unk00;
-};
+struct Battle272690Object9;
 
-struct Battle272690Object3
-{
-    BattleActor* unk00;
-};
-
-struct Battle272690Object4
-{
-    s32 unk00;
-};
+class BattleActor;
 
 struct Battle272690Object5
 {
@@ -312,19 +301,19 @@ struct Battle272690Object9
 void collect_attack_targets(Battle272690Object8* self)
 {
     float bottom, top, radius;
-    Battle272690Object2* shape;
+    Battle272690Object9** shape;
     bool finds_points;
     bool uses_ground_shape;
     bool found;
     Battle272690Object* owner = self->unkfc;
     found = false;
     shape = self->unk120;
-    Battle272690Object3* results = self->unk104;
+    BattleActor** results = self->unk104;
     u8 kind = self->unk128;
     u8 side = self->unk129;
     finds_points = self->unk12a;
     u8* contact_points = (u8*)self->unk118;
-    Battle272690Object4* contact_counts = self->unk124;
+    s32* contact_counts = self->unk124;
     Battle272690Object5* center = self->unk11c;
     uses_ground_shape = self->unk12b;
     self->unk130 = 0;
@@ -362,7 +351,7 @@ void collect_attack_targets(Battle272690Object8* self)
     if (center != 0)
     {
         float height = center->unk04;
-        radius = shape->unk00->unk4c;
+        radius = (*shape)->unk4c;
         top = height + radius;
         bottom = height - radius;
     }
@@ -431,13 +420,13 @@ void collect_attack_targets(Battle272690Object8* self)
         {
             if (finds_points)
             {
-                contact_counts->unk00 = shape_hit_contact_points((LibVector4*)contact_points);
+                *contact_counts = shape_hit_contact_points((LibVector4*)contact_points);
                 contact_points += 0x20;
                 contact_counts++;
                 self->unk130 = (s32)actor_shape;
             }
 
-            results->unk00 = actor;
+            *results = actor;
             results++;
             count++;
         }
@@ -521,10 +510,7 @@ s32 find_attack_targets(Battle272A10Object* manager, void* attacker, void* shape
     return manager->unk10c;
 }
 
-struct Battle272AD0Object
-{
-    BattleActor* unk00;
-};
+class BattleActor;
 
 /**
  * @brief Search for the first actor that the line of the current request touches.
@@ -535,7 +521,7 @@ void search_actor_on_segment(BattleCharacterManager* self)
     void* source = (void*)((s32)self->search_source);
     void* start = (void*)((s32)self->search_start);
     void* end = (void*)((s32)self->search_end);
-    Battle272AD0Object* result = ((Battle272AD0Object*)self->search_results);
+    BattleActor** result = ((BattleActor**)self->search_results);
     u8 uses_ground_shape = self->searches_ground_shapes;
     s32 side = self->search_side;
     self->found_count = 0;
@@ -552,7 +538,7 @@ void search_actor_on_segment(BattleCharacterManager* self)
 
                 if (actor_shape != 0 && collision_hits_segment(actor_shape, start, end))
                 {
-                    result->unk00 = actor;
+                    *result = actor;
                     self->has_found_actor = 1;
                     self->found_count = (s32)actor_shape;
                     return;
@@ -621,10 +607,7 @@ struct Battle272D30Object
     s32 unk130;
 };
 
-struct Battle272D30Object2
-{
-    BattleActor* unk00;
-};
+class BattleActor;
 
 /**
  * @brief Find the actors that stand close to another one.
@@ -635,7 +618,7 @@ struct Battle272D30Object2
  * @param radius_rate Factor for the radius of every actor.
  * @return Number of actors found.
  */
-s32 find_actors_nearby(Battle272D30Object* manager, BattleActor* actor, Battle272D30Object2* results, s32 finds_all, float radius_rate)
+s32 find_actors_nearby(Battle272D30Object* manager, BattleActor* actor, BattleActor** results, s32 finds_all, float radius_rate)
 {
     manager->unk130 = 0;
 
@@ -670,7 +653,7 @@ s32 find_actors_nearby(Battle272D30Object* manager, BattleActor* actor, Battle27
 
         if (dx * dx + dz * dz <= range * range && low <= height && !(y < bottom))
         {
-            results->unk00 = other;
+            *results = other;
             count++;
 
             if (finds_all == 0)
@@ -691,17 +674,14 @@ struct Battle272EA0Object4
     BattleActor* unk78[33];
     BattleActor* unkfc;
     u8 unk100[0x4];
-    Battle272EA0Object2* unk104;
+    BattleActor** unk104;
     s32 unk108;
     s32 unk10c;
     u8 unk110[0x20];
     s32 unk130;
 };
 
-struct Battle272EA0Object2
-{
-    BattleActor* unk00;
-};
+class BattleActor;
 
 /**
  * @brief List the actors whose ground shape touches that of the current actor.
@@ -710,7 +690,7 @@ struct Battle272EA0Object2
 void collect_touching_actors(Battle272EA0Object4* self)
 {
     BattleActor* actor = self->unkfc;
-    Battle272EA0Object2* results = self->unk104;
+    BattleActor** results = self->unk104;
     s32 finds_all = self->unk108;
     self->unk130 = 0;
 
@@ -736,7 +716,7 @@ void collect_touching_actors(Battle272EA0Object4* self)
 
         if (other != 0 && (void*)other != (void*)actor && other->collision_flags & 1 && !(character_flags(other->record) & 1) && collisions_touch(shape, &other->ground_shape))
         {
-            results->unk00 = other;
+            *results = other;
             self->unk130 = (s32)&other->ground_shape;
             count++;
 
@@ -856,11 +836,6 @@ float find_nearest_actor(BattleCharacterManager* self, BattleActor* actor, Battl
     return nearest_distance;
 }
 
-struct Battle273310Object2
-{
-    s32 unk00;
-};
-
 /**
  * @brief Find the place of an actor in the battle.
  * @param self Character manager.
@@ -869,12 +844,12 @@ struct Battle273310Object2
  */
 s32 find_actor_slot(BattleCharacterManager* self, s32 actor)
 {
-    Battle273310Object2* entry = (Battle273310Object2*)self->actors;
+    s32* entry = (s32*)self->actors;
     s32 slot = 0;
 
     do
     {
-        if (entry->unk00 == actor)
+        if (*entry == actor)
         {
             return slot;
         }

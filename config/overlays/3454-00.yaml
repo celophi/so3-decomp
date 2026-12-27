@@ -310,7 +310,7 @@ segments:
         name: battle_skills
         linker_section: .rodata.003E0CF0
         rodata_anchors:
-          - {function: hit_actor_with_acrobat_locus__FP18Battle2DB8F0ObjectPvP19Battle2DB8F0Object2Pv, offset: 0x0, size: 0x20}
+          - {function: hit_actor_with_acrobat_locus__FP18Battle2DB8F0ObjectPvP10FieldVec4APv, offset: 0x0, size: 0x20}
           - {function: update_cliff_current_knuckle__16BattleCliffActorFv, offset: 0x20, size: 0x18}
         linker_section_order: .rodata
       - [0x2039A8, rodatabin, rodata_3E0D28]

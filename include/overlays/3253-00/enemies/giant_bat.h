@@ -9,7 +9,8 @@
 class BattleGiantBatActor;
 struct Battle340FF0Object6;
 class FieldVec4A;
-struct Battle340FF0Object8;
+class FieldVec4A;
+
 struct Battle3414C0Object4;
 
 /** Battle object with vtable D_161280 in main data. */
@@ -91,7 +92,7 @@ public:
  * @param direction Direction of the wave.
  * @param duration Life time in ticks.
  */
-void shoot_giant_bat_sound_wave(BattleGiantBatActor* self, Battle340FF0Object6* files, FieldVec4A* position, Battle340FF0Object8* direction,
+void shoot_giant_bat_sound_wave(BattleGiantBatActor* self, Battle340FF0Object6* files, FieldVec4A* position, FieldVec4A* direction,
                                 float duration);
 
 #endif

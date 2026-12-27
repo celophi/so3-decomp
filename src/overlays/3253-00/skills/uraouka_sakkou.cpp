@@ -327,7 +327,7 @@ void BattleNelActor::update_uraouka_sakkou_skill()
         lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&angles);
         vu0_scale_xyz(&run_movement, &direction, speed);
         knock_back_actor((BattleActor*)this, (FieldVec4A*)&run_movement, 0, 1);
-        func_003B7F70((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)&position, 2, radius);
+        func_003B7F70((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (FieldVec4A*)&position, 2, radius);
         BattleUraoukaSakkouEffect* run_effect = (BattleUraoukaSakkouEffect*)ability_effect.object;
         bool is_loaded = ability_effect.is_registered();
 

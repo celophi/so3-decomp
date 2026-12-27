@@ -332,7 +332,7 @@ void BattleTriFunnelBee::update()
         case 1:
             FieldVec4A color;
             set_color(&color, 1.0f, 1.0f, 1.0f, ee_max(1.0f - 0.033333335f * time, 0.0f));
-            battle_effect_body_set_color((Battle270810Object6*)this, &color);
+            battle_effect_body_set_color((BattleModelObject*)this, &color);
 
             if (time >= 30.0f)
             {
@@ -455,7 +455,7 @@ void BattleTriFunnelBall::update()
     FieldVec4A bomb_direction;
     FieldVec4A zero;
     FieldVec4A bomb_direction2;
-    Battle2B17D0Object5 sine_cosine;
+    LibVector4 sine_cosine;
     FieldVec4A color;
     FieldVec4A angles;
     FieldVec4A flat_direction;
@@ -571,8 +571,8 @@ void BattleTriFunnelBall::update()
                             angle += 1.5707964f * j;
                             lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&sine_cosine);
                             bomb_direction2.y = 0.0f;
-                            bomb_direction2.x = sine_cosine.unk08;
-                            bomb_direction2.z = sine_cosine.unk0c;
+                            bomb_direction2.x = sine_cosine.z;
+                            bomb_direction2.z = sine_cosine.w;
                             lib_normalize_vector3((float*)&bomb_direction2);
                             bomb2->direction = bomb_direction2;
                             bomb2->target = target;
@@ -621,7 +621,7 @@ void BattleTriFunnelBall::update()
                 break;
             case 1:
                 set_color(&color, 1.0f, 1.0f, 1.0f, ee_max(1.0f - 0.033333335f * time, 0.0f));
-                battle_effect_body_set_color((Battle270810Object6*)this, &color);
+                battle_effect_body_set_color((BattleModelObject*)this, &color);
 
                 if (!(time < 30.0f))
                 {
@@ -1076,7 +1076,7 @@ void BattleTriFunnelFish::update()
         if (get_ground_height(&place) <= place.y - 20.0f)
         {
             static_cast<BattleEffectOwner&>(*this).release();
-            func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)(&place), (s32)1, (float)5.0f);
+            func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)(&place), (s32)1, (float)5.0f);
             return;
         }
 
@@ -1097,7 +1097,7 @@ void BattleTriFunnelFish::update()
             color.x = 1.0f;
             color.y = 1.0f;
             color.z = 1.0f;
-            battle_effect_body_set_color((Battle270810Object6*)this, &color);
+            battle_effect_body_set_color((BattleModelObject*)this, &color);
 
             if (time >= 30.0f)
             {

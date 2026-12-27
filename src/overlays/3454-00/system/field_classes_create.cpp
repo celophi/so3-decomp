@@ -18,7 +18,6 @@ class BattleActor;
 
 class BattleEnemyActor;
 
-struct Battle1E8DE0Object11;
 struct Battle1E8DE0Object4;
 struct Battle23DAE0Object6;
 class Battle265080Object;
@@ -43,18 +42,6 @@ struct Battle1E8DE0Object
     };
     u8 unk2d[0x3B];
     BattleStatus* unk68;
-};
-
-struct Battle1E8DE0Object11
-{
-    u8 unk00[0x18];
-    s32 unk18;
-    LibCharacterRecord* unk1c[3];
-    s32 unk28[17];
-    Battle265080Object* unk6c;
-    s32 unk70;
-    u8 unk74[0x18];
-    s32 unk8c;
 };
 
 struct Battle1E8DE0Object4
@@ -155,7 +142,7 @@ void create_stage_and_party(BattleSetup* self)
 
     for (s32 member = 0; member < 3; member++)
     {
-        s16 character_id = ((Battle1E8DE0Object11*)self->app)->unk1c[member]->character_id;
+        s16 character_id = ((BattleApp*)self->app)->party_records[member]->character_id;
         void* spare3 = 0;
 
         if (character_id != 0)
@@ -167,7 +154,7 @@ void create_stage_and_party(BattleSetup* self)
 
             actor = (BattleActor*)create_party_actor(self, character_id);
             operator delete(spare3);
-            actor->record = ((Battle1E8DE0Object11*)self->app)->unk1c[member];
+            actor->record = ((BattleApp*)self->app)->party_records[member];
             ((BattlePlayerActor*)actor)->set_player_equipment(self->app->party_equipment[member]);
             register_battle_actor((Battle273350Object2*)characters, (BattleEnemyActor*)actor, 0);
             s32 file_count = 0;
@@ -242,7 +229,7 @@ void create_stage_and_party(BattleSetup* self)
 
     BattleMenuControl* menu = new (0) BattleMenuControl;
 
-    ((Battle1E8DE0Object11*)self->app)->unk8c = (s32)menu;
+    ((BattleApp*)self->app)->menu = (BattleMenuControl*)menu;
     operator delete(spare2);
     void* spare4 = operator new[]((s32)resident_random_below(0x40) + 0x10, 0);
     BattleStatus* status2 = ((Battle1E8DE0Object*)g_battle)->unk68;

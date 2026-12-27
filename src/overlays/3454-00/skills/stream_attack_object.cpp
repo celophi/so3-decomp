@@ -25,12 +25,9 @@ struct Battle2C8A10Object3;
 struct Battle2C8C60Object;
 struct Battle2C8C60Object4;
 struct Battle3C92E0Object;
-struct Battle3C92E0Object2;
+class FieldVec4A;
 
-struct Battle2C8A10Object5
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle2C8A10Object3
 {
@@ -73,7 +70,7 @@ struct Battle2C8A10Object2Made2 : Battle2C8A10Object2Init2
  * @param actor Actor that was hit.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void BattleStreamAttackShell::hit_actor_with_stream_shell(s32 origin, Battle2C8A10Object5* contact_point, s32 actor)
+void BattleStreamAttackShell::hit_actor_with_stream_shell(s32 origin, FieldVec4A* contact_point, s32 actor)
 {
     bool has_failed;
     BattleBurstEffect* bursts = new (0) BattleBurstEffect;
@@ -100,7 +97,7 @@ void BattleStreamAttackShell::hit_actor_with_stream_shell(s32 origin, Battle2C8A
 
                 if (burst != 0)
                 {
-                    burst->unk10 = contact_point->unk00;
+                    burst->unk10 = *contact_point;
                     burst->unk20 = 8.0f;
                     burst->unk2c = 1.0f;
                     burst->unk28 = 1;
@@ -121,7 +118,7 @@ void BattleStreamAttackShell::hit_actor_with_stream_shell(s32 origin, Battle2C8A
         }
     }
 
-    hit_actor_with_model_flight((Battle3C92E0Object*)this, origin, (Battle3C92E0Object2*)contact_point, (void*)actor);
+    hit_actor_with_model_flight((Battle3C92E0Object*)this, origin, (FieldVec4A*)contact_point, (void*)actor);
     Battle2C8A10Object3* caster = (Battle2C8A10Object3*)attacker;
 
     if (battle_get_side((BattleActor*)caster, caster) == 0)
@@ -133,10 +130,7 @@ void BattleStreamAttackShell::hit_actor_with_stream_shell(s32 origin, Battle2C8A
     ((Battle2C8A10Object3*)attacker)->unk3012 = 1;
 }
 
-struct Battle2C8C60Object3
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle2C8C60Object2
 {
@@ -195,13 +189,13 @@ struct Battle2C8C60Object4
  * @param contact_point Point of contact.
  * @param actor Actor that was hit.
  */
-void hit_actor_with_stream_attack(Battle2C8C60Object2* self, s32 origin, Battle2C8C60Object3* contact_point, Battle2C8C60Object4* actor)
+void hit_actor_with_stream_attack(Battle2C8C60Object2* self, s32 origin, FieldVec4A* contact_point, Battle2C8C60Object4* actor)
 {
     FieldVec4A hit_position;
     FieldVec4A velocity;
     FieldVec4A zero;
     FieldVec4A sine_cosine;
-    hit_position = contact_point->unk00;
+    hit_position = *contact_point;
     Battle2C8C60Object* caster = self->unk338;
     caster->overrides_knockback = 1;
     caster->overrides_knockback_resistance = 1;

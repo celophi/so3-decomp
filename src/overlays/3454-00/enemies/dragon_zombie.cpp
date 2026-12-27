@@ -97,15 +97,9 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle345B10Object6
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
-struct Battle345B10Object5
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle345B10Object3
 {
@@ -123,8 +117,8 @@ struct Battle345B10Object3
  * @param duration Life time in ticks.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void BattleDragonZombieActor::shoot_dragon_zombie_flight(Battle345B10Object3* files, FieldVec4A* position, Battle345B10Object5* direction,
-                                Battle345B10Object6* rotation, float duration)
+void BattleDragonZombieActor::shoot_dragon_zombie_flight(Battle345B10Object3* files, FieldVec4A* position, FieldVec4A* direction,
+                                FieldVec4A* rotation, float duration)
 {
     BattleGeneralFlightModel* flight = (BattleGeneralFlightModel*)new (0) BattleGeneralFlightModel;
 
@@ -143,8 +137,8 @@ void BattleDragonZombieActor::shoot_dragon_zombie_flight(Battle345B10Object3* fi
         flight->deletes_itself = 1;
         flight->speed = D_3E1E60[0];
         flight->position = (*position);
-        flight->rotation = rotation->unk00;
-        flight->direction = direction->unk00;
+        flight->rotation = *rotation;
+        flight->direction = *direction;
         flight->takes_rotation_direction = 0;
         s32 record_entry = battle_get_indexed_entry((BattleIndexedData*)records, files->unk04);
         s32 record_entry2 = battle_copy_aligned(record_entry, battle_get_indexed_entry((BattleIndexedData*)records, files->unk04 + 1) - record_entry);
@@ -429,8 +423,8 @@ struct Battle3461A0Object10
 void BattleDragonZombieActor::update_attack()
 {
     FieldVec4A muzzle_position;
-    Battle345B10Object5 forward;
-    Battle345B10Object6 rotation;
+    FieldVec4A forward;
+    FieldVec4A rotation;
     Battle3461A0Object10 settings;
     void* records;
 

@@ -99,9 +99,160 @@ void LibMultilineText::draw()
     }
 }
 
+/** @brief Read records and run their control codes, until a glyph's delay, a control code or the text's end stops it. */
+inline void LibMultilineText::show_next_records()
+{
+    for (;;)
+    {
+        u8 fast = (mode & 1) || unk575;
+        LibDrawRecord* record = reinterpret_cast<LibDrawRecord*>(unk74);
+        // TODO: The game sign-extends the code to 64 bits before testing it; this cast is the only spelling I've found.
+        s32 end = record->code;
+
+        if ((s64)end == 0)
+        {
+            unk564 = 0;
+            unk550 = -1;
+            notify_end();
+            return;
+        }
+
+        unk74 = reinterpret_cast<u8*>(record + 1);
+        u16 code = record->code;
+
+        if (code & 0x4000)
+        {
+            switch (code)
+            {
+            case 0x4000:
+            {
+                func_00460750();
+
+                if (++line_index >= 0x100)
+                {
+                    continue;
+                }
+
+                line_bottom += line_heights[line_index];
+                float overflow = line_bottom - unk7c - rect.height;
+
+                if (overflow <= 0.0f)
+                {
+                    continue;
+                }
+
+                scroll_target = unk7c + overflow;
+                scroll_speed = overflow / 10.0;
+                unk550 = 2;
+                return;
+            }
+            case 0x4001:
+                unk118 = record->unk10;
+                unk568 = 0;
+                unk550 = 5;
+                return;
+            case 0x4004:
+                if (!fast)
+                {
+                    unk564 = 0;
+
+                    LibPageWaitIcon* icon = wait_icon;
+
+                    if (icon)
+                    {
+                        icon->fading_out = 0;
+                        icon->fade_state = 1;
+                    }
+
+                    if (!(mode & 2))
+                    {
+                        unk550 = 3;
+                        return;
+                    }
+
+                    notify_page_wait();
+                    waiting = 1;
+                    unk550 = 4;
+                    return;
+                }
+
+                wait_time = 60.0f * unk528;
+                unk55c = 1;
+                unk550 = 1;
+                return;
+            case 0x4005:
+                if (mode & 0x10)
+                {
+                    continue;
+                }
+
+                wait_time = 60.0f * record->unk14.scale;
+                unk55c = 1;
+                unk550 = 1;
+                return;
+            case 0x4006:
+                if (mode & 4)
+                {
+                    continue;
+                }
+
+                char_delay = base_char_delay / 4.0f / 0.05f * (record->unk14.scale / 4.0f);
+                continue;
+            case 0x4007:
+                if (mode & 4)
+                {
+                    continue;
+                }
+
+                char_delay = base_char_delay / 4.0f;
+                continue;
+            case 0x4014:
+                notify_event_code(record->color);
+                continue;
+            case 0x4015:
+                notify_event_wait_code(record->color);
+                waiting = 1;
+                unk550 = 4;
+                return;
+            case 0x4016:
+                unk575 = 1;
+                continue;
+            case 0x4017:
+                unk575 = 0;
+                continue;
+            case 0x401E:
+                notify_voice_code(record->values[0], record->values[1], record->glyph);
+                continue;
+            case 0x4020:
+                unk57a = record->value;
+                continue;
+            }
+        }
+        else
+        {
+            unk564 = code;
+
+            if (!fast && unk577)
+            {
+                continue;
+            }
+
+            if (char_delay <= 0.0f)
+            {
+                continue;
+            }
+
+            wait_time = 60.0f * char_delay;
+            unk55c = 1;
+            unk550 = 1;
+            return;
+        }
+    }
+}
+
 /**
  * @brief Run the text one frame: finish a pending resource load, track the advance button, run the current wait or
- *        scroll, then read records and their control codes until one starts a new wait.
+ *        scroll, then show the next records unless it still waits.
  */
 void LibMultilineText::update_widget()
 {
@@ -242,159 +393,11 @@ void LibMultilineText::update_widget()
         break;
     }
 
-    if (unk550 != 0)
+    if (unk550 == 0)
     {
-        goto done;
+        show_next_records();
     }
 
-    for (;;)
-    {
-        u8 fast = (mode & 1) || unk575;
-        LibDrawRecord* record = reinterpret_cast<LibDrawRecord*>(unk74);
-        // TODO: The game sign-extends the code to 64 bits before testing it; this cast is the only spelling I've found.
-        s32 end = record->code;
-
-        if ((s64)end == 0)
-        {
-            unk564 = 0;
-            unk550 = -1;
-            notify_end();
-            goto done;
-        }
-
-        unk74 = reinterpret_cast<u8*>(record + 1);
-        u16 code = record->code;
-
-        if (code & 0x4000)
-        {
-            switch (code)
-            {
-            case 0x4000:
-            {
-                func_00460750();
-
-                if (++line_index >= 0x100)
-                {
-                    continue;
-                }
-
-                line_bottom += line_heights[line_index];
-                float overflow = line_bottom - unk7c - rect.height;
-
-                if (overflow <= 0.0f)
-                {
-                    continue;
-                }
-
-                scroll_target = unk7c + overflow;
-                scroll_speed = overflow / 10.0;
-                unk550 = 2;
-                goto done;
-            }
-            case 0x4001:
-                unk118 = record->unk10;
-                unk568 = 0;
-                unk550 = 5;
-                goto done;
-            case 0x4004:
-                if (!fast)
-                {
-                    unk564 = 0;
-
-                    LibPageWaitIcon* icon = wait_icon;
-
-                    if (icon)
-                    {
-                        icon->fading_out = 0;
-                        icon->fade_state = 1;
-                    }
-
-                    if (!(mode & 2))
-                    {
-                        unk550 = 3;
-                        goto done;
-                    }
-
-                    notify_page_wait();
-                    waiting = 1;
-                    unk550 = 4;
-                    goto done;
-                }
-
-                wait_time = 60.0f * unk528;
-                unk55c = 1;
-                unk550 = 1;
-                goto done;
-            case 0x4005:
-                if (mode & 0x10)
-                {
-                    continue;
-                }
-
-                wait_time = 60.0f * record->unk14.scale;
-                unk55c = 1;
-                unk550 = 1;
-                goto done;
-            case 0x4006:
-                if (mode & 4)
-                {
-                    continue;
-                }
-
-                char_delay = base_char_delay / 4.0f / 0.05f * (record->unk14.scale / 4.0f);
-                continue;
-            case 0x4007:
-                if (mode & 4)
-                {
-                    continue;
-                }
-
-                char_delay = base_char_delay / 4.0f;
-                continue;
-            case 0x4014:
-                notify_event_code(record->color);
-                continue;
-            case 0x4015:
-                notify_event_wait_code(record->color);
-                waiting = 1;
-                unk550 = 4;
-                goto done;
-            case 0x4016:
-                unk575 = 1;
-                continue;
-            case 0x4017:
-                unk575 = 0;
-                continue;
-            case 0x401E:
-                notify_voice_code(record->values[0], record->values[1], record->glyph);
-                continue;
-            case 0x4020:
-                unk57a = record->value;
-                continue;
-            }
-        }
-        else
-        {
-            unk564 = code;
-
-            if (!fast && unk577)
-            {
-                continue;
-            }
-
-            if (char_delay <= 0.0f)
-            {
-                continue;
-            }
-
-            wait_time = 60.0f * char_delay;
-            unk55c = 1;
-            unk550 = 1;
-            goto done;
-        }
-    }
-
-done:
     needs_redraw = 1;
 }
 
@@ -884,41 +887,13 @@ static inline LibDrawRecord* run_start(LibDrawRecord* record)
 }
 
 /**
- * @brief Decode the next page of text into scratchpad records, then lay them out line by line, wrapping a line
- *        that runs past the widget's width at the start of its run or the break func_004602B0 picks. Up to 12 lines
- *        wrap; each laid-out line's height goes into line_heights.
+ * @brief Decode records into the scratchpad until the page or the text ends, or no record is left.
+ * @param text Encoded text; left after the last decoded code.
+ * @return The record that ends the page.
  */
-void LibMultilineText::func_00460750()
+inline LibTextRecord* LibMultilineText::decode_page(const u8*& text)
 {
     u16 codes[64];
-
-    if (this->unk548 < 0)
-    {
-        return;
-    }
-
-    if (this->unk548 == 0)
-    {
-        if (unkfc != 0)
-        {
-            LibGlyphDraw6C* glyph = static_cast<LibGlyphBatch*>(unkfc)->glyphs;
-
-            for (s32 i = 0; i < static_cast<LibGlyphBatch*>(unkfc)->glyph_capacity; i++, glyph++)
-            {
-                glyph->lib_draw_state_init();
-            }
-        }
-
-        this->text_cursor = static_cast<const u8*>(unk118);
-        this->record_cursor = reinterpret_cast<LibDrawRecord*>(unk70);
-        this->pen_y = 0.0f;
-        this->line_count = 0;
-        this->unk548++;
-    }
-
-    lib_restore_texture_cache(static_cast<LibRenderer*>(g_renderer));
-
-    const u8* text = this->text_cursor;
     LibTextRecord* record = LIB_TEXT_RECORDS;
 
     for (;;)
@@ -929,7 +904,7 @@ void LibMultilineText::func_00460750()
         if ((s64)(s32)code == 0)
         {
             record->code = 0;
-            goto decoded;
+            return record;
         }
 
         if (code & 0x80)
@@ -969,11 +944,11 @@ void LibMultilineText::func_00460750()
                     }
 
                     record->code = 0x4000;
-                    goto decoded;
+                    return record;
                 case 0x4001:
                     record->code = 0x4001;
                     record->text = text;
-                    goto decoded;
+                    return record;
                 case 0x4003:
                     record->value = 0;
                     code = 0x4002;
@@ -1022,7 +997,7 @@ void LibMultilineText::func_00460750()
                         {
                             record->code = 0x4001;
                             record->text = text;
-                            goto decoded;
+                            return record;
                         }
                     }
 
@@ -1056,7 +1031,7 @@ void LibMultilineText::func_00460750()
                         {
                             record->code = 0x4001;
                             record->text = text;
-                            goto decoded;
+                            return record;
                         }
 
                         spacer ^= 1;
@@ -1119,7 +1094,7 @@ void LibMultilineText::func_00460750()
                         {
                             record->code = 0x4001;
                             record->text = text;
-                            goto decoded;
+                            return record;
                         }
                     }
 
@@ -1156,11 +1131,46 @@ void LibMultilineText::func_00460750()
         {
             record->code = 0x4001;
             record->text = text;
-            break;
+            return record;
         }
     }
+}
 
-decoded:
+/**
+ * @brief Decode the next page of text into scratchpad records, then lay them out line by line, wrapping a line
+ *        that runs past the widget's width at the start of its run or the break func_004602B0 picks. Up to 12 lines
+ *        wrap; each laid-out line's height goes into line_heights.
+ */
+void LibMultilineText::func_00460750()
+{
+    if (this->unk548 < 0)
+    {
+        return;
+    }
+
+    if (this->unk548 == 0)
+    {
+        if (unkfc != 0)
+        {
+            LibGlyphDraw6C* glyph = static_cast<LibGlyphBatch*>(unkfc)->glyphs;
+
+            for (s32 i = 0; i < static_cast<LibGlyphBatch*>(unkfc)->glyph_capacity; i++, glyph++)
+            {
+                glyph->lib_draw_state_init();
+            }
+        }
+
+        this->text_cursor = static_cast<const u8*>(unk118);
+        this->record_cursor = reinterpret_cast<LibDrawRecord*>(unk70);
+        this->pen_y = 0.0f;
+        this->line_count = 0;
+        this->unk548++;
+    }
+
+    lib_restore_texture_cache(static_cast<LibRenderer*>(g_renderer));
+
+    const u8* text = this->text_cursor;
+    LibTextRecord* record = decode_page(text);
     this->text_cursor = text;
 
     if (record->code != 0x4000)

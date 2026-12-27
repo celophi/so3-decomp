@@ -118,7 +118,7 @@ public:
     u8 unk1e3[0x3D];
     FieldVec4A unk220;
     u8 unk230[0x58];
-    Battle320AB0Object3* unk288;
+    BattleRootParticle* unk288;
     s32 unk28c;
     float unk290;
     u8 unk294[0x14];
@@ -320,7 +320,7 @@ void shoot_sg_bullet(BattleSgActor* self, s32 kind)
 
                     if (trail_record >= 0)
                     {
-                        Battle320AB0Object3* trail_effect = (Battle320AB0Object3*)(s32)create_unplaced_enemy_effect(self, trail_record);
+                        BattleRootParticle* trail_effect = (BattleRootParticle*)(s32)create_unplaced_enemy_effect(self, trail_record);
 
                         if (trail_effect != 0)
                         {
@@ -337,7 +337,7 @@ void shoot_sg_bullet(BattleSgActor* self, s32 kind)
                                 bullet->unk290 = 1.0f;
                             }
 
-                            trail_effect->unk1dd = 1;
+                            trail_effect->is_finished = 1;
                         }
                     }
                 }
@@ -565,7 +565,7 @@ public:
     u8 unk3a3[0xBD];
     FieldVec4A unk460;
     u8 unk470[0x58];
-    Battle320AB0Object3* unk4c8;
+    BattleRootParticle* unk4c8;
     s32 unk4cc;
     float unk4d0;
     u8 unk4d4[0x14];
@@ -691,14 +691,14 @@ void BattleSgActor::update_skill_1()
 
                                 if (D_3E194C[0] >= 0)
                                 {
-                                    Battle320AB0Object3* trail_effect = (Battle320AB0Object3*)create_unplaced_enemy_effect(this, D_3E194C[0]);
+                                    BattleRootParticle* trail_effect = (BattleRootParticle*)create_unplaced_enemy_effect(this, D_3E194C[0]);
 
                                     if (trail_effect != 0)
                                     {
                                         flight->unk4c8 = trail_effect;
                                         flight->unk4cc = 1;
                                         flight->unk4d0 = 1.0f;
-                                        trail_effect->unk1dd = 1;
+                                        trail_effect->is_finished = 1;
                                         clear_vector((LibVector4*)&flash_position);
                                         clear_vector((LibVector4*)&flash_rotation);
                                         BattleEffectBody* flash = (BattleEffectBody*)create_enemy_model_effect((Battle27BD10Object3*)D_3E1950, &flash_position, &flash_rotation,
@@ -742,8 +742,8 @@ void BattleSgActor::update_special_attack_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1960, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 15.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1960, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 15.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 

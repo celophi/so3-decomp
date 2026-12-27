@@ -6,7 +6,8 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 
-struct Battle2DF130Object4;
+class FieldVec4A;
+
 class BattleCliffActor;
 class BattleEffect;
 class FieldVec4A;
@@ -33,6 +34,6 @@ public:
  * @param self Actor that asks for it. Not used.
  * @param position Position of the burst.
  */
-void create_tackle_burst(void* self, Battle2DF130Object4* position);
+void create_tackle_burst(void* self, FieldVec4A* position);
 
 #endif

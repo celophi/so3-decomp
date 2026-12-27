@@ -272,8 +272,8 @@ void BattleAzazelActor::update_special_attack_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2220, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 30.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2220, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 30.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 
@@ -358,7 +358,7 @@ void BattleAzazelActor::update_attack()
             void* rotation = self->unk90;
             void* origin = self->unk60;
             self->unk2fa0 = (BattleGeneralAttack*)(s32)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E2200, (s32)4,
-                                                                                 (Battle27BF90Object7*)origin, (Battle27BF90Object8*)rotation, self->unk50,
+                                                                                 (FieldVec4A*)origin, (FieldVec4A*)rotation, self->unk50,
                                                                                  (Battle27BF90Object9*)&self->unk2f94, (float)30.0f);
 
             if (g_battle->app->effects->is_loaded(self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
@@ -390,7 +390,7 @@ void BattleAzazelActor::update_attack()
             void* rotation = self->unk90;
             void* origin = self->unk60;
             self->unk2fa0 = (BattleGeneralAttack*)(s32)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E2210, (s32)4,
-                                                                                 (Battle27BF90Object7*)origin, (Battle27BF90Object8*)rotation, self->unk50,
+                                                                                 (FieldVec4A*)origin, (FieldVec4A*)rotation, self->unk50,
                                                                                  (Battle27BF90Object9*)&self->unk2f94, (float)30.0f);
 
             if (g_battle->app->effects->is_loaded(self->unk2f9c, self->unk2f94, self->unk2f98) == 0)

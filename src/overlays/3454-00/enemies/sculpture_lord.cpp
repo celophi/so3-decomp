@@ -24,10 +24,12 @@ struct BattleMotionPlayer;
 struct Battle27BD10Object3;
 struct Battle27BD10Object6;
 struct Battle27BF90Object6;
-struct Battle27BF90Object7;
-struct Battle27BF90Object8;
+class FieldVec4A;
+
+class FieldVec4A;
+
 struct Battle27BF90Object9;
-struct Battle2928D0Object3;
+class FieldVec4A;
 
 extern u8 D_3E3800[];
 extern u8 D_3E3810[];
@@ -77,7 +79,7 @@ void BattleSculptureLordActor::update_skill_2()
                 skill_sounds[0] = -1;
             }
 
-            enemy_create_attack((Battle27BF90Object6*)D_3E3850, 4, (Battle27BF90Object7*)&target->position, (Battle27BF90Object8*)&rotation, 0, 0,
+            enemy_create_attack((Battle27BF90Object6*)D_3E3850, 4, (FieldVec4A*)&target->position, (FieldVec4A*)&rotation, 0, 0,
                                        0.0f);
             resident_sound_play_at(g_sound, 0x1F0, target->sound_emitter, 0, 0, 0x7F, 0);
             action_step++;
@@ -106,8 +108,8 @@ void BattleSculptureLordActor::update_skill_1()
         u8* direction = (u8*)&rotation;
         u8* position = (u8*)&this->position;
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E3830, 4, (Battle27BF90Object7*)position,
-                                                             (Battle27BF90Object8*)direction, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 25.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E3830, 4, (FieldVec4A*)position,
+                                                             (FieldVec4A*)direction, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 25.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 
@@ -150,7 +152,7 @@ void BattleSculptureLordActor::update_skill_1()
         lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction2, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&angles);
         vu0_scale_xyz(&velocity, &direction2, 10.0f);
-        knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
+        knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity, 0, 1);
 
         if (motion_player.is_held() != 0)
         {
@@ -215,7 +217,7 @@ void BattleSculptureLordActor::update_special_attack_1()
     case 0:
         if (!(motion_player.get_frame() < 70.0f))
         {
-            enemy_create_attack((Battle27BF90Object6*)D_3E3820, 4, (Battle27BF90Object7*)&position, (Battle27BF90Object8*)&rotation, 0, 0, 60.0f);
+            enemy_create_attack((Battle27BF90Object6*)D_3E3820, 4, (FieldVec4A*)&position, (FieldVec4A*)&rotation, 0, 0, 60.0f);
             resident_sound_play_at(g_sound, 440, control_joint3, 0, 0, 0x7F, 0);
             action_step++;
         }
@@ -236,8 +238,8 @@ void BattleSculptureLordActor::update_sculpture_lord_middle_heavy_attack()
     {
     case 0:
         this->attack.object =
-            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E3810, 4, (Battle27BF90Object7*)&position,
-                                                              (Battle27BF90Object8*)&rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 22.0f));
+            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E3810, 4, (FieldVec4A*)&position,
+                                                              (FieldVec4A*)&rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 22.0f));
 
         BattleGeneralAttack* attack = this->attack.get();
 
@@ -269,8 +271,8 @@ void BattleSculptureLordActor::update_sculpture_lord_close_heavy_attack()
     switch (action_step)
     {
     case 0:
-        this->attack.object = ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E3800, 0, (Battle27BF90Object7*)&position,
-                                                                                (Battle27BF90Object8*)&rotation, (s32)model,
+        this->attack.object = ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E3800, 0, (FieldVec4A*)&position,
+                                                                                (FieldVec4A*)&rotation, (s32)model,
                                                                                 (Battle27BF90Object9*)&this->attack.slot, 0.0f));
 
         BattleGeneralAttack* attack = this->attack.get();

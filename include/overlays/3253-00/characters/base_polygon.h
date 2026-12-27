@@ -3,7 +3,8 @@
 
 #include "types.h"
 
-struct Battle270810Object6;
+class BattleModelObject;
+
 struct Battle270F90Object2;
 class BattleEffectBody;
 class BattleModelObject;
@@ -14,7 +15,7 @@ class FieldVec4A;
  * @param self Body.
  * @param color New color; w is the opacity.
  */
-void battle_effect_body_set_color(Battle270810Object6* self, const FieldVec4A* color);
+void battle_effect_body_set_color(BattleModelObject* self, const FieldVec4A* color);
 
 void load_model_data(Battle270F90Object2* self, void* data, s32 uses_in_place);
 

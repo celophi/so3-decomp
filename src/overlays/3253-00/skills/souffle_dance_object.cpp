@@ -11,9 +11,11 @@
 
 class BattleActor;
 
-struct Battle2AB240Object2;
+class BattleActorBody;
+
 struct Battle2B7510Object3;
-struct Battle2B7510Object7;
+class BattleActorBody;
+
 class Battle2B7510Object8;
 struct Battle2B7820Object15;
 struct Battle2B7820Object16;
@@ -35,20 +37,14 @@ struct Battle2B7510Object
 
 struct Battle2B7510Object2
 {
-    Battle2B7510Object7* unk00;
+    BattleActorBody* unk00;
     Battle2B7510Object3* unk04;
     float unk08;
     u8 unk0c;
     u8 unk0d[0x3];
 };
 
-struct Battle2B7510Object7
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-};
+class BattleActorBody;
 
 struct Battle2B7510Object3
 {
@@ -110,7 +106,7 @@ void BattleSouffleDanceEffect::update()
 
         while (i < member_count)
         {
-            position = member->unk00->unk60;
+            position = member->unk00->position;
             Battle2B7510Object3* member_effect = member->unk04;
 
             if (member_effect != 0)
@@ -125,7 +121,7 @@ void BattleSouffleDanceEffect::update()
                     position.x -= center.x;
                     position.z -= center.z;
                     float distance = ee_sqrt(position.x * position.x + position.z * position.z);
-                    distance -= member->unk00->unk520;
+                    distance -= member->unk00->radius;
 
                     if (distance <= timing->unk04)
                     {
@@ -152,7 +148,7 @@ void BattleSouffleDanceEffect::update()
                         if (timer <= 0.0f)
                         {
                             member->unk08 = interval;
-                            apply_dance_ability((Battle2AB240Object2*)member->unk00, (BattleActor*)attacker, attack_index);
+                            apply_dance_ability((BattleActorBody*)member->unk00, (BattleActor*)attacker, attack_index);
                         }
                     }
                     else if (member->unk0c != 0)
@@ -200,42 +196,6 @@ void BattleSouffleDanceEffect::update()
         ((BattleModelSettings*)&pool)->release();
     }
 }
-
-class Battle2B7820Object12
-{
-    public:
-        virtual void func_slot08();
-
-        virtual void func_slot0C();
-
-        virtual void func_slot10();
-
-        virtual void func_slot14();
-
-        virtual void func_slot18();
-
-        virtual void func_slot1C();
-
-        virtual void func_slot20();
-
-        virtual void func_slot24();
-
-        virtual void func_slot28();
-
-        virtual void func_slot2C();
-
-        virtual void func_slot30();
-
-        virtual void func_slot34();
-
-        virtual void func_slot38();
-
-        virtual void func_slot3C();
-
-        virtual void func_slot40();
-
-        virtual void func_slot44(s32 value0);
-};
 
 struct Battle2B7820Object
 {
@@ -383,7 +343,7 @@ s32 BattleSouffleDanceEffect::load_souffle_dance(void* model_data, s32 animation
     size.x = 1.4f;
     size.z = 1.4f;
     model_scale = size;
-    ((Battle2B7820Object12*)sound_emitter)->func_slot44((s32)&size);
+    ((LibOrientedTransform*)sound_emitter)->set_scale_vector((const LibVector4*)&size);
     s32 count = 0;
     Battle2B7820Object* entry = (Battle2B7820Object*)&unk470;
     s32 i;

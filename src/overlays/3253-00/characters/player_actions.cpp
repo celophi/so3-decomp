@@ -28,7 +28,6 @@ class BattlePlayerActor;
 class Battle278710Object2;
 class Battle287720Object11;
 struct Battle2884C0Actor;
-struct Battle290620Object2;
 struct Battle2916B0Object4;
 class Battle291A40Object13;
 
@@ -1134,10 +1133,7 @@ void BattlePlayerActor::update_back_dodge()
     }
 }
 
-struct Battle278F70Object2
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 /**
  * @brief Start a dodge, slower when the character moves slowly.
@@ -1152,7 +1148,7 @@ s32 BattlePlayerActor::start_dodge(s32 motion, void* velocity)
 
     s32 next_state = motion == 0xC ? 2 : 3;
 
-    FieldVec4A scaled_velocity = ((Battle278F70Object2*)velocity)->unk00;
+    FieldVec4A scaled_velocity = *((FieldVec4A*)velocity);
 
     if (record->character_id == 4)
     {
@@ -1286,7 +1282,7 @@ static inline s32 can_use_slot(BattlePlayerActor* self, s32 slot, float* time)
             cost = cost2;
         }
 
-        return (u8)self->can_pay_fury((Battle290620Object2*)time, (float)cost, (float)1.0f);
+        return (u8)self->can_pay_fury((float*)time, (float)cost, (float)1.0f);
     }
 
     return 0;
@@ -1347,7 +1343,7 @@ void BattlePlayerActor::begin_ability()
     slot = self->ability_slot;
     self->ability = self->slot_abilities[slot];
 
-    if (can_pay_slot_cost((BattlePlayerActor*)self, slot, (Battle275CA0Object2*)&hp_cost, (Battle275CA0Object3*)&mp_cost) != 0)
+    if (can_pay_slot_cost((BattlePlayerActor*)self, slot, (s32*)&hp_cost, (s32*)&mp_cost) != 0)
     {
         if (can_use_slot(self, slot, &fury_cost) == 0)
         {
@@ -1511,7 +1507,7 @@ static inline s32 can_pay_slot(BattlePlayerActor* self, s32 slot, float* scale)
             cost = cost2;
         }
 
-        return (u8)self->can_pay_fury((Battle290620Object2*)scale, cost, 1.0f);
+        return (u8)self->can_pay_fury((float*)scale, cost, 1.0f);
     }
 
     return 0;
@@ -1537,7 +1533,7 @@ void BattlePlayerActor::begin_attack()
         s32 error_sound = -1;
         s32 used_ability = slot_abilities[slot];
 
-        if (can_pay_slot_cost((BattlePlayerActor*)this, slot, (Battle275CA0Object2*)&hp_cost, (Battle275CA0Object3*)&mp_cost) != 0)
+        if (can_pay_slot_cost((BattlePlayerActor*)this, slot, (s32*)&hp_cost, (s32*)&mp_cost) != 0)
         {
             if (can_pay_slot(this, slot, &fury_cost) == 0)
             {

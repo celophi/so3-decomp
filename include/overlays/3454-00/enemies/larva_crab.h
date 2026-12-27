@@ -10,7 +10,8 @@ class BattleEffect;
 class BattleLarvaCrabActor;
 struct Battle320AB0Object4;
 class FieldVec4A;
-struct Battle320AB0Object7;
+class FieldVec4A;
+
 struct Battle320AB0Object8;
 
 /** Battle object with vtable D_162060 in main data. */
@@ -59,7 +60,7 @@ public:
 
     virtual void update_special_attack_1();
 
-    void* shoot_larva_crab_shot(Battle320AB0Object4* files, FieldVec4A* position, FieldVec4A* rotation, Battle320AB0Object7* velocity, Battle320AB0Object8* handle, float duration);
+    void* shoot_larva_crab_shot(Battle320AB0Object4* files, FieldVec4A* position, FieldVec4A* rotation, FieldVec4A* velocity, Battle320AB0Object8* handle, float duration);
 
     /**
      * @brief Run the special attack: hop back.

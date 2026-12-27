@@ -69,8 +69,8 @@ void hit_actors_near_axe_beak_impact(Battle35F5E0Object4* self)
     FieldVec4A actor_center;
     center = self->unk2fa0;
     BattleState* battle = g_battle;
-    Battle303A80Object* app = (Battle303A80Object*)&battle->app;
-    Battle35F5E0Object2* characters = (Battle35F5E0Object2*)app->unk00->unk70;
+    Battle303A80Object6** app = (Battle303A80Object6**)&battle->app;
+    Battle35F5E0Object2* characters = (Battle35F5E0Object2*)(*app)->unk70;
     s32 i = 0;
 
     while (i < 0xB)
@@ -236,7 +236,7 @@ void BattleAxeBeakActor::start_axe_beak_impact()
     particles.end_mode = 0;
     particles.end_limit = 0;
     (s32) battle_create_multi_wave(&particles, 1, 0);
-    func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)&impact_position, 0, 15.0f);
+    func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (FieldVec4A*)&impact_position, 0, 15.0f);
 }
 
 /** @brief Run skill 1: hit the ground and everyone near it while the hit window is open. */

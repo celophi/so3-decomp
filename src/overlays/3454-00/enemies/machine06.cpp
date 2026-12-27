@@ -29,7 +29,8 @@ class LibTransform;
 class BattleEnemyActor;
 
 struct Battle330370Object5;
-struct Battle330370Object7;
+class FieldVec4A;
+
 class Battle331290Object6;
 
 extern float D_1B6178;
@@ -122,10 +123,7 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle330370Object7
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle330370Object5
 {
@@ -188,7 +186,7 @@ public:
  * TODO: My guess is that the dropped object is a bomb.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void BattleMachine06Actor::drop_machine06_bomb(Battle330370Object5* files, FieldVec4A* position, Battle330370Object7* rotation,
+void BattleMachine06Actor::drop_machine06_bomb(Battle330370Object5* files, FieldVec4A* position, FieldVec4A* rotation,
                          FieldVec4A* direction, FieldVec4A* velocity)
 {
     Battle330370Object* bomb;
@@ -241,7 +239,7 @@ void BattleMachine06Actor::drop_machine06_bomb(Battle330370Object5* files, Field
         ((BattleFlightState*)&bomb->unk480)->set_homing(0, 0, 0.0f);
         records = &effect_records;
         bomb->unk80 = (*position);
-        bomb->unkb0 = rotation->unk00;
+        bomb->unkb0 = *rotation;
         bomb->unk2d0 = (*direction);
         bomb->unk3c2 = 0;
         bomb->unk480 = (*velocity);
@@ -335,10 +333,7 @@ void BattleMachine06Actor::hit_actors_near_machine06_point(FieldVec4A* center, f
     }
 }
 
-struct Battle330830Object5
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 /**
  * @brief Create a ring for the flame of the machine.
@@ -347,7 +342,7 @@ struct Battle330830Object5
  * @param rotation Rotation of the ring.
  * @return The ring, or null if it could not be made.
  */
-void* create_machine06_heat_ring(void* self, void* position, Battle330830Object5* rotation)
+void* create_machine06_heat_ring(void* self, void* position, FieldVec4A* rotation)
 {
     FieldVec4A angles;
     FieldVec4A angles2;
@@ -357,7 +352,7 @@ void* create_machine06_heat_ring(void* self, void* position, Battle330830Object5
 
     if (heat_ring2 != 0)
     {
-        heat_ring2->facing = rotation->unk00;
+        heat_ring2->facing = *rotation;
         heat_ring2->set_translation_vector((const LibVector4*)position);
         set_ring_shape((BattleRingModel*)heat_ring2, 0, 0x60408080, 0.0f, 20.0f, 0.0f);
         heat_ring2->end_mode = 0;
@@ -519,7 +514,7 @@ void BattleMachine06Actor::update_attack()
 {
     FieldVec4A joint_position;
     FieldVec4A rotation;
-    Battle330830Object5 forward;
+    FieldVec4A forward;
     FieldVec4A forward2;
 
     if (g_battle->status->phase >= 5)
@@ -813,7 +808,7 @@ void BattleMachine06Actor::update()
                     roll.y = 0.4f;
                     roll.z = 50.0f;
                     ((BattleMachine06Actor*)self2)->drop_machine06_bomb((Battle330370Object5*)D_3E25E0, (FieldVec4A*)&joint_position,
-                                        (Battle330370Object7*)self2->unk90, (FieldVec4A*)&direction, (FieldVec4A*)&roll);
+                                        (FieldVec4A*)self2->unk90, (FieldVec4A*)&direction, (FieldVec4A*)&roll);
                     self2->unk2fd4 = 12.0f;
                     self2->unk2fd0--;
                 }

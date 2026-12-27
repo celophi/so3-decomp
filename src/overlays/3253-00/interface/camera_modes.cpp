@@ -225,7 +225,7 @@ void BattleCamera::move_free_camera()
         {
             float height;
 
-            if (ground->sample_ground_height(&free_position, (Battle265660Object3*)&height))
+            if (ground->sample_ground_height(&free_position, (float*)&height))
             {
                 if (!(free_position.y <= height))
                 {
@@ -417,7 +417,7 @@ void BattleCamera::update_battle_camera()
 
             if (ground != 0)
             {
-                ((BattleStage*)ground)->sample_ground_height(&goal_position, (Battle265660Object3*)&height);
+                ((BattleStage*)ground)->sample_ground_height(&goal_position, (float*)&height);
 
                 if (!(position.y <= height - 18.0f))
                 {
@@ -487,7 +487,7 @@ void BattleCamera::update_intro_sweep()
                     probe.z = bounds_center_z;
                     probe.w = 1.0f;
 
-                    if (!((BattleStage*)ground)->sample_ground_height(&probe, (Battle265660Object3*)&height))
+                    if (!((BattleStage*)ground)->sample_ground_height(&probe, (float*)&height))
                     {
                         height = -200.0f;
                     }
@@ -1135,7 +1135,7 @@ void BattleCamera::update_closeup_camera()
 
             if (map != 0)
             {
-                ((BattleStage*)map)->sample_ground_height(&goal_position, (Battle265660Object3*)&ground_y);
+                ((BattleStage*)map)->sample_ground_height(&goal_position, (float*)&ground_y);
 
                 if (!(goal_position.y <= ground_y - 45.0f))
                 {
@@ -1918,7 +1918,7 @@ void BattleCamera::update_target_camera()
 
         if (ground != 0)
         {
-            ((BattleStage*)ground)->sample_ground_height(&goal_position, (Battle265660Object3*)&height);
+            ((BattleStage*)ground)->sample_ground_height(&goal_position, (float*)&height);
 
             if (!(goal_position.y <= height - 30.0f))
             {
@@ -2181,7 +2181,7 @@ void BattleCamera::update_action_camera()
 
         if (map != 0)
         {
-            ((BattleStage*)map)->sample_ground_height(&goal_position, (Battle265660Object3*)&ground_y);
+            ((BattleStage*)map)->sample_ground_height(&goal_position, (float*)&ground_y);
 
             if (!(goal_position.y <= ground_y - 30.0f))
             {

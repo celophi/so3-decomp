@@ -29,12 +29,10 @@ class BattleActor;
 
 struct LibSystemSettings;
 
-struct Battle277C90Object7;
 struct Battle278710Object;
 class Battle278710Object2;
 class Battle287720Object11;
 struct Battle2884C0Actor;
-struct Battle290620Object2;
 struct Battle2916B0Object4;
 
 extern u8 D_3DD1D0[];
@@ -223,7 +221,7 @@ public:
     u8 unkac4[0x2C];
     u8 unkaf0[16];
     u8 unkb00[132];
-    Battle277C90Object7* unkb84;
+    s16* unkb84;
     BattleActor* unkb88;
     u8 unkb8c[0x6C];
     BattleActionData* unkbf8[54];
@@ -246,21 +244,10 @@ public:
     s32 unkd8c[1];
 
     /** @brief Character record. */
-    Battle277C90Object7* get_unkb84() const
+    s16* get_unkb84() const
     {
     return unkb84;
     }
-};
-
-struct Battle277C90Object7
-{
-    s16 unk00;
-};
-
-struct Battle277C90Object
-{
-    u8 unk00[0x4];
-    LibSystemSettings* unk04;
 };
 
 /**
@@ -446,7 +433,7 @@ s32 func_00277C90(Battle277C90Object4* self, BattleActor* target, s32 action)
     float gap = get_gap(self, target);
     BattleActionData* skill;
 
-    if ((self->unkb84->unk00 == 2 && action >= 0x12) || (self->unkb84->unk00 == 9 && action >= 0x17))
+    if ((*self->unkb84 == 2 && action >= 0x12) || (*self->unkb84 == 9 && action >= 0x17))
     {
         skill = 0;
     }
@@ -458,7 +445,7 @@ s32 func_00277C90(Battle277C90Object4* self, BattleActor* target, s32 action)
 
     bool in_reach;
 
-    if (skill == 0 || (skill->min_range * 8 <= gap && !(skill->max_range * 8 < gap)) || (self->unkcd2 != 0 && read_setting(((Battle277C90Object*)g_battle)->unk04)))
+    if (skill == 0 || (skill->min_range * 8 <= gap && !(skill->max_range * 8 < gap)) || (self->unkcd2 != 0 && read_setting(((BattleState*)g_battle)->settings)))
     {
         in_reach = true;
     }
@@ -1287,7 +1274,7 @@ s32 update_dodge_step(Battle278C40Object2* self)
 
         if (!(value98 < 1.0f))
         {
-            knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)self->unka90, 0, 1);
+            knock_back_actor((BattleActor*)self, (FieldVec4A*)self->unka90, 0, 1);
             float scale2 = self->unka4;
             s32 state = 1;
 
@@ -1351,10 +1338,7 @@ void BattlePlayerActor::update_back_dodge()
     }
 }
 
-struct Battle278F70Object2
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 /**
  * @brief Start a dodge, slower when the character moves slowly.
@@ -1367,7 +1351,7 @@ s32 BattlePlayerActor::start_dodge(s32 motion, void* velocity)
     float full_speed;
     float minimum_factor;
 
-    if ((Battle278F70Object2*)velocity == 0)
+    if ((FieldVec4A*)velocity == 0)
     {
         return 0;
     }
@@ -1379,7 +1363,7 @@ s32 BattlePlayerActor::start_dodge(s32 motion, void* velocity)
         next_state = 2;
     }
 
-    FieldVec4A scaled_velocity = ((Battle278F70Object2*)velocity)->unk00;
+    FieldVec4A scaled_velocity = *((FieldVec4A*)velocity);
 
     if (record->character_id == 4)
     {
@@ -1514,7 +1498,7 @@ static inline s32 can_use_slot(BattlePlayerActor* self, s32 slot, float* time)
             cost = cost2;
         }
 
-        return (u8)self->can_pay_fury((Battle290620Object2*)time, (float)cost, (float)1.0f);
+        return (u8)self->can_pay_fury((float*)time, (float)cost, (float)1.0f);
     }
 
     return 0;
@@ -1574,7 +1558,7 @@ void BattlePlayerActor::begin_ability()
     slot = ability_slot;
     this->ability = slot_abilities[slot];
 
-    if (can_pay_slot_cost((BattlePlayerActor*)this, slot, (Battle275CA0Object2*)&hp_cost, (Battle275CA0Object3*)&mp_cost) != 0)
+    if (can_pay_slot_cost((BattlePlayerActor*)this, slot, (s32*)&hp_cost, (s32*)&mp_cost) != 0)
     {
         if (can_use_slot(this, slot, &fury_cost) == 0)
         {
@@ -1913,7 +1897,7 @@ static inline s32 can_pay_slot(Battle279C30Object4* self, s32 slot, float* scale
             cost = cost2;
         }
 
-        return (u8)((BattleActor*)self)->can_pay_fury((Battle290620Object2*)scale, cost, 1.0f);
+        return (u8)((BattleActor*)self)->can_pay_fury((float*)scale, cost, 1.0f);
     }
 
     return 0;
@@ -1942,7 +1926,7 @@ void BattlePlayerActor::begin_attack()
         s32 error_sound = -1;
         s32 ability = self->unkd8c[slot];
 
-        if (can_pay_slot_cost((BattlePlayerActor*)self, slot, (Battle275CA0Object2*)&hp_cost, (Battle275CA0Object3*)&mp_cost) != 0)
+        if (can_pay_slot_cost((BattlePlayerActor*)self, slot, (s32*)&hp_cost, (s32*)&mp_cost) != 0)
         {
             if (can_pay_slot(self, slot, &fury_cost) == 0)
             {
@@ -2397,14 +2381,9 @@ struct Battle2A8300Object2;
 
 extern u8 D_15F660[];
 
-struct Battle27AD10Object3
-{
-    s32 unk00;
-};
-
 struct Battle27AD10Object2
 {
-    Battle27AD10Object3 unk00[853];
+    s32 unk00[853];
     void* unkd54;
     u8 unkd58[0x4];
     s32 unkd5c[6];
@@ -2433,7 +2412,7 @@ void* destroy_player_actor(Battle27AD10Object2* self, s16 mode)
 {
     if (self != 0)
     {
-        self->unk00[0].unk00 = (s32)D_15F660;
+        self->unk00[0] = (s32)D_15F660;
 
         for (s32 i = 0; i < 6; i++)
         {

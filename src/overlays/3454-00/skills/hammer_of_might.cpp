@@ -138,7 +138,7 @@ void BattleCliffActor::update_cliff_hammer_of_might()
         }
 
         skill_effect.object = 0;
-        (g_battle->app->stage_holder->stage)->sample_ground_height(&hit_position, (Battle265660Object3*)&ground_height);
+        (g_battle->app->stage_holder->stage)->sample_ground_height(&hit_position, (float*)&ground_height);
         hit_position.y = ground_height;
         BattleAttackSettings attack_settings;
         BattleIndexedData* attack_data = &ability_data[find_ability_slot(ability)];

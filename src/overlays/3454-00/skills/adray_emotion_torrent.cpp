@@ -163,14 +163,6 @@ void BattleEmotionTorrentEffect::update()
     }
 }
 
-struct Battle2EFD20Object4
-{
-    u8 unk00[0x50];
-    s32 unk50;
-    u8 unk54[0x5B4];
-    s32 unk608;
-};
-
 class Battle2EFD20Object3
 {
 public:
@@ -252,10 +244,10 @@ public:
  * @param element Zero to three for an element, four for none.
  * TODO: My guess is that the three values are a color.
  */
-void set_emotion_torrent_element(Battle2EFD20Object4* self, s32 element)
+void set_emotion_torrent_element(BattleEmotionTorrentElement* self, s32 element)
 {
-    self->unk608 = element;
-    s32 model = self->unk50;
+    self->followed_slot = element;
+    s32 model = (s32)self->model;
     s32 offset_index = element * 3;
 
     for (s32 i = 0; i < 5; i++)
@@ -497,7 +489,7 @@ void create_emotion_torrent_element(BattleAdrayActor* self)
                 if (slot >= 0)
                 {
                     effect->motion_player.set_hold(1);
-                    set_handle(effect, (Battle2EFD20Object4*)self->emotion_torrent_effect.object, self->emotion_torrent_effect.pool, self->emotion_torrent_effect.slot, self->emotion_torrent_effect.serial);
+                    set_handle(effect, (BattleEmotionTorrentElement*)self->emotion_torrent_effect.object, self->emotion_torrent_effect.pool, self->emotion_torrent_effect.slot, self->emotion_torrent_effect.serial);
                     float chain_rate = from_sixteenths(self->get_chain_bonus());
                     has_failed = 0;
                     effect->power_rate = chain_rate;
@@ -522,7 +514,7 @@ void create_emotion_torrent_element(BattleAdrayActor* self)
     }
 
     self->element_effect.object = (BattleEffect*)effect;
-    set_emotion_torrent_element((Battle2EFD20Object4*)self->emotion_torrent_effect.object, element);
+    set_emotion_torrent_element((BattleEmotionTorrentElement*)self->emotion_torrent_effect.object, element);
     ((BattleActionData*)self->action_data[22])->unk00 = element_mask;
 }
 

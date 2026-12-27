@@ -104,7 +104,8 @@ struct BattleIndexedData;
 class LibTransform;
 
 struct Battle36B5B0Object3;
-struct Battle36B5B0Object5;
+class FieldVec4A;
+
 struct Battle36B5B0Object6;
 extern u8 D_3E10E0[];
 extern u8 D_3E10E8[];
@@ -123,10 +124,7 @@ struct Battle36B5B0Object3
     s32 unk08;
 };
 
-struct Battle36B5B0Object5
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle36B5B0Object6
 {
@@ -148,7 +146,7 @@ struct Battle36B5B0Object6
  * @return Effect, or null if it could not be created.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* BattleSuccubusActor::create_succubus_effect(Battle36B5B0Object3* records, FieldVec4A* position, Battle36B5B0Object5* rotation, s32 parent,
+void* BattleSuccubusActor::create_succubus_effect(Battle36B5B0Object3* records, FieldVec4A* position, FieldVec4A* rotation, s32 parent,
                              Battle36B5B0Object6* handle, float duration)
 {
     s32 serial;
@@ -214,7 +212,7 @@ void* BattleSuccubusActor::create_succubus_effect(Battle36B5B0Object3* records, 
 
         if (rotation != 0)
         {
-            effect->rotation = rotation->unk00;
+            effect->rotation = *rotation;
         }
 
         animation_index = records->unk04;
@@ -713,8 +711,8 @@ void BattleSuccubusActor::update_special_attack_1()
     case 0:
         store_model_direction();
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1100, 4, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1100, 4, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 

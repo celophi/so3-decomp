@@ -99,7 +99,7 @@ s32 BattleActor::choose_zigzag_side(FieldVec4A* side_direction, float angle)
     FieldVec4A right;
     FieldVec4A left;
     FieldVec4A origin;
-    Battle2B17D0Object5 sine_cosine;
+    LibVector4 sine_cosine;
     FieldVec4A hit_point;
     s32 side;
     start = position;
@@ -109,13 +109,13 @@ s32 BattleActor::choose_zigzag_side(FieldVec4A* side_direction, float angle)
     float facing_angle = battle_get_angle_between(&origin, &facing, 0);
     lib_compute_sine_cosine_pair_degree9(facing_angle - angle, (LibVector4*)&sine_cosine);
     clear_vector((LibVector4*)&right);
-    right.x = sine_cosine.unk08;
-    right.z = sine_cosine.unk0c;
+    right.x = sine_cosine.z;
+    right.z = sine_cosine.w;
     lib_normalize_vector3((float*)&right);
     lib_compute_sine_cosine_pair_degree9(facing_angle + angle, (LibVector4*)&sine_cosine);
     clear_vector((LibVector4*)&left);
-    left.x = sine_cosine.unk08;
-    left.z = sine_cosine.unk0c;
+    left.x = sine_cosine.z;
+    left.z = sine_cosine.w;
     lib_normalize_vector3((float*)&left);
     g_ground_test_radius = 5.0f;
     float right_distance = cast_battle_ray(&start, &right, &hit_point, 1, this, 1, 500.0f, 100.0f);
@@ -284,13 +284,13 @@ u8 BattleAlbelActor::update_albel_zigzag_attack()
     FieldVec4A left_position;
     FieldVec4A left_offset;
     FieldVec4A left_origin;
-    Battle2B17D0Object5 left_sine_cosine;
+    LibVector4 left_sine_cosine;
     FieldVec4A left_direction;
     FieldVec4A left_angles;
     FieldVec4A right_position;
     FieldVec4A right_offset;
     FieldVec4A right_origin;
-    Battle2B17D0Object5 right_sine_cosine;
+    LibVector4 right_sine_cosine;
     FieldVec4A right_direction;
     FieldVec4A right_angles;
 
@@ -335,8 +335,8 @@ u8 BattleAlbelActor::update_albel_zigzag_attack()
                 left_yaw += 0.43633232f;
                 lib_compute_sine_cosine_pair_degree9(left_yaw, (LibVector4*)&left_sine_cosine);
                 clear_vector((LibVector4*)&left_direction);
-                left_direction.x = left_sine_cosine.unk08;
-                left_direction.z = left_sine_cosine.unk0c;
+                left_direction.x = left_sine_cosine.z;
+                left_direction.z = left_sine_cosine.w;
                 lib_normalize_vector3((float*)&left_direction);
                 clear_vector((LibVector4*)&left_angles);
                 lib_direction_angles_xz((LibVector4*)&left_angles, (const LibVector4*)&left_direction, 0.0f);
@@ -377,8 +377,8 @@ u8 BattleAlbelActor::update_albel_zigzag_attack()
                 right_yaw -= 0.5235988f;
                 lib_compute_sine_cosine_pair_degree9(right_yaw, (LibVector4*)&right_sine_cosine);
                 clear_vector((LibVector4*)&right_direction);
-                right_direction.x = right_sine_cosine.unk08;
-                right_direction.z = right_sine_cosine.unk0c;
+                right_direction.x = right_sine_cosine.z;
+                right_direction.z = right_sine_cosine.w;
                 lib_normalize_vector3((float*)&right_direction);
                 clear_vector((LibVector4*)&right_angles);
                 lib_direction_angles_xz((LibVector4*)&right_angles, (const LibVector4*)&right_direction, 0.0f);

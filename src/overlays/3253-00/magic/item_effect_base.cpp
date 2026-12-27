@@ -157,11 +157,6 @@ s32 BattleEffect::start_timed_item_effect(void* model_data, void* actor)
     return 1;
 }
 
-struct Battle3770D0Object2
-{
-    u8 unk00;
-};
-
 /**
  * @brief Update the item effect and let its light follow the first emitter until the effect fades.
  */
@@ -172,9 +167,9 @@ void BattleItemEffect::update_item_effect()
     if (g_battle->status->pause_flags == 0)
     {
         void* links = this;
-        Battle3770D0Object2* is_fading = (Battle3770D0Object2*)&this->is_fading;
+        u8* is_fading = (u8*)&this->is_fading;
 
-        if (is_fading->unk00 == 0)
+        if (*is_fading == 0)
         {
             if (this != 0)
             {
@@ -194,9 +189,9 @@ void BattleItemEffectModel::update()
     if (g_battle->status->pause_flags == 0)
     {
         void* state = this;
-        Battle3770D0Object2* target = (Battle3770D0Object2*)&is_fading;
+        u8* target = (u8*)&is_fading;
 
-        if (target->unk00 == 0)
+        if (*target == 0)
         {
             if (this != 0)
             {
@@ -222,8 +217,8 @@ struct Battle377190ObjectBase290
     s32 unk298;
     s32 unk29c;
     u8 unk2a0[0x94];
-    Battle377190Object2* unk334;
-    Battle377190Object2* unk338;
+    BattleModelObject* unk334;
+    BattleModelObject* unk338;
     u8 unk33c[0x57];
     s8 unk39f;
     u8 unk3a0[0x1];
@@ -241,12 +236,6 @@ struct Battle377190Object : public Battle377190ObjectBase, public Battle377190Ob
 {
 };
 
-struct Battle377190Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-};
-
 /**
  * @brief Load an item effect and let it follow an actor.
  * @param self Item effect to work on.
@@ -255,12 +244,12 @@ struct Battle377190Object2
  * @param actor Actor that receives the effect.
  * @return One if the effect started, zero otherwise.
  */
-u8 start_item_effect_on_actor(Battle377190Object* self, void* model_data, s32 animation_data, Battle377190Object2* actor)
+u8 start_item_effect_on_actor(Battle377190Object* self, void* model_data, s32 animation_data, BattleModelObject* actor)
 {
     s32 slot;
     self->unk334 = actor;
     self->unk338 = actor;
-    FieldVec4A position = actor->unk60;
+    FieldVec4A position = actor->position;
     self->unk60 = position;
     self->unk3a5 = 1;
     self->unk3a6 = 0;

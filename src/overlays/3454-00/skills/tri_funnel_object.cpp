@@ -838,7 +838,7 @@ void BattleTriFunnelBall::update()
     FieldVec4A bomb_direction;
     FieldVec4A zero;
     FieldVec4A bomb_direction2;
-    Battle2B17D0Object5 sine_cosine;
+    LibVector4 sine_cosine;
     FieldVec4A color;
     FieldVec4A angles;
     FieldVec4A flat_direction;
@@ -995,8 +995,8 @@ void BattleTriFunnelBall::update()
                             angle += 1.5707964f * j;
                             lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&sine_cosine);
                             bomb_direction2.y = 0.0f;
-                            bomb_direction2.x = sine_cosine.unk08;
-                            bomb_direction2.z = sine_cosine.unk0c;
+                            bomb_direction2.x = sine_cosine.z;
+                            bomb_direction2.z = sine_cosine.w;
                             lib_normalize_vector3((float*)&bomb_direction2);
                             bomb2->unk20 = bomb_direction2;
                             bomb2->unk30 = target;
@@ -1505,7 +1505,7 @@ void BattleTriFunnelFish::update()
         if (get_ground_height(&place) <= place.y - 20.0f)
         {
             ((Battle2C2CA0Object4*)&pool)->func_slot0C();
-            func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)((void*)&place), (s32)1, (float)5.0f);
+            func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)((void*)&place), (s32)1, (float)5.0f);
             return;
         }
 

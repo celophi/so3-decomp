@@ -9,17 +9,9 @@
 class BattleActor;
 
 struct Battle25C070Object;
-struct Battle25DFE0Object11;
-struct Battle25DFE0Object4;
-struct Battle25C070Buffer
-{
-    s32 unk00;
-    u8 unk04[0x4];
-    s32 unk08;
-    s32 unk0c;
-    u8 unk10[0x5];
-    s8 unk15;
-};
+class BattleActorBody;
+
+class BattleActorBody;
 
 struct Battle25C070Position
 {
@@ -39,7 +31,7 @@ extern const Battle25C070ColorTable D_3DCC10;
 struct Battle25C070Object
 {
     u8 unk00[0x90];
-    Battle25C070Buffer* unk90[6];
+    ResidentPacket* unk90[6];
     float unka8;
     float unkac;
     u8 unkb0[0x8];
@@ -223,9 +215,9 @@ void draw_target_cursor(Battle25C070Object* self)
     float icon_alpha;
     float scale_x;
     float scale_y;
-    Battle25C070Buffer* buffer = self->unk90[self->unkbf];
-    buffer->unk08 = buffer->unk00 + 0x40;
-    buffer->unk0c = buffer->unk08;
+    ResidentPacket* buffer = self->unk90[self->unkbf];
+    buffer->unk08 = (u8*)(buffer->unk00 + 0x40);
+    buffer->unk0c = (u8*)(s32)buffer->unk08;
     buffer->unk15 = 1;
     resident_packet_set_alpha_2((ResidentPacket*)buffer, g_normal_blend_alpha[0]);
     u16 page = g_battle->status->image_address;
@@ -460,8 +452,8 @@ struct Battle25DFE0Object9
     u8 unkc0[0x20];
     u8 unke0[2];
     u8 unke2[0x2];
-    Battle25DFE0Object11* unke4;
-    Battle25DFE0Object4* unke8;
+    BattleActorBody* unke4;
+    BattleActorBody* unke8;
     u8 unkec[0x4];
     FieldVec4A unkf0;
     FieldVec4A unk100;
@@ -479,21 +471,9 @@ struct Battle25DFE0Object9
     u8 unk188;
 };
 
-struct Battle25DFE0Object4
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-};
+class BattleActorBody;
 
-struct Battle25DFE0Object11
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4F7];
-    u8 unk55e;
-};
+class BattleActorBody;
 
 /**
  * @brief Read a setting that is guarded by a checksum.
@@ -553,7 +533,7 @@ void BattleTargetCursor::update()
             if (self->unke8 != 0 && self->unke4 != 0 && !((BattleActor*)self->unke8)->is_down() && !((BattleActor*)self->unke4)->is_down() &&
                 i != 0)
             {
-                u8 kind = self->unke4->unk55e;
+                u8 kind = self->unke4->state;
 
                 if (get_setting((LibSystemSettings*)((BattleState*)g_battle)->settings) == 0 || get_setting((LibSystemSettings*)((BattleState*)g_battle)->settings) == 1)
                 {
@@ -615,7 +595,7 @@ void BattleTargetCursor::update()
                     self->unke0[0]++;
                 }
             }
-            else if (get_setting((LibSystemSettings*)((BattleState*)g_battle)->settings) == 2 && self->unke4->unk55e != 0 && self->unke4->unk55e != 4)
+            else if (get_setting((LibSystemSettings*)((BattleState*)g_battle)->settings) == 2 && self->unke4->state != 0 && self->unke4->state != 4)
             {
                 self->unke0[1]++;
             }
@@ -648,8 +628,8 @@ void BattleTargetCursor::update()
 
     if (self->unke0[0] > 0 || self->unke0[1] > 0)
     {
-        const FieldVec4A* owner = &self->unke4->unk60;
-        const FieldVec4A* target_position = &self->unke8->unk60;
+        const FieldVec4A* owner = &self->unke4->position;
+        const FieldVec4A* target_position = &self->unke8->position;
         project_point(owner_screen, *owner);
         project_point(target_screen, *target_position);
 
@@ -663,17 +643,17 @@ void BattleTargetCursor::update()
         }
     }
 
-    position = self->unke8->unk60;
+    position = self->unke8->position;
     position.y -= 20.0f;
 
     if (self->unk150 != 0)
     {
-        float width = self->unke8->unk520;
+        float width = self->unke8->radius;
         position.x -= 1.25f * width;
     }
     else
     {
-        float width = self->unke8->unk520;
+        float width = self->unke8->radius;
         position.x += 1.25f * width;
     }
 

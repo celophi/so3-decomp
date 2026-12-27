@@ -7,7 +7,8 @@
 #include "overlays/3454-00/battle_flight.h"
 
 struct Battle3C8990Object;
-struct Battle3C8990Object2;
+class FieldVec4A;
+
 struct Battle3C8A10Object6;
 struct Battle3C92E0Object;
 class FieldVec4A;
@@ -15,7 +16,6 @@ struct Battle3C9360Object6;
 struct Battle3C9A30Object;
 class FieldVec4A;
 class FieldVec4A;
-struct Battle3C9DF0Object;
 class BattleGeneralFlight;
 class BattleGeneralFlightModel;
 class BattleSophiaPachinkoShot;
@@ -41,7 +41,7 @@ public:
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_flight(Battle3C8990Object* self, s32 origin, Battle3C8990Object2* point, void* hit_actor);
+void hit_actor_with_flight(Battle3C8990Object* self, s32 origin, FieldVec4A* point, void* hit_actor);
 
 /**
  * @brief End the flight. The body moves out of sight, and its trail and particles fade on their own.
@@ -64,6 +64,6 @@ void hit_actor_with_model_flight(Battle3C92E0Object* self, s32 origin, FieldVec4
  */
 void finish_model_flight(Battle3C9360Object6* self);
 
-void* func_003C53C0(Battle3C9DF0Object* self);
+void* func_003C53C0(FieldVec4A* self);
 
 #endif

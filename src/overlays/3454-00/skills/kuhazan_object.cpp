@@ -23,7 +23,8 @@ void BattleKuhazanEffect::fade_out_kuhazan()
     fade_timer += g_frame_ticks;
 }
 
-struct Battle2E6550Object11;
+struct Battle2E6550Object7;
+
 struct Battle2E6550Object6;
 struct Battle2E6550Object7;
 struct Battle3B3C00Object2;
@@ -44,7 +45,7 @@ struct Battle2E6550Object2
     u8 unke4;
     u8 unke5[0xB];
     u8 unkf0[52];
-    Battle2E6550Object11* unk124;
+    Battle2E6550Object7** unk124;
     u8 unk128[0x10];
     Battle2E6550Object6* unk138;
     u8 unk13c[0x3C];
@@ -70,10 +71,7 @@ struct Battle2E6550Object6
     float unk22c;
 };
 
-struct Battle2E6550Object11
-{
-    Battle2E6550Object7* unk00[1];
-};
+struct Battle2E6550Object7;
 
 struct Battle2E6550Object7
 {
@@ -191,7 +189,7 @@ void BattleKuhazanEffect::update()
         const void* point = &self->unk60;
         const void* direction = self->unkf0;
         vu0_move_along_xyz_scale_first(&ground_position, point, direction, 50.0f * g_frame_ticks);
-        g_battle->app->stage_holder->stage->sample_ground_height(&ground_position, (Battle265660Object3*)&ground_position.y);
+        g_battle->app->stage_holder->stage->sample_ground_height(&ground_position, (float*)&ground_position.y);
         self->unk60 = ground_position;
         break;
     case 0:
@@ -216,7 +214,7 @@ void BattleKuhazanEffect::update()
 
             while (index < 3)
             {
-                model_part = self->unk124->unk00[index];
+                model_part = self->unk124[index];
 
                 if (model_part != 0)
                 {

@@ -86,80 +86,6 @@ void push_actors_near_greater_demon(void* unused, FieldVec4A* position, float ra
     } while (i < 0xB);
 }
 
-class Battle369D00Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x1F0];
-    s32 unk290;
-    s32 unk294;
-    s32 unk298;
-    float unk29c;
-    u8 unk2a0[0x8];
-    s32 unk2a8;
-    u8 unk2ac[0x4];
-    FieldVec4A unk2b0;
-    u8 unk2c0[0x74];
-    s32 unk334;
-    BattleGreaterDemonActor* unk338;
-    u8 unk33c[0x1C];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0x2E];
-    s8 unk39a;
-    u8 unk39b[0x7];
-    s8 unk3a2;
-    u8 unk3a3[0xB9];
-    FieldVec4A unk460;
-    u8 unk470[0x85];
-    s8 unk4f5;
-    u8 unk4f6[0xA];
-    s32 unk500;
-};
-
 class Battle369D00Object2
 {
 public:
@@ -186,10 +112,7 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle369D00Object5
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle369D00Object3
 {
@@ -206,37 +129,37 @@ struct Battle369D00Object3
  * @param handle Receives the effect slot and the shot, or null.
  * @param range Distance it flies.
  */
-void BattleGreaterDemonActor::shoot_greater_demon_wave(Battle369D00Object3* records, FieldVec4A* position, Battle369D00Object5* direction,
+void BattleGreaterDemonActor::shoot_greater_demon_wave(Battle369D00Object3* records, FieldVec4A* position, FieldVec4A* direction,
                               FieldVec4A* handle, float range)
 {
     void* records_table;
-    Battle369D00Object* flight = (Battle369D00Object*)new (733, g_greater_demon_cpp_name) BattleGeneralFlight;
+    BattleGeneralFlight* flight = (BattleGeneralFlight*)new (733, g_greater_demon_cpp_name) BattleGeneralFlight;
 
     if (flight != 0)
     {
-        flight->unk334 = (s32)target;
-        flight->unk338 = this;
-        ((Battle369D00Object2*)&flight->unk290)->func_slot2C();
+        flight->target = (void*)target;
+        flight->attacker = this;
+        ((Battle369D00Object2*)&flight->pool)->func_slot2C();
         s32 action = this->action;
-        flight->unk358 = 1;
-        flight->unk35c = action;
-        init_flight_homing((FlightHoming*)&flight->unk460, 0, 0, 0.0f);
+        flight->attack_kind = 1;
+        flight->attack_index = action;
+        init_flight_homing((FlightHoming*)&flight->speed, 0, 0, 0.0f);
         records_table = &((BattleEnemyActor*)this)->effect_records;
-        flight->unk298 = 1;
-        flight->unk29c = range;
-        flight->unk4f5 = 1;
-        flight->unk460 = D_3E4CA0[0];
-        flight->unk60 = (*position);
-        flight->unk90 = (*handle);
-        flight->unk2b0 = direction->unk00;
-        flight->unk3a2 = 0;
+        flight->end_mode = 1;
+        flight->end_limit = range;
+        flight->deletes_itself = 1;
+        flight->speed = D_3E4CA0[0];
+        flight->position = (*position);
+        flight->rotation = (*handle);
+        flight->direction = *direction;
+        flight->takes_rotation_direction = 0;
         s32 shape_data = battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk08);
         s32 copied_shape_data = battle_copy_aligned(shape_data, battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk08 + 1) - shape_data);
         bool has_failed = 1;
 
         if (copied_shape_data != 0)
         {
-            if (flight->func_slot54(battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk00),
+            if (flight->load((void*)(battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk00)),
                                     battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk04), copied_shape_data, 1) &
                 0xFF)
             {
@@ -244,17 +167,17 @@ void BattleGreaterDemonActor::shoot_greater_demon_wave(Battle369D00Object3* reco
 
                 if (slot >= 0)
                 {
-                    flight->unk39a = 1;
-                    flight->unk290 = 2;
+                    flight->hit_mode = 1;
+                    flight->pool = 2;
                     has_failed = 0;
-                    flight->unk294 = slot;
+                    flight->slot = slot;
                 }
             }
         }
 
         if (has_failed)
         {
-            flight->func_slot10();
+            flight->destroy();
             flight = 0;
             FlushCache(0);
         }
@@ -279,36 +202,6 @@ void BattleGreaterDemonActor::update_skill_7()
         break;
     }
 }
-
-class Battle369F90Object5
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual float func_slot38(s32 value0, s32 value1);
-};
 
 struct Battle369F90Object4
 {
@@ -355,8 +248,8 @@ void BattleGreaterDemonActor::update_skill_6()
         if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             impact = position;
-            impact.y = ((Battle369F90Object5*)g_battle->app->stage_holder->stage)->func_slot38((s32)&impact, 0) - 5.0f;
-            enemy_create_attack((Battle27BF90Object6*)D_3E4C90, 4, (Battle27BF90Object7*)&impact, (Battle27BF90Object8*)&rotation, 0, 0, 20.0f);
+            impact.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)&impact, 0) - 5.0f;
+            enemy_create_attack((Battle27BF90Object6*)D_3E4C90, 4, (FieldVec4A*)&impact, (FieldVec4A*)&rotation, 0, 0, 20.0f);
             amplitude.unk00 = 20.0f;
             amplitude.unk08 = 0.0f;
             amplitude.unk04 = 20.0f;
@@ -876,7 +769,7 @@ struct Battle36AD60Object2
 void BattleGreaterDemonActor::update_special_attack_1()
 {
     FieldVec4A start;
-    Battle369D00Object5 direction;
+    FieldVec4A direction;
     FieldVec4A rotation;
 
     if (g_battle->status->phase >= 5)
@@ -943,8 +836,8 @@ void BattleGreaterDemonActor::update_attack()
         {
         case 0:
             attack.object =
-                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4C60, 4, (Battle27BF90Object7*)&position,
-                                                                 (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 20.0f);
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4C60, 4, (FieldVec4A*)&position,
+                                                                 (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 20.0f);
             action_step++;
             break;
         case 1:

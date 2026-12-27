@@ -5,60 +5,6 @@
 #include "overlays/3253-00/skills/skill_inlines.h"
 
 class LibTransform;
-class Battle2D1AA0Object3
-{
-    public:
-        virtual void func_slot08();
-
-        virtual void func_slot0C();
-
-        virtual void func_slot10();
-
-        virtual void func_slot14();
-
-        virtual void func_slot18();
-
-        virtual void func_slot1C();
-
-        virtual void func_slot20();
-
-        virtual void func_slot24();
-
-        virtual void func_slot28();
-
-        virtual void func_slot2C();
-
-        virtual void func_slot30();
-
-        virtual void func_slot34();
-
-        virtual void func_slot38();
-
-        virtual void func_slot3C();
-
-        virtual void func_slot40();
-
-        virtual void func_slot44();
-
-        virtual void func_slot48();
-
-        virtual void func_slot4C();
-
-        virtual void func_slot50();
-
-        virtual void func_slot54();
-
-        virtual void func_slot58();
-
-        virtual void func_slot5C(void* value0, s32 value1);
-
-        u8 unk04[0x1CD];
-        s8 unk1dd;
-        u8 unk1de[0x42];
-        LibParticleEmitter* unk224;
-        u8 unk228[0x4];
-        s32 unk22c;
-};
 
 /**
  * @brief Update an ice dagger: it fades after 1000 units of flight. At its end it leaves ice particles and a sound, and turns invisible.
@@ -117,11 +63,11 @@ void BattleTougaKunai::update()
 
         if (is_finished != 0 && has_burst == 0)
         {
-            Battle2D1AA0Object3* burst = (Battle2D1AA0Object3*)particles;
+            BattleRootParticle* burst = (BattleRootParticle*)particles;
 
             if (burst != 0)
             {
-                LibParticleEmitter* particle_emitter = burst->unk224;
+                LibParticleEmitter* particle_emitter = burst->emitter;
 
                 if (stops_particles && particle_emitter != 0)
                 {
@@ -130,12 +76,12 @@ void BattleTougaKunai::update()
                     static_cast<LibGridEmitter<LibMovingCell>*>(grid)->end_limit = 0;
                 }
 
-                burst->func_slot5C(&last_position, 4);
-                burst->unk22c--;
+                burst->queue_particle_request((const FieldVec4A*)&last_position, 4);
+                burst->user_count--;
 
-                if (burst->unk22c <= 0)
+                if (burst->user_count <= 0)
                 {
-                    burst->unk1dd = 1;
+                    burst->is_finished = 1;
                 }
 
                 particles = 0;
@@ -150,7 +96,7 @@ void BattleTougaKunai::update()
 
                 new_color = this->color;
                 new_color.w = 0.0f;
-                battle_effect_body_set_color((Battle270810Object6*)this, &new_color);
+                battle_effect_body_set_color((BattleModelObject*)this, &new_color);
             }
 
             has_burst = 1;

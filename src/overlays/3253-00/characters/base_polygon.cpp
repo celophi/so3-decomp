@@ -73,12 +73,11 @@ struct Battle270480Object6;
 class Battle2705C0Object4;
 class Battle2705C0Object5;
 struct Battle270810Object2;
-struct Battle270810Object7;
+struct LibEntryTableHeader;
+
 struct Battle270810Object8;
-class Battle270B40Object6;
 struct Battle270B40Object7;
 struct Battle270B40Object8;
-struct Battle270F90Object;
 extern const char g_root_text[];
 extern u8 D_51DE70[];
 extern Battle26BD50Contact D_51DEB0;
@@ -559,34 +558,17 @@ void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, 
     }
 }
 
-struct Battle270810Object6
-{
-    u8 unk00[0x20];
-    float unk20;
-    float unk24;
-    float unk28;
-    float unk2c;
-    float unk30;
-    float unk34;
-    float unk38;
-    float unk3c;
-    FieldVec4A unk40;
-    Battle270810Object2* unk50;
-};
+class BattleModelObject;
 
 struct Battle270810Object2
 {
     u8 unk00[0x18];
     s32 unk18;
     u8 unk1c[0x4];
-    Battle270810Object7* unk20;
+    LibEntryTableHeader* unk20;
 };
 
-struct Battle270810Object7
-{
-    u8 unk00[0x4];
-    s32 unk04;
-};
+struct LibEntryTableHeader;
 
 struct Battle270810Object3
 {
@@ -607,20 +589,20 @@ struct Battle270810Object8
  * @param self Body.
  * @param color New color; w is the opacity.
  */
-void battle_effect_body_set_color(Battle270810Object6* self, const FieldVec4A* color)
+void battle_effect_body_set_color(BattleModelObject* self, const FieldVec4A* color)
 {
     FieldVec4A product;
 
-    if ((self->unk40.x != color->x || self->unk40.y != color->y || self->unk40.z != color->z || self->unk40.w != color->w) && self->unk50 != 0)
+    if ((self->color.x != color->x || self->color.y != color->y || self->color.z != color->z || self->color.w != color->w) && self->model != 0)
     {
-        self->unk40 = *color;
+        self->color = *color;
         product = *color;
-        product.x *= self->unk20 * self->unk30;
-        product.y *= self->unk24 * self->unk34;
-        product.z *= self->unk28 * self->unk38;
-        product.w *= self->unk2c * self->unk3c;
-        Battle270810Object2* model = self->unk50;
-        s32 entry_count = model->unk20->unk04;
+        product.x *= self->view_color_factor.x * self->color_factor.x;
+        product.y *= self->view_color_factor.y * self->color_factor.y;
+        product.z *= self->view_color_factor.z * self->color_factor.z;
+        product.w *= self->view_color_factor.w * self->color_factor.w;
+        Battle270810Object2* model = (Battle270810Object2*)self->model;
+        s32 entry_count = model->unk20->count;
 
         for (s32 i = 0; i < entry_count; i++)
         {
@@ -728,34 +710,6 @@ void BattleEffectBody::func_00278300(bool is_enabled, s32 force)
     has_part_flag = is_enabled;
 }
 
-class Battle270B40Object6
-{
-public:
-    u8 unk00[0x4];
-    LibListSentinel* unk04;
-    u8 unk08[0x8];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C(s32 value0, s32 value1, s32 value2);
-};
-
 struct Battle270B40Object7
 {
     u8 unk00[0x8];
@@ -795,7 +749,7 @@ struct Battle270B40Object8
  *
  * TODO: My guess is that textures, resources and shadow hold what their names say.
  */
-u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLightList* lights, void* shadow, Battle270B40Object6* render_list,
+u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLightList* lights, void* shadow, LibUpdateList* render_list,
                        u8 keeps_ambient, s32 list_mode, u8 flag)
 {
     if (self->model == 0)
@@ -828,7 +782,7 @@ u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLi
     }
     else if (list_mode == 2 || list_mode == 3)
     {
-        LibListSentinel* list_head = render_list->unk04;
+        LibListSentinel* list_head = render_list->sentinel.previous;
         loaded = lib_scene_build_objects(self->model, (LibDisplay*)textures, (LibUpdateList*)resources, lights, (LibDisplayManager*)shadow, (LibRenderer*)render_list, flag != 0);
 
         self->model->skip_static_model_updates(1);
@@ -836,7 +790,7 @@ u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLi
         bool done;
         Battle270B40Object7* node = (Battle270B40Object7*)list_head->next;
         done = false;
-        void* last = render_list->unk04;
+        void* last = render_list->sentinel.previous;
 
         do
         {
@@ -850,7 +804,7 @@ u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLi
             if (list_mode == 3 || node->unk6e == 0x110)
             {
                 resident_thread_wakeup(node);
-                render_list->func_slot2C(g_battle->app->unk100, (s32)node, -1);
+                render_list->insert_node_after((void*)g_battle->app->unk100, (void*)node, -1);
             }
 
             node = next;
@@ -888,7 +842,7 @@ u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLi
 
             next = next->unk04;
             resident_thread_wakeup(node);
-            render_list->func_slot2C((s32)render_list, (s32)node, -1);
+            render_list->insert_node_after((void*)render_list, (void*)node, -1);
         }
 
         self->model->renderer = (LibRenderer*)render_list;
@@ -938,7 +892,7 @@ u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLi
     return 1;
 }
 
-u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLightList* lights, void* shadow, Battle270B40Object6* render_list,
+u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLightList* lights, void* shadow, LibUpdateList* render_list,
                        u8 keeps_ambient, s32 list_mode, u8 flag);
 
 /** @brief Nothing to do here. */
@@ -951,16 +905,7 @@ struct Battle270F90Object2
     u8 unk00[0x18];
     s32 unk18;
     u8 unk1c[0x34];
-    Battle270F90Object* unk50;
-};
-
-struct Battle270F90Object
-{
-    s32 unk00;
-    u8 unk04[0xAC];
-    s8 unkb0;
-    s8 unkb1;
-    s8 unkb2;
+    LibListObject* unk50;
 };
 
 /**
@@ -974,7 +919,7 @@ void load_model_data(Battle270F90Object2* self, void* data, s32 uses_in_place)
 {
     if (self->unk50 == 0)
     {
-        Battle270F90Object* model = (Battle270F90Object*)new (134, g_base_polygon_cpp_name) BattleScene;
+        LibListObject* model = (LibListObject*)new (134, g_base_polygon_cpp_name) BattleScene;
 
         self->unk50 = model;
     }

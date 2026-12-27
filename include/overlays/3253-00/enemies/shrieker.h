@@ -8,7 +8,8 @@
 
 class BattleShriekerActor;
 class FieldVec4A;
-struct Battle327A20Object8;
+class FieldVec4A;
+
 struct Battle327E30Object8;
 class BattleEffect;
 
@@ -46,7 +47,7 @@ public:
  * @param rotation Rotation of the wave.
  * @return The wave, or zero if it could not be made.
  */
-s32 shoot_shrieker_sound_wave(BattleShriekerActor* self, s32 wave_kind, FieldVec4A* position, Battle327A20Object8* rotation);
+s32 shoot_shrieker_sound_wave(BattleShriekerActor* self, s32 wave_kind, FieldVec4A* position, FieldVec4A* rotation);
 
 /**
  * @brief Send out a shock wave that hits for half a second.

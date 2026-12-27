@@ -4946,6 +4946,78 @@ extern u8 D_001B6198[3];
 extern u8 D_001B619C[3];
 
 /**
+ * @brief Store a symbology's mastery, and how far it is along its ten steps.
+ * @param entry Symbology code.
+ * @param mastery Mastery, from one up.
+ * @param value Optional destination for the mastery minus one.
+ * @param result_index Optional destination for the mastery step, from one through ten.
+ * @param remainder Optional destination for the amount left to the next step.
+ */
+static inline void store_mastery(s32 entry, s32 mastery, s32* value, s32* result_index, s32* remainder)
+{
+    if (value != 0)
+    {
+        *value = mastery - 1;
+    }
+
+    u8 found = 0;
+    u8* steps = D_001B64C4 + (entry - 1) * 10;
+    s32 total = 0;
+
+    if (!func_00408E20(steps, entry))
+    {
+        if (result_index != 0)
+        {
+            *result_index = 1;
+        }
+
+        if (remainder != 0)
+        {
+            *remainder = 18;
+            *remainder += 81;
+        }
+
+        return;
+    }
+
+    for (s32 i = 0; i < 9; i++)
+    {
+        total += *steps;
+
+        if (mastery - 1 < total)
+        {
+            if (result_index != 0)
+            {
+                *result_index = i + 1;
+            }
+
+            if (remainder != 0)
+            {
+                *remainder = total - (mastery - 1);
+            }
+
+            found = 1;
+            break;
+        }
+
+        steps++;
+    }
+
+    if (!found)
+    {
+        if (result_index != 0)
+        {
+            *result_index = 10;
+        }
+
+        if (remainder != 0)
+        {
+            *remainder = 0;
+        }
+    }
+}
+
+/**
  * @brief Resolve a symbology entry and its mastery step. Parts of the combined codes 0x90 and 0x91 only count while
  *        the combined symbology is unlearned, or, in mode zero, while it's set in battle skill slot four or five.
  * @param code Code list ID, from one through ten.
@@ -5086,66 +5158,7 @@ s32 LibCharacterEquipment::get_skill_mastery(s32 code, s32 index, s32* kind, s32
     }
 
 resolved:
-    if (value != 0)
-    {
-        *value = mastery - 1;
-    }
-
-    u8 found = 0;
-    u8* steps = D_001B64C4 + (entry - 1) * 10;
-    s32 total = 0;
-
-    if (!func_00408E20(steps, entry))
-    {
-        if (result_index != 0)
-        {
-            *result_index = 1;
-        }
-
-        if (remainder != 0)
-        {
-            *remainder = 18;
-            *remainder += 81;
-        }
-
-        goto done;
-    }
-
-    for (s32 i = 0; i < 9; i++)
-    {
-        total += *steps;
-
-        if (mastery - 1 < total)
-        {
-            if (result_index != 0)
-            {
-                *result_index = i + 1;
-            }
-
-            if (remainder != 0)
-            {
-                *remainder = total - (mastery - 1);
-            }
-
-            found = 1;
-            break;
-        }
-
-        steps++;
-    }
-
-    if (!found)
-    {
-        if (result_index != 0)
-        {
-            *result_index = 10;
-        }
-
-        if (remainder != 0)
-        {
-            *remainder = 0;
-        }
-    }
+    store_mastery(entry, mastery, value, result_index, remainder);
 
 done:
     return sign;

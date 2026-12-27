@@ -4,8 +4,6 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/lib/camera_context.h"
 
-struct Battle20CBC0Object4;
-
 extern u16 D_1B6010[4];
 extern float D_3D7C70[];
 
@@ -883,7 +881,7 @@ public:
     virtual void func_slot10();
 
     u8 unk04[0x8C];
-    Battle20CBC0Object4* unk90[10];
+    ResidentPacket* unk90[10];
     float unkb8;
     s8 unkbc[2];
     s8 unkbe;
@@ -916,16 +914,6 @@ public:
         u8 unk2598;
         Battle20CBC0Object3Bits2598 unk2598_bits;
     };
-};
-
-struct Battle20CBC0Object4
-{
-    s32 unk00;
-    u8 unk04[0x4];
-    s32 unk08;
-    s32 unk0c;
-    u8 unk10[0x5];
-    s8 unk15;
 };
 
 /**
@@ -1229,9 +1217,9 @@ void BattleBonusGauge::update()
     if (!(self->unkb8 <= 0.0f))
     {
         self->unkbc[self->unkbf] = 0;
-        Battle20CBC0Object4* packet = self->unk90[self->unkbf];
-        packet->unk08 = packet->unk00 + 0x40;
-        packet->unk0c = packet->unk08;
+        ResidentPacket* packet = self->unk90[self->unkbf];
+        packet->unk08 = (u8*)(packet->unk00 + 0x40);
+        packet->unk0c = (u8*)(s32)packet->unk08;
         packet->unk15 = 1;
         resident_packet_set_alpha_2((ResidentPacket*)packet, g_normal_blend_alpha[0]);
         ((BattleBonusGauge*)self)->draw_bonus_rate((s32)packet);

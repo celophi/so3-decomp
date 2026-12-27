@@ -105,7 +105,7 @@ void BattleMaxExtensionEffect::update()
             dust_timer += 4.0f;
             dust_position = position;
             dust_position.y = get_ground_height(&dust_position);
-            func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&dust_position, 0, 50.0f);
+            func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&dust_position, 0, 50.0f);
         }
     }
 }

@@ -30,10 +30,10 @@ struct Battle3A76E0Object19;
 struct Battle3A76E0Object22;
 struct Battle3A76E0Object3;
 struct Battle3A82D0Object;
-struct Battle3A8370Object2;
 struct Battle3A8370Object5;
 struct Battle3A8370Object6;
-struct Battle3A8610Object4;
+class BattleActorBody;
+
 struct Battle3A8610Object7;
 struct Battle3A8610Object8;
 struct Battle3A8F80Object2;
@@ -42,7 +42,6 @@ struct Battle3A8F80Object5;
 struct Battle3A8F80Object6;
 struct Battle3A9390Object4;
 struct Battle3A94F0Object4;
-struct Battle3A96A0Object3;
 struct Battle3A9940Object;
 struct Battle3A9BD0Object2;
 struct Battle3A9BD0Object;
@@ -80,11 +79,6 @@ struct Battle3A7540Object3
     s32 unk5f0;
     u8 unk5f4[0x4];
     s8 unk5f8;
-};
-
-struct Battle3A7540Object
-{
-    s32 unk00;
 };
 
 struct Battle3A7540Object2
@@ -145,9 +139,9 @@ void* func_003A1830(Battle3A7540Object3* self)
     self->unke8 = (s32)D_1693A0;
     self->unk00 = (s32)D_168AE0;
     self->unke8 = (s32)D_168B00;
-    Battle3A7540Object* scene = (Battle3A7540Object*)self->unk540;
+    s32* scene = (s32*)self->unk540;
     func_004A72F0(scene);
-    scene->unk00 = (s32)D_16D440;
+    *scene = (s32)D_16D440;
 
     for (s32 i = 0; i < 3; i++)
     {
@@ -1033,15 +1027,9 @@ void* func_003A2B50(Battle3A82D0Object2* self, s16 flags)
 struct Battle3A8370Object6
 {
     u8 unk00[0x2C];
-    Battle3A8370Object2* unk58;
+    LibListObject* unk58;
     u8 unk5c[0x10];
     u8 unk70[0x4];
-};
-
-struct Battle3A8370Object2
-{
-    u8 unk00[0x58];
-    LibTransform* unk58;
 };
 
 struct Battle3A8370Object10
@@ -1049,7 +1037,7 @@ struct Battle3A8370Object10
     u8 unk00[0x98];
     s32 unk98;
     u8 unk9c[0x68];
-    Battle3A8370Object2* unk104;
+    LibListObject* unk104;
     s32 unk108;
     s32 unk10c;
     s8 unk110;
@@ -1085,7 +1073,7 @@ void shoot_counter_breath(Battle3A8370Object6* self, FieldVec4A* position, Field
     s32 target_side;
     set_indexed_data(&file_list, (BattleIndexedDataBlock*)(g_battle->status->common_file));
     memcpy(&settings, (void*)(battle_get_indexed_entry(&file_list, 0x2D)), 0x160);
-    Battle3A8370Object2* owner = self->unk58;
+    LibListObject* owner = self->unk58;
     BattleState* battle = g_battle;
     settings = (*position);
     direction_copy = (*direction);
@@ -1149,7 +1137,7 @@ void shoot_counter_breath(Battle3A8370Object6* self, FieldVec4A* position, Field
 struct Battle3A8610Object8
 {
     u8 unk00[0x2C];
-    Battle3A8610Object4* unk58;
+    BattleActorBody* unk58;
     u8 unk5c[0x10];
     u8 unk70[0x4];
 };
@@ -1163,20 +1151,14 @@ struct Battle3A8610Object
     s32 unk1c;
 };
 
-struct Battle3A8610Object4
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x630];
-    float unk698;
-};
+class BattleActorBody;
 
 struct Battle3A8610Object10
 {
     u8 unk00[0x98];
     s32 unk98;
     u8 unk9c[0x68];
-    Battle3A8610Object4* unk104;
+    BattleActorBody* unk104;
     s32 unk108;
     s32 unk10c;
     s8 unk110;
@@ -1227,8 +1209,8 @@ void start_counter_aura_around(Battle3A8610Object8* self)
     FieldVec4A settings;
     FieldVec4A up;
     Battle3A8610Object* request = (Battle3A8610Object*)self->unk70;
-    center = self->unk58->unk60;
-    float height = self->unk58->unk698;
+    center = self->unk58->position;
+    float height = self->unk58->height;
     center.y -= 0.5f * height;
     BattleCounterAuraAroundEffect* around_effect = (BattleCounterAuraAroundEffect*)new (599, g_guts_guard_effect_cpp_name) BattleCounterAuraAroundEffect;
 
@@ -1260,7 +1242,7 @@ void start_counter_aura_around(Battle3A8610Object8* self)
 
     set_indexed_data(&file_list, (BattleIndexedDataBlock*)(g_battle->status->common_file));
     memcpy(&settings, (void*)(battle_get_indexed_entry(&file_list, 0x3D)), 0x160);
-    Battle3A8610Object4* owner = self->unk58;
+    BattleActorBody* owner = self->unk58;
     BattleState* battle = g_battle;
     clear_vector((LibVector4*)&up);
     settings = center;
@@ -1677,16 +1659,6 @@ public:
     FieldVec4A unk60;
 };
 
-struct Battle3A8F80Object16
-{
-    u8 unk00[0x10];
-};
-
-struct Battle3A8F80Object4
-{
-    Battle3A8F80Object16 unk00[1];
-};
-
 struct Battle3A8F80Object5
 {
     u8 unk00;
@@ -1871,7 +1843,7 @@ void show_guts_guard(Battle3A8F80Object10* self, void* hit_point, void* attacker
                 glow->unk75 = 1;
             }
 
-            s32 nearest_vertex = find_nearest_point(&direction, &D_1B6140->unk00[first_vertex], vertex_count, 0);
+            s32 nearest_vertex = find_nearest_point(&direction, &D_1B6140[first_vertex], vertex_count, 0);
             nearest_vertex += first_vertex;
             Battle3A8F80Object5* cell_place = &D_1B6144[nearest_vertex];
             light_first_glow_cell(glow, cell_place->unk00, cell_place->unk01);
@@ -1903,7 +1875,7 @@ void show_guts_guard(Battle3A8F80Object10* self, void* hit_point, void* attacker
                 position = *sphere_position;
                 float radius = sphere->unk5f4;
                 position.y -= radius;
-                vu0_move_along_xyz(&position, &position, &D_1B6140->unk00[nearest_vertex], radius);
+                vu0_move_along_xyz(&position, &position, &D_1B6140[nearest_vertex], radius);
                 Battle3A8F80Object9* request = &self->unk70;
                 set_request(request, position, attacker, nearest_vertex, hp_damage, mp_damage);
             }
@@ -2153,7 +2125,7 @@ struct Battle3A96A0Object2
 {
     s32 unk00;
     u8 unk04[0x18];
-    Battle3A96A0Object3* unk1c;
+    s32* unk1c;
     s32 unk20;
     u8 unk24[0x4];
     Battle3A96A0Object* unk54;
@@ -2173,11 +2145,6 @@ class Battle3A96A0Object : public Battle3A96A0ObjectBase
 {
 public:
     virtual void func_slot08(s32 value0);
-};
-
-struct Battle3A96A0Object3
-{
-    s32 unk00[1];
 };
 
 /**
@@ -2228,12 +2195,12 @@ void* func_003A42C0(Battle3A96A0Object2* self, s16 flags)
             {
                 for (s32 i = 0; i < self->unk20; i++)
                 {
-                    s32 sound = self->unk1c->unk00[i];
+                    s32 sound = self->unk1c[i];
 
                     if (sound >= 0 && resident_sound_is_active(g_sound, sound) != 0)
                     {
                         resident_sound_stop(g_sound, sound, 0);
-                        self->unk1c->unk00[i] = -1;
+                        self->unk1c[i] = -1;
                     }
                 }
 

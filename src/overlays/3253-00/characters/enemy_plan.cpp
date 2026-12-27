@@ -21,7 +21,6 @@ class BattleEnemyActor;
 struct Battle28AC40Object2;
 struct Battle28AE20Object2;
 struct Battle28B4F0Object3;
-struct Battle28C440Object2;
 class Battle28C690Object10;
 class Battle28CC60Object10;
 extern float D_1B6470;
@@ -865,21 +864,15 @@ void record_enemy_damage(Battle28BEC0Object18* self, BattleActor* attacker, s32 
 }
 #pragma pop
 
-struct Battle28C440Object2
-{
-    u8 unk00[0x78];
-    BattleActor* unk78[11];
-};
-
 /**
  * @brief Find an actor in a list.
  * @param list Actor list.
  * @param actor Actor.
  * @return Index, or -1 for an actor outside the list.
  */
-static inline s32 find_actor(const Battle28C440Object2* list, const BattleActor* actor)
+static inline s32 find_actor(const BattleCharacterManager* list, const BattleActor* actor)
 {
-    BattleActor* const* entry = list->unk78;
+    BattleActor* const* entry = list->actors;
 
     for (s32 i = 0; i < 0xB; i++)
     {
@@ -903,7 +896,7 @@ s32 BattleEnemyActor::start_planned_special_attack(BattleActor* target)
 {
     s32 fury_cost;
     s32 choices[36];
-    s32 index = find_actor((Battle28C440Object2*)g_battle->app->characters, target);
+    s32 index = find_actor((BattleCharacterManager*)g_battle->app->characters, target);
 
     if (index < 0 || index > 0xB)
     {
@@ -1885,12 +1878,6 @@ struct Battle28D2C0Setup
     Battle28D2C0Entry entries[11];
 };
 
-struct Battle28D2C0Actors
-{
-    u8 unk00[0x78];
-    BattleActor* unk78[11];
-};
-
 struct Battle28D2C0Range
 {
     float unk00;
@@ -2110,9 +2097,9 @@ public:
  * @param actor Actor to look for.
  * @return Slot, or -1 when the actor is not listed.
  */
-static inline s32 find_actor(Battle28D2C0Actors* actors, BattleActor* actor)
+static inline s32 find_actor(BattleCharacterManager* actors, BattleActor* actor)
 {
-    BattleActor** current = actors->unk78;
+    BattleActor** current = actors->actors;
 
     for (s32 i = 0; i < 11; current++, i++)
     {
@@ -2229,7 +2216,7 @@ s32 start_enemy_plan(Battle28D2C0Object10* self)
         return 0;
     }
 
-    Battle28D2C0Actors* actors = (Battle28D2C0Actors*)g_battle->app->characters;
+    BattleCharacterManager* actors = (BattleCharacterManager*)g_battle->app->characters;
     s32 slot = 0;
     BattleActor* target = self->unk2f1c;
 
@@ -2350,7 +2337,7 @@ s32 start_enemy_plan(Battle28D2C0Object10* self)
                 {
                     void* ground = stage->stage;
 
-                    if (ground != 0 && ((BattleStage*)ground)->sample_ground_height(&position, (Battle265660Object3*)&height))
+                    if (ground != 0 && ((BattleStage*)ground)->sample_ground_height(&position, (float*)&height))
                     {
                         position.y = height;
                     }

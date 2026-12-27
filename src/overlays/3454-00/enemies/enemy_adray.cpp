@@ -43,7 +43,7 @@ class BattleEffect;
 
 class FieldVec4A;
 
-struct Battle3B4160Object2;
+class FieldVec4A;
 
 extern const char g_sfxshockwave00_text_2[];
 
@@ -418,7 +418,7 @@ void BattleEnemyAdrayActor::end_enemy_adray_charge(float distance)
     velocity.y = 0.0f;
     velocity.x *= distance;
     velocity.z *= distance;
-    knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
+    knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity, 0, 1);
     motion_player.set_hold(0);
     motion_player.resume();
     BattleEffect* charge_effect = this->charge_effect.object;
@@ -628,7 +628,7 @@ void BattleEnemyAdrayActor::update_skill_1()
         velocity.x *= 36.0f;
         velocity.y = 0.0f;
         velocity.z *= 36.0f;
-        knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
+        knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity, 0, 1);
         FieldVec4A position2;
         vu0_move_along_xyz(&position2, &position, &charge_direction, 50.0f);
         s32 has_hit = ((BattleEnemyAdrayActor*)this)->hit_enemies_near_enemy_adray(&position2) & 0xFF;
@@ -649,7 +649,7 @@ void BattleEnemyAdrayActor::update_skill_1()
         {
             FieldVec4A velocity2;
             clear_vector((LibVector4*)&velocity2);
-            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity2, 0, 1);
+            knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity2, 0, 1);
         }
 
         if (has_hit != 0 || is_blocked)
@@ -992,7 +992,7 @@ void update_enemy_adray_far_heavy_attack(BattleEnemyAdrayActor* self)
                             flight2->hit_mode = 1;
                             flight2->pool = 2;
                             flight2->slot = slot3;
-                            set_hit_flash((BattleEffectOwner*)&flight2->pool, (s8)0x26, (Battle3B4160Object2*)0);
+                            set_hit_flash((BattleEffectOwner*)&flight2->pool, (s8)0x26, (FieldVec4A*)0);
                             flight2->can_hit = 0;
                             flight2->ends_at_hit = 0;
                             self->attack_flight.pool = 2;
@@ -1035,20 +1035,11 @@ void update_enemy_adray_far_heavy_attack(BattleEnemyAdrayActor* self)
     }
 }
 
-struct Battle2FB0C0Object5 : public BattleEnemyActor
-{
-    u8 unk2f90[0x30];
-    BattleEffect* unk2fc0;
-    s16 unk2fc4;
-    s16 unk2fc6;
-    s32 unk2fc8;
-};
-
 /**
  * @brief Run the light attack for the middle distance: turn to the target and shoot a flight from the hand.
  * @param self Enemy that acts.
  */
-void update_enemy_adray_middle_light_attack(Battle2FB0C0Object5* self)
+void update_enemy_adray_middle_light_attack(BattleEnemyAdrayActor* self)
 {
     s32 marker;
 
@@ -1071,12 +1062,12 @@ void update_enemy_adray_middle_light_attack(Battle2FB0C0Object5* self)
             effect->follows_owner_position = 0;
             effect->follows_owner_rotation = 1;
             effect->follows_owner_direction = 0;
-            self->unk2fc6 = settings.pool;
-            self->unk2fc4 = settings.slot;
-            self->unk2fc8 = settings.serial;
+            self->attack_charge_effect.pool = settings.pool;
+            self->attack_charge_effect.slot = settings.slot;
+            self->attack_charge_effect.serial = settings.serial;
         }
 
-        self->unk2fc0 = effect;
+        self->attack_charge_effect.object = effect;
         self->action_step++;
         break;
     }
@@ -1170,7 +1161,7 @@ void update_enemy_adray_middle_light_attack(Battle2FB0C0Object5* self)
                 }
             }
 
-            self->unk2fc0 = 0;
+            self->attack_charge_effect.object = 0;
             self->action_step++;
         }
 
@@ -1184,7 +1175,7 @@ void BattleEnemyAdrayActor::update_attack()
     switch (action)
     {
     case 1:
-        update_enemy_adray_middle_light_attack((Battle2FB0C0Object5*)this);
+        update_enemy_adray_middle_light_attack((BattleEnemyAdrayActor*)this);
         break;
     case 8:
         update_enemy_adray_far_heavy_attack((BattleEnemyAdrayActor*)this);

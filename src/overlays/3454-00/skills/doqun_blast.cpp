@@ -19,10 +19,7 @@ class LibTransform;
 
 class FieldVec4A;
 
-struct Battle2B9CC0Object5
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle2B9CC0Object2
 {
@@ -35,7 +32,7 @@ struct Battle2B9CC0Object2
  * @param target Actor to hit.
  * @param contact Output point of contact, or null to create no sound.
  */
-void BattlePeppitaActor::hit_actor_with_doqun_blast(BattleActor* target, Battle2B9CC0Object5* contact)
+void BattlePeppitaActor::hit_actor_with_doqun_blast(BattleActor* target, FieldVec4A* contact)
 {
     FieldVec4A position;
     FieldVec4A point;
@@ -56,7 +53,7 @@ void BattlePeppitaActor::hit_actor_with_doqun_blast(BattleActor* target, Battle2
     if (contact != 0)
     {
         is_main_target = 1;
-        contact->unk00 = point;
+        *contact = point;
     }
 
     float power = get_chain_bonus();
@@ -104,7 +101,7 @@ void BattlePeppitaActor::hit_actor_with_doqun_blast(BattleActor* target, Battle2
  */
 void BattlePeppitaActor::update_doqun_blast()
 {
-    Battle2B9CC0Object5 contact;
+    FieldVec4A contact;
     float reach;
     u8 step = action_step;
 

@@ -48,7 +48,8 @@ void BattleThunderFlareEffect::fade_out_thunder_flare()
 class Battle37E5E0Object3;
 class BattleActor;
 
-struct Battle270810Object6;
+class BattleModelObject;
+
 struct Battle272A10Object;
 struct Battle37E2E0Object2;
 class Battle37E5E0Object2;
@@ -60,10 +61,7 @@ struct Battle37DC70Object2
     s32 unk78[1];
 };
 
-struct Battle37DC70Object3
-{
-    BattleActor* unk00;
-};
+class BattleActor;
 
 struct Battle37DC70Object6
 {
@@ -101,12 +99,12 @@ void hit_actors_with_thunder_flare(BattleThunderFlareEffect* self, s32 power)
             size = self->model_scale;
             center.y -= 300.0f * size.x;
             vu0_load_vf2(&center);
-            Battle37DC70Object3* hit = (Battle37DC70Object3*)&hits;
+            BattleActor** hit = (BattleActor**)&hits;
             s32 index = 0;
 
             while (index < hit_count)
             {
-                BattleActor* actor = hit->unk00;
+                BattleActor* actor = *hit;
                 bool can_hit = 0;
                 s32 actor_index = 0;
 
@@ -233,12 +231,12 @@ void BattleThunderFlareEffect::create_thunder_flare_shock_waves(u8 is_last)
                 if (is_last == 0)
                 {
                     wave->segment_count = 32;
-                    set_ring_shape((Battle3AE210Object*)wave, 0x80FFE5A0, 0, 400.0f, 50.0f, 10.0f);
+                    set_ring_shape((BattleRingModel*)wave, 0x80FFE5A0, 0, 400.0f, 50.0f, 10.0f);
                 }
                 else
                 {
                     set_shared_texture((BattleBufferedModel*)wave, 0x12, 3);
-                    set_ring_shape((Battle3AE210Object*)wave, 0x60808080, 0x60808080, 400.0f, 50.0f, 10.0f);
+                    set_ring_shape((BattleRingModel*)wave, 0x60808080, 0x60808080, 400.0f, 50.0f, 10.0f);
                 }
 
                 wave->set_translation_vector((LibVector4*)&position);
@@ -591,7 +589,7 @@ void BattleThunderFlareEffect::update()
         self->unk70 = size;
         float shown = 0.75f * scale;
         set_all(&size, shown);
-        battle_effect_body_set_color((Battle270810Object6*)self, (const FieldVec4A*)&size);
+        battle_effect_body_set_color((BattleModelObject*)self, (const FieldVec4A*)&size);
         position = self->unk334->position;
         float half = 0.5f * (float)self->unk334->height;
         position.y += 300.0f - half;
@@ -647,7 +645,7 @@ void BattleThunderFlareEffect::update()
             float scale = size.x - 0.033333335f;
             scale = ee_max(scale, 0.75f);
             set_all(&size, scale);
-            battle_effect_body_set_color((Battle270810Object6*)self, (const FieldVec4A*)&size);
+            battle_effect_body_set_color((BattleModelObject*)self, (const FieldVec4A*)&size);
 
             if (self->unk470 != 0)
             {
@@ -692,7 +690,7 @@ void BattleThunderFlareEffect::update()
                         set_all(&normal, 1.0f);
                         self->unk70 = normal;
                         set_all(&large, 1.5f);
-                        battle_effect_body_set_color((Battle270810Object6*)self, (const FieldVec4A*)&large);
+                        battle_effect_body_set_color((BattleModelObject*)self, (const FieldVec4A*)&large);
 
                         if (self->unk470 != 0)
                         {
@@ -805,7 +803,7 @@ void BattleThunderFlareEffect::update()
 
         if (last)
         {
-            battle_effect_body_set_color((Battle270810Object6*)self, (const FieldVec4A*)&size);
+            battle_effect_body_set_color((BattleModelObject*)self, (const FieldVec4A*)&size);
         }
 
         position = self->unk60;
@@ -861,7 +859,7 @@ void BattleThunderFlareEffect::update()
                 FieldVec4A none;
                 self->unk36c = 5;
                 clear_vector((LibVector4*)&none);
-                battle_effect_body_set_color((Battle270810Object6*)self, (const FieldVec4A*)&none);
+                battle_effect_body_set_color((BattleModelObject*)self, (const FieldVec4A*)&none);
             }
 
             time = 0.0f;
@@ -923,7 +921,7 @@ void BattleThunderFlareEffect::update()
                 float fraction = g_frame_ticks - (float)steps;
                 float width = decay(shrunk.x, steps, fraction);
                 set_all(&shrunk, width);
-                battle_effect_body_set_color((Battle270810Object6*)self, (const FieldVec4A*)&shrunk);
+                battle_effect_body_set_color((BattleModelObject*)self, (const FieldVec4A*)&shrunk);
 
                 if (width < 0.05f)
                 {
@@ -1052,20 +1050,6 @@ void BattleThunderFlareEffect::update()
     self->unk368 = time;
 }
 
-struct Battle37F930Object5
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    FieldVec4A unk70;
-    u8 unk80[0x2D0];
-    float unk350;
-    u8 unk354[0x3A];
-    s8 unk39a;
-    u8 unk39b[0xD1];
-    BattleDiscModel* unk470;
-    LibLight* unk474;
-};
-
 /**
  * @brief Load the ball of lightning and make its glow and its light.
  * @param self Effect to work on.
@@ -1075,7 +1059,7 @@ struct Battle37F930Object5
  * @param owns_shape_data Nonzero if the effect frees the hit shape.
  * @return One if the effect was loaded, zero otherwise.
  */
-s32 load_thunder_flare(Battle37F930Object5* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 load_thunder_flare(BattleThunderFlareEffect* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
     FieldVec4A color;
     FieldVec4A position;
@@ -1086,9 +1070,9 @@ s32 load_thunder_flare(Battle37F930Object5* self, void* model_data, s32 animatio
     }
 
     clear_vector((LibVector4*)&color);
-    self->unk70 = color;
+    self->model_scale = color;
     ((BattleModelObject*)self)->set_model_render_mode(2);
-    battle_effect_body_set_color((Battle270810Object6*)self, &color);
+    battle_effect_body_set_color((BattleModelObject*)self, &color);
     BattleDiscModel* glow = (BattleDiscModel*)operator new(0x960, 135, g_thunder_flare_object_cpp_name);
 
     if (glow != 0)
@@ -1098,7 +1082,7 @@ s32 load_thunder_flare(Battle37F930Object5* self, void* model_data, s32 animatio
 
     if (glow != 0 && glow != 0)
     {
-        position = self->unk60;
+        position = self->position;
         position.y -= 300.0f;
         glow->set_translation_vector((const LibVector4*)&position);
         glow->radius = 430.0f;
@@ -1116,7 +1100,7 @@ s32 load_thunder_flare(Battle37F930Object5* self, void* model_data, s32 animatio
                 was_added = 1;
                 glow->pool = 2;
                 glow->slot = slot;
-                self->unk470 = glow;
+                self->glow = glow;
             }
         }
 
@@ -1137,8 +1121,8 @@ s32 load_thunder_flare(Battle37F930Object5* self, void* model_data, s32 animatio
 
     if (light != 0)
     {
-        self->unk474 = light;
-        light->set_translation_vector((const LibVector4*)&self->unk60);
+        self->light = (Battle37E5E0Object3*)light;
+        light->set_translation_vector((const LibVector4*)&self->position);
         light->kind = 5;
         light->set_falloff(2);
 
@@ -1163,7 +1147,7 @@ s32 load_thunder_flare(Battle37F930Object5* self, void* model_data, s32 animatio
         battle_show_debug_text(new (184, g_thunder_flare_object_cpp_name) BattleDebugText, g_thunder_flare_light_text);
     }
 
-    self->unk39a = 2;
-    self->unk350 = 14.0f;
+    self->hit_mode = 2;
+    self->hit_interval = 14.0f;
     return 1;
 }

@@ -37,7 +37,8 @@ class BattleActor;
 
 struct Battle3A8610Object7;
 struct Battle3A8610Object8;
-class Battle3A89C0Actor;
+class BattleActor;
+
 class Battle3A8F80Object14;
 struct Battle3A8F80Object3;
 struct Battle3A8F80Object5;
@@ -83,11 +84,6 @@ struct Battle3A7540Object3
     s32 unk5f0;
     u8 unk5f4[0x4];
     s8 unk5f8;
-};
-
-struct Battle3A7540Object
-{
-    s32 unk00;
 };
 
 struct Battle3A7540Object2
@@ -148,9 +144,9 @@ void* func_003A7540(Battle3A7540Object3* self)
     self->unke8 = (s32)D_16F600;
     self->unk00 = (s32)D_16ED20;
     self->unke8 = (s32)D_16ED40;
-    Battle3A7540Object* scene = (Battle3A7540Object*)self->unk540;
+    s32* scene = (s32*)self->unk540;
     func_004793A0(scene);
-    scene->unk00 = (s32)D_16D440;
+    *scene = (s32)D_16D440;
 
     for (s32 i = 0; i < 3; i++)
     {
@@ -1187,83 +1183,20 @@ void start_counter_aura_around(Battle3A8610Object8* self)
 #pragma push
 #pragma inline_depth(6)
 
-class Battle3A89C0Actor;
+class BattleActor;
 
 struct Battle3A89C0Actors
 {
     u8 unk00[0x78];
-    Battle3A89C0Actor* unk78[11];
+    BattleActor* unk78[11];
 };
 
-class Battle3A89C0Actor
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual s32 func_slot70(s32 value0);
-
-    u8 unk04[0xC];
-    Battle3A89C0Actors* unk10;
-    u8 unk14[0x4C];
-    FieldVec4A unk60;
-    u8 unk70[0x628];
-    float unk698;
-};
+class BattleActor;
 
 struct Battle3A89C0Request
 {
     FieldVec4A unk00;
-    Battle3A89C0Actor* unk10;
+    BattleActor* unk10;
     s32 unk14;
     s32 unk18;
     s32 unk1c;
@@ -1278,7 +1211,7 @@ struct Battle3A89C0Shield
 struct Battle3A89C0Object
 {
     u8 unk00[0x58];
-    Battle3A89C0Actor* unk58;
+    BattleActor* unk58;
     Battle3A89C0Shield* unk5c;
     u8 unk60[0x10];
     Battle3A89C0Request unk70;
@@ -1289,9 +1222,9 @@ struct Battle3A89C0Object
  * @param actor The actor.
  * @return Its position.
  */
-static inline const FieldVec4A& position_of(const Battle3A89C0Actor* actor)
+static inline const FieldVec4A& position_of(const BattleActor* actor)
 {
-    return actor->unk60;
+    return actor->position;
 }
 
 /**
@@ -1299,9 +1232,9 @@ static inline const FieldVec4A& position_of(const Battle3A89C0Actor* actor)
  * @param actor The actor.
  * @return Its height.
  */
-static inline float height_of(const Battle3A89C0Actor* actor)
+static inline float height_of(const BattleActor* actor)
 {
-    return actor->unk698;
+    return actor->height;
 }
 
 /**
@@ -1309,7 +1242,7 @@ static inline float height_of(const Battle3A89C0Actor* actor)
  * @param out Receives the point.
  * @param actor The actor.
  */
-static inline void get_center(FieldVec4A* out, const Battle3A89C0Actor* actor)
+static inline void get_center(FieldVec4A* out, const BattleActor* actor)
 {
     *out = position_of(actor);
     out->y -= 0.5f * height_of(actor);
@@ -1322,7 +1255,7 @@ static inline void get_center(FieldVec4A* out, const Battle3A89C0Actor* actor)
  * @param actor Actor to aim from.
  * @param target Actor to aim at.
  */
-static inline void aim_at(FieldVec4A* position, FieldVec4A* direction, const Battle3A89C0Actor* actor, const Battle3A89C0Actor* target)
+static inline void aim_at(FieldVec4A* position, FieldVec4A* direction, const BattleActor* actor, const BattleActor* target)
 {
     FieldVec4A center;
     get_center(position, actor);
@@ -1353,8 +1286,8 @@ public:
 
     FieldVec4A position;
     FieldVec4A direction;
-    Battle3A89C0Actor* owner;
-    Battle3A89C0Actor* target;
+    BattleActor* owner;
+    BattleActor* target;
     s32 shot_count;
     s32 aura_kind;
     s32 unk60;
@@ -1379,15 +1312,15 @@ void start_counter_aura(Battle3A89C0Object* self)
     s32 texture_setting;
     s32 sound;
     Battle3A89C0Request* request = &self->unk70;
-    Battle3A89C0Actor* owner = self->unk58;
-    s32 kind = owner->func_slot70(5);
+    BattleActor* owner = self->unk58;
+    s32 kind = owner->get_tactical_skill_state(5);
 
     if (kind <= 0)
     {
         return;
     }
 
-    Battle3A89C0Actor* target = request->unk10;
+    BattleActor* target = request->unk10;
 
     switch (kind)
     {
@@ -1435,11 +1368,11 @@ void start_counter_aura(Battle3A89C0Object* self)
         direction = ((FieldVec4A*)D_1B6188)[request->unk14];
         position = request->unk00;
         u8 side = battle_get_side((BattleActor*)self->unk58, self->unk58);
-        Battle3A89C0Actors* actors = self->unk58->unk10;
+        Battle3A89C0Actors* actors = (Battle3A89C0Actors*)self->unk58->owner;
 
         for (s32 i = 0; i < 11; i++)
         {
-            Battle3A89C0Actor* actor = actors->unk78[i];
+            BattleActor* actor = actors->unk78[i];
 
             if (actor != 0 && side != battle_get_side((BattleActor*)actor, self->unk58) && !((BattleActor*)actor)->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)actor))
@@ -1614,16 +1547,6 @@ public:
     FieldVec4A unk60;
 };
 
-struct Battle3A8F80Object16
-{
-    u8 unk00[0x10];
-};
-
-struct Battle3A8F80Object4
-{
-    Battle3A8F80Object16 unk00[1];
-};
-
 struct Battle3A8F80Object5
 {
     u8 unk00;
@@ -1779,7 +1702,7 @@ void show_guts_guard(Battle3A8F80Object10* self, void* hit_point, void* attacker
                 glow->unk75 = 1;
             }
 
-            s32 nearest_vertex = find_nearest_point(&direction, &D_1B6188->unk00[first_vertex], vertex_count, 0);
+            s32 nearest_vertex = find_nearest_point(&direction, &D_1B6188[first_vertex], vertex_count, 0);
             nearest_vertex += first_vertex;
             Battle3A8F80Object5* cell_place = &D_1B618C[nearest_vertex];
             u8 row;
@@ -1836,7 +1759,7 @@ void show_guts_guard(Battle3A8F80Object10* self, void* hit_point, void* attacker
                     position = *sphere_position;
                     float radius = sphere->unk5f4;
                     position.y -= radius;
-                    vu0_move_along_xyz(&position, &position, &D_1B6188->unk00[nearest_vertex], radius);
+                    vu0_move_along_xyz(&position, &position, &D_1B6188[nearest_vertex], radius);
                     Battle3A8F80Object9* request = &self->unk70;
                     set_request(request, position, attacker, nearest_vertex, hp_damage, mp_damage);
                 }
@@ -1854,11 +1777,6 @@ struct Battle3A9390Object2
     float unk94;
     float unk98;
     u8 unk9c;
-};
-
-struct Battle3A9390Object
-{
-    float unk00;
 };
 
 struct Battle3A9390Object3Base
@@ -1887,7 +1805,7 @@ struct Battle3A9390Object4
 void update_guts_guard(Battle3A9390Object2* self)
 {
     bool has_freed;
-    Battle3A9390Object* attacker_timer;
+    float* attacker_timer;
     s32 i;
     float time_left;
     Battle3A9390Object3* glow;
@@ -1898,16 +1816,16 @@ void update_guts_guard(Battle3A9390Object2* self)
     if (g_battle->status->phase <= 8)
     {
         has_freed = 0;
-        attacker_timer = (Battle3A9390Object*)self->unk28;
+        attacker_timer = (float*)self->unk28;
         i = 0;
 
         do
         {
-            time_left = attacker_timer->unk00;
+            time_left = *attacker_timer;
 
             if (!(time_left <= 0.0f))
             {
-                attacker_timer->unk00 = time_left - g_frame_ticks;
+                *attacker_timer = time_left - g_frame_ticks;
             }
 
             i++;

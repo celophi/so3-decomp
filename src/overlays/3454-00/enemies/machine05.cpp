@@ -382,8 +382,8 @@ void BattleMachine05Actor::update_skill_1()
     {
     case 0:
         action_step = step + 1;
-        this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E25A0, 4, (Battle27BF90Object7*)&this->position,
-                                                                               (Battle27BF90Object8*)&this->rotation, (s32)model,
+        this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E25A0, 4, (FieldVec4A*)&this->position,
+                                                                               (FieldVec4A*)&this->rotation, (s32)model,
                                                                                (Battle27BF90Object9*)&this->attack.slot, 10.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -533,10 +533,10 @@ void BattleMachine05Actor::update_special_attack_1()
             this->move_time = 0.0f;
             BattleState* battle = g_battle;
             position = this->position;
-            ((BattleStage*)((BattleStage*)battle->app->stage_holder->stage))->sample_ground_height(&position, (Battle265660Object3*)&position.y);
+            ((BattleStage*)((BattleStage*)battle->app->stage_holder->stage))->sample_ground_height(&position, (float*)&position.y);
             attack.object =
-                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2590, 4, (Battle27BF90Object7*)&position,
-                                                                 (Battle27BF90Object8*)get_rotation(), (s32)model, (Battle27BF90Object9*)&attack.slot, 10.0f);
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2590, 4, (FieldVec4A*)&position,
+                                                                 (FieldVec4A*)get_rotation(), (s32)model, (Battle27BF90Object9*)&attack.slot, 10.0f);
 
             BattleGeneralAttack* created = attack.get();
 

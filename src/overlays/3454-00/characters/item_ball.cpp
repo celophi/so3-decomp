@@ -949,7 +949,7 @@ void move_ball(Battle26BD50Object* self)
 
     if (g_battle->ground_y <= next.y + radius)
     {
-        if (!g_battle->app->stage_holder->stage->sample_ground_height(&next, (Battle265660Object3*)&ground))
+        if (!g_battle->app->stage_holder->stage->sample_ground_height(&next, (float*)&ground))
         {
             if (self->unk490_3)
             {
@@ -1332,10 +1332,7 @@ void clear_ball_table()
     } while (last_index >= 0);
 }
 
-struct Battle26CCE0Object2
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 /**
  * @brief Show one of the common effect models at a position.
@@ -1343,12 +1340,12 @@ struct Battle26CCE0Object2
  * @param index Entry of the common models; the next entry is its motion.
  * @return 1 on success, otherwise 0.
  */
-s32 BattleCommonModelEffect::set_up_common_model_effect(Battle26CCE0Object2* position, s32 index)
+s32 BattleCommonModelEffect::set_up_common_model_effect(FieldVec4A* position, s32 index)
 {
     void* model = (void*)battle_get_indexed_entry(g_battle->app->item_effects->data, index);
     s32 motion = battle_get_indexed_entry(g_battle->app->item_effects->data, index + 1);
     has_light = 0;
-    this->position = position->unk00;
+    this->position = *position;
     follows_owner_position = 0;
     follows_owner_rotation = 0;
     follows_owner_direction = 0;

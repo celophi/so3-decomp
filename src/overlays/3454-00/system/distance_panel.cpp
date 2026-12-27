@@ -216,10 +216,7 @@ struct Battle2080C0Object4
     BattleActor* unk78[1];
 };
 
-struct Battle2080C0Object
-{
-    Battle2080C0Object6* unk00;
-};
+struct Battle2080C0Object6;
 
 struct Battle2080C0Object6
 {
@@ -247,8 +244,8 @@ void update_distance_state(Battle2080C0Object3* self)
     if (player <= -1)
     {
         actor = self->unke4->unk78[g_battle->status->controlled_member];
-        Battle2080C0Object* targets = (Battle2080C0Object*)&self->unke8;
-        opponent = (void*)targets->unk00->unk74;
+        Battle2080C0Object6** targets = (Battle2080C0Object6**)&self->unke8;
+        opponent = (void*)(*targets)->unk74;
     }
     else
     {

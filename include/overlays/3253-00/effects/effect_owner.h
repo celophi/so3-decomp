@@ -9,8 +9,8 @@
 
 class BattleEffectOwner;
 struct Battle3B4160Object;
-struct Battle3B4160Object2;
-struct Battle3B41F0Object2;
+class FieldVec4A;
+
 class Battle3B46E0Object;
 struct Battle3B4C50Object;
 struct Battle3B4CF0Object2;
@@ -49,7 +49,7 @@ static inline void set_effect_sound(BattleEffectOwner& effect, s32 index, s32 so
  * @param kind Color in the low digit and size in the high digit. Zero shows nothing.
  * @param color Color for the custom kind, or null to keep it.
  */
-void set_hit_flash(Battle3B4160Object* self, u8 kind, Battle3B4160Object2* color);
+void set_hit_flash(Battle3B4160Object* self, u8 kind, FieldVec4A* color);
 
 /**
  * @brief Hit an actor with the effect. The overrides only last for this hit.
@@ -58,7 +58,7 @@ void set_hit_flash(Battle3B4160Object* self, u8 kind, Battle3B4160Object2* color
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_effect(Battle3B41F0Object2* self, s32 origin, s32 point, s32 hit_actor);
+void hit_actor_with_effect(BattleEffectOwner* self, s32 origin, s32 point, s32 hit_actor);
 
 /**
  * @brief Test the line that an effect moved along. In mode 1 the first thing touched counts, in mode 2 every actor on the line can be hit.

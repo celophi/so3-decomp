@@ -27,7 +27,7 @@
  */
 void BattleMaxExtensionEffect::hit_actor_with_max_extension(s32 origin, void* point, void* hit_actor)
 {
-    hit_actor_with_effect((Battle3B41F0Object2*)&pool, origin, (s32)point, (s32)hit_actor);
+    hit_actor_with_effect((BattleEffectOwner*)&pool, origin, (s32)point, (s32)hit_actor);
     is_finished = 0;
 }
 
@@ -104,7 +104,7 @@ void BattleMaxExtensionEffect::update()
             dust_timer += 4.0f;
             dust_position = position;
             dust_position.y = get_ground_height(&dust_position);
-            func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&dust_position, 0, 50.0f);
+            func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&dust_position, 0, 50.0f);
         }
     }
 }

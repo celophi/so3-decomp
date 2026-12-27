@@ -387,25 +387,10 @@ void BattleSlimeActor::update_attack()
     enemy_update_action();
 }
 
-struct Battle34E880Object2
-{
-    u8 unk00[0x544];
-    u8 was_strengthened : 1;
-    u8 has_petrify_tint : 1;
-    u8 has_poison_tint : 1;
-    u8 has_freeze_tint : 1;
-    u8 slows_in_air : 1;
-    u8 is_ready : 1;
-    u8 touches_ground : 1;
-    u8 ignores_gravity : 1;
-    u8 unk545[0x2A4B];
-    float unk2f90[1];
-};
-
 /** @brief Update the slime and scroll the textures of its three model parts. */
 void BattleSlimeActor::update()
 {
-    Battle34E880Object2* self = (Battle34E880Object2*)this;
+    BattleSlimeActor* self = (BattleSlimeActor*)this;
 
     if (self->is_ready != 0)
     {
@@ -419,12 +404,12 @@ void BattleSlimeActor::update()
 
                 if (part != 0)
                 {
-                    part->unk2f0 = (s32)self->unk2f90[i];
-                    self->unk2f90[i] += g_frame_ticks * D_3E1AF8[i];
+                    part->unk2f0 = (s32)self->texture_scrolls[i];
+                    self->texture_scrolls[i] += g_frame_ticks * D_3E1AF8[i];
 
-                    if (!(self->unk2f90[i] < 128.0f))
+                    if (!(self->texture_scrolls[i] < 128.0f))
                     {
-                        self->unk2f90[i] = 0.0f;
+                        self->texture_scrolls[i] = 0.0f;
                     }
                 }
             }

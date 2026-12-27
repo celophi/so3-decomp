@@ -80,7 +80,7 @@ void BattleCockatriceRockfall::update()
                 speed.y = 0.001f;
                 speed.z = 0.001f;
                 ((BattleModelObject*)this)->set_model_render_mode(2);
-                func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)&this->position, 0, 20.0f);
+                func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (FieldVec4A*)&this->position, 0, 20.0f);
                 Battle32F3B0Object2* emitter = ((Battle32F3B0Object2*)sound_emitter);
                 FieldVec4A center;
                 FieldVec4A size;
@@ -223,10 +223,7 @@ public:
     FieldVec4A unk2e0;
 };
 
-struct Battle32F6D0Object9
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle32F6D0Object6
 {
@@ -243,7 +240,7 @@ struct Battle32F6D0Object6
  * @param velocity Velocity.
  */
 void drop_cockatrice_rock(BattleCockatriceActor* self, Battle32F6D0Object6* files, FieldVec4A* position, FieldVec4A* direction,
-                          Battle32F6D0Object9* velocity)
+                          FieldVec4A* velocity)
 {
     FieldVec4A rotation;
     Battle32F6D0Object* rock = (Battle32F6D0Object*)new (0) BattleCockatriceRockfall;
@@ -262,7 +259,7 @@ void drop_cockatrice_rock(BattleCockatriceActor* self, Battle32F6D0Object6* file
         rock->unk60 = (*position);
         rock->unkf0 = (*direction);
         rock->unk1e2 = 0;
-        rock->unk220 = velocity->unk00;
+        rock->unk220 = *velocity;
         rock->unkd8 = 0;
         rock->unkdc = 0;
         set_hit_flash((BattleEffectOwner*)&rock->unkd0, 0x12, 0);
@@ -455,7 +452,7 @@ void BattleCockatriceActor::update_skill_1()
             joint_position.w = 1.0f;
             BattleGeneralAttack* attack =
                 (BattleGeneralAttack*)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E2600, 4,
-                                                                 (Battle27BF90Object7*)&joint_position, (Battle27BF90Object8*)self->unk90, 0, 0, 20.0f);
+                                                                 (FieldVec4A*)&joint_position, (FieldVec4A*)self->unk90, 0, 0, 20.0f);
 
             if (attack != 0)
             {
@@ -585,7 +582,7 @@ void BattleCockatriceActor::update_attack()
                     sine_cosine.y -= height;
                     sine_cosine.w = 1.0f;
                     drop_cockatrice_rock((BattleCockatriceActor*)this, (Battle32F6D0Object6*)D_3E2610, &sine_cosine,
-                                         &angles, (Battle32F6D0Object9*)D_3E2620);
+                                         &angles, (FieldVec4A*)D_3E2620);
                 }
 
                 action_step++;

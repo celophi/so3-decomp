@@ -6,7 +6,8 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 
 class BattleGeneralAttack;
-struct Battle32CC80Object4;
+class FieldVec4A;
+
 struct Battle32CC80Object;
 class BattleBelialActor;
 /** Battle object with vtable D_1652B0 in main data. */
@@ -51,7 +52,7 @@ public:
  * @param position Place of both.
  * TODO: My guess is that this is the flash of a shot.
  */
-void func_0032CC80(Battle32CC80Object* self, Battle32CC80Object4* position);
+void func_0032CC80(Battle32CC80Object* self, FieldVec4A* position);
 
 /**
  * @brief Shoot a homing shot.

@@ -378,8 +378,8 @@ void BattleRobinwindActor::update_skill_2()
         lib_normalize_vector3((float*)&forward);
         vu0_move_along_xyz(&position, (u8*)&this->position, &forward, 400.0f);
         position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)((s32)&position), 0);
-        ground_attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2CE0, 4, (Battle27BF90Object7*)get_position(),
-                                                                                (Battle27BF90Object8*)get_rotation(), (s32)model,
+        ground_attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2CE0, 4, (FieldVec4A*)get_position(),
+                                                                                (FieldVec4A*)get_rotation(), (s32)model,
                                                                                 (Battle27BF90Object9*)&ground_attack.slot, 20.0f);
 
         BattleGeneralAttack* attack = ground_attack.get();
@@ -446,8 +446,8 @@ void BattleRobinwindActor::update_skill_1()
         lib_normalize_vector3((float*)&forward);
         vu0_move_along_xyz(&position, (u8*)&this->position, &forward, 400.0f);
         position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)((s32)&position), 0);
-        forward_attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2CD0, 4, (Battle27BF90Object7*)&position,
-                                                                                 (Battle27BF90Object8*)get_rotation(), (s32)model,
+        forward_attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2CD0, 4, (FieldVec4A*)&position,
+                                                                                 (FieldVec4A*)get_rotation(), (s32)model,
                                                                                  (Battle27BF90Object9*)&forward_attack.slot, 15.0f);
 
         BattleGeneralAttack* attack = forward_attack.get();

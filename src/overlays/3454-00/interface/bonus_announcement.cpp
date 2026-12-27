@@ -399,22 +399,6 @@ struct Battle240D80Row
     Battle240D80Sprite unkc0;
 };
 
-struct Battle240D80Label
-{
-    u8 unk00[0x18];
-    float unk18;
-    float unk1c;
-    u8 unk20[0x8];
-    float unk28;
-    u8 unk2c[0x10];
-    s8 unk3c;
-    s8 unk3d;
-    u8 unk3e[0x42];
-    float unk80;
-    u8 unk84[0x4];
-    float unk88;
-};
-
 struct Battle240D80Window
 {
     u8 unk00[0x98];
@@ -437,8 +421,8 @@ struct Battle240D80Window
     float unk124;
     float unk128;
     u8 unk12c[0x8];
-    Battle240D80Label* unk134[4];
-    Battle240D80Label* unk144;
+    LibDrawWidget* unk134[4];
+    LibDrawWidget* unk144;
     float unk148;
 };
 
@@ -469,12 +453,12 @@ static inline float half_height(float scale, float height)
  * @param spacing Spacing factor.
  * @param scale Letter scale.
  */
-static inline void set_scale(Battle240D80Label* label, float spacing, float scale)
+static inline void set_scale(LibDrawWidget* label, float spacing, float scale)
 {
     label->unk88 = spacing;
-    label->unk3c = 1;
-    label->unk80 = scale;
-    label->unk3c = 1;
+    label->needs_redraw = 1;
+    label->draw_scale = scale;
+    label->needs_redraw = 1;
 }
 
 /**
@@ -483,11 +467,11 @@ static inline void set_scale(Battle240D80Label* label, float spacing, float scal
  * @param x Horizontal position.
  * @param y Vertical position.
  */
-static inline void set_position(Battle240D80Label* label, float x, float y)
+static inline void set_position(LibDrawWidget* label, float x, float y)
 {
-    label->unk18 = x;
-    label->unk1c = y;
-    label->unk3c = 1;
+    label->rect.x = x;
+    label->rect.y = y;
+    label->needs_redraw = 1;
 }
 
 /**
@@ -495,10 +479,10 @@ static inline void set_position(Battle240D80Label* label, float x, float y)
  * @param label Label.
  * @param alpha Alpha, up to 128.
  */
-static inline void set_alpha(Battle240D80Label* label, float alpha)
+static inline void set_alpha(LibDrawWidget* label, float alpha)
 {
-    label->unk28 = alpha;
-    label->unk3c = 1;
+    label->draw_alpha = alpha;
+    label->needs_redraw = 1;
 }
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
@@ -527,7 +511,7 @@ void draw_bonus_rows(Battle240D80Window* self, s32 buffer)
 
     for (s32 i = 0; i < self->unke8; i++)
     {
-        Battle240D80Label* label = self->unk134[i];
+        LibDrawWidget* label = self->unk134[i];
 
         if (label == 0)
         {
@@ -538,11 +522,11 @@ void draw_bonus_rows(Battle240D80Window* self, s32 buffer)
 
         if (alpha <= 0.0f)
         {
-            label->unk3d = 0;
+            label->enabled = 0;
             continue;
         }
 
-        label->unk3d = 1;
+        label->enabled = 1;
         s32 length = func_004C6A40(label);
         float spacing = 0.9f;
         float scale = 0.9f;
@@ -626,17 +610,17 @@ void draw_bonus_rows(Battle240D80Window* self, s32 buffer)
         set_alpha(label, 128.0f * alpha);
     }
 
-    Battle240D80Label* title = self->unk144;
+    LibDrawWidget* title = self->unk144;
 
     if (title != 0)
     {
         if (alpha <= 0.0f)
         {
-            title->unk3d = 0;
+            title->enabled = 0;
         }
         else
         {
-            title->unk3d = 1;
+            title->enabled = 1;
             float title_width = ((LibTextExtent*)lib_text_measure_bounds((LibTextWidget*)title))->width;
             top += 48.0f;
             set_position(title, self->unk120 - 0.5f * title_width, top);

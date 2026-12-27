@@ -86,18 +86,6 @@ struct Battle2B17D0Object3Bits546
     u8 bit2 : 6;
 };
 
-struct Battle2B17D0Object5
-{
-    u8 unk00[0x8];
-    float unk08;
-    float unk0c;
-};
-
-struct Battle2B17D0Object4
-{
-    u8 unk00[0x10];
-};
-
 struct Battle2B17D0Object6
 {
     u8 unk00[0x10];
@@ -124,11 +112,11 @@ static inline float body_radius(const BattleActor* actor)
 void BattleFaytActor::update_sidestep_attack()
 {
     FieldVec4A origin;
-    Battle2B17D0Object4 forward;
+    FieldVec4A forward;
     FieldVec4A left_direction;
     FieldVec4A right_direction;
     FieldVec4A zero;
-    Battle2B17D0Object5 sine_cosine;
+    LibVector4 sine_cosine;
     Battle2B17D0Object6 hit;
     FieldVec4A velocity;
     FieldVec4A position;
@@ -153,13 +141,13 @@ void BattleFaytActor::update_sidestep_attack()
         float right = step + angle;
         lib_compute_sine_cosine_pair_degree9(left, (LibVector4*)&sine_cosine);
         clear_vector((LibVector4*)&left_direction);
-        left_direction.x = sine_cosine.unk08;
-        left_direction.z = sine_cosine.unk0c;
+        left_direction.x = sine_cosine.z;
+        left_direction.z = sine_cosine.w;
         lib_normalize_vector3((float*)&left_direction);
         lib_compute_sine_cosine_pair_degree9(right, (LibVector4*)&sine_cosine);
         clear_vector((LibVector4*)&right_direction);
-        right_direction.x = sine_cosine.unk08;
-        right_direction.z = sine_cosine.unk0c;
+        right_direction.x = sine_cosine.z;
+        right_direction.z = sine_cosine.w;
         lib_normalize_vector3((float*)&right_direction);
         g_ground_test_radius = 5.0f;
         float left_distance = cast_battle_ray(&origin, &left_direction, &hit, 1, this, 1, 500.0f, 100.0f);
@@ -486,14 +474,6 @@ class Battle2B2050Object
         float unkac;
         u8 unkb0[0xC];
         float unkbc;
-};
-
-struct Battle2B2050Object2
-{
-    float unk00;
-    float unk04;
-    float unk08;
-    float unk0c;
 };
 
 /** When one strike of the blade reactor hits, and how often. */

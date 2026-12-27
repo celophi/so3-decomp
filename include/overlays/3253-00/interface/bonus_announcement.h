@@ -5,7 +5,6 @@
 
 class BattleBonusAnnouncement;
 struct Battle240D80Window;
-struct Battle241C20Object2;
 class BattleBonusAnnouncement;
 struct Battle242570Object5;
 class BattleActor;
@@ -39,7 +38,7 @@ void draw_bonus_rows(Battle240D80Window* self, s32 buffer);
  * @param announcement Bonus announcement.
  * @return One when the announcement is over, else zero.
  */
-u8 update_new_bonus(Battle241C20Object2* announcement);
+u8 update_new_bonus(BattleBonusAnnouncement* announcement);
 
 /**
  * @brief Set up the announcement with one text for each bonus the party has.

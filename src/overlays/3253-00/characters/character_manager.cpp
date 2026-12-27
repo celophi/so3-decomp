@@ -13,17 +13,20 @@ class BattleActor;
 class BattleEnemyActor;
 
 struct Battle272360Object;
-struct Battle272360Object2;
+struct Battle272360Object7;
+
 struct Battle272360Object5;
 struct Battle272360Object7;
 struct Battle272690Object;
-struct Battle272690Object2;
-struct Battle272690Object3;
-struct Battle272690Object4;
+struct Battle272690Object9;
+
+class BattleActor;
+
 struct Battle272690Object5;
 struct Battle272690Object9;
-struct Battle272AD0Object;
-struct Battle272EA0Object2;
+class BattleActor;
+
+class BattleActor;
 
 struct Battle272360Object6
 {
@@ -35,7 +38,7 @@ struct Battle272360Object6
     u8 unk110[0x8];
     s32 unk118;
     Battle272360Object5* unk11c;
-    Battle272360Object2* unk120;
+    Battle272360Object7** unk120;
     u8 unk124[0x4];
     u8 unk128;
     u8 unk129[0x1];
@@ -48,15 +51,12 @@ struct Battle272360Object6
 struct Battle272360Object
 {
     u8 unk00[0x290];
-    Battle272360Object2* unk290;
+    Battle272360Object7** unk290;
     u8 unk294[0x290];
     u8 unk524;
 };
 
-struct Battle272360Object2
-{
-    Battle272360Object7* unk00;
-};
+struct Battle272360Object7;
 
 struct Battle272360Object5
 {
@@ -82,7 +82,7 @@ void test_attack_on_actor(s32 manager)
     float radius;
     Battle272360Object6* self = (Battle272360Object6*)manager;
     Battle272360Object* attacker = self->unkfc;
-    Battle272360Object2* shape = self->unk120;
+    Battle272360Object7** shape = self->unk120;
     BattleActor* actor = self->unk100;
     u8 kind = self->unk128;
     s32 finds_points = self->unk12a;
@@ -115,7 +115,7 @@ void test_attack_on_actor(s32 manager)
     if (center != 0)
     {
         float height = center->unk04;
-        radius = shape->unk00->unk4c;
+        radius = (*shape)->unk4c;
         top = height + radius;
         bottom = height - radius;
     }
@@ -260,14 +260,14 @@ struct Battle272690Object8
     BattleActor* unk78[33];
     Battle272690Object* unkfc;
     u8 unk100[0x4];
-    Battle272690Object3* unk104;
+    BattleActor** unk104;
     u8 unk108[0x4];
     s32 unk10c;
     u8 unk110[0x8];
     s32 unk118;
     Battle272690Object5* unk11c;
-    Battle272690Object2* unk120;
-    Battle272690Object4* unk124;
+    Battle272690Object9** unk120;
+    s32* unk124;
     u8 unk128;
     u8 unk129;
     bool unk12a;
@@ -279,25 +279,14 @@ struct Battle272690Object8
 struct Battle272690Object
 {
     u8 unk00[0x290];
-    Battle272690Object2* unk290;
+    Battle272690Object9** unk290;
     u8 unk294[0x290];
     u8 unk524;
 };
 
-struct Battle272690Object2
-{
-    Battle272690Object9* unk00;
-};
+struct Battle272690Object9;
 
-struct Battle272690Object3
-{
-    BattleActor* unk00;
-};
-
-struct Battle272690Object4
-{
-    s32 unk00;
-};
+class BattleActor;
 
 struct Battle272690Object5
 {
@@ -320,16 +309,16 @@ void collect_attack_targets(Battle272690Object8* self)
 {
     float bottom, top, radius;
     Battle272690Object* owner = self->unkfc;
-    Battle272690Object2* shape;
+    Battle272690Object9** shape;
     bool finds_points;
     bool uses_ground_shape;
     shape = self->unk120;
-    Battle272690Object3* results = self->unk104;
+    BattleActor** results = self->unk104;
     u8 kind = self->unk128;
     u8 side = self->unk129;
     finds_points = self->unk12a;
     u8* contact_points = (u8*)self->unk118;
-    Battle272690Object4* contact_counts = self->unk124;
+    s32* contact_counts = self->unk124;
     Battle272690Object5* center = self->unk11c;
     uses_ground_shape = self->unk12b;
     self->unk130 = 0;
@@ -360,7 +349,7 @@ void collect_attack_targets(Battle272690Object8* self)
     if (center != 0)
     {
         float height = center->unk04;
-        radius = shape->unk00->unk4c;
+        radius = (*shape)->unk4c;
         top = height + radius;
         bottom = height - radius;
     }
@@ -429,13 +418,13 @@ void collect_attack_targets(Battle272690Object8* self)
         {
             if (finds_points)
             {
-                contact_counts->unk00 = shape_hit_contact_points((LibVector4*)contact_points);
+                *contact_counts = shape_hit_contact_points((LibVector4*)contact_points);
                 contact_points += 0x20;
                 contact_counts++;
                 self->unk130 = (s32)actor_shape;
             }
 
-            results->unk00 = actor;
+            *results = actor;
             results++;
             count++;
         }
@@ -524,46 +513,25 @@ s32 find_attack_targets(Battle272A10Object* manager, void* attacker, void* shape
     return manager->unk10c;
 }
 
-struct Battle272AD0Object3
-{
-    u8 unk00[0x78];
-    BattleActor* unk78[33];
-    BattleActor* unkfc;
-    u8 unk100[0x4];
-    Battle272AD0Object* unk104;
-    u8 unk108[0x8];
-    s32 unk110;
-    s32 unk114;
-    s32 unk118;
-    u8 unk11c[0xF];
-    u8 unk12b;
-    s8 unk12c;
-    u8 unk12d[0x3];
-    s32 unk130;
-};
-
-struct Battle272AD0Object
-{
-    BattleActor* unk00;
-};
+class BattleActor;
 
 /**
  * @brief Search for the first actor that the line of the current request touches.
  * @param self Character manager with the request.
  */
-void search_actor_on_segment(Battle272AD0Object3* self)
+void search_actor_on_segment(BattleCharacterManager* self)
 {
-    BattleActor* source = self->unkfc;
-    void* start = (void*)self->unk114;
-    void* end = (void*)self->unk118;
-    Battle272AD0Object* result = self->unk104;
-    u8 uses_ground_shape = self->unk12b;
-    s32 side = self->unk110;
-    self->unk130 = 0;
+    BattleActor* source = self->search_source;
+    void* start = (void*)self->search_start;
+    void* end = (void*)self->search_end;
+    BattleActor** result = self->search_results;
+    u8 uses_ground_shape = self->searches_ground_shapes;
+    s32 side = self->search_side;
+    self->found_count = 0;
 
     for (s32 i = 0; i < 0xB; i++)
     {
-        BattleActor* actor = self->unk78[i];
+        BattleActor* actor = self->actors[i];
 
         if (actor != 0 && (void*)actor != source && actor->collision_flags & 1)
         {
@@ -573,16 +541,16 @@ void search_actor_on_segment(Battle272AD0Object3* self)
 
                 if (actor_shape != 0 && collision_hits_segment(actor_shape, start, end))
                 {
-                    result->unk00 = actor;
-                    self->unk12c = 1;
-                    self->unk130 = (s32)actor_shape;
+                    *result = actor;
+                    self->has_found_actor = 1;
+                    self->found_count = (s32)actor_shape;
                     return;
                 }
             }
         }
     }
 
-    self->unk12c = 0;
+    self->has_found_actor = 0;
 }
 
 /**
@@ -596,25 +564,10 @@ void search_actor_on_segment_on_scratchpad(void* self)
     u64 mark = SCRATCHPAD_STACK_GUARD;
     set_scratchpad_guard(guard, mark);
     stack = ee_use_scratchpad_stack();
-    search_actor_on_segment((Battle272AD0Object3*)self);
+    search_actor_on_segment((BattleCharacterManager*)self);
     ee_restore_stack(stack);
     check_scratchpad_guard(guard, mark, 465, g_chr_manager_cpp_name, 4);
 }
-
-struct Battle272C90Object
-{
-    u8 unk00[0xFC];
-    void* unkfc;
-    u8 unk100[0x4];
-    void* unk104;
-    u8 unk108[0x8];
-    s32 unk110;
-    void* unk114;
-    void* unk118;
-    u8 unk11c[0xF];
-    s8 unk12b;
-    u8 unk12c;
-};
 
 /**
  * @brief Find an actor that a line touches.
@@ -628,15 +581,15 @@ struct Battle272C90Object
  * @param side Side to test.
  * @return Nonzero if one was found.
  */
-u8 find_actor_on_segment(Battle272C90Object* manager, void* source, void* start, void* end, void* result, s8 uses_ground_shape, s32 uses_scratchpad, s32 side)
+u8 find_actor_on_segment(BattleCharacterManager* manager, void* source, void* start, void* end, void* result, s8 uses_ground_shape, s32 uses_scratchpad, s32 side)
 {
     u8 flags;
-    manager->unkfc = source;
-    manager->unk114 = start;
-    manager->unk118 = end;
-    manager->unk104 = result;
-    manager->unk12b = uses_ground_shape;
-    manager->unk110 = side;
+    manager->search_source = (BattleActor*)source;
+    manager->search_start = (const FieldVec4A*)start;
+    manager->search_end = (const FieldVec4A*)end;
+    manager->search_results = (BattleActor**)result;
+    manager->searches_ground_shapes = uses_ground_shape;
+    manager->search_side = side;
 
     if (uses_scratchpad != 0 && (flags = g_battle->unk2c, g_battle->unk2c_bits.is_scratchpad_in_use == 0))
     {
@@ -646,10 +599,10 @@ u8 find_actor_on_segment(Battle272C90Object* manager, void* source, void* start,
     }
     else
     {
-        search_actor_on_segment((Battle272AD0Object3*)manager);
+        search_actor_on_segment((BattleCharacterManager*)manager);
     }
 
-    return manager->unk12c;
+    return manager->has_found_actor;
 }
 
 struct Battle272D30Object
@@ -662,10 +615,7 @@ struct Battle272D30Object
     s32 unk130;
 };
 
-struct Battle272D30Object2
-{
-    BattleActor* unk00;
-};
+class BattleActor;
 
 /**
  * @brief Find the actors that stand close to another one.
@@ -676,7 +626,7 @@ struct Battle272D30Object2
  * @param radius_rate Factor for the radius of every actor.
  * @return Number of actors found.
  */
-s32 find_actors_nearby(Battle272D30Object* manager, BattleActor* actor, Battle272D30Object2* results, s32 finds_all, float radius_rate)
+s32 find_actors_nearby(Battle272D30Object* manager, BattleActor* actor, BattleActor** results, s32 finds_all, float radius_rate)
 {
     manager->unk130 = 0;
 
@@ -711,7 +661,7 @@ s32 find_actors_nearby(Battle272D30Object* manager, BattleActor* actor, Battle27
 
         if (dx * dx + dz * dz <= range * range && low <= height && !(y < bottom))
         {
-            results->unk00 = other;
+            *results = other;
             count++;
 
             if (finds_all == 0)
@@ -732,17 +682,14 @@ struct Battle272EA0Object4
     BattleActor* unk78[33];
     BattleActor* unkfc;
     u8 unk100[0x4];
-    Battle272EA0Object2* unk104;
+    BattleActor** unk104;
     s32 unk108;
     s32 unk10c;
     u8 unk110[0x20];
     s32 unk130;
 };
 
-struct Battle272EA0Object2
-{
-    BattleActor* unk00;
-};
+class BattleActor;
 
 /**
  * @brief List the actors whose ground shape touches that of the current actor.
@@ -751,7 +698,7 @@ struct Battle272EA0Object2
 void collect_touching_actors(Battle272EA0Object4* self)
 {
     BattleActor* actor = self->unkfc;
-    Battle272EA0Object2* results = self->unk104;
+    BattleActor** results = self->unk104;
     s32 finds_all = self->unk108;
     self->unk130 = 0;
 
@@ -777,7 +724,7 @@ void collect_touching_actors(Battle272EA0Object4* self)
 
         if (other != 0 && (void*)other != (void*)actor && other->collision_flags & 1 && !(character_flags(other->record) & 1) && collisions_touch(shape, &other->ground_shape))
         {
-            results->unk00 = other;
+            *results = other;
             self->unk130 = (s32)&other->ground_shape;
             count++;
 

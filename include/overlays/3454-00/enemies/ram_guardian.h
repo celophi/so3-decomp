@@ -11,7 +11,8 @@ class BattleRamGuardianActor;
 class FieldVec4A;
 struct Battle325660Object3;
 class FieldVec4A;
-struct Battle325660Object5;
+class FieldVec4A;
+
 struct Battle325660Object6;
 class BattleEffect;
 class BattleGeneralAttack;
@@ -46,7 +47,7 @@ public:
      * @param duration Life time in ticks. Zero and negative values select other end rules.
      * @return The effect, or null if it could not be made.
      */
-    void* create_ram_guardian_effect(Battle325660Object3* files, FieldVec4A* position, Battle325660Object5* rotation, s32 parent, Battle325660Object6* handle, float duration);
+    void* create_ram_guardian_effect(Battle325660Object3* files, FieldVec4A* position, FieldVec4A* rotation, s32 parent, Battle325660Object6* handle, float duration);
 
     /**
      * @brief Hit every opponent near a point.

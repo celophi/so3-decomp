@@ -46,6 +46,7 @@ void notify_event_wait_code(void* object);
 void notify_page_wait(void* object);
 
 struct LibDrawRecord;
+struct LibTextRecord;
 
 /** 0x57C-byte multiline text widget with trailing scroll state. */
 struct LibMultilineText : public LibTextWidget
@@ -62,6 +63,16 @@ struct LibMultilineText : public LibTextWidget
 
     /** @brief Advance and refresh the multiline text state. */
     virtual void update_widget();
+
+    /**
+     * @brief Decode records into the scratchpad until the page or the text ends, or no record is left.
+     * @param text Encoded text; left after the last decoded code.
+     * @return The record that ends the page.
+     */
+    inline LibTextRecord* decode_page(const u8*& text);
+
+    /** @brief Read records and run their control codes, until a glyph's delay, a control code or the text's end stops it. */
+    inline void show_next_records();
 
     /** @brief Draw the multiline text widget. */
     virtual void draw();

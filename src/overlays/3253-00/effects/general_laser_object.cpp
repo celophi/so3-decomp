@@ -27,8 +27,6 @@ class Battle3C6D60Object18;
 class Battle3C6D60Object8;
 class BattleActor;
 struct Battle3C6240Object2;
-struct Battle3C6240Object3;
-struct Battle3C64F0Object2;
 struct Battle3C6D60Object11;
 struct Battle3C6D60Object19;
 struct Battle3C6D60Object9;
@@ -199,7 +197,7 @@ public:
 struct Battle3C6240Object4
 {
     u8 unk00[0x1C];
-    Battle3C6240Object3* unk1c;
+    s32* unk1c;
     s32 unk20;
     u8 unk24[0xC];
     u8 unk30[16];
@@ -216,22 +214,11 @@ struct Battle3C6240Object4
     u8 unk101;
 };
 
-struct Battle3C6240Object6
-{
-    u8 unk00[0x4];
-    Battle3C6240Object2* unk04;
-};
-
 struct Battle3C6240Object2
 {
     u8 unk00[0x290];
     s32 unk290;
     s32 unk294;
-};
-
-struct Battle3C6240Object3
-{
-    s32 unk00[1];
 };
 
 /**
@@ -258,7 +245,7 @@ static inline void set_wave_ring_shape(Battle3C6240Object* model, s32 value0, s3
 s32 start_wave_rings(Battle3C6240Object4* self)
 {
     BattleIndexedData resources;
-    Battle3C6240Object6 image_file;
+    LibChunkData image_file;
     Battle3C6240Object* model = (Battle3C6240Object*)operator new(0xA60, 779, g_general_laser_object_cpp_name);
 
     if (model != 0)
@@ -281,7 +268,7 @@ s32 start_wave_rings(Battle3C6240Object4* self)
             model->unk924 = g_battle->app->effect_textures->model->texture;
             set_indexed_data(&resources, (BattleIndexedDataBlock*)g_battle->status->common_file);
             ((LibChunkData*)&image_file)->func_00456D60((LibResourceChunkHeader*)battle_get_indexed_entry(&resources, 3));
-            Battle3C6240Object2* image_entry = image_file.unk04;
+            Battle3C6240Object2* image_entry = (Battle3C6240Object2*)image_file.data;
             model->unk93c = image_entry->unk290;
             model->unk940 = image_entry->unk294;
             model->unk946 = 6;
@@ -321,7 +308,7 @@ s32 start_wave_rings(Battle3C6240Object4* self)
     }
 
     s32 ring_count = self->unk101;
-    self->unk1c = (Battle3C6240Object3*)operator new[](ring_count * 4, 67, g_base_effect_h_name);
+    self->unk1c = (s32*)operator new[](ring_count * 4, 67, g_base_effect_h_name);
 
     if (self->unk1c != 0)
     {
@@ -329,7 +316,7 @@ s32 start_wave_rings(Battle3C6240Object4* self)
 
         while (index < ring_count)
         {
-            self->unk1c->unk00[index] = -1;
+            self->unk1c[index] = -1;
             index++;
         }
 
@@ -343,13 +330,8 @@ struct Battle3C64F0Object
 {
     s32 unk00;
     u8 unk04[0x18];
-    Battle3C64F0Object2* unk1c;
+    s32* unk1c;
     s32 unk20;
-};
-
-struct Battle3C64F0Object2
-{
-    s32 unk00[1];
 };
 
 /**
@@ -373,12 +355,12 @@ void* func_003C1E10(Battle3C64F0Object* self, s16 delete_flag)
             {
                 for (s32 i = 0; i < self->unk20; i++)
                 {
-                    s32 sound = self->unk1c->unk00[i];
+                    s32 sound = self->unk1c[i];
 
                     if (sound >= 0 && resident_sound_is_active(g_sound, sound) != 0)
                     {
                         resident_sound_stop(g_sound, sound, 0);
-                        self->unk1c->unk00[i] = -1;
+                        self->unk1c[i] = -1;
                     }
                 }
 
@@ -1053,7 +1035,7 @@ void BattleGeneralLaser::update()
         color.y = alpha;
         color.z = alpha;
         color.w = alpha;
-        battle_effect_body_set_color((Battle270810Object6*)self, &color);
+        battle_effect_body_set_color((BattleModelObject*)self, &color);
 
         if (self->unk240 != 0)
         {

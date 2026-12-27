@@ -11,7 +11,7 @@ class BattleEffect;
 struct Battle2EE190Object;
 class BattleGeneralAttack;
 
-struct Battle2EB1B0Object;
+class FieldVec4A;
 
 /** Battle object with vtable D_1617D0 in main data. */
 class BattleMirageActor : public BattlePlayerActor
@@ -38,7 +38,7 @@ public:
      * @brief Show an effect during Blazing Cannon. The first one appears in front of Mirage, the later ones at the given position.
      * @param position Position of the effect.
      */
-    void show_mirage_blazing_cannon_hit(Battle2EB1B0Object* position);
+    void show_mirage_blazing_cannon_hit(FieldVec4A* position);
 
     /** @brief Stop Aerial Raid early and fade out its attack. */
     void stop_mirage_aerial_raid();

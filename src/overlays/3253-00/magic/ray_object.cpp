@@ -108,7 +108,7 @@ void BattleRayBullet::create_ray_bullet_burst()
         set_shared_texture(wave, 0x1C, -1);
         FieldVec4A wave_position = position;
         wave->set_translation_vector((LibVector4*)&wave_position);
-        set_ring_shape((Battle3AE210Object*)wave, 0x804060FF, 0x804060FF, 120.0f, 20.0f, 0.0f);
+        set_ring_shape((BattleRingModel*)wave, 0x804060FF, 0x804060FF, 120.0f, 20.0f, 0.0f);
         wave->end_mode = 0;
         wave->end_limit = 0;
         FieldVec4A size;
@@ -510,7 +510,7 @@ void BattleRaySkyCircle::update()
             float opacity = color.x * (1.0f - 0.025f * time);
             opacity = ee_max(opacity, 0.0f);
             color.w = opacity;
-            battle_effect_body_set_color((Battle270810Object6*)this, &color);
+            battle_effect_body_set_color((BattleModelObject*)this, &color);
 
             if (dark_light != 0)
             {

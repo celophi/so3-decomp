@@ -10,7 +10,8 @@ class BattleGeneralAttack;
 class FieldVec4A;
 struct Battle360650Object3;
 class FieldVec4A;
-struct Battle360650Object5;
+class FieldVec4A;
+
 class FieldVec4A;
 /** Battle object with vtable D_164C80 in main data. */
 class BattleBlairActor : public BattleEnemyActor
@@ -43,7 +44,7 @@ public:
      * @param range Distance it flies.
      * @return Shot, or null if it could not be created.
      */
-    void* shoot_blair_wave(Battle360650Object3* records, FieldVec4A* position, Battle360650Object5* direction, FieldVec4A* handle, float range);
+    void* shoot_blair_wave(Battle360650Object3* records, FieldVec4A* position, FieldVec4A* direction, FieldVec4A* handle, float range);
 
     s32 variant;
     BattleObjectRef<BattleGeneralAttack> attack;

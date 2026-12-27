@@ -17,15 +17,10 @@
 #include "overlays/3454-00/skills/mirage.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-struct Battle2EF230Object7
-{
-    float unk00;
-};
-
 struct Battle2EF230Object2
 {
     u8 unk00[0x8];
-    Battle2EF230Object7 unk08[1];
+    float unk08[1];
 };
 
 /**

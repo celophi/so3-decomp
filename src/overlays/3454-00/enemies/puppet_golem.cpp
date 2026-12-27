@@ -84,8 +84,8 @@ void BattlePuppetGolemActor::update_skill_1()
         if (!(motion_player.get_frame() < 25.0f))
         {
             this->attack.object =
-                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2120, 4, (Battle27BF90Object7*)&attack_position,
-                                                                 (Battle27BF90Object8*)&rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 60.0f);
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2120, 4, (FieldVec4A*)&attack_position,
+                                                                 (FieldVec4A*)&rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 60.0f);
 
             BattleGeneralAttack* attack = this->attack.get();
 

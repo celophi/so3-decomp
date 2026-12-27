@@ -77,7 +77,8 @@ class BattleAddedBlastShots;
 class BattleAddedScatterShots;
 class BattleAddedRingShots;
 struct BattleBlastShot;
-struct Battle3BFB60Object17;
+class FieldVec4A;
+
 class BattleAddedRollingShot;
 struct Battle3C0FB0Object;
 class BattleAddedScatterShots;
@@ -295,7 +296,7 @@ void* func_003C46C0(Battle3C46C0Object* self);
  * @param output Place on the surface.
  * @param point The point.
  */
-void get_near_side_of_actor(void* self, Battle3C5BB0Object* actor, Battle3BFB60Object17* output, FieldVec4A* point);
+void get_near_side_of_actor(void* self, Battle3C5BB0Object* actor, FieldVec4A* output, FieldVec4A* point);
 
 /**
  * @brief Turn the flight direction toward the target, unless the target is down.

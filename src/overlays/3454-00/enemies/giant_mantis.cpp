@@ -252,7 +252,7 @@ void BattleGiantMantisActor::update_skill_2()
                 throw_velocity.y = -20.0f;
                 throw_velocity.z *= 25.0f;
                 battle_actor_set_state((Battle2A0720Object4*)self->unk2f90, 6);
-                knock_back_actor((BattleActor*)self->unk2f90, (Battle2928D0Object3*)&throw_velocity, 1, 1);
+                knock_back_actor((BattleActor*)self->unk2f90, (FieldVec4A*)&throw_velocity, 1, 1);
                 self->unk570++;
             }
         }
@@ -284,8 +284,8 @@ void BattleGiantMantisActor::update_skill_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E17F0, 0, (Battle27BF90Object7*)&position,
-                                                             (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
+            (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E17F0, 0, (FieldVec4A*)&position,
+                                                             (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 

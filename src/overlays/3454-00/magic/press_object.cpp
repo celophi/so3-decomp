@@ -19,8 +19,8 @@ class BattleActor;
 
 struct BattleMotionPlayer;
 
-struct Battle265660Object3;
-struct Battle2928D0Object3;
+class FieldVec4A;
+
 class FieldVec4A;
 
 struct Battle3B1520Object;
@@ -214,7 +214,7 @@ void BattlePressEffect::update()
                         if (g_battle->ground_y <= foot.y)
                         {
                             float height;
-                            stage->sample_ground_height(&foot, (Battle265660Object3*)&height);
+                            stage->sample_ground_height(&foot, (float*)&height);
 
                             if (!(foot.y < height - 30.0f))
                             {
@@ -272,7 +272,7 @@ void BattlePressEffect::update()
                                     clear_vector((LibVector4*)&impulse);
                                     impulse.w = 1.0f;
                                     impulse.y = -30.0f;
-                                    knock_back_actor((BattleActor*)target, (Battle2928D0Object3*)&impulse, 1, 1);
+                                    knock_back_actor((BattleActor*)target, (FieldVec4A*)&impulse, 1, 1);
                                 }
                             }
                         }

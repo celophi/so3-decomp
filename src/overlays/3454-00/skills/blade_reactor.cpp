@@ -148,13 +148,6 @@ void BattleFaytActor::stop_sidestep_attack()
     }
 }
 
-struct Battle2B17D0Object5
-{
-    u8 unk00[0x8];
-    float unk08;
-    float unk0c;
-};
-
 struct Battle2B17D0Object6
 {
     u8 unk00[0x10];
@@ -183,7 +176,7 @@ void BattleFaytActor::update_sidestep_attack()
     FieldVec4A left_direction;
     FieldVec4A right_direction;
     FieldVec4A zero;
-    Battle2B17D0Object5 sine_cosine;
+    LibVector4 sine_cosine;
     Battle2B17D0Object6 hit;
     FieldVec4A velocity;
     u8 dodge_motion;
@@ -206,13 +199,13 @@ void BattleFaytActor::update_sidestep_attack()
         float right = step + angle;
         lib_compute_sine_cosine_pair_degree9(left, (LibVector4*)&sine_cosine);
         clear_vector((LibVector4*)&left_direction);
-        left_direction.x = sine_cosine.unk08;
-        left_direction.z = sine_cosine.unk0c;
+        left_direction.x = sine_cosine.z;
+        left_direction.z = sine_cosine.w;
         lib_normalize_vector3((float*)&left_direction);
         lib_compute_sine_cosine_pair_degree9(right, (LibVector4*)&sine_cosine);
         clear_vector((LibVector4*)&right_direction);
-        right_direction.x = sine_cosine.unk08;
-        right_direction.z = sine_cosine.unk0c;
+        right_direction.x = sine_cosine.z;
+        right_direction.z = sine_cosine.w;
         lib_normalize_vector3((float*)&right_direction);
         g_ground_test_radius = 5.0f;
         float left_distance = cast_battle_ray(&origin, &left_direction, &hit, 1, this, 1, 500.0f, 100.0f);
@@ -413,15 +406,7 @@ void BattleFaytActor::func_002B1DD0()
     }
 }
 
-struct Battle2B2050Object2
-{
-    float unk00;
-    float unk04;
-    float unk08;
-    float unk0c;
-};
-
-extern Battle2B2050Object2 D_3E05A0[];
+extern FieldVec4A D_3E05A0[];
 
 /**
  * @brief Create the hit effect of one of the three strikes.
@@ -471,11 +456,11 @@ void BattleFaytActor::create_blade_reactor_attack(s32 strike)
         position.z -= forward.z * distance;
     }
 
-    const Battle2B2050Object2* row = &D_3E05A0[strike];
-    s32 life = row->unk0c;
-    float start_frame = row->unk00;
-    float end_frame = row->unk04;
-    float radius = row->unk08;
+    const FieldVec4A* row = &D_3E05A0[strike];
+    s32 life = row->w;
+    float start_frame = row->x;
+    float end_frame = row->y;
+    float radius = row->z;
     BattleAttackSettings settings;
     s32 slot = find_ability_slot(ability);
     settings.model_entry = first;

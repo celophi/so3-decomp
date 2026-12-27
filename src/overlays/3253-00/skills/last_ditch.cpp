@@ -22,17 +22,7 @@
 #include "overlays/3253-00/skills/skill_inlines.h"
 #include "overlays/lib/vector.h"
 
-struct Battle2BF390Object
-{
-    u8 unk00[0x5D0];
-    FieldVec4A unk600;
-    s32 unk610;
-};
-
-struct Battle2BF390Object2
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 /**
  * @brief Hit an actor and remember it and the point of contact.
@@ -41,11 +31,11 @@ struct Battle2BF390Object2
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_last_ditch(Battle2BF390Object* self, void* origin, Battle2BF390Object2* point, void* hit_actor)
+void hit_actor_with_last_ditch(BattleLastDitchEffect* self, void* origin, FieldVec4A* point, void* hit_actor)
 {
     apply_attack_window_hit((BattleGeneralAttack*)self, origin, point, hit_actor);
-    self->unk600 = point->unk00;
-    self->unk610 = (s32)hit_actor;
+    self->hit_position = *point;
+    self->hit_actor = (BattleActor*)hit_actor;
 }
 
 class Battle2B2050Object;
@@ -450,7 +440,7 @@ void BattleRogerActor::update_last_ditch_skill()
                     {
                         if (g_battle->status->phase <= 4 && !hit_actor2->get_actor_disable_flags())
                         {
-                            func_002AFF00((Battle2AAA10Object*)hit_actor2);
+                            func_002AFF00((BattleActorBody*)hit_actor2);
                         }
                     }
                     else
@@ -497,7 +487,7 @@ void BattleRogerActor::update_last_ditch_skill()
 
             if (!(frame < 270.0f))
             {
-                func_003B7F70((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)((void*)&this->position), 2, radius);
+                func_003B7F70((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (FieldVec4A*)((void*)&this->position), 2, radius);
 
                 if (!(frame < 295.0f))
                 {

@@ -1142,34 +1142,12 @@ s16 lib_character_set_character_id(void* record, s16 character_id)
     return fields[0];
 }
 
-struct Battle1E5920Object8;
-struct Battle1E5920Object9;
 struct Battle1E5920Object10;
 struct Battle1E5920Object10
 {
     u8 unk00[0x1C];
     s32 unk1c[3];
     s32 unk28[1];
-};
-
-struct Battle1E5920Object11
-{
-    u8 unk00[0xC4];
-};
-
-struct Battle1E5920Object8
-{
-    Battle1E5920Object11 unk00[1];
-};
-
-struct Battle1E5920Object12
-{
-    u8 unk00[0x114];
-};
-
-struct Battle1E5920Object9
-{
-    Battle1E5920Object12 unk00[1];
 };
 
 /**
@@ -1181,12 +1159,12 @@ void copy_party_records(BattleSetup* self)
 {
     s32 order[3];
     s32 copy_kinds[2];
-    Battle1E5920Object8* records;
-    Battle1E5920Object9* equipment;
+    LibCharacterRecord* records;
+    LibCharacterEquipment* equipment;
     s32* member_order = order;
     s32 shuffle = 0;
-    records = (Battle1E5920Object8*)g_battle->party_records;
-    equipment = (Battle1E5920Object9*)g_battle->party_equipment;
+    records = (LibCharacterRecord*)g_battle->party_records;
+    equipment = (LibCharacterEquipment*)g_battle->party_equipment;
     order[2] = 2;
     order[1] = 1;
     order[0] = 0;
@@ -1219,12 +1197,12 @@ void copy_party_records(BattleSetup* self)
             if (copy_kinds[copy_index] == 0)
             {
                 ((Battle1E5920Object10*)self->app)->unk1c[member] = (s32)operator new(0xC4, 2928, g_init_cpp_name);
-                memcpy(self->app->party_records[member], &records->unk00[member], 0xC4);
+                memcpy(self->app->party_records[member], &records[member], 0xC4);
             }
             else
             {
                 ((Battle1E5920Object10*)self->app)->unk28[member] = (s32)operator new(0x114, 2931, g_init_cpp_name);
-                memcpy(self->app->party_equipment[member], &equipment->unk00[member], 0x114);
+                memcpy(self->app->party_equipment[member], &equipment[member], 0x114);
             }
         }
     }

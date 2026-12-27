@@ -4,10 +4,9 @@
 #include "types.h"
 
 struct Battle272690Object8;
-struct Battle272AD0Object3;
-struct Battle272C90Object;
 struct Battle272D30Object;
-struct Battle272D30Object2;
+class BattleActor;
+
 struct Battle272EA0Object4;
 class Battle273350Object2;
 class BattleCharacterManager;
@@ -43,7 +42,7 @@ void collect_attack_targets_on_scratchpad(void* self);
  * @brief Search for the first actor that the line of the current request touches.
  * @param self Character manager with the request.
  */
-void search_actor_on_segment(Battle272AD0Object3* self);
+void search_actor_on_segment(BattleCharacterManager* self);
 
 /**
  * @brief Run the search along a line with its stack in the scratchpad.
@@ -63,7 +62,7 @@ void search_actor_on_segment_on_scratchpad(void* self);
  * @param side Side to test.
  * @return Nonzero if one was found.
  */
-u8 find_actor_on_segment(Battle272C90Object* manager, void* source, void* start, void* end, void* result, s8 uses_ground_shape, s32 uses_scratchpad, s32 side);
+u8 find_actor_on_segment(BattleCharacterManager* manager, void* source, void* start, void* end, void* result, s8 uses_ground_shape, s32 uses_scratchpad, s32 side);
 
 /**
  * @brief Find the actors that stand close to another one.
@@ -74,7 +73,7 @@ u8 find_actor_on_segment(Battle272C90Object* manager, void* source, void* start,
  * @param radius_rate Factor for the radius of every actor.
  * @return Number of actors found.
  */
-s32 find_actors_nearby(Battle272D30Object* manager, BattleActor* actor, Battle272D30Object2* results, s32 finds_all, float radius_rate);
+s32 find_actors_nearby(Battle272D30Object* manager, BattleActor* actor, BattleActor** results, s32 finds_all, float radius_rate);
 
 /**
  * @brief List the actors whose ground shape touches that of the current actor.

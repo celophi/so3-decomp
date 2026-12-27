@@ -528,7 +528,7 @@ public:
  * @param effect Sequencer to change, or null.
  * @param step Step to store.
  */
-static inline void stop_effect(Battle26FA20Object5* effects, Battle2A4430Object* effect, s32 step)
+static inline void stop_effect(BattleSequencerManager* effects, Battle2A4430Object* effect, s32 step)
 {
     if (effect != 0)
     {
@@ -536,7 +536,7 @@ static inline void stop_effect(Battle26FA20Object5* effects, Battle2A4430Object*
 
         if (index >= 0 && index <= 0x23)
         {
-            effects->unka4[index] = step;
+            effects->release_ticks[index] = step;
         }
     }
 }
@@ -567,7 +567,7 @@ void release_actor_effects(void* actor)
 
     if (sequencer != 0)
     {
-        stop_effect((Battle26FA20Object5*)g_battle->app->sequencers, sequencer, 3);
+        stop_effect((BattleSequencerManager*)g_battle->app->sequencers, sequencer, 3);
         self->unkbb8 = 0;
     }
 

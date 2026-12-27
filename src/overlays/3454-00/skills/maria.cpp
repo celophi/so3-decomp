@@ -58,7 +58,7 @@ void BattleMariaActor::check_maria_dodge_attack()
             lib_normalize_vector3((float*)&push);
             push.x *= 20.0f;
             push.z *= 20.0f;
-            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&push, 0, 1);
+            knock_back_actor((BattleActor*)this, (FieldVec4A*)&push, 0, 1);
             motion_player.set_frame(12.0f);
             turn_to_actor((BattleActor*)selected_target, 0.1f);
         }
@@ -84,10 +84,7 @@ class LibTransform;
 
 struct BattleIndexedDataBlock;
 
-struct Battle2D6F30Object5
-{
-    FieldVec4A unk00;
-};
+class FieldVec4A;
 
 struct Battle2D6F30Object8
 {
@@ -98,7 +95,7 @@ struct Battle2D6F30Object8
  * @brief Show the flash of a shot at Maria's gun.
  * @param color Color of its two emitters.
  */
-void BattleMariaActor::create_muzzle_flash(Battle2D6F30Object5* color)
+void BattleMariaActor::create_muzzle_flash(FieldVec4A* color)
 {
     BattleIndexedData effect_data;
     set_indexed_data(&effect_data, (BattleIndexedDataBlock*)((void*)g_battle->app->characters->files[battle_slot]));
@@ -145,7 +142,7 @@ void BattleMariaActor::create_muzzle_flash(Battle2D6F30Object5* color)
 
             if (emitter != 0)
             {
-                emitter->unk270 = color->unk00;
+                emitter->unk270 = *color;
             }
 
             index++;
@@ -625,7 +622,7 @@ void BattleMariaActor::update_maria_shot(s32 shot)
                 flash_color.unk08 = 255.0f;
                 flash_color.unk0c = 128.0f;
                 flash_color.unk00 = 0;
-                create_muzzle_flash((Battle2D6F30Object5*)&flash_color);
+                create_muzzle_flash((FieldVec4A*)&flash_color);
             }
 
             break;

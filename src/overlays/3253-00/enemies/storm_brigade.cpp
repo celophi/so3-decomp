@@ -26,8 +26,8 @@ void BattleStormBrigadeActor::update_special_attack_1()
     {
     case 0:
         this->attack.object =
-            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6FC0, 4, (Battle27BF90Object7*)&position,
-                                                              (Battle27BF90Object8*)&rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 0.0f));
+            ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6FC0, 4, (FieldVec4A*)&position,
+                                                              (FieldVec4A*)&rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 0.0f));
 
         action_step++;
         break;
@@ -68,8 +68,8 @@ void BattleStormBrigadeActor::update_storm_brigade_attack(s32 unused)
             settings = D_3E6FB0;
         }
 
-        attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)settings, 4, (Battle27BF90Object7*)&position,
-                                                                               (Battle27BF90Object8*)&rotation, (s32)model,
+        attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)settings, 4, (FieldVec4A*)&position,
+                                                                               (FieldVec4A*)&rotation, (s32)model,
                                                                                (Battle27BF90Object9*)&attack.slot, 0.0f);
 
         action_step++;

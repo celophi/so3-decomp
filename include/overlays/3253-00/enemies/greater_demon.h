@@ -13,7 +13,8 @@ class BattleModelEffect;
 class FieldVec4A;
 struct Battle369D00Object3;
 class FieldVec4A;
-struct Battle369D00Object5;
+class FieldVec4A;
+
 class FieldVec4A;
 /** Battle object with vtable D_165400 in main data. */
 class BattleGreaterDemonActor : public BattleEnemyActor
@@ -51,7 +52,7 @@ public:
      * @param handle Receives the effect slot and the shot, or null.
      * @param range Distance it flies.
      */
-    void shoot_greater_demon_wave(Battle369D00Object3* records, FieldVec4A* position, Battle369D00Object5* direction, FieldVec4A* handle, float range);
+    void shoot_greater_demon_wave(Battle369D00Object3* records, FieldVec4A* position, FieldVec4A* direction, FieldVec4A* handle, float range);
 
     BattleBreathObject* breath;
     BattleBreathObject* second_breath;

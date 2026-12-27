@@ -51,7 +51,8 @@ class BattleKokuyousenEffect;
 
 class BattleEnemyNelActor;
 
-struct Battle300D80Object3;
+class BattleActorBody;
+
 struct Battle300D80Object8;
 struct Battle301A20Object;
 struct Battle3024F0Object2;
@@ -286,7 +287,7 @@ void BattleEnemyNelActor::update_skill_4()
             action_step++;
             ((FieldVec4B*)&this->rotation)->lib_quaternion_inverse_z_direction((FieldVec4A*)&direction);
             vu0_scale_xyz(&velocity, &direction, 30.0f);
-            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, (s32)0, (s32)1);
+            knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity, (s32)0, (s32)1);
             this->last_rush_position = this->position;
         }
 
@@ -307,8 +308,8 @@ void BattleEnemyNelActor::update_skill_4()
         lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction2, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&this->rotation, (const float*)&angles);
         vu0_scale_xyz(&velocity2, &direction2, new_speed);
-        knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity2, (s32)0, (s32)1);
-        func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&this->position, 2, radius);
+        knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity2, (s32)0, (s32)1);
+        func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&this->position, 2, radius);
         BattleUraoukaSakkouEffect* skill_effect2 = (BattleUraoukaSakkouEffect*)this->skill_effect.object;
         bool is_loaded3 = this->skill_effect.is_registered();
 
@@ -373,7 +374,7 @@ void BattleEnemyNelActor::update_skill_4()
         if (has_ended)
         {
             clear_vector((LibVector4*)&velocity3);
-            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity3, (s32)0, (s32)1);
+            knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity3, (s32)0, (s32)1);
             motion_player.skip_movement();
             motion_player.set_repeat(0);
 
@@ -1116,15 +1117,7 @@ struct Battle300D80Object2
     s8 unk476;
 };
 
-struct Battle300D80Object3
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-    u8 unk524[0x174];
-    float unk698;
-};
+class BattleActorBody;
 
 struct Battle300D80Object8
 {
@@ -1137,9 +1130,9 @@ struct Battle300D80Object8
  * @param target The target.
  * @return The height.
  */
-static inline float get_height(const Battle300D80Object3* target)
+static inline float get_height(const BattleActorBody* target)
 {
-    return target->unk698;
+    return target->height;
 }
 
 /**
@@ -1147,9 +1140,9 @@ static inline float get_height(const Battle300D80Object3* target)
  * @param target The target.
  * @return The radius.
  */
-static inline float get_radius(const Battle300D80Object3* target)
+static inline float get_radius(const BattleActorBody* target)
 {
-    return target->unk520;
+    return target->radius;
 }
 
 /**
@@ -1188,7 +1181,7 @@ void BattleEnemyNelActor::update_enemy_nel_dash_attack()
     case 1:
         if (!(motion_player.get_frame() < 52.0f))
         {
-            turn_to_actor((BattleActor*)(Battle300D80Object3*)target, 0.2f);
+            turn_to_actor((BattleActor*)(BattleActorBody*)target, 0.2f);
             action_step++;
             return;
         }
@@ -1261,10 +1254,10 @@ void BattleEnemyNelActor::update_enemy_nel_dash_attack()
 
         action_step++;
     case 4:
-        Battle300D80Object3* target_actor = (Battle300D80Object3*)target;
+        BattleActorBody* target_actor = (BattleActorBody*)target;
         ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction2);
         destination = this->position;
-        position3 = target_actor->unk60;
+        position3 = target_actor->position;
         float radius = this->radius + ::get_radius(target_actor);
         position3.x -= direction2.x * radius;
         position3.y -= 0.65f * ::get_height(target_actor);
@@ -1337,7 +1330,7 @@ void BattleEnemyNelActor::update_enemy_nel_dash_attack()
                 direction2.x *= -5.0f;
                 direction2.y = -2.5f;
                 direction2.z *= -5.0f;
-                knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&direction2, 0, 1);
+                knock_back_actor((BattleActor*)this, (FieldVec4A*)&direction2, 0, 1);
                 stop_motion_section_loop((ObjAE500*)this);
                 motion_player.set_frame(65.0f);
                 Battle300D80Object2* dash_effect4 = this->dash_effect.object;
@@ -1375,7 +1368,7 @@ void BattleEnemyNelActor::update_enemy_nel_dash_attack()
             direction2.x *= -5.0f;
             direction2.y = -2.5f;
             direction2.z *= -5.0f;
-            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&direction2, 0, 1);
+            knock_back_actor((BattleActor*)this, (FieldVec4A*)&direction2, 0, 1);
             stop_motion_section_loop((ObjAE500*)this);
             motion_player.set_frame(65.0f);
             Battle300D80Object2* dash_effect5 = this->dash_effect.object;
@@ -1429,26 +1422,26 @@ void BattleEnemyNelActor::update_enemy_nel_dash_attack()
     case 5:
         if (resident_random_fraction() <= 0.35f)
         {
-            Battle300D80Object3* nearest_actor = 0;
+            BattleActorBody* nearest_actor = 0;
             float nearest_distance = 500000.0f;
             float radius2 = this->radius;
             position4 = this->position;
-            Battle300D80Object3* target_actor2 = (Battle300D80Object3*)target;
+            BattleActorBody* target_actor2 = (BattleActorBody*)target;
             s32 side = battle_get_side((BattleActor*)target_actor2, 0) & 0xFF;
             BattleCharacterManager* characters = (BattleCharacterManager*)g_battle->app->characters;
             s32 index = 0;
 
             while (index < 0xB)
             {
-                Battle300D80Object3* actor = (Battle300D80Object3*)characters->actors[index];
+                BattleActorBody* actor = (BattleActorBody*)characters->actors[index];
 
                 if (actor != 0 && (side & 0xFF) == (battle_get_side((BattleActor*)actor, 0) & 0xFF) && actor != target_actor2 &&
                     !((BattleActor*)actor)->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
                 {
-                    const FieldVec4A* position = &actor->unk60;
+                    const FieldVec4A* position = &actor->position;
                     current_position = *position;
                     float distance2 = vector_distance(&position4, &current_position);
-                    distance2 -= radius2 + actor->unk520;
+                    distance2 -= radius2 + actor->radius;
 
                     if (distance2 < nearest_distance)
                     {
@@ -1475,7 +1468,7 @@ void BattleEnemyNelActor::update_enemy_nel_dash_attack()
                     next_state = 0;
                     func_002709E0(0, 0);
                     clear_vector((LibVector4*)&velocity);
-                    knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
+                    knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity, 0, 1);
                     action_step = 0;
                     unk3010 = ee_min(0.033333335f * nearest_distance, 30.0f);
                     unk3014 = 25.0f;
@@ -1981,13 +1974,13 @@ void BattleEnemyNelActor::update_enemy_nel_slide_attack()
         direction.y = 0.0f;
         direction.x *= 40.0f;
         direction.z *= 40.0f;
-        knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&direction, 0, 1);
+        knock_back_actor((BattleActor*)this, (FieldVec4A*)&direction, 0, 1);
         motion_player.set_frame(26.0f);
         return;
     case 1:
         if (motion_player.get_frame() <= 50.0f)
         {
-            func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&position, 2, radius);
+            func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&position, 2, radius);
             return;
         }
 

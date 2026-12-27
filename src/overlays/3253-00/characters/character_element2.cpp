@@ -188,26 +188,13 @@ void BattleActor::func_002AFE70()
     disable_flags |= 4;
 }
 
-struct Battle2AAA10Object
-{
-    u8 unk00[0x542];
-    u8 overrides_knockback_power : 1;
-    u8 overrides_knockback_resistance : 1;
-    u8 unk542_2 : 1;
-    u8 suppresses_hits : 1;
-    u8 renews_disable_2 : 1;
-    u8 is_changing_equipment : 1;
-    u8 renews_disable_4 : 1;
-    u8 is_updating_conditions : 1;
-    u8 unk543[0x91];
-    s32 unk5cc;
-};
+class BattleActorBody;
 
 /**
  * @brief Disable an actor with the second disable flag.
  * @param self Actor to change.
  */
-void func_002AFF00(Battle2AAA10Object* self)
+void func_002AFF00(BattleActorBody* self)
 {
     if (is_out_of_battle((const BattleObjectB84*)self) || ((BattleActor*)self)->is_down() || is_status_immune((const BattleObjectB84*)self))
     {
@@ -216,7 +203,7 @@ void func_002AFF00(Battle2AAA10Object* self)
 
     battle_actor_set_state((Battle2A0720Object4*)self, 0x10);
     self->renews_disable_2 = 1;
-    self->unk5cc |= 2;
+    self->disable_flags |= 2;
 }
 
 /**
@@ -466,13 +453,7 @@ void BattleActor::fill_bonus_gauge(s32 amount, s32 bonus)
 }
 #pragma pop
 
-struct Battle2AB240Object2
-{
-    u8 unk00[0x598];
-    s16 unk598;
-    u8 unk59a[0x166];
-    float unk700;
-};
+class BattleActorBody;
 
 /** @brief Return the absolute value. */
 static inline s32 absolute(s32 value)
@@ -494,7 +475,7 @@ static inline s32 absolute(s32 value)
  * @param dancer Actor that dances.
  * @param ability Ability number.
  */
-void apply_dance_ability(Battle2AB240Object2* self, BattleActor* dancer, s32 ability)
+void apply_dance_ability(BattleActorBody* self, BattleActor* dancer, s32 ability)
 {
     s32 rank = dancer->get_ability_level(ability);
 
@@ -505,10 +486,10 @@ void apply_dance_ability(Battle2AB240Object2* self, BattleActor* dancer, s32 abi
         switch (ability)
         {
         case 0x61:
-            if (!(self->unk700 > 1800.0f) || self->unk598 < (u32)((rank - 1) * 32 + 0x180))
+            if (!(self->attack_boost_timer > 1800.0f) || self->attack_boost < (u32)((rank - 1) * 32 + 0x180))
             {
-                self->unk700 = 1800.0f;
-                self->unk598 = (rank - 1) * 32 + 0x180;
+                self->attack_boost_timer = 1800.0f;
+                self->attack_boost = (rank - 1) * 32 + 0x180;
             }
 
             break;
@@ -540,13 +521,6 @@ void func_002B0860(BattlePlayerActor* self)
     }
 }
 
-struct Battle2AB490Object4
-{
-    u8 unk00[0x8];
-    float unk08;
-    float unk0c;
-};
-
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
@@ -574,7 +548,7 @@ s32 update_disabled_actor(BattleActor* self)
 {
     FieldVec4A vector;
     FieldVec4A vector2;
-    Battle2AB490Object4 data;
+    LibVector4 data;
     FieldVec4A vector3;
     s32 result = character_flags(self->record);
 
@@ -679,8 +653,8 @@ s32 update_disabled_actor(BattleActor* self)
         result3 += scale3;
         lib_compute_sine_cosine_pair_degree9((float)result3, (LibVector4*)&data);
         clear_vector((LibVector4*)&vector);
-        vector.x = data.unk08;
-        vector.z = data.unk0c;
+        vector.x = data.z;
+        vector.z = data.w;
         lib_normalize_vector3((float*)&vector);
         clear_vector((LibVector4*)&vector3);
         lib_direction_angles_xz((LibVector4*)&vector3, (const LibVector4*)&vector, 0.0f);

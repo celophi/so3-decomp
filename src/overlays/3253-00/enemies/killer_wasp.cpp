@@ -225,7 +225,7 @@ void BattleKillerWaspActor::update()
                 }
                 else
                 {
-                    func_002AFF00((Battle2AAA10Object*)grabbed_actor);
+                    func_002AFF00((BattleActorBody*)grabbed_actor);
                 }
 
                 velocity.x *= distance;

@@ -99,7 +99,7 @@ void BattleSoldier04Effect::update()
         const void* point = &position;
         const void* direction = (u8*)&this->direction;
         vu0_move_along_xyz_scale_first(&new_position, point, direction, 50.0f * g_frame_ticks);
-        g_battle->app->stage_holder->stage->sample_ground_height(&new_position, (Battle265660Object3*)&new_position.y);
+        g_battle->app->stage_holder->stage->sample_ground_height(&new_position, (float*)&new_position.y);
         position = new_position;
         break;
     case 0:
@@ -349,8 +349,8 @@ void BattleSoldier04Actor::update_skill_1()
         if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             this->attack.object =
-                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2750, 4, (Battle27BF90Object7*)&position,
-                                                                 (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 10.0f);
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2750, 4, (FieldVec4A*)&position,
+                                                                 (FieldVec4A*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 10.0f);
             action_step++;
         }
 

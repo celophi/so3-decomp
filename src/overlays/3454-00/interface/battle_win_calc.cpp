@@ -16,31 +16,6 @@ struct Battle252100Object
     s32 unk504;
 };
 
-struct Battle252100Object2
-{
-    s32 unk00;
-};
-
-struct Battle252100Object3
-{
-    s32 unk00;
-};
-
-struct Battle252100Object4
-{
-    s32 unk00;
-};
-
-struct Battle252100Object5
-{
-    s32 unk00;
-};
-
-struct Battle252100Object6
-{
-    s32 unk00;
-};
-
 /**
  * @brief Level a character up as far as its experience allows and list what it has learned.
  * @param unused Not used.
@@ -53,8 +28,8 @@ struct Battle252100Object6
  * @param learned_count Receives the number of learned codes.
  * @return 1, or 0 if there was no memory.
  */
-s32 level_up_character(s32 unused, void* record, void* equipment, Battle252100Object2* level_gain, Battle252100Object3* sp_gain, Battle252100Object4* cp_gain,
-                       Battle252100Object5* learned_abilities, Battle252100Object6* learned_count)
+s32 level_up_character(s32 unused, void* record, void* equipment, s32* level_gain, s32* sp_gain, s32* cp_gain,
+                       s32* learned_abilities, s32* learned_count)
 {
     // TODO: My guess is something was done to the pointer here; without it the registers come out differently.
     learned_abilities = learned_abilities;
@@ -67,14 +42,14 @@ s32 level_up_character(s32 unused, void* record, void* equipment, Battle252100Ob
 
     if (report == 0)
     {
-        level_gain->unk00 = 0;
+        *level_gain = 0;
         return 0;
     }
 
-    level_gain->unk00 = func_00401780(report, record, equipment);
+    *level_gain = func_00401780(report, record, equipment);
     s32 count = 0;
-    sp_gain->unk00 = report->unk500;
-    cp_gain->unk00 = report->unk504;
+    *sp_gain = report->unk500;
+    *cp_gain = report->unk504;
 
     while (true)
     {
@@ -85,7 +60,7 @@ s32 level_up_character(s32 unused, void* record, void* equipment, Battle252100Ob
             break;
         }
 
-        learned_abilities->unk00 = battle_skill;
+        *learned_abilities = battle_skill;
         count++;
         learned_abilities++;
     }
@@ -99,7 +74,7 @@ s32 level_up_character(s32 unused, void* record, void* equipment, Battle252100Ob
             break;
         }
 
-        learned_abilities->unk00 = symbology;
+        *learned_abilities = symbology;
         count++;
         learned_abilities++;
     }
@@ -114,11 +89,11 @@ s32 level_up_character(s32 unused, void* record, void* equipment, Battle252100Ob
         }
 
         count++;
-        learned_abilities->unk00 = -tactical_skill;
+        *learned_abilities = -tactical_skill;
         learned_abilities++;
     }
 
-    learned_count->unk00 = count;
+    *learned_count = count;
     operator delete(report);
     return 1;
 }

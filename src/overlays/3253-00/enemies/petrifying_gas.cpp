@@ -21,8 +21,6 @@ struct Battle315670Object3;
 struct Battle315670Object6;
 class Battle315DD0Object2;
 struct Battle315DD0Object5;
-struct Battle316140Object4;
-
 struct Battle315670Object15
 {
     Battle315670Object3* unk00;
@@ -703,7 +701,7 @@ struct Battle316140Object3
 {
     s32 unk00;
     u8 unk04[0x18];
-    Battle316140Object4* unk1c;
+    s32* unk1c;
     s32 unk20;
     u8 unk24[0x4];
     Battle316140Object5 unk28[6];
@@ -735,11 +733,6 @@ public:
     virtual void func_slot08();
 
     virtual void func_slot0C();
-};
-
-struct Battle316140Object4
-{
-    s32 unk00[1];
 };
 
 /**
@@ -782,12 +775,12 @@ void* destroy_petrifying_gas(Battle316140Object3* self, s16 delete_flags)
             {
                 for (s32 j = 0; j < self->unk20; j++)
                 {
-                    s32 sound = self->unk1c->unk00[j];
+                    s32 sound = self->unk1c[j];
 
                     if (sound >= 0 && resident_sound_is_active(g_sound, sound) != 0)
                     {
                         resident_sound_stop(g_sound, sound, 0);
-                        self->unk1c->unk00[j] = -1;
+                        self->unk1c[j] = -1;
                     }
                 }
 

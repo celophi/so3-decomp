@@ -56,16 +56,15 @@ struct BattleIndexedDataBlock;
 struct BattleMotionPlayer;
 
 struct Battle1F8D00Object2;
-struct Battle265100Object2;
 struct Battle265590Object4;
-struct Battle265780Object10;
-struct Battle265780Object7;
-struct Battle2658E0Object2;
+struct Battle265780Object4;
+
+class LibTransform;
+
 class Battle265A50Object3;
 struct Battle265BD0Object2;
 struct Battle265BD0Object8;
 class Battle265F20Object3;
-class Battle270B40Object6;
 struct Battle3B1BB0Object7;
 
 extern u8 D_15EED0[];
@@ -85,11 +84,6 @@ void* func_00201DF0(Battle1F8D00Object2* self);
 
 s32 func_004A0980(void* object0);
 
-struct Battle265100Object2
-{
-    s32 unk00[1];
-};
-
 /**
  * @brief Fade out the background sounds of the stage and free their emitters.
  * @param self Stage.
@@ -97,20 +91,20 @@ struct Battle265100Object2
 void stop_stage_sounds(BattleStage* self)
 {
     LibTransform* emitter = self->sound_emitters;
-    Battle265100Object2* sound = ((Battle265100Object2*)self->sound_handles);
+    s32* sound = ((s32*)self->sound_handles);
 
     for (s32 i = 0; i < self->sound_count; i++, emitter++, sound++)
     {
-        if (sound->unk00[0] != -1)
+        if (sound[0] != -1)
         {
             resident_sound_iclear_target(g_sound, (LibTransform*)emitter);
-            resident_sound_stop(g_sound, sound->unk00[0], (s32) * &g_battle->status->end_fade_time + 10);
+            resident_sound_stop(g_sound, sound[0], (s32) * &g_battle->status->end_fade_time + 10);
         }
     }
 
     func_00146E80((s32)self->sound_emitters, func_4DAC70);
     self->sound_emitters = 0;
-    operator delete[](((Battle265100Object2*)self->sound_handles));
+    operator delete[](((s32*)self->sound_handles));
     self->sound_handles = (s32*)(0);
     self->sounds_stopped = 1;
 }
@@ -393,7 +387,7 @@ void BattleStage::update()
 
             if (is_changing)
             {
-                battle_effect_body_set_color((Battle270810Object6*)this, &color);
+                battle_effect_body_set_color((BattleModelObject*)this, &color);
                 u32 packed_color = clear_color;
                 g_battle->app->display->set_clear_color(((float)(u32)(packed_color & 0xFF) * color.x),
                               ((float)(u32)((packed_color >> 8) & 0xFF) * color.y), ((float)(u32)((packed_color >> 0x10) & 0xFF) * color.z),
@@ -437,7 +431,7 @@ void BattleStage::update()
 
             if (is_changing)
             {
-                battle_effect_body_set_color((Battle270810Object6*)this, &color);
+                battle_effect_body_set_color((BattleModelObject*)this, &color);
                 u32 packed_color = clear_color;
                 g_battle->app->display->set_clear_color(((float)(u32)(packed_color & 0xFF) * color.x),
                               ((float)(u32)((packed_color >> 8) & 0xFF) * color.y), ((float)(u32)((packed_color >> 0x10) & 0xFF) * color.z),
@@ -553,20 +547,15 @@ s32 get_footstep_sound(Battle265590Object2* self, FieldVec4A* position)
     return sound;
 }
 
-struct Battle265660Object3
-{
-    float unk00;
-};
-
 /**
  * @brief Read the height of the ground at a position.
  * @param position Position to test.
  * @param height Receives the height, or 0 without a height grid.
  * @return 1 if the position lies on the height grid, otherwise 0.
  */
-u8 BattleStage::sample_ground_height(void* position, Battle265660Object3* height)
+u8 BattleStage::sample_ground_height(void* position, float* height)
 {
-    height->unk00 = 0.0f;
+    *height = 0.0f;
     LibHeightGridTransform* grid = height_grid;
 
     if (grid == 0)
@@ -574,7 +563,7 @@ u8 BattleStage::sample_ground_height(void* position, Battle265660Object3* height
         return 0;
     }
 
-    height->unk00 = lib_height_grid_sample(grid, (LibVector4*)position);
+    *height = lib_height_grid_sample(grid, (LibVector4*)position);
     return grid->out_of_range == 0;
 }
 
@@ -583,10 +572,7 @@ struct Battle2656C0Object4
     u8 unk00[0xC];
 };
 
-struct Battle2656C0Object
-{
-    Battle2656C0Object4 unk00[1];
-};
+struct Battle2656C0Object4;
 
 struct Battle2656C0Object2
 {
@@ -618,7 +604,7 @@ void BattleStage::read_stage_limits()
 
     for (i = 0; i < 2; i++)
     {
-        s32 entry = (s32)lib_find_named_entry((LibEntryManager*)model, (char*)(((s32)((Battle2656C0Object*)g_gnd_top_text) + i * 0xC)));
+        s32 entry = (s32)lib_find_named_entry((LibEntryManager*)model, (char*)(((s32)((Battle2656C0Object4*)g_gnd_top_text) + i * 0xC)));
         Battle2656C0Object2* corner = (Battle2656C0Object2*)(entry + 0x20);
         Battle2656C0Object2* corner_copy = corner;
 
@@ -665,19 +651,10 @@ struct Battle265780Object4
     u8 unk00;
     u8 unk01[0x7];
     s32 unk08;
-    Battle265780Object10* unk0c;
+    LibEntryMetadata* unk0c;
 };
 
-struct Battle265780Object7
-{
-    Battle265780Object4 unk00[1];
-};
-
-struct Battle265780Object10
-{
-    u8 unk00[0xF];
-    u8 unk0f;
-};
+struct Battle265780Object4;
 
 struct Battle265780Object6
 {
@@ -701,8 +678,8 @@ void collect_moving_stage_parts(Battle265780Object5* self)
     for (s32 i = 0; i < entry_count; i++)
     {
         lib_copy_entry_name(model, i, (char*)&name);
-        Battle265780Object4* entry = &((Battle265780Object7*)model->entries)->unk00[i];
-        s32 kind = entry->unk0c->unk0f;
+        Battle265780Object4* entry = &((Battle265780Object4*)model->entries)[i];
+        s32 kind = entry->unk0c->kind;
 
         if (entry->unk00 == 0)
         {
@@ -717,7 +694,7 @@ void collect_moving_stage_parts(Battle265780Object5* self)
                     }
 
                     bend_count++;
-                    *bend_part = ((Battle265780Object7*)model->entries)->unk00[i].unk08;
+                    *bend_part = ((Battle265780Object4*)model->entries)[i].unk08;
                     bend_part++;
                 }
                 else if (lib_compare_bounded_strings((const char*)&name, g_updn_text, 4) == 0)
@@ -729,7 +706,7 @@ void collect_moving_stage_parts(Battle265780Object5* self)
                     }
 
                     up_down_count++;
-                    *up_down_part = ((Battle265780Object7*)model->entries)->unk00[i].unk08;
+                    *up_down_part = ((Battle265780Object4*)model->entries)[i].unk08;
                     up_down_part++;
                 }
             }
@@ -750,15 +727,12 @@ struct Battle2658E0Object6
     s16 unk08;
 };
 
-struct Battle2658E0Object
-{
-    Battle2658E0Object6 unk00[1];
-};
+struct Battle2658E0Object6;
 
 struct Battle2658E0Object5
 {
     u8 unk00[0x198];
-    Battle2658E0Object2* unk198;
+    LibTransform* unk198;
     s32* unk19c;
     s32 unk1a0;
 };
@@ -768,33 +742,14 @@ struct Battle2658E0Object7
     u8 unk00[0x210];
 };
 
-struct Battle2658E0Object2
-{
-    Battle2658E0Object7 unk00[1];
-};
-
-class Battle2658E0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C(float value0, float value1, float value2);
-};
+class LibTransform;
 
 /**
  * @brief Create the emitters for the background sounds of the stage and start the sounds.
  * @param self Stage.
  * @param sound_data Number of sounds, then position, volume, sound and pitch of each.
  */
-void start_stage_sounds(Battle2658E0Object5* self, Battle2658E0Object* sound_data)
+void start_stage_sounds(Battle2658E0Object5* self, Battle2658E0Object6* sound_data)
 {
     const s16* values = (const s16*)sound_data;
     s32 count = *values++;
@@ -802,8 +757,8 @@ void start_stage_sounds(Battle2658E0Object5* self, Battle2658E0Object* sound_dat
     if (values[3] != -1)
     {
         self->unk1a0 = count;
-        Battle2658E0Object2* emitters =
-            (Battle2658E0Object2*)func_00147180((s32) operator new[](count * 0x210 + 0x10, 337, g_field_cpp_name), func_4DAD90, func_4DAC70, 0x210, count);
+        LibTransform* emitters =
+            (LibTransform*)func_00147180((s32) operator new[](count * 0x210 + 0x10, 337, g_field_cpp_name), func_4DAD90, func_4DAC70, 0x210, count);
         s32* sounds = new (338, g_field_cpp_name) s32[count];
         self->unk198 = emitters;
         self->unk19c = sounds;
@@ -819,8 +774,8 @@ void start_stage_sounds(Battle2658E0Object5* self, Battle2658E0Object* sound_dat
             s32 sound = values[3];
             s32 pitch = values[4];
             values += 5;
-            ((Battle2658E0Object4*)&emitters->unk00[i])->func_slot1C(x, y, z);
-            sounds[i] = resident_sound_play_at(g_sound, sound, (LibTransform*)&emitters->unk00[i], 0, 0x2D, volume, pitch);
+            ((LibPositionTransform*)&emitters[i])->set_translation(x, y, z);
+            sounds[i] = resident_sound_play_at(g_sound, sound, (LibTransform*)&emitters[i], 0, 0x2D, volume, pitch);
         }
     }
 }
@@ -887,11 +842,6 @@ public:
     LibHeightGrid* unk250;
 };
 
-struct Battle265A50Object2
-{
-    s16 unk00;
-};
-
 struct Battle265A50Object6
 {
     u8 unk00[0x4];
@@ -911,17 +861,17 @@ void measure_stage_heights(BattleStage* self)
     FieldVec4A origin;
     Battle265A50Object6 scales;
     s32 count;
-    Battle265A50Object2* sample;
+    s16* sample;
     s32 index = 0;
     s32 min_sample = 0x7FFE;
     s32 max_sample = -0x7FFF;
     LibHeightGrid* grid = ((Battle265A50Object3*)self->height_grid)->unk250;
-    sample = (Battle265A50Object2*)grid->heights;
+    sample = (s16*)grid->heights;
     count = grid->stride * grid->rows;
 
     while (index < count)
     {
-        s16 height = sample->unk00;
+        s16 height = *sample;
 
         if (height != 0x7FFF)
         {
@@ -930,7 +880,7 @@ void measure_stage_heights(BattleStage* self)
                 min_sample = height;
             }
 
-            s16 next_height = sample->unk00;
+            s16 next_height = *sample;
 
             if ((s16)max_sample < next_height)
             {
@@ -997,30 +947,6 @@ struct Battle265BD0Object5
     BattleShapeLines* unk1d8;
 };
 
-class Battle265BD0Object6
-{
-public:
-    u8 unk00[0x4];
-    s32 unk04;
-    u8 unk08[0x8];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24(s32 value0, s32 value1);
-};
-
 struct Battle265BD0Object2
 {
     u8 unk00[0x94];
@@ -1050,7 +976,7 @@ struct Battle265BD0Object8
     u8 unk20c_old[0x4];
 };
 
-u8 create_battle_model(BattleStage* self, void* object, void* object2, LibLightList* object3, void* object4, Battle270B40Object6* object5, u8 value,
+u8 create_battle_model(BattleStage* self, void* object, void* object2, LibLightList* object3, void* object4, LibUpdateList* object5, u8 value,
                        s32 value2, u8 value3);
 
 s32 func_004A0470(void* object0, s32 value1);
@@ -1100,7 +1026,7 @@ static inline void set_motion_data(Battle265BD0Object8* self, s32 data, void* mo
  * @param display_manager Display manager.
  * @param renderer Renderer the parts are added to.
  */
-void func_0026D350(Battle265BD0Object5* self, s32 file, s32 display, s32 update_list, s32 lights, s32 display_manager, Battle265BD0Object6* renderer)
+void func_0026D350(Battle265BD0Object5* self, s32 file, s32 display, s32 update_list, s32 lights, s32 display_manager, LibUpdateList* renderer)
 {
     BattleIndexedData entries;
     self->unk18c = file;
@@ -1110,8 +1036,8 @@ void func_0026D350(Battle265BD0Object5* self, s32 file, s32 display, s32 update_
     self->unk1ac = clear_color;
     load_model_data((Battle270F90Object2*)self, (void*)battle_get_indexed_entry(&entries, 0), 1);
     create_battle_model((BattleStage*)self, (void*)display, (void*)update_list, (LibLightList*)lights, (void*)display_manager,
-                        (Battle270B40Object6*)renderer, 0, 0, 0);
-    g_battle->app->unk100 = renderer->unk04;
+                        (LibUpdateList*)renderer, 0, 0, 0);
+    g_battle->app->unk100 = (s32)renderer->sentinel.previous;
     Battle265BD0Object2* pass = (Battle265BD0Object2*)operator new(0xB0, 192, g_field_cpp_name);
 
     if (pass != 0)
@@ -1120,7 +1046,7 @@ void func_0026D350(Battle265BD0Object5* self, s32 file, s32 display, s32 update_
     }
 
     pass->unk94 = display;
-    renderer->func_slot24((s32)pass, -1);
+    renderer->append_node((void*)pass, -1);
     self->unk184 = pass;
     void* model = self->get_unk50();
     s32 ground = func_004A0980(model);
@@ -1163,7 +1089,7 @@ void func_0026D350(Battle265BD0Object5* self, s32 file, s32 display, s32 update_
     set_motion_data(self->unk180, battle_get_indexed_entry(&entries, 2), motion_model);
     ((BattleStage*)self)->motion_player->start_motion(((BattleStage*)self)->motion, 1, 0, 0.0f);
     self->unk180->unk20a = 1;
-    start_stage_sounds((Battle2658E0Object5*)self, (Battle2658E0Object*)(void*)battle_get_indexed_entry(&entries, 4));
+    start_stage_sounds((Battle2658E0Object5*)self, (Battle2658E0Object6*)(void*)battle_get_indexed_entry(&entries, 4));
     self->unk190 = battle_get_indexed_entry(&entries, 3);
     collect_moving_stage_parts((Battle265780Object5*)self);
     void* modifier = operator new(0x40, 267, g_field_cpp_name);

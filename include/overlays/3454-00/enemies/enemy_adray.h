@@ -11,7 +11,6 @@ class BattleGeneralAttack;
 class FieldVec4A;
 class BattleEnemyAdrayActor;
 
-struct Battle2FB0C0Object5;
 struct Battle2FB560Object;
 
 /** Battle object with vtable D_1623D0 in main data. */
@@ -75,7 +74,7 @@ void update_enemy_adray_far_heavy_attack(BattleEnemyAdrayActor* self);
  * @brief Run the light attack for the middle distance: turn to the target and shoot a flight from the hand.
  * @param self Enemy that acts.
  */
-void update_enemy_adray_middle_light_attack(Battle2FB0C0Object5* self);
+void update_enemy_adray_middle_light_attack(BattleEnemyAdrayActor* self);
 
 /**
  * @brief Stop a skill: release the sequence and let the first effects fade.

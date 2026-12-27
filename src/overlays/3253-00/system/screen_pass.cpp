@@ -3,8 +3,6 @@
 #include "overlays/3253-00/battle_symbols.h"
 
 struct Battle1FECC0Object3;
-struct Battle1FF0E0Object2;
-
 struct Battle1FEC50Object
 {
     u8 unk00[0x63];
@@ -47,10 +45,7 @@ void BattleScreenPass::build_packet(const void*, void*)
     }
 }
 
-struct Battle1FECC0Object2
-{
-    Battle1FECC0Object3* unk00;
-};
+struct Battle1FECC0Object3;
 
 struct Battle1FECC0Object3
 {
@@ -75,7 +70,7 @@ struct Battle1FECC0Object3
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 u8 BattleScreenCallbackPass::create_screen_packets(s32 size)
 {
-    Battle1FECC0Object2* slot = (Battle1FECC0Object2*)packets;
+    Battle1FECC0Object3** slot = (Battle1FECC0Object3**)packets;
     s32 index = 0;
 
     do
@@ -90,9 +85,9 @@ u8 BattleScreenCallbackPass::create_screen_packets(s32 size)
             resident_packet_allocate((ResidentPacket*)packet, size + 0xC);
         }
 
-        slot->unk00 = packet;
+        *slot = packet;
 
-        if (slot->unk00 == 0)
+        if (*slot == 0)
         {
             return 0;
         }
@@ -196,12 +191,7 @@ struct Battle1FF0E0Object
     u8 unkc0[0x14];
     s32 unkd4[2];
     s32 unkdc[2];
-    Battle1FF0E0Object2* unke4;
-};
-
-struct Battle1FF0E0Object2
-{
-    s32 unk00;
+    s32* unke4;
 };
 
 /**
@@ -212,7 +202,7 @@ void BattleScreenDmaPass::end_packet(ResidentPacket* packet)
 {
     Battle1FF0E0Object* self = (Battle1FF0E0Object*)this;
     s32 size = resident_packet_end_unmask_path3(packet);
-    self->unke4->unk00 = (size - 2) | 0x51000000;
+    *self->unke4 = (size - 2) | 0x51000000;
     self->unkd4[self->unkbf] = size;
     self->unkdc[self->unkbf] = resident_packet_get_address((void*)packet);
 }

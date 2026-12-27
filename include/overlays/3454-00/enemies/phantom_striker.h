@@ -5,7 +5,6 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
-struct Battle364780Object3;
 class BattleGeneralAttack;
 
 /** Battle object with vtable D_16B0A0 in main data. */
@@ -41,7 +40,7 @@ public:
     s32 vanish_step;
     float opacity;
     float hidden_time;
-    Battle364780Object3* shadow_part;
+    LibParticleEmitter* shadow_part;
     void* color_track;
     u8 unk2fcc[0x4];
 };

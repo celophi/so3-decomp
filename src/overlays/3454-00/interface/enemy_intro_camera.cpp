@@ -66,7 +66,7 @@ static inline void keep_above_ground(FieldVec4A* position, float margin, float* 
 
         if (ground != 0)
         {
-            ground->sample_ground_height(position, (Battle265660Object3*)height);
+            ground->sample_ground_height(position, (float*)height);
             float y = position->y;
             float limit = *height - margin;
 
@@ -882,7 +882,7 @@ void BattleCamera::update_enemy_shot_rise()
 
                 if (ground != 0)
                 {
-                    ((BattleStage*)ground)->sample_ground_height(&feet, (Battle265660Object3*)&ground_y);
+                    ((BattleStage*)ground)->sample_ground_height(&feet, (float*)&ground_y);
                     float rise = -(feet.y - ground_y);
                     feet.y += rise;
                     head.y += rise;
@@ -1023,7 +1023,7 @@ void BattleCamera::update_enemy_shot_cuts()
                 if (ground != 0)
                 {
                     float height;
-                    ((BattleStage*)ground)->sample_ground_height(&D_3E65F0, (Battle265660Object3*)&height);
+                    ((BattleStage*)ground)->sample_ground_height(&D_3E65F0, (float*)&height);
                     float rise = -(D_3E65F0.y - height);
                     D_3E65F0.y += rise;
                     D_3E6600.y += rise;
@@ -1109,7 +1109,7 @@ void BattleCamera::update_enemy_shot_cuts()
                 {
                     float height;
                     float margin = 0.0f;
-                    ((BattleStage*)ground)->sample_ground_height(&position, (Battle265660Object3*)&height);
+                    ((BattleStage*)ground)->sample_ground_height(&position, (float*)&height);
 
                     if (position.y > height - margin)
                     {
@@ -1244,7 +1244,7 @@ void BattleCamera::update_enemy_shot_turn()
 
             if (ground != 0)
             {
-                ((BattleStage*)ground)->sample_ground_height(&goal_position, (Battle265660Object3*)&ground_y);
+                ((BattleStage*)ground)->sample_ground_height(&goal_position, (float*)&ground_y);
 
                 if (goal_position.y > ground_y - 15.0f)
                 {

@@ -365,14 +365,9 @@ BattleItemProtectionEffect::~BattleItemProtectionEffect()
     }
 }
 
-struct Battle37D400Object6
-{
-    s32 unk00;
-};
-
 struct Battle37D400Object5
 {
-    Battle37D400Object6 unk00[1];
+    s32 unk00[1];
     s32 unk04;
     s32 unk08;
     u8 unk0c[0x2];
@@ -432,22 +427,22 @@ static inline float scaled(const float& value, float scale)
  */
 s32 func_0037D400(Battle37D400Object5* self, BattleActor* actor, u32 color)
 {
-    self->unk00[0].unk00 = (s32)D_15BE40;
-    self->unk00[0].unk00 = (s32)D_15BE50;
+    self->unk00[0] = (s32)D_15BE40;
+    self->unk00[0] = (s32)D_15BE50;
     self->unk04 = 0;
     self->unk08 = 0;
     s32 named6 = (s32)D_15BE60;
-    self->unk00[0].unk00 = named6;
+    self->unk00[0] = named6;
     self->unk0e = 0;
     self->unk0f = 0;
     self->unk10 = 0;
-    self->unk00[0].unk00 = (s32)D_15ED70;
+    self->unk00[0] = (s32)D_15ED70;
     self->unk14 = -1;
     self->unk18 = -1;
     self->unk1c = 0;
     self->unk20 = 0;
     self->unk25 = 0;
-    self->unk00[0].unk00 = (s32)D_16BF60;
+    self->unk00[0] = (s32)D_16BF60;
     construct_entries(self->unk30, self->unk90);
     construct_entries(self->unk90, (u8*)&self->unkf0);
     self->unkf0 = actor;

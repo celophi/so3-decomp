@@ -213,7 +213,7 @@ void BattleCrocellActor::update_skill_1()
         if (action_counter2 == 0 && !(motion_player.get_frame() < 125.0f))
         {
             BattleGeneralAttack* target = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6950, 4,
-                                                                                           (Battle27BF90Object7*)&this->position, 0, 0, 0, 60.0f);
+                                                                                           (FieldVec4A*)&this->position, 0, 0, 0, 60.0f);
 
             if (target != 0)
             {
@@ -236,7 +236,7 @@ void BattleCrocellActor::update_skill_1()
         if (action_counter2 == 0 && !(motion_player.get_frame() < 40.0f))
         {
             BattleGeneralAttack* target2 = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6950, 4,
-                                                                                            (Battle27BF90Object7*)&this->position, 0, 0, 0, 60.0f);
+                                                                                            (FieldVec4A*)&this->position, 0, 0, 0, 60.0f);
 
             if (target2 != 0)
             {
@@ -262,7 +262,7 @@ void BattleCrocellActor::update_skill_1()
             if (!(motion_player.get_frame() < 40.0f))
             {
                 BattleGeneralAttack* target3 = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6950, 4,
-                                                                                                (Battle27BF90Object7*)&this->position, 0, 0, 0, 0.0f);
+                                                                                                (FieldVec4A*)&this->position, 0, 0, 0, 0.0f);
 
                 if (target3 != 0)
                 {
@@ -278,7 +278,7 @@ void BattleCrocellActor::update_skill_1()
             if (!(motion_player.get_frame() < 106.0f))
             {
                 BattleGeneralAttack* attack = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6950, 4,
-                                                                                               (Battle27BF90Object7*)&this->position, 0, 0, 0, 0.0f);
+                                                                                               (FieldVec4A*)&this->position, 0, 0, 0, 0.0f);
 
                 if (attack != 0)
                 {

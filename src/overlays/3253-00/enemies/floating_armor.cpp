@@ -22,40 +22,7 @@ extern const char g_floating_armor_cpp_name[];
 extern u8 D_3E5CB0[];
 extern u8 D_3E5CD0[];
 
-struct Battle33CFB0Object2
-{
-    FieldVec4A unk00;
-};
-
-class Battle33CFB0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual float func_slot38(s32 value0, s32 value1);
-};
+class FieldVec4A;
 
 struct Battle33CFB0Object
 {
@@ -80,16 +47,16 @@ struct Battle33CFB0Object3
  * @param makes_waves Nonzero to add ring waves.
  * @param dust_size Size of the dust.
  */
-void create_ground_slam(Battle33CFB0Object* self, Battle33CFB0Object2* position, s32 makes_waves, float dust_size)
+void create_ground_slam(Battle33CFB0Object* self, FieldVec4A* position, s32 makes_waves, float dust_size)
 {
     FieldVec4A ground_position;
     FieldVec4A size;
     FieldVec4A end_size;
     BattleMultiWaveSettings particles;
     Battle33CFB0Object3 shake_range;
-    ground_position = position->unk00;
-    ground_position.y = ((Battle33CFB0Object4*)g_battle->app->stage_holder->stage)->func_slot38((s32)&ground_position, 0);
-    func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&ground_position, 0, dust_size);
+    ground_position = *position;
+    ground_position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)&ground_position, 0);
+    func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&ground_position, 0, dust_size);
 
     if (makes_waves != 0)
     {
@@ -122,8 +89,8 @@ void create_ground_slam(Battle33CFB0Object* self, Battle33CFB0Object2* position,
     }
     else
     {
-        (s32) ((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E5CD0, 4, (Battle27BF90Object7*)&ground_position,
-                                         (Battle27BF90Object8*)self->unk90, self->unk50, 0, 60.0f);
+        (s32) ((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E5CD0, 4, (FieldVec4A*)&ground_position,
+                                         (FieldVec4A*)self->unk90, self->unk50, 0, 60.0f);
     }
 
     shake_range.unk0c = 1.0f;
@@ -201,7 +168,7 @@ void BattleFloatingArmorActor::update_skill_1()
             wave_settings.unk0c = 0;
             battle_enemy_create_flight((Battle27B490Object5*)this, (Battle27B490Object6*)D_3E5CB0, 8.0f, (FieldVec4A*)&joint_position,
                                        (FieldVec4A*)&rotation, (const FieldVec4A*)&wave_settings, 0);
-            create_ground_slam((Battle33CFB0Object*)this, (Battle33CFB0Object2*)&joint_position, 0, 80.0f);
+            create_ground_slam((Battle33CFB0Object*)this, (FieldVec4A*)&joint_position, 0, 80.0f);
             resident_sound_play_at(g_sound, 0x1D2, (LibTransform*)joint, 0, 0, 0x7F, 0);
         }
 
@@ -309,7 +276,7 @@ void BattleFloatingArmorActor::update_attack()
             joint_position.y = joint->transform.m[1][3];
             joint_position.z = joint->transform.m[2][3];
             joint_position.w = 1.0f;
-            create_ground_slam((Battle33CFB0Object*)this, (Battle33CFB0Object2*)&joint_position, 1, 40.0f);
+            create_ground_slam((Battle33CFB0Object*)this, (FieldVec4A*)&joint_position, 1, 40.0f);
             action_step++;
         }
 

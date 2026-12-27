@@ -13,7 +13,8 @@ class BattleBrassDragonActor;
 class FieldVec4A;
 struct Battle35B6D0Object3;
 class FieldVec4A;
-struct Battle35B6D0Object5;
+class FieldVec4A;
+
 struct Battle35B6D0Object6;
 
 /** Battle object with vtable D_16A230 in main data. */
@@ -50,7 +51,7 @@ public:
      * @param duration Time it lasts, or 0 to keep it until it is released.
      * @return Effect, or null if it could not be created.
      */
-    void* create_brass_dragon_effect(Battle35B6D0Object3* records, FieldVec4A* position, Battle35B6D0Object5* rotation, s32 parent, Battle35B6D0Object6* handle, float duration);
+    void* create_brass_dragon_effect(Battle35B6D0Object3* records, FieldVec4A* position, FieldVec4A* rotation, s32 parent, Battle35B6D0Object6* handle, float duration);
 
     /**
      * @brief Hit every character within a radius of a point, each one again only after the hit interval.

@@ -42,8 +42,8 @@ void BattleMudmanActor::create_biochimera_shot_explosion(void* position, s32 act
     {
         u8 action2 = this->action;
         this->action = action;
-        BattleGeneralAttack* attack = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6C00, 4, (Battle27BF90Object7*)position,
-                                                                                       (Battle27BF90Object8*)&rotation, 0, 0, 0.0f);
+        BattleGeneralAttack* attack = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6C00, 4, (FieldVec4A*)position,
+                                                                                       (FieldVec4A*)&rotation, 0, 0, 0.0f);
 
         if (attack != 0)
         {
@@ -700,21 +700,6 @@ void BattleBioChimeraActor::update_skill_3()
     enemy_update_action();
 }
 
-struct Battle317090Object2
-{
-    u8 unk00[0x5C];
-    LibTransform* unk58;
-    u8 unk5c[0x230];
-    u8 unk290[180];
-    s32* unk344;
-    u8 unk348[0x4];
-    s32 unk34c;
-    u8 unk350[0x3E];
-    s8 unk39a;
-    u8 unk39b[0x157];
-    s8 unk4f6;
-};
-
 struct Battle317090Object5
 {
     u8 unk00[0x10];
@@ -753,14 +738,14 @@ void BattleBioChimeraActor::update_skill_2()
                                                                                &position, &rotation,
                                                                                (const FieldVec4A*)D_3E6C40, (Battle27B490Object9*)&vortices[i]);
 
-                Battle317090Object2* vortex = (Battle317090Object2*)vortices[i].get();
+                BattleGeneralFlight* vortex = (BattleGeneralFlight*)vortices[i].get();
 
                 if (is_other_object(vortex, 0) != 0)
                 {
-                    vortex->unk4f6 = 0;
-                    ((Battle317090Object2*)vortices[i].object)->unk39a = 2;
+                    vortex->ends_at_hit = 0;
+                    ((BattleGeneralFlight*)vortices[i].object)->hit_mode = 2;
                     vortices[i].object->allocate_sound_slots(1);
-                    s32 sound = resident_sound_play_at(g_sound, 0x1C1, ((Battle317090Object2*)vortices[i].object)->unk58, 0, 0, 40, 0);
+                    s32 sound = resident_sound_play_at(g_sound, 0x1C1, ((BattleGeneralFlight*)vortices[i].object)->sound_emitter, 0, 0, 40, 0);
                     set_effect_sound(*vortices[i].object, 0, sound);
                     vortices[i].object->sound_fade_time = 20;
                 }

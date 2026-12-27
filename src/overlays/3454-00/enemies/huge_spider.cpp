@@ -59,7 +59,7 @@ void catch_actor_in_net(BattleHugeSpiderNet* self, s32 origin, void* point, void
         self->has_landed = 1;
     }
 
-    hit_actor_with_flight((BattleGeneralFlight*)self, origin, (Battle3C8990Object2*)point, hit_actor);
+    hit_actor_with_flight((BattleGeneralFlight*)self, origin, (FieldVec4A*)point, hit_actor);
 }
 #pragma pop
 

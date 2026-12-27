@@ -153,7 +153,7 @@ void BattleRogerActor::update_roger_long_heavy_attack()
         speed /= rush_timer;
         speed = ee_min(speed, 50.0f);
         vu0_scale_xyz(&velocity, &forward, speed);
-        knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
+        knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity, 0, 1);
         float timer = rush_timer - g_frame_ticks;
         rush_timer = timer;
 
@@ -166,16 +166,11 @@ void BattleRogerActor::update_roger_long_heavy_attack()
         break;
     case 3:
         clear_vector((LibVector4*)&zero);
-        knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&zero, 0, 1);
+        knock_back_actor((BattleActor*)this, (FieldVec4A*)&zero, 0, 1);
         action_step++;
         break;
     }
 }
-
-struct Battle2C5350Object3
-{
-    u8 unk00[0x8];
-};
 
 /**
  * @brief Update the close light attack and its heavy variant, which can follow each other as long as the buttons are pressed.
@@ -183,7 +178,7 @@ struct Battle2C5350Object3
  */
 s32 BattleRogerActor::update_roger_light_chain()
 {
-    Battle2C5350Object3 records;
+    BattleIndexedData records;
     u8 next_action;
 
     if (action == 0)

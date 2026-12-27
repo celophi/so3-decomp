@@ -99,7 +99,7 @@ void BattleExecutioner02Actor::update_skill_2()
                 joint_position.z = joint->transform.m[2][3];
                 joint_position.w = 1.0f;
                 lib_matrix_to_quaternion((FieldVec4B*)&rotation, &joint->transform);
-                enemy_create_attack((Battle27BF90Object6*)D_3E59D0, 4, (Battle27BF90Object7*)&joint_position, (Battle27BF90Object8*)&rotation, 0,
+                enemy_create_attack((Battle27BF90Object6*)D_3E59D0, 4, (FieldVec4A*)&joint_position, (FieldVec4A*)&rotation, 0,
                                            0, 30.0f);
                 action_timer = 15.0f;
             }
@@ -134,8 +134,8 @@ void BattleExecutioner02Actor::update_skill_1()
             clear_vector((LibVector4*)&angles2);
             angles2.w = 1.0f;
             this->attack.object =
-                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E59B0, 4, (Battle27BF90Object7*)&angles,
-                                                                 (Battle27BF90Object8*)&angles2, 0, (Battle27BF90Object9*)&this->attack.slot, 30.0f);
+                (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E59B0, 4, (FieldVec4A*)&angles,
+                                                                 (FieldVec4A*)&angles2, 0, (Battle27BF90Object9*)&this->attack.slot, 30.0f);
 
             BattleGeneralAttack* attack = this->attack.get();
 
@@ -187,26 +187,16 @@ void BattleExecutioner02Actor::update_special_attack_1()
     enemy_update_action();
 }
 
-struct Battle345080Object15
-{
-    float unk00;
-};
-
 struct Battle345080Object2
 {
-    Battle345080Object15 unk00[1];
+    float unk00[1];
 };
 
 extern Battle345080Object2 D_3E5968[];
 
-struct Battle345080Object16
-{
-    float unk00;
-};
-
 struct Battle345080Object3
 {
-    Battle345080Object16 unk00[1];
+    float unk00[1];
 };
 
 extern Battle345080Object3 D_3E5960[];
@@ -276,8 +266,8 @@ void BattleExecutioner02Actor::update_attack()
                 forward.z += origin->z;
                 forward.w = origin->w;
                 BattleEffect* attack =
-                    (BattleEffect*)(s32)enemy_create_attack((Battle27BF90Object6*)D_3E5950, (s32)4, (Battle27BF90Object7*)&forward,
-                                                                          (Battle27BF90Object8*)&rotation, (s32)0, (Battle27BF90Object9*)0, (float)30.0f);
+                    (BattleEffect*)(s32)enemy_create_attack((Battle27BF90Object6*)D_3E5950, (s32)4, (FieldVec4A*)&forward,
+                                                                          (FieldVec4A*)&rotation, (s32)0, (Battle27BF90Object9*)0, (float)30.0f);
 
                 if (i == 1 && attack != 0)
                 {
@@ -373,8 +363,8 @@ void BattleExecutioner02Actor::update_attack()
                     sine_cosine.w = aim_position.w;
                     clear_vector((LibVector4*)&angles);
                     angles.w = 1.0f;
-                    (s32) enemy_create_attack((Battle27BF90Object6*)D_3E59C0, (s32)4, (Battle27BF90Object7*)&sine_cosine,
-                                                     (Battle27BF90Object8*)&angles, (s32)0, (Battle27BF90Object9*)0, (float)30.0f);
+                    (s32) enemy_create_attack((Battle27BF90Object6*)D_3E59C0, (s32)4, (FieldVec4A*)&sine_cosine,
+                                                     (FieldVec4A*)&angles, (s32)0, (Battle27BF90Object9*)0, (float)30.0f);
                     action_timer = 12.0f + (6.0f * battle_random_fraction() - 3.0f);
                 }
             }

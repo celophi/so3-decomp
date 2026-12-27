@@ -24,7 +24,6 @@ class BattleGeneralAttack;
 
 struct Battle1E7F00Object15;
 class Battle1E7F00Object6;
-struct Battle265660Object3;
 struct Battle26FE50Object2;
 struct Battle270F90Object2;
 struct Battle29FB00Object;
@@ -503,7 +502,7 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
         {
             void* stage = self->unkd0->stage_holder->stage;
             float height = 0.0f;
-            ((BattleStage*)stage)->sample_ground_height(&self->unk430[index], (Battle265660Object3*)&height);
+            ((BattleStage*)stage)->sample_ground_height(&self->unk430[index], (float*)&height);
             self->unk430[index].y = height - actor->unk6a8;
             actor->unk60 = self->unk430[index];
             actor->unk533 = 1;

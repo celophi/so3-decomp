@@ -4,7 +4,6 @@
 #include "types.h"
 #include "overlays/3454-00/battle_particle_grid.h"
 
-struct Battle2179E0Object;
 class Battle219400Object;
 class BootPooledFloatCurveTrack;
 class BootPooledFloatQuaternionTrack;
@@ -183,7 +182,7 @@ s32 field_packed_track_pool_init(BootTrackPool<BootPooledQuaternionTrack>* pool,
  */
 void release_packed_quaternion_track_pool(BootTrackPool<BootPooledQuaternionTrack>* pool);
 
-void* func_0021F5F0(Battle2179E0Object* self, s16 delete_flag);
+void* func_0021F5F0(s32* self, s16 delete_flag);
 
 /**
  * @brief Mark a track's pool slot as free.

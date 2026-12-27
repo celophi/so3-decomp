@@ -6,7 +6,7 @@
 #include "overlays/3454-00/battle_attack.h"
 
 class LibTransform;
-struct Battle2DC520Object2;
+class FieldVec4A;
 
 /** Battle object with vtable D_160FA0 in main data. */
 class BattleFlashChariotEffect : public BattleGeneralAttack
@@ -35,7 +35,7 @@ public:
      * @param unused3 Not used.
      * @param unused4 Not used.
      */
-    void hit_actor_with_flash_chariot(void* origin, Battle2DC520Object2* point, void* hit_actor, s32 unused, s32 unused2, s32 unused3, s32 unused4);
+    void hit_actor_with_flash_chariot(void* origin, FieldVec4A* point, void* hit_actor, s32 unused, s32 unused2, s32 unused3, s32 unused4);
 
     LibTransform* fist_node;
     s32 end_sequence;
